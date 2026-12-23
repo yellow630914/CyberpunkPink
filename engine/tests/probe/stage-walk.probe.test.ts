@@ -132,7 +132,13 @@ function equipAllForPc(g: Game, inv: Array<{ id: string; uid?: string }>, onFail
       for (const other of Object.keys(g.state.actors)) {
         if (other === 'pc') continue
         const og = gearOf(g.state, other)
-        if ([...Object.values(og.carry), ...Object.values(og.worn)].includes(what)) g.commit(unequip(g.k, g.state, other, what))
+        if (![...Object.values(og.carry), ...Object.values(og.worn)].includes(what)) continue
+        // 人在身邊才能請她卸下（gear/reach.ts）：不在隊上的先入隊、卸完再離隊
+        const party = (remove: boolean) => g.commit({ kind: 'system', action: 'probe.party', location: {}, party: [], timeline: [], changes: [{ op: 'party', id: other, ...(remove ? { remove: true } : {}) }], outcome: { result: 'ok', summary: 'probe' } } as never)
+        const away = !g.state.party.includes(other)
+        if (away) party(false)
+        g.commit(unequip(g.k, g.state, other, what))
+        if (away) party(true)
       }
       g.commit(equip(g.k, g.state, 'pc', what))
     } catch (e) {

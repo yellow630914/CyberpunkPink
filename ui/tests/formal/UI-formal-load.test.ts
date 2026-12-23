@@ -4,6 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { FORMAL_BASE, FORMAL_CONTENT } from '../../src/data/formal'
 import { unpackBundle } from '../../src/lib/engineSave'
 import { useEngine } from '../../src/stores/engine'
@@ -13,7 +15,7 @@ import type { CreationDraft } from '@engine/src/features/creation'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
-const LOG = '/tmp/claude-0/-home-user-CyberpunkPink/59ded358-0440-5225-ba4d-18b6cdad343b/scratchpad/formal-run.json'
+const LOG = join(tmpdir(), 'cpp-formal-run.json')
 const DRAFT = {
   name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
   attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 },

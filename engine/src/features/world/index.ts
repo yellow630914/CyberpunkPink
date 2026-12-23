@@ -21,10 +21,10 @@
 // 走路的分鐘數乘那一塊街區的區域狀態 travel_mult（walkStepMinutes）。
 //
 // location.facility 放的是設施的標記 id（那一塊街區裡的哪一間，例：F1）；設施的種類查 block 的 facilities[標記].type。
-// 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）。
+// 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）與 marker（那一間的標記 id，例：F5；0ls）。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
-import { ActionBlocked, ContentError, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
+import { ActionBlocked, ContentError, addMinutes, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
 import { arrive, blockTrigger, doorRepairs, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
@@ -328,12 +328,14 @@ function onEnter(ctx: GridCtx): GridEffect | void {
     return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], relocates: true, leavesBehind: LEFT_BEHIND, stop: true, line: exitLine(block, to, exit.to) }
   }
   if (fac && marker && room) {
-    if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)], relocates: true, leavesBehind: LEFT_BEHIND }
+    // 開沒開照走到門口的時間算（0ls）：路上每一格都花時間，出發時還沒開、走到時開了就進得去（反過來也一樣）
+    const at: GameState = { ...ctx.state, time: addMinutes(ctx.state.time, walkStepMinutes(k, ctx.state, block) * ctx.step) }
+    if (facilityOpen(k, at, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, at, marker.id)], relocates: true, leavesBehind: LEFT_BEHIND }
     return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}` }
   }
   if (fac && onFacility) {
     // 設施不擋路：路過的設施照走，只有停在最後一格才算到了（帶 enter_facility、設 location.facility）
-    triggers.push({ point: 'enter_facility', where: { ...where, facility: fac.type } })
+    triggers.push({ point: 'enter_facility', where: { ...where, facility: fac.type, marker: marker.id } })
     return { changes, triggers, line: `到了${fac.name}。` }
   }
   return { changes, triggers }

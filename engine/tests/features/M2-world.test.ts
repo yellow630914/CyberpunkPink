@@ -274,7 +274,7 @@ describe('設施', () => {
     const r = g.gridMove('north') // 一號攤位在 (1,1)
     expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
     expect(where(g)).toEqual({ district: 'd_hive', block: 'b_market', facility: 'F1' })
-    expect(triggers(r.reports)).toEqual([{ point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_clinic' } }])
+    expect(triggers(r.reports)).toEqual([{ point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_clinic', marker: 'F1' } }])
     expect(test(g, { kind: 'at_facility' })).toBe(true)
     expect(test(g, { kind: 'at_facility', types: ['fac_clinic'] })).toBe(true)
     expect(test(g, { kind: 'at_facility', types: ['fac_bar', 'fac_stall'] })).toBe(false)
@@ -304,7 +304,7 @@ describe('設施', () => {
     expect(minutes(g) - t0).toBe(11)
     expect(triggers(r.reports)).toEqual([
       { point: 'walk', where: { district: 'd_hive', block: 'b_market' } }, // 第 10 格；經過二號攤位那一格沒有 enter_facility
-      { point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_bar' } },
+      { point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_bar', marker: 'F3' } },
     ])
     expect(where(g)).toEqual({ district: 'd_hive', block: 'b_market', facility: 'F3' })
   })

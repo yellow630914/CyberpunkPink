@@ -489,6 +489,8 @@ export function stageDefeat(_k: Kernel, state: GameState): ReportDraft {
 // ---- 給畫面的檢視 ----
 
 export interface DefeatChoice {
+  /** 和哪一個選擇是同一件事（副本以外的「回到階段」等於 retry；畫面不重複放） */
+  same_as?: 'retry'
   /** watch、skip、accept、retry、stage，或別的功能多給的選項的 id */
   id: string
   name: string
@@ -567,6 +569,9 @@ export function defeatView(k: Kernel, state: GameState): DefeatViewInfo | null {
     { id: 'retry', name: pending.entry ? '重來這一場' : '重來這場戰鬥', can: retryWhy === null, why: retryWhy },
     { id: 'stage', name: '回到這個階段開始時', can: stageWhy === null, why: stageWhy },
   ]
+  // 沒有階段的快照（副本以外的戰鬥）：「回到這個階段開始時」等於重來，標出來讓畫面只放一顆（0ls）
+  const stageChoice = choices.find((c) => c.id === 'stage')
+  if (stageChoice?.can && !hasSnapshot(state, 'stage')) stageChoice.same_as = 'retry'
   const played = pending.played && !pending.skipped
   return {
     battle: pending.battle, outcome: pending.outcome, step: inner && stage === 'played' ? 'playing' : stage, setting: pending.view, skipped: pending.skipped,

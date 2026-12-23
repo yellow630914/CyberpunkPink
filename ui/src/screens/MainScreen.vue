@@ -601,7 +601,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button v-if="reefOn" type="button" class="btn" data-reef-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? '暗礁：水道圖與過礁'" @click="!e.judgeWhy && ui.openRoot('reef')">暗礁</button>
             <button type="button" class="btn" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('live')">直播</button>
             <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? (e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力')" @click="!e.judgeWhy && router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
-            <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec }" data-rec-entry :title="e.media.view().rec ? '錄影開著：打開素材與剪片' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>
+            <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec, idle: !e.media.view().recording }" data-rec-entry :title="e.media.view().recording ? '正在錄影：打開素材與剪片' : e.media.view().rec ? '錄影開著，但現在沒有鏡頭在錄' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>
           </div>
         </section>
       </div>
@@ -722,7 +722,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .die { width: 24px; height: 24px; flex: none; background: var(--a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .ctx { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .rec-btn .rdot { font-style: normal; color: var(--hp); margin-right: var(--space-2); }
-.rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
+.rec-btn.off { opacity: .6; } .rec-btn.idle .rdot { color: var(--ink-3); }
 .svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
 .svc:hover { background: var(--bg-3); }
 .exit-intro { margin: 0 0 var(--space-3); padding: 0; }

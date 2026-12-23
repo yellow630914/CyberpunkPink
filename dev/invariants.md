@@ -5888,3 +5888,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4411 | 0lp：`continuity` 的「上一段的結尾」在那一段寫的是別的街區或別的店時標出在哪；走進新地方的那一段算在到了的地方。只補事實，不加規則（使用者 2026-12-11） | r49（到了四號塔，正文寫天井市場） | `engine/tests/shell/0lp-r49.test.ts` |
 | 4412 | 0lp：店員身上沒有買賣的店（酒吧、潛艙店），右欄寫「能做的事都在上面「附近的人」點他」，不提買賣 | r49 | `ui/tests/fixui/0lm-a.test.ts` |
 | 4413 | 0lp：全城圖的任務標記和區域圖同一個來源：任務沒有開著的任務點時標「下一步」的位置 | r49（練團室做完後區域圖有、城市圖沒有） | `ui/tests/world/0li-b-city-overview.test.ts` |
+| 4414 | 0lq：主畫面「錄影」的紅點跟著 `media.view().recording`（真的有鏡頭在錄）亮；開關開著但沒有鏡頭時是灰點，提示寫「錄影開著，但現在沒有鏡頭在錄」 | 使用者 2026-12-22 | `ui/tests/fixui/0lq.test.ts` |
+| 4415 | 0lq：每個出身的 `home`（出身頁寫的住處）帶著 `residence` 那一筆住處的名字，規則包與正式包寫的一樣（舊港的貨櫃屋、番街下城的臨街公寓） | 使用者 2026-12-22 | `engine/tests/data/0lq.test.ts` |
+| 4416 | 0lq：途中事件「進站掃橋」（`ev_st_transit_gate_scan`）權重 0、不再抽到（進站時閘門自己會掃）；內容留著，停在這件事件上的舊存檔照樣走完；街上與家裡的兩件漏水事件名字與開場不同 | 使用者 2026-12-22 | `engine/tests/data/0lq.test.ts` |
+| 4417 | 0ls：走到有小地圖的店門口時，開沒開照**走到那一格的時間**算（出發時間＋每格的分鐘數），不照出發的時間 | r50 | `engine/tests/features/0r-2-enter.test.ts` |
+| 4418 | 0ls：`enter_facility` 的 `where` 多帶 `marker`（那一間的標記 id）；「修船廠的午休」走進修船廠才出，「舊港碼頭站的深夜月台」在櫻線舊港碼頭站等車（`transit_wait`）才出 | r50 | `engine/tests/data/0lq.test.ts` |
+| 4419 | 0ls：沒有階段快照的戰敗（副本以外），「回到這個階段開始時」標 `same_as: 'retry'`，畫面只放「重來這場戰鬥」一顆 | r50 | `engine/tests/features/M2-defeat.test.ts`、`ui/tests/fixui/0lq.test.ts` |
+| 4420 | 0ls：在「休息與住處」睡一覺或喘口氣後跳出事件，這個視窗跟著收掉 | r50 | `ui/tests/fixui/0lq.test.ts` |

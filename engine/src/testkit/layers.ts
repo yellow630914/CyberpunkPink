@@ -246,6 +246,7 @@ export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string;
   { feature: 'commission', key: 'cyber', why: '有沒有橋與腦部甲板的狀態：讀 actor.ext.cyber.pieces 的共用格式，只認格式、和義體功能的 hasBridge 同一個讀法（commission/assist.ts；0ke-C）' },
   { feature: 'commission', key: 'deck', why: '進不了內海的原因（租的被收回、背包裡的那一副）：讀 actor.ext.deck 的 rental、uid 共用格式，只認格式（commission/assist.ts；0ke-C）' },
   { feature: 'enemies', key: 'deck', why: '內海的戰場讀化身的性別：actor.ext.deck.avatar.gender（和 scene 同一個慣例；enemies/forms.ts）' },
+  { feature: 'netcombat', key: 'deck', why: '館方借的比賽版構裝：讀 actor.ext.deck.kit 的共用格式，只認格式，破損時不叫玩家修（0lh-C；netcombat/model.ts）' },
   { feature: 'nightclass', key: 'deck', why: '條件 avatar 讀化身的部位：actor.ext.deck.avatar（deck 寫，只認格式；M4-night-resonance）' },
   { feature: 'nightclass', key: 'scene', why: '夜課與成人場景的分工（M4 定）：nightclass 把學會的技能與體位記進 actor.ext.scene（skills、positions），scene 讀' },
   { feature: 'abilities', key: 'scene', why: '夜課裡有 outside 的那幾筆是社交類的技能：讀 actor.ext.scene.skills 看學會了沒（和 nightclass 同一個慣例；abilities/outside.ts）' },

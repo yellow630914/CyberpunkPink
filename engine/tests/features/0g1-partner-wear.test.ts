@@ -117,6 +117,7 @@ function draftFor(g: Game, origin: string): CreationDraft {
   const favor = o?.favor?.choose_one?.[0]
   return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
 }
+const joinParty = (g: Game, id: string): void => { g.commit({ kind: 'system', action: 'test.party', location: {}, party: [], timeline: [], changes: [{ op: 'party', id }], outcome: { result: 'ok', summary: 'test' } } as never) }
 function started(origin: string, c = content()): Game {
   const g = newGame(c)
   const draft = draftFor(g, origin)
@@ -180,6 +181,7 @@ describe('0g1 引擎：新夥伴進名冊就穿著起始衣物', () => {
   it('離開名冊再進來不會再給、不會重穿（玩家脫下的不再穿回去）', () => {
     const g = started('hive')
     const before = have(g, 'wear_alley_hoodie')
+    joinParty(g, 'npc_xiaomai') // 人在身邊才能替她脫（gear/reach.ts）
     g.commit(unequip(g.k, g.state, 'npc_xiaomai', worn(g, 'npc_xiaomai').upper!))
     expect(worn(g, 'npc_xiaomai').upper).toBeUndefined()
     g.commit(leave(g.state, 'npc_xiaomai'))
@@ -255,6 +257,7 @@ describe('0g1 舊存檔：載入時給過 kit 卻沒穿任何東西的夥伴補�
     const g = started('hive')
     oldSave(g, 'npc_xiaomai')
     reload(g)
+    joinParty(g, 'npc_xiaomai') // 人在身邊才能替她脫（gear/reach.ts）
     for (const id of [...new Set(Object.values(worn(g, 'npc_xiaomai')))]) g.commit(unequip(g.k, g.state, 'npc_xiaomai', id))
     expect(wornIds(g, 'npc_xiaomai')).toEqual([])
     const stock = have(g, 'wear_alley_hoodie')
