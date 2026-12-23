@@ -432,7 +432,7 @@ export function accept(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
     ...(pushed?.on_done ? { on_done: clone(pushed.on_done) } : {}),
   }
   const lines = [`接了「${title}」：報酬 ${formatAmount(o.reward)}，${option.name}，到手 ${formatAmount(option.amount)}${option.favor ? `，另外多一個${SIZE_NAME[option.favor.size]}人情` : ''}${o.extra ? `，另外有${o.extra.label}` : ''}。`, option.cost]
-  return draft(state, 'fixer.accept', 'accepted', `接了「${title}」。`, [{ op: 'fixer.take', job }], { narration: { results: lines }, texts: [{ slot: PITCH_SLOT, ref: REPORT_SELF }] })
+  return draft(state, 'fixer.accept', 'accepted', `接了「${title}」。`, [{ op: 'fixer.take', job, ...(fixer.npc ? { npc: fixer.npc } : {}) }], { narration: { results: lines }, texts: [{ slot: PITCH_SLOT, ref: REPORT_SELF }] })
 }
 
 /**

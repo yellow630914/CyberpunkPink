@@ -11,17 +11,29 @@
       "score": {
         "pinned": 10,
         "shared": 3,
-        "place": 2,
+        "place": 1,
+        "daily": 1,
+        "important": 2,
+        "lasting": 5,
         "within3": 1.5,
         "within10": 0.75
       },
       "gig_actions": [
         "fixer.accept",
-        "commission.close",
-        "commission.end",
-        "commission.fail",
+        "fixer.payout",
+        "commission.finish",
+        "commission.failed",
         "commission.retreat"
       ],
+      "broadcast_shared": [
+        "live.end",
+        "channel.episode",
+        "opinion.end"
+      ],
+      "big_nodes": [
+        "pth_idol:1"
+      ],
+      "big_affinity": 10,
       "gig_bad_tags": [
         "down",
         "betray"

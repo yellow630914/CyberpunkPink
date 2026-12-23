@@ -20,9 +20,14 @@ export interface MemoryRules {
   /** 簡述最長幾個字（暫定） */
   text_max: number
   /** 檢索的分數（8.2） */
-  score: { pinned: number; shared: number; place: number; within3: number; within10: number }
-  /** 委託：接案、收尾的報告（action；階段中途的不記）。暫定：commission／fixer 還沒做完，名字照 M2 的工單 */
+  score: { pinned: number; shared: number; place: number; daily: number; important: number; lasting: number; within3: number; within10: number }
+  /** 委託：接案、收尾、入帳的報告（action；階段中途的不記） */
   gig_actions: string[]
+  /** 廣播裡和隊友一起做的收尾（直播、節目、輿論戰）：隊友也記 */
+  broadcast_shared: string[]
+  /** 任務線的大場面（難忘）：「任務線:任務點」；另外走到結局、親密度一次變 big_affinity 以上的任務點也算 */
+  big_nodes: string[]
+  big_affinity: number
   /** 收尾有人倒下或背刺：這些拍子的標記讓重要程度升到 3（暫定） */
   gig_bad_tags: string[]
   /** 竄網：被扣線、碰到流竄 AI（結果或拍子的標記；M3 才有，暫定） */
@@ -86,8 +91,11 @@ export interface LifeRules {
 export const DEFAULT_LIFE_RULES: LifeRules = {
   memory: {
     limit: 200, recent: 50, bucket_days: 10, recall: 6, text_max: 200,
-    score: { pinned: 10, shared: 3, place: 2, within3: 1.5, within10: 0.75 },
-    gig_actions: ['fixer.accept', 'commission.close', 'commission.end', 'commission.fail', 'commission.retreat'],
+    score: { pinned: 10, shared: 3, place: 1, daily: 1, important: 2, lasting: 5, within3: 1.5, within10: 0.75 },
+    gig_actions: ['fixer.accept', 'fixer.payout', 'commission.finish', 'commission.failed', 'commission.retreat'],
+    broadcast_shared: ['live.end', 'channel.episode', 'opinion.end'],
+    big_nodes: ['pth_idol:1'],
+    big_affinity: 10,
     gig_bad_tags: ['down', 'betray'],
     netrun_bad: ['trapped', 'held', 'rogue_ai'],
     social_up: ['roster.join', 'roster.leave'],

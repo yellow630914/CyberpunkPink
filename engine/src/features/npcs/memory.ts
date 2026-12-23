@@ -63,8 +63,81 @@ function samePlace(q: MemoryWhere | undefined, m: MemoryWhere): boolean {
   return keys.length > 0 && keys.every((f) => q[f] === m[f])
 }
 
+/** 一筆的分數（8.2 節）。重要程度的分數在規則裡（daily、important、lasting）：難忘的要贏過「重要、最近、同一個地方」加起來，舊的大事才拿得出來。 */
+function scoreOf(rules: MemoryRules, now: number, m: Memory, who: ReadonlySet<string>, where: MemoryWhere | undefined): number {
+  const s = rules.score
+  const age = (now - toMinutes(m.at)) / DAY
+  return (m.pinned ? s.pinned : 0) + s.shared * m.who.filter((id) => who.has(id)).length + (samePlace(where, m.where) ? s.place : 0)
+    + (m.weight === 3 ? s.lasting : m.weight === 2 ? s.important : s.daily) + (age <= 3 ? s.within3 : age <= 10 ? s.within10 : 0)
+}
+
+/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。只是字串比對，不猜意圖。 */
+export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: string | undefined): string[] {
+  if (!text) return []
+  const out: string[] = []
+  for (const [id, r] of Object.entries(readNpcs(state).rel ?? {})) {
+    if (id === state.pc || !knows(state, id)) continue
+    const npc = npcOf(k, state, id) as { name?: string; nick?: unknown; occupation?: unknown } | undefined
+    const name = state.actors[id]?.name ?? npc?.name ?? ''
+    if (name === '') continue
+    // 內容把本名寫在身分裡的人（親衛隊長：「……名叫鐵板」）
+    const called = typeof npc?.occupation === 'string' ? /名叫([^，。、；（]{2,6})/.exec(npc.occupation)?.[1] : undefined
+    const chars = [...name]
+    const words = [name, npc?.nick, r.call_them, called, ...(chars.length >= 3 ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
+    if (words.some((w) => typeof w === 'string' && w.trim() !== '' && text.includes(w))) out.push(id)
+  }
+  return out
+}
+
 /**
- * 檢索（NPC_SYSTEM 8.2 節）：分數 = 10（釘選）＋ 3 × 共同參與人數 ＋ 2（同一地點）＋ 重要程度 ＋ 時間接近（3 天內 1.5、10 天內 0.75）；
+ * 給 AI 的共同記憶，最該給的在前（取前幾筆由配方決定，所以任何長度的前段都要平均）：
+ * - 正在談的人（不在隊上的在場的人、話裡提到的人；都沒有就是 who 的第一個）和其餘的人（隊友）輪流各一筆：隊友什麼事都在場，不輪流的話會把對象的記憶擠掉。
+ * - 每一邊照 8.2 節的分數；拿了一筆三天內的，下一筆先拿更早的，不會全是最近的事。
+ * - 同一刻、同一群人的第二筆（一件事記了兩次）排到最後。
+ */
+export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { who: readonly string[]; said?: string }): Memory[] {
+  const rules = lifeRules(k).memory
+  const list = readNpcs(state).memories ?? []
+  const now = toMinutes(state.time)
+  const ids = [...new Set(q.who)].filter((id) => id !== state.pc)
+  const lead = [...new Set([...ids.filter((id) => !state.party.includes(id)), ...mentionedIn(k, state, q.said)])]
+  const focus = new Set(lead.length > 0 ? lead : ids.slice(0, 1))
+  const rest = new Set(ids.filter((id) => !focus.has(id)))
+  const where = whereOf(state.location ?? {})
+  const queue = (who: ReadonlySet<string>, skip: ReadonlySet<string>): Memory[] => {
+    const rows = list.map((m, i) => ({ m, i, score: scoreOf(rules, now, m, who, where), fresh: now - toMinutes(m.at) <= 3 * DAY }))
+      .filter(({ m }) => m.who.some((id) => who.has(id)) && !m.who.some((id) => skip.has(id)))
+      .sort((a, b) => b.score - a.score || toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
+    const seen = new Set<string>()
+    const first: typeof rows = []
+    const again: typeof rows = []
+    for (const r of rows) {
+      const key = `${toMinutes(r.m.at)}|${r.m.who.join()}`
+      ;(seen.has(key) ? again : first).push(r)
+      seen.add(key)
+    }
+    const out: Memory[] = []
+    let older = false
+    while (first.length > 0) {
+      const at: number = older ? Math.max(0, first.findIndex((r) => !r.fresh)) : 0
+      const r = first.splice(at, 1)[0]!
+      out.push(r.m)
+      older = r.fresh
+    }
+    return [...out, ...again.map((r) => r.m)]
+  }
+  const a = queue(focus, new Set())
+  const b = queue(rest, focus)
+  const out: Memory[] = []
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i]) out.push(a[i]!)
+    if (b[i]) out.push(b[i]!)
+  }
+  return clone(out)
+}
+
+/**
+ * 檢索（NPC_SYSTEM 8.2 節；名冊畫面用，給 AI 的是 recallForAi）：分數 = 釘選 ＋ 共同參與人數 ＋ 同一地點 ＋ 重要程度 ＋ 時間接近（數字在規則 memory.score）；
  * 取前 limit 筆（預設 6），照時間排序。分數一樣新的先取。時間接近從現在（state.time）算；正在寫的那份報告還沒有記下來，所以不會算進去。
  */
 export function recall(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' | 'time'>, opts: RecallOpts = {}): Memory[] {
@@ -73,12 +146,7 @@ export function recall(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' 
   const list = readNpcs(state).memories ?? []
   const who = new Set(opts.who === undefined ? [] : Array.isArray(opts.who) ? opts.who : [opts.who])
   const now = toMinutes(state.time)
-  const scored = list.map((m, i) => {
-    const age = (now - toMinutes(m.at)) / DAY
-    const score = (m.pinned ? rules.score.pinned : 0) + rules.score.shared * m.who.filter((id) => who.has(id)).length
-      + (samePlace(opts.where, m.where) ? rules.score.place : 0) + m.weight + (age <= 3 ? rules.score.within3 : age <= 10 ? rules.score.within10 : 0)
-    return { m, i, score }
-  })
+  const scored = list.map((m, i) => ({ m, i, score: scoreOf(rules, now, m, who, opts.where) }))
   scored.sort((a, b) => b.score - a.score || b.i - a.i)
   return clone(scored.slice(0, Math.max(0, limit)).sort((a, b) => toMinutes(a.m.at) - toMinutes(b.m.at) || a.i - b.i).map((x) => x.m))
 }
@@ -135,7 +203,15 @@ export function whereOf(loc: { district?: string; block?: string; facility?: str
   }
 }
 
-/** 這份報告碰到的人：隊上的人、報告裡出現而且已經有關係條目的人（含這份報告才認識的）、親密度有變的人。不含主角。 */
+/** 隊友一起做的事：戰鬥、潛入、廣播，委託的收尾（接案與入帳是主角和中間人的事）。其餘（殺價、教學、一般事件、聊天）隊友只是在旁邊，要出現在報告裡或親密度有變才算參與。 */
+const withParty = (draft: ReportDraft): boolean =>
+  draft.kind === 'combat' || draft.kind === 'netrun' || draft.kind === 'broadcast' || (draft.kind === 'gig' && draft.action !== undefined && !draft.action.startsWith('fixer.'))
+
+/** 變更裡帶著對方是誰（npc）的：認識一個人、接案與入帳的中間人。 */
+const NPC_OPS = ['npcs.meet', 'fixer.take', 'fixer.settle']
+const PAYOUT = 'fixer.payout'
+
+/** 這份報告碰到的人：一起做這件事的隊友（withParty）、報告寫明的隊伍、報告裡出現而且已經有關係條目的人（含這份報告才認識的）、親密度有變的人。不含主角。 */
 export function participantsOf(state: GameState, draft: ReportDraft): string[] {
   const seen = new Set<string>()
   const add = (v: unknown): void => {
@@ -154,11 +230,12 @@ export function participantsOf(state: GameState, draft: ReportDraft): string[] {
       if (isRecord(b.data.cast)) Object.values(b.data.cast).forEach(see)
     }
   }
-  for (const c of draft.changes) if (c.op === 'npcs.meet') see(c.npc)
-  for (const id of state.party) add(id)
+  for (const c of draft.changes) if (NPC_OPS.includes(c.op)) see(c.npc)
+  if (withParty(draft)) for (const id of state.party) add(id)
   for (const p of draft.party) add(p.id)
   for (const id of appear) if (knows(state, id) || draft.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)) add(id)
-  for (const id of affinityChanged(state, draft)) add(id)
+  // 入帳那一份只記在中間人身上：一起去的人已經記在委託收尾那一筆
+  if (draft.action !== PAYOUT) for (const id of affinityChanged(state, draft)) add(id)
   if (state.pc) seen.delete(state.pc)
   return [...seen].sort()
 }
@@ -189,11 +266,24 @@ function stageChanged(state: GameState, draft: ReportDraft): boolean {
 }
 
 const RESULTS_NOT_FINAL = ['step']
+/** 戰鬥的收尾是 battle.end；最後一個行動那一份（battle.step，結果已經是勝敗）不另記，不然一場記兩筆。 */
+const BATTLE_MID = ['battle.start', 'battle.step']
+
+/** 任務線的大場面：走到結局、規則列的任務點（big_nodes，例：第一場公演）、親密度一次變很多的任務點。 */
+function bigQuest(rules: MemoryRules, state: GameState, draft: ReportDraft): boolean {
+  if (draft.timeline.some((b) => b.tag === 'quest.end')) return true
+  const node = draft.timeline.find((b) => b.tag === 'quest.node')
+  if (!node) return false
+  if (rules.big_nodes.includes(`${String(node.data?.quest)}:${String(node.data?.node)}`)) return true
+  return draft.changes.some((c) => c.op === 'meter' && c.kind === AFFINITY && typeof c.key === 'string'
+    && Math.abs(typeof c.set === 'number' ? c.set - (state.meters?.[AFFINITY]?.[c.key] ?? 0) : typeof c.delta === 'number' ? c.delta : 0) >= rules.big_affinity)
+}
 
 /**
  * 8.1 節那張表：這份報告記不記、重要程度幾（0 是不記）。
- * gig 接案、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、有人倒下 2）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2）；
- * action 有檢定才記 1（大成功、大失敗 2）；event 的結果 2（通知 1）；broadcast 有認識的人才記 2；deal 談判才記 1；downtime 夥伴變動、帳單出事 2。
+ * gig 接案 1、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、主角倒下 2，隊友倒下 3）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2）；
+ * action 有檢定才記 1（大成功、大失敗 2）；event 的結果 1（任務點做完、招募、關係階段改變 2；任務線的大場面 3）；
+ * broadcast 直播與節目收尾 1、輿論戰 2，其餘（發影片）有隊外認識的人才記 2；deal 談判才記 1；downtime 夥伴變動、帳單出事 2。
  */
 export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft: ReportDraft, participants: string[]): 0 | 1 | 2 | 3 {
   const rules = lifeRules(k).memory
@@ -203,9 +293,12 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
   switch (draft.kind) {
     case 'gig':
       if (!matches(action, rules.gig_actions)) return 0
+      if (action === 'fixer.accept') return 1
+      if (action === PAYOUT && participants.length === 0) return 0
       return tags.some((t) => rules.gig_bad_tags.includes(t)) ? 3 : 2
     case 'combat':
-      if (RESULTS_NOT_FINAL.includes(result) || action === 'battle.start') return 0
+      if (RESULTS_NOT_FINAL.includes(result) || (action !== undefined && BATTLE_MID.includes(action))) return 0
+      if (draft.timeline.some((b) => b.tag === 'down' && b.data?.side === 'ally' && isText(b.actor) && b.actor !== state.pc && participants.includes(b.actor))) return 3
       return result === 'lose' || draft.timeline.some((b) => b.tag === 'down' && b.data?.side === 'ally') ? 2 : 1
     case 'netrun':
       return rules.netrun_bad.includes(result) || tags.some((t) => rules.netrun_bad.includes(t)) ? 2 : 1
@@ -218,8 +311,10 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
     }
     case 'event':
       if (action === 'event.open' || action === 'event.choose') return 0
-      return action === 'event.notice' ? 1 : 2
+      if (bigQuest(rules, state, draft)) return 3
+      return tags.includes('quest.node') || draft.changes.some((c) => c.op === 'roster.join' || c.op === 'roster.leave') || stageChanged(state, draft) ? 2 : 1
     case 'broadcast':
+      if (matches(action, rules.broadcast_shared)) return participants.length === 0 ? 0 : action === 'opinion.end' ? 2 : 1
       return participants.some((id) => !state.party.includes(id)) ? 2 : 0
     case 'deal':
       return matches(action, rules.deal_actions) ? 1 : 0
@@ -244,14 +339,18 @@ export function memoryChanges(k: Kernel, state: GameState, draft: ReportDraft): 
   // 記憶被抹掉的（outcome.amnesia：人偶晶片那一班、amnesia 的場景）：共同記憶不記（M4-followups-2 第 7 項）
   if (draft.outcome.amnesia === true) return []
   if (draft.action !== undefined && SKIP_PREFIX.some((p) => draft.action === p || draft.action!.startsWith(`${p}.`))) return []
-  // 事件自己用 memory 效果指定的照指定
-  if (draft.changes.some((c) => c.op === 'npcs.memory.add')) return []
+  const adds = draft.changes.filter((c) => c.op === 'npcs.memory.add')
   const who = participantsOf(state, draft)
   const weight = importanceOf(k, state, draft, who)
+  if (adds.length > 0) {
+    // 事件自己用 memory 效果指定的照指定；AI 算關係寫的那幾句（auto）重要程度由程式照這份報告定，不是 AI 定
+    const auto = adds.filter((c) => c.auto === true).map((c) => String(c.text).trim())
+    return auto.length > 0 && weight > 1 ? [{ op: 'npcs.memory.weigh', texts: auto, weight }] : []
+  }
   if (weight === 0) return []
   const rules = lifeRules(k).memory
-  // broadcast 記在那個人身上：只留隊外認識的人
-  const people = draft.kind === 'broadcast' ? who.filter((id) => !state.party.includes(id)) : who
+  // 發影片這類 broadcast 記在那個人身上：只留隊外認識的人；直播、節目、輿論戰的收尾隊友也算
+  const people = draft.kind === 'broadcast' && !matches(draft.action, rules.broadcast_shared) ? who.filter((id) => !state.party.includes(id)) : who
   return [{ op: 'npcs.memory.add', where: whereOf(draft.location), who: people, text: summaryOf(draft, rules.text_max), weight }]
 }
 
@@ -371,6 +470,19 @@ export function registerMemory(k: Kernel): void {
         queue.push({ id: merged.id, texts: texts.slice(0, MEMORY_MERGE_TEXTS), who: [...merged.who] })
       })
       setMerges(s, queue.slice(-MEMORY_MERGE_QUEUE))
+    },
+  })
+
+  // AI 寫的那幾句的重要程度（memoryChanges）：同一份報告剛加的，從後面找同樣的字，只往上調
+  k.changes.register<Change & { texts: string[]; weight: number }>({
+    op: 'npcs.memory.weigh', owner: OWNER,
+    validate: (_s, c) => [...(isWeight(c.weight) ? [] : ['weight 要是 1、2、3']), ...(Array.isArray(c.texts) && c.texts.every(isText) ? [] : ['texts 要是字串的陣列'])],
+    apply(state, c) {
+      const list = ensureNpcs(state).memories ?? []
+      for (const text of c.texts) {
+        const m = [...list].reverse().find((x) => x.text === text)
+        if (m && m.weight < c.weight) m.weight = c.weight as 1 | 2 | 3
+      }
     },
   })
 

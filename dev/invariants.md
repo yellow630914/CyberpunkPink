@@ -5976,3 +5976,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4499 | 戰敗事件的污染與共通結果一場只算一次 | 0ma | `tools/import/tests/test_0ma.py` |
 | 4500 | 正式包的每一件戰敗事件都抽得到，每個版本的每個選項都選得到、走得到結束 | 0ma | `engine/tests/features/0ma-defeat.pack.test.ts` |
 | 4501 | 主角學的路數各系統都認得：頻道（公演、擦邊與成人檔、難度）、偶像、名冊容量、派人外出、輿論戰的編輯點都經 `pathTierOf`（主角照技能紀錄、招牌裝在橋上才算；夥伴照 `ext.paths`），不自己讀 `ext.paths` | 使用者 2026-12-23（長局 L2 錯誤 26） | `engine/tests/features/0mh-pc-path-tier.test.ts` |
+| 4502 | 事件前面幾段的選項開了成人場景：換到下一段並開場景，場景進行中沒有事件視窗，做完接下一段（臨時的登場角色留著，事件收尾才清）；同時寫 chain、或開戰鬥與別的事件的照舊收尾 | 0ma 查證（戰敗事件 32 件；例：隔離所開了場景就沒有帳單那一段） | `engine/tests/features/0ma-defeat.pack.test.ts` |
+| 4503 | 給 AI 的共同記憶：對象與隊友輪流，隊友當天記憶再多，任何長度的前段都有一半是對象的，第一筆是對象的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4504 | 自由行動沒選對象時，話裡提到的認識的人（全名、稱呼、名字後兩個字、身分裡的本名）的記憶照樣拿得到；他不因此算成在場 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4505 | 難忘的舊事排在最近的重要的事前面；最近的事不會佔滿；同一刻同一群人的第二筆排最後 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4506 | 委託收尾與失敗、直播、節目、輿論戰的收尾記在隊友身上，入帳記在中間人身上；接案、殺價、教學不掛隊友；一場戰鬥只記一筆 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4507 | 重要程度：一般事件 1、任務點做完 2，走到結局、第一場公演、隊友倒下 3；AI 算關係寫的由程式定、事件指定的不動；算關係寫了就不收算回報的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |

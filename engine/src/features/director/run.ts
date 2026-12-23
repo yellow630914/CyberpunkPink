@@ -120,6 +120,8 @@ export interface OpenEvent {
    * 效果與指示裡的 $faction 這類代號在結算時換成它；登場角色同名時角色優先。沒有是沒有這個欄位。chain 帶出來的下一件照樣帶著。
    */
   tokens?: Record<string, string>
+  /** 前面幾段的選項開了成人場景（4502）：已經換到下一段，場景做完之前視窗收著（director.resume 放開），做完就是下一段。沒有是沒有這個欄位 */
+  after_scene?: true
 }
 
 function readOpen(raw: unknown): OpenEvent | null {
@@ -132,9 +134,10 @@ function readOpen(raw: unknown): OpenEvent | null {
   return { ...(rest as unknown as OpenEvent), ...(tokens ? { tokens } : {}) }
 }
 
-/** 現在開著的事件；沒有是 null。 */
+/** 現在開著的事件；沒有是 null。選項開的成人場景還在演的時候也是 null（場景做完接下一段；4502）。 */
 export function openEventOf(state: Pick<GameState, 'ext'>): OpenEvent | null {
-  return readOpen(directorOf(state).open)
+  const open = readOpen(directorOf(state).open)
+  return open?.after_scene === true ? null : open
 }
 
 /** 把 state.ext.director 改成帶（或不帶）open 的樣子：整份是一個 ext 變更，導演自己的部分原樣帶著。 */
@@ -856,7 +859,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
 /**
  * 選一個選項：回傳報告草稿（純函式）。有檢定的先擲（誰擲、DC 見 planCheck；骰面從存檔的亂數導出，同一個狀態一定一樣），
  * 照成功程度結算那一組效果（內建的事件：照寫的算，錢照區的等級；結算不成立，例如付不出錢，丟 ActionBlocked 並寫出原因）。
- * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示，就收尾（event.close）：發 activity.end、清掉 open、
+ * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示（只開成人場景的不算：場景做完接下一段，4502），就收尾（event.close）：發 activity.end、清掉 open、
  * 把指示變成報告的 launch（fight 開戰鬥、chain 開另一件、start 開登記過而且在 startable 裡的活動、adult_scene 在成功程度對得上 when 而且有人登記 scene 時開場景）。
  */
 export function chooseOption(k: Kernel, state: GameState, id: string): ReportDraft {
@@ -890,7 +893,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
   const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids, names)
-  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || (degree !== null && o.ends_on?.includes(degree) === true) || launch.length > 0
+  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || (degree !== null && o.ends_on?.includes(degree) === true) || launch.some((x) => x.kind !== 'scene' || (x.origin?.then?.length ?? 0) > 0)
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過
   const seams = [...seamEffects(k, o, ids, names, eventTags), ...(closing ? seamEffects(k, l.entry, ids, names, eventTags) : [])]
   const res = k.effects.resolve([...dropIdleSeams(k, list.filter((e) => !isDirective(e))), ...seams], effectCtx(k, state, { source: 'builtin' }))
@@ -914,13 +917,17 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
     return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])] })
   }
   // 換下一段
-  const next: OpenEvent = { ...l.open, stage: l.open.stage + 1 }
+  // 這個選項開了成人場景（4502）：下一段等場景做完；臨時的登場角色留給下一段（npcs 收場景時看 origin.ext.event_open）
+  const { after_scene: _was, ...open } = l.open
+  const next: OpenEvent = { ...open, stage: l.open.stage + 1, ...(launch.length > 0 ? { after_scene: true as const } : {}) }
+  const scenes = launch.map((x): Launch => ({ ...x, origin: { ...x.origin!, ext: { ...x.origin!.ext, event_open: true } } }))
   return {
     kind: 'event', action: 'event.choose', location: clone(state.location), ...(who ? { actor: who } : {}), party: [],
     timeline, changes: [...base.changes, openChange(after ?? state, next)],
     outcome: { result: degree ?? 'chosen', summary: base.summary },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
     ...clamps,
+    ...(scenes.length > 0 ? { adult: true, launch: scenes } : {}),
   }
 }
 
@@ -960,6 +967,9 @@ function freeClose(k: Kernel, state: GameState, degree: string | undefined): Rep
 
 // ---- 活動與功能 ----
 
+/** 變更：放開等場景做完的事件（沒有在等就什麼都不做）。 */
+const RESUME = 'director.resume'
+
 const REASON_OPEN = '眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。'
 
 export const eventActivity: ActivityDef = {
@@ -979,6 +989,18 @@ export const eventRunFeature: Feature = {
   install(k: Kernel) {
     k.activity.define(eventActivity)
     addEventBodyCheck(k, (kernel, e, phase) => eventBodyProblems(kernel, e as unknown as EventBodyFields, phase))
+    // 前面幾段的選項開了成人場景（4502）：場景做完，收著的事件放開、接下一段
+    k.changes.register<Change>({
+      op: RESUME, owner: EVENT_RUN_OWNER, validate: () => [],
+      apply(state) {
+        const d = state.ext[EXT] // directorOf 回的是複本，這裡要改狀態裡的那一份
+        const open = isRecord(d) ? d.open : undefined
+        if (isRecord(open)) delete open.after_scene
+      },
+    })
+    k.hooks.on('activity.end', EVENT_RUN_OWNER, ({ kind, origin }) => (kind === 'scene' && origin.ext?.event_open === true ? { changes: [{ op: RESUME }] } : undefined))
+    // 問過 scene_gate 決定不進場景（launch 被拿掉）：沒有場景要等，直接接下一段
+    k.hooks.on('report.before', EVENT_RUN_OWNER, ({ draft }) => (draft.action === 'event.choose' && !draft.launch?.some((x) => x.kind === 'scene') ? [{ op: RESUME }] : undefined))
     // 事件開著時玩家直接做了自由行動：那一份自由行動的摘要最前面先交代「你沒有照選項做」（0ll-F；r46 錯 15：以前是收尾那一份才說，排在擲骰結果後面）
     k.hooks.on('report.before', EVENT_RUN_OWNER, ({ state, draft }) => {
       if (!openEventOf(state) || !isFreeActionDraft(state, draft)) return

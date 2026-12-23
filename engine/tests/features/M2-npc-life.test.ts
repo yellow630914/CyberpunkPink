@@ -159,23 +159,26 @@ describe('共同記憶：照 8.1 節那張表記（不經過 AI、不多出一�
     expect(memories(g)[1]!.where).toEqual({ district: 'd_a', layer: 'net', subnet: 'sn_1', depth: 2 })
   })
 
-  it('參與人：隊上的人、報告裡出現而且有關係條目的人、親密度有變的人；主角與沒有條目的路人不算', () => {
+  it('參與人：報告裡出現而且有關係條目的人、親密度有變的人；只是在旁邊的隊友、主角與沒有條目的路人不算', () => {
     const buddy = makeActor({ id: 'buddy', name: '夥伴', role: 'companion' })
     const stranger = makeActor({ id: 'stranger', name: '路人', role: 'npc' })
     const g = make({ actors: [buddy, stranger] })
     g.commit(meetNpc(g.k, g.state, 'npc_bob'))
     const base = memories(g).length
-    // 隊上的夥伴、出現的鮑勃（有條目）、出現的路人（沒條目）、親密度有變的卡爾（沒出現在拍子裡）
+    // 出現的鮑勃（有條目）、出現的路人（沒條目）、親密度有變的卡爾（沒出現在拍子裡）
     g.commit(draft([{ op: 'meter', kind: 'affinity', key: 'npc_carl', delta: 3 }], 'free', {
       timeline: [{ layer: 'meat', actor: 'npc_bob', text: '鮑勃看著你。', roll: ROLL }, { layer: 'meat', actor: 'stranger', text: '路人經過。' }],
     }))
     expect(memories(g)).toHaveLength(base + 1)
-    expect(memories(g)[base]!.who).toEqual(['buddy', 'npc_bob', 'npc_carl'])
+    expect(memories(g)[base]!.who).toEqual(['npc_bob', 'npc_carl'])
     // 親密度沒有變（delta 0）的不算
     g.commit(draft([{ op: 'meter', kind: 'affinity', key: 'npc_ann', delta: 0 }], 'free', { timeline: checked() }))
-    expect(memories(g)[base + 1]!.who).toEqual(['buddy'])
+    expect(memories(g)[base + 1]!.who).toEqual([])
+    // 一起打的那一場：隊友算
+    g.commit(draft([], 'battle.end', { kind: 'combat', outcome: { result: 'win', summary: '贏了。' } }))
+    expect(memories(g)[base + 2]!.who).toEqual(['buddy'])
     // 認識一個人的那份報告：新認識的人也算參與人
-    expect(memories(g)[0]).toMatchObject({ text: '認識了鮑勃。', who: ['buddy', 'npc_bob'] })
+    expect(memories(g)[0]).toMatchObject({ text: '認識了鮑勃。', who: ['npc_bob'] })
   })
 
   it('被收回的報告（retracted）不另外記', () => {
@@ -196,7 +199,7 @@ describe('共同記憶：照 8.1 節那張表記（不經過 AI、不多出一�
     expect(memories(g)).toHaveLength(n)
   })
 
-  it('各種報告種類：combat 只記結束（戰敗、我方有人倒下 2）、gig 接案與收尾 2（倒下或背刺 3）、social 一般 1 招募離隊 2、event 結果 2 通知 1、netrun、downtime', () => {
+  it('各種報告種類：combat 只記結束（戰敗、我方有人倒下 2）、gig 接案 1 收尾 2（倒下或背刺 3）、social 一般 1 招募離隊 2、event 結果與通知 1、任務點做完 2、netrun、downtime', () => {
     const g = make()
     const w = (): number[] => memories(g).map((m) => m.weight)
     g.commit(draft([], 'battle.step', { kind: 'combat', outcome: { result: 'step', summary: '打了一下。' } }))
@@ -207,16 +210,16 @@ describe('共同記憶：照 8.1 節那張表記（不經過 AI、不多出一�
     g.commit(draft([], 'battle.end', { kind: 'combat', outcome: { result: 'win', summary: '敵人倒下。' }, timeline: [{ layer: 'meat', text: '倒下了。', tag: 'down', data: { side: 'foe' } }] }))
     expect(w()).toEqual([1, 2, 2, 1])
     g.commit(draft([], 'fixer.accept', { kind: 'gig', outcome: { result: 'ok', summary: '接了案。' } }))
-    g.commit(draft([], 'commission.close', { kind: 'gig', outcome: { result: 'ok', summary: '收尾。' }, timeline: [{ layer: 'meat', text: '有人倒下。', tag: 'down', data: { side: 'ally' } }] }))
+    g.commit(draft([], 'commission.finish', { kind: 'gig', outcome: { result: 'ok', summary: '收尾。' }, timeline: [{ layer: 'meat', text: '有人倒下。', tag: 'down', data: { side: 'ally' } }] }))
     g.commit(draft([], 'commission.face', { kind: 'gig', outcome: { result: 'ok', summary: '階段中途。' } }))
-    expect(w().slice(4)).toEqual([2, 3])
+    expect(w().slice(4)).toEqual([1, 3])
     g.commit(draft([], 'x.talk', { kind: 'social', outcome: { result: 'ok', summary: '聊了聊。' } }))
     g.commit(draft([], 'roster.join', { kind: 'social', outcome: { result: 'joined', summary: '進了名冊。' } }))
     expect(w().slice(6)).toEqual([1, 2])
     g.commit(draft([], 'event.open', { kind: 'event', outcome: { result: 'open', summary: '開了。' } }))
     g.commit(draft([], 'event.close', { kind: 'event', outcome: { result: 'success', summary: '事件結果。' } }))
     g.commit(draft([], 'event.notice', { kind: 'event', outcome: { result: 'ok', summary: '一則通知。' } }))
-    expect(w().slice(8)).toEqual([2, 1])
+    expect(w().slice(8)).toEqual([1, 1])
     g.commit(draft([], 'net.run', { kind: 'netrun', outcome: { result: 'ok', summary: '竄網。' } }))
     g.commit(draft([], 'net.run', { kind: 'netrun', outcome: { result: 'trapped', summary: '被扣線。' } }))
     expect(w().slice(10)).toEqual([1, 2])
@@ -1027,7 +1030,7 @@ describe('不變式與外殼', () => {
   it('沒有 npc_life_rule 這筆內容時照內建的數字；內建的數字照規格', () => {
     const g = make({ rule: null })
     expect(lifeRules(g.k)).toEqual(DEFAULT_LIFE_RULES)
-    expect(DEFAULT_LIFE_RULES.memory).toMatchObject({ limit: 200, recent: 50, bucket_days: 10, recall: 6, score: { pinned: 10, shared: 3, place: 2, within3: 1.5, within10: 0.75 } })
+    expect(DEFAULT_LIFE_RULES.memory).toMatchObject({ limit: 200, recent: 50, bucket_days: 10, recall: 6, score: { pinned: 10, shared: 3, place: 1, within3: 1.5, within10: 0.75 } })
     expect(DEFAULT_LIFE_RULES.life).toMatchObject({ min_affinity: 30 })
     // 每幾天擲一次、補幾次在存檔規則（npcLifeEvery、npcLifeCatchup），規則表沒有這兩個欄位（M6 收尾甲二）
     expect(DEFAULT_LIFE_RULES.life).not.toHaveProperty('every_days')

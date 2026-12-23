@@ -8,11 +8,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ContentPack, Game, GameState } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
-import { enterDefeat, watchDefeat } from '../../src/features/defeat'
+import { acceptDefeat, enterDefeat, watchDefeat } from '../../src/features/defeat'
 import type { DefeatEventEntry } from '../../src/features/defeat'
 import { flatStages } from '../../src/features/defeat/body'
 import { defeatRefsOf, pick } from '../../src/features/defeat/choose'
 import { chooseOption, eventView } from '../../src/features/director'
+import { sceneAct, sceneView } from '../../src/features/scene'
 import { makeActor, makeGame } from '../../src/testkit'
 
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 })
@@ -162,4 +163,54 @@ describe('不變式 4500 戰敗事件：每一件的每個選項都選得到、�
       expect(problems).toEqual([])
     })
   }
+})
+
+describe('不變式 4502 前面幾段的選項開了成人場景：場景做完接下一段，不是整件結束', () => {
+  const list = EVENTS.flatMap((e) => Object.entries(e.versions as Record<string, unknown>).filter(([, v]) => v && typeof v === 'object').map(([v]) => [e.id as string, v] as const))
+  it('每一件第一段寫 when: always 的選項：場景進行中沒有事件視窗、接受不了；停下場景之後是下一段，登場的人是同一批；走到底才收掉臨時的人', () => {
+    const problems: string[] = []
+    let seen = 0
+    for (const [id, version] of list) {
+      const stages = flatStages(game.k.content.get<DefeatEventEntry>('defeat_event', id)!, version)
+      if (typeof stages === 'string' || stages.length < 2) continue
+      for (const def of stages[0]!.options as unknown as Rec[]) {
+        if (def.adult_scene?.when !== 'always' || def.ends === true || def.ends_on || def.check) continue
+        if (JSON.stringify(def.outcomes ?? {}).includes('"kind":"chain"')) continue
+        const start = open(id, version)
+        if (!start) continue
+        const at = `${id}.${version} ${def.id}`
+        prepare(def.need, false)
+        const cast = eventView(game.k, game.state)!.cast
+        game.commit(chooseOption(game.k, game.state, def.id))
+        if (!sceneView(game.k, game.state)) { problems.push(`${at}：場景沒有開`); continue }
+        seen++
+        if (eventView(game.k, game.state)) problems.push(`${at}：場景進行中還有事件視窗`)
+        expect(() => acceptDefeat(game.k, game.state)).toThrow()
+        game.commit(sceneAct(game.k, game.state, { kind: 'stop' }))
+        const next = eventView(game.k, game.state)
+        if (!next || next.stage.index !== 1) { problems.push(`${at}：場景做完沒有接下一段`); continue }
+        expect(next.cast, at).toEqual(cast)
+        for (let n = 0; n < 6 && eventView(game.k, game.state); n++) {
+          const o = eventView(game.k, game.state)!.options.find((x) => x.locked === null)!
+          game.commit(chooseOption(game.k, game.state, o.id))
+          for (let m = 0; m < 3 && sceneView(game.k, game.state); m++) game.commit(sceneAct(game.k, game.state, { kind: 'stop' }))
+        }
+        if (Object.values(game.state.actors).some((a) => a.ext.event_temp === true)) problems.push(`${at}：做完還留著臨時的人`)
+        if ((game.state.ext as Rec).defeat?.stage !== 'played') problems.push(`${at}：做完沒有回到接受`)
+      }
+    }
+    expect(problems).toEqual([])
+    expect(seen).toBeGreaterThan(10)
+  })
+})
+
+describe('不變式 4502 問過要不要進場景、決定不進的（launch 被拿掉）：不用等場景，直接是下一段', () => {
+  it('隔離所第一段 drain：拿掉場景之後視窗就是第二段（帳單）', () => {
+    if (!open('df_quarantine_center', 'default')) throw new Error('視窗沒有開')
+    const { launch, ...draft } = chooseOption(game.k, game.state, 'drain')
+    expect(launch?.map((l) => l.kind)).toEqual(['scene'])
+    game.commit(draft)
+    expect(sceneView(game.k, game.state)).toBeNull()
+    expect(eventView(game.k, game.state)!.stage.index).toBe(1)
+  })
 })

@@ -289,7 +289,7 @@ export function relateCheck(k: Kernel, raw: unknown, input: RelateInput): { ok: 
       const m = typeof it.memory === 'string' ? it.memory.trim() : ''
       if (m === '') errors.push(`${at}.memory：要是一句話`)
       else if (Array.from(m).length > RELATE_MEMORY_MAX) errors.push(`${at}.memory：${Array.from(m).length} 字，超過 ${RELATE_MEMORY_MAX} 字`)
-      else if (has('memory')) effects.push({ kind: 'memory', text: m, who: [it.id] })
+      else if (has('memory')) effects.push({ kind: 'memory', text: m, weight: 1, who: [it.id] })
       else errors.push(`${at}.memory：這一局沒有共同記憶`)
     }
   })
@@ -297,7 +297,9 @@ export function relateCheck(k: Kernel, raw: unknown, input: RelateInput): { ok: 
   if (!input.state) return { ok: true, value: { changes: [], lines: [] }, clamps: [] }
   const resolved = k.effects.resolve(effects, makeEffectCtx(k, input.state, { source: 'ai', clampAsked: true }), 'items')
   if (resolved.errors.length > 0) return { ok: false, errors: resolved.errors }
-  return { ok: true, value: { changes: resolved.changes, lines: resolved.lines }, clamps: resolved.clamps }
+  // auto：這幾句的重要程度由程式照整份報告定（npcs 的 memoryChanges），不是 AI 定
+  const changes = resolved.changes.map((c) => (c.op === 'npcs.memory.add' ? { ...c, auto: true } : c))
+  return { ok: true, value: { changes, lines: resolved.lines }, clamps: resolved.clamps }
 }
 
 export interface NarrateInput {
@@ -630,6 +632,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ...goodsSection(rewardGoods(k, [pending.input.text], state)), ...outcomesSection(settledOutcomes(k, state, pending)), ['input', json(data)]],
         // 場景層的人（M7-context-core 第 8 項）：對象、做的人（不是主角時）
         who: actionWho(state, pending),
+        ...saidPart(pending.input.text),
       }
     },
     check: (rawIn, { state, pending, pinned }, ctx) => {
@@ -741,6 +744,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       // 狀態不進請求：只送 cast 與 report（<input> 也一樣）
       sections: [['report', json(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）'], ['input', json({ cast: input.cast, report: input.report })]],
       who: input.cast.map((c) => c.id),
+      ...saidPart(input.report.input),
     }),
     // 成人場景的收尾（SceneRelateInput）：每個對象的親密度變化（夾在那一級的範圍裡）；一般的鏈：relateCheck（好感、關係標籤的提議、共同記憶）
     check: (raw, input) => (isSceneRelate(input) ? sceneRelateCheck(raw, input) : relateCheck(k, raw, input)),
@@ -762,6 +766,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       chat: stChatOf(k, input),
       // 場景層的人（M7-context-core 第 8 項）：報告的對象、報告裡的人（people：主角、做的人、隊伍……）
       who: narrateWho(input),
+      ...saidPart(input.report?.input),
     }),
     // 報告在網內：模型沒包 <net> 的由引擎補（0e3；regex.ts 的 wrapNet）
     netWrap: (input) => netWrapOf(input.report),
@@ -850,6 +855,9 @@ const goodsOfReward = (k: Kernel, input: RewardInput): ReturnType<typeof rewardG
 /** 算回報的 <prices>（0gk）：<goods> 裡沒有任何一件有標價時才帶；一行一筆，格式和 <goods> 一樣。 */
 const pricesSection = (goods: ReturnType<typeof rewardGoods>, staples: ReturnType<typeof rewardStaples>): Array<[string, string]> =>
   (goods.some((g) => g.price !== undefined) || staples.length === 0 ? [] : [['prices', goodsLines(staples)]])
+
+/** 玩家的原話（TaskPrompt.said）：有字才有這個鍵。 */
+const saidPart = (text: unknown): { said?: string } => (typeof text === 'string' && text.trim() !== '' ? { said: text } : {})
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
 function actionWho(state: GameState, pending: ActionPending): string[] {
@@ -959,7 +967,17 @@ export function rewardAfterRelate(k: Kernel, state: GameState, reward: ResolvedE
  */
 export function rewardWithoutAffinity(k: Kernel, state: GameState, reward: ResolvedEffects, who: ReadonlySet<string>): ResolvedEffects {
   if (who.size === 0) return reward
-  const drop = reward.effects.filter((e) => e.kind === 'affinity' && typeof e.key === 'string' && who.has(e.key))
+  return rewardWithout(k, state, reward, (e) => e.kind === 'affinity' && typeof e.key === 'string' && who.has(e.key))
+}
+
+/** 算關係替這一次寫了共同記憶時，算回報交的共同記憶不收：同一件事只記一筆（算關係的那一句知道是誰、寫的是整件事）。 */
+export function rewardWithoutMemories(k: Kernel, state: GameState, reward: ResolvedEffects, rel: RelateOutput | undefined): ResolvedEffects {
+  return rel?.changes.some((c) => c.op === 'npcs.memory.add') ? rewardWithout(k, state, reward, (e) => e.kind === 'memory') : reward
+}
+
+/** 回報裡的這幾筆拿掉（變更與那一行一起）。 */
+function rewardWithout(k: Kernel, state: GameState, reward: ResolvedEffects, pick: (e: Effect) => boolean): ResolvedEffects {
+  const drop = reward.effects.filter(pick)
   if (drop.length === 0) return reward
   const changes = [...reward.changes]
   const lines = [...reward.lines]
@@ -987,7 +1005,7 @@ function finalReward(ctx: ChainCtx): ResolvedEffects {
   const reward = ctx.draft.reward as ResolvedEffects
   const rel = ctx.draft.relate as RelateOutput | undefined
   const after = actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after
-  const settled = relatedPeople(rel).size === 0 ? reward : rewardAfterRelate(ctx.k, after, reward, rel)
+  const settled = rewardWithoutMemories(ctx.k, after, relatedPeople(rel).size === 0 ? reward : rewardAfterRelate(ctx.k, after, reward, rel), rel)
   const floored = withAffinityFloor(ctx.k, after, ctx.draft.roll as ActionPending, (ctx.draft.judge as JudgeOutput).judgment, ctx.draft.hint as Effect[], settled, rel)
   return foldActionTime(ctx.k, ctx.state, floored, (ctx.draft.judge as JudgeOutput).judgment)
 }

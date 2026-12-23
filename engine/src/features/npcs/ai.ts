@@ -10,12 +10,12 @@
 // 只驗格式與範圍，不看字的內容、不比對詞表；玩家寫的字（談判的目標、稱呼、關係描述、記憶）原樣放進請求。表、資料種類與掛點的處理函式都是純函式。
 
 import type { Actor, Change, FormFields, FormOut, GameState, Kernel, NewPersonAnswer, NewPersonQuery } from '../../core'
-import { DC_TIERS, clone, isRecord, meterOf, toMinutes } from '../../core'
+import { DC_TIERS, clone, isRecord, meterOf } from '../../core'
 import { generateNpc, takenNames } from './generate'
 import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
-import { MEMORY_MERGE_QUEUE, MERGE_FORM, memoriesOf } from './memory'
+import { MEMORY_MERGE_QUEUE, MERGE_FORM, recallForAi } from './memory'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, placeWhereMet, readNpcs } from './model'
 import type { Npc } from './model'
 import { relTags } from './rel'
@@ -295,15 +295,8 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   })
   k.prompts.data.define({
     id: 'memories', owner: OWNER, name: '共同的記憶',
-    rows: (state, q) => {
-      const who = new Set(q.who)
-      return memoriesOf(state)
-        .map((m, i) => ({ m, i }))
-        .filter(({ m }) => m.who.some((w) => who.has(w)))
-        // 最近的在前；同一刻的，清單裡位置在後的在前
-        .sort((a, b) => toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
-        .map(({ m }) => `第 ${m.at.day} 天：${m.text}`)
-    },
+    // 照對象、重要程度與時間挑（recallForAi），最該給的在前。寫上是和誰的事：隊友與對象的記憶混在一起，不寫就分不出誰在場
+    rows: (state, q) => recallForAi(k, state, q).map((m) => `第 ${m.at.day} 天（${m.who.map((id) => nameOf(k, state, id)).join('、')}）：${m.text}`),
   })
   k.prompts.data.define({
     id: 'rel_tags', owner: OWNER, name: '關係標籤',
