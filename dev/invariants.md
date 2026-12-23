@@ -5917,3 +5917,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4440 | 長跑 S4：外面來的生圖來源：整筆壞的丟掉，只有一欄壞的只丟那一欄；`options` 照 UTF-8 算不超過 256 KB（DATA 16）。 | 白箱 S4 | `engine/tests/whitebox/S4-parts.whitebox.test.ts` |
 | 4441 | 長跑 S4：分鏡回覆的任何一欄是壞資料都不丟例外：讀得出畫面的照收，框夾進 0～100（PROMPTS 10.4）。 | 白箱 S4 | `engine/tests/whitebox/S4-parts.whitebox.test.ts` |
 | 4442 | 長跑 S4：不完整的報告（沒有變更、沒有拍子、數字壞掉）推聲音與特效提示時不丟錯、不出聲（docs/art/AUDIO.md 第 2 節）。 | 白箱 S4 | `engine/tests/whitebox/S4-audio-fx.whitebox.test.ts` |
+| 4443 | 長跑 S6：減少動態時特效層不跑畫布也不做動畫 | 白箱 S6 | `ui/tests/whitebox/S6-fx.whitebox.test.ts` |
+| 4444 | 長跑 S6：取消文字或（NovelAI、OpenAI 的）生圖時，請求的訊號一定中斷 | 白箱 S6 | `ui/tests/whitebox/S6-text.whitebox.test.ts`、`ui/tests/whitebox/S6-image.whitebox.test.ts` |
