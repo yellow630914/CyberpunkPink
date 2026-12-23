@@ -27,7 +27,7 @@ describe('0ib 義體設計圖', () => {
     const by = (f: string) => CYB.filter((b) => b[f] !== undefined).length
     expect(by('battle')).toBe(17)   // 加速器 4、藥泵 5、迷彩 4；0kq 起貓掌 3、銀色值勤包 1
     expect(by('scene_parts')).toBe(22)
-    expect(by('effects')).toBe(27)   // 0kq 的近似補上兩件
+    expect(by('effects')).toBe(36)   // 0kq 的近似補上兩件；0mn 再補花道 3、通用尾 2、收音義耳 2、生體爪 2
     expect(by('look')).toBeGreaterThanOrEqual(50)
     const toggles = CYB.filter((b) => b.battle?.toggle)
     expect(toggles.map((b) => b.id).sort()).toEqual(['cyb_early_bloom_full', 'cyb_early_bloom_s5', 'cyb_full_open_mod2', 'cyb_full_open_mod3'])

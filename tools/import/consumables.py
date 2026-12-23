@@ -355,11 +355,13 @@ _put('tool_grapple_gun', f'{SEC_TOOL} 表列 tool_grapple_gun：運動檢定 +2�
      gaps=[('approx', '攀爬與跨屋頂的運動 +2', '0kq-XA 近似：不限攀爬與跨屋頂，所有運動（athletics）檢定都 +2')])
 _put('tool_shield_bag', f'{SEC_TOOL} 表列 tool_shield_bag；scan_block 1：放在背包裡，掃描漏掉身上最小的一把小型武器（0km-W12、W14）',
      effects=[{'stat': 'scan_block', 'amount': 1, 'best': 'tool:scan_block', 'label': '屏蔽袋'}])
-_put('tool_backstage_chest', f'{SEC_TOOL} 表列 tool_backstage_chest：偽裝時的表演檢定標籤 disguise（0km-W14）',
-     effects=[_tool_check('後台百寶箱', 'backstage_chest', 2, tags=['disguise'])], gaps=[('engine-gap', '偽裝成別人或有資格的人時表演 +2', _TOOL_NOHOOK.format(tag='disguise') + '（偽裝 EQUIPMENT 6.5 節：現在沒有偽裝時才擲的表演檢定）')])
-_put('tool_voice_bowtie', f'{SEC_TOOL} 表列 tool_voice_bowtie：模仿聲音的檢定標籤 mimic_voice（0km-W14）',
-     effects=[_tool_check('變聲領結', 'voice_bowtie', 2, tags=['mimic_voice'])],
-     gaps=[('engine-gap', '模仿一個人的聲音時表演 +2', _TOOL_NOHOOK.format(tag='mimic_voice')), ('engine-gap', '只學得會聽過十分鐘以上的聲音', '沒有「聽過十分鐘」的紀錄')])
+# 0mn（使用者 2026-12-23；dev/work/0mn-unimplemented-gear.md 甲）：兩件原本掛在沒有檢定帶的標籤（disguise、mimic_voice），改成比照名媛的偽裝
+# （abilities.json 的 sk_socialite_disguise：meat.out.check 是標籤 infiltrate、不限基本功），背包裡有就在潛入、滲透的檢定 +2
+_put('tool_backstage_chest', f'{SEC_TOOL} 表列 tool_backstage_chest：比照名媛的偽裝，檢定標籤 infiltrate（0mn）',
+     effects=[_tool_check('後台百寶箱', 'backstage_chest', 2, tags=['infiltrate'])], gaps=[('approx', '偽裝成別人或有資格的人時表演 +2', '0mn 近似：所有帶 infiltrate 標籤的檢定 +2，不限表演（被動的檢定沒有「這個標籤而且是表演」的寫法）')])
+_put('tool_voice_bowtie', f'{SEC_TOOL} 表列 tool_voice_bowtie：比照名媛的偽裝，檢定標籤 infiltrate（0mn）',
+     effects=[_tool_check('變聲領結', 'voice_bowtie', 2, tags=['infiltrate'])],
+     gaps=[('approx', '模仿一個人的聲音時表演 +2', '0mn 近似：所有帶 infiltrate 標籤的檢定 +2，不限表演'), ('engine-gap', '只學得會聽過十分鐘以上的聲音', '沒有「聽過十分鐘」的紀錄')])
 
 # ---- 錄影來源（0ic）：攝影臂與跟拍蜂的 camera 欄由 cyber_extra.apply_cameras 寫（0ib），這裡只列表上寫了、引擎沒有的部分（MEDIA 1.2、2.2 節；ITEMS 6 節） ----
 # 攝影臂 camera:'arm'：戴在飾品的通用格時 arm_rec ＝ 它的等級（gear/passive.ts armGrade）。跟拍蜂 camera:'drone'：背包裡有就算，drone_rec ＝ 最高那台的等級（media/lens.ts beeGrade）。

@@ -24,7 +24,7 @@ class BlueprintTraitsTest(unittest.TestCase):
     def test_trait_words_are_part_trait_words(self):
         self.assertIn('recording', items.BLUEPRINT_TRAITS)
         # 零件的特性字，加上只有武器設計圖用的 unhackable（0km-W8b）、smart（0km-W19）
-        self.assertEqual(set(items.BLUEPRINT_TRAITS), set(items.part_attrs.TRAITS.values()) | {'unhackable', 'smart'})
+        self.assertEqual(set(items.BLUEPRINT_TRAITS), set(items.part_attrs.TRAITS.values()) | {'unhackable', 'smart', 'pull'})
 
     def test_parse_marker(self):
         row = type('R', (), {'line': 1})()

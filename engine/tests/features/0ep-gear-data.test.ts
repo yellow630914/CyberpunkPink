@@ -32,7 +32,9 @@ function rig(inventory: Rec[]) {
   const { game } = makeGame({
     features: [characterFeature, gearFeature, TEST_COMBAT, STUB_OPS],
     // 規則包只取這幾種（其餘的規則表要全部功能才裝得下）；物品、設計圖、零件整份用正式包的
-    content: [{ id: 'rules', content: Object.fromEntries(['skill', 'style_tag', 'gear_rule'].map((k) => [k, (RULES_PACK.content as Rec)[k] ?? []])) } as never, { id: 'formal', content: { item: FORMAL.content.item, blueprint: ARMOR.map(({ available: _a, ...b }) => b), part: FORMAL.content.part } } as never],
+    content: [{ id: 'rules', content: { ...Object.fromEntries(['skill', 'style_tag', 'gear_rule'].map((k) => [k, (RULES_PACK.content as Rec)[k] ?? []])),
+      // 0mn：護士服的被動掛 free_item_once，引用檢查要查得到（整份狀態表要戰鬥效果全裝上，只取這一筆）
+      battle_status: (RULES_PACK.content as Rec).battle_status.filter((s: Rec) => s.id === 'free_item_once') } } as never, { id: 'formal', content: { item: FORMAL.content.item, blueprint: ARMOR.map(({ available: _a, ...b }) => b), part: FORMAL.content.part } } as never],
     pc: { attrs: { body: 12 } },
     patch: { inventory, time: { day: 3, hour: 10, minute: 0 } } as never,
   })
@@ -71,7 +73,7 @@ describe('0ep：飾品', () => {
   it('effects：0ep 的那七件，照規格的數字；0km-W14 另外加了條件、親和、飾品的條件被動；0km-CV 加了胸針鏡頭與髮飾麥克風的 stat；0kq-XA2 加了喉當的要害門檻與藏刃、急救帶的被動狀態（表上有條件的那幾件，細節在 0km-W14 的測試）', () => {
     const withEffects = ACC.filter((a) => a.effects).map((a) => a.id).sort()
     const W14 = ['acc_coin_waist_chain', 'acc_collab_thigh_highs', 'acc_couture_garter_belt', 'acc_gold_cufflinks', 'acc_guild_bronze_badge', 'acc_hologram_bowtie', 'acc_hologram_ring', 'acc_idol_hairpin', 'acc_kunlun_yingluo', 'acc_masterless_collar', 'acc_oldport_pearl', 'acc_port_cover_choker', 'acc_shield_arm_band', 'acc_streamer_bracelet', 'acc_tokkou_armband']
-    expect(withEffects).toEqual([...W14, 'acc_wristwatch_board', 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_brooch_camera', 'acc_hair_clip_mic', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar', 'acc_cutproof_collar', 'acc_sheath_leg_band', 'acc_injector_leg_band'].sort())   // 0kq-XA2：喉當、藏刃、急救帶用現有效果補上
+    expect(withEffects).toEqual([...W14, 'acc_wristwatch_board', 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_brooch_camera', 'acc_hair_clip_mic', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar', 'acc_cutproof_collar', 'acc_sheath_leg_band', 'acc_injector_leg_band', 'acc_contract_collar'].sort())   // 0kq-XA2：喉當、藏刃、急救帶用現有效果補上；0mn：誓約交涉 +1
     const e = (id: string) => ACC.find((a) => a.id === id)!.effects
     expect(e('acc_emg_leg_band')).toEqual([{ mod: 'initiative', amount: 3 }]) // 先攻 +3
     expect(e('acc_pheromone_collar')).toEqual([{ check: { skills: ['seduce'] }, amount: 1 }]) // 誘惑 +1

@@ -101,6 +101,15 @@ def _effects(eid: str) -> list[dict]:
         out.append({'check': {'tags': ['flee']}, 'amount': 1})
     if eid in ('cyb_second_heart_bloom', 'cyb_second_heart_fruit'):   # 「生命上限 +5」
         out.append({'stat': 'max_hp', 'amount': 5})
+    # 0mn（使用者 2026-12-23；dev/work/0mn-unimplemented-gear.md 甲）
+    if eid.startswith('cyb_ikebana_'):   # 「靜音足墊」：隱匿 +1、運動 +1
+        out += [{'check': {'skills': ['stealth']}, 'amount': 1}, {'check': {'skills': ['athletics']}, 'amount': 1}]
+    if eid in ('cyb_generic_tail_v1', 'cyb_generic_tail_v2'):   # 「平衡：落地與平衡的運動檢定 +1」近似成運動 +1
+        out.append({'check': {'skills': ['athletics']}, 'amount': 1})
+    if eid.startswith('cyb_directional_ear_'):   # 感知 +1（感知類檢定）
+        out.append({'check': dict(PERCEPTION), 'amount': 1})
+    if eid.startswith('cyb_bio_claw_'):   # 「近戰的時候出其不意」近似成每場第一次攻擊命中 +1（比照最後一發的 last_shot_aim）
+        out.append({'battle_status': 'claw_first_aim'})
     if eid in FILTER_CORES:   # 0kq-XA2：濾心「合成的肝與腎」近似成每一劑藥的成癮少 1 點（衍生數值 addiction_gain −1；features/drugs/dose.ts：每一劑 max(1, per_dose＋addiction_gain)）
         out.append({'stat': 'addiction_gain', 'amount': FILTER_ADDICTION, 'label': '合成的肝與腎'})
     return out
@@ -223,7 +232,7 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('內建錄影，看到的都是素材', 'parts', '零件的 recording 特性（0ej）'), ('Final Take：直播時觀眾看得到你的視野', 'gap', '沒有「觀眾共看視野」的欄位')]),
     (('cyb_obsidian_sprout', 'cyb_obsidian_bloom'),
      [('全生體的眼，掃描不到，瞳孔照基因譜長', 'parts', '零件 scan_immune；外觀在基因譜'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
-    (('cyb_directional_ear_100', 'cyb_directional_ear_200'), [('聽得見隔一道牆的說話', 'gap', '沒有「隔牆聽」的探索機制')]),
+    (('cyb_directional_ear_100', 'cyb_directional_ear_200'), [('聽得見隔一道牆的說話', 'gap', '沒有「隔牆聽」的探索機制'), ('把聲音收攏到一個方向（感知 +1）', 'field:effects', '0mn 甲：感知類檢定 +1')]),
     (BEAST_EARS,
      [('情緒外洩：誘惑與表演 +1、交涉 −1', 'field:effects', 'ITEMS 3.1「基礎」欄'),
       ('情緒外洩：隱瞞 −1', 'gap', '沒有「隱瞞」的基本功或檢定標籤（唬人的行動用表演）；寫成表演 −1 會和表演 +1 抵銷'),
@@ -265,16 +274,20 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('負重 +1 級', 'parts', '零件的 carry 鍵已由 0em 轉成 carry_level（dev/adr/0114）；設計圖不重複寫，否則加兩次'),
       ('裝了電源時，每花 1 點電量，這回合一次換位可以多移一格', 'gap', '沒有電量，也沒有「多移一格」的修正'), ('風格 −1', 'gap', '義體沒有風格的欄位'), ('退伍要歸還', 'gap', '沒有歸還的機制')]),
     (('cyb_ikebana_s3', 'cyb_ikebana_s5', 'cyb_ikebana_full'),
-     [('靜音足墊：移動時隱匿不扣', 'gap', '沒有「移動時隱匿」的被動效果情境'), ('授權鎖', 'gap', _GAP_LOCK)]),
+     [('靜音足墊：移動時隱匿不扣（近似：隱匿 +1、運動 +1）', 'field:effects', '0mn 甲'), ('授權鎖', 'gap', _GAP_LOCK)]),
     (('cyb_rabbit_foot_v1', 'cyb_rabbit_foot_v2'), [('跳躍增壓（同 M2 義腿）', 'gap', '同 M2 義腿：沒有電量與「多移一格」'), ('腳踝上有一圈絨毛', 'plain', '外觀；獸化的外觀只收耳與尾（look.beast.part）')]),
     (('cyb_hound_leg_sprout', 'cyb_hound_leg_bloom'),
      [('追逐的運動 +1', 'field:effects', 'ITEMS 3.1「基礎」欄；標籤 flee（盤點第 24 項）'), ('這回合一次換位可以多移一格（每場兩次）', 'gap', '沒有「多移一格」的行動或修正'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
-    (('cyb_generic_tail_v1', 'cyb_generic_tail_v2', 'cyb_bio_tail_sprout', 'cyb_bio_tail_bloom', 'cyb_nine_tails_s5', 'cyb_nine_tails_full'),
+    (('cyb_generic_tail_v1', 'cyb_generic_tail_v2'),
+     [('尾：加一個部位，尾與後庭的敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'),
+      ('平衡：落地與平衡的運動檢定 +1（近似：所有運動檢定 +1）', 'field:effects', '0mn 甲'), ('情緒外洩（尾沒有寫數字）', 'gap', '尾的情緒外洩規格沒有寫數字，不補')]),
+    (('cyb_bio_tail_sprout', 'cyb_bio_tail_bloom', 'cyb_nine_tails_s5', 'cyb_nine_tails_full'),
      [('尾：加一個部位，尾與後庭的敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'),
       ('平衡：落地與平衡的運動檢定 +1', 'gap', '沒有「落地與平衡」的檢定標籤；寫成運動 +1 會放寬成無條件'), ('情緒外洩（尾沒有寫數字）；可以裝抑制器', 'gap', '尾的情緒外洩規格沒有寫數字，不補；抑制器同獸耳'),
       ('生體尾：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
     (('cyb_bio_claw_sprout', 'cyb_bio_claw_bloom'),
-     [('近戰 3d6＋體格、物理；伸出與收回不花行動點；掃描不到（貓之手掃描得到）', 'gap', '義體的 battle.actions 只對自己（target none）、沒有「用內藏武器打一個敵人」；設計圖不是武器，gear 沒有內藏武器'),
+     [('每場戰鬥第一次攻擊命中 +1', 'field:effects', '0mn 甲：比照最後一發；狀態 claw_first_aim'),
+      ('近戰 3d6＋體格、物理；伸出與收回不花行動點；掃描不到（貓之手掃描得到）', 'gap', '義體的 battle.actions 只對自己（target none）、沒有「用內藏武器打一個敵人」；設計圖不是武器，gear 沒有內藏武器'),
       ('生體爪：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
     (CAT_PAWS,
      [('近戰 3d6＋體格、物理；伸出與收回不花行動點；掃描不到（貓之手掃描得到）', 'gap', '義體的 battle.actions 只對自己（target none）、沒有「用內藏武器打一個敵人」；設計圖不是武器，gear 沒有內藏武器'),

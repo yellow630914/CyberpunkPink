@@ -5987,3 +5987,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4510 | 只寫了年齡的 id 表人物不要求 `kind`，年齡照樣要滿 18；寫了別的欄位就要 `kind` | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
 | 4511 | catalog 收得到零件的店真的賣單顆零件：另外抽幾種（`part_list`／`part_list_size`），不佔也不改動原本的貨；不超過等級、照牌子、`no_shelf` 的不上架 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
 | 4512 | 買來的單顆零件是能用的零件：扣存貨、進背包、組裝認得、賣得回去而且不賺 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
+| 4513 | 當初只標「未生效」的 13 件裝備（甲組）裝上、帶著或拿起來真的有說明寫的效果 | 0mn（使用者 2026-12-23） | `engine/tests/features/0mn-gear-a.test.ts` |

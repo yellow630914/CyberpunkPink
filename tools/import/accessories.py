@@ -118,7 +118,7 @@ _put('acc_masterless_collar', N, effects=[cchk('negotiate', 1, at=['hive', 'unde
      gaps=[A('在蜂巢的屋頂與地下層，對野良的交涉 +1', f'{LOC}：近似成整個蜂巢區與地下層；對象對上勢力 nora（野良）的人（檢定的 target:nora）')])
 _put('acc_pheromone_collar', N, effects=[chk('seduce', 1)],
      battle_use={'ap': 1, 'per_battle': 1, 'range': [1, 1], 'do': [{'op': 'load', 'amount': '1d6', 'type': 'neural'}]})   # 0km-W12 的 battle_use：近身一個目標，神經 1d6 感載（沒有橋的目標，load 效果自己說無效）
-_put('acc_contract_collar', N, gaps=[G('持約人的熟人與手下對你交涉 +1', COND)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 持約人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
+_put('acc_contract_collar', N, effects=[chk('negotiate', 1)], gaps=[A('持約人的熟人與手下對你交涉 +1', '0mn（使用者 2026-12-23，dev/work/0mn-unimplemented-gear.md 甲）：近似成戴著就交涉 +1，不分對象')], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 持約人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_bell_choker', N, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
 _put('acc_cowbell_collar', N, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'any', 'of': [{'kind': 'scene_vs_tag', 'tag': 'tg_curvy'}, {'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}]}})
 _put('acc_posture_collar', N, effects=[chk('perform', 1)], passive={'opening': {'init': -5, 'fit': 2}})
