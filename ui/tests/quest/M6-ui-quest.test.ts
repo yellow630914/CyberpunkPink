@@ -33,6 +33,8 @@ import markerListSrc from '../../src/components/quest/QuestMarkerList.vue?raw'
 import popoverSrc from '../../src/components/quest/QuestCellPopover.vue?raw'
 import { END_TURN } from '@engine/src'
 import { mountHeadless } from '../helpers/headlessMount'
+import Overlay from '../../src/components/Overlay.vue'
+import popSrc from '../../src/components/quest/QuestCellPopover.vue?raw'
 import { LANE_BLOCK, LANE_NPC, MARK_BOARD, MARK_GROCER, MARK_OFFICE, MARK_ROOF, Q_BOARD, Q_KEYS, Q_ORDER, lanePack } from '../helpers/cy2d-quest-lane'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -463,7 +465,9 @@ describe('無障礙與日誌的欄（M6-fix-ui 己 6、7）', () => {
     ;(globalThis as { document?: unknown }).document = { activeElement: opener }
     try {
       const closed: number[] = []
-      const h = mountHeadless(QuestCellPopover, { title: '這一格', covered: [], items: [], canWalk: false, onClose: () => closed.push(1) }, [pinia])
+      // Esc 與焦點歸還在小視窗套的薄底（Overlay）；無頭掛載不會掛子元件，直接掛薄底
+      expect(popSrc).toMatch(/<Overlay class="pop-wrap" close-on="down"[^>]*@close="emit\('close'\)"/)
+      const h = mountHeadless(Overlay, { closeOn: 'down', onClose: () => closed.push(1) }, [pinia])
       expect(h.errors).toEqual([])
       const other = h.key('Enter')
       expect(other.defaultPrevented).toBe(false)

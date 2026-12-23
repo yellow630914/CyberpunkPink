@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -7,6 +7,7 @@ import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNo
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
+import Overlay from '../Overlay.vue'
 
 /**
  * 一張圖的版本（立繪、紀錄的插圖共用；PROMPTS 10.6、UI 15.4）。照 ElondiaRPG：
@@ -133,19 +134,8 @@ function subjectName(subject: string | undefined): string {
   return nameOf(id === 'pc' ? 'player' : id) ?? ''
 }
 
-// 點圖放大（D9）：放到最上層（Teleport 到 body，不被正文欄裁掉、不被自由行動列蓋住）；Esc 只關放大，不開遊戲選單
+// 點圖放大（D9）：放到最上層（Teleport 到 body，不被正文欄裁掉、不被自由行動列蓋住）；Esc 只關放大，不開遊戲選單（Overlay）
 const zoomed = ref(false)
-function onZoomKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape') return
-  e.preventDefault()
-  e.stopPropagation()
-  zoomed.value = false
-}
-watch(zoomed, (on) => {
-  if (on) window.addEventListener('keydown', onZoomKey, true)
-  else window.removeEventListener('keydown', onZoomKey, true)
-})
-onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 </script>
 
 <template>
@@ -186,9 +176,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
       <button type="button" class="btn sm pri" data-tweak-go @click="tweak">套用</button>
     </div>
     <!-- 進階工作台放在最上層的視窗裡（不擠在窄欄、不被正文欄裁掉） -->
-    <Teleport to="body"><div v-if="studioOpen" class="iv-st-ov" data-studio-overlay @click.self="studioOpen = false">
+    <Teleport to="body"><Overlay v-if="studioOpen" class="iv-st-ov" close-on="click" data-studio-overlay @close="studioOpen = false">
       <ImageStudio :img-key="imgKey" :meta="meta" @close="studioOpen = false" />
-    </div></Teleport>
+    </Overlay></Teleport>
   </template>
 
   <div v-for="j in running" :key="j.id" class="iv-job" :data-job-status="j.status" data-job>
@@ -207,10 +197,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
   </div>
 
   <Teleport to="body">
-    <div v-if="zoomed && url" class="iv-zoom" role="dialog" aria-label="放大看" data-zoom @click="zoomed = false">
+    <Overlay v-if="zoomed && url" class="iv-zoom" close-on="any" aria-label="放大看" data-zoom @close="zoomed = false">
       <img :src="url" :alt="label || '生成的圖'" data-zoom-image>
       <button type="button" class="btn sm pri iv-zoom-close" data-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
-    </div>
+    </Overlay>
   </Teleport>
 </div>
 </template>
@@ -238,9 +228,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 .iv-job { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-2); min-width: 0; }
 .iv-bar-p { height: 6px; background: var(--bg-term); position: relative; }
 .iv-bar-p i { position: absolute; inset: 0 auto 0 0; background: var(--a); }
-.iv-st-ov { position: fixed; inset: 0; z-index: calc(var(--z-dialog) + 2); display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--scrim) 72%, transparent); }
+.iv-st-ov { z-index: calc(var(--z-dialog) + 2); padding: var(--space-4); }
 @media (max-width: 720px) { .iv-st-ov { padding: 0; } }
-.iv-zoom { position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
+.iv-zoom { z-index: calc(var(--z-toast) + 10); align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
 .iv-zoom img { position: static; max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
 .iv-zoom-close { cursor: pointer; }
 </style>

@@ -307,7 +307,7 @@ export function useBattle(opts: BattleOpts) {
     if (e.key === ' ' && el?.closest?.('.hold, select')) return
     if (e.key === 'Enter' && !selId.value && el?.closest?.('button, [role="button"], a')) return
     if (e.key === 'Enter' && el?.closest?.('[data-unit], [data-slot], [data-cell]')) return
-    const a = combatKey(e, { typing: isTyping(e.target), dialogOpen: ui.stack.length > 0, targeting: !!selId.value })
+    const a = combatKey(e, { typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || ui.layers.length > 0, targeting: !!selId.value })
     if (!a) return
     if (a.type === 'cycle' && !selId.value) return
     e.preventDefault()

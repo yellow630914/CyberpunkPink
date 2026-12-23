@@ -6,6 +6,7 @@ import LogView from '../components/LogView.vue'
 import GridMap, { type CellView, type FogState, type MapToken } from '../components/GridMap.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
+import Dialog from '../components/Dialog.vue'
 import TrackBar from '../components/TrackBar.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import HereOptions from '../components/HereOptions.vue'
@@ -312,16 +313,13 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
     <nav v-if="view" class="mtabs" aria-label="子網的分頁" data-subnet-tabs>
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" :data-mtab-btn="t.id" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
-    <div v-if="confirm && view" class="gate" role="alertdialog" aria-modal="true" aria-label="登出確認" data-confirm>
-      <div class="box panel cut pad">
-        <h3>要登出嗎？</h3>
-        <p data-confirm-note>{{ view.logout.note ?? '離開這座子網，回到現實。' }}</p>
-        <div class="go">
-          <button type="button" class="btn sm" data-cancel @click="flow.cancel">取消</button>
-          <button type="button" class="btn sm pri" data-ok @click="doLogout">登出</button>
-        </div>
-      </div>
-    </div>
+    <Dialog v-if="confirm && view" :entry-id="0" title="要登出嗎？" label="登出確認" alert size="sm" no-backdrop-close data-confirm @close="flow.cancel">
+      <p class="confirm-note" data-confirm-note>{{ view.logout.note ?? '離開這座子網，回到現實。' }}</p>
+      <template #footer>
+        <button type="button" class="btn sm" data-cancel @click="flow.cancel">取消</button>
+        <button type="button" class="btn sm pri" data-ok @click="doLogout">登出</button>
+      </template>
+    </Dialog>
   </div>
 </template>
 
@@ -363,10 +361,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .near b { color: var(--a); }
 .adm { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .go.left { justify-content: flex-start; }
-.gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); }
-.box { width: min(420px, 100%); display: grid; gap: var(--space-3); background: var(--bg-1); }
-.box h3 { margin: 0; }
-.box p { margin: 0; color: var(--ink-2); line-height: 1.7; }
+.confirm-note { margin: 0; color: var(--ink-2); line-height: 1.7; }
 @media (max-width: 1380px) { .sub { grid-template-columns: minmax(320px, 1fr) minmax(0, 1fr) 300px; } }
 @media (max-width: 1180px) and (min-width: 721px) {
   .sub { grid-template-columns: minmax(300px, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }

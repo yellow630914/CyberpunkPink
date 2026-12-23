@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import ReasonButton from '../ReasonButton.vue'
 import Hint from '../Hint.vue'
 import ImageVersions from './ImageVersions.vue'
+import Overlay from '../Overlay.vue'
 import PortraitSilhouette from './PortraitSilhouette.vue'
 import { portraitSrc } from '../../lib/defaultArt'
 
@@ -26,17 +27,6 @@ const defaultUrl = computed(() => portraitSrc(props.subject, null))
 /** 沒有玩家的圖（有才走 ImageVersions 的版本與放大）：生成與路由放在圖下面，不蓋住圖 */
 const noPlayerArt = computed(() => view.value.versions.length === 0)
 const zoomed = ref(false)
-function onZoomKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape') return
-  e.preventDefault()
-  e.stopPropagation()
-  zoomed.value = false
-}
-watch(zoomed, (on) => {
-  if (on) window.addEventListener('keydown', onZoomKey, true)
-  else window.removeEventListener('keydown', onZoomKey, true)
-})
-onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 const jobs = computed(() => eng.images.jobsFor({ key: key.value }))
 const busy = computed(() => jobs.value.some((j) => j.status !== 'done' && j.status !== 'failed' && j.status !== 'canceled'))
 const general = computed(() => eng.images.route('general'))
@@ -85,10 +75,10 @@ function generate(opts: { current?: boolean } = {}): void {
     </template>
   </ImageVersions>
   <Teleport to="body">
-    <div v-if="zoomed && defaultUrl" class="pf-zoom" role="dialog" aria-label="放大看" data-portrait-zoom @click="zoomed = false">
+    <Overlay v-if="zoomed && defaultUrl" class="pf-zoom" close-on="any" aria-label="放大看" data-portrait-zoom @close="zoomed = false">
       <img :src="defaultUrl" :alt="name ?? ''" data-portrait-zoom-image>
       <button type="button" class="btn sm pri" data-portrait-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
-    </div>
+    </Overlay>
   </Teleport>
 
   <!-- 立繪的設定收成一行（0lm-a）：生成、成人路由、原因的「?」、自動畫立繪的開關與設定連結；原因句都在「?」裡 -->
@@ -112,7 +102,7 @@ function generate(opts: { current?: boolean } = {}): void {
 .pf-q, .pf-auto { font-size: var(--fs-tiny); display: inline-flex; align-items: center; gap: var(--space-1); }
 .pf-empty.has-art { position: relative; justify-items: stretch; align-content: end; padding: 0; }
 .pf-art { cursor: zoom-in; }
-.pf-zoom { position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
+.pf-zoom { z-index: calc(var(--z-toast) + 10); align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
 .pf-zoom img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
 .pf-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .pf-adult { display: flex; gap: var(--space-1); align-items: center; font-size: var(--fs-tiny); color: var(--ink-2); }

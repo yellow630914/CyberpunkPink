@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { REMOVE_CURRENT_BLOCK, SCENE_NOTE_MAX, parseImageKey } from '@engine/src'
 import type { ImagePreview, ImageVersionMeta, StoryboardImage } from '@engine/src'
 import { useEngine } from '../../stores/engine'
@@ -135,16 +135,6 @@ async function rebuildDesc(): Promise<void> {
   ui.toast('清掉記住的描述，照角色資料重組了。')
 }
 onMounted(() => { void loadDesc() })
-// Esc 收起工作台（放大的圖開著時，放大先吃掉 Esc）
-function onKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape' || e.defaultPrevented) return
-  e.preventDefault()
-  e.stopPropagation() // 不讓 App 的 Esc 也開遊戲選單、關底下的視窗
-  emit('close')
-}
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
-
 // ---- 插圖：重新分鏡（D11） ----
 const redo = reactive({ note: '', busy: false, reason: '', plan: null as StoryboardImage | null, positive: '', request: null as Parameters<typeof eng.images.studio>[1] | null, notes: [] as string[] })
 async function replan(): Promise<void> {

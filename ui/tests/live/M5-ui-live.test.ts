@@ -75,7 +75,7 @@ describe('1 活動直播的開播入口與小卡', () => {
     expect(h).toContain('data-live-go')
     expect(tagOf(h, 'data-live-open')).not.toContain('aria-disabled')
     h = await render(pinia, LiveGo, { opened: true })
-    expect(text(after(h, 'data-card-title', 200))).toContain(pv.template!.name)
+    expect(text(after(h, 'class="tt"', 200))).toContain(pv.template!.name)
     const goals = [...h.matchAll(/data-goal data-goal-id="([^"]+)"/g)].map((m) => m[1])
     expect(goals).toEqual(pv.goals.map((x) => x.id))
     for (const x of pv.goals) expect(text(h)).toContain(x.text)

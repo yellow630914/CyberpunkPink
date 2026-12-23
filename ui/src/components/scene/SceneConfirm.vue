@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import type { SceneView, StartSummary } from '@engine/src/features/scene'
 import DirectionField from './DirectionField.vue'
+import Dialog from '../Dialog.vue'
 import LiveGo from '../live/LiveGo.vue'
 import ThinkSections from '../ThinkSections.vue'
 import type { BeforeScene } from '../../lib/scene/sceneBefore'
@@ -20,9 +21,8 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
 </script>
 
 <template>
-  <div class="gate" role="dialog" aria-modal="true" aria-label="成人場景的確認" data-gate>
-    <div class="box panel cut pad">
-      <h3>{{ title }}</h3>
+  <Dialog :entry-id="0" :title="title" label="成人場景的確認" size="md" locked silent data-gate>
+    <div class="box">
       <div v-if="before" class="before" data-gate-before>
         <p class="b-sum" data-gate-before-summary>{{ before.summary }}</p>
         <p class="b-roll mono" data-gate-before-roll>{{ before.roll }}　<b :class="{ fail: before.fail }">{{ before.grade }}</b><small>（{{ before.margin }}）</small><span v-if="before.rerolls" class="rr" data-gate-before-rerolls>　重擲 ×{{ before.rerolls }}</span></p>
@@ -45,19 +45,17 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <div v-if="summary?.reveal?.length" class="kv" data-gate-reveal><span>一眼看出</span><b><template v-for="(r, i) in summary.reveal" :key="r.id">{{ i ? '；' : '' }}{{ r.name }}：{{ r.axis ? `${r.axis.name} ${r.axis.level} 級` : '' }}{{ r.tag ? r.tag.name : '' }}</template></b></div>
       <div class="kv"><span>略過時</span><b>不操作：照雙方的數值直接算出契合，體悟打折，這一段寫成敘事</b></div>
       <DirectionField v-model="direction" :live="aiLive" />
-      <div class="go">
-        <LiveGo />
-        <button type="button" class="btn sm" data-skip :class="{ 'is-unavailable': busy }" @click="emit('skip', direction)">略過</button>
-        <button data-sfx="confirm" type="button" class="btn sm pri" data-enter @click="emit('enter')">進入場景</button>
-      </div>
     </div>
-  </div>
+    <template #footer>
+      <LiveGo />
+      <button type="button" class="btn sm" data-skip :class="{ 'is-unavailable': busy }" @click="emit('skip', direction)">略過</button>
+      <button data-sfx="confirm" type="button" class="btn sm pri" data-enter @click="emit('enter')">進入場景</button>
+    </template>
+  </Dialog>
 </template>
 
 <style scoped>
-.gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); overflow-y: auto; }
-.box { width: min(520px, 100%); display: grid; gap: var(--space-2); background: var(--bg-1); max-height: 100%; overflow-y: auto; }
-h3 { margin: 0; }
+.box { display: grid; gap: var(--space-2); }
 .before { border-left: 3px solid var(--a); padding-left: var(--space-3); display: grid; gap: var(--space-1); }
 .before p { margin: 0; color: var(--ink); }
 .b-think summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 800; color: var(--ink-3); }

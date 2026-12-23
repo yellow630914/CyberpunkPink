@@ -156,7 +156,7 @@ useGuides().watchPopups(() => eng.hasCharacter && GUIDE_PAGES.has(route.path))
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
-    typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
+    typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || ui.layers.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
     inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active),
   })
   if (!a) return
