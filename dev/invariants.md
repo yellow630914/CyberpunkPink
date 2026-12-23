@@ -5919,3 +5919,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4442 | 長跑 S4：不完整的報告（沒有變更、沒有拍子、數字壞掉）推聲音與特效提示時不丟錯、不出聲（docs/art/AUDIO.md 第 2 節）。 | 白箱 S4 | `engine/tests/whitebox/S4-audio-fx.whitebox.test.ts` |
 | 4443 | 長跑 S6：減少動態時特效層不跑畫布也不做動畫 | 白箱 S6 | `ui/tests/whitebox/S6-fx.whitebox.test.ts` |
 | 4444 | 長跑 S6：取消文字或（NovelAI、OpenAI 的）生圖時，請求的訊號一定中斷 | 白箱 S6 | `ui/tests/whitebox/S6-text.whitebox.test.ts`、`ui/tests/whitebox/S6-image.whitebox.test.ts` |
+| 4445 | 長跑 S5a：標題畫面（沒有主角）與局裡，引擎 store 分組裡每一個不用參數的查詢都不丟錯 | 白箱 S5a | `ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
+| 4446 | 長跑 S5a：任何一種壞存檔（空的、不是 JSON、截斷、版本不對、缺欄位、型別不對、示意世界）都回一句原因，兩邊的狀態、回退紀錄都不動 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4447 | 長跑 S5a：判定等 AI 時讀檔、開新局，晚到的回答不寫進新的局，「忙」會放開 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts`、`ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
+| 4448 | 長跑 S5a：儲存空間滿了：每一種存法都不丟例外、格子維持原樣；有空間之後再存就好 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4449 | 長跑 S5a：設定檔整份壞掉或 localStorage 被擋，照預設開起來，改了這一次有效 | 白箱 S5a | `ui/tests/whitebox/S5a-settings.whitebox.test.ts` |
