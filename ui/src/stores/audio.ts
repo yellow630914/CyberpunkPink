@@ -74,9 +74,12 @@ export const useAudio = defineStore('audio', () => {
       for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u)
       urls.clear()
       for (const r of rows) {
-        const blob = await overrides.get(r.slot)
-        if (!blob) continue
-        if (isUrlRow(r)) { const u = await readUrlBlob(blob); if (u) urls.set(r.slot, u) } else urls.set(r.slot, URL.createObjectURL(blob))
+        // 一槽一槽接住：讀不出來的那一槽照樣列出來（才按得到「還原」），別的槽照樣用
+        try {
+          const blob = await overrides.get(r.slot)
+          if (!blob) continue
+          if (isUrlRow(r)) { const u = await readUrlBlob(blob); if (u) urls.set(r.slot, u) } else urls.set(r.slot, URL.createObjectURL(blob))
+        } catch { /* 這一槽放原本的聲音 */ }
       }
       overrideRows.value = rows
     } catch { /* 這個瀏覽器存不了：沒有換過的檔 */ }
@@ -94,8 +97,9 @@ export const useAudio = defineStore('audio', () => {
     await loadOverrides()
   }
   async function removeAllOverrides(): Promise<void> {
-    for (const r of overrideRows.value) await overrides.remove(r.slot)
-    await loadOverrides()
+    // 做到一半失敗也要重讀：清單和瀏覽器裡剩下的一致
+    try { for (const r of overrideRows.value) await overrides.remove(r.slot) }
+    finally { await loadOverrides() }
   }
 
   // ---- 試聽（素材頁）：音效與介面音照一次提示放；音樂與環境音放到按停止，停止後回到引擎挑的 ----

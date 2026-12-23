@@ -172,6 +172,12 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   return 'ic-unknown'
 }
 
+/** 物品的第 2 層圖標（背包與商店同一個來源）；沒有對應的回 undefined */
+export function itemIcon(item: ItemEntry): string | undefined {
+  const icon = ITEM_ICON[item.id] ?? iconOf(item.category, undefined, item)
+  return icon === 'ic-unknown' ? undefined : icon
+}
+
 export type BagFilterId = 'all' | 'gear' | 'cyberware' | 'part' | 'blueprint' | 'consumable' | 'material' | 'cargo' | 'misc'
 export const BAG_FILTERS: Array<{ id: BagFilterId; name: string }> = [
   { id: 'all', name: '全部' }, { id: 'gear', name: '裝備' }, { id: 'cyberware', name: '義體' }, { id: 'part', name: '零件' }, { id: 'blueprint', name: '設計圖' },
@@ -182,7 +188,7 @@ export const EMPTY_FILTERS: readonly BagFilterId[] = ['material']
 
 const CATEGORY_FILTER: Record<string, BagFilterId> = {
   weapon: 'gear', armor: 'gear', clothing: 'gear', accessory: 'gear', part: 'part', blueprint: 'blueprint',
-  consumable: 'consumable', ammo: 'consumable', cargo: 'cargo', tool: 'misc', toy: 'misc', misc: 'misc',
+  consumable: 'consumable', drug: 'consumable', ammo: 'consumable', cargo: 'cargo', tool: 'misc', toy: 'misc', misc: 'misc',
 }
 export const CATEGORY_NAMES: Record<string, string> = {
   weapon: '武器', armor: '護甲', clothing: '衣服', accessory: '飾品', part: '零件', blueprint: '設計圖',

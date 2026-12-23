@@ -1,6 +1,7 @@
 // 白箱 S5a（dev/work/long-run-2026-12-23.md 第二節）：AI 工坊的 store——讀不到、存不了、做到一半換組、匯入跑到一半、用量（PROMPTS 2.6、2.8、2.10、2.11 節）。
 // 找到的錯寫在 dev/reports/whitebox/S5a.md；it.fails 的名字帶報告裡的編號，旁邊都有一條會過的前提。
 
+import { withPrePost } from '../../src/lib/promptEdit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { FakeProvider, blankPromptset, importSt } from '@engine/src'
@@ -311,7 +312,7 @@ describe('S5a 工坊：用量（PROMPTS 2.11 節：每一次請求一筆）', ()
 })
 
 describe('S5a 工坊：試跑與請 AI 看一下（PROMPTS 2.8、2.10 節）', () => {
-  it('跑著時再按不理；取消不記用量；斷線時有結果與原因，之後還能再跑', async () => {
+  it('不變式 4487：試跑取消時，已經送出的請求照實記一筆；跑著時再按不理；斷線時有結果與原因，之後還能再跑', async () => {
     const fake = new FakeProvider()
     const { ws, e } = await open(await browser(), { fake })
     await e.act({ kind: 'free', text: '看看四周' } as never); await e.textIdle()
@@ -325,7 +326,7 @@ describe('S5a 工坊：試跑與請 AI 看一下（PROMPTS 2.8、2.10 節）', (
     expect(ws.trialState.running).toBe(true)
     ws.cancelTrial()
     expect((await p)!.status).toBe('cancelled')
-    expect(ws.usage).toHaveLength(n)
+    expect(ws.usage.slice(n).map((u) => [u.task, u.error, u.trial])).toEqual([['narrate', 'cancel', true]])
     ws.clearTrial()
     expect(ws.trialState.result).toBeNull()
     ;(fake as unknown as { byTask: Record<string, unknown[]> }).byTask.narrate = Array.from({ length: 6 }, () => ({ networkError: '斷線' }))
@@ -333,6 +334,21 @@ describe('S5a 工坊：試跑與請 AI 看一下（PROMPTS 2.8、2.10 節）', (
     expect(bad!.status).not.toBe('done')
     expect(ws.trialState.running).toBe(false)
     hold.release()
+  })
+
+  it('不變式 4487：請 AI 看一下取消時，已經送出的請求照實記一筆；還沒送出就取消的不記', async () => {
+    const fake = new FakeProvider()
+    const { ws } = await open(await browser(), { fake })
+    ws.edit((s) => withPrePost(s, 'narrate', 'pre', '請看這一句'))
+    const hold = gate()
+    ;(fake as unknown as { byTask: Record<string, unknown[]> }).byTask.prompt_review = [{ text: '', hold: hold.promise }]
+    const n = ws.usage.length
+    const p = ws.runReviewNow()
+    await vi.waitFor(() => expect(fake.requestsFor('prompt_review').length).toBe(1))
+    ws.cancelReview()
+    hold.release()
+    expect((await p)!.status).toBe('cancelled')
+    expect(ws.usage.slice(n).map((u) => [u.task, u.error])).toEqual([['prompt_review', 'cancel']])
   })
 
   it('試跑中丟錯：不會卡在「跑著」；請 AI 看一下也一樣', async () => {

@@ -170,7 +170,13 @@ export function useBattle(opts: BattleOpts) {
       after(r)
     }, opts.fast() ? 0 : 650)
   }
-  watch(() => engine.battle, () => { resetSel(); scheduleAi() })
+  // engine.battle 每次更新都是新物件（背景正文寫回、圖畫好也會）：內容真的變了才清掉選到一半的行動
+  let seen = JSON.stringify(engine.battle)
+  watch(() => engine.battle, (b) => {
+    const now = JSON.stringify(b)
+    if (now !== seen) { seen = now; resetSel() }
+    scheduleAi()
+  })
 
   // ---- 選行動、選目標 ----
   const selId = ref<string | null>(null)

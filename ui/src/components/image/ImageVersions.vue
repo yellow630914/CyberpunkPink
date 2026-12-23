@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNoService, isStaleNoSource, jobText, runningOf, stepVersion, tweakChoices, versionLabel, versionNumber } from '../../lib/imageView'
+import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNoService, isStaleNoSource, jobText, runningOf, stepVersion, tweakChoices, versionLabel, versionNumber, uploadFailText } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
@@ -109,11 +109,12 @@ const fileEl = ref<HTMLInputElement | null>(null)
 async function upload(ev: Event): Promise<void> {
   const file = (ev.target as HTMLInputElement).files?.[0]
   if (!file) return
-  try {
-    const bmp = await createImageBitmap(file)
+  let bmp: ImageBitmap | null = null
+  try { bmp = await createImageBitmap(file) } catch { ui.toast('這個檔案讀不出來。', 'warn') }
+  if (bmp) try {
     await eng.images.upload(props.imgKey, file, { w: bmp.width, h: bmp.height, mime: file.type || 'image/png', bytes: file.size, note: '上傳的圖', current: true })
     ui.toast('上傳了，它是目前的立繪。')
-  } catch { ui.toast('這個檔案讀不出來。', 'warn') }
+  } catch (e) { ui.toast(uploadFailText(e), 'warn') }
   if (fileEl.value) fileEl.value.value = ''
 }
 

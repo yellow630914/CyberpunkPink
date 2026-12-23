@@ -495,6 +495,9 @@ export const useWorkshop = defineStore('workshop', () => {
   }))
   function setUsageScope(v: UsageScope): void { usageNow.value = Date.now(); usageScope.value = v }
 
+  /** 取消的照實記（W4）；還沒送出就取消的沒有開始時間，不算一筆（和任務鏈的 collectRun 同一條） */
+  const sentRecords = (rows: readonly UsageRecord[]): UsageRecord[] => rows.filter((r) => !(r.error === 'cancel' && r.at <= 0))
+
   // ---- 試跑（PROMPTS 2.8）：用編輯中的提示詞組（草稿）重跑一次；不改遊戲狀態；可以取消 ----
   const trialPick = ref('')
   const trialState = shallowRef<{ running: boolean; task: string; result: TrialResult | null }>({ running: false, task: '', result: null })
@@ -510,7 +513,7 @@ export const useWorkshop = defineStore('workshop', () => {
     try {
       const r = await eng.prompts.runTrial(source, { promptset: draft.value, signal: trialAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
       trialState.value = { running: false, task: source.task, result: toOutputTrial(r, lang) }
-      if (r.status !== 'cancelled') addUsage(r.records)
+      addUsage(sentRecords(r.records))
       return r
     } finally {
       trialAbort = null
@@ -530,7 +533,7 @@ export const useWorkshop = defineStore('workshop', () => {
     try {
       const r = await eng.prompts.review({ promptset: draft.value, signal: reviewAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
       reviewState.value = { running: false, result: r }
-      if (r.status !== 'cancelled') addUsage(r.records)
+      addUsage(sentRecords(r.records))
       return r
     } finally {
       reviewAbort = null

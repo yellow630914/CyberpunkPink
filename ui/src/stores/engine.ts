@@ -166,6 +166,7 @@ import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
 import { hoursShown } from '../lib/hoursShown'
+import { setSkillNames } from '../lib/craftView'
 import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { LOG_TIER_CFG_DEFAULT, archiveShown, logShown, type LogTierCfg } from '../lib/logTier'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
@@ -845,6 +846,7 @@ export const useEngine = defineStore('engine', () => {
       questResult.value = null; questRoll.value = null
       previewRules.value = null
       defeatDirection.value = ''
+      imageRestored.value = 0
       clearQueued()
       if (packs !== undefined) packsKey = JSON.stringify(packs)
       setSceneMode(game.k, sceneModeNow)
@@ -1501,6 +1503,7 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 內容的名字（道具、狀態……；顯示用，查內容不是規則）；查不到是 undefined */
   const contentName = (kind: string, id: string): string | undefined => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name
+  setSkillNames((id) => contentName('skill', id))
   /** 報告變更的每一行：引擎的 k.changes.describe（item 的名稱引擎已寫，待修 0w；介面不再特別處理）。 */
   function describeChanges(s: GameState, changes: readonly Change[]): string[] {
     return game.k.changes.describe(withLeftNames(s), changes)
@@ -2883,6 +2886,17 @@ export const useEngine = defineStore('engine', () => {
       }
     },
     npc: (id: string): Npc | null => { void state.value; return npcOf(game.k, game.state, id) ?? null },
+    /**
+     * 畫面上的年齡：固定人物的內容沒寫年齡（存檔也沒改過）時寫「年齡不明」。引擎補給他的預設值只在內部用（照樣是成年人），
+     * 這裡只管顯示，不影響任何判斷。
+     */
+    ageText: (id: string): string => {
+      void state.value
+      const n = npcOf(game.k, game.state, id)
+      if (!n) return ''
+      const unknown = n.source === 'fixed' && !Number.isSafeInteger(game.k.content.get<{ id: string; age?: unknown }>('npc', id)?.age) && readNpcs(game.state).over[id]?.age === undefined
+      return unknown ? '年齡不明' : `${n.age} 歲`
+    },
     /** 認識的人（有關係條目）的 id */
     known: (): string[] => { void state.value; return Object.keys(readNpcs(game.state).rel).sort() },
     rel: (id: string): Relation | null => { void state.value; return relationOf(game.state, id) ?? null },

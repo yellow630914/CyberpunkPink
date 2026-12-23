@@ -46,12 +46,12 @@ describe('戰鬥紀錄（battleLog；COMBAT_SYSTEM 第 10 節「紀錄」）', (
     expect(logLines(died).map((x) => x.text).sort()).toEqual(died.map((x) => x.text).sort())
     expect(logLines(idle)).toHaveLength(4)
   })
-  it.fails('S5b-7a 乙在自己回合開始時流血倒下：不排到「輪到丙」底下、不算丙的發作', () => {
+  it('S5b-7a 乙在自己回合開始時流血倒下：不排到「輪到丙」底下、不算丙的發作', () => {
     const out = logLines(died)
     expect(out.map((x) => x.text)).toEqual(['甲開槍', '乙流血：生命 -3', '乙倒下', '輪到丙'])
     expect(out.map((x) => x.turnStart)).not.toContain('c')
   })
-  it.fails('S5b-7b 乙發作之後沒做事，接著丙也發作：乙的那一句留在「輪到乙」底下', () => {
+  it('S5b-7b 乙發作之後沒做事，接著丙也發作：乙的那一句留在「輪到乙」底下', () => {
     expect(logLines(idle).map((x) => x.text)).toEqual(['輪到乙', '乙流血', '輪到丙', '丙流血'])
   })
   it('「輪到」沒有單位（資料缺欄位）不搬動、不丟錯；時間軸尾巴只有發作也留著', () => {

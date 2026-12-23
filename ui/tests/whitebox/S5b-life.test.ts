@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import ItemSlot from '../../src/components/ItemSlot.vue'
-import { bagEntry } from '../../src/lib/gearView'
+import { bagEntry, withOtherKinds } from '../../src/lib/gearView'
 import { useEngine } from '../../src/stores/engine'
 import pack from '../../../engine/packs/base/pack.json'
 import * as L from '../../src/lib/lifeView'
@@ -65,11 +65,15 @@ describe('購物車（ECONOMY；0lm-a、0ir、0iu-C）', () => {
   })
   const lost = (cat: (c: string) => boolean) => content.item!.filter((i) => cat(i.category)).filter((i) => L.slotItemOf({ item: i.id, name: i.name, grade: i.grade, category: i.category, tags: i.tags }).l2 === 'ic-unknown').map((i) => i.id)
   it('前提：藥以外的物品在商店都有圖示', () => { expect(lost((c) => c !== 'drug')).toEqual([]) })
-  it.fails('S5b-12a 商店貨架的藥也要有圖示，不畫「未知」（UI 8 節；背包有）', () => { expect(lost((c) => c === 'drug')).toEqual([]) })
-  it.fails('S5b-12b 商店貨架的構裝、SKIN、快駭程式也要有圖示（背包有 ic-net_tool、ic-skin）', () => {
-    // ShopDialog.slotOf：這三種不在物品表裡，只帶等級與名字
-    const c = content.construct![0]!
-    expect(L.slotItemOf({ item: c.id, name: c.name, grade: c.grade }).l2).not.toBe('ic-unknown')
+  it('S5b-12a 商店貨架的藥也要有圖示，不畫「未知」（UI 8 節；背包有）', () => { expect(lost((c) => c === 'drug')).toEqual([]) })
+  it('S5b-12b 商店貨架的構裝、SKIN、快駭程式也要有圖示（背包有 ic-net_tool、ic-skin）', () => {
+    // ShopDialog 走 shopSlotOf：這三種不在物品表裡，分類照 look.other（withOtherKinds）
+    setActivePinia(createPinia()); const e = useEngine(); e.newGame({ seed: 11 })
+    const look = withOtherKinds(e.gear.look, e.contentName, e.deck.program)
+    for (const kind of ['construct', 'skin', 'quickhack'] as const) {
+      const c = content[kind]![0]!
+      expect(L.shopSlotOf(look, c.id, c.name, undefined, c.grade ?? 1).l2, kind).not.toBe('ic-unknown')
+    }
   })
   // ItemSlot：有 icon 用 icon；沒有、id 又以 it_ 開頭就拿 id 當圖號去 icons-items.svg 找（那份圖只有 it_ 加六個十六進位字的舊編號）
   const sprite = readFileSync(new URL('../../public/icons-items.svg', import.meta.url), 'utf8') + readFileSync(new URL('../../public/icons-sprite.svg', import.meta.url), 'utf8')
@@ -81,7 +85,7 @@ describe('購物車（ECONOMY；0lm-a、0ir、0iu-C）', () => {
     expect(await blank(content.item!.filter((i) => !i.id.startsWith('it_')), shopSlot)).toEqual([])
     expect(await blank(content.item!.filter((i) => i.id.startsWith('it_')), (i) => bagEntry(e.gear.look, { id: i.id, qty: 1 } as never).slotItem)).toEqual([])
   })
-  it.fails('S5b-16 商店貨架上編號是 it_ 開頭的物品也要畫得出圖（UI 8 節、規則 1：沒有第 3 層就退回第 2 層）', async () => {
+  it('S5b-16 商店貨架上編號是 it_ 開頭的物品也要畫得出圖（UI 8 節、規則 1：沒有第 3 層就退回第 2 層）', async () => {
     const it_ = content.item!.filter((i) => i.id.startsWith('it_')); expect(it_.length).toBeGreaterThan(100)
     expect(await blank(it_, shopSlot)).toEqual([])
   })

@@ -111,14 +111,14 @@ describe('S5a 聲音：玩家換的檔讀不出來、存不了（docs/art/AUDIO.
     await a.removeAllOverrides()
     expect(a.overrideRows).toHaveLength(0)
   })
-  it.fails('S5a-23：重新載入時有一槽的檔讀不出來：別的槽照樣要列出來、照樣用', async () => {
+  it('S5a-23：重新載入時有一槽的檔讀不出來：別的槽照樣要列出來、照樣用', async () => {
     const a = await open()
     const get = a.overrides.get
     a.overrides.get = async (s) => { if (s === 'ui_click') throw new Error('NotReadableError'); return get(s) }
     await a.setOverride('ui_open', f('新的.ogg')) // 換一槽會整份重讀
     expect(a.overrideRows.find((r) => r.slot === 'ui_open')!.name).toBe('新的.ogg')
   })
-  it.fails('S5a-23：全部還原做到一半失敗：清單要和瀏覽器裡剩下的一致', async () => {
+  it('S5a-23：全部還原做到一半失敗：清單要和瀏覽器裡剩下的一致', async () => {
     const a = await open()
     const rm = a.overrides.remove
     a.overrides.remove = async (s) => { if (s === 'ui_click') throw new Error('x'); return rm(s) }

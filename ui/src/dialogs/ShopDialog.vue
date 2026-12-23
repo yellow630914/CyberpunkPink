@@ -18,7 +18,7 @@ import { fmt, routesLine } from '../lib/price'
 import { gradeOfId, legalName, withOtherKinds, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
-import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, rowProblems, sellAmountInCart, sellQuoteInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
+import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, rowProblems, sellAmountInCart, sellQuoteInCart, shopSlotOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
  * 商店（UI.md 3.8 節、TRADE 第 3 節）：抬頭、買／賣兩個分頁、右邊是購物車（買賣一起結）、價格拆解、付款方式、殺價。
@@ -110,11 +110,7 @@ const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : 
 const routesText = computed(() => (routes.value ? routesLine(routes.value, districtName) : null))
 const districtName = (id: string): string => e.world.entry<{ name?: string }>('district', id)?.name ?? id
 
-function slotOf(item: string, name: string, tags?: readonly string[], grade?: number) {
-  const d = look.item(item)
-  // 構裝與 SKIN（網內的店賣）不在物品表裡：等級用貨架那一列引擎給的 grade，不退成 I（0io）
-  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : grade !== undefined ? { grade } : {}), ...(tags ? { tags } : {}) })
-}
+const slotOf = (item: string, name: string, tags?: readonly string[], grade?: number) => shopSlotOf(look, item, name, tags, grade)
 /** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
 const cartEl = ref<HTMLElement | null>(null)
 const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)

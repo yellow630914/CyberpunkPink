@@ -5958,3 +5958,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4481 | 事件匯入：地點一句裡只寫到區的項目展開成該區的街區，不因同句認得別的街區而丟掉 | 0ly | `tools/import/tests/test_0ly.py` |
 | 4482 | 事件匯入：登場行讀懂的欄位照收，不認得的詞只回報 | 0ly | `tools/import/tests/test_0ly.py` |
 | 4483 | 流竄 AI 事件：「揭開」有 `lure ask`，主角主動進場景的選項有 `lure follow`，篩選列的標籤寫進 `tags` | 0ly | `tools/import/tests/test_0ly.py` |
+| 4484 | 固定人物的內容沒寫年齡時，畫面寫「年齡不明」，不寫引擎補的 25；引擎裡仍是成年人，任何判斷不變 | 0mb（使用者 2026-12-23） | `ui/tests/fix/0mb-display.test.ts` |
+| 4485 | 車輛寫在 `note` 的說明，車行看得到 | 0mb | `ui/tests/fix/0mb-display.test.ts` |
+| 4486 | 上傳的圖存不進圖庫時照原因說（空間滿了、寫不進去），不說檔案讀不出來 | 0mb | `ui/tests/fix/0mb-display.test.ts` |
+| 4487 | 試跑、請 AI 看一下取消時，已經送出的請求照實記一筆用量；還沒送出的不記 | 0mb（使用者 2026-12-23，W4） | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |

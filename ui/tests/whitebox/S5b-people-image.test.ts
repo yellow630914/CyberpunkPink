@@ -193,7 +193,7 @@ describe('生圖（PROMPTS 10.5、10.6；UI 15.4 節）', () => {
     expect(I.requestOfForm({ ...form, seed: '7' }, { adult: false, size: { w: 1, h: 1 } }).params.seed).toBe(7)
     expect(I.requestOfForm({ ...form, keepSeed: true }, { adult: false, size: { w: 1, h: 1 } }).params.seed).toBe(42)
   })
-  it.fails('S5b-10 進階的重畫沒勾「沿用這一版的種子」、也沒改種子欄：要換新的種子（ImageStudio 的說明「沒勾就換新的」）', () => {
+  it('S5b-10 進階的重畫沒勾「沿用這一版的種子」、也沒改種子欄：要換新的種子（ImageStudio 的說明「沒勾就換新的」）', () => {
     expect(I.requestOfForm(form, { adult: false, size: { w: 1, h: 1 } }).params.seed).toBeUndefined()
   })
   it('表單：不是數字的當沒填、空的不放；沒有底圖不帶強度與遮罩', () => {

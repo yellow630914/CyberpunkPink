@@ -5,6 +5,8 @@ import { TOPIC_PREFIX } from '@engine/src/features/quest'
  * 這裡沒有任何門檻與公式：看得到的數字都是引擎回的，這裡只換成顯示用的字（百分比、名字、日期）。
  */
 import type { InjectionKey } from 'vue'
+import { statName } from '@engine/src'
+import { clipChars } from './displayName'
 import type { GameTime } from '@engine/src'
 import { endSentence, formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
@@ -64,7 +66,6 @@ export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n
 
 export interface KnownRow { key: string; label: string; value: string; unknown: boolean }
 const UNKNOWN = '？？？'
-const BRIDGE_NAME: Record<string, string> = { sensitivity: '敏感', tolerance: '耐受', craving: '渴求', docility: '順從' }
 
 /** 已知的事：傾向、橋參數、契約、秘密各一格，讀到了寫內容，沒讀到寫問號；讀過的近況另列 */
 export function knownRows(npc: Npc, facts: string[], look: PeopleLook): KnownRow[] {
@@ -81,7 +82,7 @@ export function knownRows(npc: Npc, facts: string[], look: PeopleLook): KnownRow
   if (bridge.length === 0) rows.push({ key: 'bridge', label: '橋參數', value: UNKNOWN, unknown: true })
   else {
     const b = npc.bridge
-    rows.push({ key: 'bridge', label: '橋參數', value: b ? BRIDGE_PARAMS.map((p) => `${BRIDGE_NAME[p] ?? p} ${b[p]}`).join('・') : '沒有橋', unknown: false })
+    rows.push({ key: 'bridge', label: '橋參數', value: b ? BRIDGE_PARAMS.map((p) => `${statName(`bridge_${p}`)} ${b[p]}`).join('・') : '沒有橋', unknown: false })
   }
   rows.push(of('contract').length ? { key: 'contract', label: '契約', value: '讀到了（詳情在契約面板）', unknown: false } : { key: 'contract', label: '契約', value: UNKNOWN, unknown: true })
   const secrets = of('secret')
@@ -326,7 +327,7 @@ export function personCells(people: readonly SeenPerson[]): PersonCell[] {
     const cell = by.get(key)
     const m = { id: p.id, name: p.name, near: p.near }
     if (cell) { cell.members.push(m); cell.count += 1; cell.near = cell.near || p.near; cell.title = cell.members.map((x) => x.name).join('、'); continue }
-    const c: PersonCell = { x: p.at[0], y: p.at[1], kind: tokenKindOf(p.role), label: p.name.slice(0, 1), title: p.name, count: 1, near: p.near, members: [m] }
+    const c: PersonCell = { x: p.at[0], y: p.at[1], kind: tokenKindOf(p.role), label: clipChars(p.name, 1), title: p.name, count: 1, near: p.near, members: [m] }
     by.set(key, c)
     out.push(c)
   }

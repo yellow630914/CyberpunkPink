@@ -12,8 +12,8 @@ import type { NeedProgress } from '@engine/src/features/work'
 import type { Degree } from '@engine/src'
 import { CRIT_MARGIN } from '@engine/src'
 import type { Grade } from '../data/types'
-import type { SlotItem } from './gearView'
-import { legalName } from './gearView'
+import type { GearLookup, SlotItem } from './gearView'
+import { itemIcon, legalName } from './gearView'
 import { fmt } from './price'
 
 export type Pool = 'cred' | 'cash'
@@ -290,6 +290,8 @@ export const ratePct = pctText
 const CATEGORY_ICON: Record<string, string> = {
   weapon: 'ic-carry_main', armor: 'ic-slot_armor', clothing: 'ic-slot_top', accessory: 'ic-acc_neck', consumable: 'ic-consumable', ammo: 'ic-consumable', tool: 'ic-tool', part: 'ic-cargo',
   blueprint: 'ic-tool', cargo: 'ic-cargo', toy: 'ic-fac_furniture', misc: 'ic-fac_furniture',
+  // 背包另外有圖的幾類（gearView 的 iconOf），貨架照樣
+  drug: 'ic-drug', skin: 'ic-skin', construct: 'ic-net_tool', quickhack: 'ic-net_tool', deck: 'ic-cw_brain',
 }
 const clampGrade = (n: number): Grade => (n >= 1 && n <= 5 ? (Math.floor(n) as Grade) : 1)
 /** 引擎的貨架列或收購列換成物品格要的樣子 */
@@ -298,4 +300,16 @@ export function slotItemOf(row: { item: string; name: string; grade?: number; ca
   // 飾品照標籤分頸、腿（0i7：霓虹網是腿飾，圖不能是項鍊）
   const accIcon = row.category === 'accessory' ? row.tags?.map((t) => ACC_TAG_ICON[t]).find((x) => x !== undefined) : undefined
   return { id: row.item, name: row.name, grade: clampGrade(row.grade ?? 1), l2: accIcon ?? CATEGORY_ICON[row.category ?? ''] ?? 'ic-unknown', ...(row.legal ? { legality: legalName(row.legal) } : {}) }
+}
+/**
+ * 商店的一格：物品照內容的等級、分類、合法性；不在物品表裡的（網內的店賣的構裝、SKIN、快駭程式）
+ * 分類照 withOtherKinds 補的種類，等級用貨架那一列引擎給的 grade，不退成 I（0io）。
+ */
+export function shopSlotOf(look: Pick<GearLookup, 'item' | 'other'>, item: string, name: string, tags?: readonly string[], grade?: number): SlotItem {
+  const d = look.item(item)
+  const kind = d ? undefined : look.other?.(item)?.kind
+  // 圖和背包一樣（吃的、拋棄號這種逐件指定的也是）
+  const icon = d ? itemIcon(d) : undefined
+  const slot = slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : { ...(grade !== undefined ? { grade } : {}), ...(kind ? { category: kind } : {}) }), ...(tags ? { tags } : {}) })
+  return icon ? { ...slot, l2: icon } : slot
 }

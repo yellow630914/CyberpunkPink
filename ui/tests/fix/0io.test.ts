@@ -1,3 +1,4 @@
+import { shopSlotOf } from '../../src/lib/lifeView'
 // 驗收測試：dev/work/0io.md（cpp-ui）。0in A 半留給畫面接的：居民之門名單可點、背包成品效果用成品資料、品質中文名、
 // 點路人寫 doing、戰鬥僵持提示行、戰鬥頁標題不重複、網內店構裝角標照等級、地標與兌換窗口的字。
 import { readFileSync } from 'node:fs'
@@ -67,7 +68,9 @@ describe('0io 戰鬥頁', () => {
 describe('0io 網內店與兌換窗口', () => {
   it('構裝與 SKIN 不在物品表：貨架格子的角標用引擎給的 grade，不退成 I', () => {
     expect(shopSrc).toContain('slotOf(r.item, r.name, r.tags, r.grade)')
-    expect(shopSrc).toContain('grade !== undefined ? { grade }')
+    // 整理搬到 lib/lifeView 的 shopSlotOf（0mb）：直接呼叫它，不比原始碼
+    const look = { item: () => undefined, other: () => ({ kind: 'construct' as const, name: '光刃' }) }
+    expect(shopSlotOf(look, 'cs_x', '光刃', undefined, 3).grade).toBe(3)
   })
   it('兌換窗口（exchange: true）標題與按鈕寫「兌換」，洗錢據點照舊寫洗錢', () => {
     expect(launderSrc).toContain("row.value?.exchange ? '兌換' : '洗錢'")

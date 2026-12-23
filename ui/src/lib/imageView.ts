@@ -87,6 +87,8 @@ export interface StudioForm {
   w: string
   h: string
   seed: string
+  /** 帶進表單時那一版的種子：種子欄沒改過就不算「自己填的」 */
+  verSeed?: string
   steps: string
   cfg: string
   sampler: string
@@ -103,12 +105,20 @@ const num = (s: string): number | undefined => {
   return Number.isFinite(n) ? n : undefined
 }
 
+/** 圖讀得出來、但存不進圖庫時的原因（讀不出檔案是另一句）。 */
+export function uploadFailText(e: unknown): string {
+  const err = (e ?? {}) as { name?: unknown; message?: unknown }
+  const full = /quota/i.test(`${String(err.name ?? '')} ${String(err.message ?? '')}`)
+  return full ? '沒有存進圖庫：瀏覽器的儲存空間滿了。刪掉一些圖或舊版本之後再上傳。' : '沒有存進圖庫：瀏覽器的圖庫寫不進去。'
+}
+
 /** 一版的提示詞與參數帶進表單。 */
 export function formOf(m: ImageVersionMeta): StudioForm {
   const p = m.params
+  const seed = p.seed !== undefined ? String(p.seed) : m.seed !== undefined ? String(m.seed) : ''
   return {
     positive: m.positive, negative: m.negative ?? '', w: String(p.w), h: String(p.h),
-    seed: p.seed !== undefined ? String(p.seed) : m.seed !== undefined ? String(m.seed) : '', steps: p.steps !== undefined ? String(p.steps) : '', cfg: p.cfg !== undefined ? String(p.cfg) : '',
+    seed, verSeed: seed, steps: p.steps !== undefined ? String(p.steps) : '', cfg: p.cfg !== undefined ? String(p.cfg) : '',
     sampler: p.sampler ?? '', scheduler: p.scheduler ?? '', strength: p.strength !== undefined ? String(p.strength) : '0.5', mode: 'redraw', keepSeed: false,
   }
 }
@@ -120,7 +130,7 @@ export function formOf(m: ImageVersionMeta): StudioForm {
 export function requestOfForm(f: StudioForm, o: { adult: boolean; size: { w: number; h: number }; base?: string; mask?: string; refs?: string[] }): ImageRequest {
   const params: ImageRequest['params'] = { w: num(f.w) ?? o.size.w, h: num(f.h) ?? o.size.h }
   const seed = num(f.seed)
-  if (seed !== undefined && (f.mode !== 'redraw' || f.keepSeed || f.seed.trim() !== '')) params.seed = seed
+  if (seed !== undefined && (f.mode !== 'redraw' || f.keepSeed || f.seed.trim() !== (f.verSeed ?? ''))) params.seed = seed
   const steps = num(f.steps), cfg = num(f.cfg)
   if (steps !== undefined) params.steps = steps
   if (cfg !== undefined) params.cfg = cfg

@@ -122,7 +122,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <div class="dh">
           <PortraitAvatar :subject="avatarSubject(sel.id)" :name="sel.name" size="lg" />
           <div class="grow">
-            <h3>{{ sel.name }} <small>{{ npc.age }} 歲・{{ kindName(npc) }}</small></h3>
+            <h3>{{ sel.name }} <small>{{ e.people.ageText(sel.id) }}・{{ kindName(npc) }}</small></h3>
             <div class="k">{{ identityOf(npc) }}</div>
             <div v-if="whereLine" class="where" data-where-now><span class="pin" data-where-icon aria-hidden="true">⌖</span>{{ whereLine }}</div>
             <div class="chips"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>

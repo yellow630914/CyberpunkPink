@@ -29,7 +29,7 @@ describe('開一集的草稿（MEDIA 4、9 節）', () => {
     d.toggleOption('handshake'); expect(d.preview.value.options[0]!.chosen).toBe(true); d.toggleOption('handshake'); expect(d.options.value).toEqual([])
     d.pickShow(other(d).id); expect(d.preview.value.block ?? '').not.toContain('加開的選項'); expect(JSON.stringify(d.preview.value)).not.toContain('加開的選項')
   })
-  it.fails('S5b-15a 公演選了握手會再換別的節目：那個節目沒有握手會，不能卡在「沒有「handshake」這個加開的選項」（畫面上也沒有按鈕可以拿掉它）', () => {
+  it('S5b-15a 公演選了握手會再換別的節目：那個節目沒有握手會，不能卡在「沒有「handshake」這個加開的選項」（畫面上也沒有按鈕可以拿掉它）', () => {
     const d = useEpisodeDraft(); d.pickShow('concert'); d.toggleOption('handshake'); d.pickShow(other(d).id)
     expect(d.preview.value.options).toEqual([]) // 這個節目不列任何加開的選項，所以沒得取消
     expect(JSON.stringify(d.preview.value)).not.toContain('加開的選項')
@@ -49,7 +49,7 @@ describe('開一集的草稿（MEDIA 4、9 節）', () => {
     const faction = 'kurenai'
     return e.commit({ summary: '贊助', changes: [{ op: 'channel.sponsor', sponsor: { faction, every_weeks: 2, amount: 1500, plug_every: 3, plug_pay: 300, tiers_off: ['edgy', 'adult'], since: 0, weeks_left_to_pay: 1, eps_since_plug: 0 } }, { op: 'channel.budget', pool: faction, cred: 1000, quota: 400 }] as never })
   }
-  it.fails('S5b-15b 掛了業配再換到金主不接的檔：按那顆亮著的業配要能取消', async () => {
+  it('S5b-15b 掛了業配再換到金主不接的檔：按那顆亮著的業配要能取消', async () => {
     expect(sponsor()).toBeNull()
     const d = useEpisodeDraft()
     d.setPlug('kurenai'); d.tier.value = 'edgy'; await nextTick()

@@ -4,7 +4,7 @@ import { REMOVE_CURRENT_BLOCK, SCENE_NOTE_MAX, parseImageKey } from '@engine/src
 import type { ImagePreview, ImageVersionMeta, StoryboardImage } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, versionLabel, versionNumber } from '../../lib/imageView'
+import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, uploadFailText, versionLabel, versionNumber } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import MaskPainter from './MaskPainter.vue'
 
@@ -70,13 +70,14 @@ const fileEl = ref<HTMLInputElement | null>(null)
 async function upload(ev: Event): Promise<void> {
   const file = (ev.target as HTMLInputElement).files?.[0]
   if (!file) return
-  try {
-    const bmp = await createImageBitmap(file)
+  let bmp: ImageBitmap | null = null
+  try { bmp = await createImageBitmap(file) } catch { ui.toast('這個檔案讀不出來。', 'warn') }
+  if (bmp) try {
     const version = await eng.images.upload(props.imgKey, file, { w: bmp.width, h: bmp.height, mime: file.type || 'image/png', bytes: file.size, note: '上傳的起點', adult: props.meta.adult })
     baseVersion.value = version
     ui.toast('上傳了。它是這張圖的新一版，已經選為底圖。')
-  } catch {
-    ui.toast('這個檔案讀不出來。', 'warn')
+  } catch (e) {
+    ui.toast(uploadFailText(e), 'warn')
   }
   if (fileEl.value) fileEl.value.value = ''
 }

@@ -1,4 +1,5 @@
 import type { Promptset } from '@engine/src'
+import { clipChars } from './displayName'
 
 /**
  * 提示詞組存在瀏覽器（PROMPTS 2.6：存在 IndexedDB，所有存檔共用，不進存檔；存檔只記用的是哪一組）。比照 lib/packStore.ts：
@@ -106,7 +107,7 @@ export function freshSetId(taken: ReadonlySet<string>): string {
 
 /** 做一個新名字：撞到就加「 (2)」。 */
 export function freshSetName(taken: readonly string[], base: string): string {
-  const stem = base.trim().slice(0, 70) || '未命名'
+  const stem = clipChars(base.trim(), 70) || '未命名'
   if (!taken.includes(stem)) return stem
   for (let n = 2; ; n++) { const name = `${stem} (${n})`; if (!taken.includes(name)) return name }
 }

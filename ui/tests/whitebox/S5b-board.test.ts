@@ -52,7 +52,7 @@ describe('戰鬥畫面的驅動（COMBAT_SYSTEM 10 節）', () => {
     bt.chooseAction(aimed(bt)!.id); await wait(20); await nextTick()
     expect(bt.selId.value).not.toBeNull(); h.unmount()
   })
-  it.fails('S5b-13 選目標時背景更新（正文寫好、圖好了）不能把選到一半的行動清掉（COMBAT_SYSTEM 10 節）', async () => {
+  it('S5b-13 選目標時背景更新（正文寫好、圖好了）不能把選到一半的行動清掉（COMBAT_SYSTEM 10 節）', async () => {
     fight(); const { bt, h } = await open(); await mine(bt)
     bt.chooseAction(aimed(bt)!.id)
     const before = JSON.stringify(e.battle)

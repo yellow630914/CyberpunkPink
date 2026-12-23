@@ -268,7 +268,7 @@ describe('S5a 引擎 store：開新局、讀檔、回退之後，上一局的東
     expect(e.images.scenesOf(other)).toHaveLength(0)
   })
 
-  it.fails('S5a-20：讀檔後「上次有幾張沒畫完」的橫幅還在時開新局：新的一局不可以還顯示它', async () => {
+  it('S5a-20：讀檔後「上次有幾張沒畫完」的橫幅還在時開新局：新的一局不可以還顯示它', async () => {
     const e = await pics()
     e.images.portrait({ kind: 'player', id: e.state.pc! })
     e.images.pauseAll()

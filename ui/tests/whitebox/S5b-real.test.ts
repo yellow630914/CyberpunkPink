@@ -93,7 +93,7 @@ describe('街區格子與家園（UI 3.1、12 節；0hs、0ht）', () => {
     expect(b.hereOpts.length === 0 || b.inside !== null).toBe(true)
     b.closeBrowse(); await nextTick(); expect(ui.homeOpen).toBe(false); said.mockRestore(); expect(errors).toEqual([]); off()
   })
-  it.fails('S5b-14 擺設時按 Ctrl+R 是重新整理，不能攔下來轉家具（UI 15 節快捷鍵：帶 Ctrl 的組合不當成單鍵；lib/keys 也這樣做）', () => {
+  it('S5b-14 擺設時按 Ctrl+R 是重新整理，不能攔下來轉家具（UI 15 節快捷鍵：帶 Ctrl 的組合不當成單鍵；lib/keys 也這樣做）', () => {
     useUi(pinia).homeOpen = true
     const { b, key, off } = mount(() => useHomeBoard()); b.switchMode('build')
     const caught = key('r', { ctrlKey: true }).defaultPrevented; b.closeBrowse(); off()

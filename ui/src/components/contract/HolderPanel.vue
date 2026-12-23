@@ -10,6 +10,7 @@ import { useUi } from '../../stores/ui'
 import { fmt } from '../../lib/price'
 import { reportsAfter } from '../../lib/engineView'
 import { heOf } from '../../lib/peopleView'
+import { clipChars } from '../../lib/displayName'
 import { PARAM_LABEL, PARAM_ORDER, RULE_KINDS, RULE_NAME, adjustOf, eventRows, ruleText, termText } from '../../lib/contractView'
 
 /**
@@ -77,7 +78,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
 <template>
   <div v-if="v" class="holder" data-holder-panel :data-npc="npc">
     <div class="who panel cut pad">
-      <div class="ava" aria-hidden="true">{{ v.name.slice(0, 1) }}</div>
+      <div class="ava" aria-hidden="true">{{ clipChars(v.name, 1) }}</div>
       <div class="grow"><b data-name>{{ v.name }}</b><small>{{ v.type_name }}・{{ v.origin }}</small></div>
       <div class="kv2"><span class="k">橋權</span><b>管理級</b></div>
       <div class="kv2"><span class="k">主僕關係</span><b data-relation>{{ v.relation_name }}</b></div>

@@ -16,9 +16,9 @@ export function effectText(effect: ShopModView['effect']): string {
   return out.join('、')
 }
 
-/** 特性（traits 的每一個是物件，引擎只存）的字：desc、text、name 取第一個有的；都沒有不寫 */
+/** 特性（traits 的每一個是物件，引擎只存）的字：desc、text、name、note 取第一個有的（車輛的說明寫在 note）；都沒有不寫 */
 export function traitText(t: Record<string, unknown>): string {
-  for (const key of ['desc', 'text', 'name']) if (typeof t[key] === 'string' && t[key]) return t[key] as string
+  for (const key of ['desc', 'text', 'name', 'note']) if (typeof t[key] === 'string' && t[key]) return t[key] as string
   return ''
 }
 export const traitLines = (traits: ShopVehicleView['traits']): string[] => (traits ?? []).map(traitText).filter(Boolean)

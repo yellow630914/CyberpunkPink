@@ -47,17 +47,17 @@ describe('詳情（itemInfoOf，0bb）：正式包每一件都寫得出來，不
     expect(l).toHaveLength(10)
     for (const x of l) { expect(x.use.meat.ap, x.id).toBeGreaterThan(0); expect(x.use.ap, x.id).toBeUndefined() }
   })
-  it.fails('S5b-5 兩面都能用的腳本（干擾彈、斷藥、現形、共振）：用法不寫「undefined 點行動點，對象：undefined」', () => {
+  it('S5b-5 兩面都能用的腳本（干擾彈、斷藥、現形、共振）：用法不寫「undefined 點行動點，對象：undefined」', () => {
     expect(leaks('item', LAYERED)).toEqual({})
   })
-  it.fails('S5b-6a 急救凝膠、橡皮擦、回填包、啟蒙、假警報：效果不寫 treat、net.trace 這種代號', () => {
+  it('S5b-6a 急救凝膠、橡皮擦、回填包、啟蒙、假警報：效果不寫 treat、net.trace 這種代號', () => {
     expect(leaks('item', (x) => hasOp(x) && !LAYERED(x))).toEqual({})
   })
   it('前提：其他的設計圖都乾淨', () => {
     expect(leaks('blueprint', (x) => !bpBad(x))).toEqual({})
     expect(C.blueprint!.filter(bpBad).length).toBeGreaterThan(0)
   })
-  it.fails('S5b-6b 甲殼背甲、濾心、銀色值勤包：不寫 sleep_recover_pct、addiction_gain、treat', () => {
+  it('S5b-6b 甲殼背甲、濾心、銀色值勤包：不寫 sleep_recover_pct、addiction_gain、treat', () => {
     expect(leaks('blueprint', bpBad)).toEqual({})
   })
   it('前提：零件除了 skill_* 的數值列（S5b-3）都乾淨', () => {

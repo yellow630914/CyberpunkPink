@@ -35,10 +35,10 @@ describe('親和的四個名字（docs/DOMAINS.md「零件」：現實、內海�
     for (const k of ['meat', 'net', 'media']) expect(AFFINITY_NAME[k]).toBe(ENGINE[k])
     expect(C.part!.filter((p) => p.affinity?.social).length).toBeGreaterThan(0)
   })
-  it.fails('S5b-1a 組裝預覽的名稱表：社交親和要寫「社交」，不是「輿論」', () => {
+  it('S5b-1a 組裝預覽的名稱表：社交親和要寫「社交」，不是「輿論」', () => {
     expect(AFFINITY_NAME.social).toBe('社交')
   })
-  it.fails('S5b-1b 背包零件詳情：帶社交親和的零件列出「社交親和」', () => {
+  it('S5b-1b 背包零件詳情：帶社交親和的零件列出「社交親和」', () => {
     const p = C.part!.find((x) => x.affinity?.social)!
     expect(partStatRows(p as never).map((r) => r.name)).toContain('社交親和')
   })
@@ -54,7 +54,7 @@ describe('橋參數的名字（引擎 core/rules/names.ts：敏感度、耐受�
     for (const n of ['60', '40', '55', '30']) expect(r.value).toContain(n)
     for (const [k, v] of [['bridge_sensitivity', '敏感度'], ['bridge_tolerance', '耐受'], ['bridge_craving', '慾求'], ['bridge_docility', '馴化']]) expect(statName(k!)).toBe(v)
   })
-  it.fails('S5b-2 「已知的事」的橋參數要和身體分頁、夜班、調校同名', () => {
+  it('S5b-2 「已知的事」的橋參數要和身體分頁、夜班、調校同名', () => {
     const v = value()!.value
     for (const p of BRIDGE_PARAMS) expect(v).toContain(`${statName(`bridge_${p}`)} `)
   })
@@ -69,11 +69,11 @@ describe('零件的數值鍵都有名字（core/rules/names.ts 檔頭：畫面�
     expect(keys.filter((k) => !isSkill(k) && statName(k) === k)).toEqual([])
     expect(keys.some(isSkill)).toBe(true)
   })
-  it.fails('S5b-3a 屬性卡、鏡片這些給技能的零件：詳情不寫 skill_perform 這種程式用的鍵', () => {
+  it('S5b-3a 屬性卡、鏡片這些給技能的零件：詳情不寫 skill_perform 這種程式用的鍵', () => {
     const bad = C.part!.filter((p) => partStatRows(p as never).some((r) => /skill_/.test(r.name))).map((p) => p.id)
     expect(bad).toEqual([])
   })
-  it.fails('S5b-3b 組裝預覽的合計（statLines）也一樣', () => {
+  it('S5b-3b 組裝預覽的合計（statLines）也一樣', () => {
     expect(statLines({ skill_perform: 2 }).map((r) => r.name)).not.toContain('skill_perform')
   })
   it('同一件零件的效果（引擎換算的被動）寫得出技能名：資料認得，只是數值列沒翻', () => {
@@ -94,7 +94,7 @@ describe('物品與零件的分類、狀態、合法性', () => {
     expect(bagEntry(e.gear.look, { id: drugs[0]!.id, qty: 1 }).type).toBe('藥')
     expect(BAG_FILTERS.map((f) => f.id)).toContain('consumable')
   })
-  it.fails('S5b-4 背包按「消耗品」要找得到藥（現在落在「雜物」）', () => {
+  it('S5b-4 背包按「消耗品」要找得到藥（現在落在「雜物」）', () => {
     for (const d of C.item!.filter((i) => i.category === 'drug')) expect(bagEntry(e.gear.look, { id: d.id, qty: 1 }).filter, d.id).toBe('consumable')
   })
   it('零件的標籤：材質一定有，二手與未登錄另外標（partTags；同人、活的不標是現況）', () => {

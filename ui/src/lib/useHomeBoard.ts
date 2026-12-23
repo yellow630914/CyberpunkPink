@@ -129,7 +129,8 @@ async function putAway() {
 }
 /** 擺設時 R 轉向、Esc 取消；處理掉的鍵標成 defaultPrevented，全域快捷鍵（R 名冊、Esc 選單）就不再接。 */
 function onKey(ev: KeyboardEvent) {
-  if (!shown.value || mode.value !== 'build' || ui.stack.length) return
+  // 帶 Ctrl、Cmd、Alt 的組合是瀏覽器的（lib/keys 同一個規矩）
+  if (!shown.value || mode.value !== 'build' || ui.stack.length || ev.ctrlKey || ev.metaKey || ev.altKey) return
   const t = ev.target as HTMLElement | null
   if (t?.closest?.('input, textarea, select')) return
   if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); void rotate() }
