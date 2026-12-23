@@ -481,7 +481,7 @@
 
 - **在哪、條件**：成人事件；四十二番街的巷子，夜晚與深夜；`enter_block`；`walk`；`requires: wounded {}`（原 `downed`，沒有人發，AUDIT-events E31：改成帶著重傷走在街上）。
 - **類型**：麻煩；權重 4；重複間隔 5 天；`weight_mods: [{ if: favor { key: honey, min: 20 }, mult: 2 }]`（蜜糖會好感 20 以上 ×2）。
-- **登場**：$a 蜜糖會的巡邏（女性）。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_drug_spiked` 的那一位，要重抽，BP3；ADR 0056 第三節。）
+- **登場**：$a 蜜糖會的巡邏（女性，honey）。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_drug_spiked` 的那一位，要重抽，BP3；ADR 0056 第三節。）
 - **開場**：你醒來的時候臉貼著濕的柏油，頭頂是一塊閃個不停的無料案內所燈箱。有人蹲在你旁邊，用手背拍了拍你的臉，問你還記不記得自己叫什麼。
 - **選項**：
   1. 讓她帶你回糖罐（交涉 10）。成功：生命 +10（原本「生命值回到一半」）、蜜糖會好感 +2、`move { block: b_kabuki42_mid_south }`（糖罐）；失敗：照樣帶回去，`move { block: b_kabuki42_mid_south }`、`owed { who: honey, size: small }`。
@@ -1303,7 +1303,7 @@
 - **開場**：她被束帶綁在一根管線上，餘韻疊滿之後的那一陣抖還沒停，眼睛半開著看你。她的耳機裡還有同伴在叫她的呼號，她沒有回答。
 - **選項**：
   1. 帶走她，強迫她和你做愛（不擲，`need: content_on { tag: target_unwilling }`）。之後放人。`adult_scene`：`{ when: always, gate: fixed, nature: captive, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-  2. 她提出用一場換自由（不擲，`need: not content_on { tag: target_unwilling }`）：旗標 `captive_owes`、`later { after_hours: 168, flags: { captive_return_ready: true } }`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 她提出用一場換自由（不擲，`need: not content_on { tag: target_unwilling }`）：旗標 `captive_owes`、`later { after_hours: 168, npc: $a, flags: { captive_return_ready: true } }`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 問她話（不擲）：`chain { event: ev_ad_cap_choice_ask }`（接「問她話」）。
   4. 放她走（不擲）：`chain { event: ev_ad_cap_choice_release }`（接「放她走」）。
 - **版本**：選項 1、2：主動權開場照 ENEMIES 6.1 節。男性主角（masc）：照常（俘虜的主動權開場照 6.1 節，每個版本一樣）。
@@ -1328,8 +1328,8 @@
 - **登場**：不重寫 cast：沿用 `ev_ad_cap_choice` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
 - **開場**：你剪斷束帶，她揉著手腕，沒有馬上站起來。
 - **選項**：
-  1. 跟她談條件，放她走、換她欠你（交涉 13）。成功：`owed_to_pc { who: tokko, size: small }`、旗標 `captive_owes`、`later { after_hours: 168, flags: { captive_return_ready: true } }`（之後 `ev_ad_cap_returns` 的條件）；失敗：她說她不欠敵人東西，放走，沒事。
-  2. 直接放走（不擲）：特攻姬敵對值 −1（抵掉 6.1 節俘虜時加的那一點）、旗標 `captive_released`、`later { after_hours: 168, flags: { captive_return_ready: true } }`。
+  1. 跟她談條件，放她走、換她欠你（交涉 13）。成功：`owed_to_pc { who: tokko, size: small }`、旗標 `captive_owes`、`later { after_hours: 168, npc: $a, flags: { captive_return_ready: true } }`（之後 `ev_ad_cap_returns` 的條件）；失敗：她說她不欠敵人東西，放走，沒事。
+  2. 直接放走（不擲）：特攻姬敵對值 −1（抵掉 6.1 節俘虜時加的那一點）、旗標 `captive_released`、`later { after_hours: 168, npc: $a, flags: { captive_return_ready: true } }`。
 - **篩選**：「那個勢力」暫定寫特攻姬（BP8）。
 
 ### 放走的人回來找你（`ev_ad_cap_returns`）

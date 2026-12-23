@@ -106,6 +106,16 @@ def _place(text: str, names: Names, w: Where, seg: str) -> bool:
     if not blocks and not dists:
         return False
     if blocks:
+        # 0ly：同一句裡只寫到「區」的那幾項（「蜂巢或舊港的貨櫃城」的蜂巢）展開成那一區的街區，不丟掉。
+        # 區名是某個街區的修飾（「地下層淺層的貓道」）、那一區已經有街區、「通往…的路」不展開。
+        for item in re.split(r'[、，,或]', text):
+            b, ds = names.find_places(item)
+            if b or '通往' in item:
+                continue
+            for x in ds:
+                if not any(i.startswith(f'b_{x}_') for i in blocks):
+                    blocks = blocks + [i for i in names.blocks.values() if i.startswith(f'b_{x}_') and i not in blocks]
+                    w.derived.append(f'地點「{text}」的「{item}」只寫到區：展開成 {x} 的街區')
         cur = w.where.get('block')
         allb = ([cur] if isinstance(cur, str) else list(cur or [])) + [b for b in blocks if b not in (cur or [])]
         w.where['block'] = allb if len(allb) > 1 else allb[0]

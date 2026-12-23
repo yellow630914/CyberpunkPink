@@ -24,7 +24,7 @@ from lib.ev_cast import merge_versions, merge_versions_over, parse_cast, parse_c
 from lib.ev_cond import CondError, parse_cond  # noqa: E402
 from lib.ev_lang import LangError, norm, split_top, to_int  # noqa: E402
 from lib.ev_names import Names  # noqa: E402
-from lib.ev_parse import Item, items_of, raw_events, split_levels, split_option  # noqa: E402
+from lib.ev_parse import LEVELS, Item, items_of, raw_events, split_levels, split_option  # noqa: E402
 from lib.ev_where import need_of, parse_type, parse_where  # noqa: E402
 
 TOOL = 'tools/import/events.py'
@@ -146,7 +146,133 @@ def _dedupe(effs: list, notes: list) -> list:
     return out
 
 
-def _opt(item: Item, names: Names, rules, ctx, idx: int):
+# ---- 0ly：「同上／同失敗／同一件／照…」抄別的結果 ----
+
+_SAME_LEVEL = re.compile(r'^同(上|大成功|成功|大失敗|失敗)$')
+_SAME_ITEM = '同一件'
+_AS_OPTION = re.compile(r'^照\s*(?!常|樣|舊|原|抄)(?:`(?P<ev>[a-z0-9_]+)`\s*的\s*)?「?(?P<label>[^「」（）`]+?)」?(?:的(?P<lv>大成功|成功|大失敗|失敗))?(?:結算)?$')
+_WIN_HEAD = re.compile(r'[；;]\s*(?:打)?贏(?:才給|之後|後)?\s*[：:]\s*')
+_LOSE_HEAD = re.compile(r'[；;]\s*輸\s*[：:]\s*')
+_RAW_OPTIONS: dict = {}   # 事件 id → 選項的原文（「照 `id` 的「…」」查用；convert 開頭填）
+
+
+def _label_of(item: Item) -> str:
+    return re.sub(r'（[^（）]*）', '', split_option(item.text)[0]).strip().rstrip('：。')
+
+
+def _find_option(label: str, items: list, self_item: Item):
+    """照名字找選項：完全相同 → 開頭相同 → 含有 → 照順序出現（「照補帳的失敗」→「補好帳」）；那一層剛好一個才算。"""
+    others = [i for i in items if i is not self_item]
+
+    def in_order(x: str, y: str) -> bool:
+        it = iter(y)
+        return all(ch in it for ch in x)
+    for test in (lambda n: n == label, lambda n: n.startswith(label), lambda n: label in n, lambda n: in_order(label, n)):
+        hit = [i for i in others if test(_label_of(i))]
+        if hit:
+            return hit[0] if len(hit) == 1 else None
+    return None
+
+
+def _level_of(groups: dict, level: str):
+    for k in (level, {'critical': 'success', 'fumble': 'fail'}.get(level), 'any'):
+        if k in groups:
+            return groups[k]
+    return None
+
+
+def _groups(item: Item, segs: list, names: Names, rules, ctx, probs: list, siblings: list, depth: int = 0):
+    """split_levels 的結果 → ({ 層級: 效果 }, 敘述小句數)。"""
+    groups: dict = {}
+    narrative = 0
+    prev = None
+    for lvs, seg in segs:
+        effs: list = []
+        tail = None
+        wm = _WIN_HEAD.search(seg)
+        if wm and seg[:wm.start()].count('`') % 2 == 0:   # 0ly：「戰鬥（…）；贏：A、B；輸：…」→ 打贏才給的全部掛在戰鬥上
+            seg, tail = seg[:wm.start()], seg[wm.end():]
+        copied: list = []
+        same = False
+        for cl in split_top(seg, '、，,'):
+            c = cl.strip().rstrip('。')
+            ms, ma = _SAME_LEVEL.match(c), _AS_OPTION.match(norm(c))
+            if ms or c == _SAME_ITEM:
+                want = prev if (c == _SAME_ITEM or ms.group(1) == '上') else LEVELS[ms.group(1)]
+                src = _level_of(groups, want) if want else None
+                if src is None:
+                    probs.append({'class': 'unread', 'text': c, 'reason': f'「{c}」找不到可以抄的那一個結果', 'hold': False})
+                    continue
+                got = [e for e in src if c != _SAME_ITEM or e.get('kind') == 'item']
+                got = json.loads(json.dumps(got))
+                effs.extend(got)
+                copied.extend(got)
+                same = True
+                continue
+            if same and c.startswith('沒有'):
+                if re.fullmatch(r'沒有(?:謝禮|禮物)', c):
+                    effs = [e for e in effs if e.get('kind') != 'item']
+                else:
+                    probs.append({'class': 'unread', 'text': c, 'reason': '抄來的結果要拿掉什麼讀不出來', 'hold': False})
+                continue
+            if ma:
+                pool = siblings if not ma.group('ev') else _RAW_OPTIONS.get(ma.group('ev'), [])
+                other = _find_option(ma.group('label'), pool, item)
+                src = None
+                if other is not None and depth < 3:
+                    _l, body, _s = split_option(re.sub(r'(?:失敗的\s*)?`adult_scene`\s*[：:].*$', '', other.text, flags=re.S).rstrip())
+                    theirs, _n = _groups(other, split_levels(body), names, rules, ctx, [], pool, depth + 1) if body else ({}, 0)
+                    if ma.group('lv') or 'any' in theirs:   # 那一個選項要擲骰、又沒寫抄哪一個結果（「照劇本走」）：不猜
+                        src = _level_of(theirs, LEVELS[ma.group('lv')] if ma.group('lv') else 'any')
+                if not src:
+                    probs.append({'class': 'unread', 'text': c, 'reason': f'「{c}」找不到可以抄的選項或那個結果沒有效果', 'hold': False})
+                else:
+                    effs.extend(json.loads(json.dumps(src)))
+                continue
+            r = parse_clause(cl, names, ctx, rules)
+            for e in r.effects:
+                if e in copied and '另外' not in seg:   # 「同上，豔名 +3」是把抄來的那一筆再寫一次
+                    continue
+                effs.append(e)
+            narrative += len(r.narrative)
+            for p in r.problems:
+                p['hold'] = True
+                probs.append(p)
+            probs.extend(r.reports)
+        if tail is not None:
+            lose = _LOSE_HEAD.split(tail)
+            fights = [e for e in effs if e.get('kind') == 'fight' and 'on_win' not in e]
+            won: list = []
+            for cl in split_top(lose[0], '、，,'):
+                r = parse_clause(cl, names, ctx, rules)
+                won.extend(r.effects)
+                for p in r.problems:
+                    p['hold'] = True
+                    probs.append(p)
+            if not fights:
+                probs.append({'class': 'field-mismatch', 'text': tail[:80], 'reason': '「贏：」前面沒有戰鬥（on_win 只能掛在 fight 上）', 'hold': True})
+            elif won:
+                fights[-1]['on_win'] = won
+            if len(lose) > 1 and not lose[1].startswith('照一般的戰敗'):
+                probs.append({'class': 'unread', 'text': lose[1][:80], 'reason': '「輸：」後面的結果沒有轉', 'hold': False})
+        for x in re.findall(r'<[^<>]+>', json.dumps([e for e in effs if e.get('kind') == 'flag'], ensure_ascii=False)):
+            probs.append({'class': 'placeholder', 'text': x, 'reason': '旗標鍵裡有佔位字，要寫固定的字', 'hold': False})
+        for l in lvs:
+            if l == 'fumble' and 'fail' in groups and lvs == ['fail', 'fumble']:
+                continue
+            mine = effs
+            if l == 'fumble' and '（' not in seg:   # 「大失敗：戰鬥，對方先手」和失敗是同一批人
+                base = next((e['faction'] for e in groups.get('fail', []) if e.get('kind') == 'fight' and 'faction' in e), None)
+                if base:
+                    mine = [dict(e, faction=base) if e.get('kind') == 'fight' and 'faction' not in e else e for e in effs]
+                    if mine != effs:
+                        probs[:] = [p for p in probs if not (p['class'] == 'fight-no-faction' and p['text'] in seg)]
+            groups[l] = mine if l not in groups else groups[l] + mine
+        prev = lvs[0]
+    return groups, narrative
+
+
+def _opt(item: Item, names: Names, rules, ctx, idx: int, siblings: list | None = None):
     text = item.text
     scene = None
     sm = re.search(r'(?:失敗的\s*)?`adult_scene`\s*[：:].*$', text, re.S)
@@ -179,23 +305,7 @@ def _opt(item: Item, names: Names, rules, ctx, idx: int):
         if check is not None and any(l == ['any'] for l, _ in lv):
             probs.append({'class': 'field-mismatch', 'text': label, 'reason': '有檢定，但結果沒寫成敗層級', 'hold': True})
             return opt, probs, 0
-        for lvs, seg in lv:
-            effs: list = []
-            for cl in split_top(seg, '、，,'):
-                r = parse_clause(cl, names, ctx, rules)
-                effs.extend(r.effects)
-                narrative += len(r.narrative)
-                for p in r.problems:
-                    p['hold'] = True
-                    probs.append(p)
-            for l in lvs:
-                if l == 'fumble' and 'fail' in groups and lvs == ['fail', 'fumble']:
-                    continue
-                groups[l] = effs if l not in groups else groups[l] + effs
-        # 「失敗／大失敗」「成功／大成功」 → 只寫前者（schema：沒寫的大失敗用失敗、大成功用成功）
-        for a, b in (('success', 'critical'), ('fail', 'fumble')):
-            if a in groups and b in groups and groups[a] == groups[b] and False:
-                pass
+        groups, narrative = _groups(item, lv, names, rules, ctx, probs, siblings or [])
     else:
         groups = {'any': []} if check is None else {}
     if cost:
@@ -385,6 +495,137 @@ def _fill_ai(req: list, filt: str, probs: list) -> list:
 
 _VER_WORD = {'百合（yuri）': 'yuri', '百合(yuri)': 'yuri', 'yuri': 'yuri', '男性主角（masc）': 'masc', '男性主角(masc)': 'masc', 'masc': 'masc'}
 _GENDER_HEAD = re.compile(r'^((?:女性|男性|男娘|偽娘|TS|扶他)(?:或(?:女性|男性|男娘|偽娘|TS|扶他))*)')
+
+
+def _after_all(options: list, re_ev, names: Names, rules, ctx, probs: list) -> None:
+    """0ly：選項條列外面的「任何選項之後：…」→ 每一個選項的每一個結果都加上。"""
+    for it in re_ev.others:
+        m = re.match(r'^任何選項之後\s*[：:]\s*(.+)$', it.text, re.S)
+        if not m:
+            continue
+        effs: list = []
+        for cl in split_top(m.group(1).strip().rstrip('。'), '、，,'):
+            r = parse_clause(cl, names, ctx, rules)
+            effs.extend(r.effects)
+            for p in r.problems:
+                p['hold'] = True
+                probs.append(p)
+        if not effs:
+            probs.append({'class': 'unread', 'text': it.text[:80], 'reason': '「任何選項之後」沒有讀出效果', 'hold': False})
+            continue
+        for o in options:
+            groups = o.setdefault('outcomes', {'any': []} if 'check' not in o else {'success': [], 'fail': []})
+            for g in groups.values():
+                g.extend(json.loads(json.dumps(effs)))
+
+
+def _fix_flag_keys(x) -> None:
+    """0ly：旗標鍵只有結尾的 `_$a` 會換成人（核心 fillPlaceholders）。`鍵=$b` 拆成鍵與值；`$b:名` 改成 `名_$b`。"""
+    if isinstance(x, list):
+        for v in x:
+            _fix_flag_keys(v)
+    elif isinstance(x, dict):
+        if x.get('kind') == 'flag' and isinstance(x.get('key'), str):
+            m, n = re.fullmatch(r'(.+)=(\$[a-d])', x['key']), re.fullmatch(r'(\$[a-d]):(.+)', x['key'])
+            if m:
+                x['key'], x['value'] = m.group(1), m.group(2)
+            elif n:
+                x['key'] = f'{n.group(2)}_{n.group(1)}'
+        for v in x.values():
+            _fix_flag_keys(v)
+
+
+# ---- 0ly：蠱惑的選擇、登場與篩選標籤（LURE_EVENTS 開頭「流竄 AI 的接觸」共用寫法）----
+
+def _filter_body(f: dict) -> str:
+    return norm(f['篩選'].body).strip() if '篩選' in f else ''
+
+
+def _event_ais(f: dict) -> list:
+    return list(dict.fromkeys(re.findall(r'`ai:([^`]+)`', _filter_body(f))))
+
+
+def _lure_choices(e: dict, options: list, its: list, f: dict, probs: list) -> None:
+    """「問牠是誰：…揭開…」→ lure ask（引擎只有它會揭開一格）；「順著牠」之外另一個進成人場景的主動選項 → lure follow。"""
+    ais = _event_ais(f)
+    ai = _lure_ai(e) or (ai_id(ais[0]) if len(ais) == 1 else None)
+    for i, (o, it) in enumerate(zip(options, its)):
+        body = split_option(it.text)[1]
+        choices = []
+        if re.search(r'(?:^|[；;、，,])\s*揭開', body) or (o['text'].startswith('問牠是誰') and '揭開' in body):
+            choices.append('ask')
+        if i and options[0]['text'].startswith('順著牠') and 'adult_scene' in o:   # 另一個進場景的選項也是順著牠（主動的那一邊）
+            choices.append('follow')
+        for c in choices:
+            if not ai:
+                probs.append({'class': 'unread', 'text': o['text'][:40], 'reason': f'lure {c} 要指名一個流竄 AI，這件讀不出是哪一位', 'hold': False})
+                continue
+            for g in o.setdefault('outcomes', {'any': []}).values():
+                g.append({'kind': 'lure', 'ai': ai, 'choice': c})
+
+
+def _lure_cast(cast: list, auto: set, f: dict, probs: list) -> list:
+    """$a 是流竄 AI 本人（LURE 共用寫法）：沒寫登場、或寫「$a: { gen: {} }（$a 是<自稱>…）」→ cast 指到牠的 npc_<產品>。
+    兩位 AI 的事件照選項裡的「（`$a` 姐姐大人）」。"""
+    ais = _event_ais(f)
+    named: dict = {}
+    body = f['選項'].children
+    for it in body:
+        for role, who in re.findall(r'（`\$([a-d])`\s*([^（）`]+?)）', norm(it.text)):
+            if who in ais:
+                named[role] = who
+    sheet = norm((f.get('cast') or f.get('登場')).body) if (f.get('cast') or f.get('登場')) else ''
+    for c in cast:
+        role = c['role']
+        who = named.get(role)
+        if who is None and role == 'a' and len(ais) == 1:
+            if role in auto or any(re.search(r'\$a 是' + re.escape(x), sheet) for x in ais):
+                who = ais[0]
+        if who is None or c.get('gen') != {}:
+            continue
+        aid = ai_id(who)
+        if aid:
+            c.pop('gen')
+            c['npc'] = 'npc_' + aid[3:]
+    return cast
+
+
+def _lure_tags(e: dict, f: dict) -> None:
+    """「**篩選**」第一句列的 ai:、tendency: 與內容標籤 → tags（任一個關掉整件不抽）；蠱惑事件（requires 有 lure_open）另帶 resist_lure（檢定標籤）。
+    第一個「；」後面是「某某關掉時改成…」的說明，不是整件的標籤。"""
+    head = re.split(r'[；;。]', _filter_body(f))[0]
+    tags = [t for t in re.findall(r'`([^`]+)`', head) if t.startswith(('ai:', 'tendency:')) or re.fullmatch(r'[a-z]+(?:_[a-z]+)*', t) and t not in ('adult_scene',)]
+    if _lure_ai(e):
+        tags.append('resist_lure')
+    if tags:
+        e['tags'] = list(dict.fromkeys((e.get('tags') or []) + tags))
+
+
+def _known_affinity(e: dict, cast: list, probs: list) -> None:
+    """0ly：requires 的 `affinity { key: $b }` 在挑事件時 $b 還沒綁，整件不會出現 → 移到 cast 的 known.stage（剛好是親密度分段的下限才寫得出）。"""
+    req = e.get('requires')
+    if req is None:
+        return
+    keep = []
+    for c in (req if isinstance(req, list) else [req]):
+        role = c.get('key', '')[1:] if c.get('kind') == 'affinity' and str(c.get('key', '')).startswith('$') and set(c) == {'kind', 'key', 'min'} else None
+        item = next((x for x in cast if x['role'] == role and 'known' in x), None) if role else None
+        if item is None:
+            keep.append(c)
+            continue
+        stage = _STAGE_AT.get(c['min'])
+        if stage is None:
+            probs.append({'class': 'engine-gap', 'text': f'affinity ${role} {c["min"]}', 'reason': '這個門檻不是親密度分段的下限，known.stage 寫不出；留在 requires（挑事件時 $角色還沒綁，這件不會出現）', 'hold': False})
+            keep.append(c)
+        else:
+            item['known'] = dict(item['known'], stage=stage)
+    if keep:
+        e['requires'] = keep if len(keep) > 1 else keep[0]
+    else:
+        del e['requires']
+
+
+_STAGE_AT = {20: 'familiar', 40: 'close', 60: 'dear', 80: 'bond'}   # engine/src/features/npcs/model.ts STAGES 的下限
 
 
 def _read_versions(body: str, cast: list, names: Names, probs: list) -> None:
@@ -752,10 +993,14 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     ctx = {'pronoun_cast': '$a'}
     options, nar = [], 0
     for i, it in enumerate(its, 1):
-        o, ps, n = _opt(it, names, rules, ctx, i)
+        o, ps, n = _opt(it, names, rules, ctx, i, its)
         probs += ps
         nar += n
         options.append(o)
+    _after_all(options, re_ev, names, rules, ctx, probs)
+    _fix_flag_keys(options)
+    if h2_scope == 'rogue_ai':
+        _lure_choices(e, options, its, f, probs)
     stat['narrative'] += nar
     if len(options) > 4:
         probs.append({'class': 'engine-limit', 'text': f'{len(options)} 個選項', 'reason': '選項最多 4 個（event.json options.maxItems）', 'hold': True})
@@ -804,6 +1049,10 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         else:
             _read_versions(f['版本'].body, cast, names, vprobs)
         probs += vprobs
+    if h2_scope == 'rogue_ai':
+        cast = _lure_cast(cast, {r for r in used if r not in have}, f, probs)
+        _lure_tags(e, f)
+    _known_affinity(e, cast, probs)
     if cast:
         e['cast'] = cast
     # 引擎載入時 fame 的 key 要查得到 district 種類的區 id（M7 引擎檢查）；district 種類還沒轉進包，先整件放著（BL4）
@@ -835,6 +1084,7 @@ def convert(root: str = ROOT) -> dict:
     for key, rel in DOCS:
         doc = md.load(os.path.join(root, rel))
         _OPENINGS.update({x.id: x.fields['開場'].body.strip() for x in raw_events(doc, 3) if '開場' in x.fields})
+        _RAW_OPTIONS.update({x.id: x.fields['選項'].children for x in raw_events(doc, 3) if '選項' in x.fields})
     for key, rel in DOCS:
         doc = md.load(os.path.join(root, rel))
         for ev in raw_events(doc, 3):

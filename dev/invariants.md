@@ -5952,3 +5952,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4475 | 覆蓋匯入正在編的那一包之後，再存一筆不會把匯入的內容寫回舊的 | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
 | 4476 | 改世界書的一欄時，指同一條的覆寫併成一筆、別的欄位留著；改回原樣只拿掉那一欄 | 0lu | `ui/tests/whitebox/S5b-editor.test.ts` |
 | 4477 | 瀏覽器還不准出聲、解鎖沒有成功時，下一次互動再試 | 0lu | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4478 | 事件匯入：主角付出或被拿走的現金與帳戶是負數；「以上、以下、%」前的數字、引用原稿括號裡的白話、「不給」後面的都不是效果 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4479 | 事件匯入：「同上／同失敗／同一件／照某選項」抄到那一個結果的效果；抄不到、或那一個選項要擲骰而沒寫抄哪一個結果時回報，不默默變空 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4480 | 事件匯入：玩家看得到的傳聞文字不含〔效果〕記號 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4481 | 事件匯入：地點一句裡只寫到區的項目展開成該區的街區，不因同句認得別的街區而丟掉 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4482 | 事件匯入：登場行讀懂的欄位照收，不認得的詞只回報 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4483 | 流竄 AI 事件：「揭開」有 `lure ask`，主角主動進場景的選項有 `lure follow`，篩選列的標籤寫進 `tags` | 0ly | `tools/import/tests/test_0ly.py` |
