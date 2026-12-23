@@ -640,7 +640,12 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const judgment = r.judgment && rewardByRules(k, pending.input.kind) ? { ...r.judgment, twist: '' } : r.judgment
       return judgment ? { ok: true, value: { judgment, clamps: r.clamps }, clamps: r.clamps } : { ok: false, errors: r.errors }
     },
-    fallback: ({ pending }) => ({ judgment: fallbackJudgment(pending), clamps: [] }),
+    // 重擲（pinned）時照規則判的也照上一次的屬性、基本功與 DC（S2-4）
+    fallback: ({ state, pending, pinned }) => {
+      const base = fallbackJudgment(pending)
+      const again = pinned ? sanitizeJudgment(k, state, pending, { degree: base.degree, attr: pinned.attr, skill: pinned.skill ?? null, dc: pinned.dc }, { clampAsked: true }).judgment : null
+      return { judgment: again ?? base, clamps: [] }
+    },
   }
 
   const effectCtx = (input: RewardInput, clampAsked: boolean, source: EffectCtx['source']): EffectCtx => rewardEffectCtx(k, input, clampAsked, source)
@@ -766,7 +771,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   }
 
   const polish: TaskDef<NarrateInput & { text: string }, NarrateOutput> = {
-    id: 'polish', owner: 'shell', name: '潤色', group: 'turn', size: 'L', output: 'text', onExhausted: 'fallback',
+    id: 'polish', owner: 'shell', name: '潤色', group: 'turn', size: 'L', output: 'text', onExhausted: 'fallback', alwaysFallback: true,
     prompt: {
       sections: ruleSections({ role: '只改文字，不改任何結果。', framework: '<results> 的每一行照樣要在。', style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H3', 'H12'], HARD_WRITES), output: COVERED_RULE, styles: ['narrate'], adult: ['adult_scene'], prose: true,

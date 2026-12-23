@@ -336,7 +336,7 @@ describe('整條流程：object_info → prompt → history → view', () => {
       'GET /object_info': ok({}),
       'POST /prompt': ok({ prompt_id: 'abc' }),
       'GET /history/abc': ok({ abc: { status: { status_str: 'success', completed: true, messages: [] }, outputs: { 9: { images: [{ filename: 'o.png', subfolder: '', type: 'temp' }] } } } }),
-      'GET /view': () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } }),
+      'GET /view': () => new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } }),
     }
     const f = (async (u: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(typeof u === 'string' ? u : u instanceof URL ? u.href : u.url)

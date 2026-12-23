@@ -129,7 +129,8 @@ export class Filler<D extends { id: string }> {
   private epoch = 0
   /** 在跑的任務：取消用的 controller、哪一格、這一格被 dropRetracted 作廢了沒（回退之後那一份不在了） */
   private aborts = new Map<AbortController, { def: D; ref: string; dead: boolean }>()
-  private running = new Set<string>()
+  /** 正在跑的格子（鍵 → 佔著它的那一個工作）。丟掉（drop、dropRetracted）時馬上讓出來，同一格才寫得了新的 */
+  private running = new Map<string, { def: D; ref: string; dead: boolean }>()
   private queued = new Map<string, FillRef>()
   private held: Held<D>[] = []
   private jobs = new Set<Promise<void>>()
@@ -143,7 +144,7 @@ export class Filler<D extends { id: string }> {
 
   /** 還沒寫完的格子的 ref（在跑的、排著的、先留著的）：Game 整理日誌時這幾份報告先不封存（dev/adr/0034 第二節）。 */
   refs(): string[] {
-    return [...[...this.running].map((key) => key.slice(key.indexOf('\u0000') + 1)), ...[...this.queued.values()].map((t) => t.ref), ...this.held.map((h) => h.ref)]
+    return [...[...this.running.keys()].map((key) => key.slice(key.indexOf('\u0000') + 1)), ...[...this.queued.values()].map((t) => t.ref), ...this.held.map((h) => h.ref)]
   }
 
   /** 全部背景的任務都結束了（含排著的）。永遠不丟錯。 */
@@ -173,6 +174,8 @@ export class Filler<D extends { id: string }> {
         if (how === 'report') this.queued.set(key, t)
         continue
       }
+      // 寫好了、判定中先留著的也算有了：畫面再問不再送一次
+      if (how === 'screen' && this.held.some((h) => keyOf(h.def.id, h.ref) === key)) continue
       this.start(key, def, t.ref)
     }
   }
@@ -182,6 +185,7 @@ export class Filler<D extends { id: string }> {
     this.epoch++
     for (const ac of this.aborts.keys()) ac.abort()
     this.aborts.clear()
+    this.running.clear()
     this.queued.clear()
     for (const h of this.held) if (h.track) tell(() => h.track!.end({ status: 'cancelled' }))
     this.held = []
@@ -197,6 +201,8 @@ export class Filler<D extends { id: string }> {
       if (job.dead || this.alive(job.def, job.ref)) continue
       job.dead = true
       ac.abort()
+      const key = keyOf(job.def.id, job.ref)
+      if (this.running.get(key) === job) this.running.delete(key)
     }
     for (const [key, t] of [...this.queued]) {
       const def = this.kind.def(this.host.k, t.id)
@@ -249,7 +255,7 @@ export class Filler<D extends { id: string }> {
     const epoch = this.epoch
     const mine = { def, ref, dead: false }
     this.aborts.set(ac, mine)
-    this.running.add(key)
+    this.running.set(key, mine)
     // 即時追蹤（散文槽；M7-live-text）：串流進來的正文與思考交給 Game
     let track: FillTrack | undefined
     if (this.kind.live?.(def)) {
@@ -279,12 +285,15 @@ export class Filler<D extends { id: string }> {
         this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, error: (e as Error)?.message ?? String(e) }))
       } finally {
         this.aborts.delete(ac)
-        this.running.delete(key)
-        // 跑的時候又來了一份報告的代辦：跑完再跑一次（在這個任務結束之前就排好，idle 才等得到）
-        const next = this.queued.get(key)
-        if (next && epoch === this.epoch && !mine.dead) {
-          this.queued.delete(key)
-          this.start(key, def, next.ref)
+        // 被丟掉的早就讓出這一格了：之後同一格開的新工作、它排著的，不歸這一個管
+        if (this.running.get(key) === mine) {
+          this.running.delete(key)
+          // 跑的時候又來了一份報告的代辦：跑完再跑一次（在這個任務結束之前就排好，idle 才等得到）
+          const next = this.queued.get(key)
+          if (next && epoch === this.epoch) {
+            this.queued.delete(key)
+            this.start(key, def, next.ref)
+          }
         }
       }
     })().finally(() => { this.jobs.delete(run) })

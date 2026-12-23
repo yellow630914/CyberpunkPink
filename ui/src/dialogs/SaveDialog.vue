@@ -55,7 +55,7 @@ function landed() {
 }
 /** 刪一份存檔（手動格、快速格、自動格）：寫不進瀏覽器就說原因，格子維持原樣 */
 async function del(what: Promise<string | null>) { const e = await what; if (e) ui.toast(e, 'warn') }
-async function autosaveNow() { const ok = await sv.autosave(); ui.toast(ok ? '自動存了一份。' : '自動存檔沒存進去（瀏覽器存不了：私密視窗或空間不夠）。', ok ? 'info' : 'warn') }
+async function autosaveNow() { const why = await sv.autosaveResult(); ui.toast(why ?? '自動存了一份。', why ? 'warn' : 'info') }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function load(list: 'slots' | 'autos' | 'current', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 // 帶圖（M1）：勾了才取圖、換成存檔裡的文字；預設不勾（圖會讓檔案變很大）
@@ -69,8 +69,9 @@ async function exportFile() {
   let images
   try { images = withImages.value ? await eng.images.saveImages() : undefined } catch { images = undefined; ui.toast('圖取不出來，這一份先不帶圖。', 'warn') }
   exporting.value = false
-  const blob = new Blob([sv.pack('手動', images).raw], { type: 'application/json' })
-  saveFile(`cyberpunkpink-第${g.day}天.json`, blob)
+  let raw
+  try { raw = sv.pack('手動', images).raw } catch { ui.toast('這一局打包不起來，沒有匯出。', 'warn'); return }
+  saveFile(`cyberpunkpink-第${g.day}天.json`, new Blob([raw], { type: 'application/json' }))
 }
 /** 選了檔案、而且存檔帶著圖：先問要不要還原（M2），預設勾 */
 const pendingImport = ref<{ raw: string; name: string; n: number } | null>(null)

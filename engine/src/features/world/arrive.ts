@@ -1,8 +1,8 @@
 // L6 功能 world：到一塊街區。開（或沿用）那一塊的地圖實例、站到指定的標記、改 location。
 // 同一塊街區的實例整局只有一份（記在 state.ext.world.instances），看過的格子留著；回到原來那一塊是同一份實例。
 
-import type { Change, GameState, GridKernel, MarkerDef, ReportDraft, ReportTrigger, SheetDef } from '../../core'
-import { ActionBlocked, SIGHT, Sheet, clone, closeMap, facilityRoomDef, openMap } from '../../core'
+import type { Change, GameState, GridKernel, MapInstance, MarkerDef, ReportDraft, ReportTrigger, SheetDef } from '../../core'
+import { ActionBlocked, SIGHT, Sheet, clone, closeMap, facilityRoomDef, instanceDef, openMap } from '../../core'
 import type { BlockEntry, DistrictEntry } from './model'
 import { DISTRICT_KIND, OWNER, ROOM_OWNER, blockEntry, facilitiesOf, facilityOpen, isNetDistrict, markerOf, sheetOfBlock, worldOf } from './model'
 import { roomsOf } from './room'
@@ -103,6 +103,16 @@ export function doorRepairs(k: Kx, state: GameState): Change[] {
   return out
 }
 
+/** 這份實例在這一局的內容裡還查得到這一張圖嗎；查不到是 undefined。 */
+function usable(k: Kx, instance: MapInstance | undefined, sheet: string): MapInstance | undefined {
+  if (!instance) return undefined
+  try {
+    return instanceDef(k, instance).sheets.some((s) => s.id === sheet) ? instance : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * 到一塊街區要做的變更（純函式，不改狀態）：沒有實例就開一份（owner 是 world），有就沿用並把站的位置附近記成看過；
  * 接著 map.at、location、world.visit。state 是呼叫當下的狀態：一批效果裡好幾個 move 照順序套時，後面的看得到前面的結果。
@@ -116,7 +126,8 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
   const { sheet: def } = found
   const marker = pickMarker(block, def, at)
   const known = worldOf(state).instances[block.id]
-  const existing = known ? state.maps.instances[known] : undefined
+  // 記著的那一份實例指到這份內容裡沒有的地圖（換了包；S1-1）：當沒有，重開一份
+  const existing = known ? usable(k, state.maps.instances[known], def.id) : undefined
   const changes: Change[] = roomsOf(state).flatMap((i) => closeMap(state, i.id))
   // 到過就知道這一塊有哪些店（區域地圖的店單去過才列）：店單上每一間的門都算看過（0ka；withDoors）
   if (existing) {

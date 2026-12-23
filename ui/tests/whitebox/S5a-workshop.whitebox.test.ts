@@ -56,16 +56,47 @@ describe('S5a 工坊：瀏覽器裡的提示詞組讀不到、存不了（PROMPT
     expect(roleOf(e.prompts.current())).toBe(true)
   })
 
-  it.fails('S5a-8：開啟遊戲時讀不到一次，玩家存在瀏覽器裡的那一組不可以被空白的預設組蓋掉', async () => {
+  it('S5a-8：開啟遊戲時讀不到一次，玩家存在瀏覽器裡的那一組不可以被空白的預設組蓋掉', async () => {
     const st = failOnce(await browser())
     const { ws } = await open(st)
     expect(ws.storageNote === null || ws.storageNote.includes('讀不到')).toBe(true)
     expect(roleOf((await st.list()).find((r) => r.id === 'set_1')!.set)).toBe(true)
   })
 
-  it.fails('S5a-8：讀不到的時候畫面要說讀不到（不是寫完空白組之後把提醒清掉）', async () => {
+  it('S5a-8：讀不到的時候畫面要說讀不到（不是寫完空白組之後把提醒清掉）', async () => {
     const { ws } = await open(failOnce(await browser()))
     expect(ws.storageNote ?? '').toMatch(/讀不到/)
+  })
+
+  it('不變式 4469：提示詞組讀不到之後又讀得到：原本的那一組接回來沒被蓋掉，讀不到時新做的另外存進去', async () => {
+    const st = await browser()
+    let fails = 1000
+    const list = st.list
+    st.list = async () => { if (fails-- > 0) throw new Error('UnknownError'); return list() }
+    const { ws, e } = await open(st)
+    ws.edit((x) => withSection(x, 'narrate', 'role', '讀不到時寫的'))
+    ws.save(); await ws.flush()
+    expect(ws.storageNote).toMatch(/讀不到/)
+    fails = 0
+    expect((await list()).map((r) => r.id)).toEqual(['set_1'])
+    await ws.load() // 再進工坊一次
+    const rows = await list()
+    expect(rows).toHaveLength(2)
+    expect(roleOf(rows.find((r) => r.id === 'set_1')!.set)).toBe(true)
+    const mine = rows.find((r) => r.id !== 'set_1')!
+    expect(JSON.stringify(mine.set)).toContain('讀不到時寫的')
+    expect(ws.activeId).toBe(mine.id) // 玩家改過、正在用的那一組不換掉
+    expect(JSON.stringify(e.prompts.current())).toContain('讀不到時寫的')
+    expect(ws.storageNote).toBeNull()
+  })
+
+  it('不變式 4470：讀不到時建的空白組沒人動過，重讀到了就換回玩家的那一組，瀏覽器裡不多出空白組', async () => {
+    const st = failOnce(await browser())
+    const { ws, e } = await open(st)
+    await ws.load()
+    expect(ws.activeId).toBe('set_1')
+    expect(roleOf(e.prompts.current())).toBe(true)
+    expect(await st.list()).toHaveLength(1)
   })
 
   it('一直存不了：照樣用得到，說一句；刪不掉也說一句；localStorage 被擋不丟例外', async () => {
@@ -134,12 +165,23 @@ describe('S5a 工坊：有沒存的改動時（PROMPTS 2.6 節；M7-ui-workshop-
     expect(ws.exportText('set_1')).toContain(ROLE)
   })
 
-  it.fails('S5a-24：設定頁「全部恢復預設」之後，「目前的提示詞組」要和真的在用的那一組一致', async () => {
+  it('S5a-24：設定頁「全部恢復預設」之後，「目前的提示詞組」要和真的在用的那一組一致', async () => {
     const { ws, set, e } = await open(await browser())
     expect(set.s.promptSet).toBe('我的寫法')
     set.reset(); await nextTick()
     expect(roleOf(e.prompts.current())).toBe(true)
     expect(set.s.promptSet).toBe(ws.saved.name)
+  })
+})
+
+describe('S5b 工坊：世界書的「恢復」（PROMPTS 第 9 節）', () => {
+  it('不變式 4471：用 id 指的覆寫按「恢復」也拿得掉', async () => {
+    const { ws } = await open(await browser())
+    const row = ws.loreList.find((r) => r.origin === 'world')!
+    ws.edit((s) => ({ ...s, lore: { overrides: [{ id: row.id, content: '用 id 指的' }] } }))
+    expect(ws.loreList.find((r) => r.id === row.id)!.changed).toBe(true)
+    ws.resetLore(row.id)
+    expect(ws.loreList.find((r) => r.id === row.id)!.changed).toBe(false)
   })
 })
 
@@ -176,7 +218,7 @@ describe('S5a 工坊：酒館預設的匯入跑到一半（PROMPTS 2.6 節；M7-
     expect(ws.stApply()).toEqual({ ok: false, replaced: null })
   })
 
-  it.fails('S5a-9：匯入跑著時換到另一組：舊的匯入要收掉，報告不可以跑到另一組上', async () => {
+  it('S5a-9：匯入跑著時換到另一組：舊的匯入要收掉，報告不可以跑到另一組上', async () => {
     const { ws } = await open(await browser())
     expect(await ws.create('另一組')).toBeNull()
     const other = ws.activeId
@@ -190,7 +232,7 @@ describe('S5a 工坊：酒館預設的匯入跑到一半（PROMPTS 2.6 節；M7-
     expect(ws.stRun.phase).toBe('idle')
   })
 
-  it.fails('S5a-9：換組之後再匯入別的檔：先前那一份做完，不可以把現在這一份的「取消」弄壞', async () => {
+  it('S5a-9：換組之後再匯入別的檔：先前那一份做完，不可以把現在這一份的「取消」弄壞', async () => {
     const { ws } = await open(await browser())
     expect(await ws.create('另一組')).toBeNull()
     const w1 = heldWorker(), w2 = heldWorker()
@@ -239,11 +281,23 @@ describe('S5a 工坊：用量（PROMPTS 2.11 節：每一次請求一筆）', ()
     expect(ws.usage.some((u) => u.task === 'judge')).toBe(true)
   })
 
-  it.fails('S5a-10：背景寫完的正文也要記：送出幾次請求，用量就有幾筆', async () => {
+  it('S5a-10：背景寫完的正文也要記：送出幾次請求，用量就有幾筆', async () => {
     const { ws, e, fake } = await play()
     for (const t of ['看看四周', '再往前走', '停下來想想']) { await e.act({ kind: 'free', text: t } as never); await e.textIdle(); await nextTick() }
     const sent = fake.requests.map((r) => r.task).sort()
     expect(ws.usage.map((u) => u.task).sort()).toEqual(sent)
+  })
+
+  it('不變式 4472：取消的判定已經送出的請求也記一筆用量', async () => {
+    const { ws, e, fake } = await play()
+    const hold = gate()
+    ;(fake as unknown as { byTask: Record<string, unknown[]> }).byTask.judge = [{ text: '', hold: hold.promise }]
+    const act = e.act({ kind: 'free', text: '翻垃圾桶' } as never)
+    await vi.waitFor(() => expect(fake.requestsFor('judge').length).toBe(1))
+    expect(e.cancelJudging()).toBeTruthy()
+    hold.release()
+    await act; await e.textIdle(); await nextTick()
+    expect(ws.usage.map((u) => [u.task, u.error])).toEqual([['judge', 'cancel']])
   })
 
   /** 用量從這裡開始算（開場那一則正文不算在內） */

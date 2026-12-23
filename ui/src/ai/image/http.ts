@@ -1,7 +1,7 @@
-// 生圖服務共用的小東西：錯誤分類（和文字的服務商同一張表）、位元組與 base64 的轉換。不 import 任何 SDK。
+// 生圖服務共用的小東西：錯誤分類（和文字的服務商同一張表）、等待的上限、位元組與 base64 的轉換、是不是圖片格式。不 import 任何 SDK。
 // H5：這裡不看、不改提示詞；引擎組好什麼就原樣送。
 
-import { AiError } from '@engine/src'
+import { AiError, MaybePaidError } from '@engine/src'
 import type { ImageRef, ImageRenderOpts } from '@engine/src'
 import { pageProtocolNow } from '../providers/connectionHint'
 import { classifyError } from '../providers/errors'
@@ -27,6 +27,34 @@ export interface CallCtx {
   signal: AbortSignal
 }
 
+/** NovelAI、OpenAI 一張圖最多等多久（送出到拿到圖；W1）。 */
+export const IMAGE_TIMEOUT_MS = 5 * 60_000
+
+/**
+ * 服務已經回了 2xx（多半已經畫好、收了費）之後讀圖的那一段：任何失敗都歸「請求不被接受」（引擎不自動重送），原因寫清楚。取消照舊。
+ * what 是失敗時的第一句。
+ */
+export async function afterAccepted<T>(c: CallCtx, what: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (e) {
+    if (c.signal.aborted) throw classifyError(e, ctxOf(c))
+    if (e instanceof AiError && e.kind === 'bad_request') throw e
+    const cause = classifyError(e, ctxOf(c))
+    throw new AiError('bad_request', `${what}沒有自動重送（服務可能已經收費），要再畫請按「重試」。`, [cause.message, ...cause.details])
+  }
+}
+
+/** 回應本文裡服務自己寫的錯誤原話（有些轉接服務用 200 回錯誤）；沒有是 undefined。金鑰蓋掉。 */
+export function serviceMessage(body: unknown, secret?: string): string | undefined {
+  if (!body || typeof body !== 'object') return undefined
+  const r = body as { error?: unknown; message?: unknown }
+  const nested = r.error && typeof r.error === 'object' ? (r.error as { message?: unknown }).message : r.error
+  const text = typeof nested === 'string' ? nested : typeof r.message === 'string' ? r.message : ''
+  const clean = secret && secret.length >= 4 ? text.split(secret).join('***') : text
+  return clean.trim().slice(0, 400) || undefined
+}
+
 /** 打一次請求（不重試：重試由引擎的佇列做）。不是 2xx 就依狀態碼丟 AiError；連不到、中斷也分類後丟出。 */
 export async function send(url: string, init: RequestInit, c: CallCtx): Promise<Response> {
   const f = c.deps.fetch ?? globalThis.fetch.bind(globalThis)
@@ -40,6 +68,22 @@ export async function send(url: string, init: RequestInit, c: CallCtx): Promise<
   let text = ''
   try { text = await res.text() } catch { /* 讀不到本文就只用狀態碼 */ }
   throw classifyError(failure(res, text), ctxOf(c))
+}
+
+/**
+ * 送生圖的請求給照張數收費的服務（OpenAI、NovelAI）。送出後斷線、或服務回 5xx 時，圖可能已經畫好、收了費：引擎不自動重送，玩家自己按重試。
+ * 服務明說太忙的（429 限流、503 與 529 過載）沒有畫，照舊自動重送。
+ */
+export async function sendPaid(url: string, init: RequestInit, c: CallCtx): Promise<Response> {
+  let status: number | undefined
+  const f = c.deps.fetch ?? globalThis.fetch.bind(globalThis)
+  const watched: typeof fetch = async (...a) => { const res = await f(...a); status = res.status; return res }
+  try {
+    return await send(url, init, { ...c, deps: { ...c.deps, fetch: watched } })
+  } catch (e) {
+    if (!(e instanceof AiError) || (e.kind !== 'network' && e.kind !== 'overloaded') || status === 503 || status === 529) throw e
+    throw new MaybePaidError(e.kind, `${e.message}圖可能已經畫好、收了費，所以沒有自動重送；要再畫請按「重試」。`, e.details)
+  }
 }
 
 export const ctxOf = (c: CallCtx) => ({ signal: c.signal, baseUrl: c.baseUrl, pageProtocol: c.deps.pageProtocol ?? pageProtocolNow(), secret: c.secret })
@@ -91,3 +135,15 @@ export async function loaded(o: ImageRenderOpts, ref: ImageRef): Promise<{ bytes
 }
 
 export const isPng = (b: Uint8Array): boolean => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
+
+/** 照檔頭認圖片格式（只看格式，不看內容）；不是瀏覽器顯示得出來的圖片檔回 null。 */
+export function imageMimeOf(b: Uint8Array): string | null {
+  const at = (i: number, text: string): boolean => [...text].every((ch, k) => b[i + k] === ch.charCodeAt(0))
+  if (isPng(b)) return 'image/png'
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg'
+  if (b.length > 12 && at(0, 'RIFF') && at(8, 'WEBP')) return 'image/webp'
+  if (b.length > 6 && (at(0, 'GIF87a') || at(0, 'GIF89a'))) return 'image/gif'
+  if (b.length > 12 && at(4, 'ftyp') && (at(8, 'avif') || at(8, 'avis'))) return 'image/avif'
+  if (b.length > 26 && at(0, 'BM')) return 'image/bmp'
+  return null
+}

@@ -5929,3 +5929,26 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4452 | 失敗的結果寫了 retry：旗標與代價照套、花 retry_hours 小時、任務點不算做完，extra 不套；每次失敗都付代價；失敗的敘述照樣顯示 | 0lx（使用者 2026-12-23） | `engine/tests/features/0lx-quest-retry.test.ts` |
 | 4453 | 失敗的結果寫了 time：照寫的時間，不另外加 retry_hours | 0lx | `engine/tests/features/0lx-quest-retry.test.ts` |
 | 4454 | retry 只准寫在任務點與選項的 fail，不能和 complete、xp、counters 並寫：載入時擋下 | 0lx | `engine/tests/features/0lx-quest-retry.test.ts` |
+| 4455 | 生圖逾時不自動重送：直接失敗、讓出名額、寫得出原因，可以手動重試 | 0lv（使用者 2026-12-23） | `engine/tests/whitebox/S4-bugs.whitebox.test.ts` |
+| 4456 | 圖畫好但存不進圖庫：原本的圖仍是目前的；重試只再存一次，不再送生圖的請求 | 0lv | `engine/tests/whitebox/S4-bugs.whitebox.test.ts` |
+| 4457 | 排隊中的生圖工作用送出那一刻的服務與能力表組請求 | 0lv | `engine/tests/whitebox/S4-bugs.whitebox.test.ts` |
+| 4458 | OpenAI 圖片、NovelAI 的生圖連線掛住滿 5 分鐘就失敗，只送一次，下一張輪得到 | 0lv | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4459 | ComfyUI 收下工作之後，查進度或拿圖失敗只再問同一張，不重送工作 | 0lv | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4460 | OpenAI 圖片、NovelAI 送出後斷線，或回 503、529 以外的 5xx，不自動重送，並說明圖可能已經收費 | 使用者 2026-12-23 | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4461 | 拿掉世界包之後讀檔、換包都不丟錯；站的地圖查不到時把人移到安全的地方並說明，地圖畫得出來、走得動 | 0lw | `engine/tests/whitebox/S1-save.whitebox.test.ts` |
+| 4462 | 存檔的日誌、任務鏈清單裡壞掉的筆略過：讀得進來，之後的提交與日誌照常 | 0lw | `engine/tests/whitebox/S1-save.whitebox.test.ts` |
+| 4463 | 潤色沒成功（取消除外）保留潤色前的正文並提示一次；成功不提示 | 0lw（使用者 2026-12-23，W2） | `engine/tests/whitebox/S2-bugs.whitebox.test.ts`、`ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
+| 4464 | 文字服務用 200 回錯誤而且沒有代碼時，附上服務的原話，不當成連線問題自動重送 | S6-8 | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4465 | 存檔一直讀不到時，任何一種存法、刪法都不寫瀏覽器，並說原因 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4466 | 讀不到之後重讀到了：原本有存檔的手動格與快速格第一次不蓋、再按一次才蓋；上一局在第一次寫最近一局時備份進自動格 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4467 | 讀不到時按快速存檔，重讀到了原本有的那一格：第一次不蓋、再按一次才蓋 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4468 | 進度寫不進瀏覽器時畫面上有一條警告，之後寫得進去就不見 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4469 | 提示詞組讀不到之後又讀得到：原本的那一組接回來沒被蓋掉，讀不到時新做的另外存進去 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4470 | 提示詞組讀不到時建的空白組沒人動過：重讀到了就換回玩家的那一組，瀏覽器裡不多出空白組 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4471 | 世界書用 id 指的覆寫按「恢復」也拿得掉 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4472 | 取消的判定已經送出的請求也記一筆用量 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4473 | 世界包一直讀不到時什麼都不寫、不刪；之後讀得到了，這次做的另存一個 id | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
+| 4474 | 有沒存的草稿時換包、建新包、匯入後換去編都先問；按「留著」包與草稿都不動，匯入的包照樣存進去 | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
+| 4475 | 覆蓋匯入正在編的那一包之後，再存一筆不會把匯入的內容寫回舊的 | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
+| 4476 | 改世界書的一欄時，指同一條的覆寫併成一筆、別的欄位留著；改回原樣只拿掉那一欄 | 0lu | `ui/tests/whitebox/S5b-editor.test.ts` |
+| 4477 | 瀏覽器還不准出聲、解鎖沒有成功時，下一次互動再試 | 0lu | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |

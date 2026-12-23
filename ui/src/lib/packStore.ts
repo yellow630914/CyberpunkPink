@@ -56,14 +56,24 @@ export function idbStorage(factory: IDBFactory = indexedDB, name = DB_NAME): Pac
     return dbp
   }
   const store = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => (await open()).transaction(STORE, mode).objectStore(STORE)
+  // 寫入要等交易完成：請求成功之後交易還可能中止（空間不夠），那時資料沒有寫進去
+  const write = async (f: (s: IDBObjectStore) => void): Promise<void> => {
+    const tx = (await open()).transaction(STORE, 'readwrite')
+    await new Promise<void>((ok, no) => {
+      tx.oncomplete = () => ok()
+      tx.onerror = () => no(tx.error ?? new Error('IndexedDB 寫不進去'))
+      tx.onabort = () => no(tx.error ?? new Error('IndexedDB 寫入中止'))
+      f(tx.objectStore(STORE))
+    })
+  }
   return {
     kind: 'indexeddb',
     list: async () => {
       const all = (await req((await store('readonly')).getAll())) as StoredPack[]
       return all.sort((a, b) => a.savedAt.localeCompare(b.savedAt) || a.id.localeCompare(b.id))
     },
-    put: async (pack) => { await req((await store('readwrite')).put({ id: pack.id, pack: clone(pack), savedAt: new Date().toISOString() } satisfies StoredPack)) },
-    remove: async (id) => { await req((await store('readwrite')).delete(id)) },
+    put: (pack) => write((s) => { s.put({ id: pack.id, pack: clone(pack), savedAt: new Date().toISOString() } satisfies StoredPack) }),
+    remove: (id) => write((s) => { s.delete(id) }),
   }
 }
 

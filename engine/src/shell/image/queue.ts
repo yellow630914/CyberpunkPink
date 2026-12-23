@@ -1,12 +1,15 @@
 // L7 外殼：生圖佇列（PROMPTS 10.5 節；dev/work/M7-image-core.md 第 6 項；dev/adr/0024 D11）。
 // 排隊 → 預處理（或分鏡）→（進階：等你確認）→ 等空位 → 生成中 → 完成／失敗／取消；暫停可以從任何還沒開始生成的狀態進來。
 // - 依序：照佇列的順序取下一張；同時最多 ImageSettings.concurrency 張，每個服務不超過 caps.maxConcurrent，兩次送出之間至少 caps.minIntervalMs。
-// - 重試：rate_limit 等 retryAfterMs（沒有就 5、10、20 秒）最多 3 次；network、timeout、overloaded 等 2、8 秒最多 2 次；其餘不重試。
+// - 重試：rate_limit 等 retryAfterMs（沒有就 5、10、20 秒）最多 3 次；network、overloaded 等 2、8 秒最多 2 次；其餘不重試。
+//   MaybePaidError（OpenAI、NovelAI 送出後斷線或 503 以外的 5xx）與 timeout 不自動重送：請求已經送出去，服務可能照樣畫了、收了費；玩家看到原因後自己按重試。
+// - 送出用「送出那一刻」的設定：等空位時換了服務、刪了來源、調大張數，等著的照新的走。
 // - 佇列與版本不進 GameState、不進存檔、不改遊戲狀態。快照（snapshot）可以 JSON 化：不含圖的位元組、不含金鑰。
 // 預處理怎麼做由 host.prepare 給（GameImages）；佇列只管狀態、順序、名額、重試與存版本。
 // 0ek-1（照 ElondiaRPG；dev/adr/0110）：檢視帶「前面還有幾張」（ahead）、「第幾張／共幾張」（part、batch）與這一張是 AI 預處理還是規則組（prep）；
 // 失敗的原因分類（errorKind）多了 ai_off（AI 全關）與 no_source（文字的模型來源沒設定好）。
 
+import { logArchiveOf } from '../../core/state/archive'
 import type { Probe } from '../../core/state/probe'
 import type { GameState, ImageSubjectRef } from '../../core/types'
 import { isRecord } from '../../core/util/sanitize'
@@ -43,6 +46,15 @@ const PAUSABLE: ReadonlySet<ImageJobStatus> = new Set(['queued', 'preprocess', '
 /** 還原時做完了的只留最近幾筆。 */
 export const KEEP_FINISHED = 50
 export const REWOUND_REASON = '這段紀錄被回退了。'
+/** 中斷的原因是「那段紀錄已經不在」（回退、換局）時的記號（signal.reason）：用掉的 token 不再記到那一則。 */
+export const STALE_ABORT = 'image-stale'
+/** 存圖失敗的句子（給玩家看的中文；畫好的圖留在記憶體，重試只再存一次）。 */
+export function saveFailureText(e: unknown): string {
+  const full = isRecord(e) || e instanceof Error ? (e as { name?: unknown; message?: unknown }) : {}
+  const why = /quota/i.test(`${String(full.name ?? '')} ${String(full.message ?? '')}`) ? '瀏覽器的儲存空間滿了' : '瀏覽器的圖庫寫不進去'
+  return `存圖失敗：${why}。原本的圖沒有動；畫好的這一張先留在這個頁面上，清出空間（刪掉一些圖或舊版本）之後按「重試」只會再存一次，不會重畫、不會再收費（重新整理頁面就沒了）。`
+}
+export const UNSWITCHED_NOTE = '新圖存好了，但沒有換成目前的那一版：到版本裡選它。'
 export const QUEUE_SNAPSHOT_VERSION = 1
 
 /**
@@ -217,6 +229,8 @@ export interface ImageQueueHost {
   store: ImageStore
   /** 現在這一局的鍵 */
   run(): string
+  /** 現在的狀態（重試、送出之前看工作指的那段紀錄還在不在） */
+  state(): GameState
   /** 預處理（立繪、插圖的人物）或分鏡（scenes 回 expand）；組好、夾過的請求 */
   prepare(job: ImageJob, signal: AbortSignal): Promise<ImagePrepareResult>
 }
@@ -229,46 +243,68 @@ export interface ImageQueueSnapshot {
 
 const cancelError = (): AiError => new AiError('cancel', '取消')
 
-/** 一個服務的名額與間隔：照佇列的順序等。 */
+/** 現在的名額規則（送出那一刻的）；null 是這張工作已經不走這個服務了。 */
+type Slot = { caps: ImageCaps; perSource: number } | null
+
+/** 一個服務的名額與間隔：照先來後到排成一列，只有最前面的那一個拿名額。 */
 class SourceGate {
   active = 0
   last = -Infinity
-  private waiters: Array<() => void> = []
+  private line: Array<{ wake: () => void }> = []
 
   constructor(private host: Pick<ImageQueueHost, 'now' | 'sleep'>) {}
 
-  async acquire(caps: ImageCaps, signal: AbortSignal, perSource = caps.maxConcurrent): Promise<void> {
-    for (;;) {
-      if (signal.aborted) throw cancelError()
-      if (this.active < Math.max(1, Math.min(caps.maxConcurrent, perSource))) {
-        const wait = this.last + caps.minIntervalMs - this.host.now()
-        if (wait <= 0) {
-          this.active++
-          this.last = this.host.now()
-          return
+  /** 拿到名額回 true；路由換了、來源沒了回 false（呼叫的人重新看一次要送到哪裡）；中斷丟出。 */
+  async acquire(read: () => Slot, signal: AbortSignal): Promise<boolean> {
+    const me = { wake: (): void => undefined }
+    this.line.push(me)
+    try {
+      for (;;) {
+        if (signal.aborted) throw cancelError()
+        const now = read()
+        if (!now) return false
+        if (this.line[0] === me && this.active < Math.max(1, Math.min(now.caps.maxConcurrent, now.perSource))) {
+          const wait = this.last + now.caps.minIntervalMs - this.host.now()
+          if (wait <= 0) {
+            this.active++
+            this.last = this.host.now()
+            return true
+          }
+          await this.host.sleep(wait, signal)
+          continue
         }
-        await this.host.sleep(wait, signal)
-        continue
+        await new Promise<void>((resolve, reject) => {
+          const onAbort = (): void => reject(cancelError())
+          me.wake = (): void => { signal.removeEventListener('abort', onAbort); resolve() }
+          signal.addEventListener('abort', onAbort, { once: true })
+        })
       }
-      await new Promise<void>((resolve, reject) => {
-        const wake = (): void => { signal.removeEventListener('abort', onAbort); resolve() }
-        const onAbort = (): void => { this.waiters = this.waiters.filter((w) => w !== wake); reject(cancelError()) }
-        this.waiters.push(wake)
-        signal.addEventListener('abort', onAbort, { once: true })
-      })
+    } finally {
+      // 不管是拿到、換路由還是取消，離開隊伍時叫後面的再看一次
+      this.line.splice(this.line.indexOf(me), 1)
+      this.wake()
     }
   }
 
   release(): void {
     this.active = Math.max(0, this.active - 1)
-    this.waiters.shift()?.()
+    this.wake()
+  }
+
+  /** 叫等著的再看一次（名額空出來、設定或來源改了）。 */
+  wake(): void {
+    for (const w of [...this.line]) w.wake()
   }
 }
 
+/** 送到收費的服務之後才斷掉（使用者 2026-12-23）：圖可能已經畫好、收了費，佇列不自動重送；種類照舊，畫面的說法不變。 */
+export class MaybePaidError extends AiError {}
+
 /** 這個錯誤要不要自動重試、等多久；不重試是 null。tries 是已經重試了幾次。 */
 export function retryDelay(err: AiError, tries: number): number | null {
+  if (err instanceof MaybePaidError) return null
   if (err.kind === 'rate_limit') return tries < RATE_LIMIT_WAITS.length ? err.retryAfterMs ?? RATE_LIMIT_WAITS[tries]! : null
-  if (err.kind === 'network' || err.kind === 'timeout' || err.kind === 'overloaded') return tries < CONNECTION_WAITS.length ? CONNECTION_WAITS[tries]! : null
+  if (err.kind === 'network' || err.kind === 'overloaded') return tries < CONNECTION_WAITS.length ? CONNECTION_WAITS[tries]! : null
   return null
 }
 
@@ -299,6 +335,12 @@ export class ImageQueue {
   private idlers: Array<() => void> = []
   private pumping = false
   private repump = false
+  /** 一次動很多張（全部暫停、對帳）的時候先不叫下一張 */
+  private holding = false
+  /** 新圖已經定案、還在收尾的工作：取消不了（圖已經換上了） */
+  private saving = new Set<string>()
+  /** 畫好了但存不進去的圖（工作 id → 結果）：重試只再存一次，不重畫。只在記憶體 */
+  private unsaved = new Map<string, ImageResult>()
   /** 上一次存完圖之後，總量刪完還超過上限（介面提醒玩家） */
   storageOver = false
 
@@ -375,8 +417,8 @@ export class ImageQueue {
   /** 取消：排隊、暫停、等確認的直接取消；生成中的用 AbortSignal 中斷。reason 是給玩家看的原因（可以沒有）。 */
   cancel(id: string, reason?: string): boolean {
     const job = this.find(id)
-    if (!job || FINISHED_STATUSES.has(job.status)) return false
-    this.stop(job)
+    if (!job || FINISHED_STATUSES.has(job.status) || this.saving.has(id)) return false
+    this.stop(job, reason === REWOUND_REASON)
     if (reason) job.error = reason
     this.set(job, 'canceled', reason)
     this.pump()
@@ -403,7 +445,13 @@ export class ImageQueue {
 
   pauseAll(): number {
     let n = 0
-    for (const j of [...this.jobs]) if (PAUSABLE.has(j.status) && this.pause(j.id)) n++
+    this.holding = true
+    try {
+      for (const j of [...this.jobs]) if (PAUSABLE.has(j.status) && this.pause(j.id)) n++
+    } finally {
+      this.holding = false
+    }
+    this.pump()
     return n
   }
 
@@ -421,6 +469,16 @@ export class ImageQueue {
   retry(id: string, o: { fresh?: boolean } = {}): boolean {
     const job = this.find(id)
     if (!job || (job.status !== 'failed' && job.status !== 'canceled')) return false
+    // 那段紀錄已經回退掉了：再說一次原因，不送出
+    if (this.rewound(job, this.host.state())) {
+      this.unsaved.delete(job.id)
+      job.error = REWOUND_REASON
+      delete job.errorKind
+      this.set(job, 'canceled', REWOUND_REASON)
+      this.changed()
+      return false
+    }
+    if (o.fresh) this.unsaved.delete(job.id)
     if (o.fresh && job.kind !== 'studio') {
       delete job.request
       delete job.source
@@ -490,8 +548,9 @@ export class ImageQueue {
     return true
   }
 
-  /** 照新的設定（並行上限）或來源再看一次有沒有可以送的。 */
+  /** 照新的設定（並行上限、路由）或來源再看一次：等空位的重新看要送到哪裡、有沒有空位。 */
   kick(): void {
+    for (const g of this.gates.values()) g.wake()
     this.pump()
   }
 
@@ -499,6 +558,7 @@ export class ImageQueue {
   clearFinished(): number {
     const before = this.jobs.length
     this.jobs = this.jobs.filter((j) => !FINISHED_STATUSES.has(j.status))
+    for (const id of [...this.unsaved.keys()]) if (!this.find(id)) this.unsaved.delete(id)
     if (this.jobs.length !== before) this.changed()
     return before - this.jobs.length
   }
@@ -508,6 +568,7 @@ export class ImageQueue {
     const job = this.jobs.find((j) => j.id === id)
     if (!job || !FINISHED_STATUSES.has(job.status)) return false
     this.jobs = this.jobs.filter((j) => j !== job)
+    this.unsaved.delete(id)
     this.changed()
     return true
   }
@@ -525,6 +586,7 @@ export class ImageQueue {
    */
   restore(raw: unknown, o: { run: string }): { dropped: number; paused: number } {
     for (const j of this.jobs) this.stop(j)
+    this.unsaved.clear()
     const snap = isRecord(raw) && Array.isArray(raw.jobs) ? raw : { jobs: [] as unknown[] }
     let dropped = 0, paused = 0
     const kept: ImageJob[] = []
@@ -553,24 +615,30 @@ export class ImageQueue {
   }
 
   /**
-   * 讀檔、回退、開新局之後對帳：別的局的工作丟掉（回丟掉幾張）；插圖工作的報告不在了、被收回、或戳記對不上，取消（「這段紀錄被回退了。」）。
+   * 讀檔、回退、開新局之後對帳：別的局的工作丟掉（回丟掉幾張）；指著某段紀錄的工作（插圖，和插圖的微調、進階送出），
+   * 那份報告不在了、被收回、或戳記對不上，取消（「這段紀錄被回退了。」）。
    */
   reconcile(state: GameState): { dropped: number; canceled: number } {
     const run = runOf(state)
     let dropped = 0, canceled = 0
-    const other = this.jobs.filter((j) => j.run !== run)
-    if (other.length) {
-      for (const j of other) this.stop(j)
-      dropped = other.filter((j) => !FINISHED_STATUSES.has(j.status)).length
-      this.jobs = this.jobs.filter((j) => j.run === run)
-      this.changed()
-    }
-    for (const j of [...this.jobs]) {
-      if (FINISHED_STATUSES.has(j.status) || !j.report || !j.stamp) continue
-      const r = findReport(state, j.report)
-      if (!r || r.retracted === true || reportStamp(r) !== j.stamp) {
+    this.holding = true
+    try {
+      const other = this.jobs.filter((j) => j.run !== run)
+      if (other.length) {
+        for (const j of other) {
+          this.stop(j, true)
+          this.unsaved.delete(j.id)
+        }
+        dropped = other.filter((j) => !FINISHED_STATUSES.has(j.status)).length
+        this.jobs = this.jobs.filter((j) => j.run === run)
+        this.changed()
+      }
+      for (const j of [...this.jobs]) {
+        if (FINISHED_STATUSES.has(j.status) || !this.rewound(j, state)) continue
         if (this.cancel(j.id, REWOUND_REASON)) canceled++
       }
+    } finally {
+      this.holding = false
     }
     this.pump()
     return { dropped, canceled }
@@ -580,6 +648,23 @@ export class ImageQueue {
 
   private find(id: string): ImageJob | undefined {
     return this.jobs.find((j) => j.id === id)
+  }
+
+  /** 這張工作指的那段紀錄不在了嗎（沒指任何紀錄的是 false）。插圖工作記在工作上；微調、進階從目標的鍵拆。封存了的那一則還在。 */
+  private rewound(job: ImageJob, state: GameState): boolean {
+    let report = job.report, stamp = job.stamp
+    if (!report && (job.kind === 'tweak' || job.kind === 'studio') && job.key) {
+      const p = parseImageKey(job.key)
+      if (p?.type === 'r') {
+        report = p.report
+        stamp = p.stamp
+      }
+    }
+    if (!report || !stamp) return false
+    const r = findReport(state, report)
+    if (r) return r.retracted === true || reportStamp(r) !== stamp
+    const kept = logArchiveOf(state).entries.find((e) => e.id === report)
+    return !kept || reportStamp(kept) !== stamp
   }
 
   private make(spec: ImageJobSpec): ImageJob {
@@ -626,12 +711,13 @@ export class ImageQueue {
     this.set(job, 'failed', reason)
   }
 
-  /** 讓正在跑的那一輪停下來（中斷預處理、等空位、生成）。 */
-  private stop(job: ImageJob): void {
+  /** 讓正在跑的那一輪停下來（中斷預處理、等空位、生成）。stale 是那段紀錄已經不在（回退、換局）。 */
+  private stop(job: ImageJob, stale = false): void {
     this.tokens.delete(job.id)
     const ac = this.aborts.get(job.id)
     this.aborts.delete(job.id)
-    ac?.abort()
+    if (stale) ac?.abort(STALE_ABORT)
+    else ac?.abort()
   }
 
   /** 這一輪還算數嗎：沒被暫停、取消、還原換掉。 */
@@ -640,6 +726,7 @@ export class ImageQueue {
   }
 
   private pump(): void {
+    if (this.holding) return
     if (this.pumping) {
       this.repump = true
       return
@@ -669,7 +756,12 @@ export class ImageQueue {
 
   private async drive(job: ImageJob): Promise<void> {
     // 預處理過、要等確認、還沒確認的（暫停之後繼續）：直接回到等你確認
-    if (job.request && this.needsReview(job) && !job.confirmed) return this.set(job, 'review')
+    if (job.request && this.needsReview(job) && !job.confirmed) {
+      this.set(job, 'review')
+      // 這一張不佔名額：叫下一張
+      this.pump()
+      return
+    }
     const token = ++this.tokenSeq
     const ac = new AbortController()
     this.tokens.set(job.id, token)
@@ -707,6 +799,9 @@ export class ImageQueue {
         return
       }
       await this.render(job, ac, token)
+    } catch (e) {
+      // 沒料到的錯：停在失敗、還名額，不留「等空位」的工作
+      if (this.live(job, token)) this.fail(job, `生圖出錯：${e instanceof Error ? e.message : String(e)}`, 'service')
     } finally {
       if (this.tokens.get(job.id) === token) {
         this.tokens.delete(job.id)
@@ -722,32 +817,53 @@ export class ImageQueue {
     return g
   }
 
+  /** 這張工作現在還是走這個服務嗎（等空位的時候設定或來源可能換了）。 */
+  private slot(job: ImageJob, was: { name: string; provider: unknown }): Slot {
+    const settings = this.host.settings()
+    const now = this.host.hub.resolve(settings, job.route, purposeOf(job))
+    return now.ok && now.name === was.name && now.provider === was.provider ? { caps: now.caps, perSource: settings.perSource } : null
+  }
+
   private async render(job: ImageJob, ac: AbortController, token: number): Promise<void> {
+    // 上次畫好了只是沒存進去：再存一次就好，不送出
+    const kept = this.unsaved.get(job.id)
+    if (kept) {
+      this.set(job, 'render')
+      return this.save(job, kept, token)
+    }
     for (;;) {
       if (!this.live(job, token)) return
+      if (this.rewound(job, this.host.state())) {
+        this.cancel(job.id, REWOUND_REASON)
+        return
+      }
       this.set(job, 'waiting')
-      // 服務照路由再拿一次（來源可能在等的時候換了）：請求照它的能力再夾一次
+      // 服務照路由再拿一次（來源可能在等的時候換了）
       const r = this.host.hub.resolve(this.host.settings(), job.route, purposeOf(job))
       if (!r.ok) return this.fail(job, r.reason || (job.route === 'adult' ? NO_ADULT_SERVICE : NO_IMAGE_SERVICE), 'service')
-      const clamped = clampRequest(job.request!, capsFor(r.caps, kindOfKey(job.key)))
-      job.request = clamped.request
-      job.notes = [...new Set([...job.notes, ...clamped.notes])]
       job.source = r.name
-      if (r.provider.source.model) job.model = r.provider.source.model
       const gate = this.gate(r.name)
+      let got: boolean
       try {
-        await gate.acquire(r.caps, ac.signal, this.host.settings().perSource)
+        got = await gate.acquire(() => this.slot(job, r), ac.signal)
       } catch {
         return
       }
+      if (!got) continue
       if (!this.live(job, token)) {
         gate.release()
         return
       }
-      this.set(job, 'render')
-      job.progress = 0
       let result: ImageResult
       try {
+        // 送出那一刻才照這個服務的能力夾值：等的時候換過服務，不會被前一個服務的能力先削掉
+        const clamped = clampRequest(job.request!, capsFor(r.caps, kindOfKey(job.key)))
+        job.request = clamped.request
+        job.notes = [...new Set([...job.notes, ...clamped.notes])]
+        if (r.provider.source.model) job.model = r.provider.source.model
+        else delete job.model
+        this.set(job, 'render')
+        job.progress = 0
         result = await r.provider.render(job.request, {
           signal: ac.signal,
           progress: (p) => {
@@ -778,18 +894,28 @@ export class ImageQueue {
       }
       gate.release()
       if (!this.live(job, token)) return
-      try {
-        await this.finish(job, result)
-        await this.retireOld(job)
-      } catch (e) {
-        if (this.live(job, token)) this.fail(job, `存圖失敗：${e instanceof Error ? e.message : String(e)}`, 'service')
-        return
-      }
+      return this.save(job, result, token)
+    }
+  }
+
+  /** 畫好的圖存起來、換掉要換的舊圖。存不進去：舊圖不動，結果留著讓重試只再存一次。 */
+  private async save(job: ImageJob, result: ImageResult, token: number): Promise<void> {
+    try {
+      if (!(await this.finish(job, result, token))) return
+      this.unsaved.delete(job.id)
+      await this.retireOld(job)
+    } catch (e) {
       if (this.live(job, token)) {
-        job.progress = 1
-        this.set(job, 'done')
+        this.unsaved.set(job.id, result)
+        this.fail(job, saveFailureText(e), 'service')
       }
       return
+    } finally {
+      this.saving.delete(job.id)
+    }
+    if (this.live(job, token)) {
+      job.progress = 1
+      this.set(job, 'done')
     }
   }
 
@@ -808,10 +934,12 @@ export class ImageQueue {
   }
 
   /** 存一版：這一張原本沒有目前的版本、或工作指定設成目前，就設成目前；修剪版本與總量。 */
-  private async finish(job: ImageJob, result: ImageResult): Promise<void> {
+  private async finish(job: ImageJob, result: ImageResult, token: number): Promise<boolean> {
     const settings = this.host.settings(), req = job.request!
     const saved = await addVersion(this.host.store, {
       key: job.key!, data: result.data, time: this.host.now(), current: job.current === true, maxVersions: settings.maxVersions, capBytes: settings.storageMB * MB,
+      // 存的途中被取消就不要了（舊圖照舊）；定案之後到收尾完，取消不了
+      wanted: () => this.live(job, token), committed: () => { this.saving.add(job.id) },
       meta: {
         subject: subjectOfKey(job), from: job.edited ? 'studio' : job.from,
         source: job.source ?? '', ...(job.model ? { model: job.model } : {}), positive: req.positive, ...(req.negative !== undefined ? { negative: req.negative } : {}),
@@ -824,8 +952,11 @@ export class ImageQueue {
         ...(job.anchor !== undefined ? { anchor: job.anchor } : {}), ...(job.gender !== undefined ? { gender: job.gender } : {}),
       },
     })
+    if (saved.dropped) return false
     job.version = saved.meta.version
+    if (saved.unswitched) job.notes = [...new Set([...job.notes, UNSWITCHED_NOTE])]
     this.storageOver = saved.over
+    return true
   }
 
   /** scenes 跑完分鏡：展開成幾張 scene（帶第幾張、共幾張），接在它後面；它自己完成。 */
@@ -847,6 +978,8 @@ function sanitizeJob(x: unknown): ImageJob | null {
   if (!(IMAGE_JOB_KINDS as readonly unknown[]).includes(x.kind) || !(IMAGE_JOB_STATUSES as readonly unknown[]).includes(x.status)) return null
   if (x.route !== 'general' && x.route !== 'adult') return null
   const job = JSON.parse(JSON.stringify(x)) as ImageJob
+  // 請求不是一個請求（存的東西被改壞）：整筆丟掉
+  if (job.request !== undefined && !(isRecord(job.request) && typeof job.request.positive === 'string' && isRecord(job.request.params))) return null
   job.notes = Array.isArray(job.notes) ? job.notes.filter((n) => typeof n === 'string') : []
   job.tries = typeof job.tries === 'number' && Number.isSafeInteger(job.tries) ? job.tries : 0
   job.progress = null

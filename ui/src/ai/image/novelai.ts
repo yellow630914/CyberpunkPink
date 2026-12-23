@@ -1,10 +1,12 @@
 // NovelAI（V4.5）：POST /ai/generate-image，回一個壓縮檔（裡面一張 PNG）。文生圖、圖生圖（img2img）、局部重繪（infill，專用模型）、
 // V4 的分人物描述（每人一段、中心點）。能力表照 PROMPTS 10.4。
 // H5：提示詞照引擎組好的原樣送，不另外加、不另外刪詞。
+// 送出到拿到圖最多等 5 分鐘（IMAGE_TIMEOUT_MS）；服務回了 2xx 之後讀不出圖的，不讓引擎自動重送（會再扣點）。
 
 import { AiError } from '@engine/src'
 import type { ImageCaps, ImageProvider, ImageProviderFactory, ImageRenderOpts, ImageRequest, ImageResult, ImageSource } from '@engine/src'
-import { bytesOf, guarded, isPng, loaded, send, toBase64 } from './http'
+import { IMAGE_TIMEOUT_MS, afterAccepted, guarded, imageMimeOf, isPng, loaded, sendPaid, serviceMessage, toBase64 } from './http'
+import { withTimeout } from '../withTimeout'
 import type { CallCtx, ImageDeps } from './http'
 import { firstFileOfZip } from './zip'
 import { extraParamsOf } from './sources'
@@ -78,8 +80,9 @@ export function makeNovelAi(deps: ImageDeps = {}): ImageProviderFactory {
     caps: NOVELAI_CAPS,
     async render(req: ImageRequest, o: ImageRenderOpts): Promise<ImageResult> {
       const base = (source.baseUrl ?? NOVELAI_DEFAULT_URL).replace(/\/+$/, '')
-      const c: CallCtx = { deps, baseUrl: source.baseUrl, secret: source.apiKey, signal: o.signal }
-      return guarded(async () => {
+      const outer: CallCtx = { deps, baseUrl: source.baseUrl, secret: source.apiKey, signal: o.signal }
+      return guarded(() => withTimeout(IMAGE_TIMEOUT_MS, o.signal, `等了 ${IMAGE_TIMEOUT_MS / 60_000} 分鐘，NovelAI 還沒把圖回完，當作失敗。請求已經送出去，服務可能照樣畫了、也扣了點數；沒有自動重送，要再畫請按「重試」。`, async (signal) => {
+        const c: CallCtx = { ...outer, signal }
         if (!source.apiKey) throw new AiError('auth', '還沒有填 NovelAI 的金鑰。')
         const seed = req.params.seed ?? newSeed()
         let img: { image: string; mask?: string } | undefined
@@ -87,17 +90,28 @@ export function makeNovelAi(deps: ImageDeps = {}): ImageProviderFactory {
           img = { image: toBase64((await loaded(o, req.init)).bytes) }
           if (req.mask) img.mask = toBase64((await loaded(o, req.mask)).bytes)
         }
-        const res = await send(`${base}/ai/generate-image`, {
+        const res = await sendPaid(`${base}/ai/generate-image`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', authorization: `Bearer ${source.apiKey}`, accept: 'application/zip' },
           body: JSON.stringify(buildNovelAiBody(source, req, seed, img)),
         }, c)
-        const body = new Uint8Array(await res.arrayBuffer())
-        const png = isPng(body) ? body : await firstFileOfZip(body)
-        const data = await bytesOf(png)
+        const data = await afterAccepted(c, '圖多半畫好了，但回來的檔案讀不出來。', async () => {
+          const body = new Uint8Array(await res.arrayBuffer())
+          if (isPng(body)) return body
+          if (body[0] === 0x7b) {
+            // 用 200 回 { error } 的轉接服務：把原話帶出來
+            let json: { error?: unknown } | null
+            try { json = JSON.parse(new TextDecoder().decode(body)) as typeof json } catch { json = null }
+            const said = json?.error ? serviceMessage(json, source.apiKey) : undefined
+            if (said) throw new AiError('bad_request', `生圖服務沒有回圖。服務商說：${said}`, [said])
+          }
+          return firstFileOfZip(body)
+        })
+        const mime = imageMimeOf(data)
+        if (!mime) throw new AiError('bad_request', '回來的不是圖片檔，沒有存進圖庫。沒有自動重送（服務可能已經收費），要再畫請按「重試」。')
         o.progress?.(1)
-        return { data: new Blob([data as BlobPart], { type: 'image/png' }), w: req.params.w, h: req.params.h, seed, mime: 'image/png', bytes: data.length }
-      }, c)
+        return { data: new Blob([data as BlobPart], { type: mime }), w: req.params.w, h: req.params.h, seed, mime, bytes: data.length }
+      }), outer)
     },
   })
 }

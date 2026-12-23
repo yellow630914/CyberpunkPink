@@ -128,7 +128,8 @@ export const useAudio = defineStore('audio', () => {
   const clearLog = (): void => { log.value = [] }
   const clearWarnings = (): void => { warnings.value = [] }
 
-  let unlocking: Promise<void> = Promise.resolve()
+  /** 最近一次解鎖嘗試：聲音真的開了才完成（瀏覽器不准時一直不完成） */
+  let opening: Promise<void> | null = null
   const preloaded = new Set<AudioGroup>()
   const preload = (g: AudioGroup): void => { if (unlocked.value && !preloaded.has(g)) { preloaded.add(g); void player.value.preload(g) } }
   function preloadFor(): void {
@@ -140,14 +141,17 @@ export const useAudio = defineStore('audio', () => {
 
   if (hasDom) {
     void loadOverrides()
+    // 瀏覽器只認某些互動（滑鼠按下、觸控放開、按鍵；觸控的 pointerdown 與 Esc 不算）：都聽，聲音真的開了才停
+    const listening = new AbortController()
     const unlock = (): void => {
-      if (unlocked.value) return
-      unlocked.value = true
-      unlocking = player.value.unlock()
-      void unlocking.then(preloadFor)
+      opening = new Promise<void>((done) => {
+        void player.value.unlock(() => {
+          if (!unlocked.value) { unlocked.value = true; listening.abort(); preloadFor() }
+          done()
+        }).catch(() => undefined)
+      })
     }
-    window.addEventListener('pointerdown', unlock, { once: true })
-    window.addEventListener('keydown', unlock, { once: true })
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, signal: listening.signal })
     document.addEventListener('visibilitychange', () => player.value.setVisible(document.visibilityState === 'visible'))
     // 新提交的報告才放音效（讀檔、回退不放）
     watch(() => engine.feed.seq, () => {
@@ -162,7 +166,12 @@ export const useAudio = defineStore('audio', () => {
   return {
     settings, setSettings, muteInBackground, setMuteInBackground, previewing, preview, stopPreview, sample, check, clearLog, clearWarnings, setOverrideUrl, removeAllOverrides, overrides, overrideRows, setOverride, removeOverride, loadOverrides, log, warnings, unlocked,
     /** 介面音（按鈕等；App 層集中監聽 lib/uiSound.ts 呼叫；還沒點過頁面時不放） */
-    ui: async (slot: string): Promise<void> => { if (!unlocked.value) return; await unlocking; await player.value.ui(slot) },
+    ui: async (slot: string): Promise<void> => {
+      if (!opening) return
+      // 剛點的那一下可能還在開：等一下下；開不了就不放（不排著，免得之後一次全響）
+      if (!unlocked.value) await Promise.race([opening, new Promise((r) => setTimeout(r, 500))])
+      if (unlocked.value) await player.value.ui(slot)
+    },
     playing: () => player.value.playing(),
     manifest: () => engine.audio.manifest(),
   }

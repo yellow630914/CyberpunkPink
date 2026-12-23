@@ -27,7 +27,7 @@ import { ImageHub, NO_ADULT_SERVICE } from './hub'
 import type { ImagePrompts, ImageWriting } from './prompts'
 import { IMAGE_PROMPT_TASK, STORYBOARD_TASK, WRITING_NONE, sanitizeImageDefaults, sanitizeImagePrompts } from './prompts'
 import type { ImageErrorKind, ImageJob, ImageJobSpec, ImageJobView, ImagePrepared, ImagePrepareResult, ImageQueueSnapshot } from './queue'
-import { FINISHED_STATUSES, ImageQueue, REWOUND_REASON, purposeOf } from './queue'
+import { FINISHED_STATUSES, ImageQueue, REWOUND_REASON, STALE_ABORT, purposeOf } from './queue'
 import type { CastEntry } from './report'
 import {
   AUTO_SCENES_MAX, MANUAL_SCENES_MAX, PLAYER_REF, anchorMatches, autoCount, findReport, hasProse, paragraphAnchor, ratingCap, reportCast, reportParagraphs, reportRoute, reportStamp,
@@ -284,8 +284,8 @@ export class GameImages {
   private readonly _defaults: ImagePrompts
   /** 自動排過立繪的鍵（同一個人不重複排） */
   private autoAsked = new Set<string>()
-  /** 自動排過插圖的紀錄（`<id>@<stamp>`；同一則不重複排） */
-  private autoScened = new Set<string>()
+  /** 自動排過插圖的紀錄（`<run>:<id>@<stamp>`；同一則不重複排。紀錄回退掉了就清掉，重做之後照樣畫） */
+  private autoScened = new Map<string, { run: string; id: string; stamp: string }>()
   /** 自動觸發還在查存放的那幾件（idle 要等它們） */
   private pending = new Set<Promise<unknown>>()
   private usageFns = new Set<(u: ImageUsage) => void>()
@@ -306,6 +306,7 @@ export class GameImages {
       hub: this.hub,
       store: this.store,
       run: () => runOf(host.state),
+      state: () => host.state,
       prepare: (job, signal) => self.prepare(job, signal),
     })
   }
@@ -857,16 +858,21 @@ export class GameImages {
   observe(reports: readonly Report[]): void {
     const state = this.host.state
     this.queue.reconcile(state)
+    this.forgetScened(state)
+    const run = runOf(state)
     const s = this._settings
     if (!reports.length || (s.auto.scenes === 'off' && !s.auto.portrait) || !this.hub.any(s)) return
     const portraitsOk = !this.host.aiSettings().ai || this.textSource(IMAGE_PROMPT_TASK, false).ok
     for (const r of reports) {
       if (r.retracted === true || !hasProse(r)) continue
-      const mark = `${r.id}@${reportStamp(r)}`
+      const stamp = reportStamp(r), mark = `${run}:${r.id}@${stamp}`
       if (this.autoAllowed(r) && !this.autoScened.has(mark)) {
-        this.autoScened.add(mark)
         const id = r.id
+        this.autoScened.set(mark, { run, id, stamp })
         this.track(this.scenesOf(id).then((list) => {
+          // 查圖庫的時候可能已經讀了另一局或回退了
+          const now = findReport(this.host.state, id)
+          if (runOf(this.host.state) !== run || !now || reportStamp(now) !== stamp) return
           if (list.length || this.queue.views().some((j) => j.report === id && (j.kind === 'scenes' || j.kind === 'scene') && !FINISHED_STATUSES.has(j.status))) return
           this.illustrate(id, { count: autoCount(s, r), manual: false })
         }))
@@ -876,11 +882,12 @@ export class GameImages {
       for (const subject of fresh) {
         if (!subject || typeof subject.kind !== 'string' || typeof subject.id !== 'string' || subject.kind === 'player' || subject.id === state.pc) continue
         const key = this.portraitKey(subject)
-        if (this.autoAsked.has(key)) continue
+        // 立繪走一般的路由：接不上就默默不排（只有成人的服務接得上時，不留失敗的工作）
+        if (this.autoAsked.has(key) || this.routeBlock('general', 'portrait')) continue
         this.autoAsked.add(key)
         if (!askSubject(this.host.k, state, subject).ok) continue
         this.track(this.current(key).then((cur) => {
-          if (cur || this.portraitBusy(key)) return
+          if (runOf(this.host.state) !== run || cur || this.portraitBusy(key)) return
           this.portrait({ kind: subject.kind, id: subject.id })
         }))
       }
@@ -893,6 +900,14 @@ export class GameImages {
   private track(p: Promise<unknown>): void {
     const q: Promise<unknown> = p.catch(() => undefined).finally(() => this.pending.delete(q))
     this.pending.add(q)
+  }
+
+  /** 自動插圖的記號指到的紀錄不在了（回退、換局；封存了的不會再走自動觸發，一併清掉）：清掉。 */
+  private forgetScened(state: GameState): void {
+    if (!this.autoScened.size) return
+    const run = runOf(state)
+    const stamps = new Map(state.reports.filter((r) => r.retracted !== true).map((r) => [r.id, reportStamp(r)]))
+    for (const [mark, m] of this.autoScened) if (m.run !== run || stamps.get(m.id) !== m.stamp) this.autoScened.delete(mark)
   }
 
   private portraitBusy(key: string): boolean {
@@ -909,9 +924,10 @@ export class GameImages {
 
   /** R2：目前的立繪畫的時候的性別和現在不同時，退成舊版、清掉記住的描述、排一張新的。 */
   private async retireIfChanged(subject: ImageSubjectRef): Promise<void> {
-    const key = this.portraitKey(subject)
+    const run = runOf(this.host.state), key = this.portraitKey(subject)
     const cur = await this.current(key)
-    if (!cur || cur.gender === undefined || this.portraitBusy(key)) return
+    // 查圖庫的時候換了局：不拿另一局的人物去比；要用的服務接不上：舊的立繪留著，不退成舊版
+    if (runOf(this.host.state) !== run || !cur || cur.gender === undefined || this.portraitBusy(key) || this.routeBlock(cur.adult ? 'adult' : 'general', 'portrait')) return
     const ask = this.ask(subject)
     if (!ask.ok || genderOf(ask.sheet) === cur.gender) return
     await clearCurrent(this.store, key)
@@ -1104,8 +1120,12 @@ export class GameImages {
       adult, ...(o.segments ? { segments: o.segments } : {}), ...(o.revise ? { revise: o.revise } : {}),
       writing: this.writingFor(pick).writing, multi: pick.caps.multiChar, prompts: this._prompts,
     }
+    const run = runOf(state), stamp = reportStamp(r)
     const out = await runTask(this.host.taskEnv, def, input, { settings: this.host.aiSettings(), ...(adult ? { adult: true } : {}) }, { signal })
-    this.spend(STORYBOARD_TASK, out, r.id)
+    // 換過局、回退掉了的不記到紀錄上（同一個 id 可能已經是別的紀錄）：只告訴 onUsage，介面記到「其他」
+    const now = findReport(this.host.state, r.id)
+    const same = signal.reason !== STALE_ABORT && runOf(this.host.state) === run && !!now && now.retracted !== true && reportStamp(now) === stamp
+    this.spend(STORYBOARD_TASK, out, same ? r.id : undefined)
     if (signal.aborted || out.error?.kind === 'cancel') return { ok: false, reason: CANCELED, kind: 'cancel' }
     if (out.status === 'fallback') return { ok: false, ...this.fellBack(STORYBOARD_TASK, adult, '整理分鏡', out, noSource) }
     if (out.status !== 'done' || !out.value) return { ok: false, ...storyboardFailure(out, src) }

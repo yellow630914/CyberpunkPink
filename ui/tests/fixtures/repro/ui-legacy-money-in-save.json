@@ -4,11 +4,18 @@
   "note": "M0-ui-engine 第五節第 3 步：引擎的錢不再放進假存檔。現在 legacy.money 還有 acc、cash，讀檔時蓋過引擎存檔裡的錢（多一份帳）。",
   "steps": [
     {
+      "type": "newGame",
+      "seed": 1
+    },
+    {
+      "type": "create"
+    },
+    {
       "type": "loadPackedWith",
       "legacy": {
         "money": {
           "acc": 99999,
-          "cash": 3700,
+          "cash": 88888,
           "fav": 2
         }
       }
@@ -20,10 +27,42 @@
     ],
     "loadResult": null,
     "money": {
-      "cred": 4320,
-      "cash": 3700
+      "cred": 750,
+      "cash": 750
     },
-    "reportCount": 6,
+    "reportCount": 8,
     "thrown": []
+  },
+  "draft": {
+    "name": "露",
+    "gender": "female",
+    "age": 22,
+    "origin": "hive",
+    "originChoice": {
+      "favor": "lonestar"
+    },
+    "attrPick": {
+      "reflex": 15,
+      "charm": 14,
+      "intellect": 13,
+      "body": 12,
+      "resolve": 10,
+      "tech": 8
+    },
+    "attrBonus": {
+      "tech": -4,
+      "reflex": 3,
+      "resolve": 3
+    },
+    "skills": {
+      "streetwise": 3,
+      "negotiate": 3,
+      "perform": 2,
+      "stealth": 2
+    },
+    "perks": [
+      "smooth_talker",
+      "tough"
+    ]
   }
 }

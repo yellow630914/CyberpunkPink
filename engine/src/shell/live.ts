@@ -7,6 +7,7 @@
 //   寫好的正文寫回報告（存檔裡只有寫好的）；寫到一半、失敗、被停掉的只在這裡，讀檔之後就沒有了（那一條可以重寫）。
 // 這裡只放形狀與純函式；Game 管登錄表（liveTexts、judging）。
 
+import { stripThinking } from './ai/think'
 import type { GameState } from '../core/types'
 import type { Kernel } from '../core/kernel'
 import type { ActionPending, DegreeOutcome } from '../core/action/action'
@@ -40,9 +41,9 @@ export interface LiveText {
   error?: string
 }
 
-/** 畫面顯示用的正文：拿掉結尾的 <covered>（寫到一半時連半個標籤也拿掉）。其餘原樣。 */
+/** 畫面顯示用的正文：拿掉思考（W3）與結尾的 <covered>（寫到一半時連半個標籤也拿掉）。其餘原樣。 */
 export function shownText(raw: string): string {
-  return raw.replace(/\n?<covered>[\s\S]*$/, '').replace(/\n?<(?:c(?:o(?:v(?:e(?:r(?:e(?:d)?)?)?)?)?)?)?$/, '')
+  return stripThinking(raw).replace(/\n?<covered>[\s\S]*$/, '').replace(/\n?<(?:c(?:o(?:v(?:e(?:r(?:e(?:d)?)?)?)?)?)?)?$/, '')
 }
 
 /** 判定卡上的一步。 */

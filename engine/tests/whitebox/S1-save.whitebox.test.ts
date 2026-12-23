@@ -1,5 +1,5 @@
 // 白箱 S1（dev/work/long-run-2026-12-23.md 第二節）：shell/save.ts、shell/undo.ts，與 Game 的存檔、讀檔、回到快照的錯誤路徑。
-// 不變式 4428。找到的錯寫在 dev/reports/whitebox/S1.md；it.fails 的名字帶報告裡的編號。
+// 不變式 4428。找到的錯寫在 dev/reports/whitebox/S1.md；測試名帶報告裡的編號。
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, GameState, ReportDraft, SheetDef, SpecialMapEntry } from '../../src'
@@ -98,25 +98,30 @@ describe('S1 存檔壞掉（不變式 4428；dev/invariants.md 第 6 條：讀�
     expect(at((s) => { s.maps = { instances: { m1: { id: 'm1', def: 'd', sheets: {}, gen: { map: { sheets: [null, { id: 'a' }] } }, place: 5 } }, at: null, seq: 1 } })).toContain('maps.instances.m1')
   })
 
-  it.fails('S1-5：日誌、任務鏈的清單裡有一筆是 null 的存檔要擋下（現在讀得進來，之後每一次提交都丟錯，整局卡死）', () => {
+  it('S1-5：日誌、任務鏈的清單裡有一筆是 null 的存檔：那一筆略過，讀得進來、之後提交得了、日誌畫得出來（不變式 4462）', async () => {
     const { game } = makeGame()
-    game.commit(note())
-    expect(game.load(edited(game.save(), (s) => { (s.reports as unknown[])[0] = null }))).toMatch(/存檔壞了/)
+    const r = await game.commitNarrated(note(), { mode: 'new' })
+    const kept = game.state.reports.map((x) => x.id)
+    expect(game.load(edited(game.save(), (s) => { (s.reports as unknown[]).unshift(null, {}); (s.chains as unknown[]).unshift(null, 5) }))).toBeNull()
+    expect(game.state.reports.map((x) => x.id)).toEqual(kept)
+    expect(game.state.chains.every((c) => typeof c.id === 'string')).toBe(true)
+    expect(() => game.commit(note())).not.toThrow()
+    expect(() => game.textInfo(r.reports[0]!.id)).not.toThrow()
   })
 
-  it.fails('S1-5：任務鏈細節的步驟不是清單的存檔：讀進來之後日誌要畫得出來，或擋下（現在 textInfo 丟錯）', async () => {
+  it('S1-5：任務鏈細節的步驟不是清單的存檔：讀進來之後日誌要畫得出來，或擋下', async () => {
     const { game } = makeGame()
     const r = await game.commitNarrated(note(), { mode: 'new' })
     const err = game.load(edited(game.save(), (s) => { for (const c of s.chains as Rec[]) c.detail = { steps: 'x' } }))
     if (err === null) expect(() => game.textInfo(r.reports[0]!.id)).not.toThrow()
   })
 
-  it.fails('S1-5：主角、隊伍指到物件原型上的名字（constructor）要算「不在 actors 裡」', () => {
+  it('S1-5：主角、隊伍指到物件原型上的名字（constructor）要算「不在 actors 裡」', () => {
     const { game } = makeGame()
     expect(game.load(edited(game.save(), (s) => { s.pc = 'constructor'; s.party = [] }))).toMatch(/主角不在/)
   })
 
-  it.fails('S1-5：站的那一張圖在地圖裡查不到（maps.at.sheet 壞掉）：讀進來之後地圖要畫得出來，或擋下', () => {
+  it('S1-5：站的那一張圖在地圖裡查不到（maps.at.sheet 壞掉）：讀進來之後地圖要畫得出來，或擋下', () => {
     const { game } = makeCityGame()
     expect(game.gridView()).not.toBeNull()
     const err = game.load(edited(game.save(), (s) => { ((s.maps as Rec).at as Rec).sheet = 'nope' }))
@@ -144,7 +149,7 @@ describe('S1 拿掉世界包之後讀檔、換包（不變式 4428；DATA 15.5�
     expect(b.gridView()?.name).toBe('一樓')
   })
 
-  for (const [what, use] of [['地圖要畫得出來（gridView）', (g: Game) => g.gridView()], ['要走得動或說明原因（gridMove）', (g: Game) => g.gridMove('east')]] as const) it.fails(`S1-1：人站在那個包的地圖上，讀檔成功之後${what}；現在丟錯`, () => {
+  for (const [what, use] of [['地圖要畫得出來（gridView）', (g: Game) => g.gridView()], ['要走得動或說明原因（gridMove）', (g: Game) => g.gridMove('east')]] as const) it(`不變式 4461 S1-1：人站在那個包的地圖上，讀檔成功之後${what}`, () => {
     const a = new Game({ content: [base()], packs: [mine()] })
     a.newGame({ seed: 1 })
     a.enterMap('map_mine')
@@ -155,7 +160,7 @@ describe('S1 拿掉世界包之後讀檔、換包（不變式 4428；DATA 15.5�
     if (err === null) expect(() => use(b)).not.toThrow()
   })
 
-  it.fails('S1-1：玩到一半把包拿掉（setPacks）也一樣', () => {
+  it('不變式 4461 S1-1：玩到一半把包拿掉（setPacks）也一樣', () => {
     const a = new Game({ content: [base()], packs: [mine()] })
     a.newGame({ seed: 1 })
     a.enterMap('map_mine')

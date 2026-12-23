@@ -23,6 +23,7 @@ const busy = ref(false)
 
 async function create(): Promise<void> {
   const id = await ed.create(newName.value)
+  if (!id) return // 有沒存的草稿：上面在問
   newName.value = ''
   ui.toast(`建好了「${ed.pack.name}」（${id}），現在編的是它。`)
 }
@@ -37,8 +38,8 @@ async function open(id: string): Promise<void> { if (await ed.open(id)) ui.toast
 async function del(id: string): Promise<void> {
   if (askDelete.value !== id) { askDelete.value = id; return }
   askDelete.value = null
-  await ed.remove(id)
-  ui.toast('刪掉了。')
+  if (await ed.remove(id)) ui.toast('刪掉了。')
+  else if (ed.storageNote) ui.toast(ed.storageNote, 'warn')
 }
 async function onFile(e: Event): Promise<void> {
   const f = (e.target as HTMLInputElement).files?.[0]
@@ -51,7 +52,8 @@ async function commit(mode: 'replace' | 'copy'): Promise<void> {
   busy.value = true
   const id = await ed.commitImport(mode)
   busy.value = false
-  if (id) { pasted.value = ''; ui.toast(`存進瀏覽器了（${id}），現在編的是它。`) }
+  if (id) { pasted.value = ''; ui.toast(ed.packId === id ? `存進瀏覽器了（${id}），現在編的是它。` : `存進瀏覽器了（${id}）。`) }
+  else if (ed.storageNote) ui.toast(ed.storageNote, 'warn')
 }
 function download(): void {
   const ex = ed.exported

@@ -216,11 +216,19 @@ export class AiError extends Error {
    * 這一個來源不再重試（換備用的照換）。
    */
   readonly retryAfterMs?: number
+  /**
+   * 串流收完了卻沒有任何結束的記號（S6-10）：分不出是服務不給記號、還是半路斷掉。runTask 照常重試；最後還是這樣，收到的字照用並標記「可能沒寫完」。
+   * 連線直接斷掉（讀取丟錯）的不算。
+   */
+  readonly cut?: true
+  /** cut 的那一次收到的正文（外殼收串流時填） */
+  partial?: string
 
-  constructor(public readonly kind: AiErrorKind, message: string, public readonly details: string[] = [], o: { retryAfterMs?: number } = {}) {
+  constructor(public readonly kind: AiErrorKind, message: string, public readonly details: string[] = [], o: { retryAfterMs?: number; cut?: boolean } = {}) {
     super(message)
     this.name = 'AiError'
     if (typeof o.retryAfterMs === 'number' && Number.isFinite(o.retryAfterMs) && o.retryAfterMs >= 0) this.retryAfterMs = o.retryAfterMs
+    if (o.cut) this.cut = true
   }
 }
 
@@ -273,7 +281,7 @@ export function joinSystem(parts: readonly SystemPart[]): { system: string; syst
 /** 同時跑的請求數上限（AI_TASKS 2.2、第 8 節）。 */
 export const MAX_CONCURRENT_REQUESTS = 3
 
-/** 排隊：同時最多 max 個在跑，超過的等前面的結束。 */
+/** 排隊：同時最多 max 個在跑，超過的等前面的結束。排著的取消得掉（signal）：馬上丟 cancel、讓出位置，請求沒有送出。 */
 export class Limiter {
   private running = 0
   private queue: Array<() => void> = []
@@ -290,15 +298,31 @@ export class Limiter {
     return this.queue.length
   }
 
-  async run<T>(fn: () => Promise<T>): Promise<T> {
-    if (this.running >= this.max) await new Promise<void>((resolve) => this.queue.push(resolve))
-    this.running++
+  async run<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    // 排隊的輪到時名額直接交過來（不先減再加：空隙裡新來的會插進去，同時跑的超過上限）
+    if (this.running >= this.max) await this.turn(signal)
+    else this.running++
     this.peak = Math.max(this.peak, this.running)
     try {
       return await fn()
     } finally {
-      this.running--
-      this.queue.shift()?.()
+      const next = this.queue.shift()
+      if (next) next()
+      else this.running--
     }
+  }
+
+  private turn(signal?: AbortSignal): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      if (signal?.aborted) return reject(new AiError('cancel', '取消'))
+      const go = (): void => { signal?.removeEventListener('abort', stop); resolve() }
+      const stop = (): void => {
+        const at = this.queue.indexOf(go)
+        if (at >= 0) this.queue.splice(at, 1)
+        reject(new AiError('cancel', '取消'))
+      }
+      this.queue.push(go)
+      signal?.addEventListener('abort', stop, { once: true })
+    })
   }
 }

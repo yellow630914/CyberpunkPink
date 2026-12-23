@@ -7,6 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import FieldRow from '../components/editor/FieldRow.vue'
 import { DESC_GROUP_NOTE, splitFields } from '../lib/descView'
 import EntryList from '../components/editor/EntryList.vue'
+import UnsavedConfirm from '../components/editor/UnsavedConfirm.vue'
 import CheckPanel from '../components/editor/CheckPanel.vue'
 import UsagePanel from '../components/editor/UsagePanel.vue'
 import DiffPanel from '../components/editor/DiffPanel.vue'
@@ -58,7 +59,7 @@ function save(): void {
   const n = r.self.filter(p => p.level === 'error').length
   ui.toast(n ? `存下來了。這一件有 ${n} 個錯，遊戲裡不會出現它。` : '存下來了。', n ? 'warn' : 'info')
 }
-const saveReason = computed(() => (!ed.canEdit ? '這一種只能看，不能存。' : ed.jsonError ? 'JSON 還有格式錯誤，先改好。' : !ed.dirty ? '沒有改動。' : null))
+const saveReason = computed(() => (!ed.canEdit ? '這一種只能看，不能存。' : ed.jsonError ? 'JSON 還有格式錯誤，先改好。' : ed.idClash ? ed.idClash : !ed.dirty ? '沒有改動。' : null))
 const copyReason = computed(() => (!ed.canEdit ? '這一種不能複製。' : null))
 const discardReason = computed(() => (!ed.dirty ? '沒有改動可以還原。' : null))
 function copy(): void { if (ed.copy()) ui.toast('複製好了，id 換成新的；改完按「存下來」。') }
@@ -77,11 +78,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <b data-pack-name>世界包「{{ ed.pack.name }}」</b><span class="k">疊在基本世界上・改內建的內容會存成這個包裡的覆寫</span>
       <span class="grow" />
       <label v-if="ed.stored.length > 1" class="sr-only" for="we-pack">正在編的世界包</label>
-      <select v-if="ed.stored.length > 1" id="we-pack" class="btn sm" :value="ed.packId" data-switch-pack @change="ed.open(($event.target as HTMLSelectElement).value)"><option v-for="r in ed.stored" :key="r.id" :value="r.id">{{ r.name }}</option></select>
+      <select v-if="ed.stored.length > 1" id="we-pack" class="btn sm" :value="ed.packId" data-switch-pack @change="ed.open(($event.target as HTMLSelectElement).value).then(() => { ($event.target as HTMLSelectElement).value = ed.packId })"><option v-for="r in ed.stored" :key="r.id" :value="r.id">{{ r.name }}</option></select>
       <span class="tag" :class="{ warn: ed.errorTotal }" data-errors>{{ ed.errorTotal }} 筆有錯</span>
       <button type="button" class="btn sm" data-open-search @click="ed.openSearch()">搜尋 <span class="mono">⌘K</span></button>
       <Tabs v-model="ed.top" :tabs="[{ id: 'content', label: '內容' }, { id: 'counters', label: '計數器' }, { id: 'io', label: '匯入與匯出' }]" />
     </header>
+    <UnsavedConfirm pack reveal />
 
     <template v-if="ed.top === 'content'">
       <div class="lv2"><Tabs :model-value="ed.category" :tabs="catTabs" @update:model-value="ed.setCategory($event as never)" /></div>

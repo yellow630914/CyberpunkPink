@@ -226,13 +226,42 @@ export function rewardStaples(k: Pick<Kernel, 'content'>, state?: GameState): Re
   }
 }
 
-/** 數字的寫法（阿拉伯數字、一～九十九的中文數字）→ 數字；看不懂是 undefined。 */
+const DIGITS: Record<string, number> = { 一: 1, 二: 2, 兩: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
+const UNITS: Record<string, number> = { 十: 10, 百: 100, 千: 1000 }
+
+/** 萬以下的一段中文數字（十五、兩百、一百零二、一百二＝120）；寫法不合（兩三、百）是 undefined。 */
+function sectionOf(t: string): number | undefined {
+  let total = 0, last = Infinity, zero = false
+  let digit: number | undefined
+  for (const c of t) {
+    if (c === '零' || c === '〇') { if (digit !== undefined) return undefined; zero = true; continue }
+    const unit = UNITS[c]
+    if (unit === undefined) {
+      if (digit !== undefined || DIGITS[c] === undefined) return undefined
+      digit = DIGITS[c]
+      continue
+    }
+    if (digit === undefined && unit === 10) digit = 1
+    if (digit === undefined || unit >= last) return undefined
+    total += digit * unit
+    last = unit
+    digit = undefined
+    zero = false
+  }
+  // 「一百二」「兩千五」的尾數是下一位；「一百零二」是個位
+  if (digit !== undefined) total += !zero && last !== Infinity && last >= 100 ? digit * (last / 10) : digit
+  return total > 0 ? total : undefined
+}
+
+/** 數字的寫法（阿拉伯數字、中文數字到萬位）→ 數字；看不懂是 undefined。 */
 function numberOf(t: string): number | undefined {
   if (/^\d+$/.test(t)) return Number(t)
-  const d: Record<string, number> = { 零: 0, 一: 1, 二: 2, 兩: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
-  const m = /^(?:([一二兩两三四五六七八九])?十)([一二三四五六七八九])?$/.exec(t)
-  if (m) return (m[1] ? d[m[1]]! : 1) * 10 + (m[2] ? d[m[2]]! : 0)
-  return t.length === 1 && t in d ? d[t] : undefined
+  const at = t.search(/[萬万]/)
+  if (at < 0) return sectionOf(t)
+  const high = sectionOf(t.slice(0, at))
+  const rest = t.slice(at + 1)
+  const low = rest === '' ? 0 : rest.length === 1 && DIGITS[rest] !== undefined ? DIGITS[rest]! * 1000 : sectionOf(rest)
+  return high === undefined || low === undefined ? undefined : high * 10000 + low
 }
 
 /**
@@ -243,7 +272,8 @@ export function askedQty(text: string | undefined, name: string): number | undef
   if (!text || !name) return undefined
   const at = text.indexOf(name)
   if (at <= 0) return undefined
-  const m = /(\d+|[零一二兩两三四五六七八九十]+)\s*[^\d零一二兩两三四五六七八九十\s，。、,.!！?？]{0,2}\s*$/.exec(text.slice(0, at))
+  // 數字和名字之間只能是空的，或量詞（前面可以有大小、後面可以再一個字：「兩罐熱咖啡」）：「一起買」「第一次買」不是數量
+  const m = /(\d+|[零〇一二兩两三四五六七八九十百千萬万]+)\s*(?:[大小]?(?:個|个|罐|瓶|杯|份|碗|盒|包|支|根|顆|颗|粒|串|塊(?![錢钱])|块(?![錢钱])|片|張|张|件|把|條|条|隻|只|本|袋|桶|箱|組|组|套|台|臺|部|雙|双|座|束|盤|盘|籠|劑|剂|針|枚|卷|捲|頂|副|輛|辆|架|捆|盞|客|口|瓶裝|罐裝)[^\d零〇一二兩两三四五六七八九十百千萬万\s，。、,.!！?？]?)?\s*$/.exec(text.slice(0, at))
   const n = m ? numberOf(m[1]!) : undefined
   return n !== undefined && n >= 1 ? n : undefined
 }

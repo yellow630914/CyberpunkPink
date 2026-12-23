@@ -2,7 +2,10 @@
 // 找到的錯寫在 dev/reports/whitebox/S5a.md；it.fails 的名字帶報告裡的編號，旁邊都有一條會過的前提。全部用記憶體版的儲存與假的服務商。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { createSSRApp, nextTick } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { getActivePinia } from 'pinia'
+import SaveWarnBar from '../../src/components/SaveWarnBar.vue'
 import { FakeProvider } from '@engine/src'
 import type { AiRequest, FakeReply } from '@engine/src'
 import { goodReply } from '@engine/src'
@@ -53,14 +56,14 @@ describe('S5a 開啟時讀不到存檔（UI 第 15 節；0ke-S）', () => {
     expect(has(db, 'auto-0', '第二份自動') && has(db, 'auto-1', '第一份自動') && has(db, 'slot-0', '手動那一份') && has(db, 'current', '最近的進度')).toBe(true)
   })
 
-  it.fails('S5a-1：這次讀不到、開了新局睡一覺，自動存檔不可以把上次的兩份都弄丟', async () => {
+  it('S5a-1：這次讀不到、開了新局睡一覺，自動存檔不可以把上次的兩份都弄丟', async () => {
     const db = await before()
     const b = await open({ db: readFailsOnce(db), seed: 8 })
     await b.sv.autosave()
     expect(has(db, 'auto-0', '第二份自動') || has(db, 'auto-1', '第二份自動')).toBe(true)
   })
 
-  it.fails('S5a-1：這次讀不到、開了新局走一步，「最近一局」被蓋掉之前要先備份（0f7）', async () => {
+  it('S5a-1：這次讀不到、開了新局走一步，「最近一局」被蓋掉之前要先備份（0f7）', async () => {
     const db = await before()
     const b = await open({ db: readFailsOnce(db), seed: 8 })
     step(b, '新局的一步')
@@ -68,12 +71,52 @@ describe('S5a 開啟時讀不到存檔（UI 第 15 節；0ke-S）', () => {
     expect([...db.rows.values()].some((r) => r.data.includes('最近的進度'))).toBe(true)
   })
 
-  it.fails('S5a-1：這次讀不到，手動格看起來是空的：存下去不可以無聲蓋掉舊的', async () => {
+  it('S5a-1：這次讀不到，手動格看起來是空的：存下去不可以無聲蓋掉舊的', async () => {
     const db = await before()
     const b = await open({ db: readFailsOnce(db), seed: 8 })
     expect(b.sv.worldClash(0)).toBeNull()
     await b.sv.saveTo(0)
     expect(has(db, 'slot-0', '手動那一份')).toBe(true)
+  })
+
+  it('不變式 4465：存檔一直讀不到時，任何一種存法、刪法都不寫瀏覽器，並說原因', async () => {
+    const db = await before()
+    const b = await open({ db: readFailsOnce(db, 1000), seed: 8 })
+    const rows = JSON.stringify([...db.rows.values()])
+    step(b, '新局的一步')
+    expect(await b.sv.saveTo(0)).toMatch(/讀不到原本的存檔/)
+    expect(await b.sv.autosave()).toBe(false)
+    expect(await b.sv.quickSaveResult()).toMatchObject({ ok: false, text: expect.stringMatching(/讀不到原本的存檔/) })
+    expect(await b.sv.saveCurrent()).toBe(false)
+    expect(b.sv.currentWarning).toMatch(/讀不到原本的存檔.*重新整理會失去/)
+    for (const d of [b.sv.remove(0), b.sv.removeAuto(0), b.sv.removeQuick()]) expect(await d).toMatch(/沒有刪/)
+    expect(JSON.stringify([...db.rows.values()])).toBe(rows)
+  })
+
+  it('不變式 4466：讀不到之後重讀到了，原本有存檔的手動格與快速格第一次不蓋、再按一次才蓋；上一局在第一次寫最近一局時備份', async () => {
+    const db = await before()
+    db.rows.set('quick', { id: 'quick', label: '舊快速', data: '舊快速存檔' })
+    const b = await open({ db: readFailsOnce(db), seed: 8 })
+    step(b, '新局的一步')
+    expect(await b.sv.saveTo(0)).toMatch(/這次沒有蓋掉/)
+    expect(has(db, 'slot-0', '手動那一份')).toBe(true)
+    expect(b.sv.slots[0]).not.toBeNull()
+    expect(await b.sv.saveTo(0)).toBeNull()
+    expect(has(db, 'slot-0', '新局的一步')).toBe(true)
+    expect(await b.sv.saveCurrent()).toBe(true)
+    expect(has(db, 'auto-0', '最近的進度') || has(db, 'auto-1', '最近的進度')).toBe(true)
+    expect(has(db, 'current', '新局的一步')).toBe(true)
+  })
+
+  it('不變式 4467：讀不到時按快速存檔，重讀到了原本有的那一格，第一次不蓋、再按一次才蓋', async () => {
+    const db = await before()
+    db.rows.set('quick', { id: 'quick', label: '舊快速', data: '舊快速存檔' })
+    const b = await open({ db: readFailsOnce(db), seed: 8 })
+    step(b, '新局的一步')
+    expect(await b.sv.quickSaveResult()).toMatchObject({ ok: false, text: expect.stringMatching(/這次沒有蓋掉/) })
+    expect(db.rows.get('quick')!.data).toBe('舊快速存檔')
+    expect(await b.sv.quickSaveResult()).toMatchObject({ ok: true })
+    expect(has(db, 'quick', '新局的一步')).toBe(true)
   })
 
   it('localStorage 讀寫都被擋（broken）：照常開啟、照常存讀，不丟例外', async () => {
@@ -130,7 +173,7 @@ describe('S5a 同時存與刪（UI 第 15 節；不變式 3759）', () => {
     expect(a.db.rows.has('auto-1')).toBe(false)
   })
 
-  it.fails('S5a-2：同一份的刪除鈕連點兩下，只刪那一份，另一份還在', async () => {
+  it('S5a-2：同一份的刪除鈕連點兩下，只刪那一份，另一份還在', async () => {
     const a = await open()
     step(a, '舊的自動'); await a.sv.autosave()
     step(a, '新的自動'); await a.sv.autosave()
@@ -138,7 +181,7 @@ describe('S5a 同時存與刪（UI 第 15 節；不變式 3759）', () => {
     expect(a.sv.autos.filter(Boolean)).toHaveLength(1)
   })
 
-  it.fails('S5a-2：自動存檔還在寫的時候刪第一份：刪掉的是畫面上點的那一份，不是剛存的', async () => {
+  it('S5a-2：自動存檔還在寫的時候刪第一份：刪掉的是畫面上點的那一份，不是剛存的', async () => {
     const a = await open()
     step(a, '玩家看到的第一份'); await a.sv.autosave()
     step(a, '剛存的'); const w = a.sv.autosave()
@@ -222,7 +265,7 @@ describe('S5a 儲存空間滿了（0ke-S、0f7、0kd-B；不變式 4448）', () 
     expect(has(a.db, 'current', '切到背景')).toBe(true)
   })
 
-  it.fails('S5a-25：最近一局寫不進去的警告要有畫面顯示（或說一聲），不是只記在 store 裡', async () => {
+  it('S5a-25：最近一局寫不進去的警告要有畫面顯示（或說一聲），不是只記在 store 裡', async () => {
     const a = await open()
     a.db.failWrites = true
     step(a, '寫不進去的一步'); await nextTick()
@@ -234,7 +277,20 @@ describe('S5a 儲存空間滿了（0ke-S、0f7、0kd-B；不變式 4448）', () 
     expect(shown || a.ui.toasts.length > 0).toBe(true)
   })
 
-  it.fails('S5a-3：最後一步寫不進去，玩家照提示刪了別的存檔、有空間了才關分頁：要補寫最後一步', async () => {
+  it('不變式 4468：進度寫不進瀏覽器時畫面上有一條警告，之後寫得進去就不見', async () => {
+    const render = async (): Promise<string> => { const app = createSSRApp(SaveWarnBar); app.use(getActivePinia()!); return (await renderToString(app)).replace(/<!--[\s\S]*?-->/g, '') }
+    const a = await open()
+    expect(await render()).toBe('')
+    a.db.failWrites = true
+    step(a, '寫不進去'); await nextTick()
+    await a.sv.flushCurrent()
+    expect(await render()).toMatch(/data-save-warning[^>]*>[^<]*重新整理會失去/)
+    a.db.failWrites = false
+    await a.sv.flushCurrent()
+    expect(await render()).toBe('')
+  })
+
+  it('S5a-3：最後一步寫不進去，玩家照提示刪了別的存檔、有空間了才關分頁：要補寫最後一步', async () => {
     const a = await open()
     step(a, '前一步'); await nextTick(); await a.sv.flushCurrent()
     a.db.failWrites = true
@@ -264,7 +320,7 @@ describe('S5a 打包失敗（0kg）', () => {
   })
   for (const [what, run] of [
     ['存手動格', (a: P) => a.sv.saveTo(0)], ['自動存檔', async (a: P) => (await a.sv.autosave()) || '沒存成'], ['最近一局', async (a: P) => (await a.sv.saveCurrent()) || a.sv.currentWarning],
-  ] as Array<[string, (a: P) => Promise<unknown>]>) it.fails(`S5a-4：${what}打包失敗也要說原因，不是丟出沒人接的錯`, async () => {
+  ] as Array<[string, (a: P) => Promise<unknown>]>) it(`S5a-4：${what}打包失敗也要說原因，不是丟出沒人接的錯`, async () => {
     const a = await broken()
     const r = await (async () => run(a))().catch((e: Error) => e)
     expect(r).not.toBeInstanceOf(Error)
@@ -304,7 +360,7 @@ describe('S5a 讀不進來的檔（UI 第 15 節、第 14 節；0cy、0jc、0lm-
     expect(a.sv.worldClash(2)).toBeNull()
   })
 
-  for (const [what, meta] of [['不見了', undefined], ['是 null', null]] as const) it.fails(`S5a-5：匯入的檔 meta ${what}：要回一句原因或讀進來，不是丟錯（畫面按「讀進來」沒有反應）`, async () => {
+  for (const [what, meta] of [['不見了', undefined], ['是 null', null]] as const) it(`S5a-5：匯入的檔 meta ${what}：要回一句原因或讀進來，不是丟錯（畫面按「讀進來」沒有反應）`, async () => {
     const a = await open()
     const raw = tamper(a.sv.pack('手動').raw, (b) => { if (meta === undefined) delete b.meta; else b.meta = meta })
     expect(() => a.sv.loadRaw(raw)).not.toThrow()
@@ -333,7 +389,7 @@ describe('S5a 讀不進來的檔（UI 第 15 節、第 14 節；0cy、0jc、0lm-
       expect(lastSummary(a)).toBe('現在的局')
       expect(a.e.hasCharacter).toBe(true)
     })
-    it.fails('S5a-6：回退紀錄也要還在', async () => {
+    it('S5a-6：回退紀錄也要還在', async () => {
       const raw = await empty()
       const a = await open()
       step(a, '現在的局')
@@ -359,13 +415,13 @@ describe('S5a 讀不進來的檔（UI 第 15 節、第 14 節；0cy、0jc、0lm-
     it('前提：背景正在寫時讀一份壞的檔（驗證就擋下），那一段照樣寫完', async () => {
       expect(await writing((a) => { expect(a.sv.loadRaw('壞的')).toMatch(/不是存檔/) })).toContain('霓虹在積水裡')
     })
-    it.fails('S5a-6：背景正在寫的那一段正文要繼續寫完', async () => {
+    it('S5a-6：背景正在寫的那一段正文要繼續寫完', async () => {
       const raw = await empty()
       expect(await writing((a) => { a.sv.loadRaw(raw) })).toContain('霓虹在積水裡')
     })
   })
 
-  it.fails('S5a-7（S1-5 在畫面的後果）：報告清單裡有 null 的存檔讀進來之後，日誌要畫得出來或一開始就讀不進來', async () => {
+  it('S5a-7（S1-5 在畫面的後果）：報告清單裡有 null 的存檔讀進來之後，日誌要畫得出來或一開始就讀不進來', async () => {
     const a = await open()
     const raw = tamper(a.sv.pack('手動').raw, (_b, en) => { en.state.reports.push(null) })
     const err = a.sv.loadRaw(raw)

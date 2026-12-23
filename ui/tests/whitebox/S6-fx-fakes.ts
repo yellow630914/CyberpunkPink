@@ -46,16 +46,17 @@ export function fakeScreen(css: Record<string, string> = {}, o: { canvas?: boole
   const log: string[] = []
   const ctx = new Proxy({} as Record<string, unknown>, { get: (t, k: string) => (k in t ? t[k] : (): void => { log.push(k) }), set: (t, k: string, v) => { t[k] = v; return true } })
   FEl.ctx = o.canvas === false ? null : ctx
-  const frames: Array<() => void> = []
+  const frames: Array<(now?: number) => void> = []
+  let clock = 1000
   const body = new FEl('body')
   const doc = {
     body, documentElement: {}, createElement: (t: string) => new FEl(t), querySelectorAll: (s: string) => body.querySelectorAll(s),
-    defaultView: { innerWidth: 1000, innerHeight: 600, devicePixelRatio: 2, getComputedStyle: () => ({ getPropertyValue: (t: string) => css[t] ?? t }), requestAnimationFrame: (f: () => void) => frames.push(f) },
+    defaultView: { innerWidth: 1000, innerHeight: 600, devicePixelRatio: 2, getComputedStyle: () => ({ getPropertyValue: (t: string) => css[t] ?? t }), requestAnimationFrame: (f: (now?: number) => void) => frames.push(f) },
   }
   const root = (): FEl => body.children.find((c) => 'data-fx-root' in c.attrs)!
   return {
     doc: doc as unknown as Document, body, log, ctx, frames, root, canvas: () => root().children[0]!,
-    /** 推最多 n 格；沒有下一格就停。回跑了幾格 */
-    run(n: number): number { let i = 0; while (i < n && frames.length) { frames.shift()!(); i++ } return i },
+    /** 推最多 n 格（螢幕每秒 hz 格，回呼收到時間）；沒有下一格就停。回跑了幾格 */
+    run(n: number, hz = 60): number { let i = 0; while (i < n && frames.length) { frames.shift()!((clock += 1000 / hz)); i++ } return i },
   }
 }

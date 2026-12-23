@@ -1,10 +1,11 @@
 // 白箱 S4（dev/work/long-run-2026-12-23.md 第二節）：生圖測出來的錯的重現。編號對 dev/reports/whitebox/S4.md。
-// 每一條用 it.fails 標：現在的程式過不了；修好之後這裡會變紅，把 .fails 拿掉就是驗收。前提（不該因為別的原因失敗的部分）另外用 it 寫在同一組。
+// 這 17 個錯修好了（工單 0lv，dev/work/fix-2026-12-23.md）：每一條是迴歸測試。前提（不該因為別的原因失敗的部分）寫在同一組。
 // 全部用假的生圖服務與假的文字服務商，不送真的請求。
 // 跑法：npx vitest run tests/whitebox/S4-bugs.whitebox.test.ts
 
 import { describe, expect, it } from 'vitest'
 import { FakeProvider, REWOUND_REASON } from '../../src'
+import { archiveEntryOf } from '../../src/core/state/archive'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
 import { NPC_B, NPC_C, OTHER, PC, ShakyStore, board, commit, deferred, job, meetArgs, s4, tick, until } from './S4-helper'
 
@@ -24,7 +25,7 @@ describe('S4-1：存圖失敗（空間滿了）時，原本的那張也不再是
     expect(await g.img.versions(key)).toHaveLength(1)
   })
 
-  it.fails('S4-1a 重畫立繪存不進去：舊的那一版還是目前的（現在立繪整個不見）', async () => {
+  it('S4-1a 重畫立繪存不進去：舊的那一版還是目前的（現在立繪整個不見）', async () => {
     const store = new ShakyStore(), g = s4({ store }), key = g.img.portraitKey(PC)
     g.img.portrait(PC)
     await g.img.idle()
@@ -36,7 +37,7 @@ describe('S4-1：存圖失敗（空間滿了）時，原本的那張也不再是
     expect((await g.img.current(key))?.version).toBe(old)
   })
 
-  it.fails('S4-1b 重畫插圖存不進去：那張插圖還是目前的，匯出存檔時照樣帶得走', async () => {
+  it('S4-1b 重畫插圖存不進去：那張插圖還是目前的，匯出存檔時照樣帶得走', async () => {
     const store = new ShakyStore(), g = s4({ store, ai: new FakeProvider({ byTask: { storyboard: [board(1)] } }) })
     const r = commit(g.game)
     g.img.illustrate(r.id)
@@ -49,7 +50,7 @@ describe('S4-1：存圖失敗（空間滿了）時，原本的那張也不再是
     expect((await g.img.exportImages()).map((x) => x.meta.key)).toEqual([key])
   })
 
-  it.fails('S4-1c 上傳的圖存不進去：原本的立繪還是目前的', async () => {
+  it('S4-1c 上傳的圖存不進去：原本的立繪還是目前的', async () => {
     const store = new ShakyStore(), g = s4({ store }), key = g.img.portraitKey(PC)
     g.img.portrait(PC)
     await g.img.idle()
@@ -95,7 +96,7 @@ describe('S4-2：等空位的時候換了生圖服務，還是送到舊的那一
     expect((await g.img.current(g.img.portraitKey(PC)))!.source).toBe('other')
   })
 
-  it.fails('S4-2a 前一張畫完之後，等著的那一張送到新選的服務', async () => {
+  it('S4-2a 前一張畫完之後，等著的那一張送到新選的服務', async () => {
     const { g, d, b } = await stuck()
     g.img.setSettings({ route: { general: 'other' } })
     d.resolve()
@@ -104,7 +105,7 @@ describe('S4-2：等空位的時候換了生圖服務，還是送到舊的那一
     expect(g.sent('main')).toHaveLength(1)
   })
 
-  it.fails('S4-2b 把那個來源整個刪掉（不想再用它）：等著的那一張不再送給它', async () => {
+  it('S4-2b 把那個來源整個刪掉（不想再用它）：等著的那一張不再送給它', async () => {
     const { g, d } = await stuck()
     g.game.setImageSources({ other: OTHER })
     g.img.setSettings({ route: {} })
@@ -113,8 +114,11 @@ describe('S4-2：等空位的時候換了生圖服務，還是送到舊的那一
     expect(g.sent('main')).toHaveLength(1)
   })
 
-  it.fails('S4-2c 舊的服務卡住不回時換到另一個：等著的那一張不用等舊的', async () => {
+  it('S4-2c 舊的服務卡住不回時換到另一個：等著的那一張不用等舊的', async () => {
     const { g, d, b } = await stuck()
+    // 假工廠的劇本每個來源各一份：新的來源不能也照抄「卡住」那一筆
+    g.img.hub.get('other')
+    g.provider('other')!['script'].length = 0
     try {
       g.img.setSettings({ route: { general: 'other' } })
       await tick(20)
@@ -138,7 +142,7 @@ describe('S4-3：「每個服務同時幾張」調大之後，已經在等空位
     await g.img.idle()
   })
 
-  it.fails('S4-3 等空位的時候把每個服務的張數從 1 調成 2：等著的那一張馬上送', async () => {
+  it('S4-3 等空位的時候把每個服務的張數從 1 調成 2：等著的那一張馬上送', async () => {
     const d = deferred(), g = s4({ caps: { maxConcurrent: 2 }, script: [{ wait: d.promise }] })
     g.img.portrait(PC)
     const b = g.img.portrait(NPC_B)
@@ -172,7 +176,7 @@ describe('S4-4：分鏡進行中換局或回退，用掉的 token 記到同一�
     expect(usageOf(g, r.id)?.output).toBeGreaterThan(0)
   })
 
-  it.fails('S4-4a 分鏡進行中開新局：新的一局同一個 id 的紀錄不該多出用量', async () => {
+  it('S4-4a 分鏡進行中開新局：新的一局同一個 id 的紀錄不該多出用量', async () => {
     const { g, r } = await halfway()
     g.another('run_b')
     const r2 = commit(g.game)
@@ -181,7 +185,7 @@ describe('S4-4：分鏡進行中換局或回退，用掉的 token 記到同一�
     expect(usageOf(g, r2.id)).toBeUndefined()
   })
 
-  it.fails('S4-4b 分鏡進行中回退、再做別的事：新的那一則不該多出用量', async () => {
+  it('S4-4b 分鏡進行中回退、再做別的事：新的那一則不該多出用量', async () => {
     const { g, r } = await halfway()
     expect(g.game.undoSteps(1)).toBe(true)
     const r2 = commit(g.game, { action: 'test.other' })
@@ -201,7 +205,7 @@ describe('S4-5：自動插圖記著「畫過了」的記號沒有分局，也不
     expect([(await g.img.scenesOf(a.id)).length, (await g.img.scenesOf(b.id)).length]).toEqual([1, 1])
   })
 
-  it.fails('S4-5a 畫過一則之後開新局，新的一局第一則長得一樣（同樣的時間與行動）：照樣要自動畫', async () => {
+  it('S4-5a 畫過一則之後開新局，新的一局第一則長得一樣（同樣的時間與行動）：照樣要自動畫', async () => {
     const g = s4({ ai: new FakeProvider(), settings: auto })
     commit(g.game)
     await g.img.idle()
@@ -211,7 +215,7 @@ describe('S4-5：自動插圖記著「畫過了」的記號沒有分局，也不
     expect(await g.img.scenesOf(r.id)).toHaveLength(1)
   })
 
-  it.fails('S4-5b 自動插圖畫到一半回退（那一張被取消），再做同一步：沒有圖也沒有在畫，要再畫', async () => {
+  it('S4-5b 自動插圖畫到一半回退（那一張被取消），再做同一步：沒有圖也沒有在畫，要再畫', async () => {
     const g = s4({ ai: new FakeProvider(), settings: auto, script: [{ hang: true }] })
     const r = commit(g.game)
     await until(() => g.img.jobs().some((j) => j.kind === 'scene' && j.status === 'render'))
@@ -237,7 +241,7 @@ describe('S4-6：剛存進去、沒設成目前的那一版，存完馬上被修
     expect((await g.img.current(key))!.version).not.toBe(v)
   })
 
-  it.fails('S4-6a 「最多留幾版」設成 1：進階裡上傳一張當起點，回來的那一版要拿得到', async () => {
+  it('S4-6a 「最多留幾版」設成 1：進階裡上傳一張當起點，回來的那一版要拿得到', async () => {
     const g = s4({ settings: { maxVersions: 1 } }), key = g.img.portraitKey(PC)
     g.img.portrait(PC)
     await g.img.idle()
@@ -246,7 +250,7 @@ describe('S4-6：剛存進去、沒設成目前的那一版，存完馬上被修
     expect(await g.img.image(v)).not.toBeNull()
   })
 
-  it.fails('S4-6b 圖庫被各張目前的圖塞滿：上傳回來的那一版不能是已經刪掉的（留著，或丟出原因）', async () => {
+  it('S4-6b 圖庫被各張目前的圖塞滿：上傳回來的那一版不能是已經刪掉的（留著，或丟出原因）', async () => {
     const g = s4({ settings: { storageMB: 50 } })
     await g.img.upload(g.img.portraitKey(NPC_B), {}, { ...info, bytes: 50 * 1024 * 1024 })
     g.img.portrait(PC)
@@ -265,7 +269,7 @@ describe('S4-7：把思考寫在回應本文裡的模型（和 S2-5、S2-6 同�
     expect(g.sent('main')[0]).toContain('1girl, pink hair')
   })
 
-  it.fails('S4-7a 預處理的回覆前面帶 <think>…</think>：思考不該送進生圖服務的提示詞', async () => {
+  it('S4-7a 預處理的回覆前面帶 <think>…</think>：思考不該送進生圖服務的提示詞', async () => {
     const g = s4({ ai: new FakeProvider({ byTask: { image_prompt: [{ text: '<think>The user wants tags, let me see</think>\n1girl, pink hair' }] } }) })
     g.img.portrait(PC)
     await g.img.idle()
@@ -273,14 +277,14 @@ describe('S4-7：把思考寫在回應本文裡的模型（和 S2-5、S2-6 同�
     expect(g.sent('main')[0]).not.toContain('think')
   })
 
-  it.fails('S4-7b 預處理只回了一半的思考（到了輸出上限）：算沒有結果，不拿思考去畫（要花錢）', async () => {
+  it('S4-7b 預處理只回了一半的思考（到了輸出上限）：算沒有結果，不拿思考去畫（要花錢）', async () => {
     const g = s4({ ai: new FakeProvider({ byTask: { image_prompt: many(4, { text: '<think>The user wants tags' }) } }) })
     const id = g.img.portrait(PC)
     await g.img.idle()
     expect(job(g, id).status).toBe('failed')
   })
 
-  it.fails('S4-7c 分鏡的思考裡有大括號：後面的 JSON 照樣讀得到', async () => {
+  it('S4-7c 分鏡的思考裡有大括號：後面的 JSON 照樣讀得到', async () => {
     const g = s4({ ai: new FakeProvider({ byTask: { storyboard: many(4, { text: `<think>maybe {after: 1}?</think>${board(1).text}` }) } }) })
     const id = g.img.illustrate(commit(g.game).id)
     await g.img.idle()
@@ -312,15 +316,15 @@ describe('S4-8：回退之後，那則紀錄的微調與進階送出還在排、
     expect(await pending((g, key) => g.img.redraw(key))).toMatchObject({ status: 'canceled', error: REWOUND_REASON })
   })
 
-  it.fails('S4-8a 微調也取消', async () => {
+  it('S4-8a 微調也取消', async () => {
     expect(await pending((g, key, version) => g.img.tweak(key, version, { text: '換成笑臉' }))).toMatchObject({ status: 'canceled', error: REWOUND_REASON })
   })
 
-  it.fails('S4-8b 進階送出也取消', async () => {
+  it('S4-8b 進階送出也取消', async () => {
     expect(await pending((g, key) => g.img.studio(key, { positive: 'p', params: { w: 512, h: 512 }, adult: false }))).toMatchObject({ status: 'canceled', error: REWOUND_REASON })
   })
 
-  it.fails('S4-8c 已經因為回退取消的那一張按重試：再說一次紀錄被回退了，不送出、不花錢', async () => {
+  it('S4-8c 已經因為回退取消的那一張按重試：再說一次紀錄被回退了，不送出、不花錢', async () => {
     const g = s4({ ai: new FakeProvider({ byTask: { storyboard: [board(1)] } }), script: [{ hang: true }] })
     g.img.illustrate(commit(g.game).id)
     await until(() => g.img.jobs().some((j) => j.kind === 'scene' && j.status === 'render'))
@@ -342,7 +346,7 @@ describe('S4-9：按「全部暫停」時，後面排隊的先被叫起來送出
     expect(g.img.jobs().map((j) => j.status)).toEqual(['paused', 'paused', 'paused', 'paused'])
   })
 
-  it.fails('S4-9 四張裡兩張在預處理：全部暫停之後，不該再送出新的預處理請求', async () => {
+  it('S4-9 四張裡兩張在預處理：全部暫停之後，不該再送出新的預處理請求', async () => {
     const ai = new FakeProvider({ byTask: { image_prompt: many(4, { hang: true }) } }), g = s4({ ai })
     for (const d of ['一', '二', '三', '四']) g.img.portrait(PC, { description: d })
     await until(() => ai.requestsFor('image_prompt').length === 2)
@@ -353,7 +357,7 @@ describe('S4-9：按「全部暫停」時，後面排隊的先被叫起來送出
 })
 
 describe('S4-10～S4-17：影響低的幾個', () => {
-  it.fails('S4-10 圖正在存進圖庫時按取消：工作寫取消，舊的插圖要留著（不變式 3311「取消時舊圖還在」）', async () => {
+  it('S4-10 圖正在存進圖庫時按取消：工作寫取消，舊的插圖要留著（不變式 3311「取消時舊圖還在」）', async () => {
     const store = new ShakyStore(), g = s4({ store, ai: new FakeProvider({ byTask: { storyboard: [board(1), board(1)] } }) })
     const r = commit(g.game)
     g.img.illustrate(r.id)
@@ -373,7 +377,7 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     expect((await g.img.scenesOf(r.id)).map((x) => x.key)).toEqual(expect.arrayContaining(old))
   })
 
-  it.fails('S4-11 圖存好了、修剪舊版時出錯：這一張已經是目前的，不該寫成失敗（重試會再花一次錢）', async () => {
+  it('S4-11 圖存好了、修剪舊版時出錯：這一張已經是目前的，不該寫成失敗（重試會再花一次錢）', async () => {
     const store = new ShakyStore(), g = s4({ store, settings: { maxVersions: 1 } }), key = g.img.portraitKey(PC)
     g.img.portrait(PC)
     await g.img.idle()
@@ -385,7 +389,7 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     expect(job(g, id).status).toBe('done')
   })
 
-  it.fails('S4-12 同一張立繪的兩張幾乎同時存（兩個服務各畫一張）：只有一版是目前的（PROMPTS 10.6）', async () => {
+  it('S4-12 同一張立繪的兩張幾乎同時存（兩個服務各畫一張）：只有一版是目前的（PROMPTS 10.6）', async () => {
     const store = new ShakyStore(), save = deferred(), second = deferred(), g = s4({ store }), key = g.img.portraitKey(PC)
     g.img.hub.get('nsfw')
     g.provider('nsfw')!.push({ wait: second.promise })
@@ -404,14 +408,14 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     expect((await g.img.versions(key)).filter((v) => v.current)).toHaveLength(1)
   })
 
-  it.fails('S4-13 自動立繪：一般的路由指到接不上的來源、成人的路由接得上：默默不排，不留失敗的工作（PROMPTS 10.7）', async () => {
+  it('S4-13 自動立繪：一般的路由指到接不上的來源、成人的路由接得上：默默不排，不留失敗的工作（PROMPTS 10.7）', async () => {
     const g = s4({ settings: { route: { general: 'gone', adult: 'nsfw' }, auto: { portrait: true } } })
     commit(g.game, { args: meetArgs('npc_c') })
     await g.img.idle()
     expect(g.img.jobs()).toEqual([])
   })
 
-  it.fails('S4-14 服務有最短間隔時，被叫起來等間隔的那一張取消了：再後面的那一張要接著送', async () => {
+  it('S4-14 服務有最短間隔時，被叫起來等間隔的那一張取消了：再後面的那一張要接著送', async () => {
     let hold: Promise<void> | undefined
     const d = deferred(), never = deferred()
     const g = s4({ caps: { minIntervalMs: 50 }, settings: { concurrency: 3 }, script: [{ wait: d.promise }], holdSleep: () => hold })
@@ -429,7 +433,7 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     expect(got).toBe('done')
   })
 
-  it.fails('S4-15 瀏覽器裡存的佇列壞掉（請求不是一個請求）：繼續之後要失敗或丟掉，不能一直「等空位」佔著名額', async () => {
+  it('S4-15 瀏覽器裡存的佇列壞掉（請求不是一個請求）：繼續之後要失敗或丟掉，不能一直「等空位」佔著名額', async () => {
     const g = s4(), errors: unknown[] = []
     const catchIt = (e: unknown): void => { errors.push(e) }
     process.on('unhandledRejection', catchIt)
@@ -444,7 +448,7 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     expect(g.img.jobs().filter((j) => j.status === 'waiting')).toEqual([])
   })
 
-  it.fails('S4-16 自動插圖還在查圖庫時讀了另一局：不該對那一局同一個 id 的紀錄重畫、換掉它原本的圖', async () => {
+  it('S4-16 自動插圖還在查圖庫時讀了另一局：不該對那一局同一個 id 的紀錄重畫、換掉它原本的圖', async () => {
     const store = new ShakyStore(), g = s4({ ai: new FakeProvider(), store })
     g.another('run_b')
     const rb = commit(g.game)
@@ -465,7 +469,7 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     expect((await g.img.scenesOf(rb.id)).map((x) => x.current?.version)).toEqual(before)
   })
 
-  it.fails('S4-17 重新開頁面之後按「全部繼續」：前面幾張回到「等你確認」，後面排隊的要接著送（PROMPTS 10.5）', async () => {
+  it('S4-17 重新開頁面之後按「全部繼續」：前面幾張回到「等你確認」，後面排隊的要接著送（PROMPTS 10.5）', async () => {
     const g = s4({ settings: { review: true, concurrency: 1 } })
     const a = g.img.portrait(PC)
     await until(() => job(g, a).status === 'review')
@@ -483,5 +487,73 @@ describe('S4-10～S4-17：影響低的幾個', () => {
     await h.img.idle()
     expect(job(h, b).status).toBe('done')
     expect(got).toBe('done')
+  })
+})
+
+describe('不變式 4455～4457（工單 0lv）：不多花錢、不丟圖', () => {
+  it('不變式 4455：生圖逾時不自動重送，讓出名額、寫得出原因，可以手動重試', async () => {
+    const g = s4({ script: [{ error: { kind: 'timeout', message: '等了 5 分鐘' } }] })
+    const a = g.img.portrait(PC), b = g.img.portrait(NPC_B)
+    await g.img.idle()
+    expect(job(g, a)).toMatchObject({ status: 'failed', errorKind: 'timeout', error: '等了 5 分鐘', tries: 0 })
+    expect(job(g, b).status).toBe('done')
+    expect(g.sent('main')).toHaveLength(2)
+    expect(g.sleeps).toEqual([])
+    expect(g.img.retry(a)).toBe(true)
+    await g.img.idle()
+    expect(job(g, a).status).toBe('done')
+  })
+
+  it('不變式 4456：畫好了但存不進去，按重試只再存一次，不再送生圖的請求', async () => {
+    const store = new ShakyStore(), g = s4({ store }), key = g.img.portraitKey(PC)
+    store.failPut = 1
+    const id = g.img.portrait(PC)
+    await g.img.idle()
+    expect(job(g, id).error).toContain('儲存空間滿了')
+    expect(job(g, id).error).not.toMatch(/quota|exceeded/i)
+    expect(g.img.retry(id)).toBe(true)
+    await g.img.idle()
+    expect(job(g, id).status).toBe('done')
+    expect(await g.img.current(key)).not.toBeNull()
+    expect(g.sent()).toHaveLength(1)
+  })
+
+  it('不變式 4457：等空位時換了服務，請求照送出那一個服務的能力夾值（不先被舊的削掉）', async () => {
+    const d = deferred()
+    const g = s4({
+      script: [{ wait: d.promise }],
+      sources: { main: { name: 'main', provider: 'fake', options: { caps: { negative: false } } }, other: { name: 'other', provider: 'fake' } },
+    })
+    const a = g.img.portrait(PC)
+    await until(() => job(g, a).status === 'render')
+    const b = g.img.studio(g.img.portraitKey(NPC_B), { positive: 'p', negative: 'n', params: { w: 512, h: 512 }, adult: false })
+    await until(() => job(g, b).status === 'waiting')
+    g.img.setSettings({ route: { general: 'other' } })
+    g.img.hub.get('other')
+    g.provider('other')!['script'].length = 0
+    d.resolve()
+    await g.img.idle()
+    expect(g.provider('other')!.requests[0]!.req.negative).toBe('n')
+  })
+
+  it('封存了的那一則不算回退：它的插圖照樣可以微調', async () => {
+    const g = s4({ ai: new FakeProvider({ byTask: { storyboard: [board(1)] } }) })
+    const r = commit(g.game)
+    g.img.illustrate(r.id)
+    await g.img.idle()
+    const sc = (await g.img.scenesOf(r.id))[0]!
+    g.game.state.logArchive = { entries: [archiveEntryOf(r)], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }
+    g.game.state.reports = g.game.state.reports.filter((x) => x.id !== r.id)
+    const id = g.img.tweak(sc.key, sc.current!.version, { text: '笑' })
+    await g.img.idle()
+    expect(job(g, id).status).toBe('done')
+  })
+
+  it('思考的開頭標籤在模型樣板裡（回覆只有收尾）：收尾之前的不送去畫圖', async () => {
+    const g = s4({ ai: new FakeProvider({ byTask: { image_prompt: [{ text: 'they want tags\n</think>\n1girl, pink hair' }] } }) })
+    g.img.portrait(PC)
+    await g.img.idle()
+    expect(g.sent('main')[0]).toContain('1girl, pink hair')
+    expect(g.sent('main')[0]).not.toContain('they want')
   })
 })

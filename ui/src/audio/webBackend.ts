@@ -11,6 +11,8 @@ interface WebClip extends AudioClip { readonly buffer: AudioBuffer }
 
 const CHANNELS: readonly AudioChannel[] = ['bgm', 'sfx', 'ui', 'amb']
 const RAMP_MIN = 0.001
+/** 抓音檔時伺服器這麼久沒有回應就放棄（換下一個網址）；開始回應之後不限時間，慢的網路照樣下載完 */
+const CONNECT_TIMEOUT_MS = 30_000
 
 export function webBackend(): AudioBackend {
   let ctx: AudioContext | null = null
@@ -56,9 +58,13 @@ export function webBackend(): AudioBackend {
       const { ctx: c } = ensure()
       if (c.state !== 'running') await c.resume()
     },
+    running() { return ctx?.state === 'running' },
     async load(url) {
       const { ctx: c } = ensure()
-      const res = await fetch(url)
+      const ac = new AbortController()
+      const timer = setTimeout(() => ac.abort(), CONNECT_TIMEOUT_MS)
+      let res: Response
+      try { res = await fetch(url, { signal: ac.signal }) } finally { clearTimeout(timer) }
       if (!res.ok) throw new Error(`讀不到（${res.status}）`)
       const buffer = await c.decodeAudioData(await res.arrayBuffer())
       return { buffer, bytes: buffer.length * buffer.numberOfChannels * 4 } satisfies WebClip

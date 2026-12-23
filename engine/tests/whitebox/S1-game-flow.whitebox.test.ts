@@ -1,6 +1,6 @@
 // 白箱 S1（dev/work/long-run-2026-12-23.md 第二節）：Game 的任務鏈與門面——判定到一半開新局、讀檔、換包、關 AI；停在半路就做別的事；
 // 判讀與填表的退路；戰鬥與成人場景的入口；日誌封存的退路；指南（AI_TASKS 第 1、2 節；GAME_DESIGN 第 9 節；COMBAT_SYSTEM 第 8 節）。
-// 不變式 4432。找到的錯寫在 dev/reports/whitebox/S1.md；it.fails 的名字帶報告裡的編號。全部用假的服務商。
+// 不變式 4432。找到的錯寫在 dev/reports/whitebox/S1.md；測試名帶報告裡的編號。全部用假的服務商。
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AiRequest, Change, ContentPack, Feature, ReportDraft } from '../../src'

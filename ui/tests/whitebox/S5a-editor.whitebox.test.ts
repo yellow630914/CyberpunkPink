@@ -33,7 +33,7 @@ describe('S5a 編輯器：瀏覽器裡的包讀不到、存不了（UI 15.3 節�
     expect(await has(st, 'mine', '玩家做的東西')).toBe(true)
   })
 
-  it.fails('S5a-11：打開編輯器時讀不到一次（畫面說只放在記憶體），存一筆不可以蓋掉瀏覽器裡玩家原本的包', async () => {
+  it('S5a-11：打開編輯器時讀不到一次（畫面說只放在記憶體），存一筆不可以蓋掉瀏覽器裡玩家原本的包', async () => {
     const st = failOnce(await browser(pack('mine')))
     const ed = await open(st)
     expect(ed.storageNote).toMatch(/讀不了/)
@@ -41,11 +41,31 @@ describe('S5a 編輯器：瀏覽器裡的包讀不到、存不了（UI 15.3 節�
     expect(await has(st, 'mine', '玩家做的東西')).toBe(true)
   })
 
-  it.fails('S5a-11：讀不到一次之後建新包，不可以蓋掉瀏覽器裡同名的 id', async () => {
+  it('S5a-11：讀不到一次之後建新包，不可以蓋掉瀏覽器裡同名的 id', async () => {
     const st = failOnce(await browser(pack('mine'), pack('mine_2', '第二包', [item('it_two', '第二包的東西')])))
     const ed = await open(st)
     await ed.create('新的')
     expect(await has(st, 'mine_2', '第二包的東西')).toBe(true)
+  })
+
+  it('不變式 4473：一直讀不到時什麼都不寫、不刪；之後讀得到了，這次做的另存一個 id', async () => {
+    const st = await browser(pack('mine'))
+    const list = st.list
+    let fails = true
+    st.list = async () => { if (fails) throw new Error('UnknownError'); return list() }
+    const ed = await open(st)
+    const id = addSaved(ed); await ed.flush()
+    await ed.remove(ed.packId)
+    expect(ed.storageNote).toMatch(/讀不了/)
+    ed.importText('a.json', JSON.stringify(pack('brought', '匯入的', [item('it_other', '匯入的東西')])))
+    expect(await ed.commitImport('replace', false)).toBeNull()
+    fails = false
+    expect((await list()).map((r) => r.id)).toEqual(['mine'])
+    await enter(ed) // 再打開編輯器：重讀
+    expect(await has(st, 'mine', '玩家做的東西')).toBe(true)
+    expect(ed.packId).not.toBe('mine')
+    expect(await has(st, ed.packId, id)).toBe(true)
+    expect(ed.storageNote).toBeNull()
   })
 
   it('一直存不了：說一句、留在記憶體裡還能編；刪不掉、切不了也不丟例外', async () => {
@@ -66,7 +86,7 @@ describe('S5a 編輯器：瀏覽器裡的包讀不到、存不了（UI 15.3 節�
     expect(ed.packById('mine')).toBeDefined()
   })
 
-  it.fails('S5a-12：存不進瀏覽器時匯入一個包：不可以回報「存進瀏覽器了」', async () => {
+  it('S5a-12：存不進瀏覽器時匯入一個包：不可以回報「存進瀏覽器了」', async () => {
     const st = await browser(pack('mine'))
     const ed = await open(st)
     st.put = async () => { throw new Error('滿了') }
@@ -118,7 +138,7 @@ describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的�
 
   for (const [what, begin] of [
     ['新增還沒存的一筆', (ed: ReturnType<typeof useEditor>) => { ed.setKind('item'); ed.add() }], ['改過還沒存的一筆', (ed: ReturnType<typeof useEditor>) => { ed.select('item', 'it_mine') }],
-  ] as const) it.fails(`S5a-13：${what}，離開編輯器去看一眼遊戲再回來，草稿要還在`, async () => {
+  ] as const) it(`S5a-13：${what}，離開編輯器去看一眼遊戲再回來，草稿要還在`, async () => {
     const ed = await open(await browser(pack('mine')))
     begin(ed)
     ed.setField(['name'], '寫到一半')
@@ -127,7 +147,7 @@ describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的�
     expect(ed.draft).toMatchObject({ name: '寫到一半' })
   })
 
-  it.fails('S5a-14：在上面換一個包、匯入一個包時，有還沒存的新一筆要先問，不可以直接丟掉', async () => {
+  it('S5a-14：在上面換一個包、匯入一個包時，有還沒存的新一筆要先問，不可以直接丟掉', async () => {
     const ed = await open(await browser(pack('mine'), pack('other')))
     ed.setKind('item'); ed.add(); ed.setField(['name'], '寫到一半')
     await ed.open('other') // 畫面的下拉直接呼叫這個（WorldEditorScreen 的 data-switch-pack）
@@ -135,11 +155,42 @@ describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的�
     expect(ed.draft ?? (ed.pendingDrop ? { name: '寫到一半' } : null)).toMatchObject({ name: '寫到一半' })
   })
 
-  it.fails('S5a-15：換了包之後，上一份草稿附的話要清掉', async () => {
+  it('不變式 4474：換包先問時按「留著」包與草稿都不動；建新包、匯入後換去編也先問，匯入的包照樣存進去', async () => {
+    const st = await browser(pack('mine'), pack('other'))
+    const ed = await open(st)
+    ed.select('item', 'it_mine'); ed.setField(['name'], '寫到一半')
+    expect(await ed.open('other')).toBe(false)
+    expect(ed.pendingDrop).not.toBeNull(); expect(ed.pendingPack).toBe(true)
+    ed.keepDraft()
+    expect([ed.packId, ed.draft!.name]).toEqual(['mine', '寫到一半'])
+    expect(await ed.create('新的')).toBe('')
+    expect((await st.list()).map((r) => r.id).sort()).toEqual(['mine', 'other'])
+    ed.keepDraft()
+    ed.importText('a.json', JSON.stringify(pack('brought')))
+    expect(await ed.commitImport('replace')).toBe('brought')
+    expect(await has(st, 'brought', '玩家做的東西')).toBe(true)
+    expect([ed.packId, ed.draft!.name]).toEqual(['mine', '寫到一半'])
+    ed.confirmDrop()
+    expect([ed.packId, ed.draft]).toEqual(['brought', null])
+  })
+
+  it('不變式 4475：覆蓋匯入正在編的那一包：之後再打開編輯器、存一筆，匯入的內容還在', async () => {
+    const st = await browser(pack('mine'))
+    const ed = await open(st)
+    ed.importText('a.json', JSON.stringify(pack('mine', '匯入的', [item('it_new_one', '匯入進來的')])))
+    expect(await ed.commitImport('replace', false)).toBe('mine') // 開新局畫面的匯入
+    await enter(ed)
+    addSaved(ed); await ed.flush()
+    expect(await has(st, 'mine', '匯入進來的')).toBe(true)
+  })
+
+  it('S5a-15：換了包之後，上一份草稿附的話要清掉', async () => {
     const ed = await open(await browser(pack('mine'), pack('other')))
     expect(ed.openDraft('item', item('it_ai', 'AI 起草的') as never, ['設計師留下的話'])).toBe(true)
     expect(ed.draftNotes).toHaveLength(1)
     await ed.open('other')
+    ed.confirmDrop() // 有沒存的新一筆：換包先問（S5a-14），按「丟掉」才換
+    expect(ed.packId).toBe('other')
     expect(ed.draftNotes).toEqual([])
   })
 })
@@ -181,7 +232,7 @@ describe('S5a 編輯器：存了又改、JSON 分頁（UI 15.2 節）', () => {
     expect(ed.save()).not.toBeNull()
   })
 
-  it.fails('S5a-16：新增一筆時把 id 打成自己包裡已經有的那一筆：存之前要擋下或有提醒，不可以無聲蓋掉', async () => {
+  it('S5a-16：新增一筆時把 id 打成自己包裡已經有的那一筆：存之前要擋下或有提醒，不可以無聲蓋掉', async () => {
     const ed = await open(await browser(pack('mine')))
     ed.setKind('item'); ed.add()
     ed.setJson('{"id":"it_mine","name":"新的這一筆"}')

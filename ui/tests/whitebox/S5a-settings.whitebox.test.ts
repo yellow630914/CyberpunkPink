@@ -75,16 +75,16 @@ describe('S5a 設定：缺欄位、舊版、壞掉的設定檔（UI 第 15 節�
     expect(JSON.stringify(st.s)).toBe(JSON.stringify(st.defaults))
   })
 
-  it.fails('S5a-22：AI 那一份只有其中一個上限（舊版、匯入的），其餘的上限要是預設，加減不會變成 NaN', () => {
+  it('S5a-22：AI 那一份只有其中一個上限（舊版、匯入的），其餘的上限要是預設，加減不會變成 NaN', () => {
     const st = reload(undefined, { lim_hook: 2 })
     expect(st.s.hookLimits).toEqual({ ...st.defaults.hookLimits, hook: 2 })
   })
-  it.fails('S5a-22：介面那一份的巢狀欄位缺鍵：缺的鍵要補預設，畫面才有那一列', () => {
+  it('S5a-22：介面那一份的巢狀欄位缺鍵：缺的鍵要補預設，畫面才有那一列', () => {
     const st = reload({ aiRecord: { sexRecord: false }, hooks: { agent_hook: false } })
     expect(Object.keys(st.s.aiRecord).sort()).toEqual(Object.keys(st.defaults.aiRecord).sort())
     expect(Object.keys(st.s.hooks).sort()).toEqual(Object.keys(st.defaults.hooks).sort())
   })
-  it.fails('S5a-22：巢狀欄位是 null 或自訂難度缺一組：照樣開得起來、開得了新局', () => {
+  it('S5a-22：巢狀欄位是 null 或自訂難度缺一組：照樣開得起來、開得了新局', () => {
     const st = reload({ hookLimits: null, customDiff: null, difficulty: '自訂' })
     expect(() => aiSettingsFromUi(st.s)).not.toThrow()
     expect(st.s.customDiff).toEqual(st.defaults.customDiff)

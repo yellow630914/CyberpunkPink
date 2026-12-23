@@ -1,5 +1,5 @@
 // 白箱 S1（dev/work/long-run-2026-12-23.md 第二節）：shell/filler.ts——背景寫字的取消、排隊、先留著、寫不回去（dev/adr/0020 第十一節；dev/adr/0027 第一節）。
-// 不變式 4429。找到的錯寫在 dev/reports/whitebox/S1.md；it.fails 的名字帶報告裡的編號。全部用假的服務商。
+// 不變式 4429。找到的錯寫在 dev/reports/whitebox/S1.md；測試名帶報告裡的編號。全部用假的服務商。
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AiEvent, AiRequest, Change, Feature, GameState, Provider, ReportDraft } from '../../src'
@@ -192,7 +192,7 @@ describe('S1 判定中先留著的字（不變式 4429；dev/adr/0020 第十一�
     expect(fake.requestsFor('text')).toHaveLength(1)
   })
 
-  it.fails('S1-6：字已經寫好、判定中先留著時，畫面再問同一格不再送一次請求', async () => {
+  it('S1-6：字已經寫好、判定中先留著時，畫面再問同一格不再送一次請求', async () => {
     const judge = gate()
     const { game, fake } = make({ text: [json('甲'), json('乙')], judge: [slowJudge(judge.promise)] })
     const [a] = game.commit(note())
@@ -218,7 +218,7 @@ describe('S1 取消之後同一格又要寫（不變式 4429；dev/adr/0020 第�
     expect(notes(game.state)).toEqual({ [r!.id]: '第二張' })
   })
 
-  it.fails('S1-2：寫到一半開新局，新的一局同一格也要寫：要寫得出來（現在永遠不寫）', async () => {
+  it('S1-2：寫到一半開新局，新的一局同一格也要寫：要寫得出來', async () => {
     const hold = gate()
     const { game } = make({ text: [json('第一張', { hold: hold.promise }), json('第二張')] }, { ai: 1, narrate: 0 })
     const setup = () => note(asks(NOTE))
@@ -229,7 +229,7 @@ describe('S1 取消之後同一格又要寫（不變式 4429；dev/adr/0020 第�
     expect(Object.values(notes(game.state))).toEqual(['第二張'])
   })
 
-  it.fails('S1-2：回退之後馬上重做同一步也一樣；而且那一格不能一直掛在「還沒寫完」裡（整理日誌會一直跳過它）', async () => {
+  it('S1-2：回退之後馬上重做同一步也一樣；而且那一格不能一直掛在「還沒寫完」裡（整理日誌會一直跳過它）', async () => {
     const hold = gate()
     const { game } = make({ text: [json('第一張', { hold: hold.promise }), json('第二張')] })
     game.commit(note(asks(NOTE)))
@@ -240,7 +240,7 @@ describe('S1 取消之後同一格又要寫（不變式 4429；dev/adr/0020 第�
     expect(Object.values(notes(game.state))).toEqual(['第二張'])
   })
 
-  it.fails('S1-3：回退掉還在寫的散文槽：寫到一半的字不能留在即時正文（下一步的報告會用到同一個 id，畫面把它顯示成那一則的正文）', async () => {
+  it('S1-3：回退掉還在寫的散文槽：寫到一半的字不能留在即時正文（下一步的報告會用到同一個 id，畫面把它顯示成那一則的正文）', async () => {
     const hold = gate()
     const { game } = make({ narrate: [{ text: TEXT_A, hold: hold.promise }] })
     const [old] = game.commit(note(asks(PROSE)))
@@ -252,7 +252,7 @@ describe('S1 取消之後同一格又要寫（不變式 4429；dev/adr/0020 第�
     expect(game.liveTexts().filter((x) => x.report === next!.id)).toEqual([])
   })
 
-  it.fails('S1-9：散文槽還在寫的時候按重寫：不是真的重寫，就要說明原因（現在回 null，舊的那一次照寫）', async () => {
+  it('S1-9：散文槽還在寫的時候按重寫：不是真的重寫，就要說明原因', async () => {
     const hold = gate()
     const { game, fake } = make({ narrate: [{ text: TEXT_A, hold: hold.promise }] })
     const [r] = game.commit(note(asks(PROSE)))

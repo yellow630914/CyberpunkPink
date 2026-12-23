@@ -2,11 +2,13 @@
 // （AI_TASKS 2.9 節；PROMPTS 2.12 節；dev/adr/0032、0034；UI 第 15 節）。找到的錯寫在 dev/reports/whitebox/S5a.md；it.fails 的名字帶報告裡的編號。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { IMAGE_PROVIDERS } from '../../src/ai/image'
 import { FakeProvider, fakeImageFactory, goodReply } from '@engine/src'
 import type { AiRequest, FakeReply } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
+import { useUi } from '../../src/stores/ui'
 import { DRAFT, fakeLocal, gate, page, prose } from './S5a-helper'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: { currentRoute: { value: { path: '/' } } } }))
@@ -113,7 +115,7 @@ describe('S5a 引擎 store：AI 斷線、金鑰錯（AI_TASKS 2.9 節；不變�
   it('前提：把判定換到另一個來源，取消後重新做：用的是另一個來源', async () => {
     expect(await afterFix(otherSource, 'redo')).toBe('other-1')
   })
-  it.fails('S5a-17（S2-1 在畫面的後果）：把判定換到另一個來源，回來按「重試」：要用另一個來源', async () => {
+  it('S5a-17（S2-1 在畫面的後果）：把判定換到另一個來源，回來按「重試」：要用另一個來源', async () => {
     expect(await afterFix(otherSource, 'retry')).toBe('other-1')
   })
 })
@@ -193,9 +195,24 @@ describe('S5a 引擎 store：判定中、正文寫到一半做別的（AI_TASKS 
     expect(r.text).toContain('上一則的正文寫好了')
     expect(r.live).toBeNull()
   })
-  it.fails('S5a-18（S1-11 在畫面的後果）：判定中，上一則的正文寫好了，接著取消判定：那一則要有字，不可以停在「寫好了」卻沒存進去', async () => {
+  it('S5a-18（S1-11 在畫面的後果）：判定中，上一則的正文寫好了，接著取消判定：那一則要有字，不可以停在「寫好了」卻沒存進去', async () => {
     const r = await textDuringJudge('cancel')
     expect(r.text).toContain('上一則的正文寫好了')
+  })
+})
+
+describe('S5a 引擎 store：潤色沒成功的提示（W2）', () => {
+  it('不變式 4463：潤色被拒絕時保留潤色前的正文，畫面跳一則提示', async () => {
+    const { e, fake } = await play()
+    e.setAi({ polish: true } as never)
+    const prose = { text: '雨水把霓虹沖成一條河。\n<covered></covered>' }
+    ;(fake as unknown as { byTask: Record<string, unknown[]> }).byTask.narrate = [prose]
+    ;(fake as unknown as { byTask: Record<string, unknown[]> }).byTask.polish = [{ refusal: true }]
+    await e.act(free('看看四周'))
+    await e.textIdle(); await nextTick()
+    expect(fake.requestsFor('polish')).toHaveLength(1)
+    expect(e.state.reports.find((r) => r.action === 'free')!.narration?.text).toBe('雨水把霓虹沖成一條河。')
+    expect(useUi().toasts.map((t) => t.text)).toEqual([expect.stringMatching(/^潤色沒有成功，保留潤色前的正文/)])
   })
 })
 
@@ -226,7 +243,7 @@ describe('S5a 引擎 store：開新局、讀檔、回退之後，上一局的東
     expect(e.images.scenesOf(next)).toHaveLength(0)
   })
 
-  it.fails('S5a-19：回退掉有插圖的那一則、做了別的事，新的那一則不可以畫出舊的插圖', async () => {
+  it('S5a-19：回退掉有插圖的那一則、做了別的事，新的那一則不可以畫出舊的插圖', async () => {
     const e = await pics()
     const id = note(e, '有插圖的一幕')
     await e.images.upload(e.images.sceneKey(id, 1)!, png.data, { w: 1, h: 1, mime: 'image/png', bytes: 1 })
@@ -262,7 +279,7 @@ describe('S5a 引擎 store：開新局、讀檔、回退之後，上一局的東
     expect(e.images.restored()).toBe(0)
   })
 
-  it.fails('S5a-21：戰敗畫面寫到一半的「想怎麼發生」，讀別的檔、開新局之後不可以還留著', async () => {
+  it('S5a-21：戰敗畫面寫到一半的「想怎麼發生」，讀別的檔、開新局之後不可以還留著', async () => {
     const e = await pics()
     const raw = e.save()
     e.defeatFlow.direction = '上一局寫的字'

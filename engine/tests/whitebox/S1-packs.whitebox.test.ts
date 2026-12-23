@@ -1,6 +1,6 @@
 // 白箱 S1（dev/work/long-run-2026-12-23.md 第二節）：shell/packs.ts、shell/arrival.ts 的退路與壞輸入（DATA 15.2、15.3、15.5；dev/adr/0024 D2、D10）。
 // 不變式 4430。內容用測試自帶的最小假資料；世界包照原樣交給引擎，這裡只看它不丟錯、寫得出原因。
-// 找到的錯寫在 dev/reports/whitebox/S1.md；it.fails 的名字帶報告裡的編號。
+// 找到的錯寫在 dev/reports/whitebox/S1.md；測試名帶報告裡的編號。
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, ReportDraft } from '../../src'
@@ -94,7 +94,7 @@ describe('S1 換包、帶包開局失敗（不變式 4430；DATA 15.5「失敗�
     expect(() => new Game({ content: [{ ...makePack('base', {}), version: 0 }] })).toThrow(ContentError)
   })
 
-  it.fails('S1-7：讀過一份少了包的存檔之後開新局：新的一局不再說「存檔記的包不見了」', () => {
+  it('S1-7：讀過一份少了包的存檔之後開新局：新的一局不再說「存檔記的包不見了」', () => {
     const old = new Game({ features: [KINDS], content: [base()], packs: [mine()] })
     old.newGame({ seed: 1 })
     const game = new Game({ features: [KINDS], content: [base()] })

@@ -39,19 +39,45 @@ export function idbOverrides(factory: IDBFactory = indexedDB, name = OVERRIDES_D
     dbp ??= new Promise<IDBDatabase>((ok, no) => {
       const r = factory.open(name, 1)
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'slot' }) }
-      r.onsuccess = () => ok(r.result)
+      r.onsuccess = () => {
+        const db = r.result
+        // 瀏覽器自己關掉連線、別的分頁要升版：下次用的時候重開
+        db.onclose = () => { dbp = null }
+        db.onversionchange = () => { db.close(); dbp = null }
+        ok(db)
+      }
       r.onerror = () => { dbp = null; no(r.error ?? new Error('IndexedDB 打不開')) }
       r.onblocked = () => { dbp = null; no(new Error('IndexedDB 被擋住了')) }
     })
     return dbp
   }
-  const store = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => (await open()).transaction(STORE, mode).objectStore(STORE)
+  /** 開一筆交易；連線已經被關掉（沒收到通知的那種）就重開一次 */
+  const begin = async (mode: IDBTransactionMode): Promise<IDBTransaction> => {
+    const db = await open()
+    try { return db.transaction(STORE, mode) } catch (e) {
+      if ((e as { name?: string }).name !== 'InvalidStateError') throw e
+      dbp = null
+      return (await open()).transaction(STORE, mode)
+    }
+  }
+  const store = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => (await begin(mode)).objectStore(STORE)
+  /** 寫入等整筆交易完成：空間滿了時瀏覽器常常在請求成功之後、交易提交時才失敗 */
+  const write = async (go: (s: IDBObjectStore) => IDBRequest): Promise<void> => {
+    const tx = await begin('readwrite')
+    await new Promise<void>((ok, no) => {
+      const fail = (): void => no(tx.error ?? new Error('IndexedDB 寫不進去'))
+      tx.oncomplete = () => ok()
+      tx.onerror = fail
+      tx.onabort = fail
+      go(tx.objectStore(STORE))
+    })
+  }
   return {
     kind: 'indexeddb',
     list: async () => ((await req((await store('readonly')).getAll())) as Row[]).map(meta).sort(bySlot),
     get: async (slot) => ((await req((await store('readonly')).get(slot))) as Row | undefined)?.data ?? null,
-    put: async (slot, f) => { await req((await store('readwrite')).put({ slot, name: f.name, type: f.type, bytes: f.data.size, savedAt: new Date().toISOString(), data: f.data } satisfies Row)) },
-    remove: async (slot) => { await req((await store('readwrite')).delete(slot)) },
+    put: (slot, f) => write((s) => s.put({ slot, name: f.name, type: f.type, bytes: f.data.size, savedAt: new Date().toISOString(), data: f.data } satisfies Row)),
+    remove: (slot) => write((s) => s.delete(slot)),
   }
 }
 

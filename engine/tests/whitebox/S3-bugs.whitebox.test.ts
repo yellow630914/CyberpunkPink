@@ -1,5 +1,4 @@
-// 白箱 S3 批找到的錯的重現（報告 dev/reports/whitebox/S3.md；編號對應 S3-1～S3-4）。只收集、沒有修程式：
-// it.fails 是已知的錯（修好之後會變成「意外通過」，把 .fails 拿掉就是回歸測試）；旁邊的 it 是前提，現在就要過。
+// 白箱 S3 批找到的錯的重現（報告 dev/reports/whitebox/S3.md；編號對應 S3-1～S3-4）。每一條是一個找到過的錯的驗收；旁邊的 it 是前提。
 // 規格：PROMPTS 2.6「輸出清理」；dev/adr/0112、待修 0hn；shell/ai/promptset.ts sanitizePromptset 的說明；AI_TASKS 第 4 節。所有角色都是成年人。
 
 import { describe, expect, it, vi } from 'vitest'
@@ -40,11 +39,11 @@ describe('S3-1 中文名字的標籤清不掉（PROMPTS 2.6「輸出清理」）
     expect(await narrated('<content>\n雨下著。\n</content>')).toBe('雨下著。')
   })
 
-  it.fails('S3-1a 模型用 <正文> 包住正文：日誌上不該出現標籤', async () => {
+  it('S3-1a 模型用 <正文> 包住正文：日誌上不該出現標籤', async () => {
     expect(await narrated('<正文>\n雨下著。\n</正文>')).toBe('雨下著。')
   })
 
-  it.fails('S3-1b 整段剝的中文標籤（狀態欄）：內容不該留在正文裡', () => {
+  it('S3-1b 整段剝的中文標籤（狀態欄）：內容不該留在正文裡', () => {
     expect(clean('雨下著。<狀態欄>HP 1</狀態欄>', '狀態欄', 'strip')).toBe('雨下著。')
   })
 
@@ -54,11 +53,11 @@ describe('S3-1 中文名字的標籤清不掉（PROMPTS 2.6「輸出清理」）
     expect(await written('雨下著。\n<status_bar>HP 1</status_bar>', imported('status_bar'))).toEqual({ text: '雨下著。', asked: 1 })
   })
 
-  it.fails('S3-1c 匯入的預設要模型寫 <狀態欄>：正文裡不該留著狀態欄', async () => {
+  it('S3-1c 匯入的預設要模型寫 <狀態欄>：正文裡不該留著狀態欄', async () => {
     expect(await narrated('雨下著。\n<狀態欄>HP 1</狀態欄>', imported('狀態欄'))).toBe('雨下著。')
   })
 
-  it.fails('S3-1d 同一份預設：每一則正文都因為留著的狀態欄被 H10 退回、多送一次請求', async () => {
+  it('S3-1d 同一份預設：每一則正文都因為留著的狀態欄被 H10 退回、多送一次請求', async () => {
     expect((await written('雨下著。\n<狀態欄>HP 1</狀態欄>', imported('狀態欄'))).asked).toBe(1)
   })
 })
@@ -74,15 +73,15 @@ describe('S3-2 玩家說要買幾個，一百以上的中文數字看錯（待�
     expect(paid(100, '我買 100 罐汽水')).toBe(-500)
   })
 
-  it.fails('S3-2a 一百罐、兩百罐、一百二十罐：不是讀對，就是當成沒寫數量', () => {
+  it('S3-2a 一百罐、兩百罐、一百二十罐：不是讀對，就是當成沒寫數量', () => {
     for (const [text, n] of [['買一百罐汽水', 100], ['買兩百罐汽水', 200], ['買一百二十罐汽水', 120], ['給我來三千罐汽水', 3000]] as const) expect([undefined, n]).toContain(q(text))
   })
 
-  it.fails('S3-2c 沒寫數量，只是句子裡剛好有「一起」「第一次」：不該當成要買一個', () => {
+  it('S3-2c 沒寫數量，只是句子裡剛好有「一起」「第一次」：不該當成要買一個', () => {
     for (const text of ['我們一起買汽水', '第一次買汽水']) expect(q(text), text).toBeUndefined()
   })
 
-  it.fails('S3-2b 說買一百罐、拿到一百罐：付的錢不該只剩一罐的', () => {
+  it('S3-2b 說買一百罐、拿到一百罐：付的錢不該只剩一罐的', () => {
     expect(paid(100, '我買一百罐汽水')).toBe(-500)
   })
 })
@@ -103,7 +102,7 @@ describe('S3-3 讀提示詞組時丟掉或截短的東西，有些沒有提醒�
     ['d', '重試次數超出範圍被丟掉', { tasks: { narrate: { retries: 9 } } }],
     ['e', '自訂段落不是一串，整個丟掉', { custom: 'x' }],
   ] as Array<[string, string, Rec]>) {
-    it.fails(`S3-3${id} ${what}：要有提醒`, () => { expect(notes(o)).not.toEqual([]) })
+    it(`S3-3${id} ${what}：要有提醒`, () => { expect(notes(o)).not.toEqual([]) })
   }
 })
 
@@ -126,7 +125,7 @@ describe('S3-4 場景收尾算回報的夾值提醒出現兩次（AI_TASKS 第 4
     expect((await settle(99_999_999)).some((n) => n.includes('實際拿到'))).toBe(true)
   })
 
-  it.fails('S3-4 同一句提醒只該有一次', async () => {
+  it('S3-4 同一句提醒只該有一次', async () => {
     const n = await settle(99_999_999)
     expect(n).toEqual([...new Set(n)])
   })

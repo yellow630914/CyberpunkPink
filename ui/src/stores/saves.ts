@@ -17,6 +17,7 @@ import { autoId, migrateLegacy, saveStorage, slotId, type SaveOp, type SaveRow }
  * 作廢：不讀、也不刪（資料還在瀏覽器裡）。
  * 格子：手動 3 格（slot-0..2）、自動 2 份（auto-0..1）、快速存檔（quick）、最近一局（current）；一筆一份。
  * 啟動時先把舊的 localStorage 存檔搬進來（migrateLegacy），讀完才算 ready；寫入都是非同步的，寫成功了才改記憶體裡的格子，寫失敗回傳原因、格子維持原樣。
+ * 讀不到不等於沒有：啟動時讀失敗（loadError），下一次寫入前先重讀一次，仍讀不到就不寫（不然會蓋掉看不見的舊存檔）。
  */
 /**
  * 「最近一局」（0f7）：正在玩的這一局，每走一步就自動寫一份（節流），重新整理或關分頁也寫（pagehide）。
@@ -26,6 +27,14 @@ import { autoId, migrateLegacy, saveStorage, slotId, type SaveOp, type SaveRow }
 /** 寫「最近一局」的節流（毫秒）：一連串動作只寫一次，最後一步最晚這時間後落地；離開頁面時另外立刻寫 */
 const CURRENT_THROTTLE_MS = 800
 const SAVE_FAIL = '這個瀏覽器存不了（私密視窗或空間不夠）。'
+const PACK_FAIL = '這一局打包不起來，沒有存進去。'
+const UNREAD_FAIL = '讀不到原本的存檔，為了不蓋掉它，這次沒有存。'
+const UNREAD_KEPT = '剛才讀不到存檔，現在讀到了：原本就有存檔，這次沒有蓋掉。要蓋掉請再按一次。'
+const UNREAD_DEL = '剛才讀不到存檔，這次沒有刪。'
+const CURRENT_WARN_WRITE = '這個瀏覽器存不了進度（私密視窗或空間不夠）：重新整理會失去最近的進度，請先用手動存檔。'
+const CURRENT_WARN_UNREAD = '讀不到原本的存檔，為了不蓋掉它，進度沒有自動存：重新整理會失去最近的進度。'
+const CURRENT_WARN_PACK = '這一局打包不起來，進度沒有自動存：重新整理會失去最近的進度。'
+const AUTO_FAIL_WRITE = '自動存檔沒存進去（瀏覽器存不了：私密視窗或空間不夠）。'
 export interface SlotEntry { slot: number; label: string; data: string; savedAt?: string }
 
 const entryOf = (r: SaveRow, slot: number): SlotEntry => ({ slot, label: r.label, data: r.data, savedAt: r.savedAt })
@@ -51,36 +60,63 @@ export const useSaves = defineStore('saves', () => {
   const ready = ref(false)
   /** 讀不到存檔的原因（IndexedDB 打不開）；null 是正常 */
   const loadError = ref<string | null>(null)
+  /** 把瀏覽器裡的存檔整批讀進格子（含舊版的搬家）；讀不到就丟錯，格子不動 */
+  async function readAll(): Promise<void> {
+    const st = saveStorage()
+    await migrateLegacy(st)
+    const rows = await st.getAll()
+    const by = new Map(rows.map(r => [r.id, r]))
+    const one = (id: string, slot: number): SlotEntry | null => { const r = by.get(id); return r && typeof r.data === 'string' ? entryOf(r, slot) : null }
+    slots.value = [0, 1, 2].map(i => one(slotId(i), i))
+    autos.value = [0, 1].map(i => one(autoId(i), i))
+    quick.value = one('quick', 0)
+    current.value = one('current', 0)
+  }
   const whenReady: Promise<void> = (async () => {
-    try {
-      const st = saveStorage()
-      await migrateLegacy(st)
-      const rows = await st.getAll()
-      const by = new Map(rows.map(r => [r.id, r]))
-      const one = (id: string, slot: number): SlotEntry | null => { const r = by.get(id); return r && typeof r.data === 'string' ? entryOf(r, slot) : null }
-      slots.value = [0, 1, 2].map(i => one(slotId(i), i))
-      autos.value = [0, 1].map(i => one(autoId(i), i))
-      quick.value = one('quick', 0)
-      current.value = one('current', 0)
-    } catch { loadError.value = '這個瀏覽器讀不到存檔（私密視窗或擋掉了網站資料）。' }
+    try { await readAll() } catch { loadError.value = '這個瀏覽器讀不到存檔（私密視窗或擋掉了網站資料）。' }
     ready.value = true
   })()
   // 寫入排成一串：先送出的先寫完（IndexedDB 的交易本來就照順序，這裡連「等讀完」一起排好）
   let chain: Promise<unknown> = whenReady
-  /** 排進寫入隊伍，等前面的寫完才動手；ops 在輪到時才算（自動存檔輪替要看前一次寫完的樣子）。成功回傳 true，並呼叫 after；失敗回傳 false、不呼叫 after（記憶體裡的格子維持原樣） */
-  function commit(ops: () => SaveOp[], after: () => void): Promise<boolean> {
-    const run = async (): Promise<boolean> => {
-      try { await saveStorage().apply(ops()) } catch { return false }
-      after()
-      return true
-    }
-    const p = chain.then(run, run)
+  function queued<T>(f: () => Promise<T>): Promise<T> {
+    const p = chain.then(f, f)
     chain = p
     return p
   }
+  /** 上次玩的「最近一局」是讀不到之後才補讀回來的：還沒備份，第一次寫「最近一局」時一起備份進自動格 */
+  let unbacked: SlotEntry | null = null
+  /** 啟動時沒讀到的話再讀一次。回傳現在知不知道瀏覽器裡有什麼（不知道就不能寫） */
+  async function reread(): Promise<boolean> {
+    if (loadError.value === null) return true
+    try { await readAll() } catch { return false }
+    loadError.value = null
+    unbacked = current.value
+    return true
+  }
+  /** 排進寫入隊伍，等前面的寫完才動手；ops 在輪到時才算（自動存檔輪替要看前一次寫完的樣子）。成功回傳 true，並呼叫 after；失敗回傳 false、不呼叫 after（記憶體裡的格子維持原樣） */
+  function commit(ops: () => SaveOp[], after: () => void): Promise<boolean> {
+    return queued(async () => {
+      if (!(await reread())) return false
+      try { await saveStorage().apply(ops()) } catch { return false }
+      after()
+      return true
+    })
+  }
+  /** 手動格、快速格：啟動時沒讀到，畫面上那一格看起來是空的；重讀之後原本有東西就不蓋，請玩家再按一次。回傳不能寫的原因 */
+  async function unreadBlock(has: () => boolean): Promise<string | null> {
+    if (loadError.value === null) return null
+    if (!(await queued(reread))) return UNREAD_FAIL
+    return has() ? UNREAD_KEPT : null
+  }
   async function saveTo(i: number): Promise<string | null> {
-    const p = pack('手動')
+    // 打包在按下去的當下做：存的是按下去那一刻的局
+    let p: ReturnType<typeof pack>
+    try { p = pack('手動') } catch { return PACK_FAIL }
     const entry = { slot: i, label: p.label, data: p.raw, savedAt: p.savedAt }
+    if (loadError.value !== null) {
+      const why = await unreadBlock(() => !!slots.value[i])
+      if (why) return why
+    }
     // 先寫進瀏覽器，寫成功了才改格子：寫失敗時格子維持原樣，不能只在記憶體裡有、重新整理就不見
     const ok = await commit(() => [{ put: rowOf(slotId(i), entry) }], () => { const a = [...slots.value]; a[i] = entry; slots.value = a })
     return ok ? null : SAVE_FAIL
@@ -93,17 +129,33 @@ export const useSaves = defineStore('saves', () => {
     const sv = slots.value[i]
     if (!sv) return null
     const r = unpackBundle(sv.data)
-    if (!r.ok) return null
+    if (!r.ok || !r.bundle.meta) return null
     const saved = savedWorldOf(r.bundle.meta)
     return saved === e.worldKind ? null : { saved, now: e.worldKind }
+  }
+  /** 把自動存檔格整批換成 list（第一份在前，空的往後擠）要做的寫入與寫成之後的格子 */
+  const autoOps = (list: ReadonlyArray<SlotEntry | null>): SaveOp[] => list.map((x, i): SaveOp => (x ? { put: rowOf(autoId(i), x) } : { remove: autoId(i) }))
+  const setAutos = (list: ReadonlyArray<SlotEntry | null>): void => { autos.value = list.map((x, i) => (x ? { ...x, slot: i } : null)) }
+  /** 補讀回來、還沒備份的上一局要怎麼放進自動格（和現在第一份比新舊）；不用備份回 null */
+  function rescued(): Array<SlotEntry | null> | null {
+    const old = unbacked
+    if (!old || autos.value.some(a => a?.data === old.data)) return null
+    const a = autos.value[0] ?? null
+    if (!a) return [old, null]
+    return (a.savedAt ?? '') > (old.savedAt ?? '') ? [a, old] : [old, a]
   }
   /** 把這一局寫進「最近一局」。沒有主角（還在建角、標題畫面）就不寫，免得蓋掉上一局。回傳有沒有寫成功 */
   async function saveCurrent(): Promise<boolean> {
     if (!e.hasCharacter) return false
-    const p = pack('自動')
+    let p: ReturnType<typeof pack>
+    try { p = pack('自動') } catch { currentWarning.value = CURRENT_WARN_PACK; return false }
     const entry = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
-    const ok = await commit(() => [{ put: rowOf('current', entry) }], () => { current.value = entry; currentWarning.value = null })
-    if (!ok) currentWarning.value = '這個瀏覽器存不了進度（私密視窗或空間不夠）：重新整理會失去最近的進度，請先用手動存檔。'
+    let backup: Array<SlotEntry | null> | null = null
+    const ok = await commit(() => {
+      backup = rescued() // 備份和覆蓋在同一個交易裡：備份沒寫成就不蓋掉原本的
+      return [...(backup ? autoOps(backup) : []), { put: rowOf('current', entry) }]
+    }, () => { if (backup) setAutos(backup); unbacked = null; current.value = entry; currentWarning.value = null })
+    if (!ok) currentWarning.value = loadError.value !== null ? CURRENT_WARN_UNREAD : CURRENT_WARN_WRITE
     return ok
   }
   /** 把自動存檔格整批改成 next（第一份在前，空的往後擠）：一個交易寫兩格，成功了才改記憶體 */
@@ -112,19 +164,34 @@ export const useSaves = defineStore('saves', () => {
     return commit(() => {
       const n = nextOf() // 輪到時才算；null 是「不用寫」
       list = n && [n[0] ?? null, n[1] ?? null]
-      return list ? list.map((x, i): SaveOp => (x ? { put: rowOf(autoId(i), x) } : { remove: autoId(i) })) : []
-    }, () => { if (list) autos.value = list.map((x, i) => (x ? { ...x, slot: i } : null)) })
+      return list ? autoOps(list) : []
+    }, () => { if (list) setAutos(list) })
   }
-  /** 存一份進自動存檔格（輪替，留最近兩份）。回傳寫成功了沒 */
-  function autosave(): Promise<boolean> {
+  /** 存一份進自動存檔格（輪替，留最近兩份）。回傳沒存成的原因；null 是存好了或不用存 */
+  async function autosaveResult(): Promise<string | null> {
     // 0lm-a：沒有主角（標題畫面還沒讀局）沒有東西可以存，不寫出沒有地點的空格子（和 saveCurrent 一樣）
+    if (!e.hasCharacter) return null
+    let p: ReturnType<typeof pack>
+    try { p = pack('自動') } catch { return '自動存檔沒存進去（這一局打包不起來）。' }
+    if (await writeAutos(() => [{ slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }, autos.value[0]])) return null
+    return loadError.value !== null ? `自動存檔沒存進去（${UNREAD_FAIL.slice(0, -1)}）。` : AUTO_FAIL_WRITE
+  }
+  /** 存一份進自動存檔格。回傳寫成功了沒 */
+  function autosave(): Promise<boolean> {
     if (!e.hasCharacter) return Promise.resolve(false)
-    const p = pack('自動')
-    return writeAutos(() => [{ slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }, autos.value[0]])
+    return autosaveResult().then((why) => why === null)
+  }
+  /** 自動格拿掉這一份之後的樣子；輪到寫的時候才找（排隊時格子可能已經輪替過、或同一顆鈕按了第二下），找不到就不用寫 */
+  const without = (target: SlotEntry) => (): Array<SlotEntry | null> | null => {
+    const at = autos.value.findIndex((a) => a?.data === target.data && a.savedAt === target.savedAt)
+    return at < 0 ? null : autos.value.filter((_, k) => k !== at)
   }
   /** 刪掉一份自動存檔（後面的往前補） */
   async function removeAuto(i: number): Promise<string | null> {
-    const ok = await writeAutos(() => autos.value.filter((_, k) => k !== i))
+    if (loadError.value !== null) { await queued(reread); return UNREAD_DEL }
+    const target = autos.value[i] // 刪的是按下去那一刻畫面上的那一份
+    if (!target) return null
+    const ok = await writeAutos(without(target))
     if (ok) void pruneImages()
     return ok ? null : SAVE_FAIL
   }
@@ -154,6 +221,7 @@ export const useSaves = defineStore('saves', () => {
   function loadRaw(raw: string, o: { restoreImages?: boolean } = {}): string | null {
     const r = unpackBundle(raw)
     if (!r.ok) return r.error
+    if (!r.bundle.meta || typeof r.bundle.meta !== 'object') return '這份存檔缺了存檔資訊，讀不進來。'
     // 原子：兩半都先驗證（不動現在的狀態），都過了才套用；套用到一半出事就退回原本的樣子
     // 示意世界的存檔（沒有世界欄的舊存檔也算）拒絕載入，不動現在的局；只有正式世界讀得進來：先換成正式世界的引擎（現在是測試自帶內容的引擎時才會真的換）再驗證，失敗就換回來
     const retired = worldRetiredWhy(r.bundle.meta)
@@ -195,6 +263,10 @@ export const useSaves = defineStore('saves', () => {
     let p: ReturnType<typeof pack>
     try { p = pack('手動') } catch { return { ok: false, text: '快速存檔失敗：這一局打包不起來，沒有存進去。請改用「讀檔與存檔」存到手動格試試。' } }
     const entry = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
+    if (loadError.value !== null) {
+      const why = await unreadBlock(() => !!quick.value)
+      if (why) return { ok: false, text: `快速存檔：${why}` }
+    }
     // 先寫進瀏覽器，寫成功了才算數：寫不進去（空間不夠、私密視窗）時格子維持原樣，不能只在記憶體裡有、重新整理就不見
     if (await commit(() => [{ put: rowOf('quick', entry) }], () => { quick.value = entry })) return { ok: true, text: '快速存檔：存進了快速存檔格。' }
     return { ok: false, text: '快速存檔失敗：這個瀏覽器存不進去（私密視窗或空間不夠），重新整理會不見。請先到「讀檔與存檔」刪掉不要的存檔，或用匯出存成檔案。' }
@@ -204,11 +276,13 @@ export const useSaves = defineStore('saves', () => {
   /** 快速讀檔（F9、狀態列的閃電讀檔鈕）：只讀快速格，空的就說沒有，不退去讀自動格；回傳錯誤，成功是 null */
   function quickLoad(): string | null { return quick.value ? loadRaw(quick.value.data) : '還沒有快速存檔。' }
   async function removeQuick(): Promise<string | null> {
+    if (loadError.value !== null) { await queued(reread); return UNREAD_DEL }
     const ok = await commit(() => [{ remove: 'quick' }], () => { quick.value = null })
     if (ok) void pruneImages()
     return ok ? null : SAVE_FAIL
   }
   async function remove(i: number): Promise<string | null> {
+    if (loadError.value !== null) { await queued(reread); return UNREAD_DEL }
     const ok = await commit(() => [{ remove: slotId(i) }], () => { const a = [...slots.value]; a[i] = null; slots.value = a })
     if (ok) void pruneImages()
     return ok ? null : SAVE_FAIL
@@ -235,7 +309,8 @@ export const useSaves = defineStore('saves', () => {
   let timer: ReturnType<typeof setTimeout> | undefined
   function flushCurrent(): Promise<boolean> {
     if (timer !== undefined) { clearTimeout(timer); timer = undefined }
-    if (dirty) { dirty = false; return saveCurrent() }
+    // 沒寫成就還是沒存：下一次（含關分頁那一次）再寫
+    if (dirty) { dirty = false; return saveCurrent().then((ok) => { if (!ok) dirty = true; return ok }) }
     return Promise.resolve(true)
   }
   let dirty = false
@@ -247,6 +322,8 @@ export const useSaves = defineStore('saves', () => {
   // 開新局之前（0f7，照 Elondia 的 backupResume）：把「最近一局」備份進自動存檔格，免得下一個動作蓋掉它。
   // 自動格第一份已經是同一份資料（剛備份過、或剛自動存過）就不重複存。讀別格存檔前不備份（使用者裁決）。
   async function backupCurrent(): Promise<boolean> {
+    // 讀不到時不知道要備份什麼；補讀到之後第一次寫「最近一局」會一起備份
+    if (loadError.value !== null) return false
     let wrote = false
     const ok = await writeAutos(() => {
       const c = current.value
@@ -261,11 +338,11 @@ export const useSaves = defineStore('saves', () => {
   // 安全點：睡一覺（長休）與抵達目的地之後，各存一份進自動存檔格（輪替，留最近兩份；SaveDialog 的說明）
   watch(() => e.feed, (f) => {
     if (!e.hasCharacter) return
-    if (f.reports.some(r => r.action === 'rest.sleep' || r.outcome?.result === 'arrived')) void autosave().then((ok) => { if (!ok) useUi().toast('自動存檔沒存進去（瀏覽器存不了：私密視窗或空間不夠）。', 'warn') })
+    if (f.reports.some(r => r.action === 'rest.sleep' || r.outcome?.result === 'arrived')) void autosaveResult().then((why) => { if (why) useUi().toast(why, 'warn') })
   })
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', () => { void flushCurrent() })
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushCurrent() })
   }
-  return { ready, whenReady, loadError, removeAuto, current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickSaveResult, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
+  return { ready, whenReady, loadError, removeAuto, current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, autosaveResult, quickSave, quickSaveResult, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
 })

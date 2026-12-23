@@ -87,13 +87,27 @@ export function withLoreEdit(set: Promptset, base: ReadonlyArray<Rec>, id: strin
     parts.added = parts.added.map((a) => (String(a.id ?? `user_${a.uid}`) === id ? applyToRaw(a, edit) : a))
     return withParts(set, parts)
   }
-  const uid = raw.uid
-  const old = parts.overrides.find((o) => o.uid === uid) ?? { uid }
-  const patch = applyToRaw(old, edit)
-  const cleaned = dropSame(patch, raw)
-  parts.overrides = parts.overrides.filter((o) => o.uid !== uid)
-  if (Object.keys(cleaned).some((k) => k !== 'uid')) parts.overrides.push(cleaned)
+  // 指到這一筆的覆寫可能寫 uid、寫 id、或好幾筆（匯入或手寫的組）：照引擎的順序併成一筆再改，別的欄位一個也不丟
+  const mine = parts.overrides.filter((o) => pointsAt(o, raw))
+  const old = mine.length > 0 ? mine.reduce(mergeOverride) : { uid: raw.uid }
+  const cleaned = dropSame(applyToRaw(old, edit), raw)
+  const at = parts.overrides.findIndex((o) => pointsAt(o, raw))
+  parts.overrides = parts.overrides.filter((o) => !pointsAt(o, raw))
+  if (Object.keys(cleaned).some((k) => k !== 'uid' && k !== 'id')) parts.overrides.splice(at < 0 ? parts.overrides.length : at, 0, cleaned)
   return withParts(set, parts)
+}
+
+/** 這一筆覆寫指不指到世界的這一條（引擎的 applyOverrides 認 uid 或 id） */
+const pointsAt = (o: Rec, e: { uid?: unknown; id?: unknown }): boolean =>
+  (typeof o.uid === 'number' && o.uid === e.uid) || (typeof o.id === 'string' && o.id !== '' && o.id === e.id)
+
+/** 兩筆指同一條的覆寫併成一筆：後面的一欄一欄蓋掉前面的（extensions.cpp 也是），和引擎照順序套的結果一樣 */
+function mergeOverride(a: Rec, b: Rec): Rec {
+  const out: Rec = { ...a, ...b }
+  const ea = isRec(a.extensions) ? a.extensions : null
+  const eb = isRec(b.extensions) ? b.extensions : null
+  if (ea && eb) out.extensions = { ...ea, ...eb, cpp: { ...(isRec(ea.cpp) ? ea.cpp : {}), ...(isRec(eb.cpp) ? eb.cpp : {}) } }
+  return out
 }
 
 function applyToRaw(r: Rec, edit: LoreEdit): Rec {
@@ -110,22 +124,26 @@ function applyToRaw(r: Rec, edit: LoreEdit): Rec {
   return out
 }
 
-/** 覆寫裡和世界原本一樣的欄位拿掉（方式與 disable 一起看：方式和原本一樣就兩個都不留）。 */
+/** 覆寫裡畫面改得到的那幾欄和世界原本一樣就拿掉（方式與 disable 一起看：方式和原本一樣就兩個都不留）；別的欄位原樣留著。 */
 function dropSame(patch: Rec, raw: Rec): Rec {
-  const out: Rec = { uid: patch.uid }
-  for (const k of ['content', 'key', 'order'] as const) if (patch[k] !== undefined && !same(patch[k], raw[k])) out[k] = patch[k]
-  const cpp = isRec(patch.extensions) && isRec(patch.extensions.cpp) ? patch.extensions.cpp : {}
-  if (typeof cpp.mode === 'string' && cpp.mode !== readEntry(raw).mode) {
-    out.extensions = { cpp: { mode: cpp.mode } }
-    out.disable = cpp.mode === 'off'
+  const out = copy(patch)
+  for (const k of ['content', 'key', 'order'] as const) if (out[k] !== undefined && same(out[k], raw[k])) delete out[k]
+  const ext = isRec(out.extensions) ? { ...out.extensions } : null
+  const cpp = ext && isRec(ext.cpp) ? { ...ext.cpp } : null
+  if (ext && cpp && typeof cpp.mode === 'string') {
+    if (cpp.mode === readEntry(raw).mode) { delete cpp.mode; delete out.disable } else out.disable = cpp.mode === 'off'
+    if (Object.keys(cpp).length > 0) ext.cpp = cpp
+    else delete ext.cpp
+    if (Object.keys(ext).length > 0) out.extensions = ext
+    else delete out.extensions
   }
   return out
 }
 
-/** 把世界裡這一筆的覆寫整個拿掉（恢復成世界包的樣子）。 */
-export function withoutLoreOverride(set: Promptset, uid: number): Promptset {
+/** 把世界裡這一筆的覆寫整個拿掉（恢復成世界包的樣子）。覆寫可能用 uid 或 id 指。 */
+export function withoutLoreOverride(set: Promptset, uid: number, id?: string): Promptset {
   const parts = lorePartsOf(set)
-  parts.overrides = parts.overrides.filter((o) => o.uid !== uid)
+  parts.overrides = parts.overrides.filter((o) => !pointsAt(o, { uid, id }))
   return withParts(set, parts)
 }
 

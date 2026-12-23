@@ -13,6 +13,7 @@ import { packBundle, worldRetiredWhy } from '../../src/lib/engineSave'
 import { useEngine } from '../../src/stores/engine'
 import { useSaves } from '../../src/stores/saves'
 import { mountHeadless } from '../helpers/headlessMount'
+import { DRAFT } from '../whitebox/S5a-helper'
 import NewGameScreen from '../../src/screens/NewGameScreen.vue'
 import SaveDialog from '../../src/dialogs/SaveDialog.vue'
 import SettingsDialog from '../../src/dialogs/SettingsDialog.vue'
@@ -148,6 +149,8 @@ describe('示意世界的存檔拒絕載入（0cy）', () => {
     setActivePinia(createPinia())
     const e = useEngine(); const sv = useSaves()
     await sv.whenReady
+    // 沒有角色的局不給讀（0lm-a），假存檔要有主角
+    expect(e.newGame({ seed: 7, draft: DRAFT as never, packs: [] })).toEqual([])
     const raw = sv.pack('手動').raw
     const bad = withWorld(raw, 'demo')
     sv.slots[0] = { slot: 0, label: '舊的', data: bad }

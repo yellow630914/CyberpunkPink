@@ -208,12 +208,12 @@ describe('世界包、提示詞組、用量的儲存（DATA 15.5、PROMPTS 2.6�
       expect(await run(factory)).toEqual([])
     }
   })
-  it.fails('S5b-9a 世界包存不進去（交易中止）要丟錯，畫面才知道沒存到（0ke-S 對存檔的做法）', async () => {
+  it('S5b-9a 世界包存不進去（交易中止）要丟錯，畫面才知道沒存到（0ke-S 對存檔的做法）', async () => {
     const { st, factory } = fakeIdb()
     st.mode = 'abort'
     await expect(idbStorage(factory).put(pack('big'))).rejects.toThrow()
   })
-  it.fails('S5b-9b 提示詞組也一樣', async () => {
+  it('S5b-9b 提示詞組也一樣', async () => {
     const { st, factory } = fakeIdb()
     st.mode = 'abort'
     await expect(idbPromptsets(factory).put('set_1', set)).rejects.toThrow()

@@ -61,13 +61,22 @@ describe('世界書的編輯（PROMPTS 第 9 節）', () => {
     expect(w.fields).toEqual(['comment', 'districts'])
     expect(loreRows(base, byId).find((r) => r.id === 'w1')!.entry.content).toBe('用 id 指的')
   })
-  it.fails('S5b-8a 改這一條的內容，同一筆覆寫裡別的欄位（名字、區）要留著', () => {
+  it('S5b-8a 改這一條的內容，同一筆覆寫裡別的欄位（名字、區）要留著', () => {
     const w = loreRows(base, withLoreEdit(wide, base, 'w1', { content: '新' })).find((r) => r.id === 'w1')!
     expect(w.entry.content).toBe('新')
     expect(w.entry.districts).toEqual(['d9'])
   })
-  it.fails('S5b-8b 用 id 指的覆寫也恢復得了世界的樣子（「恢復」按了要有反應）', () => {
-    expect(loreRows(base, withoutLoreOverride(byId, 1)).find((r) => r.id === 'w1')!.entry.content).toBe('原文')
+  it('不變式 4476：改世界書的一欄之後，用 id 指的覆寫併成一筆、別的欄位留著；改回原樣只拿掉那一欄', () => {
+    const one = withLoreEdit(byId, base, 'w1', { content: '新' })
+    expect((one.lore as any).overrides).toEqual([{ id: 'w1', content: '新' }])
+    const two = withLoreEdit({ ...emptySet(), lore: { overrides: [{ uid: 1, comment: '名' }, { id: 'w1', content: '甲' }] } }, base, 'w1', { content: '原文' })
+    expect((two.lore as any).overrides).toEqual([{ uid: 1, id: 'w1', comment: '名' }])
+    const off = withLoreEdit(wide, base, 'w1', { mode: 'off' })
+    expect(loreRows(base, withLoreEdit(off, base, 'w1', { mode: 'keyword' })).find((r) => r.id === 'w1')!.entry).toMatchObject({ mode: 'keyword', districts: ['d9'] })
+  })
+  it('S5b-8b 用 id 指的覆寫也恢復得了世界的樣子（「恢復」按了要有反應）', () => {
+    // 「恢復」那一列的 uid 與 id 都給（只有 uid 認不出用 id 指的覆寫）
+    expect(loreRows(base, withoutLoreOverride(byId, 1, 'w1')).find((r) => r.id === 'w1')!.entry.content).toBe('原文')
   })
 })
 

@@ -1,5 +1,5 @@
 // 白箱 S1（dev/work/long-run-2026-12-23.md 第二節）：Game 的正文——續寫與重寫的每一種擋法、寫不成與寫不回去、停掉、正文是怎麼回事（AI_TASKS 2.9 節；dev/adr/0032、0034、0088）。
-// 不變式 4431。找到的錯寫在 dev/reports/whitebox/S1.md；it.fails 的名字帶報告裡的編號。全部用假的服務商。
+// 不變式 4431。找到的錯寫在 dev/reports/whitebox/S1.md；測試名帶報告裡的編號。全部用假的服務商。
 
 import { describe, expect, it, vi } from 'vitest'
 import type { AiRequest, Change, Feature, ReportDraft } from '../../src'
@@ -125,7 +125,7 @@ describe('S1 續寫、重寫被擋下的每一種（不變式 4431；AI_TASKS 2.
     expect(stateHash(game.state)).toBe(hash)
   })
 
-  it.fails('S1-4：等 AI 的時候開了新局：上一局的字不能寫進新的一局', async () => {
+  it('S1-4：等 AI 的時候開了新局：上一局的字不能寫進新的一局', async () => {
     const hold = gate()
     const { game } = make({ narrate: [prose(A, { hold: hold.promise })] })
     const id = game.state.reports[0]!.id
@@ -202,7 +202,7 @@ describe('S1 重寫與停掉（不變式 4431；dev/adr/0032 第二、三節）'
     expect(game.rewriteBlock('slot:nope:r1')).toBe('AI 關著，不能重寫。')
   })
 
-  it.fails('S1-8：第一版漏寫了一行，重寫的那一版都寫到了：漏寫的記號要清掉', async () => {
+  it('S1-8：第一版漏寫了一行，重寫的那一版都寫到了：漏寫的記號要清掉', async () => {
     const { game } = make({ narrate: [prose(A, {}, [1]), prose(B)] })
     const id = await written(game, { narration: { results: ['第一行', '第二行'] } } as Partial<ReportDraft>)
     expect(of(game, id).narration!.uncovered).toEqual([1])
@@ -297,14 +297,14 @@ describe('S1 正文寫好時對不上了（不變式 4431；dev/adr/0032 第二�
     expect(game.cancelJudging()).toBe(true)
     judge.release()
     await act
-    // 下一步做完就寫回（取消的當下還沒寫回：S1-11）
+    // 取消的當下就寫回（S1-11）；下一步做完也還在
     game.commit(note({ action: 's1.next' }))
     await game.textsIdle()
     expect([of(game, a).narration?.text, of(game, b).narration?.text]).toEqual([A, B])
   })
 
   for (const [how, judge] of [['取消判定', null], ['判定沒成、停在半路等玩家', 'refusal']] as const) {
-    it.fails(`S1-11：判定中先寫好、留著的正文，${how}之後要寫回（現在要等到下一次提交；這時存檔，那段正文就沒有了）`, async () => {
+    it(`S1-11：判定中先寫好、留著的正文，${how}之後要寫回`, async () => {
       const one = gate(), hold = gate()
       const script = judge === null ? [(req: AiRequest) => ({ ...goodReply(req), hold: hold.promise })] : Array.from({ length: 6 }, () => ({ refusal: true, delayMs: 50 }))
       const { game } = make({ narrate: [prose(A, { hold: one.promise })], judge: script })

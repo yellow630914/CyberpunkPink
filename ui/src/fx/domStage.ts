@@ -24,6 +24,8 @@ export function createDomStage(doc: Document = document): Stage {
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let parts: Live[] = []
   let running = false
+  /** 上一格的時間（requestAnimationFrame 給的毫秒）；0 是還沒有 */
+  let lastFrame = 0
   let mounted = false
   /** 還在畫面上的大字與浮字（位置與留到什麼時候）：同時出現的字照這個錯開，不疊在同一處 */
   let texts: Array<{ cx: number; cy: number; h: number; until: number }> = []
@@ -45,24 +47,30 @@ export function createDomStage(doc: Document = document): Stage {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     ctx?.setTransform(d, 0, 0, d, 0, 0)
   }
-  function loop(): void {
+  function loop(now?: number): void {
     if (!ctx) { running = false; return }
+    // 照實際過了多久推進（高更新率的螢幕一秒叫很多次）；切走再回來的大間隔最多算 0.1 秒
+    const dt = now !== undefined && lastFrame > 0 ? Math.min((now - lastFrame) / 1000, 0.1) : 1 / 60
+    lastFrame = now ?? 0
+    /** 相當於幾個 60 Hz 的格：速度、重力、阻力、自轉的數值是照 60 Hz 寫的 */
+    const f = dt * 60
     fit()
     const v = view()
     ctx.clearRect(0, 0, v.w, v.h)
     ctx.globalCompositeOperation = css('--fx-blend') === 'source-over' ? 'source-over' : 'lighter'
-    parts = parts.filter((p) => (p.t += 1 / 60) < p.life)
+    parts = parts.filter((p) => (p.t += dt) < p.life)
     for (const p of parts) {
       if (p.fn) { ctx.save(); p.fn(ctx, p.t / p.life, v); ctx.restore(); continue }
-      p.vx *= p.drag; p.vy = p.vy * p.drag + p.grav; p.x += p.vx; p.y += p.vy
+      const drag = p.drag ** f
+      p.vx *= drag; p.vy = p.vy * drag + p.grav * f; p.x += p.vx * f; p.y += p.vy * f
       const k = 1 - p.t / p.life
       ctx.globalAlpha = Math.max(0, k)
       ctx.fillStyle = ctx.strokeStyle = p.col
-      drawParticle(ctx, p, k)
+      drawParticle(ctx, p, k, f)
     }
     ctx.globalAlpha = 1
     if (parts.length > 0) win.requestAnimationFrame(loop)
-    else { running = false; ctx.clearRect(0, 0, v.w, v.h) }
+    else { running = false; lastFrame = 0; ctx.clearRect(0, 0, v.w, v.h) }
   }
   function kick(): void { mount(); if (!running) { running = true; win.requestAnimationFrame(loop) } }
 
@@ -282,11 +290,11 @@ export function createDomStage(doc: Document = document): Stage {
   }
 }
 
-function drawParticle(c: CanvasRenderingContext2D, p: Live, k: number): void {
+function drawParticle(c: CanvasRenderingContext2D, p: Live, k: number, f: number): void {
   const s = p.size
   c.save()
   c.translate(p.x, p.y)
-  c.rotate(p.rot += p.spin)
+  c.rotate(p.rot += p.spin * f)
   switch (p.shape) {
     case 'dot': c.beginPath(); c.arc(0, 0, s * k + 0.5, 0, 7); c.fill(); break
     case 'spark': c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(-p.vx * 3, -p.vy * 3); c.stroke(); break
