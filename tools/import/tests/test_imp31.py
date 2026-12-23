@@ -40,7 +40,7 @@ class DefeatStageWritings(unittest.TestCase):
     def test_patch_with_text_check_outcomes(self):
         st, un = read_stage("`inherit default.stages.0`；patch：`{ bite: { text: 說要投訴她, check: [威嚇, 16], outcomes: { success: [ '她笑著把你放了', owed $a small ] } } }`；開場改成：新的開場。")
         self.assertEqual(un, [])
-        self.assertEqual(st['text'], '新的開場')
+        self.assertEqual(st['text'], '新的開場。')  # 補句號（0ma，C4-081）
         p = st['patch']['bite']
         self.assertEqual(p['text'], '說要投訴她')
         self.assertEqual(p['check'][1], 16)

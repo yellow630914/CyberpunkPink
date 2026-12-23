@@ -117,7 +117,8 @@ class FormalPack(unittest.TestCase):
         for gender, ids in pt._EVENT_GENDER_PIN.items():
             for eid in ids:
                 e = self.events[eid]
-                self.assertEqual(e['cast'][0]['gen'].get('gender'), gender, eid)
+                pinned = e['cast'][0]['gen'].get('gender')   # 版本另寫性別的（0ly）看 default 那一版
+                self.assertEqual(pinned['default'] if isinstance(pinned, dict) else pinned, gender, eid)
                 if eid in third_party:
                     continue
                 text = ''.join(re.findall(r'"text": "([^"]*)"', json.dumps(e, ensure_ascii=False)))

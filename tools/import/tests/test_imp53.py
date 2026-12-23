@@ -112,12 +112,24 @@ class TestDefeatNodes(unittest.TestCase):
         # later 的旗標不能是 story:（引擎擋）
         self.assertFalse(any(k.startswith('story:') for k in later['flags']))
 
-    def test_event_later_without_npc_still_not_converted(self):
-        # EVENTS_CITY 那幾句「later { after_hours… }」的說明（沒有 npc）不轉成效果
+    def test_event_later_always_has_npc(self):
+        # 效果 later 一定要有 npc（引擎的要求）；寫了 npc 的照轉（0ly，C3-063、066），沒寫的說明不轉
+        found = []
+
+        def walk(eid, o):
+            if isinstance(o, dict):
+                if o.get('kind') == 'later':
+                    found.append(eid)
+                    self.assertTrue(o.get('npc'), f'{eid} 的 later 沒有 npc')
+                for v in o.values():
+                    walk(eid, v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(eid, v)
         for e in _load('event'):
-            s = json.dumps(e, ensure_ascii=False)
-            if '"kind": "later"' in s:
-                self.fail(f'{e["id"]} 多了一筆 later 效果（只有寫了 npc 的才轉）')
+            walk(e['id'], e)
+        self.assertIn('ev_ad_bond_rival_suitor', found)
+        self.assertIn('ev_ad_cap_choice', found)
 
 
 class TestSoftLanding(unittest.TestCase):
