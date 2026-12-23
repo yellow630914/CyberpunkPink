@@ -122,7 +122,9 @@ export function makeOrder(k: Kernel, state: GameState, ext: ContractExt, o: Make
   const c = ext.mine!
   ext.seq += 1
   const id = `o${ext.seq}`
-  const table = o.kind === 'serve' || o.kind === 'report' ? undefined : contractRules(k).order_places?.[o.kind]
+  // 只挑內容裡真的有的街區：拿掉或沒裝那一塊時不指定到不了的地方
+  const table = o.kind === 'serve' || o.kind === 'report' ? undefined
+    : contractRules(k).order_places?.[o.kind]?.filter((p) => !p.block || (k.content.hasKind('block') && k.content.has('block', p.block)))
   const place = o.place ?? (o.kind === 'serve' || o.kind === 'report' ? c.holder.place
     : table && table.length > 0 ? table[Math.floor(deriveRng(state.rng, `contract/place/${id}`).next() * table.length)] : undefined)
   return {

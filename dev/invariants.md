@@ -5982,3 +5982,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4505 | 難忘的舊事排在最近的重要的事前面；最近的事不會佔滿；同一刻同一群人的第二筆排最後 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
 | 4506 | 委託收尾與失敗、直播、節目、輿論戰的收尾記在隊友身上，入帳記在中間人身上；接案、殺價、教學不掛隊友；一場戰鬥只記一筆 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
 | 4507 | 重要程度：一般事件 1、任務點做完 2，走到結局、第一場公演、隊友倒下 3；AI 算關係寫的由程式定、事件指定的不動；算關係寫了就不收算回報的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4508 | 家具只進 `catalog` 寫了 `furniture` 的店；收 `misc` 的店抽不到 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
+| 4509 | 設計圖 `no_shelf: true` 的成品不進商品池；`creation: false` 的不在建角目錄、也不能選 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
+| 4510 | 只寫了年齡的 id 表人物不要求 `kind`，年齡照樣要滿 18；寫了別的欄位就要 `kind` | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |

@@ -165,6 +165,7 @@ function cyberAnswer(k: Kernel, p: Payload): Answer | void {
     if (why) blocks.push(`${name}：${why}`)
     if (r.isBridge && r.bp.slot !== 'bridge') blocks.push(`${name}不是橋。`)
     else if (!r.isBridge && r.bp.slot === 'bridge') blocks.push(`${name}是橋，要在選橋的地方選。`)
+    if ((r.bp as { creation?: unknown }).creation === false) blocks.push(`${name}不能在建角時選。`)
     if (r.bp.deck !== undefined) blocks.push(`${name}是甲板：甲板在第 9 步用裝備點數選。`)
     if (!stockOf(k, r.bp)) blocks.push(`${name}沒有完整的原廠組合，不能在建角時選。`)
     if (!r.part) blocks.push(`${name}要選左邊還是右邊。`)
@@ -315,7 +316,7 @@ export function catalogAnswer(k: Kernel, p: CatalogPayloadLike): { bridges: Cata
   const gear: CatalogRowLike[] = []
   if (k.content.hasKind('blueprint')) {
     for (const bp of k.content.list<BlueprintEntry>('blueprint')) {
-      if (bp.kind !== 'cyberware') continue
+      if (bp.kind !== 'cyberware' || (bp as { creation?: unknown }).creation === false) continue
       const stock = stockOf(k, bp)
       if (bp.deck !== undefined) {
         if (!stock || bp.grade > p.limits.gearGradeMax) continue

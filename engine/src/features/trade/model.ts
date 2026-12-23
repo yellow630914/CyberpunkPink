@@ -820,15 +820,16 @@ export function productPoolCategory(bp: Pick<BlueprintEntry, 'kind' | 'armor'>):
  * 這種店的商品池：照 catalog 比對、不超過 grade_max、有定價的東西（照 id 排好，亂數才穩定）。
  * 物品與「有 stock 的設計圖做出的成品」（productItem：標價是 productPrice）同一套篩選，成品用 productPoolCategory 比對 catalog（M7-small-13；
  * 沒有 stock 的設計圖定不了價，不進池）。不另外看合法性：正規店的「只賣到許可」由 grade_max 擋（暫定，TRADE 2 節）。
+ * 家具（trade_category 是 furniture，category 是 misc）只進 catalog 寫了 furniture 的店：扭蛋店收 misc 不會收到床與保險箱。設計圖 `no_shelf: true`（任務結局的限定品）不上架。
  * brand（店的 `brand`，M7-small-14）：店有寫牌子時只收同牌子的——成品比設計圖的 brand，物品比它自己的 `brand` 欄（物品現在沒有這一欄，所以沒有牌子的物品不收）；
  * 店沒寫（undefined）不篩，和以前一樣。
  */
 export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
   const brands = brandList(brand)
   const items = k.content.list<TradeItem>('item')
-    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog) && (brands === undefined || brands.includes((it as { brand?: unknown }).brand as string)))
+    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && !(it.trade_category === 'furniture' && !type.catalog.includes('furniture')) && matches(it, type.catalog) && (brands === undefined || brands.includes((it as { brand?: unknown }).brand as string)))
   const products = (k.content.hasKind('blueprint') ? k.content.list<BlueprintEntry>('blueprint') : [])
-    .filter((bp) => bp.grade <= type.grade_max && !k.content.has('item', bp.id) && (brands === undefined || brands.includes(bp.brand)))
+    .filter((bp) => bp.grade <= type.grade_max && (bp as { no_shelf?: unknown }).no_shelf !== true && !k.content.has('item', bp.id) && (brands === undefined || brands.includes(bp.brand)))
     .flatMap((bp) => {
       const it = productItem(k, bp.id)
       return priced(it) && matches({ ...it, category: productPoolCategory(bp) as ItemEntry['category'], tags: ['product'] }, type.catalog) ? [it] : []
