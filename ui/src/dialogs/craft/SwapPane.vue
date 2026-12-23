@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { brandName } from '../../lib/displayName'
 import { computed, ref, watch } from 'vue'
+import ActionBar from '../../components/ActionBar.vue'
 import Hint from '../../components/Hint.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import MoneyTag from '../../components/MoneyTag.vue'
@@ -127,14 +128,19 @@ const reason = computed(() => (preview.value ? preview.value.block : '先選要�
         </div>
       </div>
       <ul v-if="preview?.problems.length" class="problems" data-problems><li v-for="(p, i) in preview.problems" :key="i" class="blocking">{{ p }}</li></ul>
-      <div class="go"><ReasonButton data-sfx="confirm" pri :reason="reason" data-swap @go="swap">換零件</ReasonButton></div>
     </section>
     <ResultNote v-if="done" :result="done.result" :lines="done.lines" />
+    <ActionBar v-if="detail">
+      <span v-if="preview?.check">成功率<b class="mono">{{ pct(preview.check.success) }}</b></span>
+      <span v-if="preview && preview.fee > 0">工錢<b class="mono">{{ preview.fee }}</b></span>
+      <span v-if="preview">時間<b>{{ minutesText(preview.minutes) }}</b></span>
+      <template #actions><ReasonButton data-sfx="confirm" pri :reason="reason" data-swap @go="swap">換零件</ReasonButton></template>
+    </ActionBar>
   </div>
 </template>
 
 <style scoped>
-.cr { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
+.cr { display: grid; grid-template-columns: 260px minmax(0, 1fr) var(--pane-side); gap: var(--space-4); align-items: start; }
 .sr { margin-bottom: var(--space-2); }
 .sr :deep(.slot) { width: 40px; flex: none; }
 .pv { margin-top: var(--space-4); }

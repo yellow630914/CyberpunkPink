@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -56,21 +57,15 @@ const showPublish = computed(() => selected.value !== null && tab.value === 'lib
       <Hint title="錄影">這是錄影的開關。開著時，一件事結束，隊伍裡有鏡頭（錄影義體、攝影臂、無人機）就自動記下一則紀錄，不必操作；沒有鏡頭、或那裡不准錄，紀錄會寫「沒錄到」。一直錄著有代價：被捕時，紀錄會成為證據。要不要關掉它，由你決定。</Hint>
     </template>
     <p v-if="!rec" class="off" data-rec-off>關著的時候發生的事不會留下素材。</p>
-    <div class="wrap" :class="{ two: showPublish }">
-      <div class="main">
+    <SplitView :no-detail="!(showPublish && selected)" bare-main bare-side>
         <RecordsTab v-if="tab === 'records'" :focus="record ?? null" />
         <LibraryTab v-else-if="tab === 'library'" :selected="selected" @select="(r: string) => (selected = r)" />
         <CutTab v-else :draft="draft" @library="onCut" />
-      </div>
-      <PublishPane v-if="showPublish && selected" :ref-id="selected" @close="selected = null" />
-    </div>
+      <template #detail><PublishPane v-if="showPublish && selected" :ref-id="selected" @close="selected = null" /></template>
+    </SplitView>
   </Dialog>
 </template>
 
 <style scoped>
 .off { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--warn); color: var(--warn); font-weight: 700; font-size: var(--fs-sm); }
-.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.wrap.two { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
-.main { min-width: 0; }
-@media (max-width: 900px) { .wrap.two { grid-template-columns: minmax(0, 1fr); } }
 </style>

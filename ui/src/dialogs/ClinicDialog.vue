@@ -3,6 +3,7 @@ import { slotName } from '../lib/gearView'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { SurgeonKind } from '@engine/src/features/cyberware'
 import Dialog from '../components/Dialog.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import ItemSlot from '../components/ItemSlot.vue'
@@ -185,46 +186,48 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
       <div v-else-if="tab === 'surgery'" class="cl one" data-tab="surgery"><div><WhoPick v-model="who" need="surgery" /><SurgeryPanel :key="who ?? ''" :organs="organs" :priv="priv" :who="who" /></div></div>
 
       <!-- 安裝 -->
-      <div v-else-if="tab === 'install'" class="cl" data-tab="install">
-        <section class="panel cut pad stack">
+      <SplitView v-else-if="tab === 'install'" data-tab="install">
+        <div class="stack">
           <p class="h">背包裡的義體</p>
           <div v-if="!bag.length" class="empty-note">背包裡沒有可以裝的義體。</div>
           <button v-for="b in bag" :key="b.uid" type="button" class="lrow" :class="{ on: pickUid === b.uid }" :data-bag="b.uid" @click="pickUid = b.uid">
             <ItemSlot :item="slotItemOf(b, b.slot && b.slot in PART_UI ? PART_UI[b.slot as PartId].icon : undefined)" size="sm" inert />
             <span class="grow"><b>{{ b.name }}</b><small>{{ b.kind === 'bridge' ? '橋（換橋）' : b.kind === 'deck' ? '甲板（腦部）' : slotName(b.slot ?? '') }}</small></span>
           </button>
-        </section>
-        <section class="stack">
+        </div>
+        <template #detail><div class="stack">
           <div v-if="picked && eng.body.needsSide(picked.slot)" class="segs" data-side>
             <button v-for="s in (['l', 'r'] as const)" :key="s" type="button" :class="{ on: side === s }" :data-side-pick="s" @click="side = s">{{ SIDE_NAME[s] }}{{ picked.slot === 'arm' ? '臂' : '腿' }}</button>
           </div>
           <label v-if="picked?.kind === 'bridge'" class="chk"><input v-model="keepOld" type="checkbox" data-keep> 舊的那一座收回背包（二手）</label>
-          <QuoteCard v-if="picked" :title="picked.kind === 'bridge' ? '換橋的報價' : '手術的報價'" :rows="installTable" :reason="installReason" action="動手術" data-install @go="install" />
-          <p v-else class="empty-note">從左邊選一件義體，這裡會寫出報價。</p>
+          <p v-if="!picked" class="empty-note">從左邊選一件義體，這裡會寫出報價。</p>
+          <QuoteCard v-if="picked" part="rows" :title="picked.kind === 'bridge' ? '換橋的報價' : '手術的報價'" :rows="installTable" :reason="installReason" action="動手術" />
           <ItemInfo v-if="picked" :id="picked.id" data-clinic-info />
-        </section>
-      </div>
+        </div></template>
+        <template v-if="picked" #foot><QuoteCard part="go" :rows="[]" :reason="installReason" action="動手術" data-install @go="install" /></template>
+      </SplitView>
 
       <!-- 拆下 -->
-      <div v-else-if="tab === 'remove'" class="cl" data-tab="remove">
-        <section class="panel cut pad stack">
+      <SplitView v-else-if="tab === 'remove'" data-tab="remove">
+        <div class="stack">
           <p class="h">身上的義體<Hint>橋要用換橋的手術換，不能這樣拆。有授權鎖的要先解鎖。</Hint></p>
           <div v-if="!removable.length" class="empty-note">身上沒有可以拆的義體。</div>
           <button v-for="p in removable" :key="p.uid" type="button" class="lrow" :class="{ on: rmUid === p.uid }" :data-piece="p.uid" @click="rmUid = p.uid">
             <ItemSlot :item="slotItemOf(p, PART_UI[p.partId].icon)" size="sm" inert :locked="p.status === 'off'" />
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.partName }}・{{ statusText(p) }}・沉溺成本 {{ p.sink }}</small></span>
           </button>
-        </section>
-        <section class="stack">
-          <QuoteCard v-if="rmUid" :title="`拆下${rmPiece?.name ?? ''}`" :rows="rmQ ? removeRows(rmQ, skillName) : []" :reason="rmReason" action="拆下" data-remove @go="remove" />
-          <p v-else class="empty-note">選一件，這裡會寫出報價。</p>
+        </div>
+        <template #detail><div class="stack">
+          <p v-if="!rmUid" class="empty-note">選一件，這裡會寫出報價。</p>
+          <QuoteCard v-if="rmUid" part="rows" :title="`拆下${rmPiece?.name ?? ''}`" :rows="rmQ ? removeRows(rmQ, skillName) : []" :reason="rmReason" action="拆下" />
           <ItemInfo v-if="rmPiece" :id="rmPiece.bp" data-remove-info />
-        </section>
-      </div>
+        </div></template>
+        <template v-if="rmUid" #foot><QuoteCard part="go" :rows="[]" :reason="rmReason" action="拆下" data-remove @go="remove" /></template>
+      </SplitView>
 
       <!-- 換零件 -->
-      <div v-else-if="tab === 'modify'" class="cl" data-tab="modify">
-        <section class="panel cut pad stack">
+      <SplitView v-else-if="tab === 'modify'" data-tab="modify">
+        <div class="stack">
           <p class="h">換哪一件<Hint>小手術：換掉成品裡的一個零件。橋與有授權鎖的零件不能換，或要先處理，原因會寫出來。</Hint></p>
           <button v-for="p in pieces.filter((x) => !x.deck)" :key="p.uid" type="button" class="lrow" :class="{ on: mdUid === p.uid }" :data-md-piece="p.uid" @click="mdUid = p.uid">
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.partName }}</small></span>
@@ -241,14 +244,15 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
               </button>
             </template>
           </template>
-        </section>
-        <section class="stack">
-          <QuoteCard v-if="mdUid" title="換零件的報價" :rows="mdQ ? modifyRows(mdQ, skillName) : []" :reason="mdReason" action="動手術" data-modify @go="modify" />
-          <p v-else class="empty-note">先選一件義體。</p>
+        </div>
+        <template #detail><div class="stack">
+          <p v-if="!mdUid" class="empty-note">先選一件義體。</p>
+          <QuoteCard v-if="mdUid" part="rows" title="換零件的報價" :rows="mdQ ? modifyRows(mdQ, skillName) : []" :reason="mdReason" action="動手術" />
           <ItemInfo v-if="mdPiece" :id="mdPiece.bp" fold label="這一件的詳細性能與功用" data-modify-info />
           <ItemInfo v-if="mdPart" :id="mdPart" fold label="選的零件的詳細" data-modify-part-info />
-        </section>
-      </div>
+        </div></template>
+        <template v-if="mdUid" #foot><QuoteCard part="go" :rows="[]" :reason="mdReason" action="動手術" data-modify @go="modify" /></template>
+      </SplitView>
 
       <!-- 修理與解鎖 -->
       <div v-else-if="tab === 'repair'" class="cl" data-tab="repair">
@@ -333,6 +337,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
 .surgeons { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .cl { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .cl.one { grid-template-columns: minmax(0, 1fr); }
+.lrow :deep(.slot) { width: 40px; flex: none; }
 .item { display: grid; gap: var(--space-2); }
 .chk { display: flex; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); }
 .go.left { justify-content: flex-start; margin-top: 0; }

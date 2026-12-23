@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import GradeBadge from '../../components/GradeBadge.vue'
+import SplitView from '../../components/SplitView.vue'
 import Hint from '../../components/Hint.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import ItemInfo from '../../components/ItemInfo.vue'
@@ -110,8 +111,7 @@ function setCoat(coat: 'open' | 'closed') {
 </script>
 
 <template>
-  <section class="gear-tab">
-    <div class="panel cut pad">
+  <SplitView class="gear-tab" nested>
       <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
       <p v-if="noWeapon" class="blocking weapon-hint" :data-weapon-hint="noWeapon.kind">{{ noWeapon.text }}</p>
       <template v-for="grp in groups" :key="grp.id">
@@ -126,9 +126,8 @@ function setCoat(coat: 'open' | 'closed') {
       <div class="eqgrid" data-group="quick">
         <ItemSlot v-for="q in quick" :key="q.index" :item="q.item" slot-icon="ic-consumable" label="快取" show-name size="sm" :selected="sel?.kind === 'quick' && sel.index === q.index" :data-quick="q.index" @select="sel = { kind: 'quick', index: q.index }" />
       </div>
-    </div>
 
-    <aside class="panel cut pad">
+    <template #detail>
       <!-- 選到快取格 -->
       <template v-if="sel?.kind === 'quick'">
         <p class="h">快取格・第 {{ sel.index + 1 }} 格</p>
@@ -141,10 +140,6 @@ function setCoat(coat: 'open' | 'closed') {
         <div v-if="!quickChoices.length" class="empty-note">背包裡沒有消耗品。</div>
         <div class="qgrid">
           <ItemSlot v-for="e in quickChoices" :key="e.key" :item="e.slotItem" :qty="e.qty" size="sm" show-name :unavailable="lock" :data-pick="e.key" @select="putQuick(e.key)" />
-        </div>
-        <div class="go">
-          <ReasonButton sm :reason="lock ?? (selQuick?.item ? null : '這一格是空的。')" @go="clearQuick">清空</ReasonButton>
-          <button type="button" class="btn sm" @click="sel = null">回到裝備</button>
         </div>
       </template>
 
@@ -172,10 +167,6 @@ function setCoat(coat: 'open' | 'closed') {
         <div v-else class="empty-note">這一格是空的。</div>
         <div v-if="selDress?.locked" class="blocking" data-slot-lock>{{ selDress.reason }}</div>
         <div v-if="selDress?.stashed" class="kv" data-slot-stash><span>原本穿的（收起來了）</span><b>{{ selDress.stashed.name }}</b></div>
-        <div class="go">
-          <ReasonButton sm :reason="lock ?? (selEntry ? (selCell ? eng.gear.unequipBlock(selCell.slot) : null) : '這一格沒有東西。')" data-act="takeoff" @go="takeOff">脫下</ReasonButton>
-          <ReasonButton v-if="selEntry && selCell.group === 'worn'" sm :reason="lock ?? selDress?.reason ?? null" data-act="dye" @go="ui.open('dye', { uid: selEntry.what })">染色</ReasonButton>
-        </div>
         <p class="h mt">背包裡放得進{{ selCell.label }}的</p>
         <div v-if="!candidates.length" class="empty-note">背包裡沒有可以放進這一格的東西。</div>
         <div class="qgrid">
@@ -206,12 +197,21 @@ function setCoat(coat: 'open' | 'closed') {
       </div>
       <div v-if="!carried.length" class="empty-note">身上沒有帶武器。</div>
       <div v-for="w in carried" :key="w.uid" class="kv" data-scan><span>{{ slotName(w.slot) }}・{{ w.name }}</span><b :class="{ 'warn-t': found.has(w.uid) }">{{ found.has(w.uid) ? '會被發現' : '掃不到' }}</b></div>
-    </aside>
-  </section>
+    </template>
+    <template v-if="sel?.kind === 'quick' || selCell" #foot>
+        <div v-if="sel?.kind === 'quick'" class="go">
+          <ReasonButton sm :reason="lock ?? (selQuick?.item ? null : '這一格是空的。')" @go="clearQuick">清空</ReasonButton>
+          <button type="button" class="btn sm" @click="sel = null">回到裝備</button>
+        </div>
+        <div v-else class="go">
+          <ReasonButton sm :reason="lock ?? (selEntry ? (selCell ? eng.gear.unequipBlock(selCell.slot) : null) : '這一格沒有東西。')" data-act="takeoff" @go="takeOff">脫下</ReasonButton>
+          <ReasonButton v-if="selEntry && selCell?.group === 'worn'" sm :reason="lock ?? selDress?.reason ?? null" data-act="dye" @go="ui.open('dye', { uid: selEntry.what })">染色</ReasonButton>
+        </div>
+    </template>
+  </SplitView>
 </template>
 
 <style scoped>
-.gear-tab { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
 .weapon-hint { margin: 0 0 var(--space-4); box-shadow: inset 3px 0 0 var(--warn); }
 .eqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
 .qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-3); }
@@ -222,7 +222,6 @@ function setCoat(coat: 'open' | 'closed') {
 .seg button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; }
 .seg button.on { background: var(--a); color: var(--on-a); }
 .warn-t { color: var(--warn); }
-@media (max-width: 1100px) { .gear-tab { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .eqgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

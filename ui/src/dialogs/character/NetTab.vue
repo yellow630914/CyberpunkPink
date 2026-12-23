@@ -3,6 +3,7 @@ import { withoutGradeMark } from '../../lib/gearView'
 import { computed, ref, watch } from 'vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import GradeBadge from '../../components/GradeBadge.vue'
+import SplitView from '../../components/SplitView.vue'
 import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
 import AvatarEditor from '../../components/scene/AvatarEditor.vue'
@@ -97,7 +98,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
 </script>
 
 <template>
-  <section class="net">
+  <SplitView class="net" nested bare-main>
     <div class="netcol">
     <div class="panel cut pad">
       <p v-if="lock" class="blocking" data-testid="deck-lock">{{ lock }}甲板、構裝與腳本唯讀。<template v-if="diving">SKIN 可以換，顏色也可以染。</template></p>
@@ -200,7 +201,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
     <div v-if="shaped" class="go left" data-reset-shape-row><ReasonButton sm :reason="eng.deep.resetShapeBlock()" data-reset-shape @go="resetShape">重設塑形（SKIN 店）</ReasonButton></div>
     </div>
 
-    <aside class="panel cut pad">
+    <template #detail>
       <p class="h">網內的數字<Hint>這裡的數值全部是遊戲算出來的衍生數值（甲板、技能、義體加進去之後的結果）。外觀不會改變數值。</Hint></p>
       <div class="kv"><span>RAM 上限</span><b data-stat="ram_max">{{ nums.ramMax }}</b></div>
       <div class="kv"><span>RAM 回復</span><b data-stat="ram_regen">每回合 {{ nums.ramRegen }}</b></div>
@@ -216,12 +217,11 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <p class="h mt">掃橋看得到<Hint>掃橋時，可以讀到甲板裡存了什麼。</Hint></p>
       <div v-if="!legal.length" class="empty-note">甲板裡都是自由的東西。</div>
       <div v-for="d in legal" :key="d.name" class="kv"><span>{{ d.name }}</span><b class="warn-t">{{ LEGAL_NAME[d.legal] ?? d.legal }}</b></div>
-    </aside>
-  </section>
+    </template>
+  </SplitView>
 </template>
 
 <style scoped>
-.net { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-4); align-items: start; }
 .netcol { display: grid; gap: var(--space-4); min-width: 0; }
 .dh { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; }
 .dh h3 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-section); }
@@ -247,6 +247,5 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
 .row.is-unavailable { opacity: .75; }
 .cont { opacity: .7; }
 .blocking { margin: 0 0 var(--space-4); }
-@media (max-width: 1100px) { .net { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

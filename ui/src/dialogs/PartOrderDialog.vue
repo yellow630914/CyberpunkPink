@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { REQUEST_MAX } from '@engine/src/features/unreg'
 import type { OrderInput } from '@engine/src/features/unreg'
 import Dialog from '../components/Dialog.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import PendingParts from '../components/PendingParts.vue'
@@ -67,8 +68,8 @@ async function order() {
 
     <div v-for="(b, i) in view.blocks" :key="i" class="blocking mb" data-order-block>{{ b }}</div>
 
-    <div class="od">
-      <section class="panel cut pad stack" data-order-form>
+    <SplitView>
+      <div class="stack form" data-order-form>
         <p class="h">訂一件</p>
         <label class="pick">類型
           <select v-model="type" data-type><option v-for="t in types" :key="t.id" :value="t.id">{{ t.name }}</option></select>
@@ -111,30 +112,28 @@ async function order() {
         <label class="pick">備註（選填，{{ REQUEST_MAX }} 字內）
           <textarea v-model="request" :maxlength="REQUEST_MAX" rows="2" placeholder="例如：想要看起來很低調" data-request />
         </label>
+      </div>
+      <template #detail><div data-orders>
+          <div class="kv"><span>身上的現金</span><b><MoneyTag kind="cash" :amount="view.cash" /></b></div>
+          <div class="kv"><span>訂單</span><b data-open>{{ view.open }}／{{ view.max_open }} 張</b></div>
+          <PendingParts only="orders" />
+      </div></template>
+      <template #foot>
         <div class="sum" data-order-sum>
           <div class="kv"><span>價錢</span><b data-price><MoneyTag v-if="gradeRow" kind="cash" :amount="gradeRow.price" /></b></div>
           <div class="kv"><span>等幾天</span><b data-days>{{ gradeRow?.days ?? 0 }} 天</b></div>
-          <div class="kv"><span>身上的現金</span><b><MoneyTag kind="cash" :amount="view.cash" /></b></div>
-          <div class="kv"><span>訂單</span><b data-open>{{ view.open }}／{{ view.max_open }} 張</b></div>
         </div>
         <div v-if="reason" class="blocking" data-order-reason>{{ reason }}</div>
         <div class="go"><ReasonButton data-sfx="confirm" pri :reason="reason" data-order-go @go="order">下單</ReasonButton></div>
-      </section>
-
-      <aside class="stack">
-        <section class="panel cut pad" data-orders>
-          <PendingParts only="orders" />
-        </section>
-      </aside>
-    </div>
+      </template>
+    </SplitView>
   </Dialog>
 </template>
 
 <style scoped>
 .mb { margin-bottom: var(--space-3); }
-.od { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .stack { display: grid; gap: var(--space-4); }
-.panel.stack { gap: var(--space-3); }
+.stack.form { gap: var(--space-3); }
 .pick { display: grid; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; }
 .pick > span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .pick select, .pick textarea { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: var(--space-3) var(--space-3); font: inherit; max-width: 420px; }
@@ -152,6 +151,4 @@ async function order() {
 .qc { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line-2); }
 .qc.on { box-shadow: inset 0 0 0 2px var(--a); }
 .qc small { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.5; }
-.go { display: flex; gap: var(--space-3); }
-@media (max-width: 960px) { .od { grid-template-columns: 1fr; } }
 </style>

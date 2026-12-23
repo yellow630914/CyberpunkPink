@@ -60,7 +60,7 @@ const budget = useBudgetDraft()
 <style scoped>
 .mtabs { display: none; }
 .strip { display: none; }
-.chg { display: grid; grid-template-columns: 270px minmax(0, 1fr) 290px; gap: var(--space-4); align-items: start; }
+.chg { display: grid; grid-template-columns: 270px minmax(0, 1fr) var(--pane-side); gap: var(--space-4); align-items: start; }
 @media (max-width: 1200px) { .chg { grid-template-columns: 250px minmax(0, 1fr); } .right { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); align-items: start; } }
 @media (max-width: 720px) {
   .mtabs { display: flex; }

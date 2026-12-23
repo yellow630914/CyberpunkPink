@@ -2,6 +2,7 @@
 import { brandName } from '../../lib/displayName'
 import { computed, reactive, ref, watch } from 'vue'
 import GradeBadge from '../../components/GradeBadge.vue'
+import ActionBar from '../../components/ActionBar.vue'
 import Hint from '../../components/Hint.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import MoneyTag from '../../components/MoneyTag.vue'
@@ -211,11 +212,14 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
         </div>
       </div>
       <ul v-if="preview.problems.length" class="problems" data-problems><li v-for="(p, i) in preview.problems" :key="i" class="blocking">{{ p }}</li></ul>
-      <div class="go">
-        <ReasonButton data-sfx="confirm" pri :reason="preview.block" data-assemble @go="assemble">組裝</ReasonButton>
-      </div>
     </section>
     <ResultNote v-if="done" :result="done.result" :lines="done.lines" />
+    <ActionBar v-if="preview && preview.blueprint">
+      <span v-if="preview.check">成功率<b class="mono">{{ pct(preview.check.success) }}</b></span>
+      <span v-if="preview.fee > 0">工錢<b class="mono">{{ preview.fee }}</b></span>
+      <span>時間<b>{{ minutesText(preview.minutes) }}</b></span>
+      <template #actions><ReasonButton data-sfx="confirm" pri :reason="preview.block" data-assemble @go="assemble">組裝</ReasonButton></template>
+    </ActionBar>
   </div>
 </template>
 
@@ -223,7 +227,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
 .steps { display: none; gap: var(--space-2); margin-bottom: var(--space-3); }
 .steps button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; }
 .steps button.on { background: var(--a); color: var(--on-a); }
-.cr { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
+.cr { display: grid; grid-template-columns: 260px minmax(0, 1fr) var(--pane-side); gap: var(--space-4); align-items: start; }
 .bps, .parts { display: grid; gap: var(--space-2); align-content: start; }
 .bpr small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .lrow :deep(.slot) { width: 40px; flex: none; }
