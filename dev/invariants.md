@@ -5924,3 +5924,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4447 | 長跑 S5a：判定等 AI 時讀檔、開新局，晚到的回答不寫進新的局，「忙」會放開 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts`、`ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
 | 4448 | 長跑 S5a：儲存空間滿了：每一種存法都不丟例外、格子維持原樣；有空間之後再存就好 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
 | 4449 | 長跑 S5a：設定檔整份壞掉或 localStorage 被擋，照預設開起來，改了這一次有效 | 白箱 S5a | `ui/tests/whitebox/S5a-settings.whitebox.test.ts` |
+| 4450 | 還沒看過的格子上，進行中任務的目的地照樣標在走路用的地圖上；還沒接的開頭不標，那一格是什麼也不說 | 使用者 2026-12-23 | `ui/tests/world/fogged-goal.test.ts` |
