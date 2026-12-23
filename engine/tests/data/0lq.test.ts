@@ -31,14 +31,12 @@ describe('0ls 碼頭的兩件事件只在寫的地方出（不變式 4418）', (
     expect(matchesWhere(e.where, { ...pier, facility: 'landmark', marker: 'F6' }, pier)).toBe(false)
     expect(matchesWhere(e.where, pier, pier)).toBe(false)
   })
-  it('舊港碼頭站的深夜月台：在櫻線舊港碼頭站等車才對得上，渡輪與別站都對不上', () => {
+  it('舊港碼頭站的深夜月台：走進地鐵站（F8）、還沒搭車時才對得上；渡輪站、等車時、別站都對不上（0lt：等車的觸發在上車之後，正文卻寫還在月台）', () => {
     const e = ev('ev_st_transit_oldport_platform')
-    expect([e.scope, e.triggers]).toEqual(['transit', ['transit_wait']])
-    const line = C.transit_line!.find((l) => l.id === 'tl_metro_sakura')!
-    expect(line.kind).toBe('metro')
-    expect(line.stops.some((s: Rec) => s.id === 'oldport_pier')).toBe(true)
-    expect(matchesWhere(e.where, { ...pier, line: line.id, kind: 'metro', stop: 'oldport_pier' }, pier)).toBe(true)
-    expect(matchesWhere(e.where, { ...pier, kind: 'ferry', stop: 'oldport_pier' }, pier)).toBe(false)
-    expect(matchesWhere(e.where, { kind: 'metro', stop: 'senbon' }, {})).toBe(false)
+    expect([e.scope ?? 'street', e.triggers]).toEqual(['street', ['enter_facility']])
+    expect(C.block!.find((b) => b.id === 'b_oldport_pier')!.facilities.F8.name).toContain('地鐵櫻線')
+    expect(matchesWhere(e.where, { ...pier, facility: 'transit_stop', marker: 'F8' }, pier)).toBe(true)
+    expect(matchesWhere(e.where, { ...pier, facility: 'transit_stop', marker: 'F7' }, pier)).toBe(false)
+    expect(matchesWhere(e.where, { ...pier, kind: 'metro', stop: 'oldport_pier' }, pier)).toBe(false)
   })
 })

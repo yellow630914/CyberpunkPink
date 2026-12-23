@@ -24,6 +24,14 @@ import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LO
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
 /** `here` 的時間那一行（0ge）：「時間：第 1 天 08:30，上午」。沒有時間（預覽的範例狀態）時沒有。 */
+/** 現在在哪的名字（0lt；r51：在白手套裡接案，請求只有代號 F4，正文寫成站在大街上）：「劇場通・白手套」，不在店裡只有街區名；查不到名字是空字串 */
+function placeNames(k: Kernel, l: Record<string, unknown>): string {
+  if (typeof l.block !== 'string' || !k.content.hasKind('block')) return ''
+  const block = k.content.get<{ id: string; name?: string; facilities?: Record<string, { name?: string }> }>('block', l.block)
+  const fac = typeof l.facility === 'string' ? block?.facilities?.[l.facility]?.name : undefined
+  return [block?.name, fac].filter((x) => x !== undefined && x !== '').join('・')
+}
+
 /** 上一段在哪（4411）：和現在不同街區時是那個街區的名字，同一個街區、那一段在別的店裡時是那間店的名字；同一個地方、查不到名字是 undefined */
 function leftPlace(k: Kernel, was: Partial<ReportLocation> | undefined, now: Partial<ReportLocation>): string | undefined {
   if (!was?.block || !now.block || !k.content.hasKind('block')) return undefined
@@ -156,6 +164,7 @@ export function registerBuiltinData(k: Kernel): void {
       const net = netFrameOf(k, s)
       const l = loc(s)
       const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
+      const names = where !== '' ? placeNames(k, l) : ''
       const near = bystandersFor(k, s, s.pc ? [s.pc] : []).map((b) => (b.role ? `${b.name}（${b.role}）` : b.name))
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
@@ -167,7 +176,7 @@ export function registerBuiltinData(k: Kernel): void {
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)
-      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
+      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({
