@@ -146,6 +146,14 @@
         "editorRequired": true
       }
     },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "選填：給玩家看的一句話（沒有數值的紀念零件用）。",
+        "order": 13
+      }
+    },
     "state": {
       "type": "string",
       "enum": [
@@ -355,6 +363,7 @@
     {
       "id": "pt_chip_bridge_3",
       "name": "織女三型晶片",
+      "desc": "織女的第三代橋接晶片。",
       "type": "chip",
       "material": "mech",
       "brand": "kunlun",

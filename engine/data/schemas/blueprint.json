@@ -591,6 +591,22 @@
         "order": 34
       }
     },
+    "creation": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "建角可選",
+        "help": "寫 false：建角目錄不列，也不能選。沒寫就是可以。",
+        "order": 36
+      }
+    },
+    "no_shelf": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "不上架",
+        "help": "寫 true：做出的成品不進商店的商品池（任務結局的限定品）。",
+        "order": 37
+      }
+    },
     "creation_points": {
       "type": "integer",
       "minimum": 0,
@@ -840,6 +856,8 @@
       "kind": "weapon",
       "name": "步槍「長夜」",
       "desc": "長槍管、重機構，肩上扛得動就行。",
+      "creation": false,
+      "no_shelf": true,
       "brand": "kunlun",
       "grade": 2,
       "legal": "permit",
