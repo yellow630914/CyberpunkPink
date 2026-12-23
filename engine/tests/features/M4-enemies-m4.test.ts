@@ -978,6 +978,11 @@ describe('被推過線之後的結算：不能俘虜、掉落照常、結束的�
     expect(end.outcome.summary).toContain('沉溺過了線，成了溺感者')
     expect(end.narration?.results?.some((l) => l.includes('成了溺感者'))).toBe(true)
     expect(end.triggers).toEqual([{ point: FOE_SUNK_POINT, where: expect.objectContaining({ enemy: 'en_sink85' }) }])
+    // 事件裡登場的是他本人：名字與勢力跟著觸發點走（0lz）
+    const where = (end.triggers![0] as unknown as { where: Rec }).where
+    expect(where.a_name).toBe(where.name)
+    expect(where.faction).toBe(game.k.content.get<{ id: string; faction?: string }>('enemy', 'en_sink85')!.faction === 'none' ? undefined : game.k.content.get<{ id: string; faction?: string }>('enemy', 'en_sink85')!.faction)
+    expect(where.a_faction).toBe(where.faction)
     expect(reports.some((r) => r.action === 'enemies.foe_sunk')).toBe(false)
     expect(game.state.ext.enemy_sunk).toBeUndefined()
   })

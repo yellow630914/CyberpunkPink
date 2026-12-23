@@ -339,11 +339,28 @@ export interface Announce {
   field?: string
   /** 有排名賽的擂台：打完這一場之後的名次（where.rank，字串） */
   rank?: number
+  /** 對手的 id（敵人或場上的人）與性別（知道才有）：觸發點把他帶給事件（0lz） */
+  who?: string
+  gender?: string
+}
+
+/** 最近一次打贏的對手（之後在擂台遇到的「上次輸給你的那個人」就是他；0lz）。actor 是本來就在場上的人 */
+export interface Beaten { name: string; gender?: string; actor?: string }
+
+/** 擂台常客的標籤帶的對象性別（內容篩選的題材標籤）。 */
+const TAG_GENDER: Record<string, string> = { male_partner: 'male', female_partner: 'female', femboy_partner: 'femboy', trans_partner: 'trans_f', futa_partner: 'futa' }
+
+/** 這個對手是哪個性別：常客（arena_foe）的對象標籤指得出唯一一個才有。 */
+export function foeGender(k: Pick<Kernel, 'content'>, foe: string): string | undefined {
+  if (!k.content.hasKind('arena_foe')) return undefined
+  const found = new Set(k.content.list<ContentEntry & { foe?: unknown; tags?: string[] }>('arena_foe').filter((e) => e.foe === foe).flatMap((e) => (e.tags ?? []).map((t) => TAG_GENDER[t]).filter((g): g is string => !!g)))
+  return found.size === 1 ? [...found][0] : undefined
 }
 
 export interface ArenaState {
   wins: number
   losses: number
+  beaten?: Beaten
   announce: Announce | null
   /** 有排名賽的擂台的紀錄（鍵是設施種類）；沒有就沒有這個鍵 */
   ladder?: Record<string, LadderRec>
@@ -355,6 +372,7 @@ export const blankArena = (): ArenaState => ({ wins: 0, losses: 0, announce: nul
 export function arenaValue(a: ArenaState): Record<string, unknown> {
   return {
     wins: a.wins, losses: a.losses, announce: a.announce,
+    ...(a.beaten ? { beaten: a.beaten } : {}),
     ...(a.ladder && Object.keys(a.ladder).length > 0 ? { ladder: a.ladder } : {}),
   }
 }
@@ -368,6 +386,7 @@ export function readArena(state: Pick<GameState, 'ext'>): ArenaState {
     ? {
       won: a.won === true, void: a.void === true, stake: a.stake, odds: a.odds, delta: a.delta, foe: a.foe, grade: a.grade,
       ...(isText(a.rule) ? { rule: a.rule } : {}), ...(isText(a.field) ? { field: a.field } : {}), ...(isSafeInt(a.rank) && a.rank >= 1 ? { rank: a.rank } : {}),
+      ...(isText(a.who) ? { who: a.who } : {}), ...(isText(a.gender) ? { gender: a.gender } : {}),
     }
     : null
   const ladder: Record<string, LadderRec> = {}
@@ -380,5 +399,6 @@ export function readArena(state: Pick<GameState, 'ext'>): ArenaState {
   return {
     wins: isSafeInt(r.wins) && r.wins > 0 ? r.wins : 0, losses: isSafeInt(r.losses) && r.losses > 0 ? r.losses : 0, announce,
     ...(Object.keys(ladder).length > 0 ? { ladder } : {}),
+    ...(isRecord(r.beaten) && isText(r.beaten.name) ? { beaten: { name: r.beaten.name, ...(isText(r.beaten.gender) ? { gender: r.beaten.gender } : {}), ...(isText(r.beaten.actor) ? { actor: r.beaten.actor } : {}) } } : {}),
   }
 }

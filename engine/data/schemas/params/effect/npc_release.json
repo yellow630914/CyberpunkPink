@@ -1,0 +1,26 @@
+{
+  "of": "effect",
+  "kind": "npc_release",
+  "label": "放人",
+  "help": "把一個被抓走的人放出來（例：付了保釋金、斡旋成功）。他沒有被關著時不做事。",
+  "description": "出處：dev/work/fix-2026-12-23.md（0lz：被捕的人出得來）；欄位照 engine/src/features/npcs/life.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "npc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "人物",
+        "ref": "npc"
+      }
+    }
+  },
+  "required": [
+    "npc"
+  ],
+  "examples": [
+    {
+      "kind": "npc_release",
+      "npc": "npc_lian"
+    }
+  ]
+}

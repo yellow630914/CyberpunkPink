@@ -5962,3 +5962,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4485 | 車輛寫在 `note` 的說明，車行看得到 | 0mb | `ui/tests/fix/0mb-display.test.ts` |
 | 4486 | 上傳的圖存不進圖庫時照原因說（空間滿了、寫不進去），不說檔案讀不出來 | 0mb | `ui/tests/fix/0mb-display.test.ts` |
 | 4487 | 試跑、請 AI 看一下取消時，已經送出的請求照實記一筆用量；還沒送出的不記 | 0mb（使用者 2026-12-23，W4） | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4488 | 內建的內容寫多少錢給多少、扣多少扣多少，不看區的等級；上限只管 AI 與玩家要求的結果，效果資料自稱內建不能繞過。偷竊的錢是程式擲的，仍照區的等級夾 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4489 | 被捕的人關滿 `npc_life_rule.arrest.days` 天自己放出來，有一則近況；沒記日期的舊存檔從下一次時間往前走起算；`npc_release` 當場放人，AI 不能用 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4490 | 事件的 `cast` 要認識的人（`known`、`pick`）而每一版都請不到時，不進候選；已經排進佇列的留著等人回來 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4491 | `requires` 要戀人或同行的人、`cast a` 寫「某個人」時，`$a` 是本人；觸發點帶了對象（打倒的敵人、擂台對手、偷播對象）時登場的是他，版本照他的性別 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4492 | 事件拔線在公開內海的潛入也作用，押金照退 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4493 | 事件談成的贖身價在還清時照算，契約結束清掉 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4494 | 看過對手的旗標讓下一場擂台我方先攻取高，用掉即清 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4495 | 契約規則替指令種類排了地點（`order_places`）時，派下來的指令寫明地點，走到才能做 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |

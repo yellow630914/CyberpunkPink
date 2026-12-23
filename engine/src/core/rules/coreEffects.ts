@@ -15,9 +15,9 @@ import { chosenStyleProblems, styleData } from '../content/styles'
 /**
  * 錢的上限（一件事合計），照等級：EVENTS 2.4 節「I 級 120、II 級 360、III 級 1,200、IV 級 3,900、V 級 12,000」，
  * 也就是那一級的委託報酬下限（小型委託，BALANCE 2.8 節）× 0.5。
+ * - **只管 AI 臨場給的錢**（以及設定開著時玩家要的：同樣走 cap；使用者 2026-12-23）：用主角街頭信譽那一階對應的等級（ctx.repGrade），拿到與失去都算。
+ *   內建的內容（事件、任務、規則表）寫多少就給多少、扣多少就扣多少；效果自己帶什麼欄位都改不了來源（來源由呼叫 resolve 的程式決定）。
  * - **帳戶與現金各自有上限、分開算**（EVENTS 2.4 節 2026-11-22 的定案）：一件事裡帳戶的合計比一次，現金的合計另比一次。
- * - AI 生成的（與設定開著時玩家要的）：用主角街頭信譽那一階對應的等級（ctx.repGrade），拿到與失去都算。
- * - 內建的事件：用事件所在的區或要地的等級（ctx.grade），只管拿到的；付出去的價錢、罰款與賭注的輸照價格表，不算在內。
  * 資料檔 data/rules/effect_caps.json 載入後（內容種類 effect_cap，id 是 money）以資料為準。
  */
 export const MONEY_CAP_BY_GRADE: Record<Grade, number> = { 1: 120, 2: 360, 3: 1200, 4: 3900, 5: 12000 }
@@ -47,18 +47,15 @@ const moneyEffect = (kind: 'cred' | 'cash', name: string): EffectDef<MoneyEffect
   guide: { name, fields: { amount: '整數，正的是拿到、負的是失去' } },
   validate: (raw) => (isSafeInt(raw.amount) ? [] : ['amount 要是整數（不能是小數、無限、非數，也不能大到失真）']),
   budget: (e, ctx) => {
-    if (ctx.level === 'floor' || (ctx.level === 'builtin' && (e.amount <= 0 || ctx.payout === true))) return null
-    const cap = moneyCap({ content: ctx.content, grade: ctx.level === 'builtin' ? ctx.grade : (ctx.repGrade ?? 1) })
+    if (ctx.level !== 'cap') return null
+    const cap = moneyCap({ content: ctx.content, grade: ctx.repGrade ?? 1 })
     return {
       // 帳戶與現金各自一組：分開夾
-      group: kind, amount: e.amount, max: cap, min: ctx.level === 'builtin' ? -Infinity : -cap,
+      group: kind, amount: e.amount, max: cap, min: -cap,
       resize: (amount) => ({ ...e, amount }),
       notice: (to) =>
         e.amount > 0
-          ? ctx.level === 'builtin'
-            // 內建的事件沒有人「要」：寫成這一區一次給不了這麼多（r47：任務獎勵被夾時讀成「你要的」）
-            ? (to === 0 ? '這一區一次給不了這麼多，這一筆沒有拿到。' : `這一區一次給不了這麼多，實際拿到 ${formatAmount(to)} 元。`)
-            : (to === 0 ? '你要的比這一區給得起的多，這一筆沒有拿到。' : `你要的比這一區給得起的多，實際拿到 ${formatAmount(to)} 元。`)
+          ? (to === 0 ? '你要的比這一區給得起的多，這一筆沒有拿到。' : `你要的比這一區給得起的多，實際拿到 ${formatAmount(to)} 元。`)
           : (to === 0 ? '這一區一次拿不走這麼多，這一筆沒有扣。' : `這一區一次拿不走這麼多，實際少了 ${formatAmount(-to)} 元。`),
     }
   },

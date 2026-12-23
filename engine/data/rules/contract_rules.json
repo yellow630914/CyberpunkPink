@@ -136,6 +136,7 @@
     },
     "crossed_out_mult": 0.5,
     "keep_records": 10,
+    "order_places": {},
     "holder": {
       "resist_below": 20,
       "refuse_affinity": -2,

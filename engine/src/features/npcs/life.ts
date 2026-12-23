@@ -267,6 +267,12 @@ function drawsOf(rng: Rng, r: LifeResult): Draws {
 const CLOSED_KEYS = ['job', 'condition', 'sink', 'implant', 'leave'] as const
 const cdKey = (id: string, row: string): string => `${id}\u0000${row}`
 
+/** 放人：拿掉被捕、留一則近況。 */
+const releaseChanges = (id: string, at: GameTime): Change[] => [
+  { op: 'actor.condition', id, condition: 'arrested', remove: true },
+  { op: 'npcs.life.news', npc: id, at: clone(at), what: 'released', text: '放出來了。' } as Change,
+]
+
 /** 這段時間裡 time.passed 要交的報告 npc.life（沒有變化是 null）。純函式，不改狀態。 */
 export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime, deps: LifeDeps): ReportDraft | null {
   const rules = lifeRules(k)
@@ -290,6 +296,29 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     }
   }
 
+  // 被捕的人關滿 life.arrest.days 天自己放出來（每一次時間往前走都看）。沒記期限的（舊存檔、閒暇派出去被抓的）從現在起算
+  const held = rules.life.arrest.days * MINUTES_PER_DAY
+  const released = new Set<string>()
+  for (const a of Object.values(state.actors)) {
+    const c = a.id === state.pc ? undefined : a.conditions.find((x) => x.id === 'arrested')
+    if (!c) continue
+    if (c.until === undefined) {
+      out.changes.push({ op: 'actor.condition', id: a.id, condition: 'arrested', until: toM + held, ...(c.by === undefined ? {} : { by: c.by }), ...(c.note === undefined ? {} : { note: c.note }) })
+      out.lines.push(`${a.name}還被關著，大約 ${rules.life.arrest.days} 天後會放出來。`)
+    } else if (c.until <= toM) {
+      out.changes.push(...releaseChanges(a.id, to))
+      released.add(a.id)
+      out.lines.push(`${a.name}放出來了。`)
+    }
+  }
+  /** 抓人：掛有期限的 arrested；這一段時間走完之前就關滿了的不掛（回 false） */
+  const arrest = (id: string, at: GameTime): boolean => {
+    const until = toMinutes(at) + held
+    if (until <= toM) return false
+    out.changes.push({ op: 'actor.condition', id, condition: 'arrested', until })
+    return true
+  }
+
   // 幾天擲一次是 0（關）：整個停住、不補擲；補擲上限 0 也沒有點可擲
   const every = cfg.npcLifeEvery * MINUTES_PER_DAY
   const rule = { every, offset: DAILY_AT_MINUTE }
@@ -304,7 +333,9 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     const leftRoster = new Set<string>()
     const wasMember = memberTest(k, state)
     const isMember = (id: string): boolean => !leftRoster.has(id) && wasMember(id)
-    const arrested = new Set(Object.values(state.actors).filter((a) => a.conditions.some((c) => c.id === 'arrested')).map((a) => a.id))
+    // 剛放出來的那幾個不算被關著（可能再被抓）
+    for (const s of sims) if (released.has(s.id)) s.arrested = false
+    const arrested = new Set(Object.values(state.actors).filter((a) => !released.has(a.id) && a.conditions.some((c) => c.id === 'arrested')).map((a) => a.id))
     for (const s of sims) if (s.arrested) arrested.add(s.id)
     const cs = newChurn(k, state)
     const seed = state.rng.seed
@@ -382,10 +413,11 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
               take('injured', `受傷了，要養 ${d.days} 天。`)
             } else if (c.id === 'arrested' && !s.arrested && !arrested.has(s.id)) {
               ensureActor(s.id)
-              out.changes.push({ op: 'actor.condition', id: s.id, condition: 'arrested' })
-              s.arrested = true
-              arrested.add(s.id)
-              take('arrested', '被抓走了。')
+              if (arrest(s.id, t)) {
+                s.arrested = true
+                arrested.add(s.id)
+                take('arrested', '被抓走了。')
+              } else take('released', '被抓走過一陣子，已經放出來了。')
             } else if (c.id === 'debt' && !s.debt && s.wealth <= (c.wealth_max ?? 1)) {
               ensureActor(s.id)
               out.changes.push({ op: 'actor.condition', id: s.id, condition: 'debt' })
@@ -458,7 +490,7 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
           if (row.intimate) intimateDone = true
         }
       }
-      churnTick({ k, state, rules, out, isMember, left: leftRoster, ensureActor, arrested }, cs, day, t)
+      churnTick({ k, state, rules, out, isMember, left: leftRoster, ensureActor, arrested, arrest }, cs, day, t)
     }
     if (out.lines.length === 0 && cs.quiet > 0) out.lines.push(`這幾天名單有 ${cs.quiet} 處變動。`)
   }
@@ -637,6 +669,18 @@ function registerLifeEffects(k: Kernel): void {
       return item ? [{ op: 'actor.ext', id: e.npc, key: NEWS_EXT, value: { text: item.text, upto: clone(item.at) } }] : []
     },
     describe: (e, ctx) => (e.tell ? `近況：${told(ctx.state, e)?.text ?? ''}` : `近況：${nameOf(k, ctx.state, e.npc)}${e.text}`),
+  })
+  interface ReleaseEffect extends Effect { npc: string }
+  const isHeld = (state: GameState, id: string): boolean => state.actors[id]?.conditions.some((c) => c.id === 'arrested') === true
+  k.effects.register<ReleaseEffect>({
+    kind: 'npc_release', owner: OWNER, ai: false,
+    validate: (raw) => [
+      ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),
+      ...Object.keys(raw).filter((f) => !['kind', 'asked', 'npc'].includes(f)).map((f) => `${f}：沒有這個欄位（npc）`),
+    ],
+    clamp: (e, ctx) => (isHeld(ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_release', notice: `${nameOf(k, ctx.state, e.npc)}沒有被關著。` } }),
+    toChanges: (e, ctx): Change[] => releaseChanges(e.npc, ctx.state.time),
+    describe: (e, ctx) => `${nameOf(k, ctx.state, e.npc)}放出來了`,
   })
   interface StateEffect extends Effect { npc: string; name: string; hours: number }
   k.effects.register<StateEffect>({

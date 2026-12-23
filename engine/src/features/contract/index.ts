@@ -38,7 +38,7 @@ import { awayTermsAnswer, homePeopleAnswer, loverAnswer } from './holder'
 import { scanPerson } from './view'
 import { pendingAnswer } from './pending'
 import { dressOff } from './dress'
-import { bindAnswer } from './bind'
+import { bindAnswer, bindKeyholder } from './bind'
 
 export { RULE_LOCK_PREFIX, dressLockId, ruleWearingMet } from './dress'
 
@@ -118,6 +118,9 @@ export const contractFeature: Feature = {
     // 契約範圍的事件綁 $a、$faction（M7-engine-H BN14；導演宣告的掛點 director.bind，只認名字與格式；bind.ts、dev/adr/0054 第三節）
     onHook('director.bind', OWNER, (({ state, scope, point, where, event }: { state: GameState; scope: string; point: string; where?: Record<string, unknown>; event: { id: string; requires?: unknown } }) =>
       scope === SCOPE_ID ? bindAnswer(k, state, { scope, point, ...(where ? { where } : {}), event }) : undefined) as never)
+    // 別的範圍要「持約人或戀人」的事件（0lz）：排在 npcs 後面，持約人蓋掉戀人
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown, order: number) => void)('director.bind', OWNER, (({ state, scope, event }: { state: GameState; scope: string; event: { requires?: unknown } }) =>
+      scope === SCOPE_ID ? undefined : bindKeyholder(state, event)) as never, 10)
 
     // 待處理清單（掛點 pending.list；pending.ts）：等著照做或抗拒的指令
     k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(state))

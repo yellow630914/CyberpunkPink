@@ -72,7 +72,8 @@
       "arrest": {
         "base": 0.02,
         "per": 0.02,
-        "step": 20
+        "step": 20,
+        "days": 14
       },
       "debt": {
         "chance": 0.06,

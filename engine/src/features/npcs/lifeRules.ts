@@ -47,8 +47,8 @@ export interface LifeRoll {
   job: { chance: number; cash: Range; promote_chance: number; max_tier: number }
   /** 受傷 10%，3～7 天 */
   injured: { chance: number; days: Range }
-  /** 被捕：基礎 2%，他勢力的對頭的敵對值每 20 點 +2% */
-  arrest: { base: number; per: number; step: number }
+  /** 被捕：基礎 2%，他勢力的對頭的敵對值每 20 點 +2%；關 days 天後自己放出來（事件的 npc_release 可以提早；暫定） */
+  arrest: { base: number; per: number; step: number; days: number }
   /** 欠債：窮人（財富 poor_max 以下）6% */
   debt: { chance: number; poor_max: number }
   /** 沉溺上升：沉溺 40 以上 15%，+3～+8，到 80 以上「溺感邊緣」 */
@@ -100,7 +100,7 @@ export const DEFAULT_LIFE_RULES: LifeRules = {
     min_affinity: 30,
     job: { chance: 0.4, cash: [150, 400], promote_chance: 0.15, max_tier: 5 },
     injured: { chance: 0.1, days: [3, 7] },
-    arrest: { base: 0.02, per: 0.02, step: 20 },
+    arrest: { base: 0.02, per: 0.02, step: 20, days: 14 },
     debt: { chance: 0.06, poor_max: 1 },
     sink: { min: 40, chance: 0.15, gain: [3, 8], edge: 80, max: 100 },
     implant: { chance: 0.05, attr_max: 20 },
@@ -143,7 +143,7 @@ const PROB = new Set([
   'roster.chance', 'roster.die_share',
 ])
 /** 一定要是正整數的欄位。 */
-const POSITIVE_INT = new Set(['memory.limit', 'memory.recent', 'memory.bucket_days', 'memory.recall', 'memory.text_max', 'life.arrest.step', 'life.job.max_tier', 'life.sink.max', 'life.implant.attr_max'])
+const POSITIVE_INT = new Set(['memory.limit', 'memory.recent', 'memory.bucket_days', 'memory.recall', 'memory.text_max', 'life.arrest.step', 'life.arrest.days', 'life.job.max_tier', 'life.sink.max', 'life.implant.attr_max'])
 
 const sub = (path: string, key: string): string => (path ? `${path}.${key}` : key)
 

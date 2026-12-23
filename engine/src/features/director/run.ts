@@ -27,18 +27,18 @@
 // AI（M7-ai-wiring-a；ai.ts）：event.open 宣告散文槽 event_open（setup.ai_open === false 的不宣告）。
 // 這一張刻意不收的（見完成回報）：adult_soft、deadline（契約指令與鉤子）。
 
-import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
+import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, GenderId, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
 import {
   ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
   rollCheck, tagsAllowed, attachActivityEnd, areaGrade, isSafeInt,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
-import { castForVersion, castSpecFor } from './cast'
+import { allowedGenders, castForVersion, castSpecFor } from './cast'
 import type { ChainTarget } from './chainTarget'
 import { chainTargetOf } from './chainTarget'
 import type { EventEntry, ScopeEntry } from './model'
-import { requiresOk, versionsOpen } from './model'
+import { castPresent, requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillNames, fillPronounsIn, fillSeam, inheritTags, isSeam, pronounKey, pronounOfGender, seamEffects } from './seams'
@@ -413,7 +413,8 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
       continue
     }
     let found: { actor: string; changes: Change[] } | null = null
-    for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(spec), ...(tokens ? { tokens: clone(tokens) } : {}) })) {
+    const asked = namedSpec(state, tokens, role, spec)
+    for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(asked), ...(tokens ? { tokens: clone(tokens) } : {}) })) {
       const r = result as { actor?: unknown; changes?: Change[] }
       const made = (r.changes ?? []).some((ch) => ch.op === 'actor.add' && isRecord(ch.actor) && ch.actor.id === r.actor)
       if (typeof r.actor === 'string' && (state.actors[r.actor] || made)) {
@@ -425,7 +426,7 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
       cast[role] = found.actor
       changes.push(...found.changes)
     } else {
-      const a = tempActor(k, uid, role, spec)
+      const a = tempActor(k, uid, role, asked)
       cast[role] = a.id
       changes.push({ op: 'actor.add', actor: a })
     }
@@ -454,6 +455,43 @@ function boundActor(state: GameState, tokens: Record<string, string> | undefined
   const list = Array.isArray(want) ? want : [want]
   const g = state.actors[id]!.gender
   return g !== undefined && list.includes(g) ? id : undefined
+}
+
+/**
+ * 觸發點帶來、還不是角色的那個人（0lz；剛打倒的敵人、擂台的對手、直播的對象）：代號 <role>_name（可加 <role>_gender、<role>_faction）。
+ * cast 的這一筆是 gen 而且性別不衝突時，照他的名字、性別、勢力生（資料自己寫了的不蓋）；其餘原樣。
+ */
+function namedSpec(state: GameState, tokens: Record<string, string> | undefined, role: string, spec: Record<string, unknown>): Record<string, unknown> {
+  const name = tokens?.[`${role}_name`]
+  if (name === undefined || !isRecord(spec.gen) || !acceptsPerson(state, tokens, role, spec)) return spec
+  const gender = tokens![`${role}_gender`]
+  const faction = tokens![`${role}_faction`]
+  return {
+    ...spec,
+    gen: {
+      ...spec.gen,
+      name: spec.gen.name ?? name,
+      ...(gender !== undefined && allowedGenders(state.rules, [gender as GenderId]).length > 0 ? { gender: [gender] } : {}),
+      ...(faction !== undefined && spec.gen.faction === undefined ? { faction } : {}),
+    },
+  }
+}
+
+/** 代號帶來的那個人的性別，cast 的這一筆收不收（沒寫性別、或不知道他的性別都算收）。 */
+function acceptsPerson(state: GameState, tokens: Record<string, string> | undefined, role: string, spec: Record<string, unknown>): boolean {
+  const want = isRecord(spec.gen) ? spec.gen.gender : undefined
+  const id = tokens?.[role]
+  const g = (id !== undefined ? state.actors[id]?.gender : undefined) ?? tokens?.[`${role}_gender`]
+  if (want === undefined || g === undefined) return true
+  return (Array.isArray(want) ? want : [want]).includes(g)
+}
+
+/** 這一版的 cast 裝不裝得下代號帶來的每一個人。 */
+function versionFits(state: GameState, entry: EventBodyFields, version: string, tokens: Record<string, string> | undefined): boolean {
+  return castForVersion(entry, version).every((c) => {
+    const { role, ...raw } = c as unknown as Record<string, unknown> & { role: string }
+    return acceptsPerson(state, tokens, role, castSpecFor(raw, version, state.rules))
+  })
 }
 
 /**
@@ -498,7 +536,12 @@ function chooseEntry(k: Kernel, state: GameState, entry: EventBodyFields, given:
       // 開得了的版本：內容篩選 ＋ 版本物件的 requires（M7-engine-I IM5）；chain 帶過來的前一件的版本開得了就照它（BP3）
       const open = versionsOpen(k, state, cur, o.tokens, o.ids)
       if (o.prefer !== undefined && open.includes(o.prefer)) return { entry: cur, version: o.prefer }
-      if (open.length > 0) return { entry: cur, version: eventVersion(state, cur, open) }
+      // 要認識的人找得到的版本優先（0lz）；都找不到（指名開的、chain 帶出來的）照舊
+      let here = open.filter((v) => castPresent(k, state, cur, v))
+      // 代號帶了人的（戀人、擂台對手……）：裝得下他的版本優先（0lz）
+      const fit = (here.length > 0 ? here : open).filter((v) => versionFits(state, cur, v, o.tokens))
+      if (fit.length > 0) here = fit
+      if (open.length > 0) return { entry: cur, version: eventVersion(state, cur, here.length > 0 ? here : open) }
     }
     const next = typeof cur.fallback === 'string' && depth < 8 ? k.content.get<EventBodyFields>(EVENT_KIND, cur.fallback) : undefined
     if (!next) return refuse('這件事用到被關掉的內容標籤，也沒有可以改走的版本，不會發生。')

@@ -3,7 +3,7 @@
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
 import { HABIT_WEIGHT_MULT, clone, districtEventMult, fillPlaceholders, formatCtx, habitTags, isRecord, isSafeInt, toMinutes, usesPlaceholder } from '../../core'
-import { eventOpenable, openVersions } from './cast'
+import { castForVersion, eventOpenable, openVersions } from './cast'
 import { usesRoleAttr, withRoleAttrs } from './roles'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Tokens } from './tokens'
@@ -509,6 +509,26 @@ export function versionsOpen(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules
 }
 
 /**
+ * cast 寫了 known 或 pick（認識的人、名冊上的人、停在門檻的人……）的每一位，現在都找得到人嗎（0lz：需要的人不在場就不抽）。
+ * 找不到還開的話只會換臨時角色頂上，陌生人被寫成「認識的那個人」。其餘寫法（gen、npc、trigger）一律算有。純函式。
+ */
+export function castPresent(k: Pick<Kernel, 'hooks'>, state: GameState, e: { id: string; cast?: unknown; versions?: unknown }, version: string): boolean {
+  for (const c of castForVersion(e as Parameters<typeof castForVersion>[0], version)) {
+    const { role, carry: _carry, ...spec } = c as unknown as Record<string, unknown> & { role: string }
+    if (spec.known === undefined && spec.pick === undefined) continue
+    const found = k.hooks.run('director.cast', { state, event: e.id, role, spec: clone(spec) }).some((r) => typeof (r.result as { actor?: unknown } | undefined)?.actor === 'string')
+    if (!found) return false
+  }
+  return true
+}
+
+/** 這件事現在抽得到的版本裡，有沒有一版要的人都在（castPresent）。 */
+export function peopleHere(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules' | 'hooks'>, state: GameState, e: { id: string; cast?: unknown; versions?: unknown }, tokens?: Tokens): boolean {
+  const open = e.versions === undefined ? ['default'] : versionsOpen(k, state, e as { versions?: unknown }, tokens)
+  return open.some((v) => castPresent(k, state, e, v))
+}
+
+/**
  * 這件事的代號有幾組候選（M7-engine-H BN14、BO7；dev/adr/0054 第三節）：問掛點 director.bind。
  *   回答是陣列：幾組候選（管那個範圍的功能答；contract 答 contract）；所有陣列回答的候選照順序接起來。
  *   回答是一個物件：底子（發那個觸發點的功能答；world 在自己的觸發點答那一區的主要勢力 { faction }），疊在每一組候選的底下（後答的蓋掉先答的）。
@@ -578,8 +598,8 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     // 代號（M7-engine-H BN14）：每一組候選換進 requires 再驗，過得了的第一組記下來
     for (const tokens of bindCandidates(k, state, scope.id, point, o.where, e)) {
       if (!requiresOk(k, state, e.requires, tokens)) continue
-      // 分版本的事件：至少一版的 requires 成立（M7-engine-I IM5）
-      if (e.versions !== undefined && versionsOpen(k, state, e as { versions?: unknown }, tokens).length === 0) continue
+      // 分版本的事件：至少一版的 requires 成立（M7-engine-I IM5），而且那一版要認識的人（cast 的 known、pick）找得到（0lz）
+      if (!peopleHere(k, state, e, tokens)) continue
       if (Object.keys(tokens).length > 0) o.bound?.set(e.id, tokens)
       return true
     }

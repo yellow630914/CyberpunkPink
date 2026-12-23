@@ -254,7 +254,8 @@ describe('5. 排名', () => {
     expect(readArena(g.state).ladder?.fac_ring).toBeUndefined()
     await fight(g, 'foe')
     expect(readArena(g.state).ladder!.fac_ring).toMatchObject({ wins: 1, rank: 2 })
-    expect(resultWhere(g)).toEqual({ won: 'true', district: 'd_well', field: 'field_cs_pillars', rank: '2' })
+    // 對手本人跟著觸發點走（0lz：事件裡登場的是他）
+    expect(resultWhere(g)).toEqual({ won: 'true', district: 'd_well', field: 'field_cs_pillars', rank: '2', a: 'foe', a_name: '井裡的選手', a_gender: 'male' })
     pass(g, 1440)
     await fight(g, 'foe2')
     expect(readArena(g.state).ladder!.fac_ring).toMatchObject({ wins: 2, rank: 1 })
@@ -276,13 +277,13 @@ describe('5. 排名', () => {
 })
 
 describe('6. 不變式 3655：沒寫新鍵的擂台和改之前一樣', () => {
-  it('加了用不到的場地（只給網內擂台）：同一個種子、同一串輸入，stateHash 和沒有場地的一樣；where 只有 won、district', async () => {
+  it('加了用不到的場地（只給網內擂台）：同一個種子、同一串輸入，stateHash 和沒有場地的一樣；where 只有 won、district 與對手本人', async () => {
     const run = async (withFields: boolean) => {
       const g = winner({ patch: (c) => { c.arena_field = withFields ? [{ ...FIELD_NET, facilities: ['fac_net_ring'] }] : [] } })
       g.commit(enterDraft(g.k, g.state, { foe: 'foe', stake: 100 }))
       auto(g)
       await g.finishBattle()
-      expect(resultWhere(g)).toEqual({ won: 'true', district: 'd_well' })
+      expect(resultWhere(g)).toEqual({ won: 'true', district: 'd_well', a: 'foe', a_name: '井裡的選手', a_gender: 'male' })
       return stateHash(g.state)
     }
     expect(await run(true)).toBe(await run(false))

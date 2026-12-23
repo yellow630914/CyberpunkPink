@@ -45,6 +45,7 @@ import type { Npc, NpcKind, PathRow } from './model'
 import { answerNewcomers, answerSubject } from './subject'
 import { installDesc } from './desc'
 import { installDescribe } from './describe'
+import { bindPerson } from './bind'
 import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
@@ -778,7 +779,13 @@ export const npcsFeature: Feature = {
     k.hooks.on('image.subject', OWNER, ({ state, subject }) => answerSubject(k, state, subject))
     // 自動立繪（0ek-E；dev/adr/0117）：這份紀錄裡第一次出現在人際關係裡的人
     k.hooks.on('image.newcomers', OWNER, ({ state, report }) => answerNewcomers(state, report))
-    k.hooks.on('director.cast', OWNER, ({ state, event, role, spec }) => {
+    // 事件要求戀人、同行的人：本人帶成 $a（0lz；bind.ts）
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('director.bind', OWNER, (({ state, event }: { state: GameState; event: { id: string } }) => bindPerson(k, state, event)) as never)
+    k.hooks.on('director.cast', OWNER, ({ state, event, role, spec, tokens }) => {
+      // 代號指到一個認識、還不是角色的人（不在身邊的戀人）：就是他（性別對不上這一版的照 gen 生）
+      const named = isRecord(spec.gen) ? tokens?.[role] : undefined
+      const who = named !== undefined && named !== state.pc ? npcOf(k, state, named) : undefined
+      if (who && (!Array.isArray((spec.gen as Record<string, unknown>).gender) || ((spec.gen as { gender: unknown[] }).gender).includes(who.gender))) return castOf(k, state, named!)
       if (typeof spec.npc === 'string') return npcOf(k, state, spec.npc) && spec.npc !== state.pc ? castOf(k, state, spec.npc) : undefined
       // 挑人的規則（M7-engine-I；和 known 一起寫的 known 的篩選照算）
       if (isRecord(spec.pick)) return castPick(k, state, event, role, spec.pick, isRecord(spec.known) ? spec.known : {})

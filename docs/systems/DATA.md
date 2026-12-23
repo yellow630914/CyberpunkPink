@@ -1900,8 +1900,10 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 **NPC 互動與日子的規則表**（M6 收尾；規則在 [NPC_SYSTEM](NPC_SYSTEM.md) 第 6 節與 9.1 節；程式以 `engine/src/features/npcs/` 的規則為準）：
 
 - **`npc_interact_rule` 多兩個欄位**：`far_kinds`（行動種類 id 的陣列，預設空）：列在這裡的行動種類**不受「要相鄰」限制**（資料點名，不必改程式；之後要開放別的遠端行動，例如寄信，就列在這裡）。`msg`（遠端傳訊，預設 `{ chat_pct: 50, meet_hours: 6, minutes: 10, max_minutes: 30, topic_acts: ['quest.talk'] }`）：`chat_pct` 傳訊聊天的親密度是聊天的幾成（0～100）、`meet_hours`（約見面維持幾小時）、`minutes`（傳訊花幾分鐘）、`max_minutes`（上限）、`topic_acts`（可以遠端談的話題行動種類；預設只有任務的「談那件事」，其餘灰掉「這要當面說。」）。傳訊的三個行動（`npcs.msg.chat`、`npcs.msg.news`、`npcs.msg.meet`）由資料的 `npc_chat` 衍生，沒有 `npc_chat` 就不存在，不是資料裡的一筆；它們靠前綴 `npcs.msg.` 在核心的 `action.target` 掛點上放行。數字都暫定。
-- **條件 `npc_here`、`npc_near`**（[EVENTS](EVENTS.md) 2.2 節）：`npc_here` 是「同一處」（同一塊街區或設施；沒有格子圖時對得上的人都算在旁邊）；`npc_near` 是「相鄰」（切比雪夫距離 1，含同一格與斜角；沒有格子圖時退回 `npc_here`）。
+- **條件 `npc_here`、`npc_near`**（[EVENTS](EVENTS.md) 2.2 節）：`npc_here` 是「同一處」（同一塊街區或設施；沒有格子圖時對得上的人都算在旁邊；`npc` 可以不寫，不寫是看被測的那個人，0lz）；`npc_near` 是「相鄰」（切比雪夫距離 1，含同一格與斜角；沒有格子圖時退回 `npc_here`）。
 - **`npc_life_rule.life` 沒有 `every_days`、`max_catchup`**：NPC 日子的間隔與補擲次數**只在存檔規則**（`state.rules` 的 `npcLifeEvery`、`npcLifeCatchup`，與專情的門檻 `npcLifeIntimate`；NPC_SYSTEM 9.1 節），規則表不再當預設；寫了是「沒有這個欄位」的格式錯誤。`life` 的其餘欄位（`min_affinity`、`job`、`injured`……）照舊。條件 `roster_fixed { who }`（那個人是開場就在名冊上的固定夥伴）讓 `nl_poached` 不擲他們。
+- **`npc_life_rule.arrest.days`**（0lz）：被捕的人關幾天自己出來，預設 14（正整數）。提早放人用效果 `npc_release { npc }`（EVENTS 2.4 節）。
+- **`contract_rule.order_places`**（0lz）：`{ 指令種類: [ { district?, block?, facility? } ] }`，可以寫 `errand`、`modify`、`work`、`lend`（`serve`、`report` 是持約人那裡，寫了不看）。派指令時照種子挑一個；預設 `{}`＝不指定。
 - **`npc_life` 內容種類**：列 `nl_poached`（被挖走）、`nl_relation`（有了一段關係，⚠ 暫定：機率 0.05、標 `intimate`，所以親密度到專情的門檻就不擲）已有資料；內容的列同 id 蓋掉內建的，新 id 接在後面。
 
 **身體療程與生殖器手術**（M7 已做：第 42 張 `features/bodywork`、第 43 張資料檔 `data/rules/bodywork.json`；規則在 [CHARACTER](CHARACTER.md) 1.4 節；數字都暫定）：

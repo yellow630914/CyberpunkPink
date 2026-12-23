@@ -668,7 +668,8 @@ describe('自己的日子：擲的項目', () => {
     watch(g, 'npc_ann')
     g.commit(draft([{ op: 'meter', kind: 'hostility', key: 'f_y', set: 100 }], 'test.hostile'))
     days(g, 3)
-    expect(cond(g, 'npc_ann', 'arrested')).toEqual({ id: 'arrested' })
+    // 記了哪一天出來（0lz：npc_life_rule.arrest.days）
+    expect(cond(g, 'npc_ann', 'arrested')).toEqual({ id: 'arrested', until: expect.any(Number) })
     expect(newsOf(g.state, 'npc_ann')).toMatchObject([{ what: 'arrested', text: '被抓走了。' }])
     expect(whereIs(g.k, g.state, 'npc_ann')).toBeNull()
     // 自己勢力的敵對值不算，只算對頭的
@@ -683,9 +684,9 @@ describe('自己的日子：擲的項目', () => {
   })
 
   it('被捕的機率：基礎 2%、敵對值每 20 點 +2%（預設值）', () => {
-    expect(DEFAULT_LIFE_RULES.life.arrest).toEqual({ base: 0.02, per: 0.02, step: 20 })
+    expect(DEFAULT_LIFE_RULES.life.arrest).toEqual({ base: 0.02, per: 0.02, step: 20, days: 14 })
     const g = make({ rule: null })
-    expect(lifeRules(g.k).life.arrest).toEqual({ base: 0.02, per: 0.02, step: 20 })
+    expect(lifeRules(g.k).life.arrest).toEqual({ base: 0.02, per: 0.02, step: 20, days: 14 })
     expect(lifeRules(g.k).life.job).toMatchObject({ chance: 0.4, promote_chance: 0.15, max_tier: 5 })
     expect(lifeRules(g.k).life.injured).toEqual({ chance: 0.1, days: [3, 7] })
     expect(lifeRules(g.k).life.debt).toEqual({ chance: 0.06, poor_max: 1 })
@@ -936,12 +937,12 @@ describe('名單的變動：每 3 天每份名單 25% 發生一件', () => {
     go(g, 'd_a')
     g.commit(meetNpc(g.k, g.state, 'npc_bob'))
     days(g, 3)
-    expect(cond(g, 'npc_bob', 'arrested')).toEqual({ id: 'arrested' })
+    expect(cond(g, 'npc_bob', 'arrested')).toEqual({ id: 'arrested', until: expect.any(Number) })
     expect(rosterIds(g, 'd_a')).toContain('npc_bob')
     expect(newsOf(g.state, 'npc_bob')).toMatchObject([{ what: 'arrested' }])
     expect(lifeReports(g).at(-1)!.triggers).toEqual([{ point: 'npc_life', where: { npc: 'npc_bob', what: 'arrested' } }])
-    days(g, 30)
-    // 已經被捕的不會再被選為出事（名單裡沒有別人能選）
+    days(g, 9)
+    // 已經被捕的不會再被選為出事（名單裡沒有別人能選）；關滿之前都還是同一次（0lz：之後會放出來）
     expect(newsOf(g.state, 'npc_bob')).toHaveLength(1)
     expect(npcOf(g.k, g.state, 'npc_bob')!.flags).not.toContain('dead')
     // 設定關掉（旗標 npcs:protect_known 寫 false）：認識的人會死

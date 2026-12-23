@@ -29,21 +29,13 @@ import { holdPlan, nameOf, releasePlan } from './held'
 import { relationBlock, ruleProblem, sameRule } from './holder'
 import type { Contract, ContractExt, ContractRule, ContractType, Holder, Order, OrderKind, Place, Relation, RightLevel } from './model'
 import {
-  CONTRACT_CONDITION, END_EFFECT, HOLD_EFFECT, HOLDER_KINDS, RELEASE_EFFECT, ORIGIN_LEN, ORDER_DONE_EFFECT, ORDER_EFFECT, ORDER_KINDS, ORDER_NAME, ORDER_STATE_EFFECT, OWNER, PENDING_CONDITION, RELATIONS,
+  CONTRACT_CONDITION, END_EFFECT, HOLD_EFFECT, HOLDER_KINDS, RELEASE_EFFECT, ORIGIN_LEN, ORDER_DONE_EFFECT, ORDER_EFFECT, ORDER_KINDS, ORDER_NAME, placeProblems, ORDER_STATE_EFFECT, OWNER, PENDING_CONDITION, RELATIONS,
   RELATION_EFFECT, RELATION_NAME, RIGHT_EFFECT, RIGHT_LEVELS, RULE_EFFECT, RULE_TYPES, SIGN_EFFECT, CONTRACT_TYPES, allowedKinds, contractRules, deriveWeekday, extChange, extOf, forceable, isActive,
   isContractType, isOrderKind, isRelation, isRuleType, isText, nowOf, pcOf, ruleText, trimRecords,
 } from './model'
 
 const unknownFields = (raw: Record<string, unknown>, allowed: readonly string[]): string[] =>
   Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !allowed.includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：${allowed.join('、')}）`)
-
-const placeProblems = (v: unknown, at: string): string[] => {
-  if (!isRecord(v)) return [`${at} 要是 { district?, block?, facility? }`]
-  const p: string[] = []
-  for (const f of ['district', 'block', 'facility']) if (v[f] !== undefined && !isText(v[f])) p.push(`${at}.${f} 要是字串`)
-  for (const f of Object.keys(v)) if (!['district', 'block', 'facility'].includes(f)) p.push(`${at}.${f}：沒有這個欄位`)
-  return p
-}
 
 interface SignEffect extends Effect {
   holder: unknown

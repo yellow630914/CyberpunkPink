@@ -21,7 +21,7 @@ import {
   activeCount, allowedKinds, contractRules,
   extChange, extOf, forceable, isOrderKind, meterNow, nowOf, pcOf, placeMatches, placeName, scopeData, trimRecords,
 } from './model'
-import { completePlan, endPlan, makeOrder, orderText } from './plans'
+import { BUYOUT_FLAG, completePlan, endPlan, makeOrder, orderText } from './plans'
 import { holderWhere } from './bind'
 import { ruleWearingMet } from './dress'
 
@@ -178,7 +178,7 @@ export function askOrderDraft(k: Kernel, state: GameState, o: AskOpts): ReportDr
   const ext = extOf(state)
   const order = makeOrder(k, state, ext, { kind: o.kind, now: nowOf(state), asked: true, state: 'doing' })
   ext.mine!.queue.push(order)
-  return draftOf(state, 'action', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order)], 'asked', {
+  return draftOf(state, 'action', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order, k)], 'asked', {
     triggers: [{ point: ASK_POINT, where: { order: o.kind, ...holderWhere(k, state, ext.mine!) } }],
   })
 }
@@ -239,10 +239,17 @@ export function payoffQuote(k: Kernel, state: GameState): PayoffQuote | null {
   const sat = meterNow(k, state)
   const can = sat >= rules.buyout.talk_at
   const dc = rules.buyout.talk_dc + state.rules.dcOffset
+  const price = Math.round(debt * rules.buyout.mult * negotiatedRate(state))
   return {
-    debt, price: Math.round(debt * rules.buyout.mult), talk_price: can ? Math.round(debt * rules.buyout.talk_mult) : null, can_talk: can, talk_dc: dc,
+    debt, price, talk_price: can ? Math.min(price, Math.round(debt * rules.buyout.talk_mult)) : null, can_talk: can, talk_dc: dc,
     talk_chance: can ? passChance(talkParts(k, state, m.pc), dc) : 0,
   }
+}
+
+/** 事件 ct_negotiate 談好的價（旗標 ct:buyout_rate：原價的百分之幾；0lz）；沒談過是 1。契約結束時清掉（plans.ts 的 endPlan）。 */
+const negotiatedRate = (state: GameState): number => {
+  const v = state.flags[BUYOUT_FLAG]
+  return typeof v === 'number' && v > 0 && v < 100 ? v / 100 : 1
 }
 
 const talkParts = (k: Kernel, state: GameState, pc: ActorId) => checkParts(k.stats, state, pc, { attr: NEGOTIATE.attr, skill: NEGOTIATE.skill, tags: [...NEGOTIATE.tags] })

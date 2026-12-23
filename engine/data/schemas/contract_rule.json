@@ -997,6 +997,148 @@
         "readonly": true
       }
     },
+    "order_places": {
+      "type": "object",
+      "properties": {
+        "errand": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "district": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "區",
+                  "ref": "district"
+                }
+              },
+              "block": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "街區",
+                  "ref": "block"
+                }
+              },
+              "facility": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "設施",
+                  "help": "設施的標記或種類。"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "差事"
+          }
+        },
+        "modify": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "district": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "區",
+                  "ref": "district"
+                }
+              },
+              "block": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "街區",
+                  "ref": "block"
+                }
+              },
+              "facility": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "設施",
+                  "help": "設施的標記或種類。"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "改造"
+          }
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "district": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "區",
+                  "ref": "district"
+                }
+              },
+              "block": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "街區",
+                  "ref": "block"
+                }
+              },
+              "facility": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "設施",
+                  "help": "設施的標記或種類。"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "工作"
+          }
+        },
+        "lend": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "district": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "區",
+                  "ref": "district"
+                }
+              },
+              "block": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "街區",
+                  "ref": "block"
+                }
+              },
+              "facility": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "設施",
+                  "help": "設施的標記或種類。"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "出借"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "指令要去的地方",
+        "help": "每一條指令照指令種類挑一個地方，玩家走到那裡才能做；沒排的種類不指定。侍奉與回報是持約人那裡。"
+      }
+    },
     "holder": {
       "type": "object",
       "properties": {
@@ -1216,6 +1358,20 @@
       },
       "crossed_out_mult": 0.5,
       "keep_records": 10,
+      "order_places": {
+        "errand": [
+          { "district": "kabuki42", "block": "b_kabuki42_mid_south", "facility": "F3" }
+        ],
+        "modify": [
+          { "district": "kabuki42", "block": "b_kabuki42_mid_south", "facility": "F3" }
+        ],
+        "work": [
+          { "district": "kabuki42", "block": "b_kabuki42_mid_south", "facility": "F3" }
+        ],
+        "lend": [
+          { "district": "kabuki42", "block": "b_kabuki42_mid_south", "facility": "F3" }
+        ]
+      },
       "holder": {
         "resist_below": 20,
         "refuse_affinity": -2,

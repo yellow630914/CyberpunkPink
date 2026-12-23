@@ -175,7 +175,7 @@ function mineDrafts(k: Kernel, sim: GameState, emit: (d: ReportDraft) => void, p
       order.deadline += credit
       if (live(order)) {
         ext.mine!.queue.push(order)
-        emit(draftOf(sim, 'downtime', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order)], 'weekly'))
+        emit(draftOf(sim, 'downtime', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order, k)], 'weekly'))
       }
     }
     c = contractOf(sim)
@@ -190,7 +190,7 @@ function mineDrafts(k: Kernel, sim: GameState, emit: (d: ReportDraft) => void, p
     order.deadline += credit
     if (!live(order)) continue
     ext.mine!.queue.push(order)
-    emit(draftOf(sim, 'downtime', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order)], 'sent'))
+    emit(draftOf(sim, 'downtime', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order, k)], 'sent'))
   }
 
   // 債務的月息

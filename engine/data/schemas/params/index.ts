@@ -99,6 +99,7 @@ import effectNightSkill from './effect/night_skill.json'
 import effectNpcDesc from './effect/npc_desc.json'
 import effectNpcKnown from './effect/npc_known.json'
 import effectNpcNews from './effect/npc_news.json'
+import effectNpcRelease from './effect/npc_release.json'
 import effectNpcState from './effect/npc_state.json'
 import effectOrder from './effect/order.json'
 import effectOrderDone from './effect/order_done.json'
@@ -478,6 +479,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectNpcDesc as ParamTable,
   effectNpcKnown as ParamTable,
   effectNpcNews as ParamTable,
+  effectNpcRelease as ParamTable,
   effectNpcState as ParamTable,
   effectOrder as ParamTable,
   effectOrderDone as ParamTable,

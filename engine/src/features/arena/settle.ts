@@ -13,7 +13,7 @@
 import type { ActivityEndReturn, BattleRun, Change, GameState, Kernel, Origin, ReportDraft, TimelineBeat } from '../../core'
 import { clone, effectCtx, formatAmount, isRecord, isSafeInt } from '../../core'
 import { ladderAfter } from './ladder'
-import type { Announce } from './model'
+import type { Announce, Beaten } from './model'
 import { EXT, FIELD_KEY, LOST, OWNER, RESULT_ACTION, RESULT_POINT, WON, arenaValue, isText, readArena } from './model'
 
 const FAME = 'fame'
@@ -21,12 +21,13 @@ const FAME = 'fame'
 const isArenaBattle = (run: Pick<BattleRun, 'battle'>): boolean => run.battle.origin.ext?.by === OWNER
 
 /** 主角這一邊的那個人（擂台只有一個）。 */
-const arenaOf = (battle: { origin: { ext?: Record<string, unknown> } }): { stake: number; odds: number; grade: number; foe: string; rule?: string; field?: string } | null => {
+const arenaOf = (battle: { origin: { ext?: Record<string, unknown> } }): { stake: number; odds: number; grade: number; foe: string; rule?: string; field?: string; who?: string; gender?: string } | null => {
   const a = battle.origin.ext?.arena
   if (!isRecord(a) || !isSafeInt(a.stake) || typeof a.odds !== 'number') return null
   return {
     stake: a.stake, odds: a.odds, grade: isSafeInt(a.grade) ? a.grade : 1, foe: typeof a.foe === 'string' ? a.foe : '對手',
     ...(isText(a.rule) ? { rule: a.rule } : {}), ...(isText(a.field) ? { field: a.field } : {}),
+    ...(isText(a.who) ? { who: a.who } : {}), ...(isText(a.gender) ? { gender: a.gender } : {}),
   }
 }
 
@@ -79,15 +80,24 @@ export function onBattleEnd(k: Kernel, state: GameState, origin: Origin, outcome
   const announce: Announce = {
     won: done && won, void: !done, stake: a.stake, odds: a.odds, delta, foe: a.foe, grade: a.grade,
     ...(a.rule !== undefined ? { rule: a.rule } : {}), ...(a.field !== undefined ? { field: a.field } : {}), ...(after ? { rank: after.rank } : {}),
+    ...(a.who !== undefined ? { who: a.who } : {}), ...(a.gender !== undefined ? { gender: a.gender } : {}),
   }
+  const beaten: Beaten | undefined = done && won
+    ? { name: a.foe, ...(a.gender !== undefined ? { gender: a.gender } : {}), ...(a.who !== undefined && state.actors[a.who] ? { actor: a.who } : {}) }
+    : rec.beaten
   changes.push({
     op: 'ext', key: EXT,
-    value: arenaValue({ wins: rec.wins + (done && won ? 1 : 0), losses: rec.losses + (done && !won ? 1 : 0), announce, ...(ladder ? { ladder } : {}) }),
+    value: arenaValue({ wins: rec.wins + (done && won ? 1 : 0), losses: rec.losses + (done && !won ? 1 : 0), announce, ...(ladder ? { ladder } : {}), ...(beaten ? { beaten } : {}) }),
   })
   if (delta > 0) lines.push(`押的錢贏了 ${formatAmount(delta)}`)
   else if (delta < 0) lines.push(`押的錢輸掉了 ${formatAmount(-delta)}`)
   return { changes, lines }
 }
+
+/** 觸發點帶的那個人（導演照這幾個代號把他帶進事件；0lz）：場上的人給 a，名字與性別都給。 */
+export const personWhere = (state: GameState, name: string, who?: string, gender?: string): Record<string, string> => ({
+  ...(who !== undefined && state.actors[who] ? { a: who } : {}), a_name: name, ...(gender !== undefined ? { a_gender: gender } : {}),
+})
 
 /** 剛打完一場：發 arena.result（觸發點 arena_result，where.won；沒有打完的只記一筆、沒有觸發點）；沒有要寫的是 null。 */
 export function announceDraft(state: GameState): ReportDraft | null {
@@ -111,6 +121,7 @@ export function announceDraft(state: GameState): ReportDraft | null {
         point: RESULT_POINT,
         where: {
           won: a.won ? 'true' : 'false', ...(state.location.district ? { district: state.location.district } : {}),
+          ...personWhere(state, a.foe, a.who, a.gender),
           ...(a.rule !== undefined ? { rule: a.rule } : {}), ...(a.field !== undefined ? { field: a.field } : {}), ...(a.rank !== undefined ? { rank: String(a.rank) } : {}),
         },
       }],

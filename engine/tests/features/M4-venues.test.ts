@@ -599,9 +599,10 @@ describe('擂台：勝負與結算', () => {
     expect(g.state.money.cash).toBe(500 + Math.floor(100 * quote.odds))
     const res = g.state.reports.find((r) => r.action === 'arena.result')!
     expect(res).toBeDefined()
-    expect(res.triggers).toEqual([{ point: 'arena_result', where: { won: 'true', district: 'd_well' } }])
+    expect(res.triggers).toEqual([{ point: 'arena_result', where: { won: 'true', district: 'd_well', a: 'foe', a_name: '井裡的選手', a_gender: 'male' } }])
     expect(res.outcome.result).toBe('won')
-    expect(readArena(g.state)).toEqual({ wins: 1, losses: 0, announce: null })
+    // 打贏的對手記下來，之後在擂台遇到的還是他（0lz）
+    expect(readArena(g.state)).toEqual({ wins: 1, losses: 0, announce: null, beaten: { name: '井裡的選手', gender: 'male', actor: 'foe' } })
     expect(meterOf(g.k, g.state, 'fame', 'd_well')).toBe(1)
     expect(g.pendingDefeat).toBeNull()
     // 對手過載了：他身上多一層餘韻（寫回角色）
@@ -620,7 +621,7 @@ describe('擂台：勝負與結算', () => {
     expect(g.state.money.cash).toBe(400)
     expect(g.state.actors.pc!.afterglow).toBe(1)
     const res = g.state.reports.find((r) => r.action === 'arena.result')!
-    expect(res.triggers).toEqual([{ point: 'arena_result', where: { won: 'false', district: 'd_well' } }])
+    expect(res.triggers).toEqual([{ point: 'arena_result', where: { won: 'false', district: 'd_well', a: 'foe', a_name: '井裡的選手', a_gender: 'male' } }])
     expect(res.outcome.result).toBe('lost')
     expect(readArena(g.state)).toMatchObject({ wins: 0, losses: 1 })
     // 輸了照樣可以做別的事（沒有卡在戰敗的三選一）

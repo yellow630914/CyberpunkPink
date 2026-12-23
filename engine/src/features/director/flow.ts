@@ -13,7 +13,7 @@ import { ActionBlocked, clone, deriveRng, effectCtx, isRecord, toMinutes } from 
 import { eventOpenable } from './cast'
 import type { DirectorState, EventEntry, EventRules, Queued, Scope } from './model'
 import {
-  EVENT_KIND, EXT, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, scopeCountToday, scopeOf, scopesOf,
+  EVENT_KIND, EXT, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, peopleHere, scopeCountToday, scopeOf, scopesOf,
 } from './model'
 import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
@@ -354,7 +354,8 @@ function releaseNotices(run: Run, fresh: Candidate[], at: GameTime): void {
     // 合成的候選（掛點 director.pool）不在資料裡：再問一次，那個功能現在還要給才放（id 的格式是「功能:…」）
     const event = k.content.get<EventEntry>(EVENT_KIND, q.event) ?? (scope && q.event.includes(':') ? pooled(run, scope, q.trigger).find((x) => x.id === q.event) : undefined)
     if (!event || !scope || !eventOpenable(run.state.rules, event) || netGone(run, q.trigger)) { run.changed = true; continue }
-    if (!allowedHere(run, scope)) { kept.push(q); continue }
+    // 要認識的人現在找不到（0lz）：先留著，不要換陌生人頂上
+    if (!allowedHere(run, scope) || !peopleHere(k, run.state, event, q.tokens)) { kept.push(q); continue }
     if (d.turn.notices + mine.length < limit) { mine.push({ scope, event, trigger: q.trigger, ...tokenField(q.tokens) }); run.changed = true } else kept.push(q)
   }
   d.notices = kept
@@ -422,7 +423,7 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
       run.changed = true
       continue
     }
-    if (q.until <= now || !allowedHere(run, scope) || !cityOk(scope) || !scopeOk(scope)) continue
+    if (q.until <= now || !allowedHere(run, scope) || !cityOk(scope) || !scopeOk(scope) || !peopleHere(k, run.state, event, q.tokens)) continue
     if (startEvent(run, { scope, event, trigger: q.trigger, ...tokenField(q.tokens) }, at)) {
       released = true
       break
@@ -470,6 +471,7 @@ export function callBlock(k: Kernel, state: GameState, event: string): string | 
   const entry = k.content.hasKind(EVENT_KIND) ? k.content.get<EventEntry>(EVENT_KIND, q.event) : undefined
   const scope = scopeOf(k, q.scope)
   if (!entry || !scope || !eventOpenable(state.rules, entry)) return '這件事已經不在了。'
+  if (!peopleHere(k, state, entry, q.tokens)) return '要找的人現在不在。'
   if (!k.activity.get('event')) return '現在沒有辦法打開事件。'
   const active = k.activity.active(state)
   if (active.some((a) => a.kind === 'commission') && !scope.in_commission) return '委託進行中，這件事要等委託結束再處理。'

@@ -301,6 +301,8 @@ export interface ContractRules {
   crossed_out_mult: number
   /** 佇列裡留幾條了結的紀錄 */
   keep_records: number
+  /** 指令種類要去哪裡做（每一條照種子挑一個；侍奉與回報是持約人那裡，寫了不看）。沒排的種類不指定地點 */
+  order_places: Partial<Record<OrderKind, Place[]>>
   /** 主角是持約人：他對主角的親密度低於 resist_below 才擲抗拒；抗命成功時主角的親密度 +refuse_affinity、他的忠誠 +refuse_loyalty（負數）；
    *  主僕關係要親密度 relation_min 以上才能選名實相符以外的，≤ relation_revert 時每天 08:00 退回；ntr 關掉時親密度 ntr_affinity 以上的人不借；default_split 分帳預設 */
   holder: { resist_below: number; refuse_affinity: number; refuse_loyalty: number; relation_min: number; relation_revert: number; ntr_affinity: number; default_split: number }
@@ -333,6 +335,7 @@ export const DEFAULT_CONTRACT_RULES: ContractRules = {
   buyout: { mult: 1.5, talk_at: 80, talk_dc: 16, talk_mult: 1.2 },
   crossed_out_mult: 0.5,
   keep_records: 10,
+  order_places: {},
   holder: { resist_below: 20, refuse_affinity: -2, refuse_loyalty: -5, relation_min: 60, relation_revert: 40, ntr_affinity: 60, default_split: 0.1 },
 }
 
@@ -356,6 +359,14 @@ const weightsProblems = (v: unknown, at: string): string[] => {
   return p
 }
 
+export const placeProblems = (v: unknown, at: string): string[] => {
+  if (!isRecord(v)) return [`${at} 要是 { district?, block?, facility? }`]
+  const p: string[] = []
+  for (const f of ['district', 'block', 'facility']) if (v[f] !== undefined && !isText(v[f])) p.push(`${at}.${f} 要是字串`)
+  for (const f of Object.keys(v)) if (!['district', 'block', 'facility'].includes(f)) p.push(`${at}.${f}：沒有這個欄位`)
+  return p
+}
+
 const specProblems = (v: unknown, at: string): string[] => {
   if (isNum(v)) return v > 0 && v <= 24 * 365 ? [] : [`${at} 要是 0 到 8760 之間的小時數`]
   if (v === 'segment' || v === 'day_end') return []
@@ -374,7 +385,7 @@ const numbersIn = (v: unknown, at: string, fields: Record<string, [number, numbe
   return p
 }
 
-const RULE_FIELDS = ['kind_weights', 'person_weights', 'deadline_hours', 'resist', 'satisfaction', 'docility_every', 'overdue', 'income_keep', 'debt_monthly', 'buyout', 'crossed_out_mult', 'keep_records', 'holder'] as const
+const RULE_FIELDS = ['kind_weights', 'person_weights', 'deadline_hours', 'resist', 'satisfaction', 'docility_every', 'overdue', 'income_keep', 'debt_monthly', 'buyout', 'crossed_out_mult', 'keep_records', 'order_places', 'holder'] as const
 
 /** 規則表 contract_rule 的格式（缺的欄位用預設；寫了就要合格）。 */
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -416,6 +427,14 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.buyout !== undefined) p.push(...numbersIn(e.buyout, 'buyout', { mult: [0, 100], talk_at: [0, 100], talk_dc: [1, 40], talk_mult: [0, 100] }))
   if (e.crossed_out_mult !== undefined && !(isNum(e.crossed_out_mult) && e.crossed_out_mult >= 0 && e.crossed_out_mult <= 1)) p.push('crossed_out_mult 要是 0～1 的數字')
   if (e.keep_records !== undefined && !(isSafeInt(e.keep_records) && e.keep_records >= 0 && e.keep_records <= 1000)) p.push('keep_records 要是 0 以上的整數')
+  if (e.order_places !== undefined) {
+    if (!isRecord(e.order_places)) p.push('order_places 要是 { 指令種類: [地點] }')
+    else for (const [kind, list] of Object.entries(e.order_places)) {
+      if (!isOrderKind(kind)) p.push(`order_places.${kind}：沒有這種指令（${ORDER_KINDS.join('、')}）`)
+      else if (!Array.isArray(list)) p.push(`order_places.${kind} 要是地點的陣列`)
+      else list.forEach((v, i) => p.push(...placeProblems(v, `order_places.${kind}[${i}]`)))
+    }
+  }
   if (e.holder !== undefined) {
     p.push(...numbersIn(e.holder, 'holder', {
       resist_below: [-100, 100], refuse_affinity: [-100, 100], refuse_loyalty: [-100, 100], relation_min: [-100, 100], relation_revert: [-100, 100], ntr_affinity: [-100, 100], default_split: [0, 1],

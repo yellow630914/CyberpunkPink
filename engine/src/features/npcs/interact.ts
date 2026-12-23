@@ -14,7 +14,7 @@
 // 每天的次數記在 state.ext.npcs.today（變更 npcs.did），旗標也由 report.before 掛鉤加進這份報告。
 // 資料沒有某一筆時，那個互動就不存在（interactions 裡沒有它，也不丟錯）。
 // 請教（M4-training；NPC_SYSTEM 6.1 節）：不是行動。條件 can_teach 或 can_tutor（abilities 註冊）成立的人，interactions 多一項 kind 是 npc_consult 的選單，帶 handoff 記號，介面接著呼叫 abilities 的 teachOptions／lessonDraft；
-// 這裡不 import abilities，只問條件。另外註冊條件 npc_here { npc }（同一處：同一張格子圖，不論距離；不在格子圖上時照出沒表；同行的隊員也算）與
+// 這裡不 import abilities，只問條件。另外註冊條件 npc_here { npc? }（同一處：同一張格子圖，不論距離；不在格子圖上時照出沒表；同行的隊員也算）與
 // npc_near { npc }（相鄰：切比雪夫距離 ≤ 1；隊員永遠算）給 abilities、quest 問他在不在場、在不在旁邊。
 // 相鄰（M6-people 子組；dev/adr/0023 P6、P7）：在格子圖上，所有當面的互動都要相鄰（cells.ts 的 nearBlock，原因句寫出距離）；主動行動指定他為對象（action.target 掛點）也一樣。
 // 遠端傳訊（msg.ts；使用者 2026-12-04）：認識的人不在身邊也能傳訊（npcs.msg.* 開頭的行動不受相鄰限制）。
@@ -24,7 +24,7 @@
 import type { ActionHint, ActionInput, ActionKindDef, ActionKindEntry, Change, Condition, ContentEntry, Effect, FallbackCtx, GameState, Grade, GridKernel, HintCtx, Kernel } from '../../core'
 import type { Actor } from '../../core'
 import type { FormFields } from '../../core'
-import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, buzzList, checkFormOut, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, hash32, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
+import { ATTR_IDS, DC_TIERS, actionKindToDef, areaGrade, blankState, buzzList, checkFormOut, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, hash32, isRecord, isSafeInt, meterOf, moneyCap, tagsAllowed } from '../../core'
 import type { Npc, NpcKind } from './model'
 import { nearBlock, npcNear, npcSame } from './cells'
 import { AFFINITY, GENDER_TAG, SCENE_TEMP, doneToday, ensureNpcs, knows, knownFacts, npcOf } from './model'
@@ -645,7 +645,11 @@ function buildDef(k: Kernel, deps: InteractDeps, e: ActionKindEntry & { id: Inte
   def.fallback = (ctx: FallbackCtx) => {
     const n = npcOfInput(ctx.state, ctx.input)
     if (!n) return []
-    return [...tableEffects(k, ctx.state, e.id, n, ctx.input as NpcActionInput, ctx.degree), ...fallbackReward(ctx.hint.filter((x) => !TABLE_KINDS.has(x.kind)))]
+    // 偷到的錢是程式照財富擲的、不是寫好的獎金：最多是所在區一次給得了的量（內建的錢效果不再夾，所以在這裡夾）
+    const cap = moneyCap({ content: k.content, grade: areaGrade(k, ctx.state) })
+    const table = tableEffects(k, ctx.state, e.id, n, ctx.input as NpcActionInput, ctx.degree)
+      .map((x) => (x.kind === 'cash' && typeof x.amount === 'number' && x.amount > cap ? { ...x, amount: cap } : x))
+    return [...table, ...fallbackReward(ctx.hint.filter((x) => !TABLE_KINDS.has(x.kind)))]
   }
   return def
 }
@@ -819,11 +823,12 @@ export function interactInput(k: Kernel, state: GameState, kind: InteractKind, n
 export function installInteract(k: Kernel): void {
   k.content.defineKind({ kind: INTERACT_RULE_KIND, owner: OWNER, overridable: true, validate: interactRuleProblems })
 
-  // 條件 npc_here { npc }：同一處（同一張格子圖，不論距離；不在格子圖上時照出沒表；同行的隊員也算）。帶夥伴打工與任務標記問它（功能之間不互相 import）
+  // 條件 npc_here { npc? }：同一處（同一張格子圖，不論距離；不在格子圖上時照出沒表；同行的隊員也算）。帶夥伴打工與任務標記問它（功能之間不互相 import）
   k.conditions.register<Condition & { npc?: string }>({
     kind: 'npc_here', owner: OWNER,
-    validate: (raw) => (typeof raw.npc === 'string' && raw.npc.trim() ? [] : ['npc 要是人的 id']),
-    test: (c, ctx) => !!c.npc && npcSame(k, ctx.state, c.npc),
+    // 沒寫 npc：看被測的那個人（事件 cast 的 known.requires 逐個候選人測；0lz）
+    validate: (raw) => (raw.npc === undefined || (typeof raw.npc === 'string' && raw.npc.trim()) ? [] : ['npc 要是人的 id（不寫是看被測的那個人）']),
+    test: (c, ctx) => { const id = c.npc ?? ctx.actor; return !!id && id !== ctx.state.pc && npcSame(k, ctx.state, id) },
   })
   // 條件 npc_near { npc }：相鄰（切比雪夫距離 ≤ 1，含同一格與斜角；隊員永遠算；不在格子圖上時照出沒表，對得上的都算）。任務的「談那件事」與回報、請教與上課問它
   k.conditions.register<Condition & { npc?: string }>({
