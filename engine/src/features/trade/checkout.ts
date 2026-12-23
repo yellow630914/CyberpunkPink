@@ -9,7 +9,7 @@ import { bugRolls, dueOf, permitBlock, requiresBlock, reserveBlock } from './ext
 import { licenseLock } from './license'
 import type { OrderRow, Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, comesWithOf, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, cargoResale, closedToday, comesWithOf, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isCargo, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -178,6 +178,11 @@ export function sellBlock(k: Kernel, state: GameState, shop: string | ShopEntry,
   if (it.no_sell === true) return it.trade_category === 'bio' ? `${it.name}是活的生體件，一般的店不收。` : `${it.name}不能賣。`
   if (type.platform === true) return '月台市不收東西作價（不以物易物）。'
   if (!matches(it, type.buys) && !(type.black === true && fenceable(it, uid !== undefined ? findByUid(state.inventory, item, uid)?.data : undefined))) return `這種店（${type.name}）不收${it.name}這一類的東西。`
+  if (isCargo(it)) {
+    if (cargoResale(k, state, entry, item)) return `${it.name}這一區就進得到，店家不收，要搬到別的區賣。`
+    // 只因為是貨物才收的店（路邊攤、同人攤）吃不下超過自己等級的貨；本來就收那個類別的店不受限
+    if (it.grade > type.grade_max && type.buys.includes('cargo') && !type.buys.some((c) => c === it.trade_category)) return `${it.name}太貴重，這種店（${type.name}）吃不下。`
+  }
   // 別的功能說這一件動不得（例：穿著功能：鎖住的衣物、收起來的原本衣物；ADR 0022 F3 的核心掛點 item.block）
   const held = itemBlock(k, state, { actor: state.pc, item, ...(uid !== undefined ? { uid } : {}), use: 'sell' })
   if (held) return held

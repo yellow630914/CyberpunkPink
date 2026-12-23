@@ -385,7 +385,7 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   const alias = toyAlias(it)
   return {
     kind: 'item', name: it.name, desc: toy ? descWithoutAlias(it) : it.desc ?? '', ...(alias ? { alias } : {}), typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
-    plain: effects.length === 0 && !hiddenEffects && uses.length === 0 && !toy && !(isNum(styleVal) && styleVal !== 0),
+    plain: effects.length === 0 && !hiddenEffects && uses.length === 0 && !toy && !('teaches' in it) && !('drug' in it) && !(isNum(styleVal) && styleVal !== 0),
   }
 }
 

@@ -13,7 +13,7 @@ import type { Degree } from '@engine/src'
 import { CRIT_MARGIN } from '@engine/src'
 import type { Grade } from '../data/types'
 import type { GearLookup, SlotItem } from './gearView'
-import { itemIcon, legalName } from './gearView'
+import { itemIcon, legalName, productIcon } from './gearView'
 import { partIcon } from './craftView'
 import { fmt } from './price'
 
@@ -306,12 +306,13 @@ export function slotItemOf(row: { item: string; name: string; grade?: number; ca
  * 商店的一格：物品照內容的等級、分類、合法性；不在物品表裡的（網內的店賣的構裝、SKIN、快駭程式）
  * 分類照 withOtherKinds 補的種類，等級用貨架那一列引擎給的 grade，不退成 I（0io）。
  */
-export function shopSlotOf(look: Pick<GearLookup, 'item' | 'other'> & Partial<Pick<GearLookup, 'part'>>, item: string, name: string, tags?: readonly string[], grade?: number): SlotItem {
+export function shopSlotOf(look: Pick<GearLookup, 'item' | 'other'> & Partial<Pick<GearLookup, 'part' | 'blueprint'>>, item: string, name: string, tags?: readonly string[], grade?: number): SlotItem {
   const d = look.item(item)
   const kind = d ? undefined : look.other?.(item)?.kind
   // 圖和背包一樣（吃的、拋棄號這種逐件指定的也是）
   const part = d ? undefined : look.part?.(item)
-  const icon = d ? itemIcon(d) : part ? partIcon(part.type) : undefined
+  const bp = d || part ? undefined : look.blueprint?.(item)
+  const icon = d ? itemIcon(d) : part ? partIcon(part.type) : bp ? productIcon(bp) : undefined
   const slot = slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : { ...(grade !== undefined ? { grade } : {}), ...(kind ? { category: kind } : {}) }), ...(tags ? { tags } : {}) })
   return icon ? { ...slot, l2: icon } : slot
 }

@@ -33,6 +33,7 @@ from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 from lib.style_ids import style_id  # noqa: E402
 from world_common import strip_dev_refs  # noqa: E402
 import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
+import trade_goods  # noqa: E402
 import armor_extra  # noqa: E402  0ep：護甲設計圖的 quick、conceal、long、免疫
 import mech_traits  # noqa: E402  0kq-XA2：機甲骨架的 traits、links、desc
 import accessories  # noqa: E402  0ep：飾品的 style 值與 effects
@@ -730,6 +731,8 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
     names = sub_names(n, head(name_cell) if n == 1 else txt(name_cell), gs, 'same')
     ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
     prices = per_grade(row.get('授權'), n, price_of) if row.get('授權') else None
+    if row.get('授權') and re.search(r'[（(]', txt(row.get('授權'))):   # ITEMS 1.4「授權欄的括號」：買不到的設計圖
+        trade_goods.NO_LICENCE.update(ids)
     legals = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(re.split(r'[，,（(]', x)[0].strip())) if row.get('合法') else None
     brand = brand_of(row.get('牌子')) if row.get('牌子') else None
     req, bad1 = parse_needs(row.get('必要的槽'))
@@ -1064,6 +1067,12 @@ def do_item(c: Ctx, row: Row) -> None:
             e['size'] = sz
         if brand:
             e['brand_doc'] = brand
+        if cat == 'cargo':   # 貨物的貿易類別（5.3 節的欄）：各區行情照它算（TRADE 4.2）
+            tc = trade_goods.CARGO_CATEGORY.get(txt(row.get('貿易類別') or ''))
+            if tc:
+                e['trade_category'] = tc
+            else:
+                c.u('item', ids[i], 'dict-miss', row.line, txt(row.get('貿易類別') or ''), '貨物的貿易類別不認得，行情會照日用算')
         df = DRUG_FIELDS.get(ids[i]) if cat == 'drug' else None
         if df:   # DATA-2（Q15）：drug 欄位讀 dict/drugs.json；表上寫不出的部分報 engine-gap（hold false）
             if df['drug']:   # null 的（對別人用、輿論戰的藥）只報 gap，沒有 drug 與 use
@@ -2368,6 +2377,7 @@ def main(argv=None) -> int:
     import desc_align as _da   # 0ib：設計圖說明的對齊（在 blueprint_desc 之後）
     for m in _da.apply_blueprints(results['blueprint']['ok'], results['blueprint']['src']):
         print(f'[desc_align] 對不上：{m}')
+    trade_goods.apply(results['item'], results['blueprint']['ok'], results['blueprint']['src'])   # 抑制劑的定價與吃法、設計圖授權（在 blueprint 都定案之後）
     for kind in KINDS:
         r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)

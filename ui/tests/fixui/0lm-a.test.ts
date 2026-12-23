@@ -4,6 +4,7 @@ import { rowProblems, rowKey, shopSlotOf } from '../../src/lib/lifeView'
 import type { CartRow } from '../../src/lib/lifeView'
 import { isFollowing } from '../../src/lib/logWindow'
 import logSrc from '../../src/components/LogView.vue?raw'
+import itemInfoSrc from '../../src/lib/itemInfo.ts?raw'
 import shopSrc from '../../src/dialogs/ShopDialog.vue?raw'
 import saveSrc from '../../src/dialogs/SaveDialog.vue?raw'
 import savesStoreSrc from '../../src/stores/saves.ts?raw'
@@ -123,5 +124,16 @@ describe('0mo：商店的單顆零件看得出是哪一類', () => {
     expect(shopSrc).toContain('`零件・${partTypeName(p.type)}`')
     const look = { item: () => undefined, other: () => undefined, part: () => ({ type: 'barrel' }) } as never
     expect(shopSlotOf(look, 'p1', '鋸短', undefined, 1).l2).toBe('ic-part_barrel')
+  })
+})
+
+describe('0mp：設計圖授權與義體在商店看得出是什麼', () => {
+  it('授權書寫「設計圖授權」、用設計圖的圖；義體照部位；有藥效或能學會東西的不寫「沒有額外的效果」', () => {
+    expect(shopSrc).toContain("'設計圖授權'")
+    const lic = { id: 'lic_x', name: '授權', category: 'blueprint', grade: 1, legal: 'free' }
+    expect(shopSlotOf({ item: () => lic, other: () => undefined } as never, 'lic_x', '授權').l2).toBe('ic-bp')
+    const look = { item: () => undefined, other: () => undefined, part: () => undefined, blueprint: () => ({ kind: 'cyberware', slot: 'ear_throat' }) } as never
+    expect(shopSlotOf(look, 'cyb_x', '耳').l2).toBe('ic-cw_earthroat')
+    expect(itemInfoSrc).toContain("!('teaches' in it) && !('drug' in it)")
   })
 })

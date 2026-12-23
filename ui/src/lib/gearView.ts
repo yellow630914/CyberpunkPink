@@ -153,6 +153,8 @@ const ITEM_ICON: Readonly<Record<string, string>> = { it_burner_phone: 'ic-tool'
 function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (bp?.kind === 'weapon') return SLOT_META[bp.carry ?? '']?.icon ?? 'ic-carry_side'
   if (bp?.kind === 'armor') return SLOT_META[bp.covers?.[0] ?? '']?.icon ?? 'ic-slot_armor'
+  if (bp?.kind === 'cyberware' && bp.slot) return `ic-cw_${bp.slot.replace('_', '')}`   // ear_throat 的圖叫 ic-cw_earthroat
+  if (kind === 'blueprint') return 'ic-bp'
   if (kind === 'accessory' || kind === 'clothing') {
     const t = item?.tags?.find((x) => x.startsWith('acc:'))?.slice(4) ?? ''
     // 服裝：依部位（寫了 covers 的取第一格；連身的衣服用上身）。襪沒有 covers，戴在腿的飾品格
@@ -171,6 +173,9 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (kind === 'consumable' || kind === 'ammo') return 'ic-consumable'
   return 'ic-unknown'
 }
+
+/** 設計圖成品（武器、護甲、義體）的第 2 層圖標（背包與商店同一個來源） */
+export const productIcon = (bp: BlueprintEntry): string => iconOf(bp.kind, bp)
 
 /** 物品的第 2 層圖標（背包與商店同一個來源）；沒有對應的回 undefined */
 export function itemIcon(item: ItemEntry): string | undefined {

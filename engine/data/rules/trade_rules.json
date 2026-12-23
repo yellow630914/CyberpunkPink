@@ -39,6 +39,24 @@
       4,
       6
     ],
+    "licence_list_size": [
+      1,
+      2
+    ],
+    "cargo_stock": [
+      [
+        2,
+        5
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        1
+      ]
+    ],
     "stock_by_tag": {
       "food": [
         20,

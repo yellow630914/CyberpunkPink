@@ -116,9 +116,10 @@ def convert_shops(doc, out: str = OUT) -> dict:
                     e['fixed_products'] = fp
             # 店名與貨對上（0hu；舊 0fg W5）：dict 的 extras 逐間寫，接在基本款後面（不重複）；物品不存在或沒有定價的列出來、不上架
             ex = p.get('extras', {}).get(f'{b["id"]}/{fid}')
-            if ex:
+            cg = p.get('cargo', {}).get(f'{b["id"]}/{fid}')   # 產地的店固定進的貨物（使用者 2026-12-23）
+            if ex or cg:
                 have = list(e.get('fixed', []))
-                for i in ex['fixed']:
+                for i in [*(ex or {}).get('fixed', []), *(cg or {}).get('fixed', [])]:
                     if i in items and items[i].get('price'):
                         if i not in have:
                             have.append(i)

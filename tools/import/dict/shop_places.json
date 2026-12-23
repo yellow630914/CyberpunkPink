@@ -85,9 +85,10 @@
         "it_medgel_1",
         "it_medgel_2",
         "drug_cotton",
-        "drug_calm"
+        "drug_calm",
+        "it_suppressant"
       ],
-      "basis": "TRADE 2 藥局『自由與許可的藥、抑制劑、醫療包』；醫療包 I～II（自由）、凝膠 I～II、止痛劑、鎮靜劑（自由）；抑制劑 it_suppressant 沒有定價，不上"
+      "basis": "TRADE 2 藥局『自由與許可的藥、抑制劑、醫療包』；醫療包 I～II（自由）、凝膠 I～II、止痛劑、鎮靜劑（自由）；抑制劑一週份 80（使用者 2026-12-23 補）"
     },
     "market_stall": {
       "fixed": [
@@ -145,6 +146,19 @@
       "fixed": ["acc_brooch_camera", "acc_hair_clip_mic"],
       "basis": "0ku-1：同上，四十二番街・上城段的精品店也固定上架（兩件都是 II 級自由的飾品）"
     }
+  },
+  "cargo": {
+    "_note": "使用者 2026-12-23（貨物補進貨）：產地的店固定進的貨物，照 ITEMS 5.3 節「便宜／好賣」欄與 TRADE 4.3。真的食物與生體樣本只有玻璃岸產，那裡的物價 ×4、搬到哪裡都賠，不上架；星旗軍規電源（IV 級）只從委託與掉落來。",
+    "b_rustbelt_east_gate/F6": {"fixed": ["cargo_honey_elixir_barrel"], "basis": "ITEMS 5.3：鏽帶的精煉廠，蜜醇便宜（燃料 −50%）；往櫻町搬"},
+    "b_rustbelt_rose_station/F4": {"fixed": ["cargo_suppressant_crate"], "basis": "ITEMS 5.3：暫定：蜜腺的正規貨走鏽帶的長途線；放別的區都賺不到差價；往舊港、櫻町搬"},
+    "b_hive_atrium/F3": {"fixed": ["cargo_ration_crate"], "basis": "ITEMS 5.3：蜂巢糰糧便宜（食物 −20%）；往舊港搬，新手的路"},
+    "b_sakuramachi_denki/F7": {"fixed": ["cargo_idol_merch_crate"], "basis": "ITEMS 5.3：櫻町進貨；鏽帶與蜂巢好賣（奢侈品 +30%）"},
+    "b_sakuramachi_denki/F2": {"fixed": ["cargo_used_chip_bag"], "basis": "ITEMS 5.3：櫻町電子便宜（−30%）；鏽帶好賣（+30%）"},
+    "b_oldport_night_market/F7": {"fixed": ["cargo_doujinshi_crate"], "basis": "ITEMS 5.3：同人夜市進貨；櫻町好賣"},
+    "b_oldport_warehouse/F8": {"fixed": ["cargo_starbelle_surplus_barrel_crate"], "basis": "ITEMS 5.3：舊港的熔爐，武器便宜（−20%）；櫻町（+20%）好賣"},
+    "b_oldport_warehouse/F1": {"fixed": ["cargo_stripper_used_cyber_crate"], "basis": "ITEMS 5.3：冷庫買拆體客的二手義體"},
+    "b_oldport_night_market/F1": {"fixed": ["cargo_black_tape_roll", "cargo_redline_box"], "basis": "ITEMS 5.3：違禁：夜市碼頭的黑市買黑帶與紅線"},
+    "b_under_bookstreet/F2": {"fixed": ["cargo_wall_ash_pack"], "basis": "ITEMS 5.3：違禁：牆灰只有地下層中層的倉庫有"}
   },
   "quickhacks": {
     "_note": "0ku-QH（使用者 2026-12-18）：快駭程式上架。鍵是「街區/設施」，值是 fixed（快駭程式 id）與 basis；轉換器寫成 shop.fixed_quickhacks（內容種類 quickhack；標價與合法性照程式最低那一級的 price、legal）。19 支各放一家：自由與登記的放電器街（開局買得到）；違禁的放同人攤（不掃橋、收現金）與三間黑市；I～II 級的便宜貨放一般店，II 級起才有的與控制類放黑市（較少見、較貴）。只動資料，沒有新機制。",

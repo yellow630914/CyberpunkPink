@@ -5988,3 +5988,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4511 | catalog 收得到零件的店真的賣單顆零件：另外抽幾種（`part_list`／`part_list_size`），不佔也不改動原本的貨；不超過等級、照牌子、`no_shelf` 的不上架 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
 | 4512 | 買來的單顆零件是能用的零件：扣存貨、進背包、組裝認得、賣得回去而且不賺 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
 | 4513 | 當初只標「未生效」的 13 件裝備（甲組）裝上、帶著或拿起來真的有說明寫的效果 | 0mn（使用者 2026-12-23） | `engine/tests/features/0mn-gear-a.test.ts` |
+| 4514 | 貨物在產地的店進得到貨，搬到別的區至少有一條路線賺錢；在產地那一區轉手沒得賺（會賺的店家不收）；不會被別家隨機抽到 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
+| 4515 | 設計圖授權買得到、用掉就學會、不能轉賣；買不到的設計圖（授權欄有括號、違禁、限定品）沒有授權書 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
+| 4516 | 抑制劑在藥局買得到，吃一劑等於付了這一週，不成癮 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
