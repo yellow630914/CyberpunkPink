@@ -170,7 +170,8 @@ describe('0dp-5b：任務點的位置、檢定與條件照規格', () => {
     expect(c('5')).toMatchObject({ skill: 'mechanics', dc: 13 })
     expect(c('10')).toMatchObject({ skill: 'athletics', dc: 13 })
     expect(c('12')).toMatchObject({ skill: 'investigate', dc: 16 })
-    for (const id of ['3', '5', '10', '12']) expect(node(id).fail?.text, id).toContain('可以再試')
+    // 0lx：只有敘述的失敗不寫進包；沒寫 fail＝步驟留著，可以再試
+    for (const id of ['3', '5', '10', '12']) expect(node(id).fail, id).toBeUndefined()
     for (const id of ['1', '2', '4', '7', '8', '9', '11', '13', '14', '15']) expect(node(id).kind, id).toBe('story')
     expect(node('6').kind).toBe('choice')
     expect(node('16').kind).toBe('choice')

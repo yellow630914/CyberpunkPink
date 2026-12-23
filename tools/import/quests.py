@@ -670,6 +670,42 @@ def parse_dc_if(piece: str, cx: Cx | None = None) -> dict | None:
     return {'requires': req, 'dc': int(m.group('dc'))}
 
 
+# 結果句裡的三個記號（文件寫明的字，不猜；括號裡的設計備註不算）：
+# 「可以再試」寫在失敗那一支：照付代價、步驟留著（引擎的 fail.retry）；「線到此結束」寫在選項的結果：這一支收線（complete: true，給沒有結局欄的線）；
+# 「【任務失敗】」寫在結局那一行的冒號後面：結局是 failed（線記成任務失敗）。
+_RETRY = re.compile(r'(?<![不沒])可(?:以)?再試')
+_LINE_END = re.compile(r'(?<=[。；;：:])\s*線到此結束(?=[。；;]|$)|^\s*線到此結束(?=[。；;]|$)')
+_FAILED_END = '【任務失敗】'
+_WORK_NOTE = re.compile(r'[（(]\s*工單\s*[0-9a-z]+\s*設計備註\s*[：:][^（）()]*[）)]')   # 和 player_text 同一個寫法
+
+
+def _outside_notes(text: str) -> str:
+    """拿掉「（…設計備註：…）」再看記號。"""
+    return re.sub(r'（[^（）]*設計備註[^（）]*）', '', text)
+
+
+def _parse_branch(raw: str, cx: Cx) -> tuple[dict, list]:
+    """一支結果的字 → (outcome, problems)：先把記號拿掉（連同寫著「可以再試」的那一個小句），讀完再補 retry、complete。"""
+    s = raw
+    retry = bool(_RETRY.search(_outside_notes(s)))
+    if retry:
+        s = re.sub(r'[^。；;，,：:（）]*' + _RETRY.pattern + r'[^。；;，,：:（）]*', '', s)
+    ends = bool(_LINE_END.search(s))
+    if ends:
+        s = _LINE_END.sub('', s)
+    if retry or ends:
+        s = re.sub(r'[，,；;]+(?=\s*(?:[。！？（]|$))', '', s)   # 拿掉小句後留下的逗號、分號
+        s = re.sub(r'敘述\s*[：:]\s*(?=(?:（[^（）]*）)?[。]|(?:（[^（）]*）)?$)', '', s)   # 整句敘述被拿掉之後空的「敘述：」
+        s = re.sub(r'([。；;，,])[。；;，,]+', r'\1', s)
+        s = re.sub(r'^[。；;，,\s]+', '', s)
+    out, ps, _ = parse_outcome(s, cx)
+    if retry:
+        out['retry'] = True
+    if ends:
+        out['complete'] = True
+    return out, ps
+
+
 def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict | None = None, prev_cast: list | None = None) -> dict | None:
     """prev_scene／prev_cast：同一點前一個帶場景的選項的 adult_scene 與 cast（「`adult_scene` 同上」用；0is）。"""
     t = it.text.strip()
@@ -776,13 +812,13 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict |
     if fm:
         succ, fail = rest[:fm.start()], rest[fm.end():]
     succ = re.sub(r'^成功\s*[：:，,]\s*', '', succ).strip()
-    out, ps, _ = parse_outcome(succ, cx)
+    out, ps = _parse_branch(succ, cx)
     probs.extend(_src(p, where + f' 選項「{label}」') for p in ps)
     _hoist(opt, out)
     if out:
         opt['success'] = out
     if fail.strip():
-        fo, ps, _ = parse_outcome(fail, cx)
+        fo, ps = _parse_branch(fail, cx)
         probs.extend(_src(p, where + f' 選項「{label}」失敗') for p in ps)
         _hoist(opt, fo)
         if fo:
@@ -874,7 +910,7 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             host = next((x for x in reversed(os_) if 'check' in x and 'fail' not in x), None) if it.label == '失敗' else None
             if host is not None:
                 # 選項之間的「失敗：…」條列是最近一個帶檢定的選項的失敗分支，不是另一個選項（0ay）
-                fo, ps, _ = parse_outcome(it.text, cx)
+                fo, ps = _parse_branch(it.text, cx)
                 probs.extend(_src(p, where + f' 選項「{host["label"]}」失敗') for p in ps)
                 _hoist(host, fo)
                 if fo:
@@ -942,7 +978,7 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             if out:
                 node['success'] = out
         elif it.label == '失敗' and not opt_items:
-            out, ps, _ = parse_outcome(it.text, cx)
+            out, ps = _parse_branch(it.text, cx)
             probs.extend(_src(p, where) for p in ps)
             _hoist(node, out)
             if out:
@@ -1289,6 +1325,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
             prev_at = n.get('at') or n.get('_alts') or prev_at
             nodes.append(n)
     endings, eflags = ([], {})
+    extra0 = stat['ending_split_extra']
     if bond:
         endings, eflags = bond_endings(sec, cx, probs)
         feed = bond_feed(sec, cx, probs)
@@ -1297,12 +1334,13 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
         endings, eflags = _quest_ending_pass(sec, cx, probs)
         _embed_pass(nodes, cx, probs, stat, qid, eflags, rel)
         _quest_finish(nodes, endings, eflags, probs, stat, qid)
-    n_read = len(nodes)
+    n_read = len(nodes) - (stat['ending_split_extra'] - extra0)   # 為了收線而拆出來的副本不算讀到的任務點
     nodes = _expand_alts(nodes, stat)
     e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait', '_embed')} for n in nodes]
     if endings:
         e['endings'] = endings
     _sanitize_effects(e, probs, names, qid)
+    _text_only_fails(e['nodes'])
     if sec.h4:
         probs.append(prob('engine-gap', qid, f'底下有 {len(sec.h4)} 個四級標題（{"、".join(h.title[:20] for h in sec.h4[:3])}…）：固定事件不是任務點，由事件轉換器讀（events.py 只讀 LURE／ADULT／CITY 三份）', hold=False))
     if n_read != len(sec.nodes):
@@ -1520,30 +1558,169 @@ def _quest_ending_pass(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
     key = next((k for k in tail if k.startswith('結局')), None)
     if key is None:
         return [], {}
-    return quest_endings(tail[key], cx, probs, parse_outcome)
+    lines_, lost = [], set()
+    for ln, l in tail[key]:
+        if _FAILED_END in l:
+            m = re.match(r'^\s*-\s*\*\*[^*]+\*\*（`([a-z0-9_]+)`）', l)
+            if m:
+                lost.add(m.group(1))
+            l = l.replace(_FAILED_END, '')
+        lines_.append((ln, l))
+    endings, eflags = quest_endings(lines_, cx, probs, parse_outcome)
+    for f in lost:
+        for e in endings:
+            if e['id'] == eflags.get(f):
+                e['failed'] = True
+    return endings, eflags
+
+
+def _flag_reads(req) -> set:
+    """requires 裡「要這個旗標立著」的旗標（flags、flags_any、any／all 裡的 flag 條件；flags_none、not 不算）。"""
+    out: set = set()
+
+    def walk(c) -> None:
+        if isinstance(c, list):
+            for x in c:
+                walk(x)
+            return
+        if not isinstance(c, dict) or c.get('kind') == 'not':
+            return
+        if c.get('kind') == 'flag':
+            out.add(str(c.get('key', '')).replace('story:', ''))
+        for k in ('flags', 'flags_any'):
+            out.update(c.get(k) or [])
+        for k in ('all', 'any', 'of'):
+            if k in c:
+                walk(c[k])
+    walk(req or {})
+    return out
+
+
+def _late_read(nodes: list, i: int, flag: str) -> bool:
+    """第 i 點後面還有任務點（或它的選項）要讀這個旗標。"""
+    return any(flag in _flag_reads(m.get('requires')) or any(flag in _flag_reads(o.get('requires')) for o in m.get('options', [])) for m in nodes[i + 1:])
+
+
+def _end_at_readers(nodes: list, eflags: dict, pending: set, probs: list, stat: collections.Counter, qid: str) -> int:
+    """立結局旗標的那一步不收線（後面還有任務點讀它；C6-063：先收線的話最後一幕永遠看不到）：改由讀它的那一點做完時收。
+    選項自己寫了某一個結局旗標當條件的，那個選項收那個結局；沒有選項的任務點讀到好幾個結局旗標時拆成幾點（一個結局一點，內容相同；
+    第一點沿用原 id，其他接結局 id）。回傳補上的 complete 數。"""
+    import copy
+    hit = 0
+
+    def end(holder: dict, eid: str) -> None:
+        nonlocal hit
+        holder.setdefault('success', {})['complete'] = eid
+        if 'fail' in holder and not holder['fail'].get('retry') and 'complete' not in holder['fail']:
+            holder['fail']['complete'] = eid
+        hit += 1
+
+    done: set = set()
+    i = 0
+    while i < len(nodes):
+        n = nodes[i]
+        opts = n.get('options') or []
+        for o in opts:
+            fs = [f for f in eflags if f in pending and f in _flag_reads(o.get('requires'))]
+            if len(fs) == 1 and 'complete' not in (o.get('success') or {}):
+                end(o, eflags[fs[0]])
+                done.add(fs[0])
+        fs = [f for f in eflags if f in pending and f in _flag_reads(n.get('requires'))]
+        if fs:
+            done.update(fs)
+            if opts:
+                if not any('complete' in (o.get(br) or {}) for o in opts for br in ('success', 'fail')) and len(fs) == 1:
+                    for o in opts:
+                        end(o, eflags[fs[0]])
+            elif len(fs) == 1:
+                end(n, eflags[fs[0]])
+            else:
+                any_of = list((n.get('requires') or {}).get('flags_any') or [])
+                if not set(fs) <= set(any_of):
+                    probs.append(prob('node-shape', f'{qid} 點 {n.get("id")}', f'讀好幾個結局旗標（{"、".join(fs)}）的任務點要寫成「`a` 或 `b`」，才拆得開', hold=False))
+                    i += 1
+                    continue
+                rest = [f for f in any_of if f not in fs]
+                copies = []
+                for j, f in enumerate(fs + ([None] if rest else [])):
+                    c = copy.deepcopy(n)
+                    if j:
+                        c['id'] = f'{n["id"]}_{eflags[f] if f else "rest"}'
+                    req = c['requires']
+                    req.pop('flags_any')
+                    if f:
+                        req['flags'] = list(dict.fromkeys(list(req.get('flags') or []) + [f]))
+                        end(c, eflags[f])
+                    elif len(rest) == 1:
+                        req['flags'] = list(dict.fromkeys(list(req.get('flags') or []) + rest))
+                    else:
+                        req['flags_any'] = rest
+                    copies.append(c)
+                nodes[i:i + 1] = copies
+                stat['ending_split'] += 1
+                stat['ending_split_extra'] += len(copies) - 1
+                i += len(copies)
+                continue
+        i += 1
+    for f in sorted(pending - done):
+        probs.append(prob('node-shape', qid, f'結局旗標 `{f}` 後面有任務點要讀，但沒有接到收線的地方', hold=False))
+    return hit
+
+
+def _complete_last(n: dict) -> None:
+    """最後一點收線：有選項的寫在每一個選項上（任務點層級的 success 有選項時讀不到）。"""
+    if n.get('options'):
+        for o in n['options']:
+            o.setdefault('success', {})['complete'] = True
+            if 'fail' in o and not o['fail'].get('retry'):
+                o['fail']['complete'] = True
+    else:
+        n.setdefault('success', {})['complete'] = True
+
+
+def _text_only_fails(nodes: list) -> None:
+    """只有敘述的失敗沒有代價：敘述留著，補 retry，步驟還可以再試；連敘述都沒有的（空的、或只剩設計備註）不寫，沒寫 fail 時引擎本來就可以再試。
+    例外：成人場景寫 when: fail／always 的那一步照原樣，失敗才走得到場景。
+    只剩設計備註時，括號接到任務點的 text，之後照樣搬進 design_note（玩家看不到）。"""
+    for n in nodes:
+        for h in [n] + list(n.get('options', [])):
+            f = h.get('fail')
+            if f is None or set(f) - {'text', 'text_if', 'retry'}:
+                continue
+            sc = h.get('adult_scene') or n.get('adult_scene') or {}
+            if sc.get('when') in ('fail', 'always'):
+                continue
+            text = f.get('text') or ''
+            if _WORK_NOTE.sub('', text).strip(' 。；;') or f.get('text_if'):
+                f['retry'] = True
+                continue
+            notes = _WORK_NOTE.findall(text)
+            if notes:
+                n['text'] = (n.get('text') or '') + ''.join(notes)
+            del h['fail']
 
 
 def _quest_finish(nodes: list, endings: list, eflags: dict, probs: list, stat: collections.Counter, qid: str) -> None:
     """結局旗標由哪一個選項或任務點的結果立起，那一支寫 `complete: <結局 id>`（同 BOND 的 complete）；沒有結局欄的線，最後一點寫 `complete: true`。"""
     if not eflags:
         if nodes:
-            nodes[-1].setdefault('success', {})['complete'] = True
+            _complete_last(nodes[-1])
             stat['complete_on_last'] += 1
-            probs.append(prob('approx', qid, '文件沒有「**結局**」欄：最後一個任務點的 success 寫 complete: true（線要走得完；暫定）', hold=False))
+            probs.append(prob('approx', qid, '文件沒有「**結局**」欄：最後一個任務點做完收線（complete: true；線要走得完；暫定）', hold=False))
         return
     hit = 0
-    for n in nodes:
-        for o in n.get('options', []):
+    pending: set = set()
+    for i, n in enumerate(nodes):
+        for h in list(n.get('options', [])) + [n]:
             for br in ('success', 'fail'):
-                for f in (o.get(br) or {}).get('set_flags', []):
-                    if f in eflags and 'complete' not in o[br]:
-                        o[br]['complete'] = eflags[f]
-                        hit += 1
-        for br in ('success', 'fail'):
-            for f in (n.get(br) or {}).get('set_flags', []):
-                if f in eflags and 'complete' not in n[br]:
-                    n[br]['complete'] = eflags[f]
-                    hit += 1
+                for f in (h.get(br) or {}).get('set_flags', []):
+                    if f in eflags and 'complete' not in h[br]:
+                        if _late_read(nodes, i, f):
+                            pending.add(f)
+                        else:
+                            h[br]['complete'] = eflags[f]
+                            hit += 1
+    hit += _end_at_readers(nodes, eflags, pending, probs, stat, qid)
     vend = {v.get('ending') for n in nodes for v in n.get('variants', [])}   # DATA 14.9：終幕的版本走完以結局結算（結局自己的 reward.set_flags 立旗標）
     for f, eid in eflags.items():
         if eid in vend:
@@ -1553,7 +1730,7 @@ def _quest_finish(nodes: list, endings: list, eflags: dict, probs: list, stat: c
         # IMP-47：旗標只在副本／輿論戰的內文（階段之間的結算）才立、任務層看不到：這個結局暫時走不到（不擋；結局照寫，暫定）
         probs.append(prob('approx', qid, f'結局旗標 `{f}` 沒有任何一個選項或任務點立它（多半寫在委託副本或輿論戰的內文裡）：結局照寫，暫時沒有任務點能接到它（暫定）', hold=False))
     if hit == 0 and nodes:
-        nodes[-1].setdefault('success', {})['complete'] = True
+        _complete_last(nodes[-1])
         stat['complete_on_last'] += 1
         probs.append(prob('approx', qid, '沒有任何結局接得到：最後一個任務點的 success 寫 complete: true，線才走得完（暫定）', hold=False))
 
@@ -1628,19 +1805,18 @@ def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed
     # complete：立結局旗標的選項（沒有就是最後一點的 extra）
     if eflags:
         hit = 0
-        for n in nodes:
-            for o in n.get('options', []):
-                for br in ('success', 'fail'):
-                    sf = (o.get(br) or {}).get('set_flags', [])
-                    for f in sf:
-                        if f in eflags:
-                            o[br]['complete'] = eflags[f]
+        pending: set = set()
+        for i, n in enumerate(nodes):
+            holders = [(o, br) for o in n.get('options', []) for br in ('success', 'fail')] + [(n, 'success')]
+            for h, br in holders:
+                for f in (h.get(br) or {}).get('set_flags', []):
+                    if f in eflags:
+                        if _late_read(nodes, i, f):
+                            pending.add(f)
+                        else:
+                            h[br]['complete'] = eflags[f]
                             hit += 1
-            sf = (n.get('success') or {}).get('set_flags', [])
-            for f in sf:
-                if f in eflags:
-                    n['success']['complete'] = eflags[f]
-                    hit += 1
+        hit += _end_at_readers(nodes, eflags, pending, probs, stat, qid)
         if not hit:
             probs.append(prob('node-shape', qid, '結局的旗標沒有任何一個選項或任務點立它，complete 接不上'))
     elif nodes:

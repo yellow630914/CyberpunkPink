@@ -302,8 +302,9 @@ export function nextStory(k: Kernel, before: GameState, after: GameState, entry:
  * 那一段活動自己記過了，不再記。這一步開出別的活動（成人場景）時也不記（那一段活動自己記）。
  * 成人場景（0ki）：這一步要開場景時，結果（旗標、文字、獎勵）與結局獎勵都先不算：只開場景、視窗記下「等場景、照哪一支結算」，場景結束（activity.end）才回到這裡結算
  * （afterScene：這一次是場景結束後的結算，不再開場景）。以前先結算再開場景，結果文字與結局獎勵排在場景前面。
+ * 失敗而結果寫了 retry：不算做完，走 settleRetry。
  */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false, record = chosen, afterScene = false): { ending: string | null; own: boolean } {
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false, record = chosen, afterScene = false): { ending: string | null; own: boolean; retried?: { text: string | undefined } } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
@@ -338,6 +339,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     }
     run.notes.push('這一場的對象生不出來，成人場景沒有開')
   }
+  if (branch === 'fail' && out?.retry) return settleRetry(run, l, opt, out, chosen && !afterScene)
   // 結果的一句話：text 之後接上 text_if 現在成立的段落（0by）；在結算之前讀狀態，這一步自己立的旗標不會讓它的分支成立
   const outText = out ? named(k, run.work, textWith(k, run.work, out.text, out.text_if)) : undefined
   if (out) run.outcome(out, source, at)
@@ -376,6 +378,48 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
   if (record && run.launch.length === 0) run.apply(recordNode(k, run.work, `${qid}.${l.c.id}`, `${titleOfEntry(l.entry)}：${titleNamed(k, run.work, l.c.title)}`))
   return { ending, own: outText !== undefined }
+}
+
+/**
+ * 失敗而結果寫了 retry（DATA 14.6；使用者 2026-12-23：檢定失敗照付代價、步驟留著可以再試）：旗標與效果照套，但這一點不算做完——
+ * 不記 done、picks、日誌的任務點與素材，extra 與任務點自己的 feed、later 等真的做完才套。
+ * stay：玩家在視窗裡按的，視窗留著直接再做（結果那一句接在擲骰那一拍，視窗看得到）。
+ * 不是 stay（戰鬥、輿論戰、委託、場景交回的）：關掉視窗，任務點回到清單，那一拍照 quest.node 記（畫面的結果小窗看它；穿著照「這一點結束」脫掉，下次進來重新換上）。
+ */
+function settleRetry(run: Run, l: Loaded, opt: CompiledOption | null, out: Outcome, stay: boolean): { ending: null; own: boolean; retried: { text: string | undefined } } {
+  const k = run.k
+  const qid = l.entry.id
+  const outText = named(k, run.work, textWith(k, run.work, out.text, out.text_if))
+  run.outcome(out, `${qid}.${l.c.id}`, { quest: qid, node: l.c.id })
+  if (outText !== undefined) run.story.push(endSentence(forStory(`結果：${outText}`)))
+  if (stay) {
+    const roll = run.beats.find((b) => b.tag === 'quest.roll')
+    if (roll && outText !== undefined) roll.text = joinSentences([roll.text, outText])
+  } else {
+    run.store((s) => {
+      if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
+      const a = s.active[qid]
+      if (!a) return
+      if (l.c.variants) delete a.picked[l.c.id]
+      if (a.dressed) a.dressed = a.dressed.filter((x) => x !== l.c.id)
+    })
+    run.beats.push({
+      layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: joinSentences([outText ?? `${l.c.title}：沒有成功。`, '這一步還可以再試。']),
+      tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: opt?.label ?? null, outcome: 'fail', retry: true },
+    })
+  }
+  run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
+  return { ending: null, own: outText !== undefined, retried: { text: outText } }
+}
+
+/**
+ * 再做一次檢定要花幾小時：失敗的結果寫了 time 就照寫的（寫的是跳到星期幾時說不出小時數，回 null），沒寫是 retry_hours。
+ */
+function retryHours(k: Kernel, fail: Outcome | undefined): { written: boolean; hours: number | null } {
+  const spent = (fail?.effects ?? []).filter((e) => e.kind === 'time')
+  if (spent.length === 0) return { written: false, hours: questRules(k).retry_hours }
+  const hours = spent.map((e) => e.hours)
+  return { written: true, hours: hours.every((h): h is number => typeof h === 'number') ? hours.reduce((a, b) => a + b, 0) : null }
 }
 
 /** 任務點做完請 media 記一則（0g2）：掛點 media.record（字串名字問，沒裝 media 就沒有；來源種類 quest，類型照規則表 source_type.quest，預設日常）。 */
@@ -728,7 +772,8 @@ function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   // 玩家在視窗讀到的字（0cn）：照按下去那一刻的狀態，和視窗一樣
   run.story.push(...nodeStory(k, state, l, opt))
   if (pre.length > 0) run.apply(pre)
-  const { ending, own: wrote } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch, true)
+  const { ending, own: wrote, retried } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch, true)
+  if (retried) return retryDraft(k, state, l, opt, head, retryHours(k, (opt ?? l.c).fail).hours, retried.text, run)
   const text = run.beats.find((b) => b.tag === NODE_TAG || (b.tag === ACT_ACTION && b.data?.action === 'scene'))?.text ?? ''
   // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰。
   // 成功而結果沒寫字：那一拍已經是「<任務點>：選了「<選項>」。」（0e1），不再重複選項
@@ -754,14 +799,24 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   // 檢定明確導向 alt：check.alt_on 寫了這一次的結果（critical、fumble）而且這裡有寫 alt
   const altOn = Array.isArray(raw.check) ? [] : isRecord(raw.check) ? ([] as unknown[]).concat(raw.check.alt_on ?? []) : []
   if (holder.alt && altOn.includes(roll.degree)) return settleDraft(k, state, l, opt, 'alt', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
-  if (ok || holder.fail || failSettles(k, state, l, opt)) return settleDraft(k, state, l, opt, ok ? 'success' : 'fail', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
+  if (ok || holder.fail || failSettles(k, state, l, opt)) {
+    // 再試的失敗沒寫花多少時間：補 retry_hours（只補玩家自己擲的檢定；戰鬥、輿論戰、委託那一段自己花過時間了）
+    const extraTime: Change[] = !ok && holder.fail?.retry && !retryHours(k, holder.fail).written ? [{ op: 'time', minutes: Math.round(questRules(k).retry_hours * 60) }] : []
+    return settleDraft(k, state, l, opt, ok ? 'success' : 'fail', [rng, ...extraTime], beats, `${DEGREE_NAME[roll.degree]}。`)
+  }
   // 沒有寫 fail：任務點還開著，這一次花 retry_hours 小時，可以再試
   const hours = questRules(k).retry_hours
   const run = new Run(k, state, true)
   run.beats.push(...beats)
   run.story.push(...nodeStory(k, state, l, opt))
   run.apply([rng, { op: 'time', minutes: Math.round(hours * 60) }])
-  return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。${stepLabel(k, state, l, opt)}，這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
+  return retryDraft(k, state, l, opt, `${DEGREE_NAME[roll.degree]}。`, hours, undefined, run)
+}
+
+/** 這一次沒成功、任務點還開著的那一份報告（沒寫 fail 與 fail.retry 共用）。 */
+function retryDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, head: string, hours: number | null, text: string | undefined, run: Run): ReportDraft {
+  const spent = hours === null || hours <= 0 ? '' : `花了 ${hours} 小時，`
+  return draft(state, ACT_ACTION, 'retry', joinSentences([`${head}${stepLabel(k, state, l, opt)}，這一次沒成功，${spent}可以再試一次。`, ...(text !== undefined ? [text] : [])]), run)
 }
 
 declare module '../../core' {
@@ -933,7 +988,8 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
   const pay = kind === 'commission' ? payPreview(k, state, l.c.raw) : undefined
-  const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
+  const again = kind === 'check' && (l.c.fail ? l.c.fail.retry === true : !failSettles(k, state, l, null)) ? retryHours(k, l.c.fail).hours : null
+  const retry = again !== null ? `再試一次要花 ${again} 小時。` : undefined
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at, state), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),

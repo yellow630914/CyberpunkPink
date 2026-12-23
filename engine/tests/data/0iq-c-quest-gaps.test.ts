@@ -84,7 +84,7 @@ describe('0iq-C 萬華鏡、崑崙、胭脂：委託後面問一次', () => {
     const o = option('fc_rouge', '3b', '查那個帳戶')
     expect(o.check).toEqual({ attr: 'intellect', skill: 'investigate', dc: 16 })
     expect(flagsOf(o.success)).toEqual(['fc_rouge_sk_eden_known'])
-    expect(o.fail).toBeDefined()
+    expect(o.fail.retry).toBe(true) // 0lx：只有敘述的失敗補 retry：敘述看得到，步驟留著
     expect(option('fc_rouge', '4c', '說出伊甸園的錢').requires.flags).toEqual(['fc_rouge_sk_eden_known'])
   })
 })

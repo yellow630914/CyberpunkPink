@@ -96,13 +96,20 @@ interface Ctx {
 }
 
 /** 一個結果：轉好、查 delta 與 complete；收集寫的旗標與推的計數器。 */
-function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolean; tags?: string[]; textIf?: boolean } = {}): Outcome {
+function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolean; tags?: string[]; textIf?: boolean; retry?: boolean } = {}): Outcome {
   const r = convertOutcome(x.k, raw, { refs: x.refs, path, ...(opts.expire ? { expire: true } : {}), ...(x.node !== undefined ? { at: { quest: x.id, node: x.node } } : {}) })
   x.p.push(...r.problems)
   const o = r.outcome
   // text_if 只有任務點與選項的 success、fail、alt 會讀（0by）；extra、結局的報酬、期限的 on_expire 不收
   if (!opts.textIf && isRecord(raw) && raw.text_if !== undefined) x.p.push(`${path}.text_if：這裡不讀 text_if（只有任務點與選項的 success、fail、alt 讀）`)
   readTextIf(x, o.text_if)
+  // retry：只有任務點與選項的 fail 讀。再試的那一次不算做完，所以不能走到結局，也不能給做幾次就累幾次的歷練點與計數器
+  if (isRecord(raw) && raw.retry !== undefined && !opts.retry) x.p.push(`${path}.retry：這裡不讀 retry（只有任務點與選項的 fail 讀）`)
+  if (o.retry) {
+    if (o.complete !== null) x.p.push(`${path}.complete：寫了 retry 的失敗不算做完，不能走到結局`)
+    if (o.xp > 0) x.p.push(`${path}.xp：寫了 retry 的失敗可以一直重做，不能給歷練點`)
+    if (Object.keys(outcomePushes(o)).length > 0) x.p.push(`${path}.counters：寫了 retry 的失敗可以一直重做，不能推計數器`)
+  }
   for (const f of outcomeFlags(o)) x.c.writes.add(f)
   // 效果寫的 counters（["counters", { wall: 1 }] 或 { kind: 'counters', values }）也算推了計數器
   for (const [id, d] of Object.entries(outcomePushes(o))) {
@@ -334,7 +341,7 @@ function actionProblems(x: Ctx, kind: string, raw: unknown, path: string): void 
 function outcomeFields(x: Ctx, raw: Raw, path: string, tags: string[], refs: OutcomeRef[]): void {
   for (const key of ['success', 'fail', 'alt'] as const) {
     if (raw[key] === undefined) continue
-    refs.push({ outcome: takeOutcome(x, raw[key], `${path}.${key}`, { textIf: true }), tags, where: `${path}.${key}` })
+    refs.push({ outcome: takeOutcome(x, raw[key], `${path}.${key}`, { textIf: true, retry: key === 'fail' }), tags, where: `${path}.${key}` })
   }
   if (raw.extra !== undefined) {
     if (!Array.isArray(raw.extra)) return void x.p.push(`${path}.extra：要是 [{ requires, …結果的欄位 }]`)

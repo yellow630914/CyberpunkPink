@@ -77,6 +77,9 @@ const ORIGINS: Record<string, Partial<CreationDraft>> = {
   hive: { origin: 'hive', originChoice: { favor: 'nora' } },
 }
 
+/** 建好角、還沒走任務的狀態：出身自己給好感（0ll-乙，選的那一家 +25），下面只看任務加了多少 */
+const base = new WeakMap<Game, Game['state']>()
+
 /** 照出身建好角、開始那條線、走完那個劇情點。 */
 function play(effects: unknown[], who: keyof typeof ORIGINS | 'bare'): { g: Game; reports: Report[] } {
   const g = mk(effects)
@@ -84,6 +87,7 @@ function play(effects: unknown[], who: keyof typeof ORIGINS | 'bare'): { g: Game
     g.commit(buildCreationReport(g.k, g.state, draft(ORIGINS.hive)))
     delete (g.state.actors[g.state.pc!]!.ext as Rec).origin
   } else g.commit(buildCreationReport(g.k, g.state, draft(ORIGINS[who])))
+  base.set(g, structuredClone(g.state))
   const start = g.k.effects.resolve([{ kind: 'start_quest', quest: 'org_t17' }], { state: g.state, stats: g.k.stats, rules: g.state.rules, source: 'builtin' } as never)
   expect(start.errors).toEqual([])
   g.commit({ kind: 'event', action: 'event.test', location: {}, party: [], timeline: [], changes: start.changes, outcome: { result: 'ok', summary: '測試' } })
@@ -91,7 +95,7 @@ function play(effects: unknown[], who: keyof typeof ORIGINS | 'bare'): { g: Game
   return { g, reports }
 }
 
-const favor = (g: Game, key: string): number => meterOf(g.k, g.state, 'favor', key)
+const favor = (g: Game, key: string): number => meterOf(g.k, g.state, 'favor', key) - meterOf(g.k, base.get(g)!, 'favor', key)
 const affinity = (g: Game, key: string): number => meterOf(g.k, g.state, 'affinity', key)
 const done = (g: Game): boolean => g.state.flags[storyFlag('org_t17_done')] === true
 

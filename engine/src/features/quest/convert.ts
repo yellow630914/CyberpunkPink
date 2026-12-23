@@ -504,6 +504,8 @@ export interface Outcome {
   text?: string
   /** 條件成立才接在 text 後面的段落（0by；DATA 14.6 的 `text_if`） */
   text_if?: TextIf[]
+  /** 只有 fail 能寫（check.ts 擋）：照付代價，任務點不算做完，之後可以再做（DATA 14.6） */
+  retry?: boolean
 }
 
 /** 條件分支的敘事（0by）：`{ requires, text }`，requires 成立時接在 `text` 後面；寫法同 `check.dc_if`（條件用任務線的條件語言，14.5）。 */
@@ -545,7 +547,7 @@ export const emptyOutcome = (): Outcome => ({ flags: [], counters: {}, effects: 
 
 export interface ConvertedOutcome { outcome: Outcome; problems: string[] }
 
-const OUTCOME_KEYS = ['set_flags', 'counters', 'effects', 'xp', 'feed', 'later', 'complete', 'text', 'text_if']
+const OUTCOME_KEYS = ['set_flags', 'counters', 'effects', 'xp', 'feed', 'later', 'complete', 'text', 'text_if', 'retry']
 
 /** feed、later 的寫法：一筆物件或物件的陣列；有人註冊同名效果時問它的格式（refs）。 */
 export function convertFeed(k: Kernel, kind: 'feed' | 'later', raw: unknown, opts: ConvertOpts & { path?: string } = {}): { items: Array<Record<string, unknown>>; problems: string[] } {
@@ -564,7 +566,7 @@ export function convertFeed(k: Kernel, kind: 'feed' | 'later', raw: unknown, opt
 }
 
 /**
- * 一份結果：set_flags（旗標名的陣列）、counters（{ id: ±整數 }）、effects、xp、feed、later、complete（true 或結局 id）、text。
+ * 一份結果：set_flags（旗標名的陣列）、counters（{ id: ±整數 }）、effects、xp、feed、later、complete（true 或結局 id）、text、retry（只有 fail 讀，check.ts 擋）。
  * expire 為 true 時另收 close（期限的 on_expire）。不收別的鍵。delta 的上限（|delta| ≤ 2）是任務線載入檢查的事（check.ts），不在這裡。
  */
 export function convertOutcome(k: Kernel, raw: unknown, opts: ConvertOpts & { path?: string; expire?: boolean } = {}): ConvertedOutcome {
@@ -617,6 +619,10 @@ export function convertOutcome(k: Kernel, raw: unknown, opts: ConvertOpts & { pa
     const t = convertTextIf(k, raw.text_if, { ...opts, path: `${path}.text_if` })
     out.text_if = t.items
     problems.push(...t.problems)
+  }
+  if (raw.retry !== undefined) {
+    if (typeof raw.retry !== 'boolean') problems.push(`${path}.retry：要是 true 或 false`)
+    else if (raw.retry) out.retry = true
   }
   return { outcome: out, problems }
 }
