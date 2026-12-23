@@ -119,7 +119,8 @@ def convert(out: str, roster_path: str | None = None) -> dict:
     for aid, f in first.items():
         fam = f['fam']
         body = _fill(copy.deepcopy(fam['ability']), f['name'])
-        row: dict = {'id': aid, 'name': f['name'], 'text': f['text'], 'enemy': True, 'kind': body.pop('kind')}
+        shown = re.sub(r'^（[^（）]*起）|（被動）$', '', f['name'])   # 名字不帶「（II 級起）」「（被動）」（工單 0mg，V-C10 068）
+        row: dict = {'id': aid, 'name': shown, 'text': f['text'], 'enemy': True, 'kind': body.pop('kind')}
         cells = LOW._cells(f['text'])
         if cells is not None:
             row['cells'] = cells

@@ -133,7 +133,7 @@ describe('0dp-0 ① 九號塔入口旗標有寫入者', () => {
 
   it('何伯的圖：何伯在場、親密度 30 以上、還沒拿到才發；野良帶路：野良好感 20 或小麥在隊、深夜、還沒被帶過', () => {
     const hebo = ev('ev_st_hive_hebo_cabinet')
-    expect(hebo.where).toEqual({ block: 'b_hive_tower4' })
+    expect(hebo.where).toEqual({ block: 'b_hive_tower4', marker: 'F2' }) // 工單 0mc（V-C1 C1-100）：走進樓長室才出
     expect(hebo.requires.of).toEqual(
       expect.arrayContaining([
         { kind: 'npc_here', npc: 'npc_hebo' },

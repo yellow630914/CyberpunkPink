@@ -177,7 +177,7 @@ def build(root: str, out: str, blocks: list[dict]) -> tuple[list[dict], list[dic
         if 'skin_sources' in s:
             ids = []
             for sk in skins:
-                if sources.get(sk['id']) not in s['skin_sources']:
+                if not set((sources.get(sk['id']) or '').split('；')) & set(s['skin_sources']):   # 「哪裡拿」可以用「；」寫好幾個來源（工單 0mg）
                     continue
                 if s.get('skin_adult') is not None and bool(sk.get('adult')) != s['skin_adult']:
                     continue

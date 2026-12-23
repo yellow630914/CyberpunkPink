@@ -86,6 +86,8 @@ class Names:
                             self.npcs.setdefault(name.split(sep)[-1], nid)
         for e in _json('engine', 'data', 'world', 'npcs.json'):
             self.npcs.setdefault(e['name'], e['id'])
+        # V-C9 C9-018：npc_guard_captain 的名字改成「鐵板」；任務文件仍用職稱寫他（「親衛隊長親密度 +10」），留這個別名
+        self.npcs.setdefault('親衛隊長', 'npc_guard_captain')
         self.npc_ids = set(self.npcs.values())
 
     def _load_layouts(self) -> None:

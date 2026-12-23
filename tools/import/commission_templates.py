@@ -277,11 +277,19 @@ def convert_modifiers(doc: md.Doc, hs: list) -> dict:
         effect, notes = parse_effect(ef_b.text if ef_b else '')
         for cls, why in notes:
             unresolved.append({'kind': 'commission_modifier', 'id': x.id, 'class': cls, 'hold': False, 'line': ef_b.line if ef_b else x.line, 'text': x.title, 'reason': why})
-        entries.append({'id': x.id, 'name': x.title, 'text': md.strip_md(eff.body), 'effect': effect})
+        entry = {'id': x.id, 'name': x.title, 'text': md.strip_md(eff.body), 'effect': effect}
+        # 0mf（V-C8 C8-001）：「條件的欄位」那一行的 applies／weight／excludes 照抄
+        cond = next((b for b in bs if b.text.startswith('**條件的欄位**')), None)
+        m = re.search(r'`(\{.*\})`', cond.text) if cond else None
+        if m:
+            entry.update({k: v for k, v in json.loads(m.group(1)).items() if k in ('applies', 'weight', 'excludes')})
+        else:
+            unresolved.append({'kind': 'commission_modifier', 'id': x.id, 'class': 'field-mismatch', 'hold': False, 'line': x.line, 'text': x.title, 'reason': '沒有「**條件的欄位**」，applies／weight／excludes 沒有轉'})
+        entries.append(entry)
         src[x.id] = {'doc': DOC, 'section': f'詞條 / {sub.text if sub else ""} / {x.title}', 'line': x.line,
                      'note': 'effect 取「效果的欄位」那一行的 `{…}`（只有推得出的鍵）；沒有鍵的效果只在 text 的散文裡'}
-    unresolved.append({'kind': 'commission_modifier', 'id': '*', 'class': 'field-skipped', 'hold': False, 'line': h.line if h else 0, 'text': '種類（麻煩／機會／兩面）、作用在、適用、權重、互斥、有名字的對頭',
-                       'reason': 'commission_modifier 欄位表只有 id、name、text、effect；這些詞條屬性沒有欄位，不轉（L6）'})
+    unresolved.append({'kind': 'commission_modifier', 'id': '*', 'class': 'field-skipped', 'hold': False, 'line': h.line if h else 0, 'text': '種類（麻煩／機會／兩面）、作用在、有名字的對頭',
+                       'reason': '這幾項沒有轉（適用、權重、互斥照「條件的欄位」轉，0mf）'})
     n_eff = sum(1 for e in entries if e['effect'])
     unresolved.append({'kind': 'commission_modifier', 'id': '*', 'class': 'effect-prose-only', 'hold': False, 'line': h.line if h else 0, 'text': f'{len(entries) - n_eff} 筆',
                        'reason': f'{n_eff} 筆的 effect 有鍵；其餘 {len(entries) - n_eff} 筆文件寫「欄位表沒有對應的鍵」，effect 寫 {{}}，效果只在 text 的散文裡（架構師：commission_modifier 的屬性欄位）'})

@@ -286,7 +286,7 @@ describe('0by 正式世界：蘿莎 bq_rosa_1「糖」（0bl 報告三、1 的�
     const h = formalGame(9)
     h.state.time.hour = 21
     const v = openFormal(h, 'bq_rosa', 'bq_rosa_1', 'b_kabuki42_mid_south')
-    expect(v.text).toBe('蘿莎在三樓的窗邊替一個剛被客人打過的姐妹包紮完，轉身要往主角手裡塞糖，卻被主角先把一顆糖放進她的手心。她愣了一下，說這個動作她的妹妹們從來沒有對她做過。')
+    expect(v.text).toBe('蘿莎在三樓的窗邊替一個剛被客人打過的姐妹包紮完，轉身要往你手裡塞糖，卻被你先把一顆糖放進她的手心。她愣了一下，說這個動作她的妹妹們從來沒有對她做過。')
   })
 })
 
@@ -294,8 +294,8 @@ describe('0by 正式世界：flags_any 與 flags_none 的分支', () => {
   it('bq_ray_2：cp_ray_kept 或 cp_ray_his 任一個成立讀同一句（flags_any）', () => {
     const node = (FORMAL.content.quest!.find((q) => q.id === 'bq_ray')!.nodes as Rec[]).find((n) => n.id === 'bq_ray_2')!
     expect(node.text_if).toEqual([
-      { requires: { flags: ['cp_ray_fixed'] }, text: '他的感覺沒有淡，他問主角要不要上船。' },
-      { requires: { flags_any: ['cp_ray_kept', 'cp_ray_his'] }, text: '他的感覺淡了，可是對主角沒有，他說：「你是我唯一一個到第四個月還在的。」' },
+      { requires: { flags: ['cp_ray_fixed'] }, text: '他的感覺沒有淡，他問你要不要上船。' },
+      { requires: { flags_any: ['cp_ray_kept', 'cp_ray_his'] }, text: '他的感覺淡了，可是對你沒有，他說：「你是我唯一一個到第四個月還在的。」' },
     ])
   })
 
@@ -337,9 +337,9 @@ describe('0by 正式世界的資料：text_if 的形狀', () => {
     }
   }
 
-  it('有分支的點共 40 個、76 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45、0dp-3 加 23／46、0dp-7、0dp-5、0dp-5b 之後 35／64、0dp-6c 加 end_tape ④⑧⑨ 之後 38／71、0ja 母帶 ⑧ 加有／沒有 end_fest_arashi_secret 之後 38／73、0ja 畢業 ④ 加 hoko_message_carried 之後 38／74、0jb 加 fc_nora 3a、3b 之後 40／76）', () => {
-    expect(rows).toHaveLength(40)
-    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(76)
+  it('有分支的點共 48 個、89 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45、0dp-3 加 23／46、0dp-7、0dp-5、0dp-5b 之後 35／64、0dp-6c 加 end_tape ④⑧⑨ 之後 38／71、0ja 母帶 ⑧ 加有／沒有 end_fest_arashi_secret 之後 38／73、0ja 畢業 ④ 加 hoko_message_carried 之後 38／74、0jb 加 fc_nora 3a、3b 之後 40／76、0me 加 org_oldport 4、fx_chihaya 2、fx_lu 4、cp_nana 3c、cp_rei 3a、cp_shiori 4 之後 46／86）', () => {
+    expect(rows).toHaveLength(48)
+    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(89)
   })
 
   it('每一段只有 requires 與 text；text 是乾淨的敘事（沒有反引號、代號、設計用語）', () => {

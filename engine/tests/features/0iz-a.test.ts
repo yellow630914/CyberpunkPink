@@ -161,7 +161,7 @@ describe('0iz-A 正式包：同一類的耳語事件（LURE_EVENTS 三、中間�
       }
     }
     for (const e of FORMAL.content.event! as Rec[]) walk(e, e.id)
-    expect(found.length).toBe(15)
+    expect(found.length).toBe(29)
     expect(found.map((f) => f.id)).toEqual(expect.arrayContaining(['ct_h_plead', 'wk_rose_s2_starbelle']))
     for (const d of DISTRICTS.map((x) => x.id)) {
       putIn(g, d)

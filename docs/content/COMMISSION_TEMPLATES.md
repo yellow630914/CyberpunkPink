@@ -351,7 +351,7 @@
 ### 挖角／綁架（`ct_type_poach`）
 
 - **主面**：現實。決定性的一步是把人帶出來，送到地圖的出口格。**挖角**是目標本人答應走（多半是想走但走不了的員工或契約人）；**綁架**是目標不答應。簡報會說是哪一種。
-- **簡介**（`brief`）：委託人要{faction}的一個人離開{place}；他肯不肯走，簡報另外交代。
+- **簡介**（`brief`）：委託人要{faction}的一個人離開{place}；要帶走他。
 - **路的基本功**（`branches`）：潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → `negotiate`（交涉）。
 - **委託人**：對立的企業（挖研究員、工程師）、四十二番街的媽媽桑（挖人偶館的人）、蜜糖會（帶契約人出來）、偶像的經紀人、櫻町的店長。
 - **目標勢力**：緋櫻、蜜腺、崑崙、伊甸園、萬華鏡、夜鶯、織女。目標多半有橋權綁在公司或持約人手上。
@@ -385,7 +385,7 @@
 ```json
 { "id": "goal_target_unhurt", "text": "決定性的一步沒有開打就把人帶出來。", "scope": ["commission"],
   "check": { "event": "decisive_without_combat" }, "heat": 3, "tip_per_grade": 180 }
-{ "id": "goal_walked_out", "text": "他是自己走出來的（挖角版，有 target_willing）。", "scope": ["commission"],
+{ "id": "goal_walked_out", "text": "他是自己走出來的。", "scope": ["commission"],
   "check": { "event": "link_held", "key": "target_willing" }, "heat": 3, "tip_per_grade": 150 }
 ```
 - **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回；**之後**：高優先第 2 項（2026-12-16）只接報告裡已有資料的事件，這一條要新的資料或掛點，排在之後，[DATA](../systems/DATA.md) 9.2 節）：`goal_target_unhurt`：原本「被帶出來的人生命沒有掉到一半以下」`{ "event": "escortee_hp_below", "ratio": 0.5, "count_max": 0 }`：被帶出來的人不是戰鬥單位，沒有生命值可看。
@@ -448,8 +448,6 @@
 ```json
 { "id": "goal_escort_clean", "text": "最後一段沒有隊友倒下。", "scope": ["commission"],
   "check": { "event": "ally_down", "stage": "decisive", "count_max": 0 }, "heat": 3, "tip_per_grade": 200 }
-{ "id": "goal_city_watching", "text": "第 1 階段讓全城都在看（拿到 city_watching）。", "scope": ["commission"],
-  "check": { "event": "link_held", "key": "city_watching" }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
 ```
 - **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回；**之後**：高優先第 2 項（2026-12-16）只接報告裡已有資料的事件，這一條要新的資料或掛點，排在之後，[DATA](../systems/DATA.md) 9.2 節）：`goal_escort_clean`：原本「被護送的人整趟沒有被命中」`{ "event": "escortee_hit", "count_max": 0 }`：被護送的人不是戰鬥單位。
 
@@ -621,7 +619,7 @@
 - **直播目標**：只有委託人同意、而且對象同意入鏡時才能開；不然就是偷播（MEDIA 1.2 節），被發現的後果照偷播。
 
 ```json
-{ "id": "goal_leverage_3", "text": "陪客的契合到 60 以上。", "scope": ["commission", "adult"],
+{ "id": "goal_leverage_3", "text": "讓目標的契合到 60 以上。", "scope": ["commission", "adult"],
   "check": { "event": "host_result", "value_min": 60 }, "heat": 3, "tip_per_grade": 220, "channel": "adult" }
 { "id": "goal_never_suspected", "text": "整趟警戒維持在 0。", "scope": ["commission"],
   "check": { "event": "alert_reach", "value": 1, "count_max": 0 }, "heat": 3, "tip_per_grade": 180, "channel": "gossip" }
@@ -915,7 +913,7 @@
 - **決定性的一步**：核心層的戰鬥中，在紀錄節點連續過兩次介面，標準 DC（各花一回合）。兩次都成功才算改好；有 `original_found` 與 `cross_refs` 時各低一檔。
 - **附帶條件**：`no_trace`、`no_copy`、`no_exposure`。
 - **戰敗**：`faction_default`；`fails_commission: true`（`polluted` 除外）。
-- **直播目標**：`goal_trace_under_30`、`goal_op_major`（有輿論的才抽），加上：
+- **直播目標**：`goal_trace_under_30`，加上：
 
 ```json
 { "id": "goal_seamless_edit", "text": "決定性的那一場在三回合內收掉。", "scope": ["commission"],
@@ -949,7 +947,7 @@
 ### 心智（`ct_type_mind`）
 
 - **主面**：內海。決定性的一步是對目標的橋造成指定的精神污染：**讓他忘記**一段事、**讓他崩潰**、或**讓他聽話**（在他的橋裡種一個調校）。簡報會說是哪一種。
-- **簡介**（`brief`）：{fixer}要你潛進{faction}某人的橋裡動手腳；要他忘記、崩潰還是聽話，簡報另外說。
+- **簡介**（`brief`）：{fixer}要你潛進{faction}某人的橋裡動手腳；改成委託人要的樣子。
 - **路的基本功**（`branches`）：潛行 `stealth` → 無（這一型沒有潛行分支）；交涉 `talk` → `negotiate`（交涉）。
 - **委託人**：胭脂堂（讓證人忘記）、夜宴社、想讓前任忘掉自己的人、對立企業（讓對方的主管崩潰）、牆語者（讓人往牆那邊走）、流竄 AI。
 - **目標勢力**：目標本人所屬的勢力；他的橋由那個勢力的潛網者或蕾絲守。
@@ -1086,7 +1084,7 @@
   | `verified` | 料都查證過 | `meat` | `opinion` | `ease` |
   | `caught_on_mic` | 失言被錄到 | `meat` | `opinion` | `ease` |
 
-- **輿論的欄位**（`opinion`）：`{"topic_kind": "smear", "types": ["scandal", "crime"], "base": {"voice": 2, "wind": 0, "cells": ["murmur"]}, "from_links": [{"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "live_footage", "voice": 3}, {"link": "ledger", "add_card": "card_ledger"}, {"link": "victim_found", "add_card": "card_testimony"}, {"link": "aide_turned", "opponent_pr_first_round": -2}, {"link": "platform_hacked", "cells": ["nightingale"]}, {"link": "bought_slot", "cells": ["sakura"]}, {"link": "caught_on_mic", "wind": 2}, {"link": "op_major", "cells": ["tape"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來（仍在上面的 `opinion_setup` 骨架）。`scores` 沒有 id，不寫（照議題的類型的預設）。
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "smear", "types": ["scandal", "crime"], "base": {"voice": 2, "wind": 0, "cells": ["murmur"]}, "from_links": [{"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "live_footage", "voice": 3}, {"link": "ledger", "add_card": "card_ledger"}, {"link": "victim_found", "add_card": "card_testimony"}, {"link": "verified", "opponent_pr_first_round": -1}, {"link": "aide_turned", "opponent_pr_first_round": -2}, {"link": "platform_hacked", "cells": ["nightingale"]}, {"link": "bought_slot", "cells": ["sakura"]}, {"link": "caught_on_mic", "wind": 2}, {"link": "op_major", "cells": ["tape"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 照上面的 `opinion_setup` 骨架寫成對手第一回合少 1 點公關點（工單 0mf）。`scores` 沒有 id，不寫（照議題的類型的預設）。
 - **決定性的一步**：六回合的輿論戰，小勝以上算達成；平手或敗就是委託失敗。對手落後 4 分以上時會「找上門」：玩家在編輯台時用數值結算（OPINION 第 6 節）。
 - **附帶條件**：`no_exposure`（委託人不能被扯出來）、`make_it_public`（要大勝）、`no_copy`。
 - **戰敗**：現實與內海的階段用 `faction_default`；找上門擋不住時，幫派與星旗是主播被抓，進那一方的戰敗事件；`fails_commission: true`。
@@ -1159,7 +1157,7 @@
   | `expose_verified` | 料都查證過 | [`meat`, `net`] | `opinion` | `ease` |
   | `second_source` | 第二個消息來源 | [`meat`, `net`] | `opinion` | `ease` |
 
-- **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["crime", "scandal"], "base": {"voice": 1, "wind": 0, "cells": ["relay"]}, "from_links": [{"link": "live_footage", "voice": 3}, {"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "second_source", "add_card": "card_second_source"}, {"link": "source_credible", "wind": 1}, {"link": "op_major", "cells": ["wall"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`expose_verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。沒有拿到 `live_footage`、`inside_mail`、`second_source` 任何一個時只有基本牌、開場風向 −1：欄位表沒有鍵，沒有寫進來。
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["crime", "scandal"], "base": {"voice": 1, "wind": 0, "cells": ["relay"]}, "from_links": [{"link": "live_footage", "voice": 3}, {"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "expose_verified", "opponent_pr_first_round": -1}, {"link": "second_source", "add_card": "card_second_source"}, {"link": "source_credible", "wind": 1}, {"link": "op_major", "cells": ["wall"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`expose_verified` 照骨架寫成對手第一回合少 1 點公關點（工單 0mf）。`scores` 沒有 id，不寫。沒有拿到 `live_footage`、`inside_mail`、`second_source` 任何一個時只有基本牌、開場風向 −1：欄位表沒有鍵，沒有寫進來。
 - **決定性的一步**：六回合，小勝以上算達成。
 - **附帶條件**：`on_record`、`no_exposure`（消息來源不能曝光）、`no_copy`（委託人要獨家）。
 - **戰敗**：同抹黑。
@@ -1230,7 +1228,7 @@
   | `leaker_quiet` | 洩料的人噤聲 | `meat` | `opinion` | `ease` |
   | `leaker_discredited` | 洩料的人信用破產 | `opinion` | `opinion` | `ease` |
 
-- **輿論的欄位**（`opinion`）：`{"topic_kind": "douse", "types": ["scandal", "gossip"], "base": {"voice": 2, "wind": 0, "cells": ["sakura", "nightingale"]}, "from_links": [{"link": "op_major", "cells": ["kaleido"]}, {"link": "op_minor", "wind": 1}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`leaker_discredited`（`opponent_cost: { fuel: 2 }`）與 `leak_contents`（`wind: 1`）已照 M7-engine-C GC5 的近似寫進 `from_links`；`source_destroyed`、`leaker_quiet` 的效果（對手的公關點、強度）也有鍵（`opponent_pr_per_round`、`strength`，骨架裡已寫）。`scores` 沒有 id，不寫。
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "douse", "types": ["scandal", "gossip"], "base": {"voice": 2, "wind": 0, "cells": ["sakura", "nightingale"]}, "from_links": [{"link": "source_destroyed", "opponent_pr_per_round": -1}, {"link": "leaker_quiet", "strength": -1}, {"link": "leaker_discredited", "opponent_cost": {"fuel": 2}}, {"link": "leak_contents", "wind": 1}, {"link": "op_major", "cells": ["kaleido"]}, {"link": "op_minor", "wind": 1}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`source_destroyed`、`leaker_quiet`、`leaker_discredited`、`leak_contents` 照骨架寫進 `from_links`（工單 0mf）。`scores` 沒有 id，不寫。
 - **決定性的一步**：六回合守住。開場你佔主流那一排的兩格（緋櫻映畫與夜鶯直播，或萬華鏡與其中一格），對手從街頭打上來。
 - **附帶條件**：`no_exposure`（委託人不能和這件事扯上關係）、`no_copy`（不准私留那份料）、`no_kill`。
 - **戰敗**：現實與內海的階段用手上有料那一方的勢力預設，狗仔是 `exposed`；`fails_commission: true`。
@@ -1275,7 +1273,7 @@
 ### 造勢／洗白（`ct_type_promote`）
 
 - **主面**：輿論。決定性的一步是贏下最後一場六回合的輿論戰。**造勢**用 `ignite`（替一個人、一間店、一場活動拉聲量）；**洗白**用 `whitewash`（對手已經佔了三格，你只有它對面的一格，風向 −3，要反超）。簡報會說是哪一種。
-- **簡介**（`brief`）：{fixer}要替{faction}的一個人在{district}拉風向；是造勢還是洗白，簡報另外說。
+- **簡介**（`brief`）：{fixer}要替{faction}的一個人在{district}拉風向；把話題帶到對他有利的方向。
 - **路的基本功**（`branches`）：潛行 `stealth` → 無（這一型沒有潛行分支）；交涉 `talk` → `negotiate`（交涉）。
 - **委託人**：偶像與地下偶像、新開的店、想翻身的主管、親衛隊的團長、被醜聞拖垮的人。
 - **目標勢力**（對手）：競爭的事務所或店、萬華鏡（造勢時它常常是對手，從中央開場）、之前爆料的那一方（洗白）。
@@ -1362,105 +1360,121 @@
 
 下面的「標準 DC」與「低一檔」照「十九種類型的模板」的共通約定。
 
-每個詞條多一行「**效果的欄位**」：`commission_modifier` 的 `effect`（[DATA](../systems/DATA.md) 9.1b 節「詞條的效果」：`stage`（第幾階段、`"decisive"`、生成時定的 `"pick"`）、`lock_face`、`attached`、`foes_plus`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_start`、`alert_rise`、`trace_start`、`trace_rise`、`checks`（檢定的檔與加減）、`attack`（命中加減）、`also`（同一個詞條作用在別的階段））。事件的權重與「必定擲到」不是 `effect` 的鍵，寫在事件那一邊（`where.tags: [詞條 id]`）。每個詞條原文效果怎麼對到這些鍵，照 dev/work/M7-engine-followups-5.md 7.1 節的對照表：**寫不出來的部分用現有的鍵近似**（例：「潛行分支換成混進賓客」改成那一段潛行、表演、誘惑的檢定低一檔；專屬的流程改成副本內的事件），真的沒有近似做法的才刪並寫原因；「無」表示 `effect` 是空的，原文效果全由事件與中間人的規則表現。**輿論面的七個詞條**（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像）寫 `effect.opinion`：輿論開場的一列，和 `opinion_setup.from_links` 同寫法（[DATA](../systems/DATA.md) 9.1 節的十個鍵：`voice`、`wind`、`cells`、`add_card`、`opponent_pr_first_round`、`strength`、`opponent_pr_per_round`、`opponent_voice`、`opponent_cells`、`opponent_cost`；M7-engine-C）。寫 `opinion` 的那一筆只能有它（和 `stage`），現實面的部分寫進 `also`；沒寫 `stage` 是每一場輿論戰。數字隨規模變的寫「（待補）」。「種類」「作用在」「適用」「權重」「互斥」照原文，對到 `kind`、`on`／`face`、`applies`、`weight`、`excludes`（同一節）。
+每個詞條多一行「**效果的欄位**」：`commission_modifier` 的 `effect`（[DATA](../systems/DATA.md) 9.1b 節「詞條的效果」：`stage`（第幾階段、`"decisive"`、生成時定的 `"pick"`）、`lock_face`、`attached`、`foes_plus`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_start`、`alert_rise`、`trace_start`、`trace_rise`、`checks`（檢定的檔與加減）、`attack`（命中加減）、`also`（同一個詞條作用在別的階段））。事件的權重與「必定擲到」不是 `effect` 的鍵，寫在事件那一邊（`where.tags: [詞條 id]`）。每個詞條原文效果怎麼對到這些鍵，照 dev/work/M7-engine-followups-5.md 7.1 節的對照表：**寫不出來的部分用現有的鍵近似**（例：「潛行分支換成混進賓客」改成那一段潛行、表演、誘惑的檢定低一檔；專屬的流程改成副本內的事件），真的沒有近似做法的才刪並寫原因；「無」表示 `effect` 是空的，原文效果全由事件與中間人的規則表現。**輿論面的七個詞條**（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像）寫 `effect.opinion`：輿論開場的一列，和 `opinion_setup.from_links` 同寫法（[DATA](../systems/DATA.md) 9.1 節的十個鍵：`voice`、`wind`、`cells`、`add_card`、`opponent_pr_first_round`、`strength`、`opponent_pr_per_round`、`opponent_voice`、`opponent_cells`、`opponent_cost`；M7-engine-C）。寫 `opinion` 的那一筆只能有它（和 `stage`），現實面的部分寫進 `also`；沒寫 `stage` 是每一場輿論戰。數字隨規模變的寫「（待補）」。「種類」「作用在」「適用」「權重」「互斥」照原文，對到 `kind`、`on`／`face`、`applies`、`weight`、`excludes`（同一節）。匯入讀每個詞條的「條件的欄位」那一行（工單 0mf）：`applies` 只有類型、勢力、區、等級四項，全都要符合；原文用「或」跨不同欄位、或條件是地圖、規模、對手強度、城市狀態的，那一項不寫（寧可抽到得比原文寬）；「所有有現實（內海）階段的類型」列成階段表裡有那一面的類型；權重的倍數條件欄位表寫不出來。
 
 ### 一、現場（現實面）
 
 #### 今晚有派對（`party_tonight`）
 - **種類**：兩面。**作用在**：指定的一個現實階段。
-- **效果**：那個階段的地圖滿是賓客，人群算半掩（事件「人群算半掩」：我方迴避 +2）。潛行分支換成「混進賓客」（表演或誘惑，標準 DC 低一檔）。那一場的遭遇預算 −1（保全分散在場內），但現場開槍時警戒 +20，而且違反 `no_collateral` 的機會變大。`cm_party_tonight` 在這個階段必定擲到。
+- **效果**：那個階段的場子在開派對，滿屋子賓客。保全分散在場內，少一個人；混進賓客裡潛行、表演、誘惑都容易一些；可是鬧出動靜的話，警戒漲得更快（每次 +5）。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "foes_minus": 1, "checks": [ { "skills": ["stealth", "perform", "seduce"], "tier": -1 } ], "alert_rise": 5 }`。近似：「混進賓客」＝那一段潛行（表演、誘惑）低一檔；現場開槍警戒 +20 ＝警戒每次上漲 +5；`cm_party_tonight` 寫成事件（`where.tags: [party_tonight]`，高權重）；`no_collateral` 的機會由事件表現。近似：人群算半掩＝事件 `cm_party_crowd`（階段開始時必定擲到）給我方每個人狀態「人群掩護」（`until: battle`，迴避 +2，也就是半掩那一檔；敵人不吃到同樣的掩護，比原文偏我方，影響小；M7-engine-followups-5 末尾的近似建議）。
 - **適用**：暗殺、挖角、蜜罐、接待、竊密、奪取、抹黑、爆料；地圖是俱樂部、宅邸、辦公樓層、片場、live house、旅館。**權重**：3。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_poach", "ct_type_honeypot", "ct_type_entertain", "ct_type_steal_data", "ct_type_seize", "ct_type_smear", "ct_type_expose"]}, "weight": 3}`
 
 #### 正在換班（`shift_change`）
 - **種類**：機會。**作用在**：指定的一個現實階段。
-- **效果**：那個階段多一條「換班的空檔」分支（隱匿，標準 DC 低一檔），走這條路不必探索。選強攻的話，兩班的人都在，遭遇預算 +1。`cm_shift_change` 在這個階段權重 ×3。
+- **效果**：那個階段剛好在換班，潛行容易一些；可是兩班的人都在，要打的話會多一個人。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "foes_plus": 1, "checks": [ { "skills": ["stealth"], "tier": -1 } ] }`。近似：「換班的空檔」分支＝那一段潛行低一檔；強攻預算 +1 ＝`foes_plus`；`cm_shift_change` 權重 ×3 寫在事件（`where.tags`）。
 - **適用**：所有有現實階段的類型；目標勢力是企業、市警、星旗或孤星連。**權重**：3。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"], "factions": ["hizakura", "starbelle", "kunlun", "nectar", "nightingale", "kaleido", "eden", "blackspring", "angel", "orihime", "netvigil", "sweetheart", "police", "lonestar"]}, "weight": 3}`
 
 #### 下雨（`rain`）
 - **種類**：兩面。**作用在**：全程，現實面。
 - **效果**：距離 5 以上的射擊命中 −2；隱匿檢定 +2；警戒每次上漲 −5（最少 0）；運動與操縱的檢定高一檔。狙擊位的動手檢定高一檔。
 - **效果的欄位**（`effect`）：`{ "attack": { "bonus": -2, "range_min": 5 }, "checks": [ { "skills": ["stealth"], "bonus": 2 }, { "skills": ["athletics", "handling", "firearms"], "tier": 1 } ], "alert_rise": -5 }`。近似：狙擊位的動手檢定高一檔＝`check` 目標用的基本功（例 `firearms`）高一檔。
 - **適用**：所有有現實階段的類型；地圖在戶外或有戶外段（屋頂、碼頭貨櫃區、停車場、商店街、檢查哨），或護送。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2}`
 
 #### 停電（`blackout`）
 - **種類**：兩面。**作用在**：指定的一個階段（現實與內海都受影響）。
-- **效果**：那個階段的現實面直接得到 `cams_off` 與 `power_cut` 的效果，門禁與砲塔失效；同一個階段的內海面被鎖掉（子網斷電）。`cm_blackout` 在這個階段必定擲到。
+- **效果**：那個階段停電，子網跟著斷了，只能用現實的辦法。監視器和門禁都失效：潛行與機械比較容易，警戒漲得比較慢，也叫不來增援。
 - **效果的欄位**（`effect`）：`{ "lock_face": { "stage": "pick", "face": "meat" }, "stage": "pick", "checks": [ { "face": "meat", "skills": ["stealth", "mechanics"], "tier": -1 } ], "alert_rise": -5, "reinforce": { "count": 0 } }`。`lock_face` 是「只剩這一面」：內海被鎖掉要寫 `face: "meat"`。近似：`cams_off`、`power_cut` ＝那一段潛行與機械低一檔、警戒每次上漲 −5、沒有增援（門禁與砲塔失效）；`cm_blackout` 寫成事件。
 - **適用**：破壞、奪取、救援、竊密、抹除、暗殺。**權重**：1。**互斥**：`subnet_maintenance`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_sabotage", "ct_type_seize", "ct_type_rescue", "ct_type_steal_data", "ct_type_erase", "ct_type_assassinate"]}, "weight": 1, "excludes": ["subnet_maintenance"]}`
 
 #### 老舊的大樓（`old_building`）
 - **種類**：機會。**作用在**：全程。
-- **效果**：每個現實階段多一條「舊管線與防火梯」分支（運動，標準 DC），走這條路警戒不漲。內海的子網少一層（最少 2 層）。`cm_blackout` 權重 ×2。
+- **效果**：大樓很舊，有舊管線和防火梯可以走：運動比較容易，警戒漲得比較慢（每次 −2）；內海的追蹤度起始 −10。
 - **效果的欄位**（`effect`）：`{ "checks": [ { "skills": ["athletics"], "tier": -1 } ], "alert_rise": -2, "trace_start": -10 }`。近似：舊管線與防火梯（警戒不漲）＝運動低一檔、警戒每次上漲 −2；子網少一層＝內海追蹤度起始 −10；`cm_blackout` 權重 ×2 寫在事件（`where.tags`）。刪：「`power_cut` 效果加倍」（只在和停電同時抽到時有差別）。
 - **適用**：所有有現實階段的類型；區是蜂巢、舊港、鏽帶、地下層，或地圖是公寓、工廠、倉庫。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2}`
 
 #### 人手不足（`skeleton_crew`）
 - **種類**：機會。**作用在**：全程，現實面。
-- **效果**：現實的遭遇預算 −1；警戒 60 的增援延後一個階段。
+- **效果**：對方這陣子人手不足：現實面少一個人，有一段叫不來增援。
 - **效果的欄位**（`effect`）：`{ "foes_minus": 1, "also": [ { "stage": "pick", "reinforce": { "count": 0 } } ] }`。近似：增援延後一個階段＝挑一段沒有增援。
 - **適用**：所有有現實階段的類型；目標勢力的等級範圍落在副本等級的下緣時權重 ×2。**權重**：2。**互斥**：`vip_visit`、`on_alert`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2, "excludes": ["vip_visit", "on_alert"]}`
 
 #### 剛出過事（`on_alert`）
 - **種類**：麻煩。**作用在**：全程，現實面。
-- **效果**：警戒起始 +20。保全的預設打法從 `capture` 換成 `lethal`（企業）。
+- **效果**：這裡剛出過事：警戒起始 +20，增援也來得更多。
 - **效果的欄位**（`effect`）：`{ "alert_start": 20, "reinforce": { "count": 3 } }`。近似：保全換 `lethal` ＝增援多一個（下手重、人多）。刪：實地勘查難度 +3（踩點在接案前，是中間人的規則，詞條改不到；要表現可以寫在踩點的事件）。
 - **適用**：所有有現實階段的類型；這個目標勢力最近一個月內被玩家做過委託時權重 ×3。**權重**：2。**互斥**：`skeleton_crew`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2, "excludes": ["skeleton_crew"]}`
 
 #### 新裝的掃橋閘門（`new_scan_gate`）
 - **種類**：麻煩。**作用在**：指定的一個現實階段。
-- **效果**：那個階段所有偽裝與表演的分支高一檔；`staff_cred` 與 `keycard` 開出來的分支要另外過一次介面，標準 DC。沒有橋的人（素體教的同伴）不受影響。`cm_new_scan_gate` 必定擲到。
+- **效果**：那個階段新裝了掃橋閘門：偽裝、表演與欺瞞比較難，一進去警戒就 +5。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["perform", "deception"], "tier": 1 } ], "alert_start": 5 }`。近似：卡片開的路另過一次介面＝那一段開始時警戒 +5（被閘門記下）；`cm_new_scan_gate` 寫成事件。
 - **適用**：竊密、奪取、暗殺、挖角、救援；目標勢力是緋櫻、夜鶯、崑崙、貞網局。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_steal_data", "ct_type_seize", "ct_type_assassinate", "ct_type_poach", "ct_type_rescue"], "factions": ["hizakura", "nightingale", "kunlun", "netvigil"]}, "weight": 2}`
 
 #### 大人物來訪（`vip_visit`）
 - **種類**：麻煩。**作用在**：全程，現實面。
-- **效果**：每一場現實遭遇的預算 +1；決定性階段多一個精英（大人物的保鑣）。
+- **效果**：今晚有大人物要來：每一場現實遭遇多一個人，最後那一段再多一個身手好的保鑣。
 - **效果的欄位**（`effect`）：`{ "foes_plus": 1, "also": [ { "stage": "decisive", "foes_add": ["elite"] } ] }`。近似：蜜罐與接待的兩面（換目標，把柄品質 +1、報酬 ×1.3、保鑣預算 +2）＝事件（`where.tags: [vip_visit]`）裡的選項，品質與報酬寫在事件的效果。
 - **適用**：暗殺、蜜罐、接待、挖角、奪取、竊密；等級 III 以上；區是冠冕區、玻璃岸、櫻町。**權重**：1。**互斥**：`skeleton_crew`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_honeypot", "ct_type_entertain", "ct_type_poach", "ct_type_seize", "ct_type_steal_data"], "districts": ["crown", "glass_shore", "sakuramachi"], "grade_min": 3}, "weight": 1, "excludes": ["skeleton_crew"]}`
 
 #### 車庫裡有機甲（`mech_present`）
 - **種類**：麻煩。**作用在**：決定性的階段（寫明可以）。
-- **效果**：決定性那一場多一台機甲（精英，2.5 點）。這一台加在首領戰的 8 點之上，是接受的例外：委託副本可以上一點強度（同級掉 62～74% 的生命、勝率 83～94%，[BALANCE](../systems/BALANCE.md) 第 3 節）。踩點揭開了的話，可以在前一個現實階段多一條分支「把它弄壞」（機械，標準 DC 高一檔），成功就不出場。`cm_mech_in_garage` 權重 ×3。
+- **效果**：最後那一場對方多一個身手好的幫手。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "foes_add": ["elite"] }`（AM4：機甲兵種還沒有，先寫成多一個精英；之後有機甲兵種再換成 `attached`）。刪：「第二回合起才進場」（附屬單位開場就在；強度已照 2.5 點算）。近似：「把它弄壞」分支＝前一段的事件 `cm_mech_in_garage` 的選項（成功就給連動，例 `mech_stand_down`）。
 - **適用**：暗殺、破壞、奪取、救援、護送；目標勢力是星旗、黑泉、緋櫻、孤星連；等級 III 以上。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_rescue", "ct_type_escort"], "factions": ["starbelle", "blackspring", "hizakura", "lonestar"], "grade_min": 3}, "weight": 1}`
 
 #### 機械獵犬（`hounds`）
 - **種類**：麻煩。**作用在**：全程，現實面。
-- **效果**：潛行分支高一檔；每一場現實遭遇多兩隻小型無人機（各 0.5 點，用機械獵犬的數值）。對獵犬有效的電磁武器傷害 +2。
+- **效果**：對方養了機械獵犬：潛行比較難，每一場現實遭遇多兩隻。
 - **效果的欄位**（`effect`）：`{ "attached": [ { "enemy": "en_bs_hound_emp", "count": 2 } ], "checks": [ { "skills": ["stealth"], "tier": 1 } ] }`。近似：電磁武器對獵犬傷害 +2＝`attached` 改指獵犬的詞條變體 `en_bs_hound_emp`（和 `en_bs_hound` 一樣，只多 `mods.armor: -2`，「怕電磁的獵犬」）；敵人沒有「對某一種傷害多受」的欄位，護甲 −2 對所有武器都算（比原文寬），但只在這兩隻獵犬身上。
 - **適用**：所有有現實階段的類型；目標勢力是黑泉、織女、星旗。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"], "factions": ["blackspring", "orihime", "starbelle"]}, "weight": 2}`
 
 #### 人潮（`crowded`）
 - **種類**：兩面。**作用在**：指定的一個現實階段（護送是「路上」那一段）。
-- **效果**：那個階段平民在場：不能用打兩格以上的範圍武器（違反 `no_collateral`），人群算半掩，隱匿 +2。護送與救援時被護送的人更難被鎖定（敵方對他的命中 −2，事件「人群擋住視線」）。
+- **效果**：那個階段人很多：潛行比較容易，隔一段距離開槍比較難打中。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["stealth"], "bonus": 2 } ], "attack": { "bonus": -1, "range_min": 3 } }`。近似：範圍武器的限制＝遠一點的射擊命中 −1（人群礙手）。近似：被護送的人更難被鎖定（敵方對他的命中 −2）＝事件 `cm_crowd_shield`（階段開始時必定擲到）給被護送者狀態「被護送中」（`until: battle`，`hit_against` −2，正是原文）；被護送者不是角色時，改給隊上每個人 `hit_against` −1。維持刪：敵方不用 `lethal`（打法是敵人資料，狀態與詞條都改不到；已有「遠一點的射擊命中 −1」）。
 - **適用**：護送、救援、討債、暗殺、獵溺；區有祭典組在活動、或城裡正在辦活動。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_assassinate", "ct_type_hunt_drowned"]}, "weight": 2}`
 
 #### 封街與臨檢（`curfew`）
 - **種類**：麻煩。**作用在**：指定的一個現實階段。
-- **效果**：那個階段多一條「交涉過關」（交涉，標準 DC）與「從排水道繞」（運動，標準 DC 高一檔）的分支。強攻時增援是市警，打倒市警的人收尾時市警的敵對值 +2。`cm_es_roadblock` 必定擲到。
+- **效果**：那個階段封街臨檢：交涉比較容易，運動比較難，增援來的是市警。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["negotiate"], "tier": -1 }, { "skills": ["athletics"], "tier": 1 } ], "reinforce": { "faction": "police" } }`。近似：「交涉過關」「排水道繞」＝交涉低一檔、運動高一檔（走原本的分支）；`cm_es_roadblock` 寫成事件。刪：換成檢查哨的地圖（地圖在生成時照類型抽）；打倒市警的敵對值 +2 改由事件寫。
 - **適用**：護送、救援、挖角、獵溺；這一區有封街或臨檢加強的區域狀態時權重 ×3。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_escort", "ct_type_rescue", "ct_type_poach", "ct_type_hunt_drowned"]}, "weight": 1}`
 
 #### 市警在掃街（`police_sweep`）
 - **種類**：麻煩。**作用在**：全程。
-- **效果**：警戒 60 的增援換成市警（不聽目標勢力指揮，雙方都打）；被市警打倒的戰敗事件是 `police`。收尾時要過一次隱匿或交涉，標準 DC，失敗市警的敵對值 +2。
+- **效果**：市警正在掃這一區：增援來的是市警，不聽目標那一邊的指揮。
 - **效果的欄位**（`effect`）：`{ "reinforce": { "faction": "police" } }`。戰敗事件 `police` 不必寫（市警敵人資料的 `defeat` 會選到）；收尾要過的隱匿或交涉＝事件（`where.tags: [police_sweep]`，最後一段）。
 - **適用**：所有有現實階段的類型；區是蜂巢、四十二番街、櫻町（有繳治安費的區）。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"], "districts": ["hive", "kabuki42", "sakuramachi"]}, "weight": 2}`
 
 #### 有內應（`inside_man`）
 - **種類**：機會。**作用在**：指定的一個現實階段。
-- **效果**：那個階段多一條交涉分支「內應開門」，不擲，走這條路不必探索。之後的階段 `cm_insider_cold_feet` 權重 ×2（他可能反悔）。
+- **效果**：那個階段裡面有人幫忙，交涉容易很多。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["negotiate"], "tier": -2 } ] }`。近似：內應開門（不擲）＝那一段交涉低兩檔；`cm_insider_cold_feet` 寫成事件。
 - **適用**：所有有現實階段的類型。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2}`
 
 #### 另一隊人也在裡面（`rival_crew`）
 - **種類**：麻煩。**作用在**：全程，任一面。
-- **效果**：`cm_rival_crew` 在第一個階段必定擲到。沒有談好或嚇走時，旗標「對頭在場」：決定性階段多一個精英（另一隊的帶頭的人），他們的人用行者的數值。
+- **效果**：另一隊人也在打這筆生意的主意：最後那一段多一個身手好的對手。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "foes_add": ["elite"] }`。近似：「談好或嚇走」＝事件 `cm_rival_crew` 的選項（談好的給連動，讓這個精英不出現）。
 - **適用**：暗殺、破壞、奪取、救援、竊密、網內打撈（對頭是別的拾荒者）；等級 II 以上。**權重**：2。**互斥**：`double_booked`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_rescue", "ct_type_steal_data", "ct_type_salvage"], "grade_min": 2}, "weight": 2, "excludes": ["double_booked"]}`
 - **有名字的對頭**：委託的區、等級與類型落在 [NPCS](../world/NPCS.md) 第 9 節某一隊的範圍裡時，對頭有一半的機會是那一隊（白標、海鷗、快一秒）；「帶頭的人」換成那一隊的隊長，照具名的 ×1.3 算點數（ENEMY_ROSTER 第七節）。談成或嚇走時，隊長記得這一次。
 
 ### 二、目標與相關的人
@@ -1470,66 +1484,77 @@
 - **效果**：目標在最後一刻換了地方。`cm_target_moved` 在決定性的前一個階段必定擲到。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "alert_start": 10, "checks": [ { "skills": ["investigate", "streetwise"], "tier": 1 } ] }`。近似：找人多花的時間＝警戒 +10、調查高一檔；`cm_target_moved` 寫成事件。刪：換地圖、代勞連動失效（地圖與連動在生成時定；詞條改不到）。
 - **適用**：暗殺、挖角、救援、討債、獵溺、蜜罐。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_poach", "ct_type_rescue", "ct_type_collect", "ct_type_hunt_drowned", "ct_type_honeypot"]}, "weight": 2}`
 
 #### 目標很多疑（`target_paranoid`）
 - **種類**：麻煩。**作用在**：全程。
 - **效果**：所有對目標的交涉、誘惑、表演分支高一檔；`cm_hp_bodyguard`、`cm_as_double` 權重 ×2。
 - **效果的欄位**（`effect`）：`{ "checks": [ { "skills": ["negotiate", "seduce", "perform"], "tier": 1 } ], "also": [ { "stage": "decisive", "foes_add": ["minion"] } ] }`。近似：替身＝決定性多一個人；`cm_hp_bodyguard`、`cm_as_double` 權重 ×2 寫在事件。
 - **適用**：暗殺、蜜罐、接待、挖角、心智。**權重**：2。**互斥**：`target_drunk`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_honeypot", "ct_type_entertain", "ct_type_poach", "ct_type_mind"]}, "weight": 2, "excludes": ["target_drunk"]}`
 
 #### 目標喝醉了（`target_drunk`）
 - **種類**：機會。**作用在**：決定性的階段（寫明可以）。
-- **效果**：對目標的交涉、誘惑、威嚇低一檔；目標本人的命中 −2、先攻 −3。接待的契合起始 −1 檔（他記不住你，也不那麼挑；事件「他醉得不挑剔」）。心智的「讓他上線」不擲。
+- **效果**：目標喝醉了：最後那一段的交涉、誘惑、威嚇比較容易，接他的橋也容易得多，你們的攻擊比較容易打中。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "checks": [ { "skills": ["negotiate", "seduce", "intimidate"], "tier": -1 }, { "skills": ["interface"], "tier": -2 } ], "attack": { "bonus": 2 } }`。近似：目標的命中 −2、先攻 −3 ＝我方命中 +2；「讓他上線」不擲＝介面低兩檔。近似：接待的契合起始 −1 檔＝事件 `cm_drunk_target_fit`（決定性階段，`where.last: true`）給主角狀態「對方醉了」（`until: scene`，`scene_fit_start` −1，數字暫定）。
 - **適用**：暗殺、蜜罐、接待、挖角、討債、心智。**權重**：2。**互斥**：`target_paranoid`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_honeypot", "ct_type_entertain", "ct_type_poach", "ct_type_collect", "ct_type_mind"]}, "weight": 2, "excludes": ["target_paranoid"]}`
 
 #### 他認得你（`ex_acquaintance`）
 - **種類**：兩面。**作用在**：全程。
 - **效果**：對目標的交涉與誘惑低一檔；但他的保鑣也看過你的臉，偽裝分支高一檔，`no_exposure` 只要被他本人看到就算違反。
 - **效果的欄位**（`effect`）：`{ "checks": [ { "skills": ["negotiate", "seduce"], "tier": -1 }, { "skills": ["deception"], "tier": 1 } ] }`。近似：`no_exposure` 被他本人看到就算違反＝事件表現。刪：生成時從名冊、豔名、過去的委託找關係（生成不查名冊）。
 - **適用**：蜜罐、接待、挖角、心智、討債；主角在這一區的豔名 40 以上或名冊上有和目標有關的人。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_honeypot", "ct_type_entertain", "ct_type_poach", "ct_type_mind", "ct_type_collect"]}, "weight": 1}`
 
 #### 目標是天使急救的會員（`angel_member`）
 - **種類**：麻煩。**作用在**：決定性的階段（寫明可以）。
 - **效果**：目標是天使急救的會員，急救隊員隨時會來搶人：決定性那一段的警戒每次上漲 +5，拖久了壓力大。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "alert_rise": 5 }`。近似：搶人＝事件（`where.tags: [angel_member]`，決定性那一段的 `pressure` 觸發點）用選項與檢定；拖久了壓力大＝警戒每次上漲 +5。
 - **適用**：暗殺、挖角、獵溺；等級 III 以上。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_poach", "ct_type_hunt_drowned"], "grade_min": 3}, "weight": 1}`
 
 #### 被關的人走不動（`captive_weak`）
 - **種類**：麻煩。**作用在**：決定性的階段（寫明可以）。
-- **效果**：被救的人走得慢，要有人扛：決定性那一段的警戒每次上漲 +5，運動檢定高一檔。有 `captive_status`（掌握他的狀況：事先弄清楚他是受傷、被下藥還是被扣線）時，帶了醫療用品的話，醫療檢定（標準難度）過了就恢復正常。
+- **效果**：被關的人身子很虛：最後那一段運動比較難，拖得越久警戒漲得越快（每次 +5）。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "alert_rise": 5, "checks": [ { "skills": ["athletics"], "tier": 1 } ] }`。近似：走得慢、扛人＝警戒每次上漲 +5、運動高一檔；醫療恢復＝事件。
 - **適用**：救援、挖角（綁架）、護送。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_rescue", "ct_type_poach", "ct_type_escort"]}, "weight": 2}`
 
 #### 被救的人被扣在線上（`netlocked_captive`）
 - **種類**：兩面。**作用在**：全程。
-- **效果**：被救的人被粉蕾絲扣線。前面最後一個非決定性的階段改成只有內海、是必經的：要先在網內把他拔出來（`cm_rs_netlocked` 必定擲到）。拔出來之後，決定性階段他能自己走，不必扛。
+- **效果**：被救的人被扣在線上：有一段只能進內海把他拔出來。
 - **效果的欄位**（`effect`）：`{ "lock_face": { "stage": "pick", "face": "net" } }`。「決定性的前一個階段」＝`pick`（鎖得上的非最後階段）；`cm_rs_netlocked` 寫成事件。
 - **適用**：救援；目標勢力是緋櫻、夜鶯、伊甸園；救援是中型以上。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_rescue"], "factions": ["hizakura", "nightingale", "eden"]}, "weight": 1}`
 
 #### 欠債的人家裡有人（`family_home`）
 - **種類**：兩面。**作用在**：「上門」那一個階段。
-- **效果**：那個階段的家裡有他的家人（成年人）。強攻的話自動違反 `no_collateral`；多一條交涉分支（交涉，標準 DC 低一檔），成功就不必打，直接拿到 `cornered`。`cm_db_family` 必定擲到。
+- **效果**：欠債的人家裡有他的家人（成年人）：那個階段交涉比較容易。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["negotiate"], "tier": -1 } ] }`。近似：交涉分支＝交涉低一檔；直接拿到 `cornered` 與 `no_collateral` ＝事件 `cm_db_family`。
 - **適用**：討債。**權重**：3。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_collect"]}, "weight": 3}`
 
 #### 他帶了朋友（`guest_plus_one`）
 - **種類**：兩面。**作用在**：決定性的階段（寫明可以）。
-- **效果**：客人多帶了一個人。`cm_ho_plus_one` 必定擲到。
+- **效果**：客人好像不打算一個人來。
 - **效果的欄位**（`effect`）：無（`{}`）。刪：成人場景的人數與報酬是場景與收尾的數字，詞條沒有對應；`cm_ho_plus_one` 照舊寫成事件（`where.tags: [guest_plus_one]`，高權重＝必定擲到），人數與報酬由事件的選項處理。
 - **適用**：接待、蜜罐。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_entertain", "ct_type_honeypot"]}, "weight": 2}`
 
 #### 客人想被看（`exhibitionist_guest`）
 - **種類**：機會。**作用在**：全程。
-- **效果**：客人同意、而且希望整趟被直播，成人直播的豔名上升照常。
+- **效果**：客人喜歡被人看著。
 - **效果的欄位**（`effect`）：無（`{}`）。刪：直播算不算偷播、直播目標的數量不是副本的數字（直播的功能讀 `stream_goals`，生成時照類型抽）；要表現就寫事件。
 - **適用**：接待。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_entertain"]}, "weight": 1}`
 
 #### 跟蹤的人（`stalker`）
 - **種類**：麻煩。**作用在**：指定的一個非決定性階段。
-- **效果**：客人或目標有一個跟蹤他的人。那個階段多一場遭遇：輕（跟蹤的人加兩個他雇來的人，用那一區的街頭勢力）。不處理的話，他會在決定性階段闖進來，場景中斷一次（契合 −1 檔）。
+- **效果**：客人或目標有一個跟蹤他的人：那個階段多一場遭遇（三個打手），最後那一段警戒起始 +5。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "extra_encounter": { "ranks": ["minion", "minion", "minion"] }, "also": [ { "stage": "decisive", "alert_start": 5 } ] }`。近似：`faction` 不寫（＝目標勢力；「那一區的街頭勢力」寫不出）；不處理的後果＝決定性那一段警戒 +5；中斷場景＝事件。
 - **適用**：接待、蜜罐、護送（偶像）。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_entertain", "ct_type_honeypot", "ct_type_escort"]}, "weight": 1}`
 
 ### 三、內海面
 
@@ -1538,48 +1563,56 @@
 - **效果**：那個階段的內海面被鎖掉。之後的內海階段，閘門的檢定低一檔（維護的人留了後門），追蹤度起始 −10。
 - **效果的欄位**（`effect`）：`{ "lock_face": { "stage": "pick", "face": "meat" }, "checks": [ { "face": "net", "tier": -1 } ], "trace_start": -10 }`。內海鎖掉要寫 `face: "meat"`；「之後的內海階段」近似成每個階段（GQ3，維持近似；第二個要「之後」的詞條出現時再補 `after_pick`）。
 - **適用**：所有前面的階段有內海可選的類型（主面是內海的，只能鎖第 1 或 2a 階段）。**權重**：2。**互斥**：`blackout`、`netvigil_sweep`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_salvage", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2, "excludes": ["blackout", "netvigil_sweep"]}`
 
 #### 核心是隔離區（`airgapped`）
 - **種類**：麻煩。**作用在**：全程。
-- **效果**：決定性階段前的那一個階段改成只有現實、是必經的，要拿到 `airgap_open`（COMMISSIONS 2.2 節）。小型時就是第 2 階段。
+- **效果**：核心的那一段和內海隔開，只能親自到現場處理。
 - **效果的欄位**（`effect`）：`{ "lock_face": { "stage": "pick", "face": "meat" } }`。近似：隔離區本身是模板的 `net.airgap`（生成時照機率做，含鑰匙連動）；詞條只能近似成鎖一段只剩現實。
 - **適用**：竊密、抹除、竄改；等級 II 以上（III 以上權重 ×2）。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_steal_data", "ct_type_erase", "ct_type_tamper"], "grade_min": 2}, "weight": 2}`
 
 #### 有離線的備份（`offline_backup`）
 - **種類**：麻煩。**作用在**：全程。
-- **效果**：抹除的「毀掉離線的備份」那一階段鎖成只有現實；竊密與竄改多一個條件：決定性階段完成之前，對方會從離線備份還原一次（多一個精英，見抹除的寫法）。
+- **效果**：對方在別處藏了一份離線的備份：有一段只能親自到現場，最後那一段還多一個身手好的守衛。
 - **效果的欄位**（`effect`）：`{ "lock_face": { "stage": "pick", "face": "meat" }, "also": [ { "stage": "decisive", "foes_add": ["elite"] } ] }`。近似：還原一次＝決定性多一個精英（原文就這樣算）；「毀掉離線備份」那一階段在 `pick` 挑到的階段近似。
 - **適用**：抹除、竊密、竄改。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_erase", "ct_type_steal_data", "ct_type_tamper"]}, "weight": 2}`
 
 #### 貞網局在掃這一區（`netvigil_sweep`）
 - **種類**：麻煩。**作用在**：全程，內海面。
 - **效果**：每個內海階段追蹤度起始 +15。`cm_net_patrol` 權重 ×3。
 - **效果的欄位**（`effect`）：`{ "trace_start": 15 }`。刪：定位改走 `bridge_lock`（定位的戰敗照子網區域；網內戰敗照贏的人的 `defeat`，貞網局的敵人寫 `bridge_lock` 就對上）；`cm_net_patrol` 權重 ×3 寫在事件。
 - **適用**：所有有內海階段的類型；區是地下層、內海大街附近，或目標勢力是夜鶯。**權重**：2。**互斥**：`subnet_maintenance`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_salvage", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2, "excludes": ["subnet_maintenance"]}`
 
 #### 蕾絲全是粉的（`pink_nest`）
 - **種類**：麻煩。**作用在**：全程，內海面。
-- **效果**：網內戰敗走 `pinned`。`cm_net_pink_offer` 權重 ×3。高階粉蕾絲可以被說服，所以多一條交涉分支（交涉，標準 DC 高一檔）。
+- **效果**：網內戰敗走 `pinned`。`cm_net_pink_offer` 權重 ×3。在內海交涉比較難。
 - **效果的欄位**（`effect`）：`{ "checks": [ { "face": "net", "skills": ["negotiate"], "tier": 1 } ] }`。刪：蕾絲全換粉（蕾絲的顏色照模板 `net.lace`；要粉蕾絲寫成另一型或變體）。網內戰敗 `pinned`：粉蕾絲的 `defeat` 已經是；說服的交涉分支＝交涉高一檔；`cm_net_pink_offer` 寫成事件。
 - **適用**：所有有內海階段的類型；目標勢力是緋櫻、伊甸園、夜鶯。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_salvage", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"], "factions": ["hizakura", "eden", "nightingale"]}, "weight": 2}`
 
 #### 舊硬體（`old_hardware`）
 - **種類**：兩面。**作用在**：全程，內海面。
-- **效果**：子網多一層，追蹤度每次上升 −2。`cm_net_echo` 權重 ×3。
+- **效果**：這裡用的是舊硬體：追蹤度起始 +5，但每次上升 −2。
 - **效果的欄位**（`effect`）：`{ "trace_rise": -2, "trace_start": 5 }`。近似：子網多一層＝追蹤度起始 +5。刪：30 不來白蕾絲（白蕾絲的門檻是區域的規則）；`cm_net_echo` 權重 ×3 寫在事件。
 - **適用**：所有有內海階段的類型；區是地下層、舊港、鏽帶，或網內打撈（必定可抽）。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_salvage", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2}`
 
 #### 登出點只有一個（`single_logout`）
 - **種類**：麻煩。**作用在**：全程，內海面。
-- **效果**：內海階段不能主動斷線撤退，要走到地圖上的登出點；被定位時的倒數從三回合變兩回合。
+- **效果**：這個子網只有一個登出點，追蹤度每次多漲 1。
 - **效果的欄位**（`effect`）：`{ "trace_rise": 1 }`。近似：不能斷線、倒數變短＝追蹤度每次上升 +1（被定位得快）。
 - **適用**：所有有內海階段的類型。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_salvage", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 1}`
 
 #### 牆的聲音（`wall_whisper`）
 - **種類**：兩面。**作用在**：全程。
-- **效果**：獵溺的目標在這個詞條下更危險：決定性那一場他每回合多一次「傳播」。
+- **效果**：牆的另一邊有東西在低語，今晚特別清楚。
 - **效果的欄位**（`effect`）：無（`{}`）。近似：每段開始的定力檢定＝事件（`where.tags: [wall_whisper]`，`stage` 觸發點）的檢定與後果（檢定 −2 用事件給的狀態）；決定性多一次「傳播」＝事件。
 - **適用**：獵溺、網內打撈、心智；區是地下層深層。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_hunt_drowned", "ct_type_salvage", "ct_type_mind"], "districts": ["under"]}, "weight": 1}`
 
 ### 四、輿論面
 
@@ -1588,93 +1621,108 @@
 - **效果**：開場風向 −1；對手第一回合的公關點 +2。`cm_op_preempt` 權重 ×3。
 - **效果的欄位**（`effect`）：`{ "opinion": { "wind": -1, "opponent_pr_first_round": 2 } }`（沒寫 `stage`：每一場輿論戰）。
 - **適用**：抹黑、爆料、滅火、造勢；對手強度 2 以上。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2}`
 
 #### 對手養了水軍（`bot_army`）
 - **種類**：麻煩。**作用在**：每一場輿論戰。
-- **效果**：對手每回合多 1 點公關點。玩家打出「說法」牌拆穿它時（風向 +2 的說法牌），這個詞條在那一場失效。`cm_op_bot_flood` 權重 ×3。
+- **效果**：對手養了水軍，每回合的公關點多 1 點。
 - **效果的欄位**（`effect`）：`{ "opinion": { "opponent_pr_per_round": 1 } }`。近似：「說法牌拆穿它、那一場失效」是開戰之後的事，開場的一列寫不出來，由事件處理。
 - **適用**：抹黑、爆料、滅火、造勢、竄改。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote", "ct_type_tamper"]}, "weight": 2}`
 
 #### 法務在待命（`lawyers_ready`）
 - **種類**：麻煩。**作用在**：每一場輿論戰。
-- **效果**：對手的「律師函」只花 1 點；星旗當對手時，律師函讓你 −2 點的效果不變，但第一回合就用。
+- **效果**：對手的法務在待命，發「律師函」比平常便宜。
 - **效果的欄位**（`effect`）：`{ "opinion": { "opponent_cost": { "lawyer": 1 } } }`。近似：「星旗當對手時第一回合就用」由事件處理（`where.faction` 篩星旗）。
 - **適用**：抹黑、爆料、竄改；對手是企業。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_smear", "ct_type_expose", "ct_type_tamper"], "factions": ["hizakura", "starbelle", "kunlun", "nectar", "nightingale", "kaleido", "eden", "blackspring", "angel", "orihime", "netvigil", "sweetheart"]}, "weight": 2}`
 
 #### 全城都在談（`hot_topic`）
 - **種類**：兩面。**作用在**：每一場輿論戰。
-- **效果**：議題的分數萬華鏡 +1、街上的耳語 +1（上限 3）；雙方開場聲量各 +2。大勝的效果加倍（`op_major` 給兩次的效果），敗也一樣（`op_lost` 的警戒 +30）。
+- **效果**：全城都在談這件事，雙方開場的聲量各 +2。
 - **效果的欄位**（`effect`）：`{ "opinion": { "voice": 2, "opponent_voice": 2 } }`。近似：議題分數萬華鏡 +1、耳語 +1 沒有對應的鍵，改由事件表現；大勝與敗的加倍寫在事件。
 - **適用**：抹黑、爆料、滅火、造勢、竄改。**權重**：2。**互斥**：`slow_news_day`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote", "ct_type_tamper"]}, "weight": 2, "excludes": ["slow_news_day"]}`
 
 #### 冷門的消息（`slow_news_day`）
 - **種類**：機會。**作用在**：每一場輿論戰。
-- **效果**：議題的分數主流那一排各 −1（最少 0）、圈子那一排各 +1；對手強度 −1（最少 1）。
+- **效果**：這陣子沒什麼人關心這種新聞，對手的強度 −1。
 - **效果的欄位**（`effect`）：`{ "opinion": { "strength": -1 } }`（加完夾在 1～3）。近似：議題分數的增減沒有對應的鍵，改由事件表現。
 - **適用**：造勢、滅火、抹黑。**權重**：2。**互斥**：`hot_topic`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_promote", "ct_type_firefight", "ct_type_smear"]}, "weight": 2, "excludes": ["hot_topic"]}`
 
 #### 萬華鏡也想要這條新聞（`kaleido_interested`）
 - **種類**：兩面。**作用在**：決定性的輿論戰。
-- **效果**：萬華鏡那一格開場算對手的（對手多一格）；但玩家佔下萬華鏡時聲量 +3，`goal_take_center` 的打賞 ×2。
+- **效果**：萬華鏡也盯上了這條新聞，開場時萬華鏡那一格是對手的。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "opinion": { "opponent_cells": ["kaleido"] } }`。近似：佔下萬華鏡聲量 +3 與 `goal_take_center` 的打賞 ×2 寫在事件。
 - **適用**：爆料、造勢、抹黑（滅火不適用：萬華鏡不當滅火的對手）。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_expose", "ct_type_promote", "ct_type_smear"]}, "weight": 1}`
 
 #### 牽涉偶像（`idol_involved`）
 - **種類**：兩面。**作用在**：全程。
-- **效果**：議題的分數換成「偶像的醜聞」那一列；應援圈開場算對手的。現實面的遭遇多一到兩名親衛隊的雜兵（同擔、打 call 手）。偶像本人表態時，親衛隊全體停手。
+- **效果**：事情牽涉到偶像：應援圈開場站在對手那邊，現實面有一段會多兩個親衛隊的人。
 - **效果的欄位**（`effect`）：`{ "opinion": { "opponent_cells": ["fanclub"] }, "also": [{ "stage": "pick", "extra_encounter": { "ranks": ["minion", "minion"], "faction": "guard" } }] }`。應援圈開場算對手的＝`opponent_cells`（每一場輿論戰）；親衛隊＝`also` 的 `extra_encounter`（勢力 `guard`，落在有現實面的階段）；議題換「偶像的醜聞」那一列由模板的 `topic.scores` 寫；偶像表態時全體停手＝事件。
 - **適用**：抹黑、滅火、造勢、爆料、挖角、護送。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_smear", "ct_type_firefight", "ct_type_promote", "ct_type_expose", "ct_type_poach", "ct_type_escort"]}, "weight": 1}`
 
 #### 記者在場（`reporter_on_site`）
 - **種類**：兩面。**作用在**：指定的一個現實階段。
-- **效果**：那個階段有記者：警戒每次上漲 +5；那個階段自動拍到現場，給 `live_footage`（事件「記者拍到了」）；隊伍有人被拍到臉的機率高，`no_exposure` 這個階段只要開槍就算違反。
+- **效果**：那個階段有記者在場：警戒漲得比較快（每次 +5）。
 - **效果的欄位**（`effect`）：`{ "stage": "pick", "alert_rise": 5 }`。`live_footage` ＝事件 `cm_reporter_footage` 的 `commission_link`（無論有沒有連動都給 `{ opinion: { voice: 1 }, name: '記者拍到的現場' }`；委託有這個連動時另外給 `live_footage`，M7-engine-C、IMP-19 AW4）；`no_exposure` ＝事件。維持刪：敵方不用 `lethal`（打法是敵人資料，狀態與詞條都改不到；要做得另開「這一段的打法」的鍵，等第二個要的詞條出現）。
 - **適用**：所有有現實階段的類型；有輿論階段的類型權重 ×2。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_assassinate", "ct_type_sabotage", "ct_type_seize", "ct_type_poach", "ct_type_escort", "ct_type_rescue", "ct_type_collect", "ct_type_honeypot", "ct_type_entertain", "ct_type_hunt_drowned", "ct_type_steal_data", "ct_type_erase", "ct_type_tamper", "ct_type_mind", "ct_type_smear", "ct_type_expose", "ct_type_firefight", "ct_type_promote"]}, "weight": 2}`
 
 ### 五、委託本身
 
 #### 有人出價更高（`higher_bidder`）
 - **種類**：兩面。**作用在**：決定性的前一個階段結束時。
-- **效果**：另一方開價要你轉手；拒絕的話，出價的那一方派人：決定性階段預算 +2。
+- **效果**：有人出更高的價要你轉手，談不攏就派人來：最後那一段多兩個人。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "foes_plus": 2 }`。拒絕＝決定性預算 +2；接受轉手＝事件（決定性前一段，`where.tags: [higher_bidder]`）的選項。
 - **適用**：奪取、挖角、竊密、網內打撈、抹黑。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_seize", "ct_type_poach", "ct_type_steal_data", "ct_type_salvage", "ct_type_smear"]}, "weight": 1}`
 
 #### 同一件事兩邊都發（`double_booked`）
 - **種類**：麻煩。**作用在**：全程。
-- **效果**：另一個中間人發了反過來的那一件，接的是另一隊邊緣行者。輿論戰的對手換成「另一個主播」（OPINION 5.2 節），強度照共通規則；現實的決定性階段多一隊行者（一個精英加兩個雜兵，照副本的等級）。贏了，那個中間人的關係會下降，對方那隊人記住你。
+- **效果**：另一個中間人發了反過來的那一件：輿論上的對手強一級，最後那一段多一隊人（一個好手加兩個打手）。
 - **效果的欄位**（`effect`）：`{ "opinion": { "strength": 1 }, "also": [ { "stage": "decisive", "foes_add": ["elite", "minion", "minion"] } ] }`（寫 `opinion` 的那一筆只能有它，現實的那一隊移進 `also`；`opinion` 沒寫 `stage`＝每一場輿論戰）。近似：輿論的對手換成「另一個主播」＝對手強度 +1（加完夾在 1～3；對手在生成時照勢力定，詞條換不了人，用「對手強一級」表現多了一個會打輿論戰的人）；中間人的關係變化＝事件。
 - **適用**：抹黑、滅火、爆料、造勢、暗殺、護送、竄改。**權重**：1。**互斥**：`rival_crew`。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_smear", "ct_type_firefight", "ct_type_expose", "ct_type_promote", "ct_type_assassinate", "ct_type_escort", "ct_type_tamper"]}, "weight": 1, "excludes": ["rival_crew"]}`
 - **有名字的對頭**：同上一條；輿論的那幾類多半是「第一手」（潔絲就是那個「另一個主播」），竄改多半是「快一秒」，冠冕區的暗殺與護送多半是「白標」。
 
 #### 委託人不准直播（`client_no_stream`）
 - **種類**：麻煩。**作用在**：全程。
-- **效果**：委託人不想被拍到，不要你開副本直播。
+- **效果**：委託人不太想這件事上鏡頭。
 - **效果的欄位**（`effect`）：無（`{}`）。刪：附帶條件 `no_exposure` 與報酬 +10% 是中間人的規則（FIXER），不是副本的效果；要表現就寫事件。
 - **適用**：所有類型；蜜罐、抹除、滅火、心智權重 ×2。**權重**：2。
+- **條件的欄位**：`{"weight": 2}`
 
 #### 雇主有詐（`client_double_cross`）
 - **種類**：麻煩。**作用在**：收尾。
-- **效果**：踩點揭開「雇主」這一類未知時，這個詞條一起揭開，收尾時可以先動手（FIXER 第 2 節：玩家也可以背刺）。`cm_client_extra` 權重 ×2。
+- **效果**：雇主說話的樣子，讓人覺得他沒把話說完。
 - **效果的欄位**（`effect`）：無（`{}`）。刪：收尾的背刺是中間人的規則（FIXER 第 2 節）；詞條只當未知清單裡的一項；`cm_client_extra` 權重 ×2 寫在事件。
 - **適用**：所有類型；委託人的性格是貪心或多疑，或中間人是冠冕區的外包窗口時權重 ×3。**權重**：1。
+- **條件的欄位**：`{"weight": 1}`
 
 #### 東西很重（`cargo_heavy`）
 - **種類**：麻煩。**作用在**：決定性的階段（寫明可以）。
-- **效果**：拿著東西的人每回合行動點 −1，不能走通風、管線、防火梯一類的分支。有 `escape_route` 時改由車接，這個詞條的效果取消。
+- **效果**：要帶走的東西很重：最後那一段運動比較難，警戒漲得比較快（每次 +3）。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "alert_rise": 3, "checks": [ { "skills": ["athletics"], "tier": 1 } ] }`。近似：行動點 −1 ＝拖得久（警戒上漲 +3）、運動高一檔；「不能走管線類的分支」＝潛行近似不寫。
 - **適用**：奪取、討債（回收義體或機器）、護送（貨）。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_seize", "ct_type_collect", "ct_type_escort"]}, "weight": 2}`
 
 #### 東西很脆弱（`cargo_fragile`）
 - **種類**：麻煩。**作用在**：決定性的階段（寫明可以）。
 - **效果**：目標物很容易壞，決定性那一段要小心出手（命中 −1）。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "attack": { "bonus": -1 } }`。近似：小心出手＝命中 −1。刪：`intact` 附帶條件與擲 d20（附帶條件由中間人加）。
 - **適用**：奪取、護送、破壞、網內打撈（資料殘缺）。**權重**：2。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_seize", "ct_type_escort", "ct_type_sabotage", "ct_type_salvage"]}, "weight": 2}`
 
 #### 鎮溺隊就在附近（`suppress_nearby`）
 - **種類**：麻煩。**作用在**：全程。
-- **效果**：獵溺的決定性階段，鎮溺隊在第 2 回合就進場（有 `suppress_delayed` 時改成第 4 回合）。其他類型：任何一個隊友在副本裡沉溺上升到 100，鎮溺隊在下一個現實階段進場，走 `quarantine`。`cm_hd_suppress_early` 權重 ×3。
+- **效果**：鎮溺隊就在附近：決定性那一段的增援是鎮溺隊。`cm_hd_suppress_early` 權重 ×3。
 - **效果的欄位**（`effect`）：`{ "stage": "decisive", "reinforce": { "faction": "suppress" } }`。近似：提早進場＝決定性那一段的增援換鎮溺隊（`suppress`）；`cm_hd_suppress_early` 權重 ×3 寫在事件。
 - **適用**：獵溺（權重 ×3）、救援、網內打撈；區是地下層、四十二番街。**權重**：1。
+- **條件的欄位**：`{"applies": {"types": ["ct_type_hunt_drowned", "ct_type_rescue", "ct_type_salvage"], "districts": ["under", "kabuki42"]}, "weight": 1}`
 
 ### 六、詞條一覽
 
@@ -2662,7 +2710,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 |---|---|---|---|---|---|---|---|---|
 | `c_collect` | 討債／回收 | 現實 | 小 | I | `map_apartment` | — | 孤星連（外包的催收是退伍兵） | 勢力預設；算委託失敗 |
 | `c_drone_nest` | 破壞 | 現實 | 小 | I | `map_rooftop` | — | 緋櫻（緋櫻銀行的收租無人機） | 勢力預設；算委託失敗 |
-| `c_rent_expose` | 爆料 | 輿論 | 小 | I | 第一階段 `map_shop_street` | `tp_rent_hike` | 緋櫻 | 不會戰敗（輿論）；輸了算委託失敗 |
+| `c_rent_expose` | 爆料 | 輿論 | 小 | I | 第一階段 `map_shop_street` | `tp_iou_rent` | 緋櫻 | 不會戰敗（輿論）；輸了算委託失敗 |
 
 | 線索 | 在哪 | 提示 | 真假 | 來源 | 過期 |
 |---|---|---|---|---|---|
@@ -2696,7 +2744,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 |---|---|---|---|---|---|---|---|---|
 | `c_doll_escape` | 救援 | 現實 | 中 | II | `map_doll_house` ×2 | — | 伊甸園 | 伊甸園預設（成人向）；算委託失敗並立 `escape_failed`：隊伍沒做到，她自己趁亂跑到半夢，但晶片留在館裡被賣掉 |
 | `c_chip_buyback` | 奪取（實體） | 現實 | 小 | II | `map_studio`（帶子街後面的錄製間） | — | 蜜糖會之外的帶子攤商（生成的街頭勢力） | 勢力預設；算委託失敗 |
-| `c_eden_expose` | 爆料 | 輿論 | 中 | II | 第一階段 `map_doll_house` | `tp_doll_contract` | 伊甸園 | 輸了算委託失敗 |
+| `c_eden_expose` | 爆料 | 輿論 | 中 | II | 第一階段 `map_doll_house` | `tp_chip_doll` | 伊甸園 | 輸了算委託失敗 |
 
 | 線索 | 在哪 | 提示 | 真假 | 來源 | 過期 |
 |---|---|---|---|---|---|
@@ -2772,8 +2820,8 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 
 | 事件 | 在哪 | 發生什麼 | 選項 |
 |---|---|---|---|
-| `e_bench` | 空中花園的長椅（白天） | 久我一邊餵機械鴿子，一邊請你把手上所有的拷貝都交出來，他多付一份報酬 | 交出來，收錢（`hush_paid`，報酬 +50%）；說都交了，其實留一份（擲表演對 DC 19，成功 `kept_copy`；失敗被看穿，也是 `kept_copy`，但久我會知道） |
-| `e_visit` | 主角的據點（深夜） | 家政課的一位女僕與一位執事來拿那份拷貝。久我知道的話他們會早一天到 | 交出來（緋櫻的敵對值 +1）；打（家政課女僕與執事各一，精英；勝了緋櫻的敵對值 +2）。不管哪一種都立 `visit_done` |
+| `e_bench` | 空中花園的長椅（白天） | 久我一邊餵機械鴿子，一邊請你把手上所有的拷貝都交出來，他多付一份報酬 | 交出來，收錢（`hush_paid`，C$6500：那件委託中型 IV 級報酬的一半）；說都交了，其實留一份（`kept_copy`） |
+| `e_visit` | 主角的據點（深夜） | 家政課的一位女僕與一位執事來拿那份拷貝。 | 交出來（緋櫻的敵對值 +1）；打（家政課女僕與執事各一，精英；勝了緋櫻的敵對值 +2）。不管哪一種都立 `visit_done` |
 
 - `c_rival_smear` 的開場表：有 `owner_known` 時，玩家知道那份紀錄寫了什麼，牌庫多一張「內幕」（聲量 +4，對手不能下架）。
 - 這個系列沒有「好的結局」：`smear_win` 讓久我升職的機會變大，久我的關係線（NPCS）讀這個旗標。
@@ -2840,7 +2888,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 
 | 事件 | 在哪 | 發生什麼 | 選項 |
 |---|---|---|---|
-| `e_empty_seat` | 薔薇驛（清晨） | 車隊點名時少了一個二十歲的年輕人。瑪拉沒有說話，一個人去檢查輪胎 | 走過去陪她（好感 +5）；去問其他車手（街頭直覺對 DC 13，成功的話直接得知 `l_clinic`）。兩種都立 `runaway_known` |
+| `e_empty_seat` | 薔薇驛（清晨） | 車隊點名時少了一個二十歲的年輕人。瑪拉沒有說話，一個人去檢查輪胎 | 走過去陪她（好感 +5）；去問其他車手（街頭直覺對 DC 13）。兩種、不論成敗都立 `runaway_known` 並得知 `l_clinic` |
 
 - `c_rescue_runaway` 的最後一個階段有一個選擇：年輕人說他不想回去。交涉對 DC 16 說服他（`runaway_back`）；尊重他（`runaway_stayed`，瑪拉不會怪你，好感不變）。強行帶走也算 `runaway_back`，但他對主角的親密度歸零。
 - `c_gate` 的第二階段選輿論時打一場四回合的 `tp_contract_farm`：贏了，閘門的守衛被上層禁止開火（大勝的連動）。
@@ -2882,7 +2930,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 
 - **發出的人**：Ａ子（流竄 AI，牆外更深的地方）。**等級**：III。
 - **一句話**：Ａ子想要一位萬華鏡演員的人設，戴上它的人就會被全城當成她。
-- **接觸的條件**：沉溺 100（溺感者），並且在牆外更深的地方見過Ａ子（`rogue:a_ko:met`，第一次見到牠時立的旗標）。報酬是牆外的東西：人格面具、Ａ子的好感，不是錢。
+- **接觸的條件**：沉溺 100（溺感者），並且在牆外更深的地方見過Ａ子（`rogue:a_ko:met`，第一次見到牠時立的旗標）。報酬是牆外的東西：Ａ子的好感，不是錢。
 - **標籤**：`rogue:Ａ子`、`tendency:角色扮演`。Ａ子在內容篩選裡被關掉時，整個系列不出現。
 
 | 成員 | 類型 | 條件（靠旗標） | 結局寫的旗標 |
@@ -2907,7 +2955,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 
 | 事件 | 在哪 | 發生什麼 | 選項 |
 |---|---|---|---|
-| `e_hanger` | 牆外更深的地方 | Ａ子把那套人設掛在衣架上，衣服一件一件換過去，最後停在那位演員的樣子。牠問你這一套要給誰穿 | 自己穿（`wear_self`，得到人格面具「演員」，沉溺 +5）；給名冊上的一位名媛（`wear_other`，那位名媛得到這個面具，親密度 +10）；還給本人（`return_mask`，Ａ子的好感 −10，牠說「也好，換一個人演」） |
+| `e_hanger` | 牆外更深的地方 | Ａ子把那套人設掛在衣架上，衣服一件一件換過去，最後停在那位演員的樣子。牠問你這一套要給誰穿 | 自己穿（`wear_self`，沉溺 +5）；讓別人穿（`wear_other`）；還給本人（`return_mask`，Ａ子的好感 −10，牠說「也好，換一個人演」） |
 
 - `c_persona_honeypot` 的最後一個階段是一場有目的的成人場景，🔞，標 `rogue:Ａ子`：演員在宴會上被捧高、自己帶主角進包廂，取得把柄的方式是在場景裡讀到她的人設。成人場景被篩掉時，改成一場套話的對峙（誘惑或表演對 DC 19）。
 - 戴著面具上鏡被拆穿的話（輿論戰中的水軍或假料被拆穿），反噬掉的是面具，不是公信力（OPINION 第 7 節的名媛假身分）。
@@ -3035,34 +3083,34 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 
 **委託表**（一件委託一列；`series` 欄可以不寫，轉換器補成成員表說的系列）
 
-| `id` | `name` | `kind` | `main` | `scale` | `grade` | `target_faction` | `district` | `place` | `employer` | `client` | `conditions` | `defeat_event` | `advance` | `stages` | `links` | `modifiers` | `opinion_setup` | `stream_goals` | `target` | `mod_fx` | `series` |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `c_collect` | 收回一張欠條 | ct_type_collect | meat | small | I | lonestar | hive | — | — | fx_alian | — | — | — | `[{"faces": {"meat": {"map": "map_apartment", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "ground"}}}, {"faces": {"meat": {"map": "map_apartment", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "floor"}}}, {"faces": {"meat": {"map": "map_apartment", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["elite"], "sheet": "floor"}}}]` | `{}` | — | — | — | — | — | iou |
-| `c_drone_nest` | 拆掉無人機的窩 | ct_type_sabotage | meat | small | I | hizakura | hive | — | — | fx_alian | — | — | — | `[{"faces": {"meat": {"map": "map_rooftop", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "roof"}}}, {"faces": {"meat": {"map": "map_rooftop", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "roof"}}}, {"faces": {"meat": {"map": "map_rooftop", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}], "encounter": ["elite"], "sheet": "roof"}}}]` | `{}` | — | — | — | — | — | iou |
-| `c_rent_expose` | 把調租的帳攤開 | ct_type_expose | opinion | small | I | hizakura | hive | — | — | fx_alian | — | — | — | `[{"faces": {"meat": {"map": "map_shop_street", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "street"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": "tp_rent_hike", "opponent": {"id": "pr_hizakura", "strength": 1}, "from_flags": [{"flag": "s:iou:neighbor_helped", "add_card": "card_testimony"}, {"flag": "s:iou:collect_done", "voice": 3}]}` | — | — | — | iou |
-| `c_doll_escape` | 帶她出來 | ct_type_rescue | meat | medium | II | eden | kabuki42 | — | — | fx_monroe | — | — | — | `[{"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}}}, {"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "lobby"}}}, {"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "chips"}}}, {"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "chips"}}}]` | `{}` | — | — | — | — | — | chip_locker |
-| `c_chip_buyback` | 把晶片買回來 | ct_type_seize | meat | small | II | none | kabuki42 | — | — | fx_monroe | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}], "encounter": ["elite"], "sheet": "studio"}}}]` | `{}` | — | — | — | — | — | chip_locker |
-| `c_eden_expose` | 讓整條街知道 | ct_type_expose | opinion | medium | II | eden | kabuki42 | — | — | fx_monroe | — | — | — | `[{"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": "tp_doll_contract", "opponent": {"id": "pr_eden", "strength": 2}, "from_flags": [{"flag": "s:chip_locker:collector_turned", "add_card": "card_testimony"}, {"flag": "s:chip_locker:collector_beaten", "wind": -1}]}` | — | — | — | chip_locker |
-| `c_escort_idol` | 送她回家 | ct_type_escort | meat | small | II | guard | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"meat": {"map": "map_venue", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "hall"}}}, {"faces": {"meat": {"map": "map_venue", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "backstage"}}}, {"faces": {"meat": {"map": "map_shop_street", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "street"}}}]` | `{}` | — | — | — | — | — | offstage |
-| `c_erase_photos` | 刪掉他存的照片 | ct_type_erase | net | small | II | none | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_dive_parlor", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "parlor"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | offstage |
-| `c_poach_idol` | 在簽約之前帶走她 | ct_type_poach | meat | medium | II | hizakura | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "common"}}}, {"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "common"}}}, {"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "rooms"}}}, {"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "rooms"}}}]` | `{}` | — | — | — | — | — | offstage |
-| `c_firefight_idol` | 緋櫻放出來的照片 | ct_type_firefight | opinion | small | II | hizakura | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_idol_romance", "name": "偶像的戀愛傳聞", "kind": "douse"}, "opponent": {"id": "pr_hizakura", "strength": 2}, "from_flags": [{"flag": "s:offstage:erase_done", "wind": 1}]}` | — | — | — | offstage |
-| `c_copy_data` | 一份會議紀錄 | ct_type_steal_data | net | medium | IV | hizakura | crown | — | — | fx_kuga | — | — | — | `[{"faces": {"meat": {"map": "map_service_level", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "kitchen"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_office_floor", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_server_room", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "server", "gives": "port_plugged"}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"], "locked_by": "port_plugged", "objective": {"kind": "download"}}}}]` | `{"port_plugged": {"type": "open", "name": "插上資料埠"}}` | — | — | — | — | — | photocopy |
-| `c_erase_backup` | 備份也要刪掉 | ct_type_erase | net | small | IV | hizakura | crown | — | — | fx_kuga | — | — | — | `[{"faces": {"net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_mansion", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "garden"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | photocopy |
-| `c_rival_smear` | 讓那位部長下台 | ct_type_smear | opinion | medium | IV | hizakura | crown | — | — | fx_kuga | — | — | — | `[{"faces": {"meat": {"map": "map_parking", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "b1"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_exec_affair", "name": "部長的醜聞", "kind": "smear"}, "opponent": {"id": "pr_hizakura", "strength": 3}, "from_flags": [{"flag": "s:photocopy:owner_known", "add_card": "card_inside_scoop"}]}` | — | — | — | photocopy |
-| `c_test_tape` | 一捲測試帶 | ct_type_seize | meat | small | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}], "encounter": ["elite"], "sheet": "studio"}}}]` | `{}` | — | — | — | — | — | filter |
-| `c_ranking_data` | 排行的參數 | ct_type_steal_data | net | medium | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_mansion", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "garden"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_mansion", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "garden"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "control", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"], "objective": {"kind": "download"}}}}]` | `{}` | — | — | — | — | — | filter |
-| `c_escort_engineer` | 送她出城 | ct_type_escort | meat | small | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_parking", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "b1"}}}, {"faces": {"meat": {"map": "map_parking", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "b2"}}}, {"faces": {"meat": {"map": "map_yacht", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "deck"}}}]` | `{}` | — | — | — | — | — | filter |
-| `c_kaleido_expose` | 黃金時段 | ct_type_expose | opinion | large | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_kaleido_algorithm", "name": "萬華鏡的排行演算法", "kind": "ignite"}, "opponent": {"id": "pr_kaleido", "strength": 3}, "from_flags": [{"flag": "s:filter:data_done", "add_card": "card_inside_scoop"}, {"flag": "s:filter:witness_safe", "add_card": "card_testimony"}]}` | — | — | — | filter |
-| `c_convoy` | 跟車 | ct_type_escort | meat | small | II | chrome | rustbelt | — | — | fx_mara | — | — | — | `[{"faces": {"meat": {"map": "map_truck_stop", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "pumps"}}}, {"faces": {"meat": {"map": "map_truck_stop", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "diner"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "checkpoint"}}}]` | `{}` | — | — | — | — | — | empty_truck |
-| `c_rescue_runaway` | 在手術之前 | ct_type_rescue | meat | small | II | none | kabuki42 | — | — | fx_mara | — | — | — | `[{"faces": {"meat": {"map": "map_clinic", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "clinic"}}}, {"faces": {"meat": {"map": "map_clinic", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "clinic"}}}, {"faces": {"meat": {"map": "map_clinic", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "clinic"}}}]` | `{}` | — | — | — | — | — | empty_truck |
-| `c_gate` | 新的閘門 | ct_type_sabotage | meat | medium | III | blackspring | rustbelt | — | — | fx_mara | — | — | — | `[{"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "checkpoint"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "checkpoint"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4, "gives": "guards_stood_down"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}], "encounter": ["minion", "minion"], "sheet": "checkpoint"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "checkpoint"}}}]` | `{"guards_stood_down": {"type": "ease", "name": "守衛被禁止開火", "major_only": true, "effect": {"encounter_half": true}}}` | — | `{"topic": {"id": "tp_contract_farm", "name": "契約農場", "kind": "ignite"}, "opponent": {"id": "pr_blackspring", "strength": 3}}` | — | — | — | empty_truck |
-| `c_salvage` | 沉船帶的箱子 | ct_type_salvage | net | small | III | none | under | — | — | fx_bookshop | — | df_polluted_deep | — | `[{"faces": {"net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | orphan_node |
-| `c_node` | 節點裡的東西 | ct_type_steal_data | net | medium | III | whisper | under | — | — | fx_bookshop | — | — | — | `[{"faces": {"meat": {"map": "map_sewer", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "junction"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_sewer", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "junction"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_server_room", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "server", "gives": "port_plugged"}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"], "locked_by": "port_plugged", "objective": {"kind": "download"}}}}]` | `{"port_plugged": {"type": "open", "name": "插上資料埠"}}` | — | — | — | — | — | orphan_node |
-| `c_vigil_erase` | 貞網局的那一份 | ct_type_erase | net | small | III | netvigil | under | — | — | fx_bookshop | — | — | — | `[{"faces": {"meat": {"map": "map_service_level", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "kitchen"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | orphan_node |
-| `c_persona_honeypot` | 慶功宴 | ct_type_honeypot | meat | small | III | kaleido | glass_shore | — | — | fx_lubo | — | — | — | `[{"faces": {"meat": {"map": "map_club", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "dance"}}}, {"faces": {"meat": {"map": "map_club", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "dance"}}}, {"faces": {"meat": {"map": "map_club", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}], "encounter": ["elite"], "sheet": "dance"}}}]` | `{}` | — | — | — | — | — | understudy |
-| `c_rescue_original` | 把本人找回來 | ct_type_rescue | meat | small | III | kaleido | kabuki42 | — | — | fx_lubo | — | — | — | `[{"faces": {"meat": {"map": "map_hotel", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "front"}}}, {"faces": {"meat": {"map": "map_hotel", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "rooms"}}}, {"faces": {"meat": {"map": "map_hotel", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "rooms"}}}]` | `{}` | — | — | — | — | — | understudy |
-| `c_debut` | 第一次上鏡 | ct_type_promote | opinion | small | III | kaleido | glass_shore | — | — | fx_lubo | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_streamer_feud", "name": "主播之間的恩怨", "kind": "whitewash"}, "opponent": {"id": "pr_kaleido", "strength": 3}}` | — | — | — | understudy |
+| `id` | `name` | `kind` | `main` | `scale` | `grade` | `target_faction` | `district` | `place` | `employer` | `client` | `conditions` | `defeat_event` | `advance` | `stages` | `links` | `modifiers` | `opinion_setup` | `stream_goals` | `target` | `mod_fx` | `series` | `brief` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `c_collect` | 收回一張欠條 | ct_type_collect | meat | small | I | lonestar | hive | — | — | fx_alian | — | — | — | `[{"faces": {"meat": {"map": "map_apartment", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "ground"}}}, {"faces": {"meat": {"map": "map_apartment", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "floor"}}}, {"faces": {"meat": {"map": "map_apartment", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}, {"id": "stealth", "kind": "stealth", "entry": "E1"}], "encounter": ["elite"], "sheet": "floor", "goal": {"kind": "take", "at": "T1"}}}}]` | `{}` | — | — | — | — | — | iou | 阿蓮要把一張欠條收回來：它被銀行的外包催收先拿走了。 |
+| `c_drone_nest` | 拆掉無人機的窩 | ct_type_sabotage | meat | small | I | hizakura | hive | — | — | fx_alian | — | — | — | `[{"faces": {"meat": {"map": "map_rooftop", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "roof"}}}, {"faces": {"meat": {"map": "map_rooftop", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "roof"}}}, {"faces": {"meat": {"map": "map_rooftop", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}, {"id": "stealth", "kind": "stealth", "entry": "E3"}], "encounter": ["elite"], "sheet": "roof", "goal": {"kind": "reach", "at": "T3"}}}}]` | `{}` | — | — | — | — | — | iou | 收租無人機晚上停在東側的屋頂上充電，阿蓮要你去把它們的窩拆掉。 |
+| `c_rent_expose` | 把調租的帳攤開 | ct_type_expose | opinion | small | I | hizakura | hive | — | — | fx_alian | — | — | — | `[{"faces": {"meat": {"map": "map_shop_street", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "street"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_iou_rent", "name": "收租的帳", "kind": "ignite", "scores": {"kaleido": 1, "sakura": 1, "nightingale": 0, "tape": 0, "doujin": 0, "fanclub": 0, "wall": 3, "murmur": 3, "relay": 2}}, "opponent": {"id": "pr_hizakura", "strength": 1}, "from_flags": [{"flag": "s:iou:neighbor_helped", "add_card": "card_testimony"}, {"flag": "s:iou:collect_done", "voice": 3}]}` | — | — | — | iou | 阿蓮要把銀行分行調租的帳攤給整棟樓看。 |
+| `c_doll_escape` | 帶她出來 | ct_type_rescue | meat | medium | II | eden | kabuki42 | — | — | fx_monroe | — | — | — | `[{"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}}}, {"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}, {"id": "talk", "kind": "talk", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}}}, {"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "chips", "goal": {"kind": "take", "at": "T1"}}}}, {"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "chips", "goal": {"kind": "take", "at": "&1"}}}}]` | `{}` | — | — | — | — | — | chip_locker | 一位人偶想離開伊甸園加盟店，晶片要一起帶走；夢露要你把她接出來。 |
+| `c_chip_buyback` | 把晶片買回來 | ct_type_seize | meat | small | II | none | kabuki42 | — | — | fx_monroe | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}, {"id": "stealth", "kind": "stealth", "entry": "E3"}, {"id": "talk", "kind": "talk", "entry": "E2"}], "encounter": ["elite"], "sheet": "studio", "goal": {"kind": "take", "at": "T2"}}}}]` | `{}` | — | — | — | — | — | chip_locker | 她的晶片落到帶子街的攤商手上，夢露要你在拷成帶子之前拿回來。 |
+| `c_eden_expose` | 讓整條街知道 | ct_type_expose | opinion | medium | II | eden | kabuki42 | — | — | fx_monroe | — | — | — | `[{"faces": {"meat": {"map": "map_doll_house", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_chip_doll", "name": "人偶的晶片", "kind": "ignite", "scores": {"kaleido": 1, "sakura": 1, "nightingale": 1, "tape": 3, "doujin": 0, "fanclub": 0, "wall": 2, "murmur": 3, "relay": 1}}, "opponent": {"id": "pr_eden", "strength": 2}, "from_flags": [{"flag": "s:chip_locker:collector_turned", "add_card": "card_testimony"}, {"flag": "s:chip_locker:collector_beaten", "wind": -1}]}` | — | — | — | chip_locker | 夢露要把回收員上門要人的事攤在整條街面前。 |
+| `c_escort_idol` | 送她回家 | ct_type_escort | meat | small | II | guard | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"meat": {"map": "map_venue", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "hall"}}}, {"faces": {"meat": {"map": "map_venue", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "backstage"}}}, {"faces": {"meat": {"map": "map_shop_street", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}, {"id": "stealth", "kind": "stealth", "entry": "E4"}, {"id": "talk", "kind": "talk", "entry": "E2"}], "encounter": ["elite"], "sheet": "street", "goal": {"kind": "reach", "at": "X2"}}}}]` | `{}` | — | — | — | — | — | offstage | 一個地下偶像下班的路上一直被人跟著，千早要你送她回家。 |
+| `c_erase_photos` | 刪掉他存的照片 | ct_type_erase | net | small | II | none | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_dive_parlor", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "parlor"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | offstage | 跟著她的人存了一批照片，千早要你潛進去刪乾淨。 |
+| `c_poach_idol` | 在簽約之前帶走她 | ct_type_poach | meat | medium | II | hizakura | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "common"}}}, {"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}, {"id": "talk", "kind": "talk", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "common"}}}, {"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "rooms"}}}, {"faces": {"meat": {"map": "map_company_dorm", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}, {"id": "stealth", "kind": "stealth", "entry": "E1"}], "encounter": ["elite"], "sheet": "rooms", "goal": {"kind": "take", "at": "&1"}}}}]` | `{}` | — | — | — | — | — | offstage | 事務所下週要簽約把她賣掉，千早要你在那之前把她帶出宿舍。 |
+| `c_firefight_idol` | 緋櫻放出來的照片 | ct_type_firefight | opinion | small | II | hizakura | sakuramachi | — | — | fx_chihaya | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_idol_romance", "name": "偶像的戀愛傳聞", "kind": "douse", "scores": {"kaleido": 2, "sakura": 2, "nightingale": 2, "tape": 1, "doujin": 1, "fanclub": 3, "wall": 0, "murmur": 1, "relay": 0}}, "opponent": {"id": "pr_hizakura", "strength": 2}, "from_flags": [{"flag": "s:offstage:erase_done", "wind": 1}]}` | — | — | — | offstage | 緋櫻放出了她的照片，千早要你把這把火滅掉。 |
+| `c_copy_data` | 一份會議紀錄 | ct_type_steal_data | net | medium | IV | hizakura | crown | — | — | fx_kuga | — | — | — | `[{"faces": {"meat": {"map": "map_service_level", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "kitchen"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_office_floor", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "lobby"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_server_room", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "server", "gives": "port_plugged"}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"], "locked_by": "port_plugged", "objective": {"kind": "download"}}}}]` | `{"port_plugged": {"type": "open", "name": "插上資料埠"}}` | — | — | — | — | — | photocopy | 久我要一份別的部門的會議紀錄，口氣和交代影印文件一樣。 |
+| `c_erase_backup` | 備份也要刪掉 | ct_type_erase | net | small | IV | hizakura | crown | — | — | fx_kuga | — | — | — | `[{"faces": {"net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_mansion", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "garden"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | photocopy | 久我要部長手上的那份備份也不存在。 |
+| `c_rival_smear` | 讓那位部長下台 | ct_type_smear | opinion | medium | IV | hizakura | crown | — | — | fx_kuga | — | — | — | `[{"faces": {"meat": {"map": "map_parking", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "b1"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_exec_affair", "name": "部長的醜聞", "kind": "smear", "scores": {"kaleido": 3, "sakura": 2, "nightingale": 1, "tape": 2, "doujin": 0, "fanclub": 0, "wall": 1, "murmur": 2, "relay": 0}}, "opponent": {"id": "pr_hizakura", "strength": 3}, "from_flags": [{"flag": "s:photocopy:owner_known", "add_card": "card_inside_scoop"}]}` | — | — | — | photocopy | 久我要那位部長下台，要你用一場輿論戰辦成。 |
+| `c_test_tape` | 一捲測試帶 | ct_type_seize | meat | small | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}}}, {"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}, {"id": "stealth", "kind": "stealth", "entry": "E3"}, {"id": "talk", "kind": "talk", "entry": "E2"}], "encounter": ["elite"], "sheet": "studio", "goal": {"kind": "take", "at": "T2"}}}}]` | `{}` | — | — | — | — | — | filter | 薇薇安要一捲萬華鏡的測試帶。 |
+| `c_ranking_data` | 排行的參數 | ct_type_steal_data | net | medium | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_mansion", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "garden"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_mansion", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "garden"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "control", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"], "objective": {"kind": "download"}}}}]` | `{}` | — | — | — | — | — | filter | 薇薇安要萬華鏡排行榜背後的參數。 |
+| `c_escort_engineer` | 送她出城 | ct_type_escort | meat | small | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_parking", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "b1"}}}, {"faces": {"meat": {"map": "map_parking", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "b2"}}}, {"faces": {"meat": {"map": "map_yacht", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}, {"id": "stealth", "kind": "stealth", "entry": "E1"}, {"id": "talk", "kind": "talk", "entry": "E3"}], "encounter": ["elite"], "sheet": "deck", "goal": {"kind": "reach", "at": "X1"}}}}]` | `{}` | — | — | — | — | — | filter | 寫排行參數的工程師想離開，薇薇安要你把她送出城。 |
+| `c_kaleido_expose` | 黃金時段 | ct_type_expose | opinion | large | III | kaleido | glass_shore | — | — | fx_vivian | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_kaleido_algorithm", "name": "萬華鏡的排行演算法", "kind": "ignite", "scores": {"kaleido": 3, "sakura": 2, "nightingale": 2, "tape": 1, "doujin": 1, "fanclub": 1, "wall": 0, "murmur": 1, "relay": 1}}, "opponent": {"id": "pr_kaleido", "strength": 3}, "from_flags": [{"flag": "s:filter:data_done", "add_card": "card_inside_scoop"}, {"flag": "s:filter:witness_safe", "add_card": "card_testimony"}]}` | — | — | — | filter | 薇薇安要在黃金時段讓全城看見排行榜背後那隻手。 |
+| `c_convoy` | 跟車 | ct_type_escort | meat | small | II | chrome | rustbelt | — | — | fx_mara | — | — | — | `[{"faces": {"meat": {"map": "map_truck_stop", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "pumps"}}}, {"faces": {"meat": {"map": "map_truck_stop", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "diner"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}, {"id": "stealth", "kind": "stealth", "entry": "E3"}, {"id": "talk", "kind": "talk", "entry": "E3"}], "encounter": ["elite"], "sheet": "checkpoint", "goal": {"kind": "reach", "at": "X1"}}}}]` | `{}` | — | — | — | — | — | empty_truck | 瑪拉要你跟一趟車，公路上有無宿眾的獵手。 |
+| `c_rescue_runaway` | 在手術之前 | ct_type_rescue | meat | small | II | none | kabuki42 | — | — | fx_mara | — | — | — | `[{"faces": {"meat": {"map": "map_clinic", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "clinic"}}}, {"faces": {"meat": {"map": "map_clinic", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "clinic"}}}, {"faces": {"meat": {"map": "map_clinic", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}, {"id": "stealth", "kind": "stealth", "entry": "E1"}, {"id": "talk", "kind": "talk", "entry": "E1"}], "encounter": ["elite"], "sheet": "clinic", "goal": {"kind": "take", "at": "T1"}}}}]` | `{}` | — | — | — | — | — | empty_truck | 車隊那個年輕人約了刀巷的無照改造師裝橋，瑪拉要你在手術之前把他帶回來。 |
+| `c_gate` | 新的閘門 | ct_type_sabotage | meat | medium | III | blackspring | rustbelt | — | — | fx_mara | — | — | — | `[{"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "checkpoint"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "checkpoint"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4, "gives": "guards_stood_down"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}], "encounter": ["minion", "minion"], "sheet": "checkpoint"}}}, {"faces": {"meat": {"map": "map_checkpoint", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}, {"id": "stealth", "kind": "stealth", "entry": "E3"}, {"id": "talk", "kind": "talk", "entry": "E1"}], "encounter": ["elite"], "sheet": "checkpoint", "goal": {"kind": "reach", "at": "T1"}}}}]` | `{"guards_stood_down": {"type": "ease", "name": "守衛被禁止開火", "major_only": true, "effect": {"encounter_half": true}}}` | — | `{"topic": {"id": "tp_contract_farm", "name": "契約農場", "kind": "ignite", "scores": {"kaleido": 2, "sakura": 1, "nightingale": 1, "tape": 0, "doujin": 0, "fanclub": 0, "wall": 2, "murmur": 2, "relay": 3}}, "opponent": {"id": "pr_blackspring", "strength": 3}}` | — | — | — | empty_truck | 黑泉在車隊走的路上新設了一道閘門，瑪拉要你把它弄掉。 |
+| `c_salvage` | 沉船帶的箱子 | ct_type_salvage | net | small | III | none | under | — | — | fx_bookshop | — | df_polluted_deep | — | `[{"faces": {"net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | orphan_node | 伊萊莎要你從沉船帶撈一樣東西上來。 |
+| `c_node` | 節點裡的東西 | ct_type_steal_data | net | medium | III | whisper | under | — | — | fx_bookshop | — | — | — | `[{"faces": {"meat": {"map": "map_sewer", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "junction"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_sewer", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "junction"}, "net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"meat": {"map": "map_server_room", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "server", "gives": "port_plugged"}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"], "locked_by": "port_plugged", "objective": {"kind": "download"}}}}]` | `{"port_plugged": {"type": "open", "name": "插上資料埠"}}` | — | — | — | — | — | orphan_node | 座標指向一個沒有人認領的舊網節點，伊萊莎要裡面的東西。 |
+| `c_vigil_erase` | 貞網局的那一份 | ct_type_erase | net | small | III | netvigil | under | — | — | fx_bookshop | — | — | — | `[{"faces": {"meat": {"map": "map_service_level", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "kitchen"}, "net": {"layer": "guest", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "staff", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["minion"]}}}, {"faces": {"net": {"layer": "core", "branches": [{"id": "assault", "kind": "assault"}], "encounter": ["elite"]}}}]` | `{}` | — | — | — | — | — | orphan_node | 貞網局也存了一份那個節點的資料，伊萊莎要你把它刪掉。 |
+| `c_persona_honeypot` | 慶功宴 | ct_type_honeypot | meat | small | III | kaleido | glass_shore | — | — | fx_lubo | — | — | — | `[{"faces": {"meat": {"map": "map_club", "branches": [{"id": "assault", "kind": "assault", "entry": "E4"}], "encounter": ["minion", "minion"], "sheet": "dance"}}}, {"faces": {"meat": {"map": "map_club", "branches": [{"id": "assault", "kind": "assault", "entry": "E2"}], "encounter": ["minion", "minion"], "sheet": "dance"}}}, {"faces": {"meat": {"map": "map_club", "branches": [{"id": "assault", "kind": "assault", "entry": "E3"}, {"id": "talk", "kind": "talk", "entry": "E4"}], "encounter": ["elite"], "sheet": "dance", "goal": {"kind": "scene", "with": "target", "goal": "footage"}}}}]` | `{}` | — | — | — | — | — | understudy | Ａ子託陸伯傳話：她想要一位萬華鏡演員的人設，慶功宴上是接近她的機會。 |
+| `c_rescue_original` | 把本人找回來 | ct_type_rescue | meat | small | III | kaleido | kabuki42 | — | — | fx_lubo | — | — | — | `[{"faces": {"meat": {"map": "map_hotel", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "front"}}}, {"faces": {"meat": {"map": "map_hotel", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "rooms"}}}, {"faces": {"meat": {"map": "map_hotel", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["elite"], "sheet": "rooms", "goal": {"kind": "take", "at": "&1"}}}}]` | `{}` | — | — | — | — | — | understudy | 陸伯又替Ａ子傳了一件：那套人設原本的主人被關在旅館坡，把她帶出來。 |
+| `c_debut` | 第一次上鏡 | ct_type_promote | opinion | small | III | kaleido | glass_shore | — | — | fx_lubo | — | — | — | `[{"faces": {"meat": {"map": "map_studio", "branches": [{"id": "assault", "kind": "assault", "entry": "E1"}], "encounter": ["minion", "minion"], "sheet": "studio"}, "opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 4}}}, {"faces": {"opinion": {"branches": [{"id": "assault", "kind": "assault"}], "rounds": 6}}}]` | `{}` | — | `{"topic": {"id": "tp_streamer_feud", "name": "主播之間的恩怨", "kind": "whitewash", "scores": {"kaleido": 2, "sakura": 0, "nightingale": 3, "tape": 1, "doujin": 1, "fanclub": 2, "wall": 0, "murmur": 1, "relay": 1}}, "opponent": {"id": "pr_kaleido", "strength": 3}}` | — | — | — | understudy | Ａ子要新的那個人上鏡，陸伯照樣轉給你。 |
 
 **事件表**（一件事件一列）
 
@@ -3071,12 +3119,12 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 | `e_hallway` | 走廊上的無人機 | street | `["enter_block", "walk"]` | `{"block": "b_hive_tower4"}` | `{"time": ["prime", "late"]}` | `{"kind": "all", "of": [{"kind": "any", "of": [{"kind": "flag", "key": "s:iou:collect_done"}, {"kind": "flag", "key": "s:iou:collect_failed"}]}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:iou:neighbor_helped"}, {"kind": "flag", "key": "s:iou:neighbor_left"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | 四號塔的走廊裡，收租無人機堵在一戶鄰居的門口，喇叭一直念著欠款的金額。 | `[{"id": "o1", "text": "擋在門口，叫無人機退開", "check": ["intimidate", 13], "outcomes": {"success": [{"kind": "flag", "key": "s:iou:neighbor_helped", "value": true}, {"kind": "clue", "lead": "l_drone_nest"}], "fail": []}}, {"id": "o2", "text": "替他付一期", "need": {"kind": "money", "wallet": "total", "min": 300}, "outcomes": {"any": [{"kind": "cash", "amount": -300}, {"kind": "flag", "key": "s:iou:neighbor_helped", "value": true}, {"kind": "clue", "lead": "l_drone_nest"}]}}, {"id": "o3", "text": "不管，直接走過去", "outcomes": {"any": [{"kind": "flag", "key": "s:iou:neighbor_left", "value": true}, {"kind": "neighborhood", "amount": -2}]}}]` | — | — | — | — | — |
 | `e_collector` | 回收員上門 | street | `["enter_block", "walk"]` | `{"block": "b_kabuki42_mid_north"}` | `{"time": ["prime", "late"]}` | `{"kind": "all", "of": [{"kind": "any", "of": [{"kind": "flag", "key": "s:chip_locker:escape_done"}, {"kind": "flag", "key": "s:chip_locker:chip_back"}]}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:chip_locker:collector_turned"}, {"kind": "flag", "key": "s:chip_locker:collector_beaten"}, {"kind": "flag", "key": "s:chip_locker:doll_returned"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | 半夢的門口，伊甸園的回收員帶著兩個契約保全來要人，說她的契約還有兩年。 | `[{"id": "o1", "text": "交涉，讓回收員相信她已經出城", "check": ["negotiate", 16], "outcomes": {"success": [{"kind": "flag", "key": "s:chip_locker:collector_turned", "value": true}], "fail": []}}, {"id": "o2", "text": "動手，打倒回收員與契約保全", "outcomes": {"any": [{"kind": "fight", "faction": "eden", "ranks": ["elite", "minion", "minion"], "on_win": [{"kind": "flag", "key": "s:chip_locker:collector_beaten", "value": true}, {"kind": "hostility", "key": "eden", "amount": 1}]}]}}, {"id": "o3", "text": "把她交出去", "outcomes": {"any": [{"kind": "flag", "key": "s:chip_locker:doll_returned", "value": true}, {"kind": "affinity", "key": "npc_monroe", "amount": -20}]}}]` | — | — | — | — | — |
 | `e_letter` | 留在白手套的信 | street | `["enter_block", "walk"]` | `{"block": "b_sakuramachi_theater"}` | `{"time": ["dawn", "morning", "noon", "afternoon"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:offstage:escort_done"}, {"kind": "not", "of": {"kind": "flag", "key": "s:offstage:sale_known"}}]}` | — | — | — | — | — | — | — | — | — | — | — | 白手套裡，千早把一封信推到你面前。信是那位偶像寫的，說事務所下週要把她的約賣給緋櫻的戰姬事業部，她不想去。千早說：「這件事請不要接。」 | `[{"id": "o1", "text": "把信讀完", "outcomes": {"any": [{"kind": "flag", "key": "s:offstage:sale_known", "value": true}]}}]` | — | — | — | — | — |
-| `e_bench` | 長椅上的鴿子 | street | `["enter_block", "walk"]` | `{"block": "b_crown_garden"}` | `{"time": ["dawn", "morning", "noon", "afternoon"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:photocopy:copy_done"}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:photocopy:hush_paid"}, {"kind": "flag", "key": "s:photocopy:kept_copy"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | 空中花園的長椅上，久我一邊餵機械鴿子，一邊請你把手上所有的拷貝都交出來，他願意多付一份報酬。 | `[{"id": "o1", "text": "全部交出來，收錢", "outcomes": {"any": [{"kind": "flag", "key": "s:photocopy:hush_paid", "value": true}]}}, {"id": "o2", "text": "說都交了，其實留一份", "check": ["perform", 19], "outcomes": {"success": [{"kind": "flag", "key": "s:photocopy:kept_copy", "value": true}], "fail": [{"kind": "flag", "key": "s:photocopy:kept_copy", "value": true}]}}]` | — | — | — | — | — |
+| `e_bench` | 長椅上的鴿子 | street | `["enter_block", "walk"]` | `{"block": "b_crown_garden"}` | `{"time": ["dawn", "morning", "noon", "afternoon"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:photocopy:copy_done"}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:photocopy:hush_paid"}, {"kind": "flag", "key": "s:photocopy:kept_copy"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | 空中花園的長椅上，久我一邊餵機械鴿子，一邊請你把手上所有的拷貝都交出來，他願意多付一份報酬。 | `[{"id": "o1", "text": "全部交出來，收錢", "outcomes": {"any": [{"kind": "cash", "amount": 6500}, {"kind": "flag", "key": "s:photocopy:hush_paid", "value": true}]}}, {"id": "o2", "text": "說都交了，其實留一份", "outcomes": {"any": [{"kind": "flag", "key": "s:photocopy:kept_copy", "value": true}]}}]` | — | — | — | — | — |
 | `e_visit` | 家政課的拜訪 | home | `["home"]` | — | `{"time": ["late"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:photocopy:kept_copy"}, {"kind": "not", "of": {"kind": "flag", "key": "s:photocopy:visit_done"}}]}` | — | — | — | — | — | — | — | — | — | — | — | 深夜，家政課的一位女僕與一位執事上門，要拿走那份拷貝。 | `[{"id": "o1", "text": "把拷貝交給女僕與執事", "outcomes": {"any": [{"kind": "hostility", "key": "hizakura", "amount": 1}, {"kind": "flag", "key": "s:photocopy:visit_done", "value": true}]}}, {"id": "o2", "text": "動手，攔下女僕與執事", "outcomes": {"any": [{"kind": "fight", "faction": "hizakura", "ranks": ["elite", "elite"], "on_win": [{"kind": "hostility", "key": "hizakura", "amount": 2}]}, {"kind": "flag", "key": "s:photocopy:visit_done", "value": true}]}}]` | — | — | — | — | — |
 | `e_rerun` | 凌晨三點的電視 | street | `["enter_block", "walk"]` | `{"block": "b_glass_shore_villas"}` | `{"time": ["late"]}` | `{"kind": "all", "of": [{"kind": "any", "of": [{"kind": "flag", "key": "s:filter:expose_win"}, {"kind": "flag", "key": "s:filter:expose_lost"}]}, {"kind": "not", "of": {"kind": "flag", "key": "s:filter:vivian_watched"}}]}` | — | — | — | — | — | — | — | — | — | — | — | 薇薇安的別墅，深夜。她赤腳坐在沙發上，電視重播著這場爆料的新聞，播的人是賽琳·吳。 | `[{"id": "o1", "text": "坐到她旁邊，陪她把新聞看完", "outcomes": {"any": [{"kind": "affinity", "key": "npc_vivian_cole", "amount": 5}, {"kind": "flag", "key": "s:filter:vivian_watched", "value": true}]}}, {"id": "o2", "text": "不陪她看，先離開", "outcomes": {"any": [{"kind": "flag", "key": "s:filter:vivian_watched", "value": true}]}}]` | — | — | — | — | — |
-| `e_empty_seat` | 空著的座位 | street | `["enter_block", "walk"]` | `{"block": "b_rustbelt_rose_station"}` | `{"time": ["dawn"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:empty_truck:convoy_done"}, {"kind": "not", "of": {"kind": "flag", "key": "s:empty_truck:runaway_known"}}]}` | — | — | — | — | — | — | — | — | — | — | — | 薔薇驛的清晨，車隊點名時少了一個二十歲的年輕人。瑪拉沒有說話，一個人去檢查輪胎。 | `[{"id": "o1", "text": "走過去陪她", "outcomes": {"any": [{"kind": "affinity", "key": "npc_mara", "amount": 5}, {"kind": "flag", "key": "s:empty_truck:runaway_known", "value": true}]}}, {"id": "o2", "text": "去問其他車手", "check": ["streetwise", 13], "outcomes": {"success": [{"kind": "flag", "key": "s:empty_truck:runaway_known", "value": true}, {"kind": "clue", "lead": "l_clinic"}], "fail": [{"kind": "flag", "key": "s:empty_truck:runaway_known", "value": true}]}}]` | — | — | — | — | — |
+| `e_empty_seat` | 空著的座位 | street | `["enter_block", "walk"]` | `{"block": "b_rustbelt_rose_station"}` | `{"time": ["dawn"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:empty_truck:convoy_done"}, {"kind": "not", "of": {"kind": "flag", "key": "s:empty_truck:runaway_known"}}]}` | — | — | — | — | — | — | — | — | — | — | — | 薔薇驛的清晨，車隊點名時少了一個二十歲的年輕人。瑪拉沒有說話，一個人去檢查輪胎。 | `[{"id": "o1", "text": "走過去陪她", "outcomes": {"any": [{"kind": "affinity", "key": "npc_mara", "amount": 5}, {"kind": "flag", "key": "s:empty_truck:runaway_known", "value": true}, {"kind": "clue", "lead": "l_clinic"}]}}, {"id": "o2", "text": "去問其他車手", "check": ["streetwise", 13], "outcomes": {"success": [{"kind": "flag", "key": "s:empty_truck:runaway_known", "value": true}, {"kind": "clue", "lead": "l_clinic"}], "fail": [{"kind": "flag", "key": "s:empty_truck:runaway_known", "value": true}, {"kind": "clue", "lead": "l_clinic"}]}}]` | — | — | — | — | — |
 | `e_frost` | 霜來買書 | street | `["enter_block", "walk"]` | `{"block": "b_under_bookstreet"}` | `{"time": ["dawn", "morning", "noon", "afternoon"]}` | `{"kind": "all", "of": [{"kind": "flag", "key": "s:orphan_node:node_done"}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:orphan_node:gave_frost"}, {"kind": "flag", "key": "s:orphan_node:gave_eliza"}, {"kind": "flag", "key": "s:orphan_node:kept_node"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | 探員的書店裡，伊萊莎不在，霜坐在櫃檯後面翻一本書。她說她知道你下去過，問你拿到了什麼。 | `[{"id": "o1", "text": "把拿到的東西交給霜", "outcomes": {"any": [{"kind": "hostility", "key": "netvigil", "amount": -1}, {"kind": "affinity", "key": "npc_eliza_varga", "amount": -15}, {"kind": "flag", "key": "s:orphan_node:gave_frost", "value": true}]}}, {"id": "o2", "text": "說要先給伊萊莎", "outcomes": {"any": [{"kind": "flag", "key": "s:orphan_node:gave_eliza", "value": true}]}}, {"id": "o3", "text": "說什麼都沒拿到，自己留著", "check": ["composure", 16], "outcomes": {"success": [{"kind": "flag", "key": "s:orphan_node:kept_node", "value": true}, {"kind": "footage", "type": "crime", "quality": 4, "title": "沒有人認領的資料"}], "fail": [{"kind": "flag", "key": "s:orphan_node:kept_node", "value": true}, {"kind": "footage", "type": "crime", "quality": 4, "title": "沒有人認領的資料"}, {"kind": "hostility", "key": "netvigil", "amount": 1}]}}]` | — | — | — | — | — |
-| `e_hanger` | 衣架上的那一套 | rogue_ai | `["colony"]` | `{"site": "ns_colony_abyss"}` | — | `{"kind": "all", "of": [{"kind": "flag", "key": "s:understudy:mask_taken"}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:understudy:wear_self"}, {"kind": "flag", "key": "s:understudy:wear_other"}, {"kind": "flag", "key": "s:understudy:return_mask"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | Ａ子把那套人設掛在衣架上，衣服一件一件換過去，最後停在那位演員的樣子。牠問你，這一套要給誰穿。 | `[{"id": "o1", "text": "自己穿上這套人設", "outcomes": {"any": [{"kind": "flag", "key": "s:understudy:wear_self", "value": true}, {"kind": "sink", "amount": 5}, {"kind": "memory", "text": "得到人格面具「演員」。"}]}}, {"id": "o2", "text": "給名冊上的一位名媛", "outcomes": {"any": [{"kind": "flag", "key": "s:understudy:wear_other", "value": true}, {"kind": "memory", "text": "把人格面具「演員」給了名冊上的一位名媛。"}]}}, {"id": "o3", "text": "把人設還給那位演員本人", "outcomes": {"any": [{"kind": "flag", "key": "s:understudy:return_mask", "value": true}, {"kind": "affinity", "key": "npc_persona", "amount": -10}, {"kind": "clue", "lead": "l_original"}]}}]` | — | — | — | — | — |
+| `e_hanger` | 衣架上的那一套 | rogue_ai | `["colony"]` | `{"site": "ns_colony_abyss"}` | — | `{"kind": "all", "of": [{"kind": "flag", "key": "s:understudy:mask_taken"}, {"kind": "not", "of": {"kind": "any", "of": [{"kind": "flag", "key": "s:understudy:wear_self"}, {"kind": "flag", "key": "s:understudy:wear_other"}, {"kind": "flag", "key": "s:understudy:return_mask"}]}}]}` | — | — | — | — | — | — | — | — | — | — | — | Ａ子把那套人設掛在衣架上，衣服一件一件換過去，最後停在那位演員的樣子。牠問你，這一套要給誰穿。 | `[{"id": "o1", "text": "自己穿上這套人設", "outcomes": {"any": [{"kind": "flag", "key": "s:understudy:wear_self", "value": true}, {"kind": "sink", "amount": 5}, {"kind": "memory", "text": "穿著那套演員的人設過了一晚。"}]}}, {"id": "o2", "text": "讓別人穿上這套人設", "outcomes": {"any": [{"kind": "flag", "key": "s:understudy:wear_other", "value": true}, {"kind": "memory", "text": "把那套演員的人設交給別人穿了。"}]}}, {"id": "o3", "text": "把人設還給那位演員本人", "outcomes": {"any": [{"kind": "flag", "key": "s:understudy:return_mask", "value": true}, {"kind": "affinity", "key": "npc_persona", "amount": -10}, {"kind": "clue", "lead": "l_original"}]}}]` | — | — | — | — | — |
 
 ## 特殊任務專用的議題、牌與直播目標
 
@@ -3142,7 +3190,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 |---|---|---|
 | `lethal` | 致命打法 | [ENEMIES](../systems/ENEMIES.md) 4.1 節「打法 `mode`」：`lethal` 看生命 |
 | `capture` | 制伏打法 | ENEMIES 同一處：`capture` 看感載並且優先制伏 |
-| `cornered` | 逼到死角 | QUESTS「連動一覽」（溺感線）：代勞，第 3、4 階段不必探索 |
+| `cornered` | 逼到牆角 | QUESTS「連動一覽」（溺感線）：代勞，第 3、4 階段不必探索 |
 | `suppress_delayed` | 鎮溺隊被拖住 | QUESTS「連動一覽」（溺感線）：輿論大勝給，鎮溺隊晚到或不出現 |
 | `goal_take_center` | 佔下萬華鏡 | 本檔「萬華鏡也想要這條新聞」詞條與 QUESTS 的直播目標：結束時佔著萬華鏡那一格 |
 | `bridge_lock` | 鎖橋 | ENEMIES 第 6 節戰敗事件的種類表（本來就叫鎖橋） |

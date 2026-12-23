@@ -219,6 +219,7 @@ def convert(root: str = ROOT, texts: dict | None = None, refs: dict | None = Non
             types = dict(_prop_types('series' if role == 'series' else 'member' if role == 'member' else ekind))
             if role == 'commission':
                 types.setdefault('series', 'string')   # 3A 之前欄位表沒有這一欄（commission.series 是系列 id）
+                types.setdefault('brief', 'string')   # 0mf（V-C8 C8-026）：引擎讀 commission.brief（series/issue.ts），欄位表沒列
             unknown = [k for k in keys if k not in types]
             if role == 'member':
                 unknown = [k for k in keys if k != 'series' and k not in types]

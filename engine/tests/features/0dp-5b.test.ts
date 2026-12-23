@@ -187,7 +187,7 @@ describe('0dp-5b：任務點的位置、檢定與條件照規格', () => {
       favor: { rouge: { min: 40 } },
     })
     expect(node('5').requires).toEqual({ flags_any: ['oth_blast_returned', 'pth_pilot_pod'] })
-    expect(node('10').requires).toEqual({ flags: ['oth_blast_shell'], flags_any: ['oth_blast_jiugu', 'oth_blast_walker_accept'], rep: { min: 3 } })
+    expect(node('10').requires).toEqual({ flags: ['oth_blast_shell'], flags_any: ['oth_blast_jiugu', 'oth_blast_walker_accept', 'oth_blast_walker_refuse'], rep: { min: 3 } })
     expect(node('8').requires).toEqual({ flags: ['oth_blast_walker_accept'] })
   })
 
@@ -258,16 +258,16 @@ describe('0dp-5b：路線可達', () => {
     for (const f of ENDING_FLAGS) expect(known.has(f), f).toBe(true)
   })
 
-  it('不變式 3531 辛：只靠喬的證詞也開得了線、走得到結局，但走不到九姑那一點，所以拒絕沃克的路是死的', () => {
+  it('不變式 3531 辛：只靠喬的證詞也開得了線、走得到結局，但走不到九姑那一點，拒絕沃克的人照樣走得到 ⑩', () => {
     const known = reach(['cp_jo_secret'])
     expect(known.has('oth_blast_walker_accept')).toBe(true)
     expect(known.has('oth_blast_jiugu')).toBe(false)
     expect(known.has(TRUTH)).toBe(true)
     for (const f of ['oth_blast_end_public', 'oth_blast_end_sell', 'oth_blast_end_sink', 'oth_blast_end_walker']) expect(known.has(f), f).toBe(true)
-    // 拒絕沃克、又沒有真帳的人：卡在 ⑩（要九姑或答應沃克）
+    // 拒絕沃克、又沒有真帳的人：⑩ 也開得了（0mf，之前卡死）
     const refuse = (node('6').options as Rec[]).find((o) => o.success.set_flags[0] === 'oth_blast_walker_refuse')!
     expect(refuse.requires).toBeUndefined()
-    expect(node('10').requires.flags_any).toEqual(['oth_blast_jiugu', 'oth_blast_walker_accept'])
+    expect(node('10').requires.flags_any).toEqual(['oth_blast_jiugu', 'oth_blast_walker_accept', 'oth_blast_walker_refuse'])
     expect(node('7').requires.flags).toEqual(['fx_lu_ledger_seen'])
   })
 
@@ -323,12 +323,12 @@ describe('0dp-5b：爆炸真相的秘密（世界書）', () => {
   it('不變式 3532 壬：別條線已掛的揭露條目沒有重掛：陸伯、喬、黛比、九姑、黑爾、赤鳶、凱特仍照原本的旗標', () => {
     const gates = JSON.parse(repoFile('tools/import/lore/reveal_gates.json')).gates as Rec
     expect(gates['NPCS:267'].flags).toEqual(['fx_lu_ledger_seen'])
-    expect(gates['NPCS:704'].flags).toEqual(['cp_jo_secret'])
+    expect(gates['NPCS:703'].flags).toEqual(['cp_jo_secret'])
     expect(gates['NPCS:448'].flags).toEqual(['bq_debbie_3'])
-    expect(gates['NPCS:1408'].flags).toEqual(['fx_lu_ledger_seen'])
-    expect(gates['NPCS:2455'].flags).toEqual(['bq_debbie_3'])
-    expect(gates['NPCS:2502'].flags).toEqual(['cp_jo_secret'])
-    expect(gates['NPCS:1144'].flags).toEqual(['fc_starbelle_party'])
+    expect(gates['NPCS:1407'].flags).toEqual(['fx_lu_ledger_seen'])
+    expect(gates['NPCS:2453'].flags).toEqual(['bq_debbie_3'])
+    expect(gates['NPCS:2500'].flags).toEqual(['cp_jo_secret'])
+    expect(gates['NPCS:1143'].flags).toEqual(['fc_starbelle_party'])
     const mine = Object.entries(gates).filter(([, v]) => (v as Rec).quest === 'oth_blast').map(([k]) => k)
     expect(mine).toEqual(['new:blast_2046'])
   })
@@ -352,7 +352,7 @@ describe('0dp-5b：筆數', () => {
   it('不變式 3524 甲：quest 202（0dp-5b 加了那場爆炸、0ix 加了久我玲的小任務、0dp6a 加了緋夜祭、0dp6b 加了白槌之夜、0dp6c 加了母帶）、lore_entry 328、event 830（之後 0cs、0js 等加了城市與系列事件）', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(834) // 0kq-XC：詞條的四件事件（cm_*）進包 +4
+    expect(FORMAL.content.event!.length).toBe(836) // 0kq-XC：詞條的四件事件（cm_*）進包 +4
   })
 })
 

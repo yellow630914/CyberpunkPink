@@ -1956,7 +1956,7 @@
 - **tags**：`pc_unwilling`、`female_partner`、`male_partner`、`tendency:暴露`★、`tendency:群與融合`
 - **fails_commission**：true
 - **fallback**：走通用的戰敗。（原本想寫的替代版本，沒有寫成事件：被綁在透明盾後面拍照，照片貼在粉絲板上，標題是「攻擊推的人」；豔名照加，公信力照扣，偶像東家的敵對值上升。）
-- **登場**：`$a` 親衛隊長（`en_grd_captain`，女性）；`$b` 公司親衛隊員（`en_grd_corps`，男性，兩到三位）；`$c`（yuri）應援指揮（`en_grd_caller`，女性）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：女性的隊員、新增 `$c`：應援指揮（女）；yuri：新增 `$c`：應援指揮（女）。
+- **登場**：`$a` 公司親衛隊長（`en_grd_captain`，女性）；`$b` 公司親衛隊員（`en_grd_corps`，男性，兩到三位）；`$c`（yuri）應援指揮（`en_grd_caller`，女性）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：女性的隊員、新增 `$c`：應援指揮（女）；yuri：新增 `$c`：應援指揮（女）。
 - **曝光的規則**：同 `df_exposed_kaleido_stage`，直接寫 `credibility { key: _, amount: −4 }`；`hostility （偶像的東家） +2`。
 
 ##### default

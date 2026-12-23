@@ -191,7 +191,7 @@ describe('0kq-XB 三：說服蕾絲（內海）：成功失去下一回合、追
   const P = 'sk_socialite_persuade_lace'
   it('資料與說明', () => {
     for (const c of AB.get(P)!.net.choose) expect(c.do.at(-1)).toEqual({ op: 'net.trace', amount: -5, if: 'ok' })
-    expect(AB.get(P)!.text).toBe('說服蕾絲。內海：對距離 3 以內一隻有人格的蕾絲擲誘惑或交涉，對 10＋它的等級×2（精英再 +2，首領再 +4，黑蕾絲再 +6）。成功的話它失去下一回合，追蹤度 −5。')
+    expect(AB.get(P)!.text).toBe('內海：對距離 3 以內一隻有人格的蕾絲擲誘惑或交涉，對 10＋它的等級×2（精英再 +2，首領再 +4，黑蕾絲再 +6）。成功的話它失去下一回合，追蹤度 −5。')
   })
   it('成功（誘惑、交涉都一樣）：它失去下一回合，追蹤度 −5；失敗：什麼都沒有，追蹤度不變', () => {
     for (const how of ['seduce', 'negotiate']) {

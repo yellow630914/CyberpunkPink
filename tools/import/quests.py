@@ -715,7 +715,9 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict |
     PAREN = r'（[^（）]*(?:（[^（）]*）[^（）]*)*）'
     m = re.match(r'^(?P<l>「[^」]*」|[^：:（(]+?)\s*(?P<p>' + PAREN + r'(?:\s*' + PAREN + r')*)?\s*[：:]\s*(?P<r>.*)$', t, re.S)
     if m:
-        label, rest = m.group('l').strip().strip('*').strip('「」').strip(), m.group('r').strip()
+        label, rest = m.group('l').strip().strip('*').strip(), m.group('r').strip()
+        if re.fullmatch(r'「[^「」]*」', label):
+            label = label[1:-1].strip()   # 0me（C5-153）：整個名字被「」包住才拆；「說「週年快樂」」不拆
         groups = re.findall(PAREN, m.group('p') or '')
         # 沒有反引號的第一組括號（例：「（已調校）」）是給玩家看的區別，留在標籤；其餘（檢定、條件、旗標）照舊讀成欄位
         if len(groups) > 1 and '`' not in groups[0]:
@@ -807,6 +809,10 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict |
     if check:
         opt['check'] = check
     # 成功、失敗兩支（原文明寫了失敗分支的才寫 fail；BQ 通則不補）
+    # 0mf（V-C6 C6-075／076）：「說明：…。成功：…」的前段是選項的說明（option.text，選之前看得到），不進成敗的結果
+    om = re.match(r'^說明\s*[：:]\s*(?P<t>.+?)\s*(?=成功\s*[：:，,])', rest, re.S)
+    if om:
+        opt['text'], rest = om.group('t'), rest[om.end():]
     succ, fail = rest, ''
     fm = re.search(r'[；;。]\s*失敗\s*[，,：:]\s*', rest)
     if fm:
@@ -1104,7 +1110,8 @@ def _split_tail(sec: Sec) -> dict:
     return out
 
 
-_NPCDESC = re.compile(r'`npc_desc`\s*[：:]\s*`(appearance|outfit|personality)`\s*(append|replace)\s*[：:]\s*「(.+?)」')
+# 0mf（V-C7 C7-011）：第二段可以不再寫「`npc_desc`：」
+_NPCDESC = re.compile(r'(?:`npc_desc`\s*[：:]\s*)?`(appearance|outfit|personality)`\s*(append|replace)\s*[：:]\s*「(.+?)」')
 
 
 def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
@@ -1182,6 +1189,14 @@ def bond_feed(sec: Sec, cx: Cx, probs: list) -> list | None:
                 probs.append(prob('dict-miss', f'{cx.line_id} feed', f'feed 的 who「{who}」查不到'))
                 continue
             o['who'] = nid
+            aud = o.get('audience')
+            if isinstance(aud, dict) and isinstance(aud.get('knows'), str):   # 0mf（C7-045）：knows 也換成人物 id
+                k = aud['knows']
+                kid = cx.npc if k == cx.short else cx.names.npc(k)
+                if not kid:
+                    probs.append(prob('dict-miss', f'{cx.line_id} feed', f'feed 的 audience.knows「{k}」查不到'))
+                    continue
+                o['audience'] = {**aud, 'knows': kid}
             out.append(o)
     return out or None
 
@@ -1292,16 +1307,23 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     tg = sec.fields.get('標籤')
     tags: list = []
     if tg:
-        segs = split_top(tg[1], '；;', keep_empty=False)
+        segs = []
+        for seg in split_top(tg[1], '；;', keep_empty=False):   # 0mf：講到某一步的那一段再照句號切，整條的標籤和那一步的分開
+            segs += split_top(seg, '。', keep_empty=False) if re.search(r'第\s*\d+\s*步', seg) else [seg]
         for i, seg in enumerate(segs):
             ts = [t.strip() for t in re.findall(r'`([^`]+)`', seg) if re.match(r'^(ai|rogue|tendency):.+$', t.strip()) or t.strip() in TAG_ENUM]
-            nm = re.match(r'^第\s*(\d+)\s*步', seg.strip())
+            nm = re.match(r'^第\s*(\d+(?:\s*[、，]\s*\d+)*)\s*步', seg.strip())
             if nm:
-                node_tags[nm.group(1)] = ts
+                for no in re.findall(r'\d+', nm.group(1)):
+                    node_tags[no] = ts
+            elif ts and re.search(r'第\s*\d+\s*步', seg):
+                pass   # 0mf（C7-009）：只講某一步的選項或分支帶的標籤，不是整條線的
             elif ts and _OPTION_SCOPED_TAG.search(seg):
                 pass   # 0gu：「…的戴晶片選項帶 `puppet_amnesia`」是選項的標籤，不是整條線的（整條線的標籤關掉 = 整條不出現，origin 的線會讓後面的 org_done 永遠不來）
             elif ts:
                 tags += ts
+            elif len(segs) > len(split_top(tg[1], '；;', keep_empty=False)):
+                pass   # 照句號切出來的說明句
             elif re.search(r'[一-鿿]', re.sub(r'無|沒有', '', seg)) and not re.match(r'^(?:無|沒有)', seg.strip()) and '整條' not in seg and '🔞' not in seg:
                 probs.append(prob('dict-miss', qid + ' 標籤', f'標籤欄「{seg[:60]}」讀不出標籤', hold=False))
     if tags:
@@ -1866,7 +1888,7 @@ QUEST_NPCS = [
     {'id': 'npc_xiaochu', 'name': '小雛', 'kind': 'staff', 'gender': 'female', 'age': 18,
      # 0kj：note 是玩家在任務設計師點名名單看得到的說明，只寫白話；出處（IMP-38、AUDIT-quests Q19／AN5）與暫填說明留在上面的註解。
      # 年齡 18 是年齡下限的暫填、kind 是載入檢查必填的暫填（staff，她在琉璃宮裡做事）；外觀、勢力、住處文件沒寫，不填。
-     'note': '蜜糖會琉璃宮的人偶，從後門跑了出來。'},
+     'note': '伊甸園琉璃宮的人偶，從後門跑了出來。'},
 ]
 
 

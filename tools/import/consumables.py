@@ -243,16 +243,16 @@ for _g in _grades(2):
 # 現形：照出一個隱形的化身：解除光學迷彩（cloaked）。
 for _g in _grades(2):
     _put(f'it_script_reveal_{_g}', f'{SEC_CONS} 表列 it_script_reveal：照出一個隱形的化身（解除狀態 cloaked）',
-         use=_use(1, 'foe', [_fw_check(0, '現形'), {'op': 'cleanse', 'status': 'cloaked'}], NET,
-                  meat=_meat_hack([{'op': 'hack.check', 'class': 'cyberware', 'stop': True}, {'op': 'status', 'status': 'off_generic'}])), tags=_SCRIPT_TAGS,   # 現實：照同名快駭 cs_reveal（光學迷彩與聲紋偽裝失效）
+         use=_use(1, 'foe', [_fw_check(0, '現形'), {'op': 'cleanse', 'status': 'cloaked'}, *([{'op': 'status', 'status': 'no_stealth', 'turns': 2}] if _g == 2 else [])], NET,
+                  meat=_meat_hack([{'op': 'hack.check', 'class': 'cyberware', 'stop': True}, {'op': 'status', 'status': 'off_generic', **({'turns': 2} if _g == 2 else {})}])), tags=_SCRIPT_TAGS,   # II 持續兩回合（工單 0mg，V-C10 053）   # 現實：照同名快駭 cs_reveal（光學迷彩與聲紋偽裝失效）
          gaps=[('engine-gap', '到你的下一回合結束都看得見、打得到', '解除隱形之後不能擋他再隱形；沒有「這段時間無法隱形」的寫法')] + (
              [('engine-gap', 'II 一次照出相鄰兩格裡的全部', '效果的 who 沒有「目標相鄰的兩格」（adjacent 是做的人相鄰的我方）；II 只照出一個目標，和 I 一樣')] if _g == 2 else []))
 
 # 共振：神經：一個敵人受 1d6 感載，他身上每有一層餘韻再 +2（II 每層 +3）；檢定同干擾彈。
 for _g in _grades(2):
-    _put(f'it_script_resonance_{_g}', f'{SEC_CONS} 表列 it_script_resonance：一個敵人受 1d6 感載（load neural）；檢定同干擾彈 I',
-         use=_use(1, 'foe', [_fw_check(0, '共振'), {'op': 'load', 'amount': '1d6', 'type': 'neural'}], NET,
-                  meat=_meat_hack([{'op': 'hack.check', 'class': 'neural', 'stop': True}, {'op': 'load', 'amount': '1d6', 'type': 'neural'}])), tags=_SCRIPT_TAGS,   # 現實：照同名快駭 cs_resonance
+    _put(f'it_script_resonance_{_g}', f'{SEC_CONS} 表列 it_script_resonance：一個敵人受 {_g}d6 感載（load neural；II 是 2d6，工單 0mg，V-C10 053）；檢定同干擾彈 I',
+         use=_use(1, 'foe', [_fw_check(0, '共振'), {'op': 'load', 'amount': f'{_g}d6', 'type': 'neural'}], NET,
+                  meat=_meat_hack([{'op': 'hack.check', 'class': 'neural', 'stop': True}, {'op': 'load', 'amount': f'{_g}d6', 'type': 'neural'}])), tags=_SCRIPT_TAGS,   # 現實：照同名快駭 cs_resonance
          gaps=[('engine-gap', f'他身上每有一層餘韻再 +{_g + 1}', '數量公式沒有「目標的餘韻層數」這一項；只寫了 1d6'),
                ('engine-gap', '怪癖：目標身上沒有餘韻時，你自己受 2 點感載', '沒有「看目標有沒有餘韻」的條件；怪癖沒寫')])
 
@@ -328,7 +328,7 @@ for _g in (2, 3):
 
 # 機械鎖：探索的撬鎖（explore/uses.ts doorRoll）與場景的解開鎖（scene/play.ts）的檢定帶標籤 mech_lock
 for _g in (1, 2):
-    _put(f'tool_lockpick_set_{_g}', f'{SEC_TOOL} 表列 tool_lockpick_set：撬機械鎖的檢定帶標籤 mech_lock（0km-W14）', effects=[_tool_check('撬鎖工具', 'lockpick', _g, tags=['mech_lock'])])
+    _put(f'tool_lockpick_set_{_g}', f'{SEC_TOOL} 表列 tool_lockpick_set：撬機械鎖的檢定帶標籤 mech_lock（0km-W14）', effects=[_tool_check('開鎖工具', 'lockpick', _g, tags=['mech_lock'])])
 # 工作台以外換零件（features/craft 的 swap；0km-W14）：bench_anywhere 1 ＝ 不在工作台也能換，檢定 −2（標籤 off_bench 的檢定才吃工具組的 +N）；2 ＝ 攜帶式工作台，不吃 −2
 for _g in _grades(3):
     _put(f'tool_mech_toolkit_{_g}', f'{SEC_TOOL} 表列 tool_mech_toolkit；bench_anywhere 1：不在工作台換零件，機械 −2，工具組 +{_g}（標籤 off_bench；0km-W14）',
@@ -356,9 +356,9 @@ _put('tool_grapple_gun', f'{SEC_TOOL} 表列 tool_grapple_gun：運動檢定 +2�
 _put('tool_shield_bag', f'{SEC_TOOL} 表列 tool_shield_bag；scan_block 1：放在背包裡，掃描漏掉身上最小的一把小型武器（0km-W12、W14）',
      effects=[{'stat': 'scan_block', 'amount': 1, 'best': 'tool:scan_block', 'label': '屏蔽袋'}])
 _put('tool_backstage_chest', f'{SEC_TOOL} 表列 tool_backstage_chest：偽裝時的表演檢定標籤 disguise（0km-W14）',
-     effects=[_tool_check('後台化妝箱', 'backstage_chest', 2, tags=['disguise'])], gaps=[('engine-gap', '偽裝成別人或有資格的人時表演 +2', _TOOL_NOHOOK.format(tag='disguise') + '（偽裝 EQUIPMENT 6.5 節：現在沒有偽裝時才擲的表演檢定）')])
+     effects=[_tool_check('後台百寶箱', 'backstage_chest', 2, tags=['disguise'])], gaps=[('engine-gap', '偽裝成別人或有資格的人時表演 +2', _TOOL_NOHOOK.format(tag='disguise') + '（偽裝 EQUIPMENT 6.5 節：現在沒有偽裝時才擲的表演檢定）')])
 _put('tool_voice_bowtie', f'{SEC_TOOL} 表列 tool_voice_bowtie：模仿聲音的檢定標籤 mimic_voice（0km-W14）',
-     effects=[_tool_check('聲音領結', 'voice_bowtie', 2, tags=['mimic_voice'])],
+     effects=[_tool_check('變聲領結', 'voice_bowtie', 2, tags=['mimic_voice'])],
      gaps=[('engine-gap', '模仿一個人的聲音時表演 +2', _TOOL_NOHOOK.format(tag='mimic_voice')), ('engine-gap', '只學得會聽過十分鐘以上的聲音', '沒有「聽過十分鐘」的紀錄')])
 
 # ---- 錄影來源（0ic）：攝影臂與跟拍蜂的 camera 欄由 cyber_extra.apply_cameras 寫（0ib），這裡只列表上寫了、引擎沒有的部分（MEDIA 1.2、2.2 節；ITEMS 6 節） ----

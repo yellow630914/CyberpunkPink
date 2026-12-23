@@ -240,7 +240,7 @@ class PostColumn(unittest.TestCase):
     def test_real_doc_rows_match_the_pack(self):
         doc = md.load(os.path.join(ROOT, 'docs/world/NPCS.md'))
         rows = world_haunts.parse_fixed(doc)
-        self.assertEqual(len(rows), 299)
+        self.assertEqual(len(rows), 294)   # 0mg（V-C9 009～012、024）：拿掉五列出沒
         hosts = [r for r in rows if r['post']]
         self.assertEqual(len(hosts), 20)   # 0bd：露露、縫縫、布丁、西奧各加一列顧店；0co：桃桃七號全天班（顧店）
         in_pack = sum(1 for n in table('npc') for h in n.get('haunts', []) if h.get('post') == 'host')

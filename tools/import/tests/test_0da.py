@@ -97,7 +97,7 @@ class ShioriFourA(unittest.TestCase):
         t, dn = self.n['text'], self.n['design_note']
         for bad in ('−3', '−2', '+2', '+3', '風向', '`'):
             self.assertNotIn(bad, t)
-        self.assertIn('交涉（魅力）DC 19', t)
+        self.assertNotIn('DC', t)   # 0me（V-C5 C5-161）：本文的「交涉（魅力）DC 19」是設計註記，拿掉；DC 在選項的檢定與 design_note
         for want in ('有 `cp_shiori_policy` 時 DC −3', '有 `cp_shiori_reads` 時 DC −2', '有 `cp_shiori_fought` 時 DC +2', '有 `cp_shiori_voice_lost` 時 DC +3', '開場風向 −1'):
             self.assertIn(want, dn)
         self.assertNotIn('text_if', self.n)

@@ -22,10 +22,9 @@ ROOT = world_common.ROOT
 
 # SITES 13.9 節「沒有做的店」與限定款、不賣的 SKIN：ITEMS 11.8 的「哪裡拿」寫的地方沒有這一類店（或事件、獎品、不賣）。賣不到的就是這幾件
 UNSOLD = {
-    'skin_default_avatar', 'skin_gray_work', 'skin_dome_stage_outfit', 'skin_ace_pilot',
-    'skin_squire', 'skin_drownwatch_standard', 'skin_beads_night',
-    'skin_nomad_sandstorm', 'skin_scarlet_night_festival_yukata',
-    'skin_swimsuit_paradise_island',
+    # 0mg（V-C10 031）：另外五件（王牌機師、隨從、串珠夜、沙塵、緋夜祭浴衣）補了商店來源
+    'skin_default_avatar', 'skin_gray_work', 'skin_dome_stage_outfit',
+    'skin_drownwatch_standard', 'skin_swimsuit_paradise_island',
 }
 
 
@@ -98,7 +97,7 @@ class Build(unittest.TestCase):
     def test_skins_follow_the_where_column(self):
         for s in self.spec['shops']:
             for sk in self.by[s['id']].get('fixed_skins', []):
-                self.assertIn(self.src[sk], s['skin_sources'], (s['id'], sk))
+                self.assertTrue(set(self.src[sk].split('；')) & set(s['skin_sources']), (s['id'], sk))   # 0mg：「哪裡拿」可以寫好幾個來源
                 self.assertIsInstance(self.sk[sk]['price'], (int, float))
 
     def test_sold_and_unsold_skins(self):

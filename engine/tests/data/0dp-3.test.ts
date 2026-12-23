@@ -303,6 +303,6 @@ describe('0dp-3：筆數', () => {
   it('quest 198（0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊、0dp-5b 加了那場爆炸）、lore_entry 328、event 812 不變', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(834) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(836) // 工單 0mc：收保護費拆成三區三件（V-C2 C2-028）加 2 件；0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

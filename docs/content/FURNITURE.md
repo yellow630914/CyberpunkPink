@@ -19,7 +19,7 @@
 | `fu_mattress` | 折疊床墊 | `bed` | 0 | 1×2 | `beds:1` | 工裝 | 40 | `s_hive_atrium_f3` | 薄薄的折疊床墊，白天捲起來靠牆。 | 7.5、示意 |
 | `fu_hive_foldbed` | 蜂巢折疊壁床 | `bed` | 1 | 1×2 | `beds:1` | 工裝 | 120 | `s_hive_atrium_f4` | 蜂巢單位常見的壁床，不睡的時候折回牆裡。 | 補 |
 | `fu_bunk` | 上下鋪 | `bed` | 0 | 1×2 | `beds:2` | 工裝 | 250 | `s_oldport_container_city_f5` | 鐵管焊的上下鋪，貨櫃城的住戶多半睡這種。 | 補 |
-| `fu_capsule` | 膠囊床艙 | `bed` | 1 | 1×2 | `beds:1` | 霓虹龐克 | 300 | `s_sakuramachi_denki_f2` | 一人躺得下的膠囊艙，隔音（隔音的效果沒有欄位，暫不算）。 | 7.5、示意 |
+| `fu_capsule` | 膠囊床艙 | `bed` | 1 | 1×2 | `beds:1` | 霓虹龐克 | 300 | `s_sakuramachi_denki_f2` | 一人躺得下的膠囊艙，隔音。 | 7.5、示意 |
 | `fu_futon` | 和室被褥組 | `bed` | 2 | 1×2 | `beds:1` | 櫻町系 | 500 | `s_sakuramachi_shrine_hill_f3` | 一套鋪在地上的被褥，櫻町的老店在賣。 | 7.5 |
 | `fu_doublebed` | 雙人床 | `bed` | 2 | 2×2 | `beds:2` | | 600 | `s_hive_atrium_f3`、`s_sakuramachi_shrine_hill_f3` | 一張普通的雙人床。 | 7.5、示意 |
 | `fu_waterbed` | 水床 | `bed` | 3 | 2×2 | `beds:2` | 歡場 | 1500 | `s_kabuki42_upper_f6` | 裝了水的雙人床，歡場的旅館愛用。 | 7.5 |
@@ -27,7 +27,7 @@
 | `fu_fourposter` | 高訂四柱床 | `bed` | 5 | 2×2 | `beds:2` | 高訂 | 8000 | `s_glass_shore_club_street_f4` | 玻璃岸訂製的四柱大床，掛著紗帳。 | 7.5 |
 | `fu_sofa` | 沙發 | `seat` | 2 | 2×1 | `seats:2` | | 500 | `s_hive_atrium_f3` | 兩人座的沙發，訪客坐在這裡。 | 7.5、示意 |
 | `fu_window` | 投影窗 | `decor` | 2 | 1×1 | | | 400 | `s_sakuramachi_denki_f2` | 貼在牆上的投影窗，窗外放著別處的風景。 | 7.5 |
-| `fu_plant` | 植物（真的） | `decor` | 2 | 1×1 | | | 200 | `s_hive_atrium_f3` | 真的盆栽，要澆水（澆水的效果沒有欄位，暫不算）。 | 7.5、示意 |
+| `fu_plant` | 植物（真的） | `decor` | 2 | 1×1 | | | 200 | `s_hive_atrium_f3` | 真的盆栽，要澆水。 | 7.5、示意 |
 | `fu_plant_fake` | 仿真植物 | `decor` | 1 | 1×1 | | | 30 | `s_hive_atrium_f3` | 塑膠做的盆栽，不用澆水。 | 7.5 |
 | `fu_idol_wall` | 偶像周邊牆 | `decor` | 1 | 1×1 | | 櫻町系 | 150 | `s_sakuramachi_denki_f5` | 貼滿偶像周邊的一面牆板。 | 7.5 |
 | `fu_neon` | 霓虹招牌 | `decor` | 1 | 1×1 | | 霓虹龐克 | 120 | `s_kabuki42_upper_f6` | 一塊小小的霓虹招牌，掛在牆上亮著。 | 7.5、示意 |
@@ -41,7 +41,7 @@
 | `fu_surgery` | 手術椅 | `surgery`、`workbench` | 0 | 1×2 | | | 6000 | `s_kabuki42_knife_alley_f6` | 可以放平的手術椅，義體的安裝與拆卸在這上面做。 | 7.5、示意 |
 | `fu_medbed` | 醫療床 | `bed`、`surgery` | 0 | 1×2 | `beds:1` | | 3000 | `s_kabuki42_knife_alley_f6` | 帶固定帶與吊架的醫療床，可以睡，也可以動刀。 | 補（7.5「手術椅」列提到醫療床，價格、佔地沒寫） |
 | `fu_mechrack` | 整備架 | `mechrack`、`workbench` | 0 | 3×2 | `rooms:garage` | 工裝 | 12000 | `s_rustbelt_rose_station_f4` | 吊臂與支架，機甲與載具在這裡整備。只能放在車庫。 | 7.5、示意 |
-| `fu_tank` | 培養槽 | `tank` | 0 | 1×2 | | | 5000 | `s_kabuki42_knife_alley_f7` | 生體件的培養槽，成熟度每週 +1（效果在生體件那一邊）。 | 7.5；佔地補 |
+| `fu_tank` | 培養槽 | `tank` | 0 | 1×2 | | | 5000 | `s_kabuki42_knife_alley_f7` | 生體件的培養槽，成熟度每週 +1。 | 7.5；佔地補 |
 | `fu_netpod` | 接入艙 | `netpod` | 1 | 1×2 | | | 4000 | `s_sakuramachi_denki_f2` | 躺進去就能潛入內海的艙體，有鎖、有維生。 | 7.5、示意 |
 | `fu_streamdesk` | 直播桌 | `stream` | 0 | 2×1 | | | 1500 | `s_sakuramachi_denki_f4` | 直播用的桌子，架得起攝影與收音。 | 7.5、示意 |
 | `fu_charger` | 充電座 | `charger` | 0 | 1×1 | | | 300 | `s_sakuramachi_denki_f4` | 家用機娘的充電座，雇機娘要有它。 | 7.5；佔地補 |

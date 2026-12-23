@@ -63,6 +63,10 @@ def available_of(bp: dict) -> dict | None:
     return None
 
 
+# 任務結局的限定品：不上架、建角也不能選（工單 0mg，V-C10 025；使用者 2026-12-23 第 8 題）
+QUEST_ONLY = ('cyb_open_once_more', 'cyb_silver_duty_pack', 'cyb_who_taught_you', 'cyb_cradle', 'cyb_all_lined_up', 'cyb_empty_bowl', 'wpn_last_shot', 'wpn_singing_phoenix')
+
+
 def apply(blueprints: list[dict], src: dict, doc: str, out_dir: str, batch: dict) -> dict:
     mult_n: dict[str, int] = {}
     avail_n: dict[str, int] = {}
@@ -73,6 +77,9 @@ def apply(blueprints: list[dict], src: dict, doc: str, out_dir: str, batch: dict
             bp['price_mult'] = m
             extra['price_mult'] = {'doc': doc, 'section': PRICE_MULT_SECTION, 'line': 77, 'rule': why}
             mult_n[str(m)] = mult_n.get(str(m), 0) + 1
+        if bp['id'] in QUEST_ONLY:
+            bp['no_shelf'] = True
+            bp['creation'] = False
         a = available_of(bp)
         if a is not None:
             bp['available'] = a

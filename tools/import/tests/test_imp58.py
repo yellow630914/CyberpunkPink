@@ -77,6 +77,10 @@ def haunt_problems(h, blocks, maps):
     return out
 
 
+# 0mg（V-C9 009～012）：這四人只在任務裡出現，開局不該就在城裡，出沒列拿掉了
+QUEST_ONLY_PEOPLE = {'npc_headmaid', 'npc_rui', 'npc_xiaochu', 'npc_mukuge'}
+
+
 class FixedNpcHaunts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -99,9 +103,9 @@ class FixedNpcHaunts(unittest.TestCase):
 
     def test_every_fixed_npc_has_a_haunt(self):
         ex = self.exempt()
-        missing = [i for i, n in self.npcs.items() if i not in ex and not n.get('haunts')]
-        self.assertEqual(missing, [])
-        self.assertEqual(sum(1 for i, n in self.npcs.items() if n.get('haunts')), 100)
+        missing = {i for i, n in self.npcs.items() if i not in ex and not n.get('haunts')}
+        self.assertEqual(missing, QUEST_ONLY_PEOPLE)
+        self.assertEqual(sum(1 for i, n in self.npcs.items() if n.get('haunts')), 96)
         for i in ex:
             self.assertFalse(self.npcs[i].get('haunts'), i)
 
@@ -134,8 +138,8 @@ class FixedNpcHaunts(unittest.TestCase):
     def test_first_haunt_decides_home_when_missing(self):
         """沒有 home 的人（引擎用第一筆出沒的區當住處）：第一筆在合理的區。"""
         no_home = {i for i, n in self.npcs.items() if n.get('haunts') and not n.get('home')}
-        self.assertEqual(no_home, {'npc_rabbit', 'npc_kitsune', 'npc_xiaoling', 'npc_rui', 'npc_xiaochu'})
-        want = {'npc_rabbit': 'kabuki42', 'npc_kitsune': 'oldport', 'npc_xiaoling': 'hive', 'npc_rui': 'kabuki42', 'npc_xiaochu': 'kabuki42'}
+        self.assertEqual(no_home, {'npc_rabbit', 'npc_kitsune', 'npc_xiaoling'})
+        want = {'npc_rabbit': 'kabuki42', 'npc_kitsune': 'oldport', 'npc_xiaoling': 'hive'}
         for i in no_home:
             self.assertEqual(self.npcs[i]['haunts'][0]['district'], want[i], i)
 
@@ -154,8 +158,8 @@ class FixedNpcHaunts(unittest.TestCase):
         temp = sorted(i for i, s in by.items() if s == {'暫定'})
         mixed = sorted(i for i, s in by.items() if '暫定' in s and len(s) > 1)
         where = sorted(i for i, s in by.items() if s == {'在哪'})
-        self.assertEqual(len(by), 100)
-        self.assertEqual(len(temp), 23)
+        self.assertEqual(len(by), 96)
+        self.assertEqual(len(temp), 19)
         self.assertEqual(mixed, ['npc_arashi'])
         self.assertEqual(where, ['npc_kitsune', 'npc_rabbit'])
 

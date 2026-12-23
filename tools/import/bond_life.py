@@ -111,7 +111,7 @@ def parse_row(r: dict) -> tuple[dict | None, str | None]:
     nm = _NEWS.match(res)
     if not nm:
         return None, '結果沒有「近況：「…」」'
-    news = nm.group(1)
+    news = nm.group(1).replace('主角', '你')   # V-C9 C9-027（使用者 2026-12-23 第 11 題）：玩家直接看到的近況寫「你」
     tail = res[nm.end():].strip()
     row: dict = {'id': rid, 'name': name, 'who': c[1], 'p': round(float(pr.group(1)) / 100, 4), 'requires': {'flags': flags}}
     if tags:
@@ -195,6 +195,8 @@ def convert(out: str, doc_path: str | None = None) -> dict:
         row['who'] = [nid]
         if post:
             f = build_feed(post, who_name, nid, {**names, who_name: nid}, ids_by_name_quest)
+            if f:
+                f['text'] = f['text'].replace('主角', '你')   # 同上：貼文也是給玩家看的
             if f is None:
                 unres.append({'line': r['line'], 'section': r['section'], 'text': post[:80], 'reason': '貼文讀不懂'})
             else:

@@ -30,6 +30,8 @@ OUT = os.path.join(HERE, 'out')
 SEC_AI = 'DATA 1.1 節 id 表「流竄 AI」（NPCS 8.2 節；IMP-26A IM6、adr/0056）'
 SEC_NPC = 'DATA 1.1 節 id 表「具名 NPC」（來源 QUESTS）'
 EXTRA_NPC = ('npc_crow', 'npc_shirayuri')   # AUDIT-legacy-ids 的清單：具名 NPC 表裡來源是 QUESTS、npc 還沒有的兩列
+# 年齡（V-C9 C9-003）：兩人不在 NPCS 1.5 的表裡。白百合照敵人 en_nm_fc_suppress_1 的描述「三十三歲」；老鴉的敵人描述是「瘦小的老人」，填 68（使用者 2026-12-23）。
+EXTRA_AGE = {'npc_crow': 68, 'npc_shirayuri': 33}
 _ROW = re.compile(r'^\|\s*`(npc_[a-z0-9_]+)`\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|')
 
 
@@ -66,7 +68,7 @@ def convert(doc: str | None = None) -> dict:
         if r is None:
             continue
         m = re.fullmatch(r'([^（(]+)[（(]([^）)]*)[）)]', r['name'])
-        e = {'id': nid, 'name': (m.group(1) if m else r['name']).strip()}
+        e = {'id': nid, 'name': (m.group(1) if m else r['name']).strip(), 'age': EXTRA_AGE[nid]}
         if m:
             e['note'] = m.group(2).strip()   # 表的說明（「老鴉（拆體客的具名精英）」括號裡那段）；0kj：不再連名字一起寫，名單上名字已經在前面
         entries.append(e)

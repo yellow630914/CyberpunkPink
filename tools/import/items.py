@@ -100,7 +100,16 @@ def txt_raw(s: str) -> str:
 
 def head(s: str) -> str:
     """去掉括號（全形與半形）裡的註解，只留前面的詞。"""
-    return re.sub(r'\s*[（(].*$', '', txt(s)).strip()
+    # 「」裡的括號是名字的一部分，不切（工單 0mg，V-C10 043：軟體「青鸞…（員工版）」之類的右引號會被切掉）
+    t, depth = txt(s), 0
+    for i, ch in enumerate(t):
+        if ch == '「':
+            depth += 1
+        elif ch == '」':
+            depth = max(0, depth - 1)
+        elif ch in '（(' and depth == 0:
+            return t[:i].strip()
+    return t.strip()
 
 
 def paren_of(s: str) -> str:
@@ -891,6 +900,11 @@ DRUG_FIELDS, DRUG_SOURCES = load_drug_fields()
 # `restraint` 是引擎戰鬥的「束帶、鎖橋器」（combat/tactics.ts），這裡不用，免得繩子也被當成戰鬥的束帶（DA6）。
 TAG_COLLAR, TAG_REMOTE, TAG_BONDAGE, TAG_CHASTITY = 'collar', 'remote', 'bondage_gear', 'chastity'
 TAG_SKIP_WORDS = ('共通',)   # 7.3 規則 9：「共通」不掛標籤
+
+
+# 工單 0mg：引擎照標籤找東西。light＝地下層的照明（sites/areas.ts；V-C10 022）；food＝送禮的食物喜好（npcs/interact.ts；V-C10 023）
+EXTRA_TAGS = {'it_headlamp': 'light', **{i: 'food' for i in (
+    'it_street_noodles', 'it_ration_day', 'it_peachshop_bento', 'it_real_food', 'it_soda_can', 'it_beer_can', 'it_coffee_can', 'it_grilled_fish_skewer', 'it_fresh_fish')}}
 
 
 def item_tags(c: Ctx, row: Row, cat: str | None, sid: str, effect: str) -> list[str]:
@@ -2049,13 +2063,16 @@ def convert(doc_path: str | None = None) -> Ctx:
             do_vehicle_shop(c, row)
         elif k == 'unknown':
             c.skipped[f'{row.line}:{sid}'] = {'reason': '12、13 節的 id 前綴不是 part_、cyb_、wpn_、arm_、cs_', 'section': row.section, 'line': row.line, 'name': txt(row.get('名字', '名稱'))}
-    for m in desc_align.apply(c):   # 0ib：說明對齊實作；原文不在那一筆裡的報出來
-        c.u(m.split(':')[0], m.split(':')[1], 'desc-miss', 0, '說明置換的原文對不上', '設計書的說明改過了：desc_align.py 的 SWAPS 要跟著改')
     cyber_extra.apply_cameras(c)   # 0ib：攝影臂的 camera
     quirks.apply(c, Row)   # 0ib：怪癖的內容（規格只給種類與份量，名字與數字暫定）
     skipped_no_id(c)
     position_rows(c)
     add_key_items(c)
+    for e in c.out['item']:
+        if e['id'] in EXTRA_TAGS:
+            e['tags'] = list(dict.fromkeys([*e.get('tags', []), EXTRA_TAGS[e['id']]]))
+    for m in desc_align.apply(c):   # 0ib（放在 add_key_items 之後，劇情物件也對得到；0mg）：說明對齊實作；原文不在那一筆裡的報出來
+        c.u(m.split(':')[0], m.split(':')[1], 'desc-miss', 0, '說明置換的原文對不上', '設計書的說明改過了：desc_align.py 的 SWAPS 要跟著改')
     return c
 
 

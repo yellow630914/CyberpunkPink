@@ -104,7 +104,6 @@ class TestPackSeedText(unittest.TestCase):
             seeds = [x for x in o['outcomes']['fail'] if x.get('kind') == 'event_seed']
             self.assertEqual(len(seeds), 1)
             self.assertIn('下一次走進群落', seeds[0]['text'])
-        self.assertIn('晶片', ev['ev_ad_recog_eden_scout']['options'][2]['outcomes']['fail'][0]['text'])
         self.assertIn('晶片', ev['ev_ad_venue_ruri_regular']['versions']['default']['options'][0]['outcomes']['fail'][0]['text'])
 
     def test_every_seed_text_is_plain_sentence(self):

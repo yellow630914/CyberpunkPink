@@ -91,7 +91,7 @@ describe('高-1 不變式 3691正式包：耳語委託帶上事件寫的目標�
 })
 
 describe('高-1 耳語委託的物品報酬（不變式 3705）', () => {
-  it('正式包裡 13 件耳語委託的 on_done 給的物品 id 都存在（構裝、零件、物品），而且寫了 6 件', () => {
+  it('正式包裡 13 件耳語委託的 on_done 給的物品 id 都存在（構裝、零件、物品），而且寫了 10 件', () => {
     const ids = new Set([...listOf('construct'), ...listOf('part'), ...listOf('item')].map((x) => x.id as string))
     let given = 0
     for (const e of MIDDLEMAN) {
@@ -104,7 +104,7 @@ describe('高-1 耳語委託的物品報酬（不變式 3705）', () => {
       }
       expect(s.pay, e.id).toBe(0)
     }
-    expect(given).toBe(6)
+    expect(given).toBe(10)
   })
 })
 

@@ -3932,12 +3932,12 @@
   - 你的聲量 4 以上時，降流。
   - 風向偏你時，否認。
   - 其他時候，發稿。
-- **招牌招式**：下架很兇：它下架只花 1 點公關點，常常打到你手上的好牌（槍靈的資料會回傳，它知道你手上有什麼）。
+- **招牌招式**：下架很兇：它下架只花 1 點公關點。
 - **收買與找上門**：落後 3 分時收買，開的是一份免費的槍靈終身訂閱加現金；很少找上門，落後 5 分以上才派劍靈使。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `nightingale`、`doujin`、`tape`，權重（預設，待平衡）`{ "doujin": 3, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `fanclub`、`sakura`、`kaleido`、`wall`、`whisper`、`relay`各給 1。
-  - `signature`：`{"id": "gun_spirit_sight", "text": "下架很兇：它下架只花 1 點公關點，常常打到你手上的好牌（槍靈的資料會回傳，它知道你手上有什麼）。", "effect": {"cost": {"takedown": 1}}}`（`takedown` 排最前面：下得多，常常打到好牌）
+  - `signature`：`{"id": "gun_spirit_sight", "text": "下架很兇：它下架只花 1 點公關點。", "effect": {"cost": {"takedown": 1}}}`（`takedown` 排最前面：下得多，常常打到好牌）
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 3" }`
     2. `{ "do": "mute", "when": "your_voice >= 4" }`

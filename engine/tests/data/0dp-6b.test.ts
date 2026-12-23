@@ -238,10 +238,10 @@ describe('0dp6b：任務點照設計', () => {
 })
 
 describe('0dp6b：秘密（世界書）', () => {
-  it('不變式 3578 申：這條線不接新的揭露條目：赤鳶（NPCS:2502）仍接喬、卡門（NPCS:2549）仍接夜課；沒有 off 的（嵐由 0dp6a 接上）', () => {
+  it('不變式 3578 申：這條線不接新的揭露條目：赤鳶（NPCS:2500）仍接喬、卡門（NPCS:2547）仍接夜課；沒有 off 的（嵐由 0dp6a 接上）', () => {
     const gates = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/import/lore/reveal_gates.json', import.meta.url)), 'utf8')).gates as Rec
-    expect(gates['NPCS:2502'].flags).toEqual(['cp_jo_secret'])
-    expect(gates['NPCS:2549'].flags).toEqual(['os_carmen_done'])
+    expect(gates['NPCS:2500'].flags).toEqual(['cp_jo_secret'])
+    expect(gates['NPCS:2547'].flags).toEqual(['os_carmen_done'])
     for (const gt of Object.values(gates)) expect((gt as Rec).quest, JSON.stringify(gt)).not.toBe('end_gavel')
     const lore = FORMAL.content.lore_entry!
     const off = lore.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off').map((e) => e.id)
@@ -268,7 +268,7 @@ describe('0dp6b：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(834) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(836) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
     expect(FORMAL.content.npc!.length).toBe(146)
     expect(FORMAL.content.counter!.length).toBe(42)
   })

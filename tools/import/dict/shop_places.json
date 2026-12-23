@@ -119,6 +119,10 @@
   },
   "extras": {
     "_note": "0hu（舊 0fg W5）：店名和賣的貨對不上的，在基本款之外多放固定的貨。鍵是「街區/設施」。只用正式包已有的物品，沒有新增物品。",
+    "b_under_drain_hall/F1": {
+      "fixed": ["wear_midnight_blue_asymmetric_gown", "wear_goodnight_living_silk_nightgown", "wear_ivory_long_coat", "it_toy_overclock_massager", "it_toy_paradise_lock", "it_toy_tentacle_tank"],
+      "basis": "工單 0mg（V-C10 027；使用者 2026-12-23 第 8 題）：這三件衣物與三件成人道具原本沒有任何來源，固定放在最難進的黑市"
+    },
     "b_sakuramachi_denki/F3": {
       "fixed": ["drn_diy_drone_v1", "drn_diy_drone_v2", "drn_little_bee_200", "drn_little_bee_300", "drn_guard_feather_300", "drn_thunderbird_3", "tool_drone_repair_kit"],
       "basis": "店名「無人機鋪」（SITES 電器街；LAYOUTS F3）：電子零件行的貨種只認 electronics／tool 分類，無人機（drn_*，分類 misc、沒有標籤）一件也進不了貨架；補四個系列（自製、小蜜蜂、親衛隊羽、雷鳥）的入門到中階機體與維修包（0ku-2 第 8 項，試玩 r40 發現店裡只有周邊）。高階機體（親衛隊羽 400、雷鳥 4）不放，留給掉落與委託（暫定）"

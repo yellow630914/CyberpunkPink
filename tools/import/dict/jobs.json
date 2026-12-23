@@ -337,7 +337,7 @@
     "skill": "streetwise",
     "dc": 12
    },
-   "wage": 0,
+   "wage": 8,
    "pay": "cash",
    "kinds": [
     "general"

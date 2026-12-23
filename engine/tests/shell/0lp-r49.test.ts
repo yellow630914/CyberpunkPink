@@ -39,7 +39,7 @@ describe('不變式 4409：寫明在某一間店的事件只在那一間店開',
   it('過載的舞池與後台、半夢的包廂、井的再戰：進別的店對不上，進那一間對得上；在過載打工（站的那一格是 F2）也對得上', () => {
     const mid = { district: 'kabuki42', block: 'b_kabuki42_mid_north' }
     for (const id of ['ev_ad_venue_overload_floor', 'ev_ad_venue_overload_dj', 'ev_ad_venue_ruri_exec', 'ev_ad_venue_well_rematch']) expect(matchesWhere(where(id), shop, { ...shop, facility: 'F1' }), id).toBe(false)
-    expect(matchesWhere(where('ev_ad_venue_overload_floor'), { ...mid, facility: 'club_bar' }, { ...mid, facility: 'F2' })).toBe(true)
+    expect(matchesWhere(where('ev_ad_venue_overload_floor'), { ...mid, facility: 'club_bar', marker: 'F2' }, { ...mid, facility: 'F2' })).toBe(true)
     expect(matchesWhere(where('ev_ad_venue_overload_dj'), { job: 'jb_overload_bar' }, { ...mid, facility: 'F2' })).toBe(true)
     expect(matchesWhere(where('ev_ad_venue_ruri_exec'), { ...mid, facility: 'doll_house' }, { ...mid, facility: 'F1' })).toBe(true)
     expect(matchesWhere(where('ev_ad_venue_well_rematch'), { district: 'kabuki42', block: 'b_kabuki42_mid_south', facility: 'arena' }, {})).toBe(true)

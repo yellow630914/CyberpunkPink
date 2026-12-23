@@ -78,9 +78,11 @@ class TestNewLines(Base):
                 if 'adult_scene' in n:
                     self.assertFalse(any('adult_scene' in o for o in n.get('options', [])), n['id'])
 
-    def test_os_hikaru_splits_two_places(self):
-        ids = [n['id'] for n in self.q['os_hikaru']['nodes']]
-        self.assertEqual(ids, ['os_hikaru_1a', 'os_hikaru_1b'])
+    def test_os_hikaru_is_one_place(self):
+        # 0mf（V-C7 C7-032）：原本分別墅區與劇場通兩處，天羽光兩處都不去；改成劇場通一個任務點
+        nodes = self.q['os_hikaru']['nodes']
+        self.assertEqual([n['id'] for n in nodes], ['os_hikaru_1'])
+        self.assertEqual(nodes[0]['at']['block'], 'b_sakuramachi_theater')
 
     def test_vl_start_is_event_and_forced(self):
         for i in ('vl_ezekiel', 'vl_moretti'):

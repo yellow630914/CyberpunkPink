@@ -40,7 +40,7 @@ describe('0km-W14 資料：條件檢定、曝露度、期限', () => {
     expect(item('acc_tokkou_armband').effects).toEqual([{ check: { skills: ['negotiate'], at: ['sakuramachi'] }, amount: 1 }])
     expect(item('acc_hologram_ring').effects).toEqual([{ stat: 'style_value', amount: 1, if: [{ kind: 'style', tag: 'vtuber' }] }])
     expect(item('acc_guild_bronze_badge').effects).toContainEqual({ stat: 'style_value', amount: 1, if: [{ kind: 'style', tag: 'maid' }] })
-    expect(item('acc_coin_waist_chain').effects).toEqual([{ check: { tags: ['dance'] }, amount: 1 }])
+    expect(item('acc_coin_waist_chain').effects).toEqual([{ check: { skills: ['perform'] }, amount: 1 }])   // 0mg（V-C10 075）：沒有任何檢定發 dance，改成表演 +1
   })
 
   it('飾品的曝露度用 acc_exposure（核心不收飾品的 exposure）；期限飾品 expires_days 7', () => {

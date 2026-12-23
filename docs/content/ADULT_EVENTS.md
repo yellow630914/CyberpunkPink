@@ -220,11 +220,11 @@
 - **在哪、條件**：成人事件；半夢，夜晚；`enter_facility`（主角是客人）；`where: { block: b_kabuki42_mid_north, facility: doll_house }`；`requires: money { wallet: cash, min: 300 }`（進門消費，現金 C$300 以上；近似成身上有這筆現金）。
 - **類型**：機會；權重 3；重複間隔 5 天。
 - **登場**：$a 喝醉的主管（男性，nightingale 或 starbelle）、$b 陪他的人偶（女性）。
-- **開場**：隔壁包廂的紙門沒有關好，裡面的那位主管一邊脫外套一邊抱怨明天要在冠冕區簽一份移轉合約。陪{他}的人偶跪坐在旁邊倒酒，她的眼睛是晶片接上時那種沒有焦點的灰色。
+- **開場**：隔壁包廂的紙門沒有關好，裡面的那位主管一邊脫外套一邊抱怨明天要在冠冕區簽一份移轉合約。陪{他}的人偶跪坐在旁邊倒酒，{b.他}的眼睛是晶片接上時那種沒有焦點的灰色。
 - **選項**：
   1. 在門外聽完（隱匿 13）。成功：一則情報、`start_commission {}`（小型，目標是那份合約）；失敗：{他}的保鑣看到你，你得付清包廂費走人，現金 −200。
   2. 拿著酒走進去，說你走錯房間（表演 16）。大成功：{他}留你下來，一則情報、一則情報、`$a` 的親密度 +3；成功：坐了二十分鐘，一則情報；失敗：{他}叫保全，伊甸園好感 −2。
-  3. 塞錢給人偶的領班，換她今晚的錄音（交涉 16）。成功：素材一段（醜聞，品質 2）、現金 −400；失敗：領班報給園方，伊甸園敵對值 +3。
+  3. 塞錢給人偶的領班，換{b.他}今晚的錄音（交涉 16）。成功：素材一段（醜聞，品質 2）、現金 −400；失敗：領班報給園方，伊甸園敵對值 +3。
   4. 留在包廂陪{他}和人偶，三個人一起做愛，趁{他}鬆口時套{他}的話（誘惑 13）。成功：一則情報、現金 +200；失敗：{他}睡著了，一則傳聞。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: info, circles: [[$pc, $a, $b]], place_kind: 'private' }`
 - **版本**：選項 4：百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常。 **版本 cast**（ADR 0056 §1.1，IM5；V-C3 C3-001：覆蓋原本的 `$a`，整件事件都換；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`。
 - **篩選**：$b 是戴著晶片的人偶，`puppet_amnesia` 關掉時她改成清醒模式的人偶，circles 不變。
@@ -511,7 +511,7 @@
 - **選項**：
   1. 掙脫回收員的手（格鬥 16）。成功：逃走（沒事）；失敗：`move { block: b_kabuki42_upper }`（被帶到琉璃宮的醫務室）、`chain { event: ev_ad_downed_42nd_eden_contract }`（回收員把一份抵醫藥費的契約放在床邊）。
   2. 說你有人來接（表演 13）。成功：她放手；失敗：`move { block: b_kabuki42_upper }`、`chain { event: ev_ad_downed_42nd_eden_contract }`（照選項 1 的失敗）。
-  3. 叫名冊上的人來，付錢讓她放人（付現金 300，`need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`）：沒事（她放人）。
+  3. 叫名冊上的人來，付錢讓{他}放人（付現金 300，`need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`）：沒事（{他}放人）。
   4. 叫名冊上的人來，欠{b.他}一個人情（`need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`）：`owed { who: $b, size: small }`（她放人）。
 - **篩選**：選項 1、2 失敗之後的契約是入口，標 `contract_dom` 與 `pc_unwilling`，寫在 `ev_ad_downed_42nd_eden_contract`。
 
@@ -633,7 +633,7 @@
 - **開場**：你正在跟委託人通話、聽對方講條件，後頸的橋突然熱了一下，那股熱沿著脊椎往下走，停在小腹。委託人問你剛才那個數字可不可以，你發現自己沒聽到對方說的是多少。
 - **選項**：
   1. 咬牙談完（定力 13）。成功：照常；失敗：感載 +10、`condition { id: cd_distracted, hours: 1 }`（分神）。
-  2. 找藉口去洗手間，吞一顆冷卻劑（不擲，`need: has_item { id: it_coolant }`）：感載 −10、`condition { id: cd_dulled, hours: 1 }`（感官遲鈍）。
+  2. 找藉口去洗手間，吞一顆冷卻劑（不擲，`need: any [ has_item { id: it_coolant_1 }, has_item { id: it_coolant_2 }, has_item { id: it_coolant_3 }, has_item { id: it_coolant_4 } ]`）：感載 −10、`condition { id: cd_dulled, hours: 1 }`（感官遲鈍）。
   3. 去刀巷找人看看（義體學 9，付現金 200）。成功：`malware_clean { id: mw_heat_worm }`；失敗：只知道是發情蠕蟲，`malware_reveal { id: mw_heat_worm }`、旗標 `knows_worm`。
 - **篩選**：沒有進場景的選項。選項 3 的檢定只由主角擲（AUDIT-events E30：原本由別人擲，改成主角擲、DC 降 4，專業的人在旁邊做）。
 
@@ -644,7 +644,7 @@
 - **登場**：$a 身邊最近的人：隊伍裡親密度最高的夥伴；沒有時，依區生成的路人。
 - **開場**：感載的數字停在那裡不往下掉，過了一個小時開始自己往上爬。你的手指碰到什麼都覺得燙，連外套的布料擦過手臂都讓你停下腳步。
 - **選項**：
-  1. 用冷卻劑壓下去（不擲，`need: has_item { id: it_coolant }`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset, text: 蠕蟲還在，之後還會再發作。 }`（之後再來一次這件）。
+  1. 用冷卻劑壓下去（不擲，`need: any [ has_item { id: it_coolant_1 }, has_item { id: it_coolant_2 }, has_item { id: it_coolant_3 }, has_item { id: it_coolant_4 } ]`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset, text: 蠕蟲還在，之後還會再發作。 }`（之後再來一次這件）。
   2. 去找改造師（義體學 12，付現金 300）。大成功：`malware_clean { id: mw_heat_worm }`、旗標 `worm_source`（知道是哪一件二手義體帶來的）；成功：`malware_clean { id: mw_heat_worm }`；失敗：只壓到潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；大失敗：`cyber_lock { slot: intimate, on: true, hours: 12 }`（義體的功能被鎖 12 小時）。
   3. 忍到它過去（定力 16）。成功：感載 +10，退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；失敗：感載 +40、餘韻 +1。
   4. 找一個人（誘惑 10）。成功：感載 −100、蠕蟲退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`

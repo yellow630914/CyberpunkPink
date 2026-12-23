@@ -97,9 +97,11 @@ class FormalPack(unittest.TestCase):
             if not TOKEN.search(json.dumps(e, ensure_ascii=False)):
                 continue
             n += 1
-            cast = e['cast']
-            self.assertEqual(len(cast), 1, eid)
-            self.assertNotIn('gender', cast[0]['gen'], eid)
+            # 0ly 起也能用在兩個人的事件（{b.他}）；接續的事件（chain_only）沿用前一段的登場，自己沒有 cast
+            used = {m or 'a' for m in re.findall(r'\{(?:([a-d])\.)?他\}', json.dumps(e, ensure_ascii=False))}
+            roles = {x['role'] for x in e.get('cast') or []}
+            if not (e.get('chain_only') and not roles):
+                self.assertLessEqual(used, roles, eid)
             self.assertNotEqual(e.get('scope'), 'rogue_ai', eid)
         self.assertGreaterEqual(n, 130)
 
@@ -117,6 +119,8 @@ class FormalPack(unittest.TestCase):
         for gender, ids in pt._EVENT_GENDER_PIN.items():
             for eid in ids:
                 e = self.events[eid]
+                if 'npc' in e['cast'][0]:
+                    continue   # 登場的是固定 NPC（0mc）：性別看 NPC 自己的資料
                 pinned = e['cast'][0]['gen'].get('gender')   # 版本另寫性別的（0ly）看 default 那一版
                 self.assertEqual(pinned['default'] if isinstance(pinned, dict) else pinned, gender, eid)
                 if eid in third_party:

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { Game, toMinutes } from '../../src'
 import { RULES_PACK } from '../../data'
-import { ChangeError, gridPeople, segmentOf, tagsAllowed } from '../../src/core'
+import { ChangeError, gridPeople, placeOf, segmentOf, tagsAllowed } from '../../src/core'
 import { allFeatures } from '../../src/features'
 import { THEMES, themeIsOff, themeOffTags } from '../../src/features/lure/themes'
 import { allowed } from '../../src/features/lure/model'
@@ -79,13 +79,16 @@ function walkNextTo(g: Game, npc: string): void {
 }
 
 /** 把任務線寫成進行中、開一個任務點的視窗（繞過開頭的條件與走到標記），回傳視窗的畫面資料。 */
-function openWindow(g: Game, qid: string, node: string, flags: string[] = [], nextTo?: string) {
+function openWindow(g: Game, qid: string, node: string, flags: string[] = [], nextTo?: string, site?: { site: string; entry: string }) {
   for (const f of flags) { g.state.flags[`story:${f}`] = true; g.state.flags[f] = true }
   const store = readStore(g.state)
   store.active[qid] = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
   g.commit({ kind: 'system', action: 'test.quest', location: { ...g.state.location }, party: [], timeline: [], changes: [storeChange(store) as never], outcome: { result: 'ok', summary: '（繞過）任務線寫成進行中。' } })
   g.commit({ kind: 'system', action: 'test.favor', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'meter', kind: 'favor', key: 'blackspring', set: 90 } as never, { op: 'meter', kind: 'rep', key: '_', set: 100 } as never], outcome: { result: 'ok', summary: '（繞過）好感。' } })
-  if (nextTo) walkNextTo(g, nextTo)
+  // 0mf：告解室在外海平台上，要人在平台才開得了；進場時可能抽到把人吹回港口的事件，回去再進一次
+  for (let i = 0; site && i < 8 && placeOf(g.state)?.id !== site.site; i++) { g.launch('site', site, { by: 'test', ref: site.site }); clearEvents(g) }
+  if (site) expect(placeOf(g.state)?.id).toBe(site.site)
+  else if (nextTo) walkNextTo(g, nextTo)
   else g.commit(arrive(g.k, g.state, 'b_rustbelt_factory_town'))   // 沒寫 at 的任務點要站在街區上
   clearEvents(g)
   g.launch(QUEST_ACTIVITY, { quest: qid, node })
@@ -148,7 +151,7 @@ describe('0iu-B 修女題材開關（引擎的題材表）', () => {
 describe('0iu-B 選項的成人標記：依「選了會不會開成人場景」', () => {
   it('任務視窗的選項：有 adult_scene 的選項帶 adult: true，沒有的不帶（歡場的代班選項本身不進場景，不標）', () => {
     const g = newGame()
-    const win = openWindow(g, 'fc_blackspring', '2b', ['fc_blackspring_returned'])!
+    const win = openWindow(g, 'fc_blackspring', '2b', ['fc_blackspring_returned'], undefined, { site: 'st_platform', entry: 'shuttle' })!
     expect(win.options.map((o) => [o.label, o.adult ?? false])).toEqual([['走進格窗的另一邊', true], ['只隔著格窗說話', false]])
     const g2 = newGame()
     const shift = openWindow(g2, 'org_pleasure', '3', ['org_pleasure_amber'], 'npc_monroe')!
@@ -160,7 +163,7 @@ describe('0iu-B 選項的成人標記：依「選了會不會開成人場景」'
   it('修女關掉時，場景選項被藏、剩下的選項不帶 adult', () => {
     const g = newGame()
     g.state.rules.contentOff = [...NUN_OFF].sort()
-    const win = openWindow(g, 'fc_blackspring', '2b', ['fc_blackspring_returned'])!
+    const win = openWindow(g, 'fc_blackspring', '2b', ['fc_blackspring_returned'], undefined, { site: 'st_platform', entry: 'shuttle' })!
     expect(win.options.map((o) => [o.label, o.adult ?? false])).toEqual([['只隔著格窗說話', false]])
   })
 

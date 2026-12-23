@@ -55,7 +55,7 @@ describe('0h5：四個成人選項的標籤（資料）', () => {
     expect(node('fc_nightingale', '2a').requires.flags).toEqual(['fc_nightingale_fought'])
     for (const o of node('fc_nightingale', '2a').options as Rec[]) {
       expect(o.success.set_flags, o.label).toEqual(['fc_nightingale_tester', 'fc_nightingale_profiled'])
-      expect(o.success.effects, o.label).toEqual([{ kind: 'favor', key: 'nightingale', amount: 10 }])
+      expect(o.success.effects, o.label).toEqual([{ kind: 'favor', key: 'nightingale', amount: 10 }, { kind: 'item', id: 'part_soft_support_tone', qty: 1 }])
     }
     expect(node('fc_blackspring', '3').requires).toEqual({ flags: ['fc_blackspring_window_done'] })
     for (const o of node('fc_blackspring', '2b').options as Rec[]) expect(o.success.set_flags, o.label).toEqual(['fc_blackspring_window_done'])

@@ -59,10 +59,11 @@ describe('0ir-M 構裝都有說明（背包與構裝槽點開看得到做什麼�
 })
 
 describe('0ir-M 茶水間事件交代年輕社員是誰', () => {
-  it('開場寫他是委託對象那家公司的員工', () => {
+  // 工單 0mc（V-C2 C2-043）：目標是幫派或個人時沒有「那家公司」，改成「在這裡上班的人」
+  it('開場寫他是在這裡上班的人', () => {
     const ev = C.event!.find((e) => e.id === 'cm_civilian_witness')!
     expect(ev.text).toContain('年輕社員')
-    expect(ev.text).toContain('委託對象那家公司的員工')
+    expect(ev.text).toContain('在這裡上班的人')
   })
 })
 

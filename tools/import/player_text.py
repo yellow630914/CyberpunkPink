@@ -370,8 +370,8 @@ def _placeholder_ticks_pass(content: dict, notes: list, stat: dict) -> None:
 # 範圍（窄）：事件與戰敗事件的選項 `text`；`cast` 有一個 `gen` 沒寫 `gender` 的角色；選項文字含「問／陪／跟」接單數的他或她；
 #   同一句裡的單數「他／她」都換（同一個人，只換一半會前後不一）。其他寫法（「對他笑」「讓她…」）、開場 `text`、沒有 `cast` 的事件、
 #   `cast` 指定了性別或固定 NPC 的事件、流竄 AI 的事件（`scope: rogue_ai`，她是牠的化身）都不動。
-_RE_PRON_VERB = re.compile(r'(?<!其)[他她](?![們们])')   # 「其他」不是人稱（0ma，C4-043）
-_RE_PRON_ONE = re.compile(r'(?<!其)[他她](?![們们])')
+_RE_PRON_VERB = re.compile(r'(?<![其{])(?<![a-z]\.)[他她](?![們们])')   # 「其他」不是人稱（0ma，C4-043）；已經寫成 {他}、{b.他} 的不換
+_RE_PRON_ONE = re.compile(r'(?<![其{])(?<![a-z]\.)[他她](?![們们])')
 
 
 def _event_pronoun_pass(content: dict, notes: list, stat: dict) -> None:
@@ -989,6 +989,9 @@ def _quest_leftover_pass(content: dict, notes: list, stat: dict) -> None:
 
 # 0h1：任務文字裡的「玩家」是設計書的口吻（作者對讀者說話）；玩家自己讀到的是「你」。
 # 只換玩家看得到的鍵（text、summary、title、label、notice，含 text_if 的 text）；design_note 與 id、條件、旗標不動。
+# 0me（C5-146）：「主角」同一個口吻，一起換成「你」。
+# 0me（C5-166）：任務點標題開頭的段號（①②③…）是設計書的編號，拿掉。
+_RE_STEP_MARK = re.compile(r'^\s*[①-⑩]\s*')
 _QUEST_SHOWN_KEYS = ('text', 'summary', 'title', 'label', 'notice')
 
 
@@ -998,8 +1001,8 @@ def _quest_you_pass(content: dict, stat: dict, records: list | None = None) -> N
             for k, v in list(node.items()):
                 if k == 'design_note':
                     continue
-                if isinstance(v, str) and k in _QUEST_SHOWN_KEYS and '玩家' in v:
-                    node[k] = v.replace('玩家', '你')
+                if isinstance(v, str) and k in _QUEST_SHOWN_KEYS and ('玩家' in v or '主角' in v):
+                    node[k] = v.replace('玩家', '你').replace('主角', '你')
                     stat.setdefault('quest', {}).setdefault('「玩家」→「你」', 0)
                     stat['quest']['「玩家」→「你」'] += 1
                     if records is not None:
@@ -1012,6 +1015,12 @@ def _quest_you_pass(content: dict, stat: dict, records: list | None = None) -> N
 
     for q in content.get('quest', []):
         walk(q, q)
+        for n in q.get('nodes', []):
+            title = n.get('title')
+            if title and _RE_STEP_MARK.match(title):
+                n['title'] = _RE_STEP_MARK.sub('', title)
+                stat.setdefault('quest', {}).setdefault('任務點標題的段號拿掉', 0)
+                stat['quest']['任務點標題的段號拿掉'] += 1
 
 
 _EMPTY_OK = {'quest': {'nodes[].text'}}
