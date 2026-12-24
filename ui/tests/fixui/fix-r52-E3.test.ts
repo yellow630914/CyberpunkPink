@@ -24,8 +24,8 @@ describe('那件事沒有了就換到現在該在的那一頁', () => {
   })
   it('activityOf 只讀引擎現在開著的事', () => {
     const e = (net: unknown, where: unknown, site: unknown, area: unknown) => ({ net: { view: () => net }, outside: { where: () => where }, sites: { site: () => site, area: () => area } })
-    expect(activityOf(e(null, null, null, null))).toEqual({ net: false, outside: false, site: false })
-    expect(activityOf(e({}, 'reef', null, {}))).toEqual({ net: true, outside: true, site: true })
+    expect(activityOf(e(null, null, null, null))).toEqual({ net: false, outside: false, site: false, opinion: false })
+    expect(activityOf(e({}, 'reef', null, {}))).toEqual({ net: true, outside: true, site: true, opinion: false })
   })
   it('牆外、子網、地點三頁一打開就沒有事可看時自己離開；戰鬥離開時不回空的牆外頁', () => {
     for (const f of ['OutsideScreen', 'SubnetScreen', 'SiteScreen']) expect(src(`src/screens/${f}.vue`), f).toMatch(/onMounted\(\(\) => \{ if \(![^\n]*router\.replace\(activityPage\(activityOf\(e\)\)\)/)

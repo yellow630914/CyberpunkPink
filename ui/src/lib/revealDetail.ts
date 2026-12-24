@@ -25,3 +25,6 @@ export function showEl(el: HTMLElement | null | undefined, block?: ScrollLogical
   if (r.top >= 0 && r.bottom <= window.innerHeight) return
   el.scrollIntoView({ block: block ?? (r.height > window.innerHeight ? 'start' : 'nearest'), behavior: reducedMotion() ? 'auto' : 'smooth' })
 }
+
+/** 就地冒出來的確認（v-reveal-ask）：長在開口的下面時，會落到畫面外或底部分頁列後面，出現時捲到按得到的地方。 */
+export const vRevealAsk = { mounted: (el: HTMLElement): void => { el.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }) } }

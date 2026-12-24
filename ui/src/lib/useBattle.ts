@@ -143,7 +143,10 @@ export function useBattle(opts: BattleOpts) {
   watch(() => opts.enc(), () => { if (!engine.inBattle && !settling.value) startFromRoute() })
 
   // ---- 一步的結果：紀錄、直播與彈幕、追蹤度跳一下 ----
+  /** 紀錄現在寫的是哪一場（它的第一份報告） */
+  let shownBattle: string | null = null
   function after(r: BattleStepResult, fresh = true): void {
+    shownBattle = engine.battle?.steps[0] ?? shownBattle
     const reports = r.reports ?? []
     for (const rep of reports) {
       // 狀態的「發動」與緊接的效果併成一行（GDD2-7）；狀態的拍子帶 st-<種類> 的樣式（免疫、抵掉、結束變淡，疊滿標警示）
@@ -177,6 +180,11 @@ export function useBattle(opts: BattleOpts) {
       after(r)
     }, opts.fast() ? 0 : 650)
   }
+  // 不是從這一頁換的局（讀檔、存檔視窗的重來與回到階段開始）：換了一場就重建紀錄；讀進來的局沒有戰鬥就離開，不停在空的戰鬥頁
+  watch(() => [engine.battle?.steps[0] ?? null, engine.loadSeq] as const, ([id, load], [, was]) => {
+    if (id && id !== shownBattle) { resetSel(); lines.value = []; hint.value = ''; restoreLines(); scheduleAi() }
+    else if (!id && load !== was && !engine.pendingDefeat) leave()
+  })
   // engine.battle 每次更新都是新物件（背景正文寫回、圖畫好也會）：內容真的變了才清掉選到一半的行動
   let seen = JSON.stringify(engine.battle)
   watch(() => engine.battle, (b) => {

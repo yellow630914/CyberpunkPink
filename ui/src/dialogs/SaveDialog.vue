@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../lib/revealDetail'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { saveFile } from '../lib/fileDownload'
 import Dialog from '../components/Dialog.vue'
@@ -11,7 +12,9 @@ import { useEngine, type WorldKind } from '../stores/engine'
 import type { SavedWorld } from '../lib/engineSave'
 import { useSaves } from '../stores/saves'
 import { useUi } from '../stores/ui'
-import { snapshotUse } from '../lib/save'
+import { snapRows, type SnapRow } from '../lib/snapRows'
+import { COMBAT_ROUTES } from '../lib/keys'
+import { activityOf, activityPage } from '../lib/landingPage'
 import { useGuides } from '../lib/useGuides'
 import { afterLoadTarget } from '../lib/entry'
 import { useRouter } from 'vue-router'
@@ -21,7 +24,7 @@ import { useRouter } from 'vue-router'
  * 存檔：三個手動格、兩個自動格。匯出與匯入：一份 JSON 檔，匯入時有低於 18 的年齡整筆拒絕。
  * 帶圖（0ek-U，M1、M2，照 ElondiaRPG）：匯出可以勾「帶圖」（預設不勾）：這一局每張立繪與插圖目前的那一版；匯入時存檔帶著圖就問「還原形象圖與插圖（N 張）」（預設勾）。
  * 哪些圖要帶、還原哪些是引擎的（exportImages、importImages）；圖只看形狀，不看內容。存檔格子（瀏覽器）不帶圖。
- * 委託副本的快照（SERIES 第 6 節）：每個階段開始時與每場戰鬥開打前各存一個；重來與回退一律可以。
+ * 委託副本的快照（SERIES 第 6 節）：引擎的 state.snapshots，一份一列；按下去走引擎的撤退、回到階段開始、重來（lib/snapRows）。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string }>()
 const g = useGame()
@@ -91,12 +94,20 @@ async function importFile(e: Event) {
   // 先問一次再讀（匯入會把現在這一局換掉）：取消就不動
   importError.value = null; restoreImages.value = true; pendingImport.value = { raw, name: f.name, n }
 }
-const snaps = computed(() => [...g.snapshots].reverse())
-function useSnap(id: string) {
-  const s = g.snapshots.find(x => x.id === id)!
-  const u = snapshotUse(g.snapshots, s)
-  g.rollback(id)
-  ui.toast(`${u.action}：回到${s.label}。紀錄與性經歷記錄留著。`)
+const snaps = computed(() => (eng.hasCharacter ? snapRows(eng) : []))
+const KIND_COLOR: Record<SnapRow['kind'], string> = { 戰鬥: 'var(--hp)', 輿論戰: 'var(--hp)', 入口: 'var(--ap)', 階段: 'var(--ram)' }
+const askSnap = ref<string | null>(null)
+const asked = computed(() => snaps.value.find((s) => s.id === askSnap.value) ?? null)
+async function useSnap(s: SnapRow) {
+  askSnap.value = null
+  const why = await s.run()
+  if (why) { ui.toast(why, 'warn'); return }
+  ui.toast(`${s.action}：回到${s.label}。`)
+  ui.closeAll()
+  // 停在戰鬥頁、輿論戰頁而那一場已經收回去了：換到現在該在的那一頁
+  const page = activityPage(activityOf(eng))
+  const path = router?.currentRoute.value.path ?? ''
+  if (COMBAT_ROUTES.has(path) && path !== page && !eng.inBattle) void router.replace(page)
 }
 /** 最近幾樓：引擎留著的回退步驟（最新的在前；多少步是引擎的），名字是那一步做了什麼 */
 const steps = computed(() => eng.undoLabels())
@@ -167,7 +178,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
       <template v-else-if="tab === 'io'">
         <p class="setgrp">匯入<Hint>匯入同樣會檢查：格式不對、版本比這個遊戲新、或有任何低於 18 歲的角色，整份存檔都不會讀入，也不會自動改成 18。</Hint></p>
         <div class="setrow"><span class="nm">從別台機器來的檔案</span><label class="btn sm file">選一個檔案<input type="file" accept="application/json,.json" @change="importFile"></label><span /></div>
-        <div v-if="pendingImport" class="setrow io-img" data-import-images>
+        <div v-if="pendingImport" class="setrow io-img" v-reveal-ask data-import-images>
           <span class="nm">讀入「{{ pendingImport.name }}」？</span>
           <span class="val" data-import-confirm>會換掉現在這一局{{ eng.hasCharacter ? `（第 ${g.day} 天・${g.placeLabel}；沒存的進度會沒有）` : '' }}。要留著現在這一局，先到「存檔」存好。
             <label v-if="pendingImport.n > 0"><input v-model="restoreImages" type="checkbox" data-restore-images>還原形象圖與插圖（{{ pendingImport.n }} 張）</label></span>
@@ -181,13 +192,16 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 
       <template v-else-if="tab === 'snap'">
         <p class="setgrp">委託副本的快照<Hint>每個階段開始時和每場戰鬥開打前各存一個快照。戰敗之後選「重來這場戰鬥」回到開打前；「回到這個階段開始時」委託沒有失敗，可以換一條分支或換一個面再走；撤退回到進入入口的那一刻，委託還在手上。回退時保留紀錄與性經歷記錄，其餘回到那個時間點。</Hint></p>
-        <div v-if="!snaps.length" class="empty-note">現在不在委託副本裡。進入委託的副本時會存入口與階段的快照。</div>
+        <div v-if="!snaps.length" class="empty-note">現在沒有快照。進入委託的副本時會存入口與階段的快照。</div>
         <div class="grid2">
-        <div v-for="s in snaps" :key="s.id" class="setrow">
-          <span class="nm"><span class="kc" :style="{ '--c': s.kind === '戰鬥' ? 'var(--hp)' : s.kind === '入口' ? 'var(--ap)' : 'var(--ram)' }">{{ s.kind }}</span>{{ s.label }}</span>
-          <span class="val">{{ s.at }}</span>
-          <ReasonButton sm :pri="snapshotUse(g.snapshots, s).action === '重來這場戰鬥'" :reason="snapshotUse(g.snapshots, s).reason" @go="useSnap(s.id)">{{ snapshotUse(g.snapshots, s).action }}</ReasonButton>
+        <div v-for="s in snaps" :key="s.id" class="setrow snap" data-snap-row>
+          <span class="nm"><span class="kc" :style="{ '--c': KIND_COLOR[s.kind] }">{{ s.kind }}</span>{{ s.label }}</span>
+          <ReasonButton sm :pri="s.kind === '戰鬥'" :reason="s.reason" data-snap-go @go="askSnap = s.id">{{ s.action }}</ReasonButton>
         </div>
+        </div>
+        <div v-if="asked" class="setrow snap" v-reveal-ask data-snap-ask>
+          <span class="nm">{{ asked.action }}？時間與錢會回到「{{ asked.label }}」，之後的紀錄標成被收回。</span>
+          <span class="segs"><button type="button" class="btn sm pri" data-snap-yes @click="useSnap(asked)">{{ asked.action }}</button><button type="button" class="btn sm" data-snap-no @click="askSnap = null">取消</button></span>
         </div>
         <div class="lockline"><span class="lk">固定</span><b>重來與回退一律可以。</b><Hint>不管選哪個難度，戰敗之後都可以重來這場戰鬥，或回到這個階段開始時。這一條不是存檔規則，所以設定裡沒有開關。</Hint></div>
       </template>
@@ -219,5 +233,6 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
   .setrow { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
   .setrow > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
 }
+.setrow.snap { grid-template-columns: minmax(0, 1fr) auto; margin-top: var(--space-2); }
 .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>

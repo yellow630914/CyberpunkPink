@@ -26,25 +26,29 @@ export interface KeyContext {
   canMove: boolean
   /** 在遊戲裡的畫面（主畫面、家園、子網、地點）：字母快捷鍵只在這些畫面有用 */
   inGame: boolean
+  /** 不在上面那幾頁、但能快速存讀檔的畫面（戰鬥頁上戰鬥已經結束：戰敗的選擇、戰利品） */
+  canQuick?: boolean
   /** 在主畫面（區域地圖與城市地圖只從主畫面開） */
   onMain: boolean
   /** 主畫面在副本模式（0ew-5）：空白鍵是「等一格」 */
   runMode?: boolean
-  /** 在戰鬥畫面（現實戰鬥、內海戰鬥、輿論戰；COMBAT_ROUTES）：F5 與 Ctrl+S 攔下來、提示不能快速存檔（0ig） */
+  /** 現在不能快速存檔（戰鬥中、戰敗還沒選；quicksaveWhy）：F5 與 Ctrl+S 攔下來、提示原因（0ig） */
   inCombat?: boolean
 }
 
 /** 戰鬥畫面的路由（App 用它填 KeyContext.inCombat）：現實戰鬥、內海戰鬥、輿論戰 */
 export const COMBAT_ROUTES: ReadonlySet<string> = new Set(['/combat', '/netcombat', '/opinion'])
 /**
- * 現在算不算在戰鬥中（0ke-C）：現實戰鬥、內海戰鬥的畫面一律算；輿論戰的頁面要真的有進行中的輿論戰（opinionActive）才算，
+ * 現在算不算在戰鬥中（0ke-C）：現實戰鬥、內海戰鬥的畫面看引擎是不是還在打（打完等著選、看戰利品不算）；輿論戰的頁面要真的有進行中的輿論戰（opinionActive）才算，
  * 還沒開打的準備頁（自己發起）與剛結束的結果卡不算，快速存檔照常能用。
  */
-export function inCombatNow(path: string, opinionActive: boolean): boolean {
-  return path === '/opinion' ? opinionActive : COMBAT_ROUTES.has(path)
+export function inCombatNow(path: string, opinionActive: boolean, inBattle = true): boolean {
+  return path === '/opinion' ? opinionActive : COMBAT_ROUTES.has(path) && inBattle
 }
 /** 戰鬥中按快速存檔鍵的提示（0ig） */
 export const QUICKSAVE_IN_COMBAT = '戰鬥中不能快速存檔。'
+/** 現在不能快速存檔的原因；可以存是 null。戰敗還沒選之前也不存，但不說「戰鬥中」 */
+export const quicksaveWhy = (fighting: boolean, defeat: boolean): string | null => (fighting ? QUICKSAVE_IN_COMBAT : defeat ? '戰敗之後的選擇還沒做完，先不能快速存檔。' : null)
 
 const MOVES: Record<string, [number, number]> = {
   arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0],
@@ -59,8 +63,8 @@ export function keyAction(e: KeyLike, ctx: KeyContext): KeyAction | null {
   const k = e.key.toLowerCase()
   const mod = !!(e.ctrlKey || e.metaKey)
   if (k === 'escape') return { type: 'escape' }
-  if ((mod && k === 's') || k === 'f5') return ctx.inCombat ? { type: 'quicksave_blocked' } : ctx.inGame ? { type: 'quicksave' } : null
-  if (k === 'f9') return ctx.inGame ? { type: 'quickload' } : null
+  if ((mod && k === 's') || k === 'f5') return ctx.inCombat ? { type: 'quicksave_blocked' } : ctx.inGame || ctx.canQuick ? { type: 'quicksave' } : null
+  if (k === 'f9') return ctx.inGame || ctx.canQuick ? { type: 'quickload' } : null
   if (ctx.typing || ctx.dialogOpen || mod || e.altKey) return null
   const mv = MOVES[k]
   if (mv) return ctx.canMove ? { type: 'move', dx: mv[0], dy: mv[1] } : null

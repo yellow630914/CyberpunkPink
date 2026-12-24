@@ -1,7 +1,7 @@
 // 白箱 S5b：存檔、世界包、提示詞組、用量的瀏覽器儲存與建角草稿（ui/src/lib）。只加測試、不改程式。
 // 規格：UI 14、15 節；DATA 15.5；PROMPTS 2.6、2.11、10.9。報告：dev/reports/whitebox/S5b.md。
 import { describe, expect, it, vi } from 'vitest'
-import { migrateSave, packSave, rollbackKeeping, snapshotUse, underageAt, unpackSave, type Snapshot } from '../../src/lib/save'
+import { migrateSave, packSave, underageAt, unpackSave } from '../../src/lib/save'
 import { LEGACY_KEYS, idbSaveStorage, memorySaveStorage, migrateLegacy, saveStorage, setSaveStorage } from '../../src/lib/saveStore'
 import { legacyProblem, packBundle, savedWorldOf, unpackBundle, worldRetiredWhy } from '../../src/lib/engineSave'
 import { defaultStorage, freshPackId, idbStorage, memoryStorage, readPrefs, writePrefs } from '../../src/lib/packStore'
@@ -79,22 +79,6 @@ describe('存檔的打包與讀回（UI 15 節；save.ts）', () => {
     expect(underageAt(JSON.parse('{"__proto__":{"age":3}}'))).toHaveLength(1)
     const r = unpackSave(packSave({ npcs: [{ age: 1 }, { age: 2 }, { age: 3 }, { age: 4 }] }, meta))
     expect(!r.ok && r.error).toContain('npcs[2].age）')
-  })
-  it('回退保留紀錄、性經歷；記憶與其餘照快照；不共用物件', () => {
-    const cur = { log: ['新'], sexRecord: { n: 2 }, npcs: { a: { memories: ['m2'] }, gone: { memories: ['x'] } } }
-    const snap = { log: ['舊'], sexRecord: { n: 1 }, npcs: { a: { memories: [] } }, money: 5 }
-    const out = rollbackKeeping(cur as never, snap as never, '收回') as unknown as typeof snap
-    expect(out).toEqual({ log: ['收回', '新'], sexRecord: { n: 2 }, npcs: { a: { memories: [] } }, money: 5 })
-    out.log.push('z')
-    expect(cur.log).toEqual(['新'])
-    expect(rollbackKeeping({ log: [] }, { log: ['a'] })).toEqual({ log: [] })
-  })
-  it('快照能不能用：舊的階段灰掉而且有原因', () => {
-    const s = (id: string, kind: string) => ({ id, kind }) as Snapshot
-    const list = [s('0', '入口'), s('1', '階段'), s('2', '階段'), s('3', '戰鬥')]
-    expect(list.map((x) => snapshotUse(list, x).reason === null)).toEqual([true, false, true, true])
-    expect(snapshotUse(list, list[1]!).reason).toMatch(/。$/)
-    expect(snapshotUse([], s('9', '階段')).reason).not.toBeNull()
   })
   it('外層的存檔：舊的假存檔、別的遊戲、比較新、缺內容、未成年各有原因；世界欄只認 formal（0cy）', () => {
     const ok = packBundle('{}', {}, meta)

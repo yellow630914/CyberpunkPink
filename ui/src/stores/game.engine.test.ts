@@ -135,23 +135,3 @@ describe('存檔的形狀（M0-ui-engine 第五節第 3 步：引擎的那幾樣
     expect(g.saveMeta('自動')).toMatchObject({ day: 14, time: '18:00', kind: '自動' })
   })
 })
-
-describe('戰鬥開打前的快照（地下城、子網的舊戰場；委託副本的階段快照在引擎）', () => {
-  it('回到戰鬥開打前：錢回到當時；紀錄保留並多一則說明', () => {
-    const g = useGame()
-    const s = g.takeSnapshot('戰鬥', '戰鬥開打前')
-    g.money.cash -= 200
-    g.addLog({ prose: ['打了一架'] })
-    g.rollback(s.id)
-    expect(g.money.cash).toBe(3700)
-    expect(quiet(g.log).map((x) => (x as { prose: string[] }).prose[0])).toEqual([expect.stringContaining('這一段經歷被收回了'), '打了一架'])
-  })
-
-  it('找不到的快照什麼都不做', () => {
-    const g = useGame()
-    const e = useEngine()
-    const before = json(e.state)
-    g.rollback('nope')
-    expect(json(e.state)).toBe(before)
-  })
-})

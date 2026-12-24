@@ -6,7 +6,7 @@ import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { OVER_NAME, bracketKey, bracketRule, costParts, deckLine, DECK_NAME, keptLine, roman, sortSites } from '../lib/diveView'
+import { OVER_NAME, bracketKey, bracketRule, costParts, deckLine, DECK_NAME, keptLine, roman, splitSites } from '../lib/diveView'
 import { failText } from '../lib/lifeView'
 
 /**
@@ -21,7 +21,7 @@ const ui = useUi()
 const view = computed(() => e.dive.view())
 const opts = computed(() => view.value.options)
 const dive = computed(() => view.value.dive)
-const sites = computed(() => sortSites(view.value.sites))
+const siteGroups = computed(() => { const x = splitSites(view.value.sites, (s) => !!keptOf(s.id)); return [x.head, x.rest] })
 const brackets = computed(() => (view.value.diving ? e.maze.brackets() : []))
 const parts = computed(() => costParts(opts.value))
 const bodyAt = computed(() => (dive.value ? e.placeName(dive.value.body) : ''))
@@ -93,14 +93,17 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
 
       <section class="panel cut pad mt" data-sites>
         <p class="h">去處<Hint>自己去挖子網要有甲板（租的也行）；訪客只能去不需要甲板的地方。去不了的變灰，點了會說明原因。</Hint></p>
-        <div v-if="!sites.length" class="empty-note">現在沒有去處。</div>
+        <div v-if="!view.sites.length" class="empty-note">現在沒有去處。</div>
+        <component :is="i === 0 ? 'div' : 'details'" v-for="(rows, i) in siteGroups" v-show="rows.length" :key="i" :data-sites-more="i === 1 ? '' : undefined">
+        <summary v-if="i === 1" class="more">還有 {{ rows.length }} 處（全部 {{ view.sites.length }} 處）</summary>
         <div class="grid2">
-          <div v-for="s in sites" :key="s.id" class="site" :class="{ 'is-unavailable': !!s.block }" :data-site="s.id">
+          <div v-for="s in rows" :key="s.id" class="site" :class="{ 'is-unavailable': !!s.block }" :data-site="s.id">
             <span class="grow"><b>{{ s.name }}</b><small v-if="s.desc">{{ s.desc }}</small>
               <small v-if="keptOf(s.id)" class="kept" data-kept>{{ keptLine(keptOf(s.id)!) }}</small></span>
             <ReasonButton sm pri :reason="s.block" :data-go="s.id" @go="go(s.id)">前往</ReasonButton>
           </div>
         </div>
+        </component>
       </section>
 
       <section class="panel cut pad mt" data-maze>
@@ -139,6 +142,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
 
 <style scoped>
 .mt { margin-top: var(--space-4); }
+.more { cursor: pointer; margin: var(--space-3) 0 var(--space-2); font-weight: 800; color: var(--ink-2); }
 .note { margin: 0 0 var(--space-3); color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .site { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .site .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }

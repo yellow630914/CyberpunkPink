@@ -6187,3 +6187,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4710 | 機甲武器沒有店收；買殘骸拆武器、換骨架都不會賺錢 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
 | 4711 | 買機甲能選的機師：主角不受限，隊友要有機師路數（`pilotTier > 0`）；`buyBlock` 同樣擋 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
 | 4712 | `mech_grant` 不看路數；已經綁在沒有路數的人身上的機甲照舊讀得進、領得走 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
+| 4713 | 存檔視窗的「委託副本的快照」只讀引擎的 `state.snapshots`，每一種列最新一份；按下去走引擎的撤退、回到階段開始、重來 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4714 | 讀檔、匯入之後的頁面由進行中的活動決定（輿論戰、網內、牆外、地點、主畫面），和原本在哪一頁無關 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4715 | 標題、開新局、編輯器、工坊不畫局裡自動打開的視窗（事件、任務、結算卡）；引擎裡那件事留著，回到遊戲再畫 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4716 | 就地詢問（`v-reveal-ask`）出現時，確認鈕捲到畫面內、按得到的地方 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |

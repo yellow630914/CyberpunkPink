@@ -19,6 +19,8 @@ const emit = defineEmits<{
 const e = useEngine()
 const rules = computed(() => e.opinion.rules())
 const nameOf = (id: string): string => e.fixer.actorName(id)
+/** 這一招做什麼（技能的說明）：滑鼠停留、手指長按看；做不到的加上原因 */
+const moveTip = (m: MoveView): string => [e.skills.abilities().find((a) => m.id.split(/[:@/]/).includes(a.id))?.text.replaceAll('**', ''), e.judgeWhy ?? (!props.live ? NOT_NOW.value : m.reason)].filter(Boolean).join('\n')
 const seatMoves = computed(() => props.v.moves.filter((m) => props.actor === null || m.actor === props.actor))
 const capReason = computed(() => (props.v.can_capture ? null : props.v.cells.find((c) => c.reason && c.owner !== 'you')?.reason ?? '現在沒有可以佔的格子。'))
 const NOT_NOW_DEFAULT = '現在不是你可以動的時候。'
@@ -53,7 +55,7 @@ const sheet = ref(!isPhone())
     <div class="moves" data-moves>
       <div v-if="v.seats.length > 1" class="who" data-who><span class="t-fine">先選誰出</span><button v-for="s in v.seats" :key="s.actor" type="button" class="btn sm" :class="{ pri: actor === s.actor }" :data-who="s.actor" @click="emit('actor', s.actor)">{{ nameOf(s.actor) }}</button></div>
       <div v-if="!seatMoves.length" class="empty-note" data-no-moves>沒有可以用的招。</div>
-      <ReasonButton v-for="m in seatMoves" :key="m.id" sm :pri="mode === `move:${m.id}`" :reason="!live ? NOT_NOW : m.reason" :data-move="m.id" :data-can="m.can ? '1' : '0'" @go="emit('move', m)">
+      <ReasonButton v-for="m in seatMoves" :key="m.id" sm :pri="mode === `move:${m.id}`" :reason="!live ? NOT_NOW : m.reason" :title="moveTip(m)" :data-move="m.id" :data-can="m.can ? '1' : '0'" @go="emit('move', m)">
         {{ m.name }}<small class="cost">{{ m.cost }} 點</small><small v-if="m.limit" class="cost" data-move-left>剩 {{ m.limit.left }}／{{ m.limit.n }}（每{{ m.limit.per === 'war' ? '場' : '回合' }}）</small><small v-if="m.id.startsWith('stance:')" class="cost">姿態</small>
       </ReasonButton>
       <p v-if="v.moves_skipped.length" class="t-fine" data-skipped>有 {{ v.moves_skipped.length }} 招的資料有問題，略過了。</p>

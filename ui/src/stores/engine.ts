@@ -2389,6 +2389,12 @@ export const useEngine = defineStore('engine', () => {
     /** 內容裡的中間人（id 照內容的順序）與一位的資料 */
     ids: (): string[] => game.k.content.list<FixerEntry>('fixer').map((f) => f.id),
     entry: (id: string): FixerEntry | undefined => game.k.content.get<FixerEntry>('fixer', id),
+    /** 沒指定時先看哪一位：所在那一區的 → 出身的 → 內容的第一位（r51） */
+    first: (): string => {
+      const all = game.k.content.list<FixerEntry>('fixer')
+      const from = (pc.value?.ext.origin as { fixer?: string } | undefined)?.fixer
+      return (all.find((f) => f.district === state.value.location.district) ?? all.find((f) => f.id === from) ?? all[0])?.id ?? ''
+    },
     /** 這位中間人今天的委託、信譽夠不夠、簡報與三種付法（引擎的 board） */
     board: (id: string): BoardView => { void state.value; return fixerBoard(game.k, game.state, id) },
     /** 手上進行中的委託（最近接的在最前） */

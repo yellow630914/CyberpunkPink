@@ -8,7 +8,7 @@ import { DISTRICTS } from '../data/districts'
 import { START_BASICS, START_LEARNED } from '../data/profile'
 import { useEngine } from './engine'
 import { useUi } from './ui'
-import { packSave, rollbackKeeping, type Snapshot } from '../lib/save'
+import { packSave } from '../lib/save'
 
 /**
  * 假存檔：主角、背包、裝備、所在地、時間、錢、紀錄（義體、沉溺、藥是引擎的：stores/engine.ts 的 body）。
@@ -83,7 +83,6 @@ export const useGame = defineStore('game', () => {
   const learned = ref<string[]>([...START_LEARNED])
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
   const lastBattle = ref<{ kind: 'real' | 'net' | 'opinion' | 'subnet' | 'scene'; result: string; text: string; rounds?: number; crits?: number; downs?: number; lethal?: number } | null>(null)
-  const snapshots = ref<Snapshot[]>([])
   /** 紀錄：引擎的報告轉成的（最新的在最前面） */
   const log = computed<LogEntry[]>(() => eng.log)
 
@@ -167,35 +166,11 @@ export const useGame = defineStore('game', () => {
   }
   function packed(kind: '手動' | '自動' | '快照' = '手動') { return packSave(serialize(), saveMeta(kind)) }
 
-  /**
-   * 戰鬥開打前的快照（地下城、子網這些還沒搬進引擎的舊戰場用）：只留最新的一份。
-   * 委託副本的「入口」「階段」快照在引擎裡（state.snapshots，kind entry、stage；撤退與回到階段開始時都是引擎的回退），不在這裡。
-   */
-  let snapSeq = 1
-  function takeSnapshot(kind: '戰鬥', label: string) {
-    const s: Snapshot = { id: `snap${snapSeq++}`, kind, label, at: `第 ${day.value} 天 ${timeLabel.value}`, state: JSON.stringify(serialize()), engine: eng.save() }
-    snapshots.value = snapshots.value.filter(x => x.kind !== kind)
-    snapshots.value.push(s)
-    return s
-  }
-  /** 回退：保留紀錄與性經歷記錄。 */
-  function rollback(id: string) {
-    const s = snapshots.value.find(x => x.id === id)
-    if (!s) return
-    const now = { ...serialize(), log: [] as unknown[] }
-    const snap = { ...(JSON.parse(s.state) as SaveState), log: [] as unknown[] }
-    const note = { prose: [`這一段經歷被收回了：時間回到${s.label}（${s.at}）。`] }
-    hydrate(rollbackKeeping(now as never, snap as never, note) as Partial<SaveState>)
-    // 時間、錢、紀錄在引擎：引擎的時間只往前，所以用快照裡的引擎存檔讀回去（連回退的堆疊一起清掉）
-    if (s.engine) eng.rewind(s.engine, note.prose[0]!)
-    else addLog(note)
-  }
-
   return {
     day, minutes, money, hostility, character, party, loc, log,
     timeLabel, weekday, billIn, district, districtName, blockName, netPlace, placeLabel, topHostility,
     advance, addLog,
-    basics, learned, lastBattle, snapshots,
-    serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
+    basics, learned, lastBattle,
+    serialize, hydrate, saveMeta, packed,
   }
 })

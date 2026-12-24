@@ -1,12 +1,65 @@
 {
   "id": "ui-retreat-time",
   "bug": "2026-11-21-ui-retreat-time",
-  "note": "SERIES 第 6 節：撤退把城市的時間也回到進入入口那一刻。現在時間不回去（serialize 拿掉了 day、minutes，而引擎的時間不能用變更往回走）。",
+  "note": "SERIES 第 6 節：撤退把城市的時間與錢也回到進入入口那一刻（引擎的 entry 快照；出發時 08:30）。",
+  "draft": {
+    "name": "露",
+    "gender": "female",
+    "age": 22,
+    "origin": "hive",
+    "originChoice": {
+      "favor": "lonestar"
+    },
+    "attrPick": {
+      "reflex": 15,
+      "charm": 14,
+      "intellect": 13,
+      "body": 12,
+      "resolve": 10,
+      "tech": 8
+    },
+    "attrBonus": {
+      "tech": -4,
+      "reflex": 3,
+      "resolve": 3
+    },
+    "skills": {
+      "streetwise": 3,
+      "negotiate": 3,
+      "perform": 2,
+      "stealth": 2
+    },
+    "perks": [
+      "smooth_talker",
+      "tough"
+    ]
+  },
   "steps": [
     {
-      "type": "snapshot",
-      "kind": "入口",
-      "label": "入口"
+      "type": "ai",
+      "useAi": false
+    },
+    {
+      "type": "newGame",
+      "seed": 7
+    },
+    {
+      "type": "create"
+    },
+    {
+      "type": "act",
+      "text": "先在街上走走"
+    },
+    {
+      "type": "arrive",
+      "block": "b_hive_atrium"
+    },
+    {
+      "type": "takeJob",
+      "fixer": "fx_alian"
+    },
+    {
+      "type": "depart"
     },
     {
       "type": "advance",
@@ -18,19 +71,20 @@
       "amount": 100
     },
     {
-      "type": "rollback"
+      "type": "retreat"
     }
   ],
   "expect": {
     "time": {
-      "day": 14,
-      "hour": 17,
-      "minute": 20
+      "day": 1,
+      "hour": 8,
+      "minute": 30
     },
     "money": {
-      "cred": 4320,
-      "cash": 3700
+      "cred": 750,
+      "cash": 750
     },
+    "commission": null,
     "thrown": []
   }
 }

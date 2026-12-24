@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
@@ -82,7 +83,7 @@ const VISIT_ROWS = computed(() => {
           <template v-if="p.kind === 'lodger' || p.kind === 'cohabit'">
             <template v-if="confirming === p.npc">
               <span class="ask">{{ p.kind === 'cohabit' ? '同居的人搬走會掉親密度。' : `${heId(p.npc)}會搬走。` }}確定嗎？</span>
-              <button type="button" class="btn sm" data-confirm @click="askLeave(p.npc!)">確定</button>
+              <button type="button" class="btn sm" data-confirm v-reveal-ask @click="askLeave(p.npc!)">確定</button>
               <button type="button" class="btn sm" @click="confirming = null">取消</button>
             </template>
             <ReasonButton v-else sm :reason="e.home.askLeaveBlock(p.npc!)" data-ask-leave @go="askLeave(p.npc!)">請{{ heId(p.npc) }}搬走</ReasonButton>
@@ -172,11 +173,11 @@ const VISIT_ROWS = computed(() => {
 .pick { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .sel { font: 800 var(--fs-sm) var(--font); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--a); color: var(--ink); max-width: 100%; }
 .rows { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; background: var(--bg-2); padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
-.line small { color: var(--ink-3); font-size: var(--fs-fine); }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; background: var(--bg-2); padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
+.line small { grid-column: 1 / -1; order: 3; color: var(--ink-3); font-size: var(--fs-fine); }
+.line small:empty { display: none; }
 .chk { font-size: var(--fs-sm); display: inline-flex; gap: var(--space-2); align-items: center; }
 .exposed { color: var(--warn); font-size: var(--fs-sm); margin-top: var(--space-2); }
 .visit { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); }
 .parts { margin: 0 0 var(--space-3); padding: 0 0 0 var(--space-5); }
-@media (max-width: 560px) { .line { grid-template-columns: 1fr auto; } .line small { grid-column: 1 / -1; order: 3; } }
 </style>

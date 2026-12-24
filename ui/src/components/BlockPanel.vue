@@ -105,7 +105,7 @@ async function callTaxi(key: string) {
             <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
             <span v-else class="noic" />
             <span class="pn"><button type="button" class="lnk" data-way-place :title="dest?.block === target.block && dest.marker === pl.marker ? '取消指路' : '指路到這裡'" :aria-pressed="dest?.block === target.block && dest.marker === pl.marker" @click="setWay(pl.name, pl.marker)">{{ pl.name }}</button><small class="t-fine">{{ pl.typeName }}</small></span>
-            <b class="hrs" :class="{ shut: !!pl.reason, long: pl.hours.length > 8 }" :title="pl.reason ?? undefined">{{ pl.hours }}<template v-if="pl.reason">・休息</template></b>
+            <b class="hrs" :class="{ shut: !!pl.reason, long: pl.hours.length > 8 }" :title="pl.reason ?? undefined">{{ pl.hours }}<template v-if="pl.reason">・休息</template></b><small v-if="pl.reason" class="shutwhy" data-place-why>{{ pl.reason }}</small>
           </li>
         </ul>
         <details v-if="placesRest.length" class="prest" data-places-more>
@@ -115,7 +115,7 @@ async function callTaxi(key: string) {
               <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
               <span v-else class="noic" />
               <span class="pn"><button type="button" class="lnk" data-way-place :title="dest?.block === target.block && dest.marker === pl.marker ? '取消指路' : '指路到這裡'" :aria-pressed="dest?.block === target.block && dest.marker === pl.marker" @click="setWay(pl.name, pl.marker)">{{ pl.name }}</button><small class="t-fine">{{ pl.typeName }}</small></span>
-              <b class="hrs" :class="{ shut: !!pl.reason, long: pl.hours.length > 8 }" :title="pl.reason ?? undefined">{{ pl.hours }}<template v-if="pl.reason">・休息</template></b>
+              <b class="hrs" :class="{ shut: !!pl.reason, long: pl.hours.length > 8 }" :title="pl.reason ?? undefined">{{ pl.hours }}<template v-if="pl.reason">・休息</template></b><small v-if="pl.reason" class="shutwhy" data-place-why>{{ pl.reason }}</small>
             </li>
           </ul>
         </details>
@@ -165,6 +165,9 @@ async function callTaxi(key: string) {
 .plist li:has(.hrs.long) { grid-template-columns: 16px minmax(0, 1fr); }
 .hrs.long { grid-column: 2; text-align: left; max-width: none; color: var(--ink-2); }
 .hrs.long.shut { color: var(--warn); }
+/* 原因平常是滑鼠停留的說明；用手指點的畫面直接寫出來 */
+.shutwhy { display: none; grid-column: 2 / -1; color: var(--warn); font-size: var(--fs-fine); }
+@media (--bp-touch) { .shutwhy { display: block; } }
 .prest { margin-top: var(--space-2); }
 .prest summary { cursor: pointer; color: var(--ink-2); font: 800 var(--fs-fine) var(--font); }
 .bquests { margin-top: var(--space-2); }

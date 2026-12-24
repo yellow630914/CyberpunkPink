@@ -28,6 +28,8 @@ const methodName = (id: string): string => sv.value.methods.find(m => m.id === i
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
 const working = ref(false)
 const buyWith = ref<IntelWith>('cash')
+/** 同一類可能有好幾項：帶未知清單裡的第幾項，買情報的選單才分得出來 */
+const labelOf = (u: { id: string; cat_name: string }): string => `${sv.value.unknowns.findIndex(x => x.id === u.id) + 1}. ${u.cat_name}`
 const hidden = computed(() => sv.value.unknowns.filter(u => !u.revealed))
 /** 買到的那一項揭開了就是沒選，不換成下一項（lib/usePick.ts） */
 const { id: buyTarget, item: target } = usePick(() => hidden.value, u => u.id)
@@ -69,7 +71,7 @@ async function buy() {
       <p class="h">未知清單・已揭開 {{ sv.unknowns.filter(u => u.revealed).length }}／{{ sv.unknowns.length }}</p>
       <div class="grid2" style="--col-min: 200px">
         <div v-for="u in sv.unknowns" :key="u.id" class="unk" :class="{ open: u.revealed, fresh: fresh.has(u.id), net: u.face === 'net' }" :data-unknown="u.id" :data-face="u.face ?? undefined">
-          <span class="kc">{{ u.cat_name }}<em v-if="u.face === 'net'" class="fm" data-face-mark>內海</em></span><b>{{ u.revealed ? u.text : '？？？？' }}</b>
+          <span class="kc">{{ labelOf(u) }}<em v-if="u.face === 'net'" class="fm" data-face-mark>內海</em></span><b>{{ u.revealed ? u.text : '？？？？' }}</b>
           <small v-if="!u.revealed">{{ u.methods.map(methodName).join('・') }}可以揭開</small>
         </div>
       </div>
@@ -106,7 +108,7 @@ async function buy() {
       <section class="panel cut pad">
         <p class="h">買情報<Hint>指定一項，付錢或用掉一個人情就能直接揭開；不用擲骰、不花時間，也不算踩點次數。</Hint></p>
         <label class="buy"><span class="k">買哪一項</span>
-          <select v-model="buyTarget" data-buy-target><option v-for="u in hidden" :key="u.id" :value="u.id">{{ u.cat_name }}</option></select></label>
+          <select v-model="buyTarget" data-buy-target><option v-for="u in hidden" :key="u.id" :value="u.id">{{ labelOf(u) }}</option></select></label>
         <div class="row-list">
           <button v-for="o in sv.intel" :key="o.id" type="button" class="lrow" :class="{ on: buyWith === o.id, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-intel="o.id" @click="buyWith = o.id">
             <span class="grow"><b>{{ o.name }}</b><small>{{ o.cost }}</small><small v-if="o.block" class="warn-t">{{ o.block }}</small></span>
@@ -127,7 +129,7 @@ async function buy() {
 .unk .fm { font-style: normal; margin-left: var(--space-3); padding: 0 var(--space-2); border-radius: 4px; background: var(--net); color: var(--bg); }
 .unk.fresh { box-shadow: inset 0 0 0 2px var(--a); }
 .unk small { color: var(--ink-3); font-size: var(--fs-fine); }
-.kc { font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); }
+.kc { font-size: var(--fs-fine); font-weight: 800; justify-self: start; color: var(--bg); background: var(--ink-2); }
 .pips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .pips i { width: 26px; height: 12px; background: var(--bg-2); }
 .pips i.used { background: var(--a); }

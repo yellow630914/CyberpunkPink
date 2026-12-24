@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../lib/revealDetail'
 import { brandName } from '../lib/displayName'
 import { computed, ref } from 'vue'
 import type { WindowInput, WindowOption } from '@engine/src/features/unreg'
@@ -73,7 +74,7 @@ async function go() {
           <p v-else class="empty-note">這一類沒有可以指定的方向，窗口自己決定。</p>
         </div>
         <div v-if="reason" class="blocking" data-window-reason>{{ reason }}</div>
-        <div v-if="confirming" class="warnbox" data-window-confirm>
+        <div v-if="confirming" class="warnbox" v-reveal-ask data-window-confirm>
           <p><b>要用掉一個大人情嗎？</b>換完這一件，這個勢力的窗口就不能再用了，用掉的人情也不會回來。</p>
           <div class="go"><button type="button" class="btn" @click="confirming = false">再想想</button><button type="button" class="btn pri" data-window-yes @click="go">用掉，換這一件</button></div>
         </div>

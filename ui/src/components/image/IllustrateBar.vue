@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, ref } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -60,7 +61,7 @@ function go(): void {
       <span class="img-note" data-auto-note>{{ autoText }}</span>
       <button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button>
     </div>
-    <div v-if="confirmReplace" class="ib-confirm" role="alertdialog" data-replace-confirm>
+    <div v-if="confirmReplace" class="ib-confirm" v-reveal-ask role="alertdialog" data-replace-confirm>
       <span>會換掉這則日誌的 {{ made }} 張插圖。</span>
       <button type="button" class="btn sm pri" data-replace-yes @click="go">換掉</button>
       <button type="button" class="btn sm" data-replace-no @click="confirmReplace = false">先不要</button>

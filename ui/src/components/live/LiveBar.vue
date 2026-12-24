@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -60,7 +61,7 @@ async function doCut(): Promise<void> {
         <template v-else>
           <span class="t-fine" data-cut-ask>要提早收播嗎？「最多幾次」的目標不算達成。</span>
           <button type="button" class="btn sm" data-cut-no @click="confirming = false">再播一下</button>
-          <button type="button" class="btn sm pri" data-cut-yes @click="doCut">收播</button>
+          <button type="button" class="btn sm pri" data-cut-yes v-reveal-ask @click="doCut">收播</button>
         </template>
       </template>
     </div>

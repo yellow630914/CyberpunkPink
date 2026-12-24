@@ -12,7 +12,7 @@ import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
-import { QUICKSAVE_IN_COMBAT, inCombatNow } from '../lib/keys'
+import { quickGate } from '../lib/quickGate'
 import { useRoute } from 'vue-router'
 import { withKey } from '../lib/breakpoints'
 
@@ -37,11 +37,11 @@ const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
 const router = useRouter()
 const route = useRoute()
-/** 戰鬥畫面裡快速存檔鈕與 F5／Ctrl+S 同一句提示、不存檔（0in） */
-const inCombat = computed(() => inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active))
+/** 戰鬥中、戰敗還沒選時，快速存檔鈕與 F5／Ctrl+S 同一句提示、不存檔（0in） */
+const noQuick = computed(() => quickGate(eng, route.path).why)
 const eventTitle = (c: (typeof cityEvents.value)[number]): string => `${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`
 /** 放不下就照順序收（每一級收什麼在下面的樣式）：不切字、不掉到第二行。會折行的版面（直放的手機）不收 */
-const TIGHT_LEVELS = 9
+const TIGHT_LEVELS = 11
 const bar = ref<HTMLElement | null>(null)
 function fit(): void {
   const el = bar.value
@@ -78,7 +78,7 @@ const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
 const saves = useSaves()
 /** 存檔、讀檔、快速存讀（0bc：放在右上角，不藏在選單裡）。沒有存檔規則會擋存讀；判定中引擎不收，原因是引擎的 judgeWhy；快速讀檔沒有自動格時說原因 */
 const quickLoadWhy = computed(() => eng.judgeWhy ?? (saves.quick ? null : '還沒有快速存檔：先按一次快速存檔。'))
-async function quickSaveBtn() { if (inCombat.value) { ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); return } if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } const r = await saves.quickSaveResult(); ui.toast(r.text, r.ok ? 'info' : 'warn') }
+async function quickSaveBtn() { if (noQuick.value) { ui.toast(noQuick.value, 'warn'); return } if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } const r = await saves.quickSaveResult(); ui.toast(r.text, r.ok ? 'info' : 'warn') }
 function quickLoadBtn() {
   if (quickLoadWhy.value) { ui.toast(quickLoadWhy.value, 'warn'); return }
   const err = saves.quickLoad()
@@ -123,7 +123,7 @@ function undoStep() {
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="讀檔" :title="eng.judgeWhy || '讀檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-load-btn @click="openSaves('slots')">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M12 18v-6m-3 3l3-3 3 3" fill="none" stroke="#F06AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(inCombat || eng.judgeWhy) }" aria-label="快速存檔" :title="inCombat ? QUICKSAVE_IN_COMBAT : eng.judgeWhy || `${withKey('快速存檔', 'F5')}：存進固定的快速存檔格`" :aria-disabled="inCombat || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(noQuick || eng.judgeWhy) }" aria-label="快速存檔" :title="noQuick || eng.judgeWhy || `${withKey('快速存檔', 'F5')}：存進固定的快速存檔格`" :aria-disabled="noQuick || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><path d="M13 7l-4 6h3l-1 5 4-6h-3z" fill="#F06AA0"/></svg>
       </button>
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || `${withKey('快速讀檔', 'F9')}：讀回快速存檔格`" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
@@ -183,14 +183,16 @@ function undoStep() {
 [data-skin="net"] .status { background: var(--bg-1); border-bottom: 3px solid var(--o); }
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
-/* 放不下時收東西的順序：遊戲名 → 大事剩幾天 → 星期與直線 → 第二個敵對的勢力 → 大事併成一個數字 → 街區名（留區） → 敵對值 → 帳單 → 大事 */
+/* 放不下時收東西的順序：遊戲名 → 大事剩幾天 → 星期與直線 → 第二個敵對的勢力 → 大事併成一個數字 → 街區名（留區） → 敵對值 → 帳單 → 大事 → 欠你的人情 → 靜音鈕（設定裡還有） */
 .status[data-tight~="1"] .brand, .status[data-tight~="2"] .ce-left, .status[data-tight~="3"] :is(.wk, .sep), .status[data-tight~="4"] .hos + .hos,
-.status[data-tight~="5"] .ce, .status[data-tight~="6"] .blk, .status[data-tight~="7"] .hos-st, .status[data-tight~="8"] .bill-st, .status[data-tight~="9"] .ce-top { display: none; }
+.status[data-tight~="5"] .ce, .status[data-tight~="6"] .blk, .status[data-tight~="7"] .hos-st, .status[data-tight~="8"] .bill-st, .status[data-tight~="9"] .ce-top,
+.status[data-tight~="10"] [data-favor-owed], .status[data-tight~="11"] .mute-btn { display: none; }
 .status[data-tight~="3"] .info { gap: var(--space-3); }
 .status[data-tight~="5"] .ce-n { display: block; }
 @media (--bp-phone) { .hide-m { display: none; } .ce-top { min-width: 7em; flex: 0 1 auto; overflow: hidden; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
 /* 橫放的手機很矮：只佔一排，快速存讀檔不另起一列 */
 @media (--bp-phone-low) { .status { flex-wrap: nowrap; } .qs { order: 0; flex: none; } }
+@media (--bp-touch) { .ibtn { width: 40px; } .qs { gap: var(--space-1); } .right { gap: var(--space-3); } }
 /* 手機：帳戶與現金都要看得到（0ap U24）；窄到放不下時先收靜音鈕（設定裡還有），再收 Logo */
 @media (max-width: 400px) { .status { gap: var(--space-2); padding: 0 var(--space-3); } .st { gap: var(--space-2); } .mute-btn { display: none; } }
 @media (max-width: 340px) { .logo { display: none; } }

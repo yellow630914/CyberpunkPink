@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, ref, watch } from 'vue'
 import type { BaseView } from '@engine/src/features/home'
 import Hint from '../Hint.vue'
@@ -46,7 +47,7 @@ async function upgrade() {
     <div class="go left">
       <template v-if="base.upgrade && asking">
         <span class="ask" data-upgrade-ask>升到 {{ base.upgrade.to }} 級要花 {{ fmt(base.upgrade.cost) }}，工期 {{ base.upgrade.days }} 天。確定嗎？</span>
-        <button type="button" class="btn sm pri" data-upgrade-confirm @click="upgrade">確定</button>
+        <button type="button" class="btn sm pri" data-upgrade-confirm v-reveal-ask @click="upgrade">確定</button>
         <button type="button" class="btn sm" data-upgrade-cancel @click="asking = false">取消</button>
       </template>
       <ReasonButton v-else-if="base.upgrade" sm pri :reason="e.home.upgradeBlock(base.id)" data-upgrade @go="asking = true">

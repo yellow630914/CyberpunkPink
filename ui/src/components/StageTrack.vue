@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TrackNode } from '@engine/src/features/commission'
-import { FACE_CLASS, FACE_ICON, trackChose } from '../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, stageTitle, trackChose } from '../lib/commissionView'
 
 /**
  * 階段軌（UI 7.4、第 16 節）：一排菱形節點。做完的暗紫、現在的粉色並緩慢脈動、沒揭開的「?」、最後一個金色星號寫「決定性的一步」。
@@ -16,7 +16,7 @@ const nameOf = (id: string): string => props.branchName?.(id) ?? ''
   <ol class="st" aria-label="階段軌">
     <li v-for="(n, i) in track" :key="n.index" class="nd" :class="[n.state, { key: n.decisive, unknown: !n.known }]" :data-stage="n.index" :aria-current="n.state === 'current' ? 'step' : undefined">
       <i v-if="i > 0" class="line" :class="{ lit: track[i - 1]!.state === 'done' }" aria-hidden="true" />
-      <button type="button" class="dia" :disabled="n.state !== 'done'" :aria-label="`第 ${n.index} 階段${n.known ? `：${n.name}` : '（還沒揭開）'}`" @click="emit('pick', n.index)"><span>{{ n.decisive ? '★' : n.known ? n.index : '?' }}</span></button>
+      <button type="button" class="dia" :disabled="n.state !== 'done'" :aria-label="n.known ? stageTitle(n.index, n.name) : `第 ${n.index} 階段（還沒揭開）`" @click="emit('pick', n.index)"><span>{{ n.decisive ? '★' : n.known ? n.index : '?' }}</span></button>
       <b class="nm">{{ n.known ? n.name : '？？？' }}</b>
       <small v-if="n.decisive" class="key-t">決定性的一步</small>
       <small v-else-if="!n.known" class="muted">沒踩到點</small>

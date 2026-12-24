@@ -8,6 +8,8 @@ import { bpMedia } from './src/lib/breakpoints'
 // base './'：建出來的 dist/ 放在任何路徑底下都能用（路由用 hash，不需要伺服器改寫）。
 export default defineConfig({
   base: './',
+  // 標題畫面的版本：發佈流程（.github/workflows/release.yml，推 v 開頭的 tag）帶進來；其他建置沒有就是空的，畫面寫「開發版」
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(/^v\d/.test(process.env.GITHUB_REF_NAME ?? '') ? process.env.GITHUB_REF_NAME : '') },
   // 依賴預先打包的快取放系統暫存資料夾（使用者 2026-12-04）：Windows 上專案在「文件」底下時，
   // 受控資料夾存取／OneDrive／防毒會擋 esbuild 寫 node_modules/.vite（Access is denied）。
   cacheDir: join(tmpdir(), 'cyberpunkpink-vite'),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ReasonButton from '../ReasonButton.vue'
@@ -52,7 +53,7 @@ async function retreat() {
       <div class="rail" data-run-rail><StageTrack :track="v.track" :branch-name="branchName" /></div>
       <button type="button" class="stg" data-run-stage :aria-expanded="railOpen" @click="railOpen = !railOpen">第 {{ Math.min(v.stage, v.stages) }}／{{ v.stages }} 段</button>
     </div>
-    <p v-if="railOpen" class="stagebox" data-run-stage-info><b>{{ v.stageName }}</b>：{{ v.brief }}</p>
+    <p v-if="railOpen" class="stagebox" data-run-stage-info><b>{{ v.stageName }}</b><template v-if="v.brief !== v.stageName">：{{ v.brief }}</template></p>
     <div class="row2">
       <button type="button" class="alertbtn" data-alert :aria-expanded="alertOpen" title="點了展開警戒明細" @click="alertOpen = !alertOpen">
         <TrackBar :value="v.alert.value" :max="100" color="var(--warn)" label="警戒" :marks="[v.alert.reinforce, 100]" />
@@ -72,7 +73,7 @@ async function retreat() {
       <ReasonButton sm :reason="v.retreat.reason" data-retreat @go="confirmRetreat = true">撤退</ReasonButton>
     </div>
     <AlertBreakdown v-if="alertOpen" :parts="e.commission.alertParts()" />
-    <div v-if="confirmRetreat" class="warnbox" data-confirm>
+    <div v-if="confirmRetreat" class="warnbox" v-reveal-ask data-confirm>
       <p><b>要撤退嗎？</b>時間與錢會回到進副本之前，這一趟的紀錄標成被收回。</p>
       <div class="go"><button type="button" class="btn sm" @click="confirmRetreat = false">再想想</button><button type="button" class="btn pri sm" data-retreat-yes @click="retreat">撤退</button></div>
     </div>
@@ -103,5 +104,13 @@ async function retreat() {
   .row1 .tag:not(.hot) { display: none; }
   .links { display: none; }
   .alertbtn { flex: 1 1 140px; }
+}
+/* 手機橫放：抬頭排成一列，高度留給地圖；展開的與確認排在下面 */
+@media (--bp-phone-low) {
+  .rh { display: flex; flex-wrap: wrap; align-items: center; }
+  .row1, .row2 { display: contents; }
+  .grow { display: none; }
+  .alertbtn, .trace { flex: 1 1 90px; min-width: 90px; }
+  .rh > :not(.row1):not(.row2) { order: 1; flex: 1 1 100%; }
 }
 </style>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { type Component, watch } from 'vue'
+import { type Component, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { settleClosesOnLeave } from '../lib/settleCard'
+import { OUT_OF_GAME } from '../lib/landingPage'
 import { useUi, type DialogName } from '../stores/ui'
 import BagDialog from '../dialogs/BagDialog.vue'
 import CharacterDialog from '../dialogs/CharacterDialog.vue'
@@ -61,6 +62,8 @@ const TAB_OF = new Set<DialogName>(['roster', 'relations', 'cut', 'channel', 'so
 const ui = useUi()
 const eng = useEngine()
 const route = useRoute()
+/** 標題、開新局、編輯器、工坊不畫局裡自動打開的視窗（事件、任務、結算卡）：引擎裡那件事還留著，回到遊戲再畫（r51） */
+const inGame = computed(() => !OUT_OF_GAME.has(route?.path ?? ''))
 
 // ---- 收播結算卡（浮在右下）：玩家離開那一頁就收掉（0kd-B；lib/settleCard.ts）----
 let settleShownAt = 0
@@ -86,13 +89,13 @@ watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(eng.waitingActi
 <template>
   <component :is="REGISTRY[d.name]" v-for="(d, i) in ui.stack" :key="d.id" :entry-id="d.id" :stacked="i > 0" v-bind="{ ...d.props, ...(TAB_OF.has(d.name) ? { initial: d.name } : {}) }" />
   <!-- 事件視窗不在對話框的堆疊裡：引擎有開著的事件就自動打開、擋住別的操作（沒有關閉鈕、Esc 不關） -->
-  <EventDialog />
+  <EventDialog v-if="inGame" />
   <!-- 任務視窗：引擎有開著的任務點（或街區開頭那一幕在等回答、剛結算的結果）就打開；開出去的玩法進行中顯示「等待中」 -->
-  <QuestDialog />
+  <QuestDialog v-if="inGame" />
   <!-- 直播收播的結算卡（宿主結束時收播，畫面可能已經換頁）：浮在右下；時段直播的對話框開著時由對話框自己畫 -->
-  <LiveSettle v-if="eng.live.settled() && ui.top?.name !== 'live'" :card="eng.live.settled()!" floating @close="eng.live.dismissSettled()" />
+  <LiveSettle v-if="inGame && eng.live.settled() && ui.top?.name !== 'live'" :card="eng.live.settled()!" floating @close="eng.live.dismissSettled()" />
   <!-- 永晝園的散場結算頁（evergleam.end、evergleam.close）：散場時畫面會換頁，所以不放在對話框的堆疊裡；按「好」關掉 -->
-  <EvergleamSettle v-if="eng.evergleam.settled()" :data="eng.evergleam.settled()!" @close="eng.evergleam.dismissSettled()" />
+  <EvergleamSettle v-if="inGame && eng.evergleam.settled()" :data="eng.evergleam.settled()!" @close="eng.evergleam.dismissSettled()" />
   <!-- 開場小窗（右下、縮小）開著時，提示放到左上，不疊在小窗的字上（0ju-B） -->
   <div class="toasts" :class="{ 'with-intro': eng.quest.intro() !== null }" aria-live="polite">
     <div v-for="t in ui.toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div>
