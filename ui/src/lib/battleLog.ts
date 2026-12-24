@@ -57,6 +57,8 @@ export interface LogLine extends LogBeat {
  * 記的每一拍都帶 data.turnStart: true（M7-DD7 的 UT1）；「輪到」與到期的拍不帶。不看文字。
  */
 const isTurnStartBeat = (b: LogBeat): boolean => b.data?.turnStart === true
+/** 退出戰場的拍（引擎 run.ts 的 leave）：target 是退出的人 */
+const OUT_TAGS: ReadonlySet<string> = new Set(['down', 'subdue', 'surrender', 'flee', 'jack_out', 'pin', 'leave'])
 
 /** logLines 的選用資料：名字（單位 id → 名字）、狀態的旗標（狀態 id → 旗標；解除的是潛行時標「現形」） */
 export interface LogLinesOpts {
@@ -66,7 +68,7 @@ export interface LogLinesOpts {
 
 /**
  * 一份報告的拍子整理成紀錄的行：先照 logBeats 併狀態的「發動」，再把每個「輪到某某」（與「失去這一回合」）前面屬於他的回合開始發作，
- * 移到「輪到」之後，並標 turnStart。回合分隔（round）與別人的行動不動。
+ * 移到「輪到」之後，並標 turnStart。回合分隔（round）、別人的行動、別人的發作不動。
  * 護衛的拍子（token guard）後面緊接的同一個攻擊的人打向護衛的人的命中或落空，標 guard 並在字後補「（本來打 X，被 Y 擋下）」。
  */
 export function logLines(timeline: ReadonlyArray<{ text: string; tag?: string; data?: Record<string, unknown> }>, opts: LogLinesOpts = {}): LogLine[] {
@@ -102,8 +104,15 @@ export function logLines(timeline: ReadonlyArray<{ text: string; tag?: string; d
     if (head.tag !== 'turn' && head.tag !== 'turn.skip') continue
     const unit = head.data?.unit
     if (typeof unit !== 'string') continue
+    // 往前收屬於他的發作。停在：已經排給別人的；在自己回合開始時退出的另一個人（他沒有「輪到」那一拍）的
+    const open = (b: LogLine): boolean => isTurnStartBeat(b) && b.turnStart === undefined
     let from = i
-    while (from > 0 && isTurnStartBeat(beats[from - 1]!)) from--
+    const gone = new Set<unknown>()
+    for (let j = i - 1; j >= 0 && open(beats[j]!); j--) {
+      const d = beats[j]!.data!
+      if (OUT_TAGS.has(beats[j]!.tag ?? '') && d.target !== unit) gone.add(d.target)
+    }
+    while (from > 0 && open(beats[from - 1]!) && !gone.has(beats[from - 1]!.data!.target ?? beats[from - 1]!.data!.unit)) from--
     if (from === i) continue
     const block = beats.splice(from, i - from)
     for (const x of block) x.turnStart = unit

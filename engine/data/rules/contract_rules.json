@@ -136,6 +136,31 @@
     },
     "crossed_out_mult": 0.5,
     "keep_records": 10,
+    "order_places": {
+      "errand": [
+        { "block": "b_hive_atrium" },
+        { "block": "b_oldport_container_city" },
+        { "block": "b_kabuki42_upper" },
+        { "block": "b_sakuramachi_theater" },
+        { "block": "b_oldport_pier", "facility": "F1" }
+      ],
+      "modify": [
+        { "block": "b_kabuki42_mid_north", "facility": "F3" },
+        { "block": "b_kabuki42_knife_alley", "facility": "F1" },
+        { "block": "b_oldport_night_market", "facility": "F2" }
+      ],
+      "work": [
+        { "block": "b_kabuki42_mid_north", "facility": "F1" },
+        { "block": "b_kabuki42_mid_north", "facility": "F2" },
+        { "block": "b_kabuki42_upper", "facility": "F1" },
+        { "block": "b_kabuki42_lower", "facility": "F1" },
+        { "block": "b_kabuki42_mid_south", "facility": "F3" }
+      ],
+      "lend": [
+        { "block": "b_glass_shore_club_street", "facility": "F1" },
+        { "block": "b_crown_shore", "facility": "F3" }
+      ]
+    },
     "holder": {
       "resist_below": 20,
       "refuse_affinity": -2,

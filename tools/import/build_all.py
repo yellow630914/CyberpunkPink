@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from lib import pack  # noqa: E402
+from lib import pack_checks  # noqa: E402
 import player_text  # noqa: E402
 from lib import start_position  # noqa: E402
 
@@ -193,6 +194,10 @@ def main(argv=None) -> int:
     counts = compose(a.out)
     print('all.pack.json：' + '、'.join(f'{k} {n}' for k, n in counts.items()))
     print(f'（共 {len(counts)} 種、{sum(counts.values())} 筆）')
+    bad = pack_checks.problems(pack.read_pack(os.path.join(a.out, 'all.pack.json'))['content'])   # fix-long T2：不過就不寫正式包
+    if bad:
+        print('\n'.join(['總包檢查不過：', *bad]), file=sys.stderr)
+        return 1
     size = write_formal(a.out)
     print(f'engine/packs/base/pack.json：{size} 位元組')
     return 0

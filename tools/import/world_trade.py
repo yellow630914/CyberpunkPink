@@ -101,7 +101,7 @@ def convert_shops(doc, out: str = OUT) -> dict:
                 unresolved.append(unres('shop', sid, 'brand-missing', bsrc[b['id']]['line'], f['name'], '原廠直營沒有牌子：商品池不分牌子（dict/shop_places.json 的 brands 補）'))
             # 基本款（0gb；暫定）：每間店固定上架的東西，鍵是設施種類（含收現金的變體）
             sp = p.get('staples', {}).get(ftype)
-            if sp and t != 'cash_exchange':
+            if sp and t != 'cash_exchange' and not (ov and ov.get('only')):
                 fx = [i for i in sp.get('fixed', []) if i in items and items[i].get('price')]
                 fp = [i for i in sp.get('fixed_products', []) if i in bps]
                 for i in sp.get('fixed', []):
@@ -116,9 +116,10 @@ def convert_shops(doc, out: str = OUT) -> dict:
                     e['fixed_products'] = fp
             # 店名與貨對上（0hu；舊 0fg W5）：dict 的 extras 逐間寫，接在基本款後面（不重複）；物品不存在或沒有定價的列出來、不上架
             ex = p.get('extras', {}).get(f'{b["id"]}/{fid}')
-            if ex:
+            cg = p.get('cargo', {}).get(f'{b["id"]}/{fid}')   # 產地的店固定進的貨物（使用者 2026-12-23）
+            if ex or cg:
                 have = list(e.get('fixed', []))
-                for i in ex['fixed']:
+                for i in [*(ex or {}).get('fixed', []), *(cg or {}).get('fixed', [])]:
                     if i in items and items[i].get('price'):
                         if i not in have:
                             have.append(i)
@@ -141,7 +142,7 @@ def convert_shops(doc, out: str = OUT) -> dict:
                 s['quickhacks_basis'] = qh['basis']
             if ex:
                 s['extras_basis'] = ex['basis']
-            if sp and t != 'cash_exchange':
+            if sp and t != 'cash_exchange' and not (ov and ov.get('only')):
                 s['staples_basis'] = sp['basis']
             s['place'] = {'doc': bsrc[b['id']]['doc'], 'section': bsrc[b['id']]['section'], 'line': bsrc[b['id']]['line'], 'block': b['id'], 'facility': fid}
             if bk:

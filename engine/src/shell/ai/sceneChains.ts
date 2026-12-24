@@ -449,8 +449,8 @@ function finalDraft(ctx: ChainCtx): ReportDraft {
         results.push(`${ctx.state.actors[r.with]?.name ?? r.with}：${r.note.trim().slice(0, NOTE_LEN)}`)
       }
     }
-    // 每一步的 clamps（AI 的夾值提醒）也放進報告，任務鏈列與報告都看得到
-    for (const id of ['reward', 'sex', 'sink', 'tend', 'relate']) clamps.push(...(ctx.records[id]?.clamps ?? []))
+    // 每一步的 clamps（AI 的夾值提醒）也放進報告，任務鏈列與報告都看得到（算回報的上面已經放了，不放第二次；S3-4）
+    for (const id of ['sex', 'sink', 'tend', 'relate']) clamps.push(...(ctx.records[id]?.clamps ?? []))
   }
   if (inp.mode === 'npc') {
     const order = npcOrder(scene)

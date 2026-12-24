@@ -36,6 +36,7 @@ import facilityTypes from '../../data/rules/facility_types.json'
 import unregJson from '../../data/rules/unreg_rules.json'
 
 type Rec = Record<string, unknown>
+import base from '../../packs/base/pack.json'
 const plain = <T>(v: T): unknown => JSON.parse(JSON.stringify(v))
 const game = () => new Game({ features: allFeatures(), content: [CORE_PACK] })
 const raw = (g: Game, kind: string, id = 'default'): Rec => {
@@ -96,7 +97,9 @@ describe('M4-data-rules：資料和功能的預設一致（逐格）', () => {
       // unreg_rule 的 options 預設是空的（選項表由這一批填，另外在下面驗）；其餘逐格
       const { options: _o, ...rest } = def as Rec & { options?: unknown }
       const { options: _d, ...data } = raw(g, kind)
-      expect(kind === 'unreg_rule' ? data : raw(g, kind)).toEqual(plain(kind === 'unreg_rule' ? rest : def))
+      // contract_rule 的 order_places 由資料填（工單 0mc、V-C2 C2-065），功能預設留空；其餘逐格，地點另外在下面驗
+      const got = kind === 'unreg_rule' ? data : kind === 'contract_rule' ? { ...raw(g, kind), order_places: {} } : raw(g, kind)
+      expect(got).toEqual(plain(kind === 'unreg_rule' ? rest : def))
       if (kind === 'unreg_rule') expect(plain(unregRules(g.k).options)).toEqual(plain(raw(g, kind).options))
     })
   }
@@ -120,7 +123,15 @@ describe('M4-data-rules：資料和功能的預設一致（逐格）', () => {
     const g = game()
     expect(plain(cyberRules(g.k))).toEqual(plain(DEFAULT_CYBER_RULES))
     expect(plain(medicalRules(g.k))).toEqual(plain(DEFAULT_MEDICAL_RULES))
-    expect(plain(contractRules(g.k))).toEqual(plain(DEFAULT_CONTRACT_RULES))
+    expect(plain({ ...contractRules(g.k), order_places: {} })).toEqual(plain(DEFAULT_CONTRACT_RULES))
+    // 工單 0mc：四種指令有地點，街區與設施都找得到
+    const places = contractRules(g.k).order_places
+    expect(Object.keys(places).sort()).toEqual(['errand', 'lend', 'modify', 'work'])
+    for (const p of Object.values(places).flat()) {
+      const block = (base.content.block as Array<{ id: string; facilities?: Record<string, unknown> }>).find((b) => b.id === p!.block)
+      expect(block, p!.block).toBeDefined()
+      if (p!.facility) expect(Object.keys(block!.facilities ?? {}), `${p!.block} ${p!.facility}`).toContain(p!.facility)
+    }
   })
 })
 

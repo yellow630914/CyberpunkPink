@@ -13,6 +13,7 @@ import type { ComposeEnv, ComposedPrompt, TaskPromptSpec } from './compose'
 import { composePrompt, renderSections, requestLayers, requestMessages, userText } from './compose'
 import { DEFAULT_CLEAN_TAGS } from './promptset'
 import { effectiveRegex, processProse } from './regex'
+import { stripThinking } from './think'
 import { outputSchemaProblems } from './outputSchema'
 
 /** 逾時：閒置 3 分鐘（收到文字、思考或工具呼叫就重設）。所有任務一致（AI_TASKS 2.6 節）。 */
@@ -52,6 +53,8 @@ export interface TaskPrompt {
    * 沒寫就是沒有特定的人
    */
   who?: string[]
+  /** 玩家這一次打的原話（注入配方的共同記憶照它找話裡提到的人；不當成在場的人） */
+  said?: string
   /** 這一次講的地方（M7-context-core；例：委託所在的區）：場景層的地點照它挑，不問 here。DescRef 是 { 描述的 kind, id } */
   where?: DescRef[]
   /** 這一次講的勢力（M7-context-core；例：對手）：場景層的勢力排在最前面（只給 id，照 rank 找第一個讀得到的 faction 描述） */
@@ -109,6 +112,10 @@ export interface TaskDef<I = unknown, O = unknown> {
   schema?: TaskSchema | ((input: I) => TaskSchema)
   /** 自動重試都失敗之後：wait 停下來等玩家（判定與寫正文），fallback 自動用規則代替（其他任務） */
   onExhausted: 'wait' | 'fallback'
+  /**
+   * 失敗就照退路，不分哪一種（取消除外）：被拒絕、金鑰錯、請求錯也不停在半路。潤色用（W2；退路是潤色前的正文原樣照用）。錯誤照樣記在這一步。
+   */
+  alwaysFallback?: boolean
   /**
    * 這個任務自己固定的自動重試次數（不看設定的重試次數）：design_part 是 2（CRAFTING 11.1 節「最多 2 次」）。沒寫就照設定（retriesFor）。
    * 只管格式、驗證、逾時、網路這幾類會自動重試的錯；被拒絕不重試。
@@ -283,9 +290,16 @@ export function composeTask<I>(env: ComposeEnv | undefined, def: TaskDef<I, unkn
   return composePrompt(env, def, def.build(input, adult ? { ...ctx, adult: true } : ctx), { adult, ...(o.explain ? { explain: true } : {}) })
 }
 
-/** 從回應裡取出 JSON：去掉程式碼框，取第一個 { 到最後一個 }。 */
+/**
+ * 從回應裡取出 JSON：去掉程式碼框，取第一個 { 到最後一個 }。
+ * 思考（W3）只在 JSON 外面拿掉：回覆本身就是一整個 JSON 時，裡面的字一個都不動（內容裡可能寫著 <think>，例：匯入的酒館預設）。
+ */
 export function parseJsonLoose(text: string): unknown {
-  const t = text.replace(/```(?:json)?/gi, '').trim()
+  const bare = text.replace(/```(?:json)?/gi, '').trim()
+  if (bare.startsWith('{') && bare.endsWith('}')) {
+    try { return JSON.parse(bare) } catch { /* 思考夾在中間或前後：拿掉再讀 */ }
+  }
+  const t = stripThinking(text).replace(/```(?:json)?/gi, '').trim()
   const a = t.indexOf('{'), b = t.lastIndexOf('}')
   if (a < 0 || b <= a) throw new AiError('format', '回應不是 JSON', ['(root)：期望一個 JSON 物件'])
   try {
@@ -293,6 +307,15 @@ export function parseJsonLoose(text: string): unknown {
   } catch (e) {
     throw new AiError('format', '回應的 JSON 讀不出來', [`(root)：${(e as Error).message}`])
   }
+}
+
+/** 正文是串流沒有結束記號時收到的（S6-10）：記在正文的 unchecked，日誌上看得到原因、可以續寫或重寫。 */
+export const UNCHECKED_CUT = '串流沒有結束的記號，這段可能沒寫完，可以續寫。（這個服務每次都這樣的話，到來源設定把串流關掉。）'
+
+function markCut<O>(value: O): O {
+  if (typeof value !== 'object' || value === null) return value
+  const had = (value as { unchecked?: string[] }).unchecked ?? []
+  return { ...value, unchecked: [...had, UNCHECKED_CUT] }
 }
 
 /** 會自動重試的錯誤（AI_TASKS 第 8 節）。refusal、auth、bad_request、cancel 不重試。 */
@@ -365,11 +388,11 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
   }
   if (signal?.aborted) throw new AiError('cancel', '取消')
   signal?.addEventListener('abort', onOuterAbort)
+  let text = ''
   try {
     arm()
     const it = provider.request(req, ac.signal)[Symbol.asyncIterator]()
     const attempt = req.meta.attempt
-    let text = ''
     let thinking = ''
     for (;;) {
       const next = await Promise.race([it.next(), aborted])
@@ -392,6 +415,10 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
         }
       }
     }
+  } catch (e) {
+    // 沒有結束記號的那一次：收到的字跟著錯誤走（runTask 決定用不用）
+    if (e instanceof AiError && e.cut) e.partial = text
+    throw e
   } finally {
     if (timer) clearTimeout(timer)
     signal?.removeEventListener('abort', onOuterAbort)
@@ -436,9 +463,22 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   // 最後一次驗證不過、但可以照用的結果（TaskCheck.salvage）：自動重試都失敗之後拿它（EP (c)「最後一次的原文」）。
   // 每一次開始先清掉：最後一次是空的、格式壞掉、逾時或被拒絕時沒有可以照用的，照舊失敗
   let salvage: { value: O; attempt: number } | undefined
+  // 最後一次是串流沒有結束記號（S6-10）而收到的字讀得出東西：重試完了照用。和 salvage 一樣每一次開始先清掉
+  let kept: { value: O; attempt: number } | undefined
+
+  // 回應的文字 → 驗證的結果（寫正文先走存檔前的處理）
+  const read = (said: string): TaskCheck<O> => {
+    // 寫正文：存檔前的正文正則與輸出清理（regex.ts；<covered> 先取出、補 <net>（0e3）、處理完接回去）。log.raw 留模型原本寫的
+    const text = composed.prose && def.output === 'text'
+      ? processProse(said, def.id, effectiveRegex(env.prompts?.promptset?.regex), env.prompts?.promptset?.clean ?? env.prompts?.defaults?.clean ?? DEFAULT_CLEAN_TAGS, def.netWrap?.(input))
+      : def.output === 'json' ? said : stripThinking(said)
+    const raw = def.output === 'json' ? parseJsonLoose(text) : text
+    return def.check(raw, input, ctx)
+  }
 
   for (let n = 1; n <= limit; n++) {
     salvage = undefined
+    kept = undefined
     const onBackup = !!backup && (switched || (maxAttempts > 1 && n === maxAttempts))
     const provider = onBackup ? backup! : primary
     if (onBackup && !usedBackup) {
@@ -475,8 +515,10 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
     if (n === 1 && composed.scene?.sticky) env.prompts?.scene?.set?.(composed.scene.slot, composed.scene.next)
     out.model = log.model
     delete out.thinking
+    let sent = false
     try {
       const res = await env.limiter.run(async () => {
+        sent = true
         log.start = env.now()
         tell(opts.onStream, { type: 'attempt', attempt: n })
         try {
@@ -484,7 +526,7 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         } finally {
           log.end = env.now()
         }
-      })
+      }, opts.signal)
       log.raw = res.text
       log.usage = res.usage
       if (res.thinking !== undefined) out.thinking = res.thinking
@@ -493,12 +535,7 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         log.refusal = res.refusal ?? {}
         throw new AiError('refusal', res.refusal?.category ? `服務商拒絕了這次請求（${res.refusal.category}）` : '服務商拒絕了這次請求')
       }
-      // 寫正文：存檔前的正文正則與輸出清理（regex.ts；<covered> 先取出、補 <net>（0e3）、處理完接回去）。log.raw 留模型原本寫的
-      const text = composed.prose && def.output === 'text'
-        ? processProse(res.text, def.id, effectiveRegex(env.prompts?.promptset?.regex), env.prompts?.promptset?.clean ?? env.prompts?.defaults?.clean ?? DEFAULT_CLEAN_TAGS, def.netWrap?.(input))
-        : res.text
-      const raw = def.output === 'json' ? parseJsonLoose(text) : text
-      const checked = def.check(raw, input, ctx)
+      const checked = read(res.text)
       if (!checked.ok) {
         if (checked.salvage !== undefined) salvage = { value: checked.salvage, attempt: n }
         throw new AiError('validation', '驗證不過', checked.errors)
@@ -510,13 +547,14 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
       const err = playerFacing(e instanceof AiError ? e : new AiError('network', (e as Error)?.message ?? String(e)))
       log.error = { kind: err.kind, message: err.message, details: err.details }
       if (!log.end) log.end = env.now()
-      out.attempts.push(log)
+      // 排隊的時候就取消的沒有送出去：不算一次嘗試
+      if (sent || err.kind !== 'cancel') out.attempts.push(log)
       out.error = log.error
       lastKind = err.kind
       env.probe.emit('shell/ai/tasks', 'task.error', () => ({ task: def.id, attempt: n, error: log.error }))
       // 被拒絕、auth、bad_request 不自動重試、不換備用模型；取消也不重試。softFail 的步驟被拒絕直接走退路（取消、auth、bad_request 不算）
       if (!RETRYABLE.has(err.kind)) {
-        if (err.kind === 'refusal' && opts.softFail && def.onExhausted === 'fallback') return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
+        if (err.kind !== 'cancel' && (def.alwaysFallback || (err.kind === 'refusal' && opts.softFail && def.onExhausted === 'fallback'))) return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
         return out
       }
       if (CONNECTION.has(err.kind) && backup) {
@@ -536,9 +574,24 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
           waitMs = err.retryAfterMs
         }
       }
+      if (err.cut && err.partial) {
+        log.raw = err.partial
+        let checked: TaskCheck<O> | undefined
+        try { checked = read(err.partial) } catch { checked = undefined }
+        // 要 JSON 的任務讀得出完整合格的一份：就是寫完了，不必再送
+        if (checked?.ok && def.output === 'json') return { ...out, status: 'done', value: checked.value, clamps: checked.clamps ?? [], marks: checked.marks ?? [] }
+        const value = checked?.ok ? checked.value : checked?.salvage
+        if (value !== undefined && def.output === 'text') kept = { value: markCut(value), attempt: n }
+      }
       // 帶進下一次請求的只有格式與驗證的錯誤；逾時與網路錯誤沒有東西可以讓 AI 改
       if (err.kind === 'format' || err.kind === 'validation') previousError = err.details.length ? err.details : [err.message]
     }
+  }
+  // 串流沒有結束的記號、重試完了還是這樣：收到的字照用，標可能沒寫完（S6-10；潤色照舊用潤色前的）
+  if (kept && !def.alwaysFallback) {
+    env.probe.emit('shell/ai/tasks', 'task.salvage', () => ({ task: def.id, attempt: kept!.attempt, errors: [UNCHECKED_CUT] }))
+    const { error: _e, ...rest } = out
+    return { ...rest, status: 'done', value: kept.value, marks: ['unchecked'] }
   }
   // 自動重試都失敗：判定與寫正文停下來等玩家，其他任務自動用規則代替
   if (def.onExhausted === 'fallback') return { ...out, status: 'fallback', value: def.fallback(input, ctx) }

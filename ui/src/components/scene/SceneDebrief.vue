@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import LogLiveText from '../LogLiveText.vue'
+import Dialog from '../Dialog.vue'
 import { useEngine } from '../../stores/engine'
 import { signed } from '../../lib/scene/sceneView'
 import type { Debrief } from '../../lib/scene/sceneView'
@@ -22,9 +23,8 @@ const showSaved = computed(() => props.debrief.text.length > 0 && !(live.value &
 </script>
 
 <template>
-  <div class="gate" role="dialog" aria-modal="true" aria-label="成人場景的戰報" data-report>
-    <div class="box panel cut pad">
-      <h3>收場・{{ debrief.reasonName }}</h3>
+  <Dialog :entry-id="0" :title="`收場・${debrief.reasonName}`" label="成人場景的戰報" size="md" locked silent data-report>
+    <div class="box">
       <div v-if="debrief.solo && debrief.pace !== null" class="kv"><span>節奏</span><b data-report-pace>{{ debrief.pace }}・{{ debrief.rating || '—' }}</b></div>
       <div v-else-if="debrief.fit !== null" class="kv"><span>契合</span><b data-report-fit>{{ debrief.fit }}・{{ debrief.rating }}</b></div>
       <ul v-if="debrief.rows.length > 0" class="rows" data-report-rows>
@@ -42,15 +42,13 @@ const showSaved = computed(() => props.debrief.text.length > 0 && !(live.value &
       </details>
       <LogLiveText :report-id="debrief.report" :thinking="debrief.thinking" show-text live-only data-report-live />
       <p v-if="debrief.text.length === 0 && !live && !missing" class="t-fine">沒有整場的文字：AI 關著時，只有上面的結算。</p>
-      <div class="go"><button type="button" class="btn sm pri" data-leave @click="$emit('leave')">{{ leaveText }}</button></div>
     </div>
-  </div>
+    <template #footer><button type="button" class="btn sm pri" data-leave @click="$emit('leave')">{{ leaveText }}</button></template>
+  </Dialog>
 </template>
 
 <style scoped>
-.gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); overflow-y: auto; }
-.box { width: min(520px, 100%); display: grid; gap: var(--space-2); background: var(--bg-1); max-height: 100%; overflow-y: auto; }
-h3 { margin: 0; }
+.box { display: grid; gap: var(--space-2); }
 .res { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .chg { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .rows { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }

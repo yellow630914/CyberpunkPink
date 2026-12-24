@@ -30,7 +30,7 @@ export function useEpisodeDraft() {
   const shows = computed<ShowOption[]>(() => e.channel.shows(hostId.value).filter((s) => !s.hidden))
   const current = computed<ShowOption | null>(() => shows.value.find((s) => s.id === showId.value) ?? null)
   watch(shows, (list) => {
-    if (list.length && !list.some((s) => s.id === showId.value)) { showId.value = (list.find((s) => s.can) ?? list[0]!).id; materials.value = [] }
+    if (list.length && !list.some((s) => s.id === showId.value)) { showId.value = (list.find((s) => s.can) ?? list[0]!).id; materials.value = []; prune() }
   }, { immediate: true })
 
   const library = computed<EpisodeMaterial[] | null>(() => e.channel.library())
@@ -44,10 +44,18 @@ export function useEpisodeDraft() {
   /** 一件料放不放得進這個節目（引擎的 fitReason）；放得進是 null */
   const fit = (m: EpisodeMaterial): string | null => e.channel.fit(showId.value, tier.value, m)
 
+  /** 換了節目、檔次或上鏡的人：現在這一集不列的加開選項拿掉（畫面上沒有按鈕可以自己拿掉它） */
+  function prune(): void {
+    if (!options.value.length) return
+    const listed = new Set(preview.value.options.map((o) => o.id))
+    options.value = options.value.filter((id) => listed.has(id))
+  }
+
   function pickShow(id: string): void {
     showId.value = id
     materials.value = []
     picking.value = -1
+    prune()
   }
   function setTier(t: ChannelTier): void {
     const why = current.value?.tiers.find((x) => x.id === t)?.why
@@ -56,8 +64,9 @@ export function useEpisodeDraft() {
     tier.value = t
     // 換了成人檔，放不進的料拿掉（成人檔另收的類型不同）
     materials.value = materials.value.filter((ref) => { const m = library.value?.find((x) => x.ref === ref); return m ? e.channel.fit(showId.value, t, m) === null : false })
+    prune()
   }
-  function setHost(id: string): void { host.value = id }
+  function setHost(id: string): void { host.value = id; prune() }
   /** 放進一格或拿出來；放不進去回傳引擎的原因，不放 */
   function toggle(m: EpisodeMaterial): string | null {
     const i = materials.value.indexOf(m.ref)

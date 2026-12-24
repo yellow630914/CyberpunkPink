@@ -15,7 +15,7 @@ import { ActionBlocked, areaGrade, attrMod, clone, formatAmount, isRecord, modeO
 import { fieldFor } from './field'
 import { ladderOf } from './ladder'
 import type { ArenaFacility, ArenaModeKind, ArenaRuleKind, ArenaRules, ArenaToday } from './model'
-import { ENTER_ACTION, OWNER, arenaFilterBlock, arenaHere, arenaRules, arenaToday, isText, prizeOf, rankOf, readArena } from './model'
+import { ENTER_ACTION, OWNER, arenaFilterBlock, arenaHere, arenaRules, arenaToday, foeGender, isText, prizeOf, rankOf, readArena } from './model'
 
 export interface EnterOpts {
   /** 對手：敵人的 id，或角色的 id（state.actors 裡的人） */
@@ -317,6 +317,12 @@ export const enterBlock = (k: Kernel, state: GameState, o: EnterOpts): string | 
 /** 這一次報名的報價（賠率、贏了拿多少、雙方的感載上限）；現在不行是 null。 */
 export const enterQuote = (k: Kernel, state: GameState, o: EnterOpts): ArenaQuote | null => plan(k, state, o).quote
 
+/** 對手的性別：場上的人照他自己，敵人照常客的對象標籤。 */
+/** 事件立的「先看過對手」旗標（工作的錄影、場邊讀橋；契約指令的場邊讀橋）。 */
+const FIRST_STRIKE_FLAGS = ['wk:ring_first_strike', 'ct:ring_first_ap'] as const
+
+const foeGenderOf = (k: Kernel, state: GameState, id: string): string | undefined => state.actors[id]?.gender ?? foeGender(k, id)
+
 /**
  * 報名：報告 arena.enter，帶 launch 開一場現實戰場的一對一（origin 是 { by: 'arena', ext: { arena: { stake, odds, grade, foe } } }）。
  * 報名費現在扣；押的錢在戰鬥結束時結算。不成立丟 ActionBlocked。
@@ -329,16 +335,20 @@ export function enterDraft(k: Kernel, state: GameState, o: EnterOpts): ReportDra
   const pc = state.pc!
   const changes: ReportDraft['changes'] = []
   if (q.pay && q.fee > 0) changes.push({ op: q.pay, delta: -q.fee })
-  const text = `你在${here.name}報了名，對手是${q.foe.name}${q.stake > 0 ? `，押了 ${formatAmount(q.stake)}` : ''}。`
+  // 先看過對手（事件立的旗標）：這一場我方先手（先攻擲兩次取高），用掉就清（0lz）
+  const studied = FIRST_STRIKE_FLAGS.filter((key) => !!state.flags[key])
+  for (const key of studied) changes.push({ op: 'flag', key, value: false })
+  const setup = studied.length > 0 ? { ...p.setup, edge: 'ally' as const } : p.setup
+  const text = `你在${here.name}報了名，對手是${q.foe.name}${q.stake > 0 ? `，押了 ${formatAmount(q.stake)}` : ''}。${studied.length > 0 ? '你事先看過他的打法，先手在你這邊。' : ''}`
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: pc, text, tag: ENTER_ACTION, data: { foe: q.foe.id, stake: q.stake, odds: q.odds, grade: q.grade, fee: q.fee } }]
   return {
     kind: 'action', action: ENTER_ACTION, location: clone(state.location), actor: pc, party: [], timeline: beats, changes,
     outcome: { result: 'enter', summary: text }, narration: { results: [text] },
     launch: [{
-      kind: 'battle', setup: p.setup,
+      kind: 'battle', setup,
       origin: {
         by: OWNER, ref: here.type,
-        ext: { arena: { stake: q.stake, odds: q.odds, grade: q.grade, foe: q.foe.name, ...(here.facility.rule !== undefined ? { rule: here.facility.rule } : {}), ...(q.field ? { field: q.field.id } : {}) } },
+        ext: { arena: { stake: q.stake, odds: q.odds, grade: q.grade, foe: q.foe.name, who: q.foe.id, ...(foeGenderOf(k, state, q.foe.id) ? { gender: foeGenderOf(k, state, q.foe.id) } : {}), ...(here.facility.rule !== undefined ? { rule: here.facility.rule } : {}), ...(q.field ? { field: q.field.id } : {}) } },
       },
     }],
   }

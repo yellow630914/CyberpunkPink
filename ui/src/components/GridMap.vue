@@ -187,7 +187,7 @@ function over(e: MouseEvent) {
   <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
       <div class="pan" :class="{ flat: !vp.on }" :style="panStyle">
-      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
+      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' || c.v.quest ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
           <span v-if="c.v.mark && !c.v.quest && !c.l?.lock" class="mk">{{ c.v.mark }}</span>
@@ -207,6 +207,7 @@ function over(e: MouseEvent) {
         </template>
         <!-- 目標在霧裡也要看得到（0i8：★ 在還沒看過的格子上，玩家不知道往哪走）；霧底下只畫 ★，其餘的層還是不畫 -->
         <span v-else-if="c.l?.star" class="ly-star in-fog" :class="{ flash: c.l.flash }" data-layer="star" title="目標（還沒看過的地方）">★</span>
+        <span v-else-if="c.v.quest" class="qm" :class="['q-' + c.v.quest.icon, { urgent: c.v.quest.urgent }]" data-quest-mark data-in-fog :data-quest-icon="c.v.quest.icon" :data-quest-count="c.v.quest.count"><i aria-hidden="true">{{ c.v.quest.icon === 'start' ? '!' : '?' }}</i><b v-if="c.v.quest.count > 1" class="qn">{{ c.v.quest.count }}</b></span>
       </div>
       </div>
       <div class="ov">

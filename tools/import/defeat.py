@@ -111,7 +111,7 @@ def _gen_item(role: str, desc: str, names: Names, un, eid, line, text: str):
         return None
     unk = [u for u in unk if '讀到兩種值' not in u]
     for k, u in enumerate(list(unk)):   # 「女性回收員」：開頭是性別詞，後面接名詞（沒有「的」）
-        mg = re.match(r'^(女性|男性|扶他|偽娘|男娘)(.{2,})$', u)
+        mg = re.match(r'^(女性|男性|扶他|偽娘|男娘)的?(.{2,})$', u)   # 「女性的客人」→ 客人（0ma，C4-044）
         if mg and 'gender' not in gen and mg.group(1) in D_GENDER:
             gen['gender'] = D_GENDER[mg.group(1)]
             unk[k] = mg.group(2)
@@ -293,6 +293,11 @@ def _base_stage(ref: str, versions: dict, own: list):
     return lst[i] if i < len(lst) else None
 
 
+def _sentence(t: str) -> str:
+    """段落的開場要收得住：沒有句末標點的補「。」（0ma，C4-081；前面拆段時最後一句的句號被去掉了）。"""
+    return t if not t or t[-1] in '。！？…」』）' else t + '。'
+
+
 def _scene_circles(opt: dict):
     return (opt.get('adult_scene') or {}).get('circles')
 
@@ -307,7 +312,7 @@ def _read_inherit(it, ref: str, base, names, rules, ctx, un, eid) -> dict:
     rest = rest.lstrip('`').strip().lstrip('，,；;').strip().rstrip('。').strip()
     tm = re.search(r'開場改成[：:]\s*(.+)$', rest, re.S)
     if tm:
-        st['text'] = tm.group(1).strip()
+        st['text'] = _sentence(tm.group(1).strip())
         rest = rest[:tm.start()].strip().rstrip('；;，,').strip()
     swap: dict = {}
     renames: list = []
@@ -437,6 +442,162 @@ def _effects(seg: str, names: Names, rules, ctx, un, eid, line) -> list:
 _CN_NUM = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10}
 
 
+def _option_marks(rest: str, opt: dict, un, eid, line) -> str:
+    """選項行裡反引號的 `ends: true`、`ends: [critical, success]`、`flags: [no_fail]`（0ma，C4-038、C4-039）→ 寫進選項，從字裡拿掉。
+    ends 是清單時寫成 ends_on（擲到清單裡的成功程度才在這一段結束）。"""
+    degrees = ('critical', 'success', 'fail', 'fumble')
+
+    def take(m) -> str:
+        key, val = m.group(1), m.group(2).strip()
+        items = [x.strip() for x in val.strip('[]').split(',') if x.strip()]
+        if key == 'flags' and val.startswith('['):
+            opt['flags'] = items
+        elif key == 'ends' and val == 'true':
+            opt['ends'] = True
+        elif key == 'ends' and val.startswith('[') and items and set(items) <= set(degrees):
+            opt['ends_on'] = items
+        else:
+            _p(un, eid, line, 'field-mismatch', m.group(0), f'{key} 的寫法讀不懂')
+        return ''
+
+    return re.sub(r'[，、]?\s*`(ends|flags)\s*[:：]\s*([^`]+)`', take, rest)
+
+
+# ---- 「效果同某一項」（0ma，C4-040）----
+
+_COPY_SCENE = re.compile(r'[，、]?\s*`?adult_scene`?\s*照「([^」]+)」')
+_COPY_NAMED = re.compile(r'[，、]?\s*(?:(?:效果)?同(?:第[一二三四]段的)?|其餘(?:效果)?照|(?<=[，、：:])\s*照)「([^」]+)」(?:的(成功|失敗))?')
+_COPY_LEVEL = re.compile(r'[，、]?\s*(?:效果)?同(失敗|成功|大成功|上)(?![一-鿿])')
+_COPY_OVERRIDE = re.compile(r'[，、]?\s*`(circles|nature)`\s*[：:]\s*`([^`]+)`')
+_PARENS = re.compile(r'（(?:[^（）]|（[^（）]*）)*）|`[^`]*`')
+_LEVEL_OF = {'大成功': 'critical', '成功': 'success', '失敗': 'fail'}
+
+
+def _split_copies(seg: str, prev: str | None):
+    """一格結果裡的「同某項」拿出來 → (剩下的字, 清單)。括號與反引號裡的不算（「（近似，同上）」是作者的話）。
+    清單的一筆：('option', 名字, 成敗或 None)、('level', 成敗)、('scene', 名字)、('over', 鍵, 值)（照抄的場景另外改的 circles、nature）。"""
+    refs: list = []
+    masked = _PARENS.sub(lambda m: '\x00' * len(m.group(0)), seg)
+    spans = []
+    for pat, make in (
+        (_COPY_SCENE, lambda m: ('scene', m.group(1))),
+        (_COPY_NAMED, lambda m: ('option', m.group(1), _LEVEL_OF.get(m.group(2)))),
+        (_COPY_LEVEL, lambda m: ('level', prev if m.group(1) == '上' else _LEVEL_OF[m.group(1)])),
+    ):
+        # 在原字上找，跳過落在括號、反引號裡的
+        for m in pat.finditer(seg):
+            word = next((i for i in range(m.start(), m.end()) if seg[i] in '同照'), m.start())
+            if masked[word] == '\x00' and not (pat is _COPY_SCENE):
+                continue
+            if any(a < m.end() and m.start() < b for a, b in spans):
+                continue
+            spans.append((m.start(), m.end()))
+            refs.append(make(m))
+    if refs:
+        for m in _COPY_OVERRIDE.finditer(seg):
+            val = m.group(2).strip()
+            if m.group(1) == 'circles':
+                try:
+                    val = json.loads(re.sub(r'\$(pc|[a-d])', r'"$\1"', val))
+                except ValueError:
+                    continue
+            spans.append((m.start(), m.end()))
+            refs.append(('over', m.group(1), val))
+    for a, b in sorted(spans, reverse=True):
+        seg = seg[:a] + seg[b:]
+    return seg, refs
+
+
+def _norm_level(level: str) -> str:
+    return {'critical': 'success', 'fumble': 'fail'}.get(level, level)
+
+
+def _find_option(name: str, pools: list):
+    want = name.rstrip('。')
+    for opts in pools:
+        for o in opts:
+            text = str(o.get('text', '')).rstrip('。')
+            if text == want or text.startswith(want):
+                return o
+    return None
+
+
+def _resolve_levels(stages: list, extra: list, un, eid, line) -> None:
+    """把每一格的「同某項」換成那一項的效果（和場景）。extra：這個版本自己沒有那一項時往哪裡找（default 的段落）。"""
+    import copy
+    own = [st.get('options') or [] for st in stages]
+    done: set = set()
+
+    def solve(o: dict, seen: set) -> None:
+        if id(o) in done or id(o) in seen:
+            return
+        seen = seen | {id(o)}
+        for rec in o.pop('_levels', []):
+            outs = o['outcomes']
+            levels = rec['levels']
+            copied: list = []
+            scene_from = None
+            over = {ref[1]: ref[2] for ref in rec['refs'] if ref[0] == 'over'}
+            for ref in rec['refs']:
+                if ref[0] == 'over':
+                    continue
+                if ref[0] == 'level':
+                    src_level = ref[1]
+                    lst = outs.get(src_level) if src_level else None
+                    if lst is None:
+                        _p(un, eid, rec['line'], 'field-mismatch', o.get('text', ''), '「同某一格」找不到那一格')
+                        continue
+                    copied.extend(copy.deepcopy(lst))
+                    continue
+                src = _find_option(ref[1], own + extra)
+                if src is None or src is o:
+                    _p(un, eid, rec['line'], 'field-mismatch', o.get('text', ''), f'「同「{ref[1]}」」找不到那一項')
+                    continue
+                solve(src, seen)
+                if ref[0] == 'scene':
+                    scene_from = (src, True, None)
+                    continue
+                table = src.get('outcomes') or {}
+                level = ref[2] or ('any' if 'any' in table else levels[0])
+                lst = table.get(level)
+                if lst is None:
+                    lst, level = table.get('any', table.get(_norm_level(level), table.get('fail', []))), _norm_level(level)
+                copied.extend(copy.deepcopy(lst))
+                if scene_from is None:
+                    scene_from = (src, False, level)
+            mine = outs.get(levels[0], [])
+            if not rec['append']:
+                have = {_effect_sig(x) for x in mine}
+                copied = [x for x in copied if _effect_sig(x) not in have]
+            merged = copied + mine
+            for l in levels:
+                outs[l] = merged
+            if scene_from is not None and scene_from[0].get('adult_scene'):
+                src, explicit, level = scene_from
+                scene = copy.deepcopy(src['adult_scene'])
+                when = scene.get('when', 'always')
+                applies = explicit or when in ('always', 'any') or level in (None, 'any') or _norm_level(level) == when
+                if applies:
+                    if levels != ['any']:
+                        scene['when'] = _norm_level(levels[0])
+                    elif not explicit:
+                        scene['when'] = 'always'
+                    scene.update(over)
+                    mine_scene = o.get('adult_scene')
+                    if mine_scene is None:
+                        o['adult_scene'] = scene
+                    elif {k: v for k, v in mine_scene.items() if k != 'when'} == {k: v for k, v in scene.items() if k != 'when'}:
+                        if mine_scene.get('when') != scene.get('when'):
+                            mine_scene['when'] = 'always'   # 成功、失敗照抄同一場：不分成敗都演
+                    elif mine_scene.get('when') != scene.get('when'):
+                        _p(un, eid, rec['line'], 'not-expressible', o.get('text', ''), '這一項自己已經有另一格的場景，照抄的那一格寫不進第二個場景（option 只有一個 adult_scene）', hold=False)
+        done.add(id(o))
+
+    for st in stages:
+        for o in st.get('options') or []:
+            solve(o, set())
+
+
 def _resolve_copies(stages: list, un, eid, line) -> None:
     """選項寫「（同第N段的第K個選項，照抄。）」的，照那一個選項整個複製；id、text、need 保留自己的（M7-small-5 下游 A）。"""
     import copy
@@ -496,6 +657,7 @@ def _option(it, names, rules, ctx, un, eid, idx):
             end += 1
         rest = (rest[:sm.start()].rstrip('，、 ') + ('' if rest[:sm.start()].rstrip().endswith('。') else '') + rest[end:]).strip()
         rest = re.sub(r'。\s*。', '。', rest)
+    rest = _option_marks(rest, opt, un, eid, it.line)
     needs: list = []
     for a, b, txt in sorted(read_marked(rest, 'need'), reverse=True):   # BM1：`need: 條件`、`show_locked: …`
         try:
@@ -552,13 +714,18 @@ def _option(it, names, rules, ctx, un, eid, idx):
         body = re.sub(r'。(?=(?:大成功|成功|失敗|大失敗)(?:[／/](?:大成功|成功|失敗|大失敗))*[：:，,])', '；', body)
         lv = split_levels(body)
         groups: dict = {}
+        prev = None
         for lvs, seg in lv:
             if lvs == ['any']:
                 _p(un, eid, it.line, 'field-mismatch', label, '有檢定但結果沒寫成敗層級')
                 continue
+            seg, refs = _split_copies(seg, prev)
             fx = _effects(seg, names, rules, ctx, un, eid, it.line)
             for l in lvs:
                 groups[l] = fx
+            if refs:
+                opt.setdefault('_levels', []).append({'levels': lvs, 'refs': refs, 'append': '另' in seg, 'line': it.line})
+            prev = lvs[0]
         # 0kv-D：檢定前面的費用（「`cred −1300`、義體學 DC 19」）不管成敗都付：原本 prefix 只拿來找「需要」，反引號的費用被丟掉
         if prefix and '`' in prefix and not prefix.startswith('需要'):
             pfx = _effects(prefix, names, rules, ctx, un, eid, it.line)
@@ -566,7 +733,10 @@ def _option(it, names, rules, ctx, un, eid, idx):
         opt['outcomes'] = groups
     else:
         body2 = re.sub(r'^[^`]*?[：:]', '', body) if not body.startswith('`') and '：' in body.split('`')[0] else body
+        body2, refs = _split_copies(body2, None)
         opt['outcomes'] = {'any': _effects(body2, names, rules, ctx, un, eid, it.line)}
+        if refs:
+            opt['_levels'] = [{'levels': ['any'], 'refs': refs, 'append': '另' in body2, 'line': it.line}]
     if scene_inline is not None:
         opt['adult_scene'] = scene_inline
     for ch in it.children:
@@ -682,12 +852,15 @@ def _read_version(doc, h, vname, versions, names, rules, ctx, un, eid) -> dict:
         if (it.label or '') and not it.label.startswith('第') and it.label not in ('開場', '註') and it.depth == 0 and not it.text.startswith('「'):
             _p(un, eid, it.line, 'field-mismatch', it.text, '版本裡有讀不懂的段落（不是「第N段」也不是選項）')
     stages = [s2 for _, s2 in sorted(staged, key=lambda x: x[0])]
+    base = [st.get('options') or [] for st in (versions.get('default') or {}).get('stages') or []]
+    _resolve_levels(stages, base, un, eid, h.line)
     _resolve_copies(stages, un, eid, h.line)
     if stages:
         v['stages'] = stages
     elif [i for i in its if i.text.startswith('「')]:
         sel = [i for i in its if i.text.startswith('「')]
         v['options'] = [o for o in (_option(it, names, rules, ctx, un, eid, i) for i, it in enumerate(sel, 1)) if o]
+        _resolve_levels([{'options': v['options']}], base, un, eid, h.line)
     elif vname == 'default':
         _p(un, eid, h.line, 'missing', h.title, '這個版本沒有選項也沒有分段')
     if 'text' not in v and vname == 'default':
@@ -833,16 +1006,31 @@ COMMON_ALL_OPTIONS = {
     'df_lab_sanatorium': {'steal'},
     'df_lab_field': {'run'},
     'df_quarantine_field': {'slip'},
+    'df_polluted_blacklace': set(),
     'df_polluted_imprint': set(),
     'df_polluted_deep': set(),
+}
+# 0ma（使用者 2026-12-23，C4-065）：沉溺這類整件只加一次的事件，共通的結果只套第一段（第二段是同一件事的下半場）
+COMMON_FIRST_STAGE = {'df_polluted_blacklace', 'df_polluted_imprint', 'df_polluted_deep'}
+# 0ma（C4-048）：同一種類有好幾件時，指名哪些敵人贏了才用這一件（寫空的：只有指名 id 的入口用，深海的那一件由深海自己指名）
+EVENT_FOES = {
+    'df_polluted_imprint': ['en_ghost_wreck', 'en_ghost_imprint', 'en_ghost_greeter', 'en_ghost_oldhound', 'en_ghost_sysop', 'en_ghost_shipheart'],
+    'df_polluted_deep': [],
+    'df_taken_bear': ['en_masc_bear'],
+    'df_spread_singer': ['en_drown_singer'],
 }
 
 # 有期限的敵對值下限的天數，跟同一組結果裡的這幾種狀態一樣長
 _FLOOR_STATES = {'cd_bridge_locked', 'cd_suppressant'}
 
 
-def _all_option_ids(version: dict) -> list:
-    return [o.get('id') for st in (version.get('stages') or []) if isinstance(st, dict) for o in (st.get('options') or []) if o.get('id')]
+def _all_option_ids(version: dict, first_only: bool = False) -> list:
+    stages = version.get('stages') or []
+    return [o.get('id') for st in (stages[:1] if first_only else stages) if isinstance(st, dict) for o in (st.get('options') or []) if o.get('id')]
+
+
+# 0ma（C4-056、C4-063）：鎖橋／療程改成第一段就上之後，同一格沒有那個狀態時敵對值下限的天數（照「共通的結果」寫的 7 天）
+FLOOR_DAYS = {'df_bridge_lock_censor': 7, 'df_bridge_lock_raid': 7, 'df_quarantine_center': 7}
 
 
 def _floors_to_effects(node, un, eid, line) -> None:
@@ -856,6 +1044,8 @@ def _floors_to_effects(node, un, eid, line) -> None:
             if isinstance(x, dict) and x.get('kind') == 'flag' and str(x.get('key', '')).startswith('hostility_floor:'):
                 m = re.fullmatch(r'hostility_floor:([a-z0-9_]+):\+?(\d+)', x['key'])
                 days = [c['days'] for c in node if isinstance(c, dict) and c.get('kind') == 'condition' and c.get('id') in _FLOOR_STATES and isinstance(c.get('days'), int)]
+                if not days and eid in FLOOR_DAYS:   # 0ma：鎖橋／療程寫在前一段的事件，下限照共通結果的天數
+                    days = [FLOOR_DAYS[eid]]
                 if m and days:
                     node[i] = {'kind': 'hostility_floor', 'key': m.group(1), 'amount': int(m.group(2)), 'days': days[0]}
                 else:
@@ -901,6 +1091,10 @@ def convert(root: str = ROOT) -> dict:
                     _p(un, eid, line, 'fallback-missing', fm.group(1), f'fallback 指到的 {fm.group(1)} 設計書只有一句摘要、沒有那一件的版本與選項；沒寫 fallback 這一格（不補內容）', hold=False)
         if 'tags' in f:
             e['tags'] = tags_of(f['tags'].body)
+        if eid in EVENT_FOES:
+            e['foes'] = list(EVENT_FOES[eid])
+        if e.get('factions') and '在哪' in f and f['在哪'].body.strip().startswith('內海'):
+            e['net'] = True   # 網內的場面：照勢力挑時只有內海的戰鬥挑得到（C4-048）
         over: dict = {}
         if '登場' in f:
             cast, over = _cast_of(f['登場'], names, un, eid, f['登場'].line)
@@ -945,8 +1139,8 @@ def convert(root: str = ROOT) -> dict:
                 _p(un, eid, line, 'not-expressible', sk, '共通的結果裡這一項寫不成固定的效果（標籤要抽、或沒寫內容）；沒補', hold=False)
             if effs:
                 ids = _common_option_ids(doc, ev)
-                if not ids and eid in COMMON_ALL_OPTIONS and 'default' in versions:   # 0kv-D：整件都套（取消的選項除外）
-                    ids = [i for i in _all_option_ids(versions['default']) if i not in COMMON_ALL_OPTIONS[eid]]
+                if eid in COMMON_ALL_OPTIONS and 'default' in versions:   # 0kv-D：整件都套（取消的選項除外）；0ma：有選項提到「共通的結果」也照整件套
+                    ids = [i for i in _all_option_ids(versions['default'], eid in COMMON_FIRST_STAGE) if i not in COMMON_ALL_OPTIONS[eid]]
                 if not ids or 'default' not in versions or not _put_common_effects(versions['default'], effs, set(ids)):
                     _p(un, eid, line, 'field-mismatch', '', '共通的效果沒地方放：沒有選項那一行寫「共通的結果」', hold=False)
         _floors_to_effects(versions, un, eid, line)

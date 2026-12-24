@@ -92,7 +92,7 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(by[b]['signature'], [self.shared['id']])
         ab = next(x for x in r['made'] if x['id'] == self.shared['id'])
         self.assertTrue(ab['enemy'])
-        self.assertEqual((ab['name'], ab['text'], ab['cells']), (low['name'], low['text'], 6))
+        self.assertEqual((ab['name'], ab['text'], ab['cells']), ('測', low['text'], 6))   # 0mg（V-C10 042）：顯示名去掉「低血大招」前綴
         self.assertEqual(ab['ai'], {'score': 3, 'unlock': 'low'})
         self.assertIn(self.shared['id'], r['ability_src'])
         self.assertEqual(r['ability_src'][self.shared['id']]['doc'], 'docs/content/ENEMY_ROSTER.md')

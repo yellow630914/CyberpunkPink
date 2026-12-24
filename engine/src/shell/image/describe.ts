@@ -10,6 +10,7 @@ import type { GameState, ImageSubjectFact } from '../../core/types'
 import { tagExcerpt } from './compose'
 import type { ImagePrompts, ImageWriting, WritingOutput } from './prompts'
 import { WRITING_NONE, styleText } from './prompts'
+import { stripThinking } from '../ai/think'
 import type { ImageSettings } from './settings'
 import { SEX_FACT_KEY } from './subject'
 import type { SubjectSheet } from './subject'
@@ -306,11 +307,13 @@ export function readLayout(text: string): string | null {
 /**
  * 照寫法的整理方式整理預處理的回覆（照 ElondiaRPG 的 cleanPreprocessed）：模型被要求交 { "positive": "…" }（只有這一欄）時先取出來；
  * tags → cleanTags；text → 拿掉程式碼框與頭尾空白；layout → readLayout（讀不出來是錯誤 LAYOUT_BROKEN）。沒有結果是 { ok: false, reason: 'empty' }。
+ * 寫在本文裡的思考先整段拿掉（stripThinking）：只有思考的回覆算沒有結果。
  */
 export function cleanWritten(raw: unknown, output: WritingOutput): { ok: true; text: string } | { ok: false; reason: string } {
   let body = typeof raw === 'string' ? raw : raw && typeof raw === 'object' && typeof (raw as { positive?: unknown }).positive === 'string' ? (raw as { positive: string }).positive : ''
+  body = stripThinking(body)
   const o = jsonObjectOf(stripFences(body))
-  if (o && Object.keys(o).length === 1 && typeof o.positive === 'string') body = o.positive
+  if (o && Object.keys(o).length === 1 && typeof o.positive === 'string') body = stripThinking(o.positive)
   if (output === 'layout') {
     if (!stripFences(body).trim()) return { ok: false, reason: 'empty' }
     const l = readLayout(body)

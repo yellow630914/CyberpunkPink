@@ -185,7 +185,7 @@ describe('2 遮罩：白色是要重畫的地方；OpenAI 在服務層轉換', (
     const fetchFake = (async (_u: string, init: RequestInit) => {
       const form = init.body as FormData
       sent.push({ mask: form.get('mask'), image: form.getAll('image[]').length })
-      return new Response(JSON.stringify({ data: [{ b64_json: btoa('x') }] }), { status: 200 })
+      return new Response(JSON.stringify({ data: [{ b64_json: btoa('\x89PNG\r\n\x1a\nfake') }] }), { status: 200 })
     }) as unknown as typeof fetch
     const converted: Array<{ bytes: Uint8Array; mime: string }> = []
     const make = makeOpenAiImage({ fetch: fetchFake, convertMask: async (bytes, mime) => { converted.push({ bytes, mime }); return { bytes: new Uint8Array([9, 9, 9]), mime: 'image/png' } } })

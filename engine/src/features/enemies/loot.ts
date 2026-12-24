@@ -7,8 +7,8 @@
 // 義體（M4-craft-salvage）：{ blueprint, parts?, chance, needs: 'dissect' } 是要改造師拆的義體成品（零件沒寫用設計圖的 stock）；
 // 這一種**不在戰鬥結束時自動擲**（現實的解剖由玩家選、一場一次，在 dissect.ts；內海的自動擲照舊，兩邊不互相誤觸）。
 
-import type { BattleUnit, Change, ContentEntry, ContentRegistry, Kernel } from '../../core'
-import { ITEM_MAX_PER_KIND, deriveRng, formatAmount, modeOf } from '../../core'
+import type { BattleUnit, BlueprintEntry, Change, ContentEntry, ContentRegistry, Kernel } from '../../core'
+import { ITEM_MAX_PER_KIND, deriveRng, formatAmount, modeOf, stockProductChange } from '../../core'
 import type { EnemyEntry } from './kinds'
 import { resolveEnemy } from './kinds'
 import { credentialItem } from './lace'
@@ -271,7 +271,11 @@ export function installLoot(k: Pick<Kernel, 'battle' | 'content'>, owner: string
     for (const [id, total] of items) {
       // 物品每一種一次最多 100 個（ADR 0007）
       const qty = Math.min(total, ITEM_MAX_PER_KIND)
-      changes.push({ op: 'item', id, qty })
+      // 寫了設計圖的 id：掉的是用原廠零件組好的成品，一件一疊、各有編號（同一份報告裡別的功能也會用流水號 seq.uid，所以編號照這一場的 id）；
+      // 照一般物品疊起來的話沒有零件也沒有編號，穿不了、賣不掉、拆不開（fix-long T1）
+      const bp = k.content.bagEntry(id) ? undefined : k.content.get<BlueprintEntry>('blueprint', id)
+      if (bp) for (let i = 1; i <= qty; i++) changes.push(stockProductChange(bp, `loot_${battle.id}_${id}_${i}`))
+      else changes.push({ op: 'item', id, qty })
       lines.push(`拿到 ${nameOf(k.content, id)}${qty > 1 ? ` ×${qty}` : ''}`)
     }
     // 現金晶片是現金，不是帳戶

@@ -184,8 +184,9 @@ export function validateState(s: unknown): string[] {
     for (const e of validateActor(a)) p.push(`actors.${id}：${e}`)
     if (isRecord(a) && a.id !== id) p.push(`actors.${id}：id 和鍵不一樣`)
   }
-  if (s.pc !== null && !(typeof s.pc === 'string' && isRecord(s.actors) && s.pc in s.actors)) p.push('pc：主角不在 actors 裡')
-  if (!Array.isArray(s.party) || (isRecord(s.actors) && s.party.some((id) => !(String(id) in (s.actors as object))))) p.push('party：隊伍裡有不存在的角色')
+  // 只認自己的鍵：constructor 這類物件原型上的名字不算「在 actors 裡」
+  if (s.pc !== null && !(typeof s.pc === 'string' && isRecord(s.actors) && Object.hasOwn(s.actors, s.pc))) p.push('pc：主角不在 actors 裡')
+  if (!Array.isArray(s.party) || (isRecord(s.actors) && s.party.some((id) => !Object.hasOwn(s.actors as object, String(id))))) p.push('party：隊伍裡有不存在的角色')
   if (!Array.isArray(s.inventory) || s.inventory.some((x) => !isRecord(x) || typeof x.id !== 'string' || !int(x.qty) || (x.qty as number) <= 0)) p.push('inventory：每一疊要有 id 與正整數的 qty')
   for (const k of ['flags', 'counters', 'ext', 'location', 'seq'] as const) if (!isRecord(s[k])) p.push(`${k}：要是一個物件`)
   for (const k of ['reports', 'chains'] as const) if (!Array.isArray(s[k])) p.push(`${k}：要是一個陣列`)
@@ -229,6 +230,20 @@ export function sanitizePackRefs(raw: unknown): PackRef[] {
   return out
 }
 
+/** 清單裡壞掉的筆拿掉；任務鏈細節的 steps 不是清單的，細節整份拿掉（那一條照「沒有細節」看）。清單本身不是陣列的留給 validateState 擋。 */
+function dropBrokenRecords(state: Record<string, unknown>): void {
+  const ok = (x: unknown): x is Record<string, unknown> => isRecord(x) && typeof x.id === 'string'
+  if (Array.isArray(state.reports)) state.reports = state.reports.filter(ok)
+  if (!Array.isArray(state.chains)) return
+  state.chains = state.chains.filter(ok).map((c) => {
+    const detail = c.detail
+    if (!isRecord(detail) || detail.steps === undefined) return c
+    if (Array.isArray(detail.steps)) return { ...c, detail: { ...detail, steps: detail.steps.filter(isRecord) } }
+    const { detail: _detail, ...rest } = c
+    return rest
+  })
+}
+
 export interface UnpackOpts {
   /** 遷移步驟表與現在的版本；測試用。正式的程式不用給 */
   migrations?: Migration[]
@@ -270,6 +285,9 @@ export function unpackSave(raw: string, opts: UnpackOpts = {}): Unpacked {
   }
   // 這一局的 id（選填，不升版；M7-image-fix）：寫法不合格就拿掉，讀的人退回 String(rng.seed)，不擋讀檔
   if (state.run !== undefined && !isRunId(state.run)) delete state.run
+
+  // 日誌、任務鏈清單裡壞掉的一筆略過（不是物件、沒有 id）：留著的話之後每一次提交都丟錯，整局卡死（S1-5）
+  dropBrokenRecords(state)
 
   const problems = validateState(state)
   if (problems.length) return { ok: false, error: `存檔壞了（${problems.slice(0, 3).join('；')}）。` }

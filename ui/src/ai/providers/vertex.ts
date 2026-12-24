@@ -147,7 +147,7 @@ async function* serviceStream(source: ProviderSource, sa: ServiceAccount, req: A
     yield* geminiEvents(once((await res.json()) as GeminiChunk), source)
     return
   }
-  yield* geminiEvents(sseJson(res.body), source)
+  yield* geminiEvents(sseJson(res.body), source, true)
 }
 
 /** 服務帳戶列模型（Model Garden 的 publishers/google/models，只收 OAuth）。最多翻 5 頁，只留 gemini*。 */

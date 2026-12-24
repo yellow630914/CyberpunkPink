@@ -101,6 +101,8 @@ export interface DiveState {
   paid?: { fee: number; deposit: number }
   /** 被強制斷線了（located：被定位；defeat：戰敗被接受）：等做完手上的事就自動登出，押金沒收 */
   over?: OverKind
+  /** 事件要拔線（效果 net_logout；0lz）：等做完手上的事就自動登出，和平常的登出一樣（押金照退） */
+  asked?: true
 }
 
 /** 讀 state.ext.dive：沒有、或形狀不對（少了身體的位置、接入點）當成沒有潛入。回傳的是複製品。 */
@@ -119,6 +121,7 @@ export function readDive(state: Pick<GameState, 'ext'>): DiveState | null {
     deck: raw.deck === 'own' || raw.deck === 'rental' ? raw.deck : 'none',
     ...(paid ? { paid } : {}),
     ...(raw.over === 'located' || raw.over === 'defeat' ? { over: raw.over } : {}),
+    ...(raw.asked === true ? { asked: true } : {}),
   }
 }
 

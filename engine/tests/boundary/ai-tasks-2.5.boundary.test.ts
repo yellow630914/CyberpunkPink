@@ -202,7 +202,7 @@ describe('邊界 AI_TASKS 4.1／2.5：judge 的 DC、時間、成功程度', () 
 })
 
 // ---------------------------------------------------------------------------------------------
-// 3. 回報的數值上限（EVENTS 2.4 節）：錢。AI 的照主角信譽那一階，內建的照區的等級；帳戶與現金加在一起算；一件事合計
+// 3. 回報的數值上限（EVENTS 2.4 節）：錢。AI 的照主角信譽那一階，內建的寫多少給多少；帳戶與現金加在一起算；一件事合計
 
 describe('邊界 EVENTS 2.4：錢的上限（一件事合計）', () => {
   const rich = () => makeState({ patch: { money: { cred: 1e6, cash: 1e6 } } })
@@ -234,17 +234,13 @@ describe('邊界 EVENTS 2.4：錢的上限（一件事合計）', () => {
     expect(effectCtx(k, rich(), { source: 'ai' })).toMatchObject({ grade: 1, repGrade: 1 })
   })
 
-  it('內建的事件：拿到的錢照區的等級夾（不看信譽）；付出去的價錢、罰款不算在內，照寫的扣', () => {
+  it('不變式 4488：內建的事件寫多少給多少（不看區、不看信譽），付出去的照寫的扣', () => {
     const k = effectKernel()
     for (const grade of GRADES) {
       const cap = MONEY_CAP_BY_GRADE[grade]
       const ctx = ctxOf(k, rich(), { source: 'builtin', grade, repGrade: 5 })
-      expect(k.effects.resolve([{ kind: 'cash', amount: cap }], ctx).clamps).toEqual([])
-      expect(k.effects.resolve([{ kind: 'cash', amount: cap + 1 }], ctx).changes).toEqual([{ op: 'cash', delta: cap }])
+      expect(k.effects.resolve([{ kind: 'cash', amount: cap * 3 + 1 }], ctx)).toMatchObject({ changes: [{ op: 'cash', delta: cap * 3 + 1 }], clamps: [] })
       expect(k.effects.resolve([{ kind: 'cred', amount: -cap * 50 }], ctx)).toMatchObject({ changes: [{ op: 'cred', delta: -cap * 50 }], clamps: [] })
-      // 拿到的合計才比上限；付出去的不拿來抵。帳戶與現金各算各的：現金拿滿了，帳戶照樣拿得到
-      expect(k.effects.resolve([{ kind: 'cash', amount: cap }, { kind: 'cred', amount: 1 }, { kind: 'cash', amount: -500 }], ctx).changes).toEqual([{ op: 'cash', delta: cap }, { op: 'cred', delta: 1 }, { op: 'cash', delta: -500 }])
-      expect(k.effects.resolve([{ kind: 'cash', amount: cap }, { kind: 'cash', amount: 1 }, { kind: 'cred', amount: cap + 5 }], ctx).changes).toEqual([{ op: 'cash', delta: cap }, { op: 'cred', delta: cap }])
     }
   })
 
@@ -329,8 +325,8 @@ describe('邊界 EVENTS 2.4：錢的上限（一件事合計）', () => {
         const r = k.effects.resolve([{ kind, amount, ...(asked !== undefined ? { asked } : {}) }], ctx)
         const level = effectLevel({ kind, asked }, ctx)
         expect(level).toBe(source === 'builtin' ? 'builtin' : shouldClamp({ kind, asked }, ctx) ? 'cap' : 'floor')
-        // 內建：只夾拿到的，照區；照上限：兩個方向都夾，照信譽；免夾：不夾
-        const want = level === 'builtin' ? Math.min(amount, MONEY_CAP_BY_GRADE[grade]) : level === 'cap' ? Math.max(-MONEY_CAP_BY_GRADE[rep], Math.min(MONEY_CAP_BY_GRADE[rep], amount)) : amount
+        // 照上限：兩個方向都夾，照信譽；內建與免夾：不夾
+        const want = level === 'cap' ? Math.max(-MONEY_CAP_BY_GRADE[rep], Math.min(MONEY_CAP_BY_GRADE[rep], amount)) : amount
         const delta = want < 0 ? -Math.min(-want, held) : want
         const after = clone(state)
         k.changes.applyAll(after, r.changes)

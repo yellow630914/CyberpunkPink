@@ -10,14 +10,15 @@
 // 只驗格式與範圍，不看字的內容、不比對詞表；玩家寫的字（談判的目標、稱呼、關係描述、記憶）原樣放進請求。表、資料種類與掛點的處理函式都是純函式。
 
 import type { Actor, Change, FormFields, FormOut, GameState, Kernel, NewPersonAnswer, NewPersonQuery } from '../../core'
-import { DC_TIERS, clone, isRecord, meterOf, toMinutes } from '../../core'
+import { DC_TIERS, clone, isRecord, meterOf } from '../../core'
 import { generateNpc, takenNames } from './generate'
 import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
-import { MEMORY_MERGE_QUEUE, MERGE_FORM, memoriesOf } from './memory'
+import { MEMORY_MERGE_QUEUE, MERGE_FORM, mentionedIn, recallForAi } from './memory'
+import { npcSame } from './cells'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, placeWhereMet, readNpcs } from './model'
-import type { Npc } from './model'
+import type { Memory, Npc } from './model'
 import { relTags } from './rel'
 
 export const FLAVOR_FORM = 'flavor_roster'
@@ -33,6 +34,11 @@ export interface NpcsAiDeps {
 // ---- 小工具 ----
 
 const nameOf = (k: Kernel, state: GameState, id: string): string => state.actors[id]?.name ?? npcOf(k, state, id)?.name ?? id
+/** 記憶裡的人的名字：臨時人物離場之後查不到，用記下時的名字。 */
+const whoName = (k: Kernel, state: GameState, id: string, m: Pick<Memory, 'names'> | undefined): string => {
+  const name = nameOf(k, state, id)
+  return name === id ? m?.names?.[id] ?? id : name
+}
 const jobOf = (n: Npc): string => n.occupation ?? KIND_NAME[n.kind]
 const refOf = (ctx: unknown): string | null => (isRecord(ctx) && typeof ctx.ref === 'string' ? ctx.ref : null)
 
@@ -167,12 +173,13 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   })
 
   // ---- 合併的記憶的摘要（填；M7-log-memory） ----
-  // 一次處理整個佇列（最多 MEMORY_MERGE_QUEUE 筆）：每一列挑一筆合併（清單是佇列裡還在的那幾筆）、寫一句摘要。
+  // 一次處理佇列最前面的 MEMORY_MERGE_QUEUE 筆（剩下的寫回之後接著問，memory.ts 的 report.before）：每一列挑一筆合併（清單是佇列裡還在的那幾筆）、寫一句摘要。
   // 只給被合併的那幾筆原本的字與參與人的名字（不帶注入配方要的 who、不帶 names：字裡出現別的名字照收，原樣存）
-  const waiting = (state: GameState) => {
+  const allWaiting = (state: GameState) => {
     const ids = new Set((readNpcs(state).memories ?? []).map((m) => m.id))
-    return (readNpcs(state).merges ?? []).filter((q) => ids.has(q.id)).slice(-MEMORY_MERGE_QUEUE)
+    return (readNpcs(state).merges ?? []).filter((q) => ids.has(q.id))
   }
+  const waiting = (state: GameState) => allWaiting(state).slice(0, MEMORY_MERGE_QUEUE)
   k.forms.define({
     id: MERGE_FORM, owner: OWNER, name: '合併的記憶的摘要', group: 'on_demand', size: 'S', submit: 'submit_memory_summary',
     describe: '共同記憶太多時，程式把幾筆舊的日常記憶合併成一筆。替 <merged> 的每一筆合併寫一句摘要：只用那幾筆原本寫的事與 <people> 裡的人，不加新的事。',
@@ -197,11 +204,15 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
     input: (state) => {
       const list = waiting(state)
       if (list.length === 0) return null
-      const people = [...new Set(list.flatMap((q) => q.who))]
+      const names = new Map<string, string>()
+      for (const q of list) {
+        const m = readNpcs(state).memories?.find((x) => x.id === q.id)
+        for (const id of q.who) names.set(id, whoName(k, state, id, m))
+      }
       return {
         sections: [
-          ['merged', list.map((q) => [`${q.id}${q.who.length ? `（${q.who.map((id) => nameOf(k, state, id)).join('、')}）` : ''}`, ...q.texts.map((t) => `- ${t}`)].join('\n')).join('\n\n')],
-          ['people', people.length ? people.map((id) => nameOf(k, state, id)).join('、') : '（沒有別人，只有你）'],
+          ['merged', list.map((q) => [`${q.id}${q.who.length ? `（${q.who.map((id) => names.get(id)!).join('、')}）` : ''}`, ...q.texts.map((t) => `- ${t}`)].join('\n')).join('\n\n')],
+          ['people', names.size ? [...names.values()].join('、') : '（沒有別人，只有你）'],
         ],
       }
     },
@@ -219,7 +230,7 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
     },
     ops: ['npcs.memory.summary'],
     apply: (state, _ref, out: FormOut): Change[] => {
-      const ids = new Set(waiting(state).map((q) => q.id))
+      const ids = new Set(allWaiting(state).map((q) => q.id))
       const out2: Change[] = []
       for (const row of (Array.isArray(out.summaries) ? out.summaries : []) as Array<{ id?: unknown; text?: unknown }>) {
         const id = Array.isArray(row.id) ? row.id[0] : undefined
@@ -282,27 +293,30 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   // ---- 注入配方的資料種類 ----
   k.prompts.data.define({
     id: 'relations', owner: OWNER, name: '和主角的關係',
+    // 這一次涉及的人，再接話裡提到的認識的人；提到的人不在這裡時寫明不在場
     rows: (state, q) => {
       const out: string[] = []
-      for (const id of q.who) {
+      const said = mentionedIn(k, state, q.said).filter((id) => !q.who.includes(id))
+      const [first, ...rest] = q.who.filter((id) => id !== state.pc)
+      for (const id of [...(first !== undefined ? [first] : []), ...said, ...rest]) {
         if (!knows(state, id) || !npcOf(k, state, id)) continue
         const r = readNpcs(state).rel[id]!
         const tag = typeof r.rel === 'string' ? relTags(k).find((t) => t.id === r.rel)?.name ?? r.rel : ''
-        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}`)
+        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}${said.includes(id) && !npcSame(k, state, id) ? '；不在場' : ''}`)
       }
       return out
     },
   })
   k.prompts.data.define({
     id: 'memories', owner: OWNER, name: '共同的記憶',
+    // 照對象、重要程度與時間挑（recallForAi），最該給的在前。寫上是和誰的事：隊友與對象的記憶混在一起，不寫就分不出誰在場
+    // 對象不在裡面的多寫一句「他沒參與」：問甲關於乙的事時，帶的是主角和乙的記憶，不寫就會寫成甲也在
     rows: (state, q) => {
-      const who = new Set(q.who)
-      return memoriesOf(state)
-        .map((m, i) => ({ m, i }))
-        .filter(({ m }) => m.who.some((w) => who.has(w)))
-        // 最近的在前；同一刻的，清單裡位置在後的在前
-        .sort((a, b) => toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
-        .map(({ m }) => `第 ${m.at.day} 天：${m.text}`)
+      const target = q.who.find((id) => id !== state.pc)
+      return recallForAi(k, state, q).map((m) => {
+        const out = target !== undefined && !m.who.includes(target) && !m.with?.includes(target) ? `；${nameOf(k, state, target)}沒參與` : ''
+        return `第 ${m.at.day} 天（${m.who.map((id) => whoName(k, state, id, m)).join('、')}${out}）：${m.text}`
+      })
     },
   })
   k.prompts.data.define({

@@ -36,6 +36,8 @@ export interface ChurnCtx {
   ensureActor: (id: string, record?: Npc) => void
   /** 已經被捕的人（本來就有 arrested 狀況的，加上這一次的） */
   arrested: Set<string>
+  /** 抓人（掛上有期限的 arrested）；補跑很久、這一段時間走完之前就已經放出來的回 false、不掛 */
+  arrest: (id: string, at: GameTime) => boolean
 }
 
 /** 一次 time.passed 裡推演名單用的暫存（每個三天接著上一個的結果）。 */
@@ -173,9 +175,10 @@ function leaveMoveTrouble(
       note('died', '死了。')
     } else {
       ctx.ensureActor(id, cs.records.get(id))
-      out.changes.push({ op: 'actor.condition', id, condition: 'arrested' })
-      ctx.arrested.add(id)
-      note('arrested', '被抓走了。')
+      if (ctx.arrest(id, at)) {
+        ctx.arrested.add(id)
+        note('arrested', '被抓走了。')
+      } else note('released', '被抓走過一陣子，已經放出來了。')
     }
   }
 }

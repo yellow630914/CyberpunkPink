@@ -170,7 +170,13 @@ export function useBattle(opts: BattleOpts) {
       after(r)
     }, opts.fast() ? 0 : 650)
   }
-  watch(() => engine.battle, () => { resetSel(); scheduleAi() })
+  // engine.battle 每次更新都是新物件（背景正文寫回、圖畫好也會）：內容真的變了才清掉選到一半的行動
+  let seen = JSON.stringify(engine.battle)
+  watch(() => engine.battle, (b) => {
+    const now = JSON.stringify(b)
+    if (now !== seen) { seen = now; resetSel() }
+    scheduleAi()
+  })
 
   // ---- 選行動、選目標 ----
   const selId = ref<string | null>(null)
@@ -301,7 +307,7 @@ export function useBattle(opts: BattleOpts) {
     if (e.key === ' ' && el?.closest?.('.hold, select')) return
     if (e.key === 'Enter' && !selId.value && el?.closest?.('button, [role="button"], a')) return
     if (e.key === 'Enter' && el?.closest?.('[data-unit], [data-slot], [data-cell]')) return
-    const a = combatKey(e, { typing: isTyping(e.target), dialogOpen: ui.stack.length > 0, targeting: !!selId.value })
+    const a = combatKey(e, { typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || ui.layers.length > 0, targeting: !!selId.value })
     if (!a) return
     if (a.type === 'cycle' && !selId.value) return
     e.preventDefault()

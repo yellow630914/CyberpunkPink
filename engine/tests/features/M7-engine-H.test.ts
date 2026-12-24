@@ -607,7 +607,9 @@ describe('不變式 2563：登場角色 { trigger: employer } 是那份工作的
   })
 
   it('employerCast：where.job 的 employer 在狀態裡才答；別的 trigger、沒有 job、工作沒寫雇主、雇主不在都不答', () => {
-    expect(employerCast({ content } as never, state, { trigger: 'employer' }, { job: 'j_bar' })).toEqual({ actor: 'npc_boss' })
+    // 沒有人登記 meet（npcs 沒裝）：不帶認識的變更（fix-long T5）
+    const effects = { has: () => false }
+    expect(employerCast({ content, effects } as never, state, { trigger: 'employer' }, { job: 'j_bar' })).toEqual({ actor: 'npc_boss' })
     expect(employerCast({ content } as never, state, { trigger: 'with' }, { job: 'j_bar' })).toBeUndefined()
     expect(employerCast({ content } as never, state, { trigger: 'employer' }, undefined)).toBeUndefined()
     expect(employerCast({ content } as never, state, { trigger: 'employer' }, { job: 'j_free' })).toBeUndefined()

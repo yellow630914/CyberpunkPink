@@ -103,3 +103,7 @@ export function capCacheBreakpoints(system: Block[] | undefined, messages: Array
   for (const b of marked.slice(max)) delete b.cache_control
   if (!warned) { warned = true; console.warn(`cache_control 超過 ${max} 個，後面的已拿掉。`) }
 }
+
+/** 串流收完卻沒有任何結束記號時的句子（S6-10；引擎照常重試，最後還是這樣就留著收到的字）。 */
+export const CUT_STREAM = '串流中斷：沒有收到結束的記號。這個服務如果每次都這樣，到來源設定把串流關掉。'
+

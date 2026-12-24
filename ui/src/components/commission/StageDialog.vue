@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GridMap from '../GridMap.vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -26,6 +26,16 @@ const v = computed(() => e.commission.view())
 const guides = useGuides()
 watch(() => (v.value?.faces ?? []).filter(f => f.open).length, (n) => { if (n >= 2) guides.triggerUi('link') }, { immediate: true })
 const open = defineModel<boolean>('open', { default: true })
+// Esc＝「縮小」。掛成一層才輪得到（不然 Esc 會開系統選單）。遮罩不吃點擊，玩家能用滑鼠開別的對話框、選單或跳出事件：那時讓它們先接 Esc
+const onTop = computed(() => !!v.value && (v.value.step === 'face' || v.value.step === 'branch') && open.value && ui.stack.length === 0 && !ui.menuOpen && e.event.view() === null)
+let dropLayer: (() => void) | null = null
+onMounted(() => {
+  watch(onTop, (on) => {
+    dropLayer?.()
+    dropLayer = on ? ui.addLayer({ locked: false, close: () => { open.value = false } }) : null
+  }, { immediate: true })
+})
+onBeforeUnmount(() => dropLayer?.())
 const sel = ref<string | null>(null)
 const hover = ref<string | null>(null)
 /** 第 2 段起：「上一段做完了」那一格看過了（按「開始這一段」收成一行）；只是畫面的進度，不是規則 */
@@ -206,7 +216,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 </template>
 
 <style scoped>
-.ov { position: fixed; inset: 0; z-index: var(--z-dialog); pointer-events: none; display: grid; grid-template-columns: minmax(340px, 600px) minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.ov { position: fixed; inset: 0; z-index: var(--z-dialog); pointer-events: none; display: grid; grid-template-columns: minmax(340px, 600px) minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--scrim) 72%, transparent); }
 .card, .pv { pointer-events: auto; }
 .card { grid-column: 1; grid-row: 1; display: grid; gap: var(--space-3); max-height: 92dvh; overflow: auto; min-width: 0; }
 .pv { grid-column: 2; grid-row: 1; display: grid; gap: var(--space-2); justify-items: center; min-width: 0; opacity: .95; }

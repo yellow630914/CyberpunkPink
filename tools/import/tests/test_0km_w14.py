@@ -145,7 +145,7 @@ class FlagStats(unittest.TestCase):
 
     def test_check_tag_tools(self):
         want = {'tool_lockpick_set_1': ('mech_lock', 1), 'tool_lockpick_set_2': ('mech_lock', 2), 
-                'tool_backstage_chest': ('disguise', 2), 'tool_voice_bowtie': ('mimic_voice', 2),
+                'tool_backstage_chest': ('infiltrate', 2), 'tool_voice_bowtie': ('infiltrate', 2),
                 'tool_remote_console_2': ('drone_command', 2), 'tool_remote_console_3': ('drone_command', 3)}
         for i, (tag, n) in want.items():
             x = [e for e in self.it[i]['effects'] if 'check' in e][0]

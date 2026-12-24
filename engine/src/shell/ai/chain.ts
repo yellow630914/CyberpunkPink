@@ -17,7 +17,7 @@ import type { AiErrorKind } from './provider'
 import { aiErrorText } from './provider'
 import type { AiSettings } from './settings'
 import type { AttemptLog, TaskEnv, TaskRegistry, TaskStreamEvent } from './tasks'
-import { runTask, usageOfAttempts } from './tasks'
+import { UNCHECKED_CUT, runTask, usageOfAttempts } from './tasks'
 import type { ComposeEnv } from './compose'
 
 export interface StepTemplate {
@@ -500,6 +500,11 @@ export class ChainRun {
     return this.env.taskEnv.hub.resolve(this.ctx.settings, def.id, { adult }) !== null
   }
 
+  /** 換成現在的 AI 設定：停在半路、重寫的鏈之後送的請求照新的來源、照現在的開關（S2-1；重試、用規則代替、重擲、重寫前由 Game 叫）。 */
+  useSettings(settings: AiSettings): void {
+    this.ctx.settings = settings
+  }
+
   /**
    * 跑到不能再跑：全部完成就套用（applied）；有一步失敗、等玩家處理就停下（paused）。
    * 寫正文那一段會問 AI 時，先跑決定結果的步驟、套用，寫正文在背景接著跑（textStatus；結果由 ChainEnv.textEnd 交給 Game），這裡不等它。
@@ -663,12 +668,16 @@ export class ChainRun {
     if (aborted) return { status: 'cancelled', ...th }
     const failed = tail.find((s) => s.status === 'failed')
     if (failed || tail.some((s) => !SETTLED.has(s.status))) return { status: 'failed', ...(failed?.error ? { error: clone(failed.error) } : {}), ...th }
-    // 和每一條鏈的 apply 同一個取法（polish ?? text）：最後一個有結果的寫正文步驟
-    const last = [...tail].reverse().find((s) => this.ctx.draft[s.id] !== undefined)
+    // 和每一條鏈的 apply 同一個取法（polish ?? text）：最後一個有結果的寫正文步驟。走了退路的那一步（潤色沒成功）照抄前一步，
+    // 前一步自己寫成的就用前一步的（它的漏寫、沒過格式檢查的記號才留得住）
+    const written = tail.filter((s) => this.ctx.draft[s.id] !== undefined).reverse()
+    const last = written.find((s) => s.status !== 'fallback') ?? written[0]
     const out = (last ? this.ctx.draft[last.id] : undefined) as { text?: unknown; uncovered?: unknown; unchecked?: unknown } | undefined
     const text = typeof out?.text === 'string' && out.text !== '' ? out.text : undefined
     const uncovered = Array.isArray(out?.uncovered) ? (out!.uncovered as number[]).filter((n) => typeof n === 'number') : []
     const unchecked = Array.isArray(out?.unchecked) ? (out!.unchecked as unknown[]).filter((x): x is string => typeof x === 'string') : []
+    // 寫正文那一步的字是斷在半路的（S6-10）：潤色過也一樣可能沒寫完，記號留著
+    if (!unchecked.includes(UNCHECKED_CUT) && written.some((s) => (this.ctx.draft[s.id] as { unchecked?: string[] } | undefined)?.unchecked?.includes(UNCHECKED_CUT))) unchecked.push(UNCHECKED_CUT)
     return { status: 'done', ...(text !== undefined ? { text, uncovered, ...(unchecked.length ? { unchecked } : {}) } : { uncovered: [] }), ...th }
   }
 
@@ -692,7 +701,9 @@ export class ChainRun {
       const uncovered = (s.result as { uncovered?: number[] } | undefined)?.uncovered
       if (uncovered?.length) notes.push(`正文沒有寫到 <results> 的第 ${uncovered.join('、')} 行`)
       const unchecked = (s.result as { unchecked?: string[] } | undefined)?.unchecked
-      if (unchecked?.length) notes.push(`上一次的正文沒過格式檢查：${unchecked.join('')}`)
+      // 斷在半路的記號是給玩家看的，不是模型寫錯，不帶進重寫的請求
+      const wrong = unchecked?.filter((x) => x !== UNCHECKED_CUT)
+      if (wrong?.length) notes.push(`上一次的正文沒過格式檢查：${wrong.join('')}`)
       if (notes.length) this.retryNotes[id] = notes
       s.byRules = false
       delete s.thinking
@@ -861,7 +872,8 @@ export class ChainRun {
   reroll(id: string): Promise<ChainStatus> {
     const block = this.requestBlock('reroll', id)
     if (block) throw new Error(block)
-    this.ctx.prior = { ...this.ctx.draft }
+    // 上一次沒寫出結果的步驟（重擲之後斷線、被拒絕）沿用更早那一次的：重擲只換骰子，屬性與 DC 照原本的（S2-4）
+    this.ctx.prior = { ...this.ctx.prior, ...this.ctx.draft }
     this.invalidate(id)
     this.ctx.rerolls[id] = (this.ctx.rerolls[id] ?? 0) + 1
     return this.run()

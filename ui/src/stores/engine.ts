@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
+import { useUi } from './ui'
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, mapDef, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
@@ -165,6 +166,7 @@ import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
 import { hoursShown } from '../lib/hoursShown'
+import { setSkillNames } from '../lib/craftView'
 import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { LOG_TIER_CFG_DEFAULT, archiveShown, logShown, type LogTierCfg } from '../lib/logTier'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
@@ -263,6 +265,35 @@ export const useEngine = defineStore('engine', () => {
   /** 一則紀錄現在有圖的鍵、插在第幾段之後、是不是舊的（正文重寫之後對不上，H2）（引擎的 scenesOf 排好的：照位置，舊的在最後） */
   interface SceneRef { key: string; after: number; stale: boolean }
   const imageScenes = shallowRef<Record<string, SceneRef[]>>({})
+  /**
+   * 回退、讀檔之後同一個 id 的紀錄可能是另一件事（S5a-19）。引擎的插圖鍵帶著那一則的指紋（時間、action、玩家的那一句、任務鏈），
+   * 這幾樣碰巧都一樣時分不出來，所以這裡再看地點與結果（簡述在裡面）：一版插圖算在第一次看到它時的那一件事上（圖本身不刪，讀回原本那一份存檔照樣看得到）。
+   */
+  const imageOwner = new Map<string, string>()
+  /** 插圖清單是照那一則什麼樣子讀的 */
+  const sceneSeen = new Map<string, string>()
+  /** 紀錄現在是哪一件事；查不到（沒有了、封存了）是 undefined */
+  const reportSig = (id: string): string | undefined => {
+    const r = game.state.reports.find((x) => x.id === id)
+    return r ? JSON.stringify([game.images.sceneKey(id, 0), r.location, r.outcome]) : undefined
+  }
+  /** 這張圖有沒有一版是替現在這一件事畫的；紀錄查不到就不擋 */
+  function imageBelongs(key: string, sig: string | undefined): boolean {
+    if (sig === undefined) return true
+    const versions = imageCache.value[key]?.versions ?? []
+    for (const m of versions) if (!imageOwner.has(m.version)) imageOwner.set(m.version, sig)
+    return versions.length === 0 || versions.some((m) => imageOwner.get(m.version) === sig)
+  }
+  /** 紀錄換了（回退、重試、讀檔之後同一個 id 是另一件事，或沒有了）：那一則的插圖清單丟掉，還在的重讀 */
+  function pruneScenes(): void {
+    const stale = Object.keys(imageScenes.value).filter((id) => sceneSeen.get(id) !== reportSig(id))
+    if (stale.length === 0) return
+    const rest = { ...imageScenes.value }
+    for (const id of stale) { delete rest[id]; sceneSeen.delete(id) }
+    imageScenes.value = rest
+    const again = stale.filter((id) => game.images.sceneKey(id, 0) !== null)
+    if (again.length > 0) void loadImageScenesFor(again)
+  }
   /** 立繪的預處理用掉的 token（沒有紀錄可記，照 ElondiaRPG 記到「其他」；這一次開啟之後的合計，不進存檔） */
   /** 預處理、分鏡每跑一次任務就叫一次（AI 工坊的用量帳聽這個） */
   const imageUsageFns = new Set<(u: ImageUsage) => void>()
@@ -312,11 +343,15 @@ export const useEngine = defineStore('engine', () => {
     const g = game
     const want = (ids ?? state.value.reports.map((r) => r.id)).filter((id) => force || !(id in imageScenes.value))
     if (want.length === 0) return
+    const asked = new Map(want.map((id) => [id, reportSig(id)]))
     const found = await Promise.all(want.map(async (id) => [id, await g.images.scenesOf(id)] as const))
     if (g !== game) return
     for (const [, list] of found) for (const sc of list) await loadImageKey(sc.key)
     if (g !== game) return
-    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(found.map(([id, list]) => [id, list.map((sc): SceneRef => ({ key: sc.key, after: sc.after, stale: sc.stale }))])) }
+    // 讀的這段時間紀錄換掉的那幾則不收（pruneScenes 會重讀）
+    const fresh = found.filter(([id]) => asked.get(id) === reportSig(id))
+    for (const [id] of fresh) { const sig = asked.get(id); if (sig === undefined) sceneSeen.delete(id); else sceneSeen.set(id, sig) }
+    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(fresh.map(([id, list]) => [id, list.filter((sc) => imageBelongs(sc.key, asked.get(id))).map((sc): SceneRef => ({ key: sc.key, after: sc.after, stale: sc.stale }))])) }
   }
   const loadImageScenes = (reportId: string): Promise<void> => loadImageScenesFor([reportId], true)
   /** 工作做完了：重讀那張圖與那則紀錄的插圖清單（每一件只讀一次） */
@@ -353,6 +388,7 @@ export const useEngine = defineStore('engine', () => {
     imageDoneSeen.clear()
     imageCache.value = {}
     imageScenes.value = {}
+    sceneSeen.clear()
     imageOther.value = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 }
   }
   /** 佇列每次變動就存快照（有過工作之後才存，免得新開的局把上一局沒畫完的快照蓋成空的） */
@@ -516,6 +552,7 @@ export const useEngine = defineStore('engine', () => {
     refreshLive()
     rememberLive()
     rememberWar()
+    pruneScenes()
   }
   /**
    * 這一步提交新產生的報告（引擎每次提交通知的那一份）：App 靠它開帳單、顯示通知。
@@ -633,8 +670,11 @@ export const useEngine = defineStore('engine', () => {
     scheduleDeliver()
     restaleImages()
   }
+  /** 引擎說背景的事沒照期望做（潤色沒成功、保留潤色前的正文）：跳一則提示 */
+  const onNotice = (text: string): void => { useUi().toast(text, 'warn') }
   game.subscribe(onCommit)
   game.onLive(onLive)
+  game.onNotice(onNotice)
 
   /** 一份報告轉成日誌的一筆卡（變動標籤用名稱）：事件視窗的結果卡用 */
   const logEntry = (r: Report): EngineLogEntry => logEntryOf(r, (c: Change[]) => describeChanges(game.state, c), placeName)
@@ -739,6 +779,7 @@ export const useEngine = defineStore('engine', () => {
     resetImageCache()
     game.subscribe(onCommit)
     game.onLive(onLive)
+    game.onNotice(onNotice)
     report.value = { ...game.loadReport }
     return () => {
       clearQueued()
@@ -794,6 +835,7 @@ export const useEngine = defineStore('engine', () => {
       testWorld = true
       game.subscribe(onCommit)
       game.onLive(onLive)
+      game.onNotice(onNotice)
     }
     // 換世界（現在是測試自帶內容的引擎、要開正式世界的局時）：新的引擎建好才開局；開局被擋下或出錯就把原本那一個換回來，原本那一局完全不動
     const back = !testContent && !testProvider && wantWorld !== undefined && (wantWorld !== worldKind.value || testWorld) ? swapWorld(wantWorld) : null
@@ -803,6 +845,8 @@ export const useEngine = defineStore('engine', () => {
       newGameSeq.value++
       questResult.value = null; questRoll.value = null
       previewRules.value = null
+      defeatDirection.value = ''
+      imageRestored.value = 0
       clearQueued()
       if (packs !== undefined) packsKey = JSON.stringify(packs)
       setSceneMode(game.k, sceneModeNow)
@@ -1100,7 +1144,9 @@ export const useEngine = defineStore('engine', () => {
   /** 只驗證、不套用：引擎的存檔讀得進來嗎（錯誤訊息；null 是可以）。 */
   function checkSave(raw: string): string | null {
     const r = unpackSave(raw)
-    return r.ok ? null : r.error
+    if (!r.ok) return r.error
+    // 沒有主角的格子（舊版在標題畫面存出來的）：讀之前就擋。先讀進來再退回的話，回退紀錄與背景正在寫的正文都沒了（S5a-6）
+    return game.state.pc && !r.file.state.pc ? '這一格沒有角色（不是進行中的局），讀不進來。' : null
   }
   /** 現在疊著的玩家的包（原樣的 JSON；存檔失敗要換回來、讀檔失敗退回時用） */
   const packsInUse = (): unknown[] => JSON.parse(packsKey) as unknown[]
@@ -1122,21 +1168,21 @@ export const useEngine = defineStore('engine', () => {
     let err: string | null
     try { err = game.load(raw) } catch (e) { if (before) usePacks(before); throw e }
     if (err !== null && before) usePacks(before)
-    if (err === null) { loadSeq.value++; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
+    if (err === null) { loadSeq.value++; defeatDirection.value = ''; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
     refresh()
     return err
   }
   /** 撤退：狀態回到快照，快照之後的紀錄留著並標成被收回，多一則交代這件事的。回傳錯誤訊息或 null。 */
   function rewind(raw: string, summary: string): string | null {
     const err = game.rewind(raw, { summary })
-    if (err === null) clearQueued()
+    if (err === null) { clearQueued(); defeatDirection.value = '' }
     refresh()
     return err
   }
   const clock = computed(() => { void state.value; return game.clock() })
   function undo(): boolean {
     const ok = game.undoSteps(1)
-    if (ok) clearQueued()
+    if (ok) { clearQueued(); defeatDirection.value = '' }
     refresh()
     return ok
   }
@@ -1145,7 +1191,7 @@ export const useEngine = defineStore('engine', () => {
   /** 一次回退 n 步（n 從 1 起，1 是最新一步）；被進行中的活動擋下回傳 false、什麼都不動（原因是 undoWhy） */
   function undoTo(n: number): boolean {
     const ok = game.undoSteps(n)
-    if (ok) clearQueued()
+    if (ok) { clearQueued(); defeatDirection.value = '' }
     refresh()
     return ok
   }
@@ -1457,6 +1503,7 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 內容的名字（道具、狀態……；顯示用，查內容不是規則）；查不到是 undefined */
   const contentName = (kind: string, id: string): string | undefined => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name
+  setSkillNames((id) => contentName('skill', id))
   /** 報告變更的每一行：引擎的 k.changes.describe（item 的名稱引擎已寫，待修 0w；介面不再特別處理）。 */
   function describeChanges(s: GameState, changes: readonly Change[]): string[] {
     return game.k.changes.describe(withLeftNames(s), changes)
@@ -2839,6 +2886,17 @@ export const useEngine = defineStore('engine', () => {
       }
     },
     npc: (id: string): Npc | null => { void state.value; return npcOf(game.k, game.state, id) ?? null },
+    /**
+     * 畫面上的年齡：固定人物的內容沒寫年齡（存檔也沒改過）時寫「年齡不明」。引擎補給他的預設值只在內部用（照樣是成年人），
+     * 這裡只管顯示，不影響任何判斷。
+     */
+    ageText: (id: string): string => {
+      void state.value
+      const n = npcOf(game.k, game.state, id)
+      if (!n) return ''
+      const unknown = n.source === 'fixed' && !Number.isSafeInteger(game.k.content.get<{ id: string; age?: unknown }>('npc', id)?.age) && readNpcs(game.state).over[id]?.age === undefined
+      return unknown ? '年齡不明' : `${n.age} 歲`
+    },
     /** 認識的人（有關係條目）的 id */
     known: (): string[] => { void state.value; return Object.keys(readNpcs(game.state).rel).sort() },
     rel: (id: string): Relation | null => { void state.value; return relationOf(game.state, id) ?? null },

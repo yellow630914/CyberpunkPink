@@ -27,7 +27,8 @@ function onSlot(i: number): void {
   d.picking.value = d.picking.value === i ? -1 : i
 }
 function onPlug(faction: string, block: string | null): void {
-  if (block) ui.toast(block, 'warn')
+  // 掛著的那一個一定取消得掉（換了檔次之後金主可能不接了）
+  if (block && d.plug.value !== faction) ui.toast(block, 'warn')
   else d.setPlug(faction)
 }
 function onPick(m: Parameters<typeof d.toggle>[0]): void {

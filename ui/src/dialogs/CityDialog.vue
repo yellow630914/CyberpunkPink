@@ -9,6 +9,7 @@ import CityTransit from '../components/CityTransit.vue'
 import CityOverview from '../components/CityOverview.vue'
 import BlockPanel from '../components/BlockPanel.vue'
 import NetPlaces from '../components/NetPlaces.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import { useEngine } from '../stores/engine'
@@ -121,15 +122,15 @@ const done = () => ui.close(props.entryId)
     <div v-if="tab === 'region' && inNet" class="cd net" data-tab-region data-net-region>
       <NetPlaces />
     </div>
-    <div v-else-if="tab === 'region'" class="cd" data-tab-region>
+    <SplitView v-else-if="tab === 'region'" bare-main bare-side data-tab-region>
       <div v-if="region" class="rg">
         <!-- 這一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 cityStateView） -->
         <DistrictStateTags :rows="regionStates" :district="region?.district.id" />
         <RegionMap :view="region" :leads="leadsByBlock" :quests="blockQuests" :event-label="regionEventLabel" :picked-block="target?.block ?? null" @go="pick" @district="switchDistrict" />
       </div>
       <CityMap v-else :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="target?.district ?? preset?.id ?? null" @go="pick" />
-      <BlockPanel :districts="districts" :target="target" :extra="extra" :quests="target ? blockQuests[target.block] ?? null : null" @done="done" @pick="pickFromPanel" />
-    </div>
+      <template #detail><BlockPanel :districts="districts" :target="target" :extra="extra" :quests="target ? blockQuests[target.block] ?? null : null" @done="done" @pick="pickFromPanel" /></template>
+    </SplitView>
     <div v-else class="cd city" data-tab-city>
       <CityOverview :districts="overview" @district="openDistrict" />
       <CityTransit @done="done" />
@@ -141,8 +142,5 @@ const done = () => ui.close(props.entryId)
 .events { margin-bottom: var(--space-3); }
 .tabs { margin-bottom: var(--space-4); }
 .rg { display: grid; gap: var(--space-2); min-width: 0; }
-.cd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
-.cd.city { grid-template-columns: minmax(0, 1fr); }
-.cd.net { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 900px) { .cd { grid-template-columns: minmax(0, 1fr); } }
+.cd { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 </style>

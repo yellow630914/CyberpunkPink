@@ -1,4 +1,5 @@
 import { parseImageKey } from '@engine/src'
+import { clipChars } from './displayName'
 import type { ImageJobKind, ImageJobStatus, ImageJobView } from '@engine/src'
 
 /**
@@ -36,7 +37,7 @@ export const ACTION_TEXT: Record<QueueAction, string> = { cancel: '取消', paus
 /** 一則紀錄給玩家認的樣子：時間、地點、摘要的開頭（不露內部的 id，0g3 J5）。 */
 export function reportLabel(e: { time: string; place: string; summary?: string }): string {
   const sum = (e.summary ?? '').replace(/\s+/g, ' ').trim()
-  const head = sum.length > 16 ? `${sum.slice(0, 16)}…` : sum
+  const head = Array.from(sum).length > 16 ? `${clipChars(sum, 16)}…` : sum
   return [e.time, e.place].filter(Boolean).join(' ') + (head ? `「${head}」` : '')
 }
 

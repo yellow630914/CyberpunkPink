@@ -1,10 +1,12 @@
 // 0lm-a：r47 重驗後仍有問題的介面項。畫面用原始碼掃描（和 0ll-a 同一個做法），能抽成純函式的走純函式。
 import { describe, expect, it } from 'vitest'
-import { rowProblems, rowKey } from '../../src/lib/lifeView'
+import { rowProblems, rowKey, shopSlotOf } from '../../src/lib/lifeView'
 import type { CartRow } from '../../src/lib/lifeView'
 import { isFollowing } from '../../src/lib/logWindow'
 import logSrc from '../../src/components/LogView.vue?raw'
+import itemInfoSrc from '../../src/lib/itemInfo.ts?raw'
 import shopSrc from '../../src/dialogs/ShopDialog.vue?raw'
+import splitSrc from '../../src/components/SplitView.vue?raw'
 import saveSrc from '../../src/dialogs/SaveDialog.vue?raw'
 import savesStoreSrc from '../../src/stores/saves.ts?raw'
 import portraitSrc from '../../src/components/image/PortraitFrame.vue?raw'
@@ -59,9 +61,11 @@ describe('0lm-a 2：購物車每一行都寫價錢，只擋有問題的那一行
     expect(shopSrc).toMatch(/if \(r\.deal\) \{ const d = view\.value\?\.deals\.find\(\(x\) => x\.item === r\.item\); return d \? d\.price \* r\.qty : null \}/)
   })
   it('結帳後視窗不停在下面一段空白：購物車跟著捲動、結完把車頂帶回畫面', () => {
-    expect(shopSrc).toContain('cartEl.value.scrollTop = 0')
+    expect(shopSrc).toContain('cartEl.value?.toTop()')
     expect(shopSrc).not.toContain('scrollIntoView')
-    expect(shopSrc).toMatch(/\.cart \{ position: sticky; top: 0;/)
+    // 視窗模板第 3 步：黏住與捲動由共用的兩欄版型管，結帳鈕在不捲動的欄底
+    expect(splitSrc).toMatch(/\.side \{ position: sticky; top: 0;/)
+    expect(shopSrc.indexOf('data-checkout')).toBeGreaterThan(shopSrc.indexOf('<template #foot>'))
   })
   it('優惠那一列的詳情拆解寫優惠的折扣與優惠價，不再是一般買價的「折扣 ×1.00」', () => {
     expect(shopSrc).toContain('今天的優惠（便宜 ${d.off}%）')
@@ -115,5 +119,24 @@ describe('0lm-a 4：立繪設定一行、格子名字不被蓋住、右欄、說
 describe('0lm-a 總指揮追加', () => {
   it('任務點的格子小窗標題：人在店裡寫那一間的名字（例：地下二階的這一格）', () => {
     expect(mainSrc).toContain('`${w.room?.name ?? w.block?.name ?? \'\'}的這一格`')
+  })
+})
+
+describe('0mo：商店的單顆零件看得出是哪一類', () => {
+  it('那一行寫「零件・槍管」、圖示照零件類型（和組裝同一套）', () => {
+    expect(shopSrc).toContain('`零件・${partTypeName(p.type)}`')
+    const look = { item: () => undefined, other: () => undefined, part: () => ({ type: 'barrel' }) } as never
+    expect(shopSlotOf(look, 'p1', '鋸短', undefined, 1).l2).toBe('ic-part_barrel')
+  })
+})
+
+describe('0mp：設計圖授權與義體在商店看得出是什麼', () => {
+  it('授權書寫「設計圖授權」、用設計圖的圖；義體照部位；有藥效或能學會東西的不寫「沒有額外的效果」', () => {
+    expect(shopSrc).toContain("'設計圖授權'")
+    const lic = { id: 'lic_x', name: '授權', category: 'blueprint', grade: 1, legal: 'free' }
+    expect(shopSlotOf({ item: () => lic, other: () => undefined } as never, 'lic_x', '授權').l2).toBe('ic-bp')
+    const look = { item: () => undefined, other: () => undefined, part: () => undefined, blueprint: () => ({ kind: 'cyberware', slot: 'ear_throat' }) } as never
+    expect(shopSlotOf(look, 'cyb_x', '耳').l2).toBe('ic-cw_earthroat')
+    expect(itemInfoSrc).toContain("!('teaches' in it) && !('drug' in it)")
   })
 })

@@ -968,7 +968,7 @@ describe('掛點 channel.episode（別的功能在這一集加東西）', () => 
     const g = make({ features: [answerer()] })
     const input = { ...standard(g), options: ['meet'] }
     expect(episodePreview(g.k, g.state, input).blocks).toContain('只有公演加開得了握手會。')
-    expect(episodePreview(g.k, g.state, { ...standard(g), options: ['nope'] }).blocks).toContain('這一集沒有「nope」這個加開的選項。')
+    expect(episodePreview(g.k, g.state, { ...standard(g), options: ['nope'] }).blocks).toContain('你選的加開項目這一集不能加開。')
     expect(reasonOf(() => airEpisode(g.k, g.state, input))).toBe('只有公演加開得了握手會。')
   })
 

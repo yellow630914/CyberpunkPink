@@ -3,16 +3,16 @@
     "name": "shop_places",
     "tool": "手寫（IMP-30）",
     "purpose": "街區的設施 → shop：哪些設施種類開 shop、哪幾間要換成 _cash 的種類、哪幾間有後台勢力。",
-    "sources": "設施種類對 shop_type：SITES 16.1（設施 id ＝ shop_type id）；_cash：TRADE 2 資料的寫法；後台勢力：TRADE 6.1『誰罩』。"
+    "sources": "設施種類對 shop_type：SITES 16.1（設施 id ＝ shop_type id）；_cash：TRADE 2 資料的寫法；後台勢力：TRADE 6.1『誰罩』。當舖（pawn_shop：下城段的二手店、當舖）：SITES 16.1 只收不賣，不放基本款（工單 fix-long T2-26）。"
   },
   "facility_to_type": {
     "convenience_store": "convenience_store", "market_stall": "market_stall", "pharmacy": "pharmacy", "gun_shop": "gun_shop",
     "cyber_shop": "cyber_shop", "electronics_row": "electronics_row", "apparel_shop": "apparel_shop", "maker_direct": "maker_direct",
     "fan_stall": "fan_stall", "black_market": "black_market", "cash_exchange": "cash_exchange", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
-    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "adult_shop": "adult_shop", "furniture_store": "furniture_store", "platform_market": "platform_market"
+    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "adult_shop": "adult_shop", "furniture_store": "furniture_store", "platform_market": "platform_market",
+    "pawn_shop": "pawn_shop"
   },
   "not_shop": {
-    "pawn_shop": "當舖：SITES 16.1『沒有自己的規則』，TRADE 第 2 節的表沒有這一列，沒有 shop_type 可指",
     "clinic": "診所是服務（TRADE 2 表），不是 shop_type"
   },
   "cash_variants": [
@@ -25,7 +25,9 @@
     {"type": "pharmacy", "to": "pharmacy_cash", "districts": ["kabuki42", "oldport"], "basis": "暫定（0gb）：同上，藥局在四十二番街、舊港收現金；登記類的藥仍要用帳戶（引擎的掃橋）"}
   ],
   "type_overrides": {
-    "b_oldport_night_market/F4": {"to": "cash_exchange", "basis": "0f9：設施「洗錢攤」的種類是 black_market（設施種類的對照），但它做的是洗錢、不賣違禁品；黑市要街頭信譽與後台好感才進得去，洗錢攤進不去就洗不了錢。改成兌換攤種類"}
+    "b_oldport_night_market/F4": {"to": "cash_exchange", "basis": "0f9：設施「洗錢攤」的種類是 black_market（設施種類的對照），但它做的是洗錢、不賣違禁品；黑市要街頭信譽與後台好感才進得去，洗錢攤進不去就洗不了錢。改成兌換攤種類"},
+    "b_hive_atrium/F4": {"to": "part_stall", "only": true, "basis": "店名賣零件（C10-060；使用者 2026-12-23：商店賣零件）；only：不放市場攤販的基本款"},
+    "b_oldport_warehouse/F6": {"to": "part_stall", "only": true, "basis": "店名賣零件（C10-060；使用者 2026-12-23：商店賣零件）；only：不放市場攤販的基本款"}
   },
   "launders": {
     "b_oldport_night_market/F4": {"site": "pier_stall", "basis": "0f9：TRADE 7 洗錢據點「夜市碼頭的洗錢攤」（trade_rule.launder.pier_stall；夜晚 20:00～05:00）＝ 設施「洗錢攤」"},
@@ -83,9 +85,10 @@
         "it_medgel_1",
         "it_medgel_2",
         "drug_cotton",
-        "drug_calm"
+        "drug_calm",
+        "it_suppressant"
       ],
-      "basis": "TRADE 2 藥局『自由與許可的藥、抑制劑、醫療包』；醫療包 I～II（自由）、凝膠 I～II、止痛劑、鎮靜劑（自由）；抑制劑 it_suppressant 沒有定價，不上"
+      "basis": "TRADE 2 藥局『自由與許可的藥、抑制劑、醫療包』；醫療包 I～II（自由）、凝膠 I～II、止痛劑、鎮靜劑（自由）；抑制劑一週份 80（使用者 2026-12-23 補）"
     },
     "market_stall": {
       "fixed": [
@@ -119,6 +122,10 @@
   },
   "extras": {
     "_note": "0hu（舊 0fg W5）：店名和賣的貨對不上的，在基本款之外多放固定的貨。鍵是「街區/設施」。只用正式包已有的物品，沒有新增物品。",
+    "b_under_drain_hall/F1": {
+      "fixed": ["wear_midnight_blue_asymmetric_gown", "wear_goodnight_living_silk_nightgown", "wear_ivory_long_coat", "it_toy_overclock_massager", "it_toy_paradise_lock", "it_toy_tentacle_tank"],
+      "basis": "工單 0mg（V-C10 027；使用者 2026-12-23 第 8 題）：這三件衣物與三件成人道具原本沒有任何來源，固定放在最難進的黑市"
+    },
     "b_sakuramachi_denki/F3": {
       "fixed": ["drn_diy_drone_v1", "drn_diy_drone_v2", "drn_little_bee_200", "drn_little_bee_300", "drn_guard_feather_300", "drn_thunderbird_3", "tool_drone_repair_kit"],
       "basis": "店名「無人機鋪」（SITES 電器街；LAYOUTS F3）：電子零件行的貨種只認 electronics／tool 分類，無人機（drn_*，分類 misc、沒有標籤）一件也進不了貨架；補四個系列（自製、小蜜蜂、親衛隊羽、雷鳥）的入門到中階機體與維修包（0ku-2 第 8 項，試玩 r40 發現店裡只有周邊）。高階機體（親衛隊羽 400、雷鳥 4）不放，留給掉落與委託（暫定）"
@@ -139,6 +146,19 @@
       "fixed": ["acc_brooch_camera", "acc_hair_clip_mic"],
       "basis": "0ku-1：同上，四十二番街・上城段的精品店也固定上架（兩件都是 II 級自由的飾品）"
     }
+  },
+  "cargo": {
+    "_note": "使用者 2026-12-23（貨物補進貨）：產地的店固定進的貨物，照 ITEMS 5.3 節「便宜／好賣」欄與 TRADE 4.3。真的食物與生體樣本只有玻璃岸產，那裡的物價 ×4、搬到哪裡都賠，不上架；星旗軍規電源（IV 級）只從委託與掉落來。",
+    "b_rustbelt_east_gate/F6": {"fixed": ["cargo_honey_elixir_barrel"], "basis": "ITEMS 5.3：鏽帶的精煉廠，蜜醇便宜（燃料 −50%）；往櫻町搬"},
+    "b_rustbelt_rose_station/F4": {"fixed": ["cargo_suppressant_crate"], "basis": "ITEMS 5.3：暫定：蜜腺的正規貨走鏽帶的長途線；放別的區都賺不到差價；往舊港、櫻町搬"},
+    "b_hive_atrium/F3": {"fixed": ["cargo_ration_crate"], "basis": "ITEMS 5.3：蜂巢糰糧便宜（食物 −20%）；往舊港搬，新手的路"},
+    "b_sakuramachi_denki/F7": {"fixed": ["cargo_idol_merch_crate"], "basis": "ITEMS 5.3：櫻町進貨；鏽帶與蜂巢好賣（奢侈品 +30%）"},
+    "b_sakuramachi_denki/F2": {"fixed": ["cargo_used_chip_bag"], "basis": "ITEMS 5.3：櫻町電子便宜（−30%）；鏽帶好賣（+30%）"},
+    "b_oldport_night_market/F7": {"fixed": ["cargo_doujinshi_crate"], "basis": "ITEMS 5.3：同人夜市進貨；櫻町好賣"},
+    "b_oldport_warehouse/F8": {"fixed": ["cargo_starbelle_surplus_barrel_crate"], "basis": "ITEMS 5.3：舊港的熔爐，武器便宜（−20%）；櫻町（+20%）好賣"},
+    "b_oldport_warehouse/F1": {"fixed": ["cargo_stripper_used_cyber_crate"], "basis": "ITEMS 5.3：冷庫買拆體客的二手義體"},
+    "b_oldport_night_market/F1": {"fixed": ["cargo_black_tape_roll", "cargo_redline_box"], "basis": "ITEMS 5.3：違禁：夜市碼頭的黑市買黑帶與紅線"},
+    "b_under_bookstreet/F2": {"fixed": ["cargo_wall_ash_pack"], "basis": "ITEMS 5.3：違禁：牆灰只有地下層中層的倉庫有"}
   },
   "quickhacks": {
     "_note": "0ku-QH（使用者 2026-12-18）：快駭程式上架。鍵是「街區/設施」，值是 fixed（快駭程式 id）與 basis；轉換器寫成 shop.fixed_quickhacks（內容種類 quickhack；標價與合法性照程式最低那一級的 price、legal）。19 支各放一家：自由與登記的放電器街（開局買得到）；違禁的放同人攤（不掃橋、收現金）與三間黑市；I～II 級的便宜貨放一般店，II 級起才有的與控制類放黑市（較少見、較貴）。只動資料，沒有新機制。",

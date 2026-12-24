@@ -62,6 +62,7 @@ import effectFollowers from './effect/followers.json'
 import effectFootage from './effect/footage.json'
 import effectFreeTreat from './effect/free_treat.json'
 import effectGateClear from './effect/gate_clear.json'
+import effectGearGive from './effect/gear_give.json'
 import effectGearTake from './effect/gear_take.json'
 import effectGrace from './effect/grace.json'
 import effectGuardBonus from './effect/guard_bonus.json'
@@ -99,6 +100,7 @@ import effectNightSkill from './effect/night_skill.json'
 import effectNpcDesc from './effect/npc_desc.json'
 import effectNpcKnown from './effect/npc_known.json'
 import effectNpcNews from './effect/npc_news.json'
+import effectNpcRelease from './effect/npc_release.json'
 import effectNpcState from './effect/npc_state.json'
 import effectOrder from './effect/order.json'
 import effectOrderDone from './effect/order_done.json'
@@ -441,6 +443,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectFootage as ParamTable,
   effectFreeTreat as ParamTable,
   effectGateClear as ParamTable,
+  effectGearGive as ParamTable,
   effectGearTake as ParamTable,
   effectGrace as ParamTable,
   effectGuardBonus as ParamTable,
@@ -478,6 +481,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectNpcDesc as ParamTable,
   effectNpcKnown as ParamTable,
   effectNpcNews as ParamTable,
+  effectNpcRelease as ParamTable,
   effectNpcState as ParamTable,
   effectOrder as ParamTable,
   effectOrderDone as ParamTable,

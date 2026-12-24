@@ -68,7 +68,8 @@ describe('0iq-C 萬華鏡、崑崙、胭脂：委託後面問一次', () => {
     expect(node('fc_kaleido', '2a').requires.flags).toEqual(['fc_kaleido_fire_done'])
     expect(flagsOf(option('fc_kaleido', '2a', '留一份副本').success)).toEqual(['fc_kaleido_kept_dirt', 'fc_kaleido_dirt_asked'])
     expect(flagsOf(option('fc_kaleido', '2a', '不留').success)).toEqual(['fc_kaleido_dirt_asked'])
-    expect(node('fc_kaleido', '3').requires.flags).toEqual(['fc_kaleido_fire_done', 'fc_kaleido_dirt_asked'])
+    expect(node('fc_kaleido', '3b').requires.flags_none).toEqual(['fc_kaleido_kept_dirt'])   // 0mf：沒有副本走 3b
+    expect(node('fc_kaleido', '3').requires.flags).toEqual(['fc_kaleido_fire_done', 'fc_kaleido_dirt_asked', 'fc_kaleido_kept_dirt'])
   })
 
   it('崑崙 2a：抄一份立 copy 與 copy_asked，只看只立 copy_asked；③ 要等 copy_asked；揭發那個選項仍讀 copy', () => {
@@ -84,7 +85,7 @@ describe('0iq-C 萬華鏡、崑崙、胭脂：委託後面問一次', () => {
     const o = option('fc_rouge', '3b', '查那個帳戶')
     expect(o.check).toEqual({ attr: 'intellect', skill: 'investigate', dc: 16 })
     expect(flagsOf(o.success)).toEqual(['fc_rouge_sk_eden_known'])
-    expect(o.fail).toBeDefined()
+    expect(o.fail.retry).toBe(true) // 0lx：只有敘述的失敗補 retry：敘述看得到，步驟留著
     expect(option('fc_rouge', '4c', '說出伊甸園的錢').requires.flags).toEqual(['fc_rouge_sk_eden_known'])
   })
 })
@@ -121,17 +122,19 @@ describe('0iq-C 卡門的鉤子（lg_carmen_clause）', () => {
     for (const id of IDS) {
       const e = event(id)
       expect(e.scope, id).toBe('street')
-      expect(e.where, id).toEqual({ block: 'b_sakuramachi_senbon' })
+      // 工單 0mc（V-C1 C1-033）：後排那件改成走進地下二階（F1）才出
+      expect(e.where, id).toEqual(id === IDS[0] ? { block: 'b_sakuramachi_senbon', marker: 'F1' } : { block: 'b_sakuramachi_senbon' })
       expect(JSON.stringify(e.requires), id).toContain('"kind":"not","of":{"kind":"flag","key":"story:lg_carmen_clause"}')
       expect(e.options[0].outcomes.any, id).toEqual([{ kind: 'flag', key: 'story:lg_carmen_clause', value: true }])
     }
   })
 
-  it('第一件看卡門在場（npc_carmen）；第二件看燈或柚在場', () => {
+  it('第一件看卡門在場（npc_carmen）；第二件看燈在場', () => {
     expect(JSON.stringify(event(IDS[0]!).requires)).toContain('"kind":"npc_here","npc":"npc_carmen"')
     const tape = JSON.stringify(event(IDS[1]!).requires)
     expect(tape).toContain('"kind":"npc_here","npc":"npc_akari"')
-    expect(tape).toContain('"kind":"npc_here","npc":"npc_yuzu"')
+    // 工單 0mc（V-C1 C1-043）：開場只寫燈，不再看柚
+    expect(tape).not.toContain('npc_yuzu')
   })
 })
 

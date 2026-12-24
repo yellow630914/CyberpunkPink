@@ -9,6 +9,8 @@
 //      全是斷線（disconnect）時不選事件（winnersOf 的 disconnect，flow 走斷線）
 //   4. 贏的那一方的勢力的預設（機器贏了用它所屬的勢力，沒有就用場地的 origin.faction）
 //   5. 通用的那一件（標 default: true）
+// 同一層有好幾件符合時（0ma，使用者 2026-12-23）照骰值挑一件（among）：勢力層、種類層都是。種類層先看事件的 foes（指名哪些敵人贏了才優先）；
+// 勢力層不在內海打輸時不挑標 net 的那幾件（只有內海才說得通）。篩選關掉的那幾件不進抽籤；一件都沒得抽時照舊走第一件的 fallback。
 // 內海那一場是被定位而結束的（battle.field.located 是 true；M3-defeat-net）：天使急救 → origin.ext.located_event → 贏的那一方勢力的預設
 // （跳過個別敵人寫的 defeat，也不看 defeat_event）→ 通用的。
 // 版本：照主角的性別與骰值（pickVersion）。
@@ -34,6 +36,10 @@ export interface PickOpts {
   located?: boolean
   /** 副本自訂的「被定位」事件（origin.ext.located_event） */
   locatedEvent?: string
+  /** 打贏的那一方裡各敵人的 id（事件寫 foes 的，指名的敵人在裡面才優先） */
+  winners?: string[]
+  /** 這一場是內海的戰鬥（勢力層只有內海能挑標 net 的事件） */
+  net?: boolean
 }
 
 export interface Picked {
@@ -44,12 +50,46 @@ export interface Picked {
   from?: string
 }
 
-/** 事件 id 或種類 id 找一件事件（M7-engine-followups-5 U11）：先當 id；再找那個種類的，勢力對得上的優先、再來沒寫勢力的、再來第一件（天使與通用的不算）。 */
-export function resolveDefeatRef(k: Pick<RulesKernel, 'content'>, ref: string, faction?: string): DefeatEventEntry | undefined {
+/** 符合的有好幾件時挑哪一件的骰值：和「挑第幾個敵人」「抽哪個版本」錯開。沒有骰值拿第一件。 */
+function among<T>(list: readonly T[], roll: number | undefined): T | undefined {
+  if (list.length <= 1 || roll === undefined) return list[0]
+  const r3 = (Math.min(Math.max(roll, 0), 0.999999) * 104729) % 1
+  return list[Math.min(list.length - 1, Math.floor(r3 * list.length))]
+}
+
+export interface RefOpts {
+  /** 0～1 的骰值；沒給就拿第一件（只問「找不找得到」時用） */
+  roll?: number
+  /** 打贏的敵人 id（事件的 foes） */
+  winners?: readonly string[]
+  /** 這一件現在能不能用（內容篩選）；有能用的就只在能用的裡挑 */
+  usable?: (e: DefeatEventEntry) => boolean
+}
+
+/** 指名的敵人（事件的 foes）：有一個贏了就優先；沒有人指名贏家時，拿沒寫 foes 的（寫空陣列的只用 id 指名）。 */
+function byFoes(list: DefeatEventEntry[], winners: readonly string[]): DefeatEventEntry[] {
+  const named = list.filter((e) => e.foes?.some((id) => winners.includes(id)))
+  if (named.length > 0) return named
+  const general = list.filter((e) => e.foes === undefined)
+  if (general.length > 0) return general
+  const some = list.filter((e) => (e.foes?.length ?? 0) > 0)
+  return some.length > 0 ? some : list
+}
+
+/**
+ * 事件 id 或種類 id 找一件事件（M7-engine-followups-5 U11）：先當 id；再找那個種類的，勢力對得上的優先、再來沒寫勢力的、再來第一件（天使與通用的不算）。
+ * 勢力對得上、沒寫勢力的那一批有好幾件時照 foes 與骰值挑一件（0ma）。
+ */
+export function resolveDefeatRef(k: Pick<RulesKernel, 'content'>, ref: string, faction?: string, o: RefOpts = {}): DefeatEventEntry | undefined {
   const byId = k.content.get<DefeatEventEntry>(KIND, ref)
   if (byId) return byId
   const kind = k.content.list<DefeatEventEntry>(KIND).filter((e) => e.kind === ref && e.angel !== true && e.default !== true)
-  return (faction !== undefined ? kind.find((e) => e.factions.includes(faction)) : undefined) ?? kind.find((e) => e.factions.length === 0) ?? kind[0]
+  const matched = faction !== undefined ? kind.filter((e) => e.factions.includes(faction)) : []
+  let pool = matched.length > 0 ? matched : kind.filter((e) => e.factions.length === 0)
+  if (pool.length === 0) return kind[0]
+  pool = byFoes(pool, o.winners ?? [])
+  const open = o.usable ? pool.filter(o.usable) : pool
+  return among(open.length > 0 ? open : pool, o.roll)
 }
 
 // 正式包由 pth_ripper 的結局寫 `story:angel_member`（任務線旗標都帶 story:；0iq 發現原本只讀不帶前綴的，正式遊戲永遠不成立）；不帶前綴的照舊認
@@ -63,6 +103,8 @@ export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state
   const all = k.content.list<DefeatEventEntry>(KIND)
   const get = (id: string) => k.content.get<DefeatEventEntry>(KIND, id)
   const generic = all.find((e) => e.default === true)
+  const usableSelf = (e: DefeatEventEntry) => resolveFiltered(state.rules, e, get)?.id === e.id
+  const ref = (id: string) => resolveDefeatRef(k, id, o.faction, { roll: o.roll, winners: o.winners ?? [], usable: usableSelf })
   const found = (): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined => {
     if ((o.angel ?? hasAngel(state)) && angelBillOf(k, state) > 0) {
       const e = all.find((x) => x.angel === true)
@@ -70,7 +112,7 @@ export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state
     }
     const custom = o.located ? o.locatedEvent : o.event
     if (custom !== undefined) {
-      const e = resolveDefeatRef(k, custom, o.faction)
+      const e = ref(custom)
       if (e) return { entry: e, tier: 'origin' }
     }
     const own = o.located ? [] : [...new Set(o.enemies ?? [])].filter((id) => resolveDefeatRef(k, id, o.faction))
@@ -78,10 +120,16 @@ export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state
       // 第二顆骰值：和版本的骰值錯開，不然「挑第幾件」和「抽哪個版本」連在一起
       const r2 = (Math.min(Math.max(o.roll, 0), 0.999999) * 7919) % 1
       const from = own[Math.min(own.length - 1, Math.floor(r2 * own.length))]!
-      return { entry: resolveDefeatRef(k, from, o.faction)!, tier: 'enemy', from }
+      return { entry: ref(from)!, tier: 'enemy', from }
     }
     if (o.faction !== undefined) {
-      const e = all.find((x) => x.factions.includes(o.faction!))
+      let pool = all.filter((x) => x.factions.includes(o.faction!) && x.angel !== true && x.default !== true)
+      if (!o.net) {
+        const dry = pool.filter((x) => x.net !== true)
+        if (dry.length > 0) pool = dry
+      }
+      const open = pool.filter(usableSelf)
+      const e = among(open.length > 0 ? open : pool, o.roll)
       if (e) return { entry: e, tier: 'faction' }
     }
     return generic ? { entry: generic, tier: 'generic' } : undefined
@@ -151,6 +199,8 @@ export interface DisconnectSpec {
 export interface Winners {
   /** 打贏的那一方裡個別敵人寫的戰敗事件（事件或種類的 id） */
   enemies: string[]
+  /** 打贏的那一方裡各敵人的 id（事件的 foes）；沒有敵人資料的不寫 */
+  foes?: string[]
   /** 兩段的戰敗：選到 enemies 裡的這一個時，接受之後再演 then（有才帶） */
   then?: Record<string, string>
   /** 贏的人寫的全是斷線（沒有事件）：有才帶 */
@@ -202,8 +252,9 @@ export function winnersOf(k: Pick<RulesKernel, 'content'>, battle: BattleState):
   const faction = machines
     ? (factionOf(entries[0]) ?? place)
     : (place ?? entries.map(factionOf).find((f) => f !== undefined))
+  const ids = [...new Set(side.map((u) => u.enemy).filter((id): id is string => typeof id === 'string'))]
   return {
-    enemies, ...(faction !== undefined ? { faction } : {}), machines,
+    enemies, ...(ids.length > 0 ? { foes: ids } : {}), ...(faction !== undefined ? { faction } : {}), machines,
     ...(Object.keys(then).length > 0 ? { then } : {}), ...(enemies.length === 0 && dc !== undefined ? { disconnect: dc } : {}),
   }
 }

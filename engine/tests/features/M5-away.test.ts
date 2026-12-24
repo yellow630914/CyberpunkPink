@@ -49,7 +49,7 @@ const JOBS: ContentPack = {
   content: {
     job: [
       { id: 'j_cafe', name: '咖啡店', wage: 100, pay: 'cred', requires: { kind: 'flag', key: 'cafe_ok' }, check: { attr: 'charm', skill: 'perform' } },
-      { id: 'j_stage', name: '第七棚', wage_formula: { base: 100, add: [] }, pay: 'cred' },
+      { id: 'j_stage', name: '第七棚', wage_formula: { base: 100, add: [{ stat: 'rep_grade', div: 2 }, { meter: 'loyalty', div: 1 }, { stat: 'no_such', div: 1 }] }, pay: 'cred' },
     ],
   } as unknown as ContentPack['content'],
 }
@@ -70,6 +70,8 @@ interface Opts {
   rules?: Rec
   jobs?: Rec[]
   packs?: ContentPack[]
+  /** 每個人的衍生數值 person_mark（公式型時薪用） */
+  persons?: Record<string, number>
 }
 
 /** 替身：job 內容種類、衍生數值（rep_grade、roster_reliability）、條件 contract、效果 scout_reveal、兩個掛點的回答（旗標決定）。 */
@@ -81,6 +83,7 @@ function toy(o: Opts): Feature {
       k.content.defineKind({ kind: 'path', owner: 'away_toy', validate: () => [] })
       if (!o.noJob) k.content.defineKind({ kind: 'job', owner: 'away_toy', validate: () => [] })
       k.stats.defineStat({ id: 'rep_grade', owner: 'away_toy', name: '信譽等級', min: 1, max: 5, base: (s) => (typeof s.flags.rep_grade === 'number' ? s.flags.rep_grade : 1) })
+      k.stats.defineStat({ id: 'person_mark', owner: 'away_toy', name: '記號', min: 0, base: (_s, actor) => o.persons?.[actor] ?? 0 })
       k.conditions.register({
         kind: 'contract', owner: 'away_toy', validate: () => [],
         test: (c: Rec, ctx: Rec) => ctx.state.flags[`contract:${c.npc}`] === true,
@@ -278,12 +281,36 @@ describe('可以派去做什麼：內建的 away_job 與掛點 away.jobs', () =>
     expect(readAway(g.state).out.r_ann).toMatchObject({ job: 'work:j_cafe', pay: 2000, name: '打工：咖啡店' })
   })
 
-  it('打工的錢 = 時薪 × 8 × 5 的一半；公式型的時薪當 0 並寫在說明裡', () => {
+  it('打工的錢 = 時薪 × 8 × 5 的一半；公式型的時薪和自己上班同一個算法，看派去的那個人（fix-long T5 第 23 條）', () => {
     const g = make()
-    const stage = awayOptions(g.k, g.state, 'r_ann').find((o) => o.id === 'work:j_stage')!
-    expect(stage.pays).toEqual([0])
-    expect(stage.note).toContain('公式型')
+    const pay = (who: string) => awayOptions(g.k, g.state, who).find((o) => o.id === 'work:j_stage')!
+    // 底數 100、信譽等級 1 ÷ 2、忠誠（沒寫是誰的，讀不到人）當 0、查不到的當 0，去掉小數
+    expect(pay('r_ann').pays).toEqual([2000])
+    expect(pay('r_ann').note).toBeUndefined()
+    flag(g, 'rep_grade', 5)
+    expect(pay('r_ann').pays).toEqual([Math.floor(100 + 5 / 2) * 20])
+    // 數值是派去的那個人的
+    const g2 = make({ packs: [{ id: 'more_jobs', content: { job: [{ id: 'j_rel', name: '看人的', wage_formula: { base: 0, add: [{ stat: 'person_mark', div: 1 }] }, pay: 'cred' }] } } as unknown as ContentPack], persons: { r_ann: 3, r_bob: 7 } })
+    const at = (who: string) => awayOptions(g2.k, g2.state, who).find((o) => o.id === 'work:j_rel')!.pays
+    expect([at('r_ann'), at('r_bob')]).toEqual([[60], [140]])
     expect(DEFAULT_AWAY_RULES.work).toEqual({ hours: 8, shifts: 5, share: 0.5 })
+  })
+
+  it('分模式的打工：一種做法一項，時薪與檢定照那一種；內容篩選關掉的不列；有分帳的先扣店家的（fix-long T5 第 23 條）', () => {
+    const jobs = { id: 'mode_jobs', content: { job: [
+      { id: 'j_doll', name: '人偶館', pay: 'cred', modes: { chip: { name: '人偶晶片', wage: 30, check: false, tags: ['puppet_amnesia'] }, awake: { name: '清醒模式', wage: 18, check: { attr: 'charm', skill: 'stealth' } } } },
+      { id: 'j_cut', name: '分帳的店', wage: 150, pay: 'cred', cut: { house: 0.6, rent: 120 } },
+    ] } } as unknown as ContentPack
+    const g = make({ packs: [jobs] })
+    const row = (id: string) => awayOptions(g.k, g.state, 'r_ann').find((o) => o.id === id)
+    expect(row('work:j_doll:chip')).toMatchObject({ name: '打工：人偶館（人偶晶片）', work: 'j_doll', pays: [600], skills: ['negotiate', 'perform'], block: null })
+    expect(row('work:j_doll:awake')).toMatchObject({ name: '打工：人偶館（清醒模式）', pays: [360], skills: ['negotiate', 'perform', 'stealth'] })
+    // 一班 8 × 150 × 四成 − 120 ＝ 360，五班的一半
+    expect(row('work:j_cut')!.pays).toEqual([900])
+    g.state.rules.contentOff = ['puppet_amnesia']
+    expect(row('work:j_doll:chip')).toBeUndefined()
+    dispatch(g, 'r_ann', 'work:j_doll:awake')
+    expect(readAway(g.state).out.r_ann).toMatchObject({ job: 'work:j_doll:awake', pay: 360 })
   })
 
   it('錢的表（V44）：小委託每級 30、90、300、975、3000；收帳 等級 × 150；盯梢 0', () => {

@@ -335,6 +335,16 @@ describe('那一班他在忙、親密度每天第一班 +1', () => {
     expect(shiftBlock(g.k, g.state, 'j_porter', 8, undefined, 'npc_joe')).toBeNull()
   })
 
+  it('受傷、躲風頭、被抓、手術後休養的人不能帶，一種一句；到期了就行（fix-long T5）', () => {
+    for (const [id, text] of [['injured', '喬受傷了，現在沒空。'], ['lying_low', '喬正在躲風頭，現在沒空。'], ['arrested', '喬被抓了，現在沒空。'], ['recovering', '喬剛動完手術在休養，現在沒空。']] as const) {
+      const g = make()
+      put(g, [{ op: 'actor.condition', id: 'npc_joe', condition: id, until: toMinutes(g.state.time) + 600 }])
+      expect(shiftBlock(g.k, g.state, 'j_porter', 8, undefined, 'npc_joe'), id).toBe(text)
+      put(g, [{ op: 'actor.condition', id: 'npc_joe', condition: id, until: toMinutes(g.state.time) }])
+      expect(shiftBlock(g.k, g.state, 'j_porter', 8, undefined, 'npc_joe'), id).toBeNull()
+    }
+  })
+
   it('親密度每天第一班 +1：同一天第二班不加、第二天又加；各帶各的各算各的', () => {
     const g = make({ noEvents: true })
     expect(affinity(g)).toBe(50)

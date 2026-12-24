@@ -148,7 +148,7 @@ describe('J4：輸出節點與挑成品圖', () => {
       if (url.pathname === '/object_info') return json({})
       if (url.pathname === '/prompt' && init?.method === 'POST') return json({ prompt_id: 'pid' })
       if (url.pathname === '/history/pid') return json({ pid: { status: { status_str: 'success', completed: true }, outputs: { 1: { images: [{ filename: 'first.png', subfolder: '', type: 'output' }] }, 2: { images: [{ filename: 'second.png', subfolder: '', type: 'output' }] } } } })
-      if (url.pathname === '/view') { viewed.push(url.searchParams.get('filename')!); return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } }) }
+      if (url.pathname === '/view') { viewed.push(url.searchParams.get('filename')!); return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } }) }
       return new Response('no', { status: 404 })
     }) as typeof fetch
     const mk = (outputNode: string): ImageSource => ({ name: 'l', provider: 'comfyui', options: { profiles: [prof({ mode: 'custom', workflow: wf, outputNode })], active: 'p' } })

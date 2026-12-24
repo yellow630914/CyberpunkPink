@@ -33,15 +33,15 @@ describe('⑥ 成人道具：叫法、標籤、說明、剩幾次', () => {
     expect(nameWithAlias('鎖具', { category: 'toy', name: '鎖具', desc: '鎖具。鎖上。' })).toBe('鎖具') // 叫法和名字一樣不重複
   })
   it('說明拿掉開頭的叫法（標題已寫）；拿掉會變空就原樣', () => {
-    expect(descWithoutAlias(toy('it_toy_eye_mask') as never)).toBe('狀態「看不見」。戴上：基準，契合 +2。')
+    expect(descWithoutAlias(toy('it_toy_eye_mask') as never)).toBe('狀態「看不見」。戴上：對方感載 +1d6，契合 +4。')
     expect(descWithoutAlias({ category: 'toy', name: 'x', desc: '眼罩。' })).toBe('眼罩。')
   })
-  it('整包成人道具：每一件的詳細說明不露程式代號、有叫法的說明不重複開頭', () => {
+  it('整包成人道具：每一件的詳細說明不露程式代號、有叫法的說明不重複開頭（整句只有叫法的除外）', () => {
     const bad: string[] = []
     for (const it of PACK_JSON.items) {
       const info = itemInfoOf({ item: it as never }, NAMES)!
       for (const t of info.tags) if (/^[a-z0-9_:]+$/i.test(t)) bad.push(`${it.id}:${t}`)
-      if (info.alias && info.desc.startsWith(info.alias)) bad.push(`${it.id}:desc`)
+      if (info.alias && info.desc.startsWith(info.alias) && info.desc !== `${info.alias}。`) bad.push(`${it.id}:desc`)
       expect(info.plain).toBe(false)
     }
     expect(bad).toEqual([])

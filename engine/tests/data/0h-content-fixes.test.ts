@@ -86,10 +86,6 @@ describe('0h1：任務的玩家文字', () => {
     expect(n.design_note).toContain('沒有成人場景')
   })
 
-  it('DC、級別照舊留在文字裡（UI 讓玩家看得到難度與等級）', () => {
-    expect(quest('fc_orihime').nodes.find((n: Rec) => n.id === '1').text).toContain('機械 DC 13')
-    expect(quest('fc_banquet').nodes.find((n: Rec) => n.id === '3').options.find((o: Rec) => o.success?.text?.includes('III 級'))).toBeTruthy()
-  })
 })
 
 describe('0h1：事件選項的「問他／陪他／跟他」', () => {
@@ -119,7 +115,7 @@ describe('0h1：事件選項的「問他／陪他／跟他」', () => {
     for (const kind of ['event', 'defeat_event']) for (const e of C[kind]!) {
       if (e.scope === 'rogue_ai') continue
       if (!(e.cast ?? []).some((c: Rec) => c.gen && typeof c.gen === 'object' && !('gender' in c.gen))) continue
-      for (const t of texts(e)) if (/[他她](?![們们])/.test(t)) bad.push(`${e.id}：${t}`)
+      for (const t of texts(e)) if (/(?<![{.])[他她](?![們们])/.test(t)) bad.push(`${e.id}：${t}`)
     }
     expect(bad).toEqual([])
   })

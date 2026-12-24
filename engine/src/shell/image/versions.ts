@@ -53,9 +53,9 @@ const byTime = (a: ImageVersionMeta, b: ImageVersionMeta): number => a.time - b.
 
 /**
  * 每一張圖最多留 max 版（純函式）：同一個鍵超過 max 時，刪最舊的、不是目前的那幾版。回要刪的版本的鍵。
- * 目前那一版不會被刪（所以全部都是目前的時候可能刪不到 max 以下）。
+ * 目前那一版與 keep（剛存進去的那一版）不會被刪（所以可能刪不到 max 以下）。
  */
-export function pruneVersions(metas: readonly ImageVersionMeta[], max: number): string[] {
+export function pruneVersions(metas: readonly ImageVersionMeta[], max: number, keep?: string): string[] {
   const groups = new Map<string, ImageVersionMeta[]>()
   for (const m of metas) groups.set(m.key, [...(groups.get(m.key) ?? []), m])
   const out: string[] = []
@@ -64,7 +64,7 @@ export function pruneVersions(metas: readonly ImageVersionMeta[], max: number): 
     if (over <= 0) continue
     for (const m of [...list].sort(byTime)) {
       if (over <= 0) break
-      if (m.current) continue
+      if (m.current || m.version === keep) continue
       out.push(m.version)
       over--
     }
@@ -73,16 +73,16 @@ export function pruneVersions(metas: readonly ImageVersionMeta[], max: number): 
 }
 
 /**
- * 總量的上限（純函式；PROMPTS 10.9）：總共超過 capBytes 時，照時間從舊的刪（不刪任何一張的目前那一版）。
+ * 總量的上限（純函式；PROMPTS 10.9）：總共超過 capBytes 時，照時間從舊的刪（不刪任何一張的目前那一版，也不刪 keep）。
  * 回要刪的版本、刪完之後的總量；刪完還超過 over 是 true（介面提醒玩家）。
  */
-export function planStorage(metas: readonly ImageVersionMeta[], capBytes: number): { remove: string[]; bytes: number; over: boolean } {
+export function planStorage(metas: readonly ImageVersionMeta[], capBytes: number, keep?: string): { remove: string[]; bytes: number; over: boolean } {
   let bytes = metas.reduce((n, m) => n + (Number.isFinite(m.bytes) ? m.bytes : 0), 0)
   const remove: string[] = []
   if (bytes <= capBytes) return { remove, bytes, over: false }
   for (const m of [...metas].sort(byTime)) {
     if (bytes <= capBytes) break
-    if (m.current) continue
+    if (m.current || m.version === keep) continue
     remove.push(m.version)
     bytes -= Number.isFinite(m.bytes) ? m.bytes : 0
   }
@@ -106,28 +106,95 @@ export async function updateMeta(store: ImageStore, meta: ImageVersionMeta): Pro
   if (got) await store.put(meta.version, got.data, meta)
 }
 
+/** 同一張圖的存版本一次做一個（每個存放、每個鍵一條）：兩張幾乎同時存好時不會都標成目前、也不會用到同一個版本的鍵。 */
+const saving = new WeakMap<ImageStore, Map<string, Promise<unknown>>>()
+function inTurn<T>(store: ImageStore, key: string, run: () => Promise<T>): Promise<T> {
+  let line = saving.get(store)
+  if (!line) saving.set(store, (line = new Map()))
+  const next = (line.get(key) ?? Promise.resolve()).then(run)
+  line.set(key, next.catch(() => undefined))
+  return next
+}
+
+export interface AddedVersion {
+  meta: ImageVersionMeta
+  removed: string[]
+  over: boolean
+  /** 存的途中不要了（wanted 回 false）：新圖拿掉、目前的那一版沒動 */
+  dropped?: boolean
+  /** 該換成目前的，但改記號失敗：新圖存著，目前的還是原本那一版 */
+  unswitched?: boolean
+}
+
 /**
  * 存一版（佇列完成、上傳）：版本的鍵 `<key>~<毫秒>`（同一毫秒已經有就往後推）；這一張原本沒有目前的版本、或 current 是 true，就設成目前；
  * 之後修剪這一張的版本（pruneVersions）與總量（planStorage）。回存好的 meta、刪掉的版本、刪完是否還超過總量。
+ * 順序：先確定新圖存進去了，才換掉目前的那一版（存不進去就丟錯，舊圖照舊是目前的）；修剪不刪剛存的這一版，修剪出錯不算存圖失敗。
+ * wanted 是「還要不要這一張」（工作在存的途中被取消）；committed 在新圖定案時叫一次（之後不能反悔）。
  */
-export async function addVersion(
+export function addVersion(
   store: ImageStore,
-  o: { key: string; data: unknown; meta: Omit<ImageVersionMeta, 'key' | 'version' | 'current' | 'time'>; time: number; current?: boolean; maxVersions: number; capBytes: number },
-): Promise<{ meta: ImageVersionMeta; removed: string[]; over: boolean }> {
-  const existing = await store.list(`${o.key}~`)
-  let t = o.time
-  let version = versionKey(o.key, t)
-  while (existing.some((m) => m.version === version)) version = versionKey(o.key, ++t)
-  const makeCurrent = !existing.some((m) => m.current) || o.current === true
-  const updated = existing.map((m) => (makeCurrent && m.current ? { ...m, current: false } : m))
-  for (const m of updated) if (makeCurrent && existing.find((x) => x.version === m.version)!.current) await updateMeta(store, m)
-  const meta: ImageVersionMeta = { ...o.meta, key: o.key, version, current: makeCurrent, time: t }
-  await store.put(version, o.data, meta)
-  const removed = pruneVersions([...updated, meta], o.maxVersions)
-  for (const v of removed) await store.remove(v)
-  const plan = planStorage(await store.list(''), o.capBytes)
-  for (const v of plan.remove) await store.remove(v)
-  return { meta, removed: [...removed, ...plan.remove], over: plan.over }
+  o: {
+    key: string; data: unknown; meta: Omit<ImageVersionMeta, 'key' | 'version' | 'current' | 'time'>; time: number; current?: boolean; maxVersions: number; capBytes: number
+    wanted?: () => boolean; committed?: () => void
+  },
+): Promise<AddedVersion> {
+  return inTurn(store, o.key, async () => {
+    const existing = await store.list(`${o.key}~`)
+    let t = o.time
+    let version = versionKey(o.key, t)
+    while (existing.some((m) => m.version === version)) version = versionKey(o.key, ++t)
+    const makeCurrent = !existing.some((m) => m.current) || o.current === true
+    const replacing = makeCurrent && existing.some((m) => m.current)
+    let meta: ImageVersionMeta = { ...o.meta, key: o.key, version, current: makeCurrent && !replacing, time: t }
+    await store.put(version, o.data, meta)
+
+    const demoted: ImageVersionMeta[] = []
+    const restore = async (): Promise<void> => {
+      for (const m of demoted) await updateMeta(store, m).catch(() => undefined)
+    }
+    const drop = async (): Promise<AddedVersion> => {
+      await restore()
+      await store.remove(version).catch(() => undefined)
+      return { meta, removed: [], over: false, dropped: true }
+    }
+    if (o.wanted && !o.wanted()) return drop()
+    let unswitched = false
+    if (replacing) {
+      try {
+        for (const m of await store.list(`${o.key}~`)) {
+          if (!m.current || m.version === version) continue
+          demoted.push(m)
+          await updateMeta(store, { ...m, current: false })
+        }
+        await updateMeta(store, { ...meta, current: true })
+        meta = { ...meta, current: true }
+      } catch {
+        unswitched = true
+        await restore()
+      }
+      if (o.wanted && !o.wanted()) return drop()
+    }
+    o.committed?.()
+
+    const removed: string[] = []
+    let over = false
+    try {
+      for (const v of pruneVersions(await store.list(`${o.key}~`), o.maxVersions, version)) {
+        await store.remove(v)
+        removed.push(v)
+      }
+      const plan = planStorage(await store.list(''), o.capBytes, version)
+      over = plan.over
+      for (const v of plan.remove) {
+        await store.remove(v)
+        removed.push(v)
+      }
+    } catch {
+      // 舊版刪不掉就留著：新圖已經存好了，下一次存圖時再修剪
+    }
+    return { meta, removed, over, ...(unswitched ? { unswitched: true } : {}) }
+  })
 }
 
 /** 換目前的那一版：回 false 是那一版不在。 */

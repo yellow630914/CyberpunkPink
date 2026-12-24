@@ -5,6 +5,7 @@ import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
 import ShopBlack from '../components/shop/ShopBlack.vue'
+import SplitView from '../components/SplitView.vue'
 import ShopLaunder from '../components/shop/ShopLaunder.vue'
 import ItemSlot from '../components/ItemSlot.vue'
 import ItemInfo from '../components/ItemInfo.vue'
@@ -15,10 +16,11 @@ import type { Quote } from '@engine/src/features/trade'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt, routesLine } from '../lib/price'
+import { partTypeName } from '@engine/src'
 import { gradeOfId, legalName, withOtherKinds, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
-import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, rowProblems, sellAmountInCart, sellQuoteInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
+import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, rowProblems, sellAmountInCart, sellQuoteInCart, shopSlotOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
  * 商店（UI.md 3.8 節、TRADE 第 3 節）：抬頭、買／賣兩個分頁、右邊是購物車（買賣一起結）、價格拆解、付款方式、殺價。
@@ -66,12 +68,22 @@ watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: t
 const launderSite = computed(() => e.trade.launderSite(props.shopId))
 /** 洗錢攤沒貨可買、也沒有玩家能賣給它的東西時，只剩洗錢（上面不放一間空商店；0gr-6）。貨、優惠、能賣的東西是引擎的 shopView 說了算 */
 const launderOnly = computed(() => !!launderSite.value && !!view.value && view.value.shelf.length === 0 && view.value.deals.length === 0 && view.value.sell.length === 0)
+/** 只收不賣的店（當舖）：店種沒有賣的類別、貨架與優惠也是空的；一進店就停在「賣」（fix-long T2-26） */
+const buysOnly = computed(() => {
+  const v = view.value
+  if (!v || v.shelf.length || v.deals.length) return false
+  const t = e.creation.entryOf('shop_type', v.shop.type) as { catalog?: string[]; buys?: string[] } | null
+  return !t?.catalog?.length && !!t?.buys?.length
+})
+watch(() => props.shopId, () => { if (buysOnly.value) tab.value = 'sell' }, { immediate: true })
 /** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
 /** 等級：照內容上寫的（物品、零件、設計圖、構裝；背包那邊用同一個來源 gradeOfId），貨架那一列有就用貨架的（0ir：賣分頁的構裝不再一律 I） */
 const gradeOf = (id: string): number => gradeOfId(look, id) ?? view.value?.shelf.find((r) => r.item === id)?.grade ?? 1
 /** 貨架上那一列的分類：成人道具寫「成人道具」（引擎的貿易分類把它們歸在日用，玩家看不出是什麼；0ik ⑥） */
-const catName = (r: { item: string; tradeCategoryName: string }): string => (look.item(r.item)?.category === 'toy' ? '成人道具' : r.tradeCategoryName)
+const catName = (r: { item: string; tradeCategoryName: string }): string => (look.item(r.item)?.category === 'toy' ? '成人道具' : look.item(r.item)?.category === 'blueprint' ? '設計圖授權' : partName(r.item) ?? r.tradeCategoryName)
+/** 單顆零件寫是哪一類（零件・槍管），不寫貿易分類「機械義體與零件」 */
+const partName = (id: string): string | undefined => { const p = look.part(id); return p && !look.item(id) ? `零件・${partTypeName(p.type)}` : undefined }
 const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
 /**
@@ -110,13 +122,9 @@ const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : 
 const routesText = computed(() => (routes.value ? routesLine(routes.value, districtName) : null))
 const districtName = (id: string): string => e.world.entry<{ name?: string }>('district', id)?.name ?? id
 
-function slotOf(item: string, name: string, tags?: readonly string[], grade?: number) {
-  const d = look.item(item)
-  // 構裝與 SKIN（網內的店賣）不在物品表裡：等級用貨架那一列引擎給的 grade，不退成 I（0io）
-  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : grade !== undefined ? { grade } : {}), ...(tags ? { tags } : {}) })
-}
+const slotOf = (item: string, name: string, tags?: readonly string[], grade?: number) => shopSlotOf(look, item, name, tags, grade)
 /** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
-const cartEl = ref<HTMLElement | null>(null)
+const cartEl = ref<{ toTop(): void } | null>(null)
 const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)
 const picked = ref<string[]>([])
 const pickChoices = computed(() => (picking.value ? e.trade.styleChoices(picking.value) : []))
@@ -193,7 +201,7 @@ async function checkout() {
   const f = focus.value
   if (!f || !left.some((x) => x.mode === f.mode && x.item === f.item)) focus.value = null
   // 按結帳時購物車那一欄已經捲到下面：結完只把這一欄自己捲回頂端，視窗不動（r48）
-  void nextTick(() => { if (cartEl.value) cartEl.value.scrollTop = 0 })
+  void nextTick(() => { cartEl.value?.toTop() })
 }
 
 async function reserve() {
@@ -225,11 +233,8 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
       <Hint title="這間店">每天一張清單，買完了就等明天。價錢是一步一步算出來的，選中一件就能看到每一步。用帳戶買違禁品，後台勢力的敵對值會增加。登記類的東西一定要用帳戶買（買的時候會掃描你的橋）。</Hint>
     </template>
     <div v-if="!view" class="empty-note">這間店還沒有開放。</div>
-    <div v-else-if="launderOnly" class="shop launder-only" data-launder-only>
-      <section class="panel cut pad"><ShopLaunder :site="launderSite!" /></section>
-    </div>
-    <div v-else class="shop">
-      <section class="panel cut pad">
+    <SplitView v-else-if="launderOnly" no-detail data-launder-only><ShopLaunder :site="launderSite!" /></SplitView>
+    <SplitView v-else ref="cartEl">
         <ShopBlack :shop-id="shopId" :view="view" :lock="lock" />
         <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
         <div v-else-if="view.closed" class="blocking" data-closed>{{ view.closed }}</div>
@@ -262,7 +267,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           </div>
         </div>
         <div v-if="tab === 'buy'" class="goods" data-shelf>
-          <div v-if="!view.shelf.length" class="empty-note">今天沒有上架的東西。</div>
+          <div v-if="!view.shelf.length" class="empty-note">{{ buysOnly ? '這間店只收東西，不賣。' : '今天沒有上架的東西。' }}</div>
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
             <ItemSlot :item="slotOf(r.item, r.name, r.tags, r.grade)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">
@@ -282,8 +287,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <ReasonButton sm :reason="r.block ?? lock" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
           </div>
         </div>
-      </section>
-      <aside ref="cartEl" class="panel cut pad cart">
+      <template #detail>
         <p class="h">購物車</p>
         <div v-if="!rows.length" class="empty-note">還沒有東西。</div>
         <div v-if="picking" class="pick" data-style-pick>
@@ -326,6 +330,9 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <ReasonButton sm :reason="view.bargain.dc === null ? '這間店不能殺價。' : bargainReason" data-bargain @go="bargain">殺價</ReasonButton>
           </div>
         </div>
+        <ShopLaunder v-if="launderSite" :site="launderSite" />
+      </template>
+      <template #foot>
         <div class="payseg" role="radiogroup" aria-label="付款">
           <button v-for="p in (['cash', 'cred'] as const)" :key="p" type="button" role="radio" :aria-checked="pay === p" :class="{ on: pay === p, 'is-unavailable': !!view.pay[p] }" :title="view.pay[p] ?? undefined" :data-pay="p" @click="payClick(p)">
             {{ POOL_NAME[p] }}<small><MoneyTag :kind="moneyKind(p)" :amount="e.money[p]" :size="11" /></small>
@@ -340,16 +347,15 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           </div>
           <p v-if="plan?.favor" class="t-fine" data-favor-sum>用掉小 {{ plan.favor.small }}、中 {{ plan.favor.mid }}，面額 {{ plan.favor.value }}</p>
         </div>
-        <div v-if="plan" class="sum">
-          <div v-if="plan.buy.length" class="kv"><span>買</span><b class="mono">{{ fmt(plan.buyTotal) }}</b></div>
-          <div v-if="plan.sell.length" class="kv"><span>賣</span><b class="mono plus">+{{ fmt(plan.sellTotal) }}</b></div>
+        <!-- 又買又賣才列兩邊的小計；只有一邊時和合計是同一個數字 -->
+        <div v-if="plan?.buy.length && plan.sell.length" class="sum">
+          <div class="kv"><span>買</span><b class="mono">{{ fmt(plan.buyTotal) }}</b></div>
+          <div class="kv"><span>賣</span><b class="mono plus">+{{ fmt(plan.sellTotal) }}</b></div>
         </div>
-        <div class="total"><span>{{ plan && plan.net < 0 ? '收進' : '合計' }}</span><MoneyTag :kind="moneyKind(pay)" :amount="Math.abs(plan?.net ?? 0)" :size="16" /></div>
         <div v-for="p in plan?.problems ?? []" :key="p" class="blocking" data-problem>{{ p }}</div>
-        <div class="go"><ReasonButton data-sfx="confirm" pri :reason="checkoutReason" data-checkout @go="checkout">結帳</ReasonButton></div>
-        <ShopLaunder v-if="launderSite" :site="launderSite" />
-      </aside>
-    </div>
+        <div class="total"><span>{{ plan && plan.net < 0 ? '收進' : '合計' }}</span><MoneyTag :kind="moneyKind(pay)" :amount="Math.abs(plan?.net ?? 0)" :size="16" /><ReasonButton data-sfx="confirm" pri :reason="checkoutReason" data-checkout @go="checkout">結帳</ReasonButton></div>
+      </template>
+    </SplitView>
   </Dialog>
 </template>
 
@@ -365,8 +371,6 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .inp.n { width: 5em; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-1) var(--space-2); font: 700 var(--fs-sm) var(--font); }
 .meta { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .waysel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
-.shop { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
-.shop.launder-only { grid-template-columns: minmax(0, 1fr); }
 .goods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, calc(50% - 6px))), 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
 .gd { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-left: 3px solid var(--gc); }
 .gd.sel { box-shadow: inset 0 0 0 1px var(--a); }
@@ -396,10 +400,8 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .payseg button.on :deep(.money) { color: var(--on-a); }
 .payseg .why { font-weight: 600; font-size: var(--fs-tiny); line-height: 1.3; white-space: normal; }
 .sum { margin-top: var(--space-3); }
-.total { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4); background: var(--bg-term); margin-top: var(--space-3); font-weight: 900; }
+.total { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); background: var(--bg-term); margin-top: var(--space-3); font-weight: 900; }
+.total > :last-child { margin-left: auto; }
 .note { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); letter-spacing: 0; flex-wrap: wrap; }
-/* 0lm-a：購物車跟著捲動（結帳後車子縮短，視窗停在下面時右欄不會整片空白） */
-@media (min-width: 901px) { .cart { position: sticky; top: 0; max-height: calc(100dvh - 160px); overflow: auto; } }
-@media (max-width: 900px) { .shop { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .gd { grid-template-columns: 40px minmax(0, 1fr) auto; } .gd .btn { grid-column: 2 / -1; justify-self: end; } }
 </style>

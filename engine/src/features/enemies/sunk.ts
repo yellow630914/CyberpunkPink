@@ -12,7 +12,7 @@
 import type { BattleRun, BattleUnit, Kernel } from '../../core'
 import { unitTag } from '../../core'
 import { SINK_EDGE, SINK_LINE } from './curve'
-import { OWNER } from './kinds'
+import { OWNER, resolveEnemy } from './kinds'
 import { peekEnemy } from './unitdata'
 
 /** 退出的方式。 */
@@ -27,6 +27,13 @@ export const dataSink = (u: BattleUnit): number => {
 }
 
 const isFoe = (u: BattleUnit): boolean => u.side === 'foe' && !!u.enemy
+
+/** 這種敵人的勢力（資料；沒有或寫 none 是 undefined）。 */
+const factionOf = (k: Kernel, enemy: string): string | undefined => {
+  if (!k.content.get('enemy', enemy)) return undefined
+  const f = resolveEnemy(k.content, enemy).faction
+  return f && f !== 'none' ? f : undefined
+}
 
 /** 資料的沉溺不到 100、加上這一場加的沉溺到了 100 以上。 */
 const crossed = (u: BattleUnit): boolean => dataSink(u) < SINK_LINE && dataSink(u) + u.sink >= SINK_LINE
@@ -64,7 +71,11 @@ export function installSunk(k: Kernel): void {
     if (!list.length) return
     return {
       lines: list.map((u) => `${u.name}的沉溺過了線，成了溺感者`),
-      triggers: list.map((u) => ({ point: FOE_SUNK_POINT, where: { enemy: u.enemy, name: u.name, grade: u.grade, rank: u.rank } })),
+      // a_name、a_faction：事件裡「那個人」照他的名字與勢力登場；faction 給效果寫 $faction（0lz）
+      triggers: list.map((u) => {
+        const faction = factionOf(k, u.enemy!)
+        return { point: FOE_SUNK_POINT, where: { enemy: u.enemy, name: u.name, grade: u.grade, rank: u.rank, a_name: u.name, ...(faction ? { faction, a_faction: faction } : {}) } }
+      }),
     }
   })
 }

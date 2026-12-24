@@ -1050,7 +1050,8 @@ describe('成人直播：起始熱度、同意與偷播（V24）', () => {
     expect(p.risk).toEqual(['對象沒有同意：這是偷播，被發現的後果很重。'])
     const r2 = go(no)
     expect(session(no).secret).toBe(true)
-    expect(r2.triggers).toEqual([{ point: 'live_secret', where: { host: { kind: 'scene', id: 's1' }, template: 'st_adult' } }])
+    // 對象跟著觸發點走（0lz：事件裡登場的是本人）
+    expect(r2.triggers).toEqual([{ point: 'live_secret', where: { host: { kind: 'scene', id: 's1' }, template: 'st_adult', a: 'npc_ann', a_name: '安', a_gender: no.state.actors.npc_ann!.gender } }])
   })
 
   it('資料標 stream_ok 算同意（演員的 ext.stream_ok）；沒有親密度量表的局只看 stream_ok', () => {

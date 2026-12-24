@@ -2,6 +2,7 @@
 import { brandName } from '../lib/displayName'
 import { computed, reactive, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import ItemSlot from '../components/ItemSlot.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -78,8 +79,7 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
 
     <template v-if="true">
       <div v-if="!targets.length" class="empty-note" data-no-dye>背包裡沒有組好的武器、護甲或 SKIN 可以染。</div>
-      <div v-else class="dye">
-        <div class="pick">
+      <SplitView v-else>
           <p class="h">選一件</p>
           <div class="tgrid">
             <button v-for="t in targets" :key="t.uid" type="button" class="tg" :class="{ on: t.uid === selUid }" :data-dye-target="t.uid" @click="selUid = t.uid">
@@ -87,8 +87,7 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
               <span class="grow"><b>{{ t.name }}</b><small>{{ t.sub }}</small></span>
             </button>
           </div>
-        </div>
-        <section v-if="target" class="panel cut pad edit" data-dye-edit>
+        <template #detail><section v-if="target" class="edit" data-dye-edit>
           <div class="prev">
             <ItemSlot :item="{ id: target.uid, name: target.name, grade: gradeOf(target.grade), ...(target.icon ? { icon: target.icon } : {}) }" size="lg" inert :dye="draft" />
             <div><div class="k">{{ target.sub }}</div><h3>{{ target.name }}</h3><p v-if="dyeShown" class="t-fine" data-current>現在：{{ colorName(dyeShown.primary) }}，配{{ colorName(dyeShown.secondary) }}。</p><p v-else class="t-fine">還沒染過，是出廠的顏色。</p></div>
@@ -104,6 +103,8 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
               <label class="custom" :title="`${r.name}：自訂顏色`"><input type="color" :value="hexOf(draft[r.k]).toLowerCase()" :aria-label="`${r.name}：自訂顏色`" @input="pick(r.k, (($event.target as HTMLInputElement).value).toUpperCase())"><span>自訂</span></label>
             </div>
           </div>
+        </section></template>
+        <template #foot><template v-if="target">
           <div v-if="quote && !quote.block" class="kv"><span>要付</span><b data-dye-cost><MoneyTag v-if="quote.cash > 0" kind="cash" :amount="quote.cash" /><template v-else>不要錢</template><template v-for="u in quote.uses" :key="u.item">・{{ eng.contentName('item', u.item) ?? u.item }} ×{{ u.qty }}</template></b></div>
           <div v-if="quote && !quote.block" class="kv"><span>時間</span><b data-dye-minutes>{{ minutesText(quote.minutes) }}</b></div>
           <div v-if="quote?.block" class="blocking" data-dye-block>{{ quote.block }}</div>
@@ -111,14 +112,13 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
             <button type="button" class="btn sm" data-dye-reset @click="resetToFactory">換回出廠的顏色</button>
             <ReasonButton sm pri :reason="quote?.block ?? null" data-dye-apply @go="apply">染</ReasonButton>
           </div>
-        </section>
-      </div>
+        </template></template>
+      </SplitView>
     </template>
   </Dialog>
 </template>
 
 <style scoped>
-.dye { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-4); align-items: start; }
 .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); }
 .tg { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-3); background: var(--bg-2); border: 0; border-radius: 10px; cursor: pointer; text-align: left; color: var(--ink); max-width: 880px; }
 .tg :deep(.slot) { width: 44px; flex: none; }
@@ -139,5 +139,4 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
 .swatch.on { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--a); }
 .custom { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-label); font-weight: 800; color: var(--ink-2); cursor: pointer; }
 .custom input { width: 34px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
-@media (max-width: 960px) { .dye { grid-template-columns: 1fr; } }
 </style>

@@ -61,28 +61,43 @@ export function idbImageBackend(idb: IDBFactory, name = 'cpp-images'): ImageBack
     opened ??= new Promise<IDBDatabase>((resolve, reject) => {
       const open = idb.open(name, 1)
       open.onupgradeneeded = () => { open.result.createObjectStore(DATA); open.result.createObjectStore(META) }
-      open.onsuccess = () => resolve(open.result)
+      open.onsuccess = () => {
+        const conn = open.result
+        // 瀏覽器自己關掉連線（手機切到背景很久、清網站資料）、別的分頁要升版：下次用的時候重開（S6-17）
+        conn.onclose = () => { opened = null }
+        conn.onversionchange = () => { conn.close(); opened = null }
+        resolve(conn)
+      }
       open.onerror = () => { opened = null; reject(open.error) }
     })
     return opened
   }
+  /** 開一筆交易；連線已經被關掉（沒收到通知的那種）就重開一次 */
+  const begin = async (stores: string | string[], mode: IDBTransactionMode = 'readonly'): Promise<IDBTransaction> => {
+    const conn = await db()
+    try { return conn.transaction(stores, mode) } catch (e) {
+      if ((e as { name?: string }).name !== 'InvalidStateError') throw e
+      opened = null
+      return (await db()).transaction(stores, mode)
+    }
+  }
   return {
     async put(key, data, meta) {
-      const tx = (await db()).transaction([DATA, META], 'readwrite')
+      const tx = await begin([DATA, META], 'readwrite')
       tx.objectStore(DATA).put(data, key)
       tx.objectStore(META).put(meta, key)
       await done(tx)
     },
-    async getData(key) { return wait((await db()).transaction(DATA).objectStore(DATA).get(key)) },
-    async getMeta(key) { return wait((await db()).transaction(META).objectStore(META).get(key)) as Promise<ImageVersionMeta | undefined> },
-    async allMeta() { return wait((await db()).transaction(META).objectStore(META).getAll()) as Promise<ImageVersionMeta[]> },
+    async getData(key) { return wait((await begin(DATA)).objectStore(DATA).get(key)) },
+    async getMeta(key) { return wait((await begin(META)).objectStore(META).get(key)) as Promise<ImageVersionMeta | undefined> },
+    async allMeta() { return wait((await begin(META)).objectStore(META).getAll()) as Promise<ImageVersionMeta[]> },
     async setMeta(key, meta) {
-      const tx = (await db()).transaction(META, 'readwrite')
+      const tx = await begin(META, 'readwrite')
       tx.objectStore(META).put(meta, key)
       await done(tx)
     },
     async remove(key) {
-      const tx = (await db()).transaction([DATA, META], 'readwrite')
+      const tx = await begin([DATA, META], 'readwrite')
       tx.objectStore(DATA).delete(key)
       tx.objectStore(META).delete(key)
       await done(tx)

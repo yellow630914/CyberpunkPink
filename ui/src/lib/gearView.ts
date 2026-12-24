@@ -11,6 +11,7 @@ import { ACCESSORY_SLOTS, CARRY_SLOTS, WEAR_SLOTS } from '@engine/src/features/g
 import type { Grade } from '../data/types'
 import { brandName, categoryName, plainName } from './displayName'
 import { nameWithAlias } from './toyView'
+import { partIcon } from './craftView'
 
 /** 物品格要的最小資料（ItemSlot 讀這幾個欄位）。 */
 export interface SlotItem {
@@ -152,7 +153,8 @@ const ITEM_ICON: Readonly<Record<string, string>> = { it_burner_phone: 'ic-tool'
 function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (bp?.kind === 'weapon') return SLOT_META[bp.carry ?? '']?.icon ?? 'ic-carry_side'
   if (bp?.kind === 'armor') return SLOT_META[bp.covers?.[0] ?? '']?.icon ?? 'ic-slot_armor'
-  if (kind === 'part') return 'ic-part_plate'
+  if (bp?.kind === 'cyberware' && bp.slot) return `ic-cw_${bp.slot.replace('_', '')}`   // ear_throat 的圖叫 ic-cw_earthroat
+  if (kind === 'blueprint') return 'ic-bp'
   if (kind === 'accessory' || kind === 'clothing') {
     const t = item?.tags?.find((x) => x.startsWith('acc:'))?.slice(4) ?? ''
     // 服裝：依部位（寫了 covers 的取第一格；連身的衣服用上身）。襪沒有 covers，戴在腿的飾品格
@@ -172,6 +174,15 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   return 'ic-unknown'
 }
 
+/** 設計圖成品（武器、護甲、義體）的第 2 層圖標（背包與商店同一個來源） */
+export const productIcon = (bp: BlueprintEntry): string => iconOf(bp.kind, bp)
+
+/** 物品的第 2 層圖標（背包與商店同一個來源）；沒有對應的回 undefined */
+export function itemIcon(item: ItemEntry): string | undefined {
+  const icon = ITEM_ICON[item.id] ?? iconOf(item.category, undefined, item)
+  return icon === 'ic-unknown' ? undefined : icon
+}
+
 export type BagFilterId = 'all' | 'gear' | 'cyberware' | 'part' | 'blueprint' | 'consumable' | 'material' | 'cargo' | 'misc'
 export const BAG_FILTERS: Array<{ id: BagFilterId; name: string }> = [
   { id: 'all', name: '全部' }, { id: 'gear', name: '裝備' }, { id: 'cyberware', name: '義體' }, { id: 'part', name: '零件' }, { id: 'blueprint', name: '設計圖' },
@@ -182,7 +193,7 @@ export const EMPTY_FILTERS: readonly BagFilterId[] = ['material']
 
 const CATEGORY_FILTER: Record<string, BagFilterId> = {
   weapon: 'gear', armor: 'gear', clothing: 'gear', accessory: 'gear', part: 'part', blueprint: 'blueprint',
-  consumable: 'consumable', ammo: 'consumable', cargo: 'cargo', tool: 'misc', toy: 'misc', misc: 'misc',
+  consumable: 'consumable', drug: 'consumable', ammo: 'consumable', cargo: 'cargo', tool: 'misc', toy: 'misc', misc: 'misc',
 }
 export const CATEGORY_NAMES: Record<string, string> = {
   weapon: '武器', armor: '護甲', clothing: '衣服', accessory: '飾品', part: '零件', blueprint: '設計圖',
@@ -251,7 +262,7 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
     const key = typeof stack.data?.uid === 'string' ? stack.data.uid : stack.id
     return {
       key, what: null, stack, qty: stack.qty, category: 'part', filter: 'part', type: `零件・${part.unreg ? '未登錄・' : ''}${partTypeName(part.type)}`, name: part.name, grade: clampGrade(part.grade), brand: part.brand ? brandName(part.brand) : undefined, legal, size: part.size, crafted: false, part, ...quick(look, stack),
-      slotItem: { id: key, name: part.name, grade: clampGrade(part.grade), icon: iconOf('part'), legality: legal, ...(part.unreg ? { unique: true } : {}) },
+      slotItem: { id: key, name: part.name, grade: clampGrade(part.grade), icon: partIcon(part.type), legality: legal, ...(part.unreg ? { unique: true } : {}) },
     }
   }
   const sheet = look.blueprint(stack.id)

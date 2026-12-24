@@ -146,6 +146,24 @@
         "label": "登場角色",
         "help": "登場角色（同事件的 cast：最多 4 位，格式同事件，gen.gender 可以照版本寫），原樣交給事件視窗。"
       }
+    },
+    "foes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "指名的敵人",
+        "help": "敵人 id 的陣列：同一種類有好幾件時，這些敵人贏了才優先選這一件；寫空陣列表示只有用 id 指名的入口（副本、深海）選得到。不寫：一般的那幾件之一。"
+      }
+    },
+    "net": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "只在內海",
+        "help": "事件寫的是網內的場面：照勢力挑的時候，只有內海的戰鬥會挑到它（指名的、敵人寫的照舊）。"
+      }
     }
   },
   "required": [
@@ -1192,6 +1210,10 @@
       "factions": [
         "hizakura"
       ],
+      "foes": [
+        "en_demo"
+      ],
+      "net": false,
       "fails_commission": false,
       "versions": {
         "default": {

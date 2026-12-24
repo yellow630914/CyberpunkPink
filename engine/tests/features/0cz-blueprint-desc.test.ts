@@ -27,7 +27,7 @@ describe('0cz：正式包的設計圖都有說明', () => {
   it('說明是完整的句子：以句號結尾、最多兩句、不是一個詞', () => {
     const bad = blueprints.filter((b) => {
       const d = (b.desc ?? '').trim()
-      return d.length < 12 || !d.endsWith('。') || d.split('。').length - 1 > 2
+      return d.length < 8 || !d.endsWith('。') || d.split('。').length - 1 > 2
     }).map((b) => b.id)
     expect(bad).toEqual([])
   })

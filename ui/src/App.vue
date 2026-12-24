@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
 import AiWaitBar from './components/AiWaitBar.vue'
+import SaveWarnBar from './components/SaveWarnBar.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
@@ -155,7 +156,7 @@ useGuides().watchPopups(() => eng.hasCharacter && GUIDE_PAGES.has(route.path))
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
-    typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
+    typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || ui.layers.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
     inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active),
   })
   if (!a) return
@@ -236,4 +237,6 @@ watchEffect(() => {
   <JudgeNote v-if="judgeNoteOn" />
   <!-- 等 AI 的條（0bk）：看不到日誌判定卡的地方（別的全頁、疊在上面的對話框）顯示在等什麼、等多久，有「回主畫面」與「取消」 -->
   <AiWaitBar />
+  <!-- 進度寫不進瀏覽器的警告（S5a-25）：寫得進去時自己消失，不擋操作 -->
+  <SaveWarnBar />
 </template>

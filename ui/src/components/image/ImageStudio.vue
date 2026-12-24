@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { REMOVE_CURRENT_BLOCK, SCENE_NOTE_MAX, parseImageKey } from '@engine/src'
 import type { ImagePreview, ImageVersionMeta, StoryboardImage } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, versionLabel, versionNumber } from '../../lib/imageView'
+import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, uploadFailText, versionLabel, versionNumber } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import MaskPainter from './MaskPainter.vue'
 
@@ -70,13 +70,14 @@ const fileEl = ref<HTMLInputElement | null>(null)
 async function upload(ev: Event): Promise<void> {
   const file = (ev.target as HTMLInputElement).files?.[0]
   if (!file) return
-  try {
-    const bmp = await createImageBitmap(file)
+  let bmp: ImageBitmap | null = null
+  try { bmp = await createImageBitmap(file) } catch { ui.toast('這個檔案讀不出來。', 'warn') }
+  if (bmp) try {
     const version = await eng.images.upload(props.imgKey, file, { w: bmp.width, h: bmp.height, mime: file.type || 'image/png', bytes: file.size, note: '上傳的起點', adult: props.meta.adult })
     baseVersion.value = version
     ui.toast('上傳了。它是這張圖的新一版，已經選為底圖。')
-  } catch {
-    ui.toast('這個檔案讀不出來。', 'warn')
+  } catch (e) {
+    ui.toast(uploadFailText(e), 'warn')
   }
   if (fileEl.value) fileEl.value.value = ''
 }
@@ -134,16 +135,6 @@ async function rebuildDesc(): Promise<void> {
   ui.toast('清掉記住的描述，照角色資料重組了。')
 }
 onMounted(() => { void loadDesc() })
-// Esc 收起工作台（放大的圖開著時，放大先吃掉 Esc）
-function onKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape' || e.defaultPrevented) return
-  e.preventDefault()
-  e.stopPropagation() // 不讓 App 的 Esc 也開遊戲選單、關底下的視窗
-  emit('close')
-}
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
-
 // ---- 插圖：重新分鏡（D11） ----
 const redo = reactive({ note: '', busy: false, reason: '', plan: null as StoryboardImage | null, positive: '', request: null as Parameters<typeof eng.images.studio>[1] | null, notes: [] as string[] })
 async function replan(): Promise<void> {

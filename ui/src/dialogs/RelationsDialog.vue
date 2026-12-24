@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
+import ActionBar from '../components/ActionBar.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
@@ -122,7 +123,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <div class="dh">
           <PortraitAvatar :subject="avatarSubject(sel.id)" :name="sel.name" size="lg" />
           <div class="grow">
-            <h3>{{ sel.name }} <small>{{ npc.age }} 歲・{{ kindName(npc) }}</small></h3>
+            <h3>{{ sel.name }} <small>{{ e.people.ageText(sel.id) }}・{{ kindName(npc) }}</small></h3>
             <div class="k">{{ identityOf(npc) }}</div>
             <div v-if="whereLine" class="where" data-where-now><span class="pin" data-where-icon aria-hidden="true">⌖</span>{{ whereLine }}</div>
             <div class="chips"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
@@ -190,12 +191,12 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <DressPanel v-if="dressable" :actor="sel.id" readonly class="mt" />
         <PartnerDress v-if="dressable" :actor="sel.id" class="mt" />
         <MessagePanel v-if="msgOpen" :key="sel.id" :npc-id="sel.id" />
-        <div class="go">
+        <ActionBar class="ract"><template #actions>
           <button type="button" class="btn sm" :aria-pressed="sel.watch" data-watch @click="toggleWatch">{{ sel.watch ? '取消關注' : '關注' }}</button>
           <ReasonButton sm :reason="UNOPENED">關係線</ReasonButton>
           <button type="button" class="btn sm" :aria-pressed="msgOpen" data-message @click="msgOpen = !msgOpen">傳訊</button>
           <button type="button" class="btn sm pri" @click="ui.open('talk', { npcId: sel.id })">說話</button>
-        </div>
+        </template></ActionBar>
       </section>
       <section v-else class="panel cut pad det"><div class="empty-note">選一個人看詳情。</div></section>
 
@@ -223,7 +224,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .where { font-size: var(--fs-fine); color: var(--accent); font-weight: 400; margin-top: var(--space-1); }
 .where .pin { margin-right: var(--space-2); font-weight: 800; }
 .fl { margin: 0; }
-.rel { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.rel { display: grid; grid-template-columns: var(--pane-side) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .fav { grid-column: 1 / -1; }
 .fcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .h2 { margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--ink-3); font-weight: 800; }
@@ -270,6 +271,5 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .mem small { color: var(--ink-3); font-size: var(--fs-fine); }
 .mem p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
 .macts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
-.go { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); justify-content: flex-end; }
 @media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } .dleft { max-width: 240px; } .rel { grid-template-columns: 1fr; } .list { max-height: 300px; } .fcols { grid-template-columns: 1fr; } }
 </style>

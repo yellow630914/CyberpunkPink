@@ -455,12 +455,13 @@ function nearGate(result: GenResult, sheet: GenResult['sheet']): [number, number
 }
 
 /**
- * 進網內的人：隊上還在名冊裡的。這一趟進行中而且設定寫了 party（委託的內海階段：有橋、有甲板的人）時只有那幾個人；
+ * 進網內的人：隊上還在名冊裡、有橋的（ext.bridge 明寫 null 才是沒有橋，和核心的 battleEntryBlock 同一條）；沒有橋的隊友留在艙外，不擲骰、不協助、不上場、不加沉溺、不算人數。這一趟進行中而且設定寫了 party（委託的內海階段：有橋、有甲板的人）時只有那幾個人；
  * only 是還沒開始的那一刻（startRun 自己讀的設定）。
  */
 export function partyOf(state: GameState, only?: readonly string[]): string[] {
-  const list = state.party.filter((id) => !!state.actors[id])
-  const want = only ?? (Array.isArray(readRun(state)?.setup.party) ? (readRun(state)!.setup.party as unknown[]).filter(isText) : undefined)
+  const list = state.party.filter((id) => !!state.actors[id] && state.actors[id]!.ext.bridge !== null)
+  const mine = readRun(state)?.setup?.party // 紀錄沒有 setup（舊存檔、別的功能的測試）：當作沒有限定
+  const want = only ?? (Array.isArray(mine) ? (mine as unknown[]).filter(isText) : undefined)
   return want ? list.filter((id) => want.includes(id)) : list
 }
 
@@ -474,7 +475,7 @@ export function burnedOf(state: GameState, ids: string[]): string[] {
 export function startProblems(k: Kernel, state: GameState, parsedProblems: string[], only?: readonly string[]): string[] {
   const p = [...parsedProblems]
   const party = partyOf(state, only)
-  if (!party.length) p.push(only ? '隊上沒有人有橋與甲板，進不了網內。' : '隊上沒有人，沒有人可以潛進去。')
+  if (!party.length) p.push(only ? '隊上沒有人有橋與甲板，進不了網內。' : state.party.some((id) => !!state.actors[id]) ? '隊上沒有人有橋，進不了網內。' : '隊上沒有人，沒有人可以潛進去。')
   // 沒有人定義 deck_grade（甲板的功能沒裝）就不看
   if (party.length && k.stats.hasStat('deck_grade') && party.every((id) => k.stats.stat(state, id, 'deck_grade') <= 0)) p.push('隊上沒有人有甲板，潛不進網內。')
   const burned = burnedOf(state, party)

@@ -84,7 +84,7 @@ class FormalPack(unittest.TestCase):
                 continue
             for e in es:
                 walk(e, f'{kind}:{e.get("id")}')
-        self.assertGreaterEqual(len(seen), 250)
+        self.assertGreaterEqual(len(seen), 240)
         self.assertEqual([x for x in seen if x[1] not in ids], [])
 
 

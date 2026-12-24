@@ -77,6 +77,22 @@ export function sideOf(requires: unknown): 'bound' | 'holder' | undefined {
   return undefined
 }
 
+/** requires 有沒有「any 裡同時有契約人那一支與戀人那一支」（指得出的那個人：鑰匙的主人是持約人，沒有的話是戀人）。 */
+function boundOrLover(requires: unknown): boolean {
+  if (Array.isArray(requires)) return requires.some(boundOrLover)
+  if (!isRecord(requires)) return false
+  if (requires.kind === 'all') return boundOrLover(requires.of)
+  if (requires.kind !== 'any' || !Array.isArray(requires.of)) return false
+  const branch = (test: (c: Record<string, unknown>) => boolean): boolean => (requires.of as unknown[]).some((c) => isRecord(c) && test(c))
+  return branch((c) => c.kind === 'contract' && c.side === 'bound') && branch((c) => c.kind === 'lover')
+}
+
+/** 別的範圍：事件要「持約人或戀人」時，有個人持約人就把他帶成 $a（0lz；底子，蓋掉 npcs 答的戀人）。 */
+export function bindKeyholder(state: GameState, event: { requires?: unknown }): Tokens | undefined {
+  const npc = extOf(state).mine?.holder.npc
+  return npc && boundOrLover(event.requires) ? { a: npc } : undefined
+}
+
 /** 主角持有的人當候選：在場的、沒借出去的先，其餘照 id；每一天每一件事從不同的人開始輪（deriveRng，不推進亂數）。 */
 function heldCandidates(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, event: string): Tokens[] {
   const now = nowOf(state)

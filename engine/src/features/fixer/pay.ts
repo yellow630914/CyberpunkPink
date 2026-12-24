@@ -302,7 +302,7 @@ export function payoutDraft(k: Kernel, state: GameState, pend: PendingEnd): Repo
     changes.push(...releaseChanges(state, entries))
     const repOut = repOutcomeOf(k, state, rep.changes)
     const record: PayoutRecord = { outcome: 'failed', rating: null, reward: 0, wallet: 'cash', gross: 0, cut: 0, pool: 0, pc_net: 0, debt: 0, ...(repOut ? { rep: repOut } : {}), ...ratingNotes(pend) }
-    changes.push({ op: 'fixer.settle', job: job.id, payout: record })
+    changes.push({ op: 'fixer.settle', job: job.id, payout: record, ...(job.npc ? { npc: job.npc } : {}) })
     return draft(state, 'fixer.payout', 'failed', `「${job.title}」失敗了，沒有報酬。`, changes, { narration: { results: lines } })
   }
 
@@ -355,7 +355,7 @@ export function payoutDraft(k: Kernel, state: GameState, pend: PendingEnd): Repo
   changes.push(...releaseChanges(state, entries))
   const repOut = repOutcomeOf(k, state, rep.changes)
   const record: PayoutRecord = { outcome: 'done', rating: s.rating, reward: s.reward, wallet: s.wallet, gross: s.gross, cut: s.cut, pool: s.pool, pc_net: s.pc_net, debt: s.debt, ...(repOut ? { rep: repOut } : {}), ...(extra.lines.length > 0 ? { extra: [...extra.lines] } : {}), ...(pend.opinion_reward ? { opinion_reward: { ...pend.opinion_reward } } : {}), ...ratingNotes(pend) }
-  changes.push({ op: 'fixer.settle', job: job.id, payout: record })
+  changes.push({ op: 'fixer.settle', job: job.id, payout: record, ...(job.npc ? { npc: job.npc } : {}) })
   return draft(state, 'fixer.payout', 'paid', `「${job.title}」入帳：你實拿 ${formatAmount(s.pc_net)} ${WALLET_NAME[s.wallet]}。`, changes, {
     timeline: [{ layer: 'meat', tag: 'fixer.payout', text: s.lines.join(' '), data: { split: clone(s) as unknown as Record<string, unknown> } }],
     narration: { results: lines },

@@ -31,7 +31,7 @@ ENTRIES: list[tuple] = [
     ('cx_echo_hum', '耳鳴', '一陣一陣的高頻聲，睡前特別明顯。', 'echo', CY, ['used'], None, [_chk('investigate', -1)]),
     ('cx_echo_flinch', '殘留的反射', '有人靠近背後時，這件義體會自己縮一下。', 'echo', CY, ['used'], None, [_chk('composure', -1)]),
     ('cx_echo_stage_fright', '空蕩的觀眾席', '站到人前，會閃回一片沒有人的座位。', 'echo', CY, ['used'], None, [_chk('perform', -1)]),
-    ('cx_echo_last_night', '最後一晚', '偶爾閃回一個雨夜與一扇沒關的門。沒有任何數字；這條手臂的前主人是怎麼死的，也許有人想知道。', 'echo', CY, ['used'], None, None),
+    ('cx_echo_last_night', '最後一晚', '偶爾閃回一個雨夜與一扇沒關的門。它的前主人是怎麼死的，也許有人想知道。', 'echo', CY, ['used'], None, None),
     ('cx_echo_warm', '別人的體溫', '手心偶爾發熱，像剛握過誰的手。', 'echo', CY, ['used'], None, [_chk('seduce', 1)]),
     # ---- 併發症（黑診所留下的小缺陷）----
     ('cx_comp_ache', '陰雨痠痛', '接面處在濕冷的天氣會隱隱作痛。', 'complication', CY, ['complication'], None, [_chk('athletics', -1)]),

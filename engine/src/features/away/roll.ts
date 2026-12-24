@@ -4,7 +4,7 @@
 // 骰面是「存檔種子＋週次＋角色 id」的固定亂數：同一週問幾次都一樣，也不推進存檔的游標。純函式。
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
-import { Rng, computeDegree, hash32, isRecord, meterOf } from '../../core'
+import { Rng, computeDegree, hash32, isRecord, meterOf, pathTierOf } from '../../core'
 import type { AwayRules, AwayTermsAnswer, Face, OutEntry, Outcome } from './model'
 import { isText } from './model'
 
@@ -36,7 +36,7 @@ export function pathBonus(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ac
 export function pcFaceTier(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, rules: Pick<AwayRules, 'face'>): number {
   const pc = state.pc
   if (!pc || !own(state.actors, pc)) return 0
-  let tier = 0
+  let tier = pathTierOf(k, state, pc, rules.face.path) // 主角學的也算
   const raw = state.actors[pc]!.ext.paths
   if (Array.isArray(raw)) {
     for (const r of raw) {

@@ -457,7 +457,7 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   plan.options = offered
   for (const id of input.options ?? []) {
     const o = offered.find((x) => x.id === id)
-    if (!o) plan.blocks.push(`這一集沒有「${id}」這個加開的選項。`)
+    if (!o) plan.blocks.push('你選的加開項目這一集不能加開。')
     else if (o.block) plan.blocks.push(o.block)
   }
   plan.bonus = plan.answers.flatMap((a) => (a.bonus ?? []).filter((b) => Number.isFinite(b.value) && b.value !== 0).map((b) => ({ label: b.label, value: Math.trunc(b.value) })))

@@ -46,7 +46,7 @@ import { runSinkRule } from './sink'
 import { expireDraft } from './dig'
 import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MAP_KIND, OWNER, REGION_KIND, RULE_KIND, TRACE, affixProblems, facilityProblems, readRun, regionProblems, ruleProblems } from './model'
 import { answerNetMove, netMapProblems, netMapReadyProblems } from './fixed'
-import { startRun, setupOf } from './start'
+import { partyOf, startRun, setupOf } from './start'
 import { installWalk } from './walk'
 import { spendAnswer } from './uses'
 import { registerAsked } from './asked'
@@ -93,8 +93,8 @@ export const netrunFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
     k.content.defineKind({ kind: REGION_KIND, owner: OWNER, overridable: true, validate: regionProblems, fieldProblems: regionFieldProblems })
-    // 檢定的情境標籤 net（M7-perk-stats；CHARACTER 4.5）：潛網中，主角與隊上的人擲的檢定都在內海
-    k.stats.addCheckTags(OWNER, (state, actor) => (readRun(state) && (actor === state.pc || state.party.includes(actor)) ? [NET_TAG] : []))
+    // 檢定的情境標籤 net（M7-perk-stats；CHARACTER 4.5）：潛網中，進網的人擲的檢定都在內海（留在艙外的隊友不算）
+    k.stats.addCheckTags(OWNER, (state, actor) => (readRun(state) && partyOf(state).includes(actor) ? [NET_TAG] : []))
     installDescribers(k)
     // 網內的地點（掛點 ai.net；0cv）：一趟進行中時所在的區，寫正文與場景層用
     k.hooks.on('ai.net', OWNER, ({ state }) => netAnswer(k, state))

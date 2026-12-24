@@ -24,7 +24,7 @@ describe('L4 效果：封閉清單、驗證、夾值', () => {
     expect(k.effects.resolve([{ kind: 'cash', amount: 1, asked: 5 }], ctx).errors[0]).toMatch(/asked/)
   })
 
-  it('錢的上限照等級：I 級 120、II 級 360、III 級 1,200、IV 級 3,900、V 級 12,000。AI 給的看主角信譽那一階，內建的看區的等級', () => {
+  it('錢的上限照等級：I 級 120、II 級 360、III 級 1,200、IV 級 3,900、V 級 12,000。AI 給的看主角信譽那一階，內建的寫多少給多少', () => {
     expect(MONEY_CAP_BY_GRADE).toEqual({ 1: 120, 2: 360, 3: 1200, 4: 3900, 5: 12000 })
     for (const grade of [1, 2, 3, 4, 5] as Grade[]) {
       // AI 生成的：主角信譽那一階對應的等級（repGrade），和所在的區無關
@@ -34,21 +34,17 @@ describe('L4 效果：封閉清單、驗證、夾值', () => {
       expect(r.clamps).toHaveLength(1)
       expect(r.clamps[0]).toMatchObject({ from: 999999, to: MONEY_CAP_BY_GRADE[grade], path: 'effects[0]' })
       expect(setup({ grade, repGrade: 1 }).k.effects.resolve([{ kind: 'cash', amount: 999999 }], setup({ grade, repGrade: 1 }).ctx).changes).toEqual([{ op: 'cash', delta: 120 }])
-      // 內建的事件：拿到的錢照事件所在的區的等級
+      // 內建的事件：寫多少給多少，不看區的等級（使用者 2026-12-23）
       const built = setup({ source: 'builtin', grade, repGrade: 1 })
-      expect(built.k.effects.resolve([{ kind: 'cash', amount: 999999 }], built.ctx).changes).toEqual([{ op: 'cash', delta: MONEY_CAP_BY_GRADE[grade] }])
+      expect(built.k.effects.resolve([{ kind: 'cash', amount: 999999 }], built.ctx).changes).toEqual([{ op: 'cash', delta: 999999 }])
     }
   })
 
-  it('內建的事件被夾錢時提醒寫「這一區一次給不了這麼多」（沒有人「要」）；payout（任務的定額結算）照寫的給、不夾（0lm-B）', () => {
+  it('不變式 4488：內建的錢不看區的等級、沒有提醒；AI 的照舊夾（payout 記號沒有人讀了）', () => {
     const built = setup({ source: 'builtin', grade: 1 })
-    const r = built.k.effects.resolve([{ kind: 'cash', amount: 168 }], built.ctx)
-    expect(r.clamps[0]!.notice).toBe('這一區一次給不了這麼多，實際拿到 120 元。')
-    const pay = setup({ source: 'builtin', grade: 1, payout: true })
-    const p = pay.k.effects.resolve([{ kind: 'cash', amount: 168 }, { kind: 'cred', amount: 13000 }], pay.ctx)
-    expect(p.clamps).toEqual([])
-    expect(p.changes).toEqual([{ op: 'cash', delta: 168 }, { op: 'cred', delta: 13000 }])
-    // AI 的照舊夾（payout 只對內建有意義）
+    const r = built.k.effects.resolve([{ kind: 'cash', amount: 168 }, { kind: 'cred', amount: 13000 }], built.ctx)
+    expect(r.clamps).toEqual([])
+    expect(r.changes).toEqual([{ op: 'cash', delta: 168 }, { op: 'cred', delta: 13000 }])
     const ai = setup({ source: 'ai', grade: 1, payout: true })
     expect(ai.k.effects.resolve([{ kind: 'cash', amount: 168 }], ai.ctx).changes).toEqual([{ op: 'cash', delta: 120 }])
   })
@@ -76,10 +72,10 @@ describe('L4 效果：封閉清單、驗證、夾值', () => {
     expect(k.effects.resolve([{ kind: 'cash', amount: 0 }], ctx).changes).toEqual([])
   })
 
-  it('誰要的決定夾不夾：內建的照寫的算（只有拿到的錢照區的等級）；AI 的一律夾；玩家的看設定與 asked', () => {
+  it('誰要的決定夾不夾：內建的照寫的算（錢也是）；AI 的一律夾；玩家的看設定與 asked', () => {
     const big = { kind: 'cash', amount: 5000 }
     expect(setup({ source: 'builtin', grade: 5 }).k.effects.resolve([big], setup({ source: 'builtin', grade: 5 }).ctx).changes).toEqual([{ op: 'cash', delta: 5000 }])
-    expect(setup({ source: 'builtin' }).k.effects.resolve([big], setup({ source: 'builtin' }).ctx).changes).toEqual([{ op: 'cash', delta: 120 }])
+    expect(setup({ source: 'builtin' }).k.effects.resolve([big], setup({ source: 'builtin' }).ctx).changes).toEqual([{ op: 'cash', delta: 5000 }])
     // 玩家要求的、設定開著（預設）：照樣夾，附了 asked 也一樣
     const on = setup({ source: 'player', clampAsked: true, playerInput: '他給了我一張金卡' })
     expect(on.k.effects.resolve([{ ...big, asked: '一張金卡' }], on.ctx).changes).toEqual([{ op: 'cash', delta: 120 }])
@@ -222,8 +218,8 @@ describe('L4 效果：誰要的決定夾到哪一級；兩個等級；一件事�
     k.stats.defineStat({ id: REP_GRADE_STAT, owner: 'reputation', name: '信譽那一階的委託等級', base: () => rep })
     expect(repGrade(k, state)).toBe(3)
     expect(k.effects.resolve([{ kind: 'cash', amount: 99999 }], effectCtx(k, state, { source: 'ai' })).changes).toEqual([{ op: 'cash', delta: 1200 }])
-    expect(k.effects.resolve([{ kind: 'cash', amount: 99999 }], effectCtx(k, state, { source: 'builtin' })).changes).toEqual([{ op: 'cash', delta: 3900 }])
-    expect(k.effects.resolve([{ kind: 'cash', amount: 99999 }], effectCtx(k, state, { source: 'builtin', grade: 2 })).changes).toEqual([{ op: 'cash', delta: 360 }])
+    // 內建的不看等級
+    expect(k.effects.resolve([{ kind: 'cash', amount: 99999 }], effectCtx(k, state, { source: 'builtin' })).changes).toEqual([{ op: 'cash', delta: 99999 }])
     rep = 9
     expect(repGrade(k, state)).toBe(5)
     expect(repGrade(k, makeState({ pc: false }))).toBe(1)

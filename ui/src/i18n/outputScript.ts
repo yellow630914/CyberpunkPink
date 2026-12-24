@@ -64,7 +64,9 @@ export function toOutputTrial(result: TrialResult, lang: OutputLanguage): TrialR
 
 /** 包一個服務商：送出前依「AI 的輸出語言」轉請求（讀 getOutputLanguage，設定一改下一份請求就跟著變） */
 function wrap(p: Provider): Provider {
-  return { ...p, request: (req, signal) => p.request(toOutputRequest(req, getOutputLanguage()), signal) }
+  // 不能攤開複製：supports 是會變的 getter，攤開就定住；別層用 Object.create 包過的（providers/index.ts 的 limited），source、supports 在原型上，攤開整個不見
+  const request: Provider['request'] = (req, signal) => p.request(toOutputRequest(req, getOutputLanguage()), signal)
+  return Object.create(p, { request: { value: request, enumerable: true } }) as Provider
 }
 
 export function withOutputScript(factories: Partial<Record<ProviderId, ProviderFactory>>): Partial<Record<ProviderId, ProviderFactory>> {

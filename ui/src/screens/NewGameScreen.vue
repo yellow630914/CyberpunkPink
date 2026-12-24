@@ -122,7 +122,7 @@ async function importPack(ev: Event): Promise<void> {
   ;(ev.target as HTMLInputElement).value = ''
   if (!r.pack) { ui.toast(r.problems[0]?.msg ?? '這份讀不進來。', 'warn'); ed.clearImport(); return }
   const id = await ed.commitImport('replace', false)
-  if (!id) return
+  if (!id) { ui.toast(ed.storageNote ?? '沒有存進瀏覽器。', 'warn'); ed.clearImport(); return }
   await loadBag()
   if (!chosen.value.includes(id)) toggle(id)
   ui.toast(r.ok ? `匯入了「${r.pack.name}」。` : `匯入了「${r.pack.name}」，有 ${r.problems.length} 個問題：${r.problems[0]!.msg}`, r.ok ? 'info' : 'warn')

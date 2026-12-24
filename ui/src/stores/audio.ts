@@ -74,9 +74,12 @@ export const useAudio = defineStore('audio', () => {
       for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u)
       urls.clear()
       for (const r of rows) {
-        const blob = await overrides.get(r.slot)
-        if (!blob) continue
-        if (isUrlRow(r)) { const u = await readUrlBlob(blob); if (u) urls.set(r.slot, u) } else urls.set(r.slot, URL.createObjectURL(blob))
+        // 一槽一槽接住：讀不出來的那一槽照樣列出來（才按得到「還原」），別的槽照樣用
+        try {
+          const blob = await overrides.get(r.slot)
+          if (!blob) continue
+          if (isUrlRow(r)) { const u = await readUrlBlob(blob); if (u) urls.set(r.slot, u) } else urls.set(r.slot, URL.createObjectURL(blob))
+        } catch { /* 這一槽放原本的聲音 */ }
       }
       overrideRows.value = rows
     } catch { /* 這個瀏覽器存不了：沒有換過的檔 */ }
@@ -94,8 +97,9 @@ export const useAudio = defineStore('audio', () => {
     await loadOverrides()
   }
   async function removeAllOverrides(): Promise<void> {
-    for (const r of overrideRows.value) await overrides.remove(r.slot)
-    await loadOverrides()
+    // 做到一半失敗也要重讀：清單和瀏覽器裡剩下的一致
+    try { for (const r of overrideRows.value) await overrides.remove(r.slot) }
+    finally { await loadOverrides() }
   }
 
   // ---- 試聽（素材頁）：音效與介面音照一次提示放；音樂與環境音放到按停止，停止後回到引擎挑的 ----
@@ -128,7 +132,8 @@ export const useAudio = defineStore('audio', () => {
   const clearLog = (): void => { log.value = [] }
   const clearWarnings = (): void => { warnings.value = [] }
 
-  let unlocking: Promise<void> = Promise.resolve()
+  /** 最近一次解鎖嘗試：聲音真的開了才完成（瀏覽器不准時一直不完成） */
+  let opening: Promise<void> | null = null
   const preloaded = new Set<AudioGroup>()
   const preload = (g: AudioGroup): void => { if (unlocked.value && !preloaded.has(g)) { preloaded.add(g); void player.value.preload(g) } }
   function preloadFor(): void {
@@ -140,14 +145,17 @@ export const useAudio = defineStore('audio', () => {
 
   if (hasDom) {
     void loadOverrides()
+    // 瀏覽器只認某些互動（滑鼠按下、觸控放開、按鍵；觸控的 pointerdown 與 Esc 不算）：都聽，聲音真的開了才停
+    const listening = new AbortController()
     const unlock = (): void => {
-      if (unlocked.value) return
-      unlocked.value = true
-      unlocking = player.value.unlock()
-      void unlocking.then(preloadFor)
+      opening = new Promise<void>((done) => {
+        void player.value.unlock(() => {
+          if (!unlocked.value) { unlocked.value = true; listening.abort(); preloadFor() }
+          done()
+        }).catch(() => undefined)
+      })
     }
-    window.addEventListener('pointerdown', unlock, { once: true })
-    window.addEventListener('keydown', unlock, { once: true })
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, signal: listening.signal })
     document.addEventListener('visibilitychange', () => player.value.setVisible(document.visibilityState === 'visible'))
     // 新提交的報告才放音效（讀檔、回退不放）
     watch(() => engine.feed.seq, () => {
@@ -162,7 +170,12 @@ export const useAudio = defineStore('audio', () => {
   return {
     settings, setSettings, muteInBackground, setMuteInBackground, previewing, preview, stopPreview, sample, check, clearLog, clearWarnings, setOverrideUrl, removeAllOverrides, overrides, overrideRows, setOverride, removeOverride, loadOverrides, log, warnings, unlocked,
     /** 介面音（按鈕等；App 層集中監聽 lib/uiSound.ts 呼叫；還沒點過頁面時不放） */
-    ui: async (slot: string): Promise<void> => { if (!unlocked.value) return; await unlocking; await player.value.ui(slot) },
+    ui: async (slot: string): Promise<void> => {
+      if (!opening) return
+      // 剛點的那一下可能還在開：等一下下；開不了就不放（不排著，免得之後一次全響）
+      if (!unlocked.value) await Promise.race([opening, new Promise((r) => setTimeout(r, 500))])
+      if (unlocked.value) await player.value.ui(slot)
+    },
     playing: () => player.value.playing(),
     manifest: () => engine.audio.manifest(),
   }

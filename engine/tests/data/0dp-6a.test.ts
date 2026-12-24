@@ -241,10 +241,10 @@ describe('不變式 3540～3559 0dp6a：嵐的秘密（世界書）', () => {
     expect(off).toEqual([])
   })
 
-  it('reveal_gates.json 的 NPCS:2431 是 line、暫定、指到 end_fest，flag_source.line 指到立旗標的那一行', () => {
+  it('reveal_gates.json 的 NPCS:2429 是 line、暫定、指到 end_fest，flag_source.line 指到立旗標的那一行', () => {
     const gates = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/import/lore/reveal_gates.json', import.meta.url)), 'utf8')).gates as Rec
     const lines = readFileSync(fileURLToPath(new URL('../../../docs/content/QUESTS.md', import.meta.url)), 'utf8').split('\n')
-    const gt = gates['NPCS:2431']
+    const gt = gates['NPCS:2429']
     expect(gt.basis).toBe('line')
     expect(gt.tentative).toBe(true)
     expect(gt.quest).toBe('end_fest')
@@ -258,6 +258,6 @@ describe('不變式 3540～3559 0dp6a：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(834) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(860) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

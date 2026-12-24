@@ -1,5 +1,6 @@
 export * from './check'
 export * from './stats'
+export * from './pathTier'
 export * from './effects'
 export * from './coreEffects'
 export * from './conditions'

@@ -8,7 +8,7 @@
 
 import type { Change, GameState, Kernel, Launch, Origin, ReportDraft } from '../../core'
 import {
-  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet,
+  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, entryWho, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes,
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
 import type { NetWhy } from './assist'
@@ -116,6 +116,13 @@ function netBlockText(k: Kernel, state: GameState): string {
   return `隊上沒有人進得了內海（${specific.map((r) => `${r.who}：${clause(r.why)}`).join('；')}）：處理好再來，或選別的面。`
 }
 
+/** 要進內海的人裡有人剛在網內倒下（net_burn 還沒過）：和 netrun 開始那一趟的擋法同一句，選面與選路時就說，按鈕才灰得掉。 */
+function burnBlock(k: Kernel, state: GameState): string | null {
+  const now = toMinutes(state.time)
+  const burned = netTeam(k, state).filter((id) => state.actors[id]!.conditions.some((c) => c.id === 'net_burn' && (c.until === undefined || c.until > now)))
+  return burned.length ? `${burned.map((id) => entryWho(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。` : null
+}
+
 /** probing 是進副本時的檢查（每個階段都要有選得了的面）：隔離區不算擋（格式檢查保證更早的階段會給它的連動）。state 給了才查人（選面與畫面）。 */
 function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: GameState): string | null {
   if (!run.def.stages[run.stage - 1]?.faces[face]) return '這個階段沒有開這一面。'
@@ -130,6 +137,7 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
     // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
     const armed = !k.content.hasKind('deck') || team.some((id) => { const lo = k.battle.loadoutOf(state, id, 'net'); return lo.weapons.length > 0 || lo.quick.length > 0 })
     if (!armed) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
+    return burnBlock(k, state)
   }
   return null
 }
@@ -179,6 +187,8 @@ const liveOn = (k: Kernel, state: GameState): boolean => k.conditions.kinds().in
 
 function branchBlock(k: Kernel, state: GameState, run: Run, b: BranchDef): string | null {
   if (b.kind === 'stealth' && liveOn(k, state)) return LIVE_STEALTH_TEXT
+  const burned = run.face === 'net' ? burnBlock(k, state) : null
+  if (burned) return burned
   const need = b.need
   if (!need) return null
   if ('basic' in need) {

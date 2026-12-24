@@ -215,7 +215,7 @@ describe('0kx-A 第 3 項：戰敗事件的 time 效果有套用；沒寫 time �
   })
 
   it('正式包：要過夜的選項帶 time（警備局的收下禮物 6 小時、崑崙 8、織姬 10、農場 72 與 24……）；每一個 time 都是正的整數小時', () => {
-    const pack = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: { defeat_event: Rec[] } }
+    const pack = JSON.parse(readFileSync(process.env.CPP_0MA_PACK ?? fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: { defeat_event: Rec[] } }
     const events = new Map(pack.content.defeat_event.map((e) => [e.id as string, e]))
     const timeOf = (id: string): number[] => {
       const out: number[] = []
@@ -230,7 +230,7 @@ describe('0kx-A 第 3 項：戰敗事件的 time 效果有套用；沒寫 time �
       walk(events.get(id))
       return out
     }
-    expect(timeOf('df_arrest_hizakura').sort()).toEqual([6, 6, 6, 6])   // 0ky-A：bluff 大成功、gift、contract、fine
+    expect(timeOf('df_arrest_hizakura').sort()).toEqual([6, 6, 6, 6, 6])   // 0ky-A：bluff 大成功、gift、contract、fine；0ma：讓它過夜的 seduce 成功（C4-050）
     expect(timeOf('df_arrest_kunlun')).toEqual([8])
     expect(timeOf('df_arrest_orihime')).toEqual([10])
     for (const e of pack.content.defeat_event) for (const h of timeOf(e.id as string)) expect(Number.isInteger(h) && h > 0, `${String(e.id)} 的 time ${h}`).toBe(true)

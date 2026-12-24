@@ -30,6 +30,10 @@ const SKY = ['wpn_sky_blaster_mod3', 'wpn_sky_blaster_max']
 const FIRE = ['wpn_fireworks_shell_mod3', 'wpn_fireworks_shell_max']
 // 0kq-XA：燭龍與電漿劍改熱能傷害，設計圖帶 fx { type: 'thermal' }
 const THERMAL = ['wpn_torch_dragon_3', 'wpn_torch_dragon_4', 'wpn_plasma_sword_knight', 'wpn_plasma_sword_lord']
+// 0mn：爆竹、散華（護甲只算一半）、電磁撬棍（電磁傷害）帶 fx；電擊鞭的 traits 是 pull
+const HALF_ARMOR = ['wpn_firecracker_mod3', 'wpn_firecracker_max', 'wpn_scatter_blossom_s5', 'wpn_scatter_blossom_full']
+const EM = ['wpn_em_crowbar_v2', 'wpn_em_crowbar_v3']
+const PULL = ['wpn_shock_whip_200', 'wpn_shock_whip_300']
 const PISTOLS = ['wpn_m1_issue_pistol', 'wpn_m2_issue_pistol', 'wpn_m3_issue_pistol']
 const SMGS = ['wpn_m3_smg', 'wpn_m4_smg']
 const SMART = ['wpn_azure_phoenix_3', 'wpn_azure_phoenix_4', 'wpn_swallow_3', 'wpn_swallow_4', 'wpn_bixi_3', 'wpn_bixi_4', 'wpn_white_rainbow_3', 'wpn_white_rainbow_4', 'wpn_singing_phoenix']
@@ -46,10 +50,10 @@ describe('0km-W8b 資料：設計圖的 fx 與 traits', () => {
   })
   it('只有這幾筆（武器設計圖）帶 fx；traits 只有星旗那五筆（unhackable）與崑崙九筆（smart，0km-W19）帶，且沒有別的字', () => {
     const fx = FORMAL.content.blueprint!.filter((b) => b.fx !== undefined).map((b) => b.id).sort()
-    expect(fx).toEqual([SHORT[0]!, SKY[0]!, ...FIRE, ...THERMAL].sort())
+    expect(fx).toEqual([SHORT[0]!, SKY[0]!, ...FIRE, ...THERMAL, ...HALF_ARMOR, ...EM].sort())
     for (const id of THERMAL) expect(bp(id).fx).toEqual({ type: 'thermal' })
     const tr = FORMAL.content.blueprint!.filter((b) => b.kind === 'weapon' && b.traits !== undefined).map((b) => b.id).sort()
-    expect(tr).toEqual([...PISTOLS, ...SMGS, ...SMART].sort())
+    expect(tr).toEqual([...PISTOLS, ...SMGS, ...SMART, ...PULL].sort())
   })
   it('每筆 fx 都過核心的格式檢查', () => {
     for (const id of [SHORT[0]!, SKY[0]!, ...FIRE]) expect(weaponFxProblems(bp(id).fx), id).toEqual([])

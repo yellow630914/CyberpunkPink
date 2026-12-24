@@ -39,6 +39,14 @@ export function shopRosterMembers(k: Kernel, state: GameState): ActorId[] {
   return Object.keys(state.actors).filter((id) => id !== state.pc && k.conditions.test({ kind: 'in_roster', who: id } as Condition, ctxOf(k, state)))
 }
 
+/** 有這些狀況的人帶不了（句子照名冊的寫法） */
+const UNFIT: ReadonlyArray<readonly [string, (name: string) => string]> = [
+  ['injured', (n) => `${n}受傷了，現在沒空。`],
+  ['lying_low', (n) => `${n}正在躲風頭，現在沒空。`],
+  ['arrested', (n) => `${n}被抓了，現在沒空。`],
+  ['recovering', (n) => `${n}剛動完手術在休養，現在沒空。`],
+]
+
 /** 現在能不能帶他一起顧店：一條一個原因（完整的句子），空的就是能。 */
 export function shopPartnerBlocks(k: Kernel, state: GameState, partner: ActorId): string[] {
   if (!Object.hasOwn(state.actors, partner)) return ['找不到這個人。']
@@ -51,6 +59,7 @@ export function shopPartnerBlocks(k: Kernel, state: GameState, partner: ActorId)
   if (!near) out.push(`${name}不在你身邊，帶不了。`)
   const busy = busyBy(state, partner, toMinutes(state.time))
   if (busy) out.push(busy.note ? `${name}已經在${busy.note}忙了。` : `${name}正在忙別的事，現在沒空。`)
+  for (const [id, why] of UNFIT) if (state.actors[partner]!.conditions.some((c) => c.id === id && (c.until === undefined || c.until > toMinutes(state.time)))) out.push(why(name))
   if (meterOf(k, state, 'affinity', partner) < shopRules(k).partner_affinity) out.push(`${name}不想去。`)
   return out
 }

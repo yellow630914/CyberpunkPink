@@ -6,6 +6,7 @@ import { useGuides } from '../lib/useGuides'
 import Dialog from '../components/Dialog.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import Hint from '../components/Hint.vue'
+import SplitView from '../components/SplitView.vue'
 import ItemSlot from '../components/ItemSlot.vue'
 import ItemInfo from '../components/ItemInfo.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -156,8 +157,7 @@ function doQuick() {
   <Dialog :entry-id="entryId" :stacked="stacked" title="背包" :sub="`共 ${total} 件`">
     <template #header><button type="button" class="btn sm" data-my-cars @click="ui.open('garage', { tab: 'mine' })">車庫與機甲</button></template>
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
-    <div class="bag">
-      <section class="panel cut pad list">
+    <SplitView :no-detail="!sel">
         <div class="filters" role="toolbar" aria-label="篩選">
           <button v-for="f in BAG_FILTERS" :key="f.id" type="button" :class="{ on: filter === f.id }" :data-filter="f.id" @click="filter = f.id; selKey = null">{{ f.name }}</button>
         </div>
@@ -177,8 +177,7 @@ function doQuick() {
         </div>
         <PendingParts v-if="eng.unreg.pending().length" class="mt" data-bag-pending />
         <DepotPanel v-if="!eng.home.depot().empty" class="mt" data-bag-depot />
-      </section>
-      <aside v-if="sel" class="panel cut pad det" :style="{ '--gc': `var(--g${sel.grade})` }" data-detail>
+      <template #detail><div v-if="sel" class="det" :style="{ '--gc': `var(--g${sel.grade})` }" data-detail>
         <div class="head">
           <ItemSlot :item="sel.slotItem" size="lg" inert :dye="dye" />
           <div>
@@ -228,6 +227,8 @@ function doQuick() {
           <p class="h mt">賣給這裡</p>
           <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag :kind="sellPoolOf(r.shop)" :amount="r.price" /><small v-if="decayOf(r)" class="sub" data-sell-decay>　收購遞減 ×{{ decayOf(r) }}</small><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>
         </template>
+      </div></template>
+      <template #foot><div v-if="sel" class="acts" data-bag-acts>
         <p v-if="sel.what && equipWhy && !lock" class="why" data-equip-why>{{ equipWhy }}</p>
         <div class="go">
           <ReasonButton v-if="sel.what" sm pri :reason="equipWhy" data-act="equip" :data-worn="worn ? 'on' : undefined" @go="doEquip">{{ equipLabel }}</ReasonButton>
@@ -240,22 +241,22 @@ function doQuick() {
             <ReasonButton v-if="sel.category !== 'cyberware'" sm data-act="dye" :reason="null" @go="ui.open('dye', { uid: sel.key })">染色</ReasonButton>
           </template>
         </div>
-      </aside>
-    </div>
+      </div></template>
+    </SplitView>
   </Dialog>
 </template>
 
 <style scoped>
-.bag { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); min-height: 0; }
 .by-h { margin: var(--space-4) 0 var(--space-3); font-size: var(--fs-label); font-weight: 800; color: var(--ink-3); }
-.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-3); }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: var(--space-3); }
 .legendg { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-3); }
 .legendg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: var(--space-2); vertical-align: -1px; border: 2px solid; }
 .det h3 { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-section); color: var(--gc); }
 .head { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-4); align-items: center; }
 .mt { margin-top: var(--space-4); }
 .desc { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
-.why { margin: var(--space-3) 0 0; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
+.acts .go { margin-top: 0; }
+.why { margin: 0 0 var(--space-3); color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
 .sub { color: var(--ink-3); font-weight: 400; font-size: var(--fs-fine); }
-@media (max-width: 860px) { .bag { grid-template-columns: 1fr; } .items { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } }
+@media (max-width: 860px) { .items { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } }
 </style>

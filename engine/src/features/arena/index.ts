@@ -20,15 +20,15 @@
 //
 // 不碰別的功能：和 work 不互相 import；豔名只經由效果 fame（用登錄表跑，沒有量表就不加）。
 
-import type { ContentEntry, Feature, GridUse, Kernel } from '../../core'
+import type { ContentEntry, Feature, GameState, GridUse, Kernel } from '../../core'
 import { ContentError } from '../../core'
 import type { ArenaFieldEntry } from './field'
 import { FIELD_KIND, fieldProblems, missingFields } from './field'
 import { weeklyDrafts } from './ladder'
 import type { ArenaFoeEntry } from './model'
-import { ENTER_ACTION, FACILITY_TYPE_KIND, FOE_KIND, OWNER, RULE_KIND, arenaHere, facilityFieldProblems, foeProblems, ruleProblems } from './model'
+import { ENTER_ACTION, FACILITY_TYPE_KIND, FOE_KIND, OWNER, RULE_KIND, arenaHere, facilityFieldProblems, foeProblems, readArena, ruleProblems } from './model'
 import { arenaBlock } from './enter'
-import { announceDraft, installBattle, onBattleEnd } from './settle'
+import { announceDraft, installBattle, onBattleEnd, personWhere } from './settle'
 
 export { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from './enter'
 export type { ArenaOptions, ArenaQuote, ArenaRow, ArenaView, EnterOpts, LadderView } from './enter'
@@ -57,6 +57,12 @@ export const arenaFeature: Feature = {
       return here ? [{ id: ENTER_ACTION, name: `報名（${here.name}）`, block: arenaBlock(k, ctx.state) }] : []
     })
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome }) => (kind === 'battle' ? onBattleEnd(k, state, origin, outcome) : undefined))
+    // 在擂台上找上門的那個人（導演宣告的掛點 director.bind；0lz）：where 限在擂台的事件，cast 寫「某個人」時是最近一次打贏的那位
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('director.bind', OWNER, (({ state, event }: { state: GameState; event: { where?: Record<string, unknown> } }) => {
+      const b = readArena(state).beaten
+      const at = event.where?.facility
+      return b && (Array.isArray(at) ? at : [at]).includes('arena') ? personWhere(state, b.name, b.actor, b.gender) : undefined
+    }) as never)
     k.hooks.on('report.after', OWNER, ({ state }) => {
       const draft = announceDraft(state)
       return draft ? [draft] : undefined

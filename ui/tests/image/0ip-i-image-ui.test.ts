@@ -57,16 +57,17 @@ const allSettled = (e: Eng) => waitFor(() => e.images.jobs().every((j) => ['done
 beforeEach(() => { vi.unstubAllGlobals() })
 
 describe('放大與進階工作台在最上層（0ip-I）', () => {
-  it('放大 Teleport 到 body、Esc 在捕獲階段只關放大；進階工作台也在最上層的視窗裡，Esc 只收它', () => {
+  it('放大 Teleport 到 body、Esc 只關放大；進階工作台也在最上層的視窗裡，Esc 只收它', () => {
     const v = src('components/image/ImageVersions.vue')
-    expect(v).toMatch(/<Teleport to="body">\s*<div v-if="zoomed && url" class="iv-zoom"/)
-    expect(v).toMatch(/addEventListener\('keydown', onZoomKey, true\)/)
-    expect(v).toMatch(/e\.stopPropagation\(\)/)
-    expect(v).toMatch(/<Teleport to="body"><div v-if="studioOpen" class="iv-st-ov"/)
+    expect(v).toMatch(/<Teleport to="body">\s*<Overlay v-if="zoomed && url" class="iv-zoom" close-on="any"/)
+    expect(v).toMatch(/<Teleport to="body"><Overlay v-if="studioOpen" class="iv-st-ov" close-on="click"/)
+    // Esc 在共用的薄底：捕獲階段、吃掉、只有最上面那一層接
+    const o = src('components/Overlay.vue')
+    expect(o).toMatch(/addEventListener\('keydown', onKey, true\)/)
+    expect(o).toMatch(/e\.stopPropagation/)
     // 放大比自由行動列、toast 都高
     expect(v).toMatch(/\.iv-zoom \{[^}]*z-index: calc\(var\(--z-toast\) \+ 10\)/)
     const s = src('components/image/ImageStudio.vue')
-    expect(s).toMatch(/addEventListener\('keydown', onKey, true\)/)
     expect(s).toMatch(/max-height: calc\(100dvh/)
     // 沒有寫死的色碼
     expect(v + s).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![0-9a-zA-Z-])/)

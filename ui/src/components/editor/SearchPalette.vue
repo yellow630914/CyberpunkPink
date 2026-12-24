@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { useEditor } from '../../stores/editor'
+import Overlay from '../Overlay.vue'
 
 /** ⌘K：搜尋全部的種類（名字、id、內文），選一筆就跳過去。搜尋是引擎的 searchWorld。 */
 const ed = useEditor()
@@ -9,15 +10,14 @@ const cur = ref(0)
 watch(() => ed.searchOpen, async v => { if (v) { cur.value = 0; await nextTick(); input.value?.focus() } })
 watch(() => ed.query, () => { cur.value = 0 })
 function key(e: KeyboardEvent): void {
-  if (e.key === 'Escape') { e.preventDefault(); ed.closeSearch() }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); cur.value = Math.min(ed.hits.length - 1, cur.value + 1) }
+  if (e.key === 'ArrowDown') { e.preventDefault(); cur.value = Math.min(ed.hits.length - 1, cur.value + 1) }
   else if (e.key === 'ArrowUp') { e.preventDefault(); cur.value = Math.max(0, cur.value - 1) }
   else if (e.key === 'Enter') { const h = ed.hits[cur.value]; if (h) { e.preventDefault(); ed.jump(h) } }
 }
 </script>
 
 <template>
-  <div v-if="ed.searchOpen" class="scrim" role="dialog" aria-label="搜尋全部內容" @click.self="ed.closeSearch()">
+  <Overlay v-if="ed.searchOpen" class="scrim" close-on="click" aria-label="搜尋全部內容" @close="ed.closeSearch()">
     <div class="box panel cut">
       <label class="sr-only" for="we-q">搜尋全部內容</label>
       <input id="we-q" ref="input" v-model="ed.query" class="inp" placeholder="輸入名字、id 或內文（Esc 關閉）" autocomplete="off" @keydown="key">
@@ -31,11 +31,11 @@ function key(e: KeyboardEvent): void {
         </button>
       </div>
     </div>
-  </div>
+  </Overlay>
 </template>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 70%, transparent); display: flex; justify-content: center; align-items: flex-start; padding: 12vh var(--space-4) var(--space-4); }
+.scrim { background: color-mix(in srgb, var(--scrim) 70%, transparent); display: flex; justify-content: center; align-items: flex-start; padding: 12vh var(--space-4) var(--space-4); }
 .box { width: min(640px, 100%); max-height: 76vh; display: flex; flex-direction: column; background: var(--bg-1); }
 .inp { width: 100%; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-4); font: 600 var(--fs-md) var(--font); }
 .res { overflow-y: auto; display: grid; }

@@ -456,8 +456,8 @@ export const runOf = (state: Pick<GameState, 'ext'>): EvRun | null => readEvergl
 /** 第 layer 層（從 1 數）是哪個園區（前庭與原點是 null）。 */
 export const zoneAtLayer = (run: Pick<EvRun, 'zones'>, layer: number): Zone | null => (layer === 2 ? run.zones[0] : layer === 3 ? run.zones[1] : null)
 
-/** 隊伍（有角色資料的人，照隊伍的順序）。 */
-export const partyIds = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id])
+/** 進永晝園的人（照隊伍的順序）：隊上有角色資料、有橋的（ext.bridge 明寫 null 才是沒有橋，和核心的 battleEntryBlock 同一條）；沒有橋的隊友留在艙外，不擲骰、不上場、不加沉溺、不算人數。 */
+export const partyIds = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id] && state.actors[id]!.ext.bridge !== null)
 export const nameOf = (state: GameState, id: ActorId): string => state.actors[id]?.name ?? id
 
 /** 一個物品的名字（查不到用 id）。 */

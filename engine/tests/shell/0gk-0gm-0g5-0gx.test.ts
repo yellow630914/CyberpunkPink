@@ -130,8 +130,8 @@ describe('0gk 預設資料與規則的字', () => {
     expect(readJson('tasks/judge.json').sections.goods).toBe(JUDGE_GOODS_RULE)
     expect((readJson('tasks/reward.json').sections.framework as string[]).find((l) => l.startsWith('6.'))).toBe(`6. ${REWARD_SPEND_RULE}`)
     expect((readJson('tasks/narrate.json').sections.framework as string[]).some((l) => l.includes(GOODS_FLOW_RULE))).toBe(true)
-    expect(['0.3.26', '0.3.27', '0.3.28']).toContain(readJson('version.json').version)
-    expect(['0.3.26', '0.3.27', '0.3.28']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.26', '0.3.27', '0.3.28', '0.3.29']).toContain(readJson('version.json').version)
+    expect(['0.3.26', '0.3.27', '0.3.28', '0.3.29']).toContain(PROMPT_DEFAULTS.version)
   })
   it('規則的內容：標價就是金額、沒有標價照 <prices>、金額只照 <results>', () => {
     expect(REWARD_SPEND_RULE).toContain('<goods> 有標價的東西，金額就是標價')
@@ -174,8 +174,8 @@ describe('0gm 人情的日誌行寫勢力的名字，不露代號', () => {
     expect(r.errors).toEqual([])
     expect(r.changes[0]).toMatchObject({ op: 'favor.add', who: 'doujin', name: '同人眾' })
     expect(game.k.changes.describe(game.state, [r.changes[0]!])).toEqual(['人情：記下同人眾欠你一個中人情'])
-    // 沒有 name 的舊寫法（直接寫變更）：退回代號，不丟錯
-    expect(game.k.changes.describe(game.state, [{ op: 'favor.add', dir: 'owed_to_pc', who: 'doujin', size: 'mid' } as never])[0]).toContain('doujin')
+    // 沒有 name 的寫法（直接寫變更）：從內容查得到名字
+    expect(game.k.changes.describe(game.state, [{ op: 'favor.add', dir: 'owed_to_pc', who: 'doujin', size: 'mid' } as never])).toEqual(['人情：記下同人眾欠你一個中人情'])
   })
 })
 

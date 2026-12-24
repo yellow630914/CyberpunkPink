@@ -13,7 +13,7 @@
 //   idol.week { reset: true }                 每週一歸零：動用次數、多的次數、露面（做過頭是累計，不歸零）
 
 import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { isRecord, isSafeInt, meterOf } from '../../core'
+import { isRecord, isSafeInt, meterOf, pathTierOf } from '../../core'
 
 export const OWNER = 'idol'
 export const EXT = 'idol'
@@ -191,16 +191,11 @@ export const shownThisWeek = (s: IdolState, who: string): boolean => own(s.week,
 
 export const actorName = (state: Pick<GameState, 'actors'>, id: string): string => (own(state.actors, id) ? state.actors[id]!.name : id)
 
-/** 這個人偶像路數的階數（沒有是 0；actor.ext.paths 的格式照 DATA 第 8 節：{ path, slot, tier }）。 */
-export function idolTier(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, who: string): number {
-  const raw = own(state.actors, who) ? state.actors[who]!.ext.paths : undefined
-  if (!Array.isArray(raw)) return 0
-  const path = idolRules(k).path
-  return raw.reduce<number>((best, r) => (isRecord(r) && r.path === path && isSafeInt(r.tier) ? Math.max(best, r.tier) : best), 0)
-}
+/** 這個人偶像路數的階數（沒有是 0；主角與夥伴同一個讀法，core/rules/pathTier.ts）。 */
+export const idolTier = (k: Pick<Kernel, 'content' | 'stats'>, state: GameState, who: string): number => pathTierOf(k, state, who, idolRules(k).path)
 
 /** 這個人是不是偶像：路數有偶像 1 階以上。 */
-export const isIdol = (k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, who: string): boolean => idolTier(k, state, who) >= 1
+export const isIdol = (k: Pick<Kernel, 'content' | 'stats'>, state: GameState, who: string): boolean => idolTier(k, state, who) >= 1
 
 export const popularityOf = (k: Pick<Kernel, 'meters'>, state: GameState, who: string): number => (k.meters.has(POPULARITY) ? meterOf(k, state, POPULARITY, who) : 0)
 

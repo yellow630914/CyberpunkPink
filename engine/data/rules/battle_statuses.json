@@ -1015,7 +1015,7 @@
   },
   {
     "id": "free_item_once",
-    "name": "藥腿環",
+    "name": "隨手取用",
     "desc": "下一次用道具不花行動點，用過就結束。",
     "mods": {
       "action_ap": -99
@@ -1180,6 +1180,16 @@
     "desc": "貓之手爆發：下一次攻擊多擲一顆傷害骰，打完那一次就恢復。",
     "mods": {
       "dice": 1
+    },
+    "until": "next_attack",
+    "kind": "buff"
+  },
+  {
+    "id": "claw_first_aim",
+    "name": "出其不意",
+    "desc": "這一場的第一次攻擊命中 +1，打完那一次就恢復。",
+    "mods": {
+      "hit": 1
     },
     "until": "next_attack",
     "kind": "buff"

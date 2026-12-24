@@ -74,7 +74,7 @@ export interface EffectCtxOpts {
   tail?: Change[]
   /** 事件所在的要地的等級；沒給就用主角所在那一區的 */
   grade?: Grade
-  /** 寫好的定額結算（任務點、任務結局）：內建拿到的錢不照區的等級夾（EffectCtx.payout） */
+  /** 寫好的定額結算（任務點、任務結局；EffectCtx.payout）。內建的錢現在一律不夾，這個記號沒有人讀 */
   payout?: boolean
 }
 

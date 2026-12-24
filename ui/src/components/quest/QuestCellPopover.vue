@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import type { QuestMarker } from '@engine/src/features/quest'
 import QuestMarkerList from './QuestMarkerList.vue'
+import Overlay from '../Overlay.vue'
 
 /**
  * 長按或點開一格的說明（UI.md 3.1 節）：任務圖示蓋住的設施、出口、人在這裡看得到，各條任務線照引擎的順序列出；仍然點得到（走過去）。
@@ -10,26 +11,13 @@ import QuestMarkerList from './QuestMarkerList.vue'
  */
 defineProps<{ title: string; covered: string[]; items: QuestMarker[]; canWalk: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'walk'): void; (e: 'pick', m: QuestMarker): void }>()
-/** 打開之前拿著焦點的元素（沒有 DOM 的環境是 null） */
-const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
 const box = ref<HTMLElement | null>(null)
-function onKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape') return
-  e.preventDefault?.()
-  emit('close')
-}
-onMounted(() => {
-  window.addEventListener('keydown', onKey)
-  box.value?.focus?.()
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
-  opener?.focus?.()
-})
+onMounted(() => { box.value?.focus?.() })
 </script>
 
 <template>
-  <div class="pop-wrap" @mousedown.self="emit('close')">
+  <!-- 遮罩、Esc、點外面關、焦點還回去都在 Overlay；外層是它的 dialog 角色，裡面這塊是焦點落腳處 -->
+  <Overlay class="pop-wrap" close-on="down" role="presentation" @close="emit('close')">
     <section ref="box" class="pop cut" role="dialog" aria-modal="true" aria-label="這一格" tabindex="-1" data-cell-popover>
       <header><b>{{ title }}</b><button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button></header>
       <QuestMarkerList v-if="items.length" :items="items" @pick="m => emit('pick', m)" />
@@ -40,11 +28,11 @@ onBeforeUnmount(() => {
       <div class="people" data-cell-people><slot name="people" /></div>
       <footer v-if="canWalk"><button type="button" class="btn pri sm" data-pop-walk @click="emit('walk')">走過去</button></footer>
     </section>
-  </div>
+  </Overlay>
 </template>
 
 <style scoped>
-.pop-wrap { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 50%, transparent); }
+.pop-wrap { padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 50%, transparent); }
 .pop { width: min(360px, 100%); max-height: 80dvh; overflow: auto; display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--bg); box-shadow: inset 0 0 0 2px var(--a); }
 header { display: flex; align-items: center; gap: var(--space-3); }
 header b { flex: 1; font-size: var(--fs-section); }

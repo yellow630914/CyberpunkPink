@@ -363,7 +363,7 @@ class DefeatWritings(unittest.TestCase):
         st, un = self._read('`inherit default.stages.0`，`$a` 換成 `$b`；「跟花火師講好」改成「跟煙火手講好」。', base)
         self.assertEqual(st['options'][0]['text'], '跟煙火手講好')
         st, un = self._read('`inherit default.stages.0`；開場改成：新的開場，有逗號、有分號；也有句點。')
-        self.assertEqual(st['text'], '新的開場，有逗號、有分號；也有句點')
+        self.assertEqual(st['text'], '新的開場，有逗號、有分號；也有句點。')  # 段落開場補句號（0ma，C4-081）
 
     def test_fixed_person_swap_is_reported(self):
         st, un = self._read('`inherit default.stages.1`，改裝師換成熔接手（`en_chrome_welder`，女性）。')

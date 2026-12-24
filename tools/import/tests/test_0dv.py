@@ -27,7 +27,7 @@ PACK = os.environ.get('CPP_0DV_PACK') or os.path.join(IMPORT, 'out', 'all.pack.j
 
 # 工單裡的 8 個代號，加上 0dm 回報一併列出的 2 個（表上本來就有名字、但被別的表夾住對不上）
 NAMES = {
-    'lethal': '致命打法', 'capture': '制伏打法', 'cornered': '逼到死角', 'goal_take_center': '佔下萬華鏡',
+    'lethal': '致命打法', 'capture': '制伏打法', 'cornered': '逼到牆角', 'goal_take_center': '佔下萬華鏡',
     'suppress_delayed': '鎮溺隊被拖住', 'bridge_lock': '鎖橋', 'pinned': '扣線', 'police': '市警拘留',
     'quarantine': '隔離', 'captive_status': '掌握他的狀況',
 }
@@ -113,13 +113,9 @@ class PackScan(unittest.TestCase):
 
     def test_modifier_sentences_come_back(self):
         by = {m['id']: m.get('text') or '' for m in self.content['commission_modifier']}
-        self.assertIn('「人群擋住視線」', by['crowded'])   # 0kq-XC：敵方不用致命打法那一半沒有機制，句子已拿掉
-        self.assertIn('「逼到死角」', by['family_home'])
-        self.assertIn('「佔下萬華鏡」', by['kaleido_interested'])
-        self.assertIn('「鎮溺隊被拖住」', by['suppress_nearby'])
+        # 0mf（V-C8 C8-004、006、008、009）：沒有機制的分支與連動句子從詞條拿掉了，只剩下面兩句帶名字的
         self.assertIn('追蹤度起始 +15', by['netvigil_sweep'])   # 0kq-XC：90 定位改走鎖橋那一半沒有機制，句子已拿掉
         self.assertIn('「扣線」', by['pink_nest'])
-        self.assertIn('「掌握他的狀況」', by['captive_weak'])
 
     def test_two_ending_rewards_read_through(self):
         ends = {(q['id'], e['id']): e for q in self.content['quest'] for e in q.get('endings', [])}
@@ -128,9 +124,9 @@ class PackScan(unittest.TestCase):
         self.assertIn('蜜腺握著你的病歷', t)
         self.assertNotIn('「實驗室」', t)   # 0kq-XC：戰敗事件不讀 fc_nectar_end_whitecoat，那一句已拿掉
         self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['xp'], 60)
-        self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['effects'], [{'kind': 'favor', 'key': 'nectar', 'amount': 20}])
+        self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['effects'], [{'kind': 'favor', 'key': 'nectar', 'amount': 20}, {'kind': 'item', 'id': 'part_cultured_muscle_manifold_bloom_prototype', 'qty': 1}])   # 0mf：答應的零件真的給
         h = ends[('rg_headmaid', 'end_master')]['reward']
-        self.assertEqual(h['text'], '女僕長之後在你的港灣房間打理一切；報酬是調校的原型「忠犬・Homemaker」')
+        self.assertEqual(h['text'], '女僕長之後在你的港灣房間打理一切。')   # 0mf：給不了的原型調校不再宣稱
         self.assertEqual(h['xp'], 35)
 
 

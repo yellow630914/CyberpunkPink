@@ -5,9 +5,9 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type OpenAI from 'openai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks, withSchemaFallback } from './common'
+import { CUT_STREAM, DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks, withSchemaFallback } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
-import { classifyError, loadSdk } from './errors'
+import { classifyError, loadSdk, replyError } from './errors'
 
 type Rec = Record<string, unknown>
 interface Chunk { model?: string; choices?: Array<{ delta?: Rec; finish_reason?: string | null }>; usage?: Rec | null }
@@ -116,6 +116,52 @@ export function buildOpenAiBody(source: ProviderSource, req: AiRequest, o: { str
   return { ...body, ...extra }
 }
 
+/** 回的是網頁（多半是網址少了 /v1，服務回首頁；S6-12）。 */
+export const HTML_REPLY = '服務回的是網頁，不是 API 的回應：請檢查網址（多半少了 /v1）。'
+
+/** 這一次回應看到的幾件 SDK 不會告訴我們的事。 */
+interface Seen {
+  /** 串流裡有 data: [DONE]（SDK 自己吃掉了） */
+  end: boolean
+  /** 回的是網頁 */
+  html: boolean
+  /** 要串流卻用 200 回了一份 JSON（多半是錯誤本文；S6-8） */
+  json?: unknown
+}
+
+const DONE_LINE = /\ndata:[ \t]*\[DONE\]/
+
+/** 包一層 fetch：看回應是不是網頁、串流有沒有 [DONE]；本文原樣交給 SDK。 */
+function watchFetch(f: typeof fetch, seen: Seen, streaming: boolean): typeof fetch {
+  return async (input, init) => {
+    const res = await f(input, init)
+    const type = res.headers.get('content-type') ?? ''
+    if (type.includes('text/html')) seen.html = true
+    if (streaming && res.ok && type.includes('application/json')) {
+      const text = await res.text()
+      try { seen.json = JSON.parse(text) } catch { /* 不是 JSON：照原樣交給 SDK */ }
+      return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers })
+    }
+    if (!res.ok || !res.body || !type.includes('text/event-stream')) return res
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    // 前面補一個換行：第一行也認得；只留尾巴，[DONE] 切在兩段中間也認得
+    let tail = '\n'
+    const body = new ReadableStream<Uint8Array>({
+      async pull(ctl) {
+        const { done, value } = await reader.read()
+        if (done) return ctl.close()
+        const text = tail + decoder.decode(value, { stream: true })
+        if (DONE_LINE.test(text)) seen.end = true
+        tail = text.slice(-32)
+        ctl.enqueue(value)
+      },
+      cancel: (reason) => reader.cancel(reason),
+    })
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers })
+  }
+}
+
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 
 /** 用量（串流的最後一塊與不串流的回應同一個形狀）：相容的服務不一定有，沒有就記 0。 */
@@ -156,7 +202,7 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
     const pageProtocol = (): string => deps.pageProtocol ?? pageProtocolNow()
     const compat = source.provider === 'openai_compatible'
 
-    async function client(): Promise<OpenAI> {
+    async function client(seen: Seen, streaming = false): Promise<OpenAI> {
       if (compat && !source.baseUrl) throw new AiError('bad_request', '請填寫網址。')
       const mod = await loadSdk(() => import('openai'))
       const Ctor = (mod.default ?? (mod as unknown as { OpenAI: typeof mod.default }).OpenAI) as typeof OpenAI
@@ -166,15 +212,20 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
         ...(source.baseUrl ? { baseURL: source.baseUrl } : {}),
         dangerouslyAllowBrowser: true,
         maxRetries: 0,
-        ...(deps.fetch ? { fetch: deps.fetch } : {}),
+        fetch: watchFetch(deps.fetch ?? ((input, init) => globalThis.fetch(input, init)), seen, streaming),
       })
     }
 
     async function* run(req: AiRequest, signal: AbortSignal, structured: boolean): AsyncGenerator<AiEvent> {
       const body = buildOpenAiBody(source, req, { structured }) // 先驗 extraBody：不是物件就不送
-      const c = await client()
+      const seenReply: Seen = { end: false, html: false }
+      const c = await client(seenReply, streamOf(source))
+      const said = (body: unknown): AiError | undefined => replyError(body, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })
       if (!streamOf(source)) {
         const res = (await c.chat.completions.create(body as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { signal })) as unknown as Rec
+        if (seenReply.html) throw new AiError('network', HTML_REPLY)
+        const wrong = Array.isArray(res.choices) && res.choices.length > 0 ? undefined : said(res)
+        if (wrong) throw wrong
         yield* openAiCompletionEvents(res)
         return
       }
@@ -208,7 +259,11 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
         }
         if (choice.finish_reason) finish = choice.finish_reason
       }
-      if (!seen) throw new AiError('network', '串流中斷：沒有收到任何內容。')
+      const wrong = said(seenReply.json)
+      if (wrong) throw wrong
+      if (!seen) throw new AiError('network', seenReply.html ? HTML_REPLY : '串流中斷：沒有收到任何內容。')
+      // 沒有結束的原因、也沒有 [DONE]：分不出寫完沒有，不當成寫完（S6-10）。有 [DONE] 只是沒給原因的照舊算寫完
+      if (!finish && !refused && !seenReply.end) throw new AiError('network', CUT_STREAM, [], { cut: true })
       for (const [, c2] of [...calls.entries()].sort((a, b) => a[0] - b[0])) {
         let args: unknown = {}
         if (c2.args.trim() !== '') { try { args = JSON.parse(c2.args) } catch { args = c2.args } }
@@ -227,10 +282,13 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
       request: (req, signal) => withSchemaFallback(req, key, unstructured, (structured) => run(req, signal, structured),
         (e) => classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })),
       async listModels({ signal } = {}) {
+        const seenReply: Seen = { end: false, html: false }
         try {
-          const page = await (await client()).models.list({ signal })
+          const page = await (await client(seenReply)).models.list({ signal })
+          if (seenReply.html) throw new AiError('network', HTML_REPLY)
           return page.data.map((m) => m.id)
         } catch (e) {
+          if (seenReply.html && (e as { status?: unknown } | null)?.status === undefined) throw new AiError('network', HTML_REPLY)
           throw classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })
         }
       },

@@ -6,7 +6,7 @@
 // 親密度、信譽、忠誠只經由 meterOf；人身上的狀況只看核心共用的 actor.conditions；路數與階數只讀 actor.ext.paths（DATA 第 8 節）。
 
 import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { attrMod, clone, hash32, isRecord, isSafeInt, meterOf, repTierOf, toMinutes } from '../../core'
+import { attrMod, clone, hash32, isRecord, isSafeInt, meterOf, pathTierOf, repTierOf, toMinutes } from '../../core'
 
 export const OWNER = 'roster'
 /** state.ext 的鍵 */
@@ -270,7 +270,7 @@ export function trustDue(k: Pick<Kernel, 'content' | 'meters'>, state: GameState
   const trust = rosterRules(k).trust
   if (!trust) return []
   const out: Array<{ who: string; key: string }> = []
-  const along = readRoster(state).tagalong.filter((id) => own(state.actors, id))
+  const along = tagalongOf(state).filter((id) => own(state.actors, id))
   for (const id of new Set([...state.party, ...along])) {
     if (id === state.pc || !own(trust.flags, id)) continue
     const key = `${TRUST_FLAG_PREFIX}${trust.flags[id]}`
@@ -307,7 +307,7 @@ export function mainTier(state: Pick<GameState, 'actors'>, id: string): number {
 /** 人面階數：這個人的路數裡屬於人面那棵樹的最高階；技能的衍生數值 face_tier 有人註冊就也算（取大的）；讀不到是 0。 */
 export function faceTier(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: string): number {
   const rules = rosterRules(k)
-  let tier = 0
+  let tier = pathTierOf(k, state, id, rules.face_path) // 主角學的也算
   for (const r of pathsOf(state, id)) {
     if (r.path === rules.face_path || k.content.get<ContentEntry & { tree?: unknown }>('path', r.path)?.tree === rules.face_tree) tier = Math.max(tier, r.tier)
   }
@@ -350,6 +350,20 @@ export function hasCondition(state: Pick<GameState, 'actors' | 'time'>, id: stri
 export function busyReasons(state: Pick<GameState, 'actors' | 'time'>, id: string): string[] {
   const name = nameOf(state, id)
   return BUSY_CONDITIONS.filter((c) => hasCondition(state, id, c)).map((c) => BUSY_TEXT[c](name))
+}
+
+/** 人不在的狀況（派工等在忙、躲風頭、被抓）：不能同行；受傷的人還是可以同行（只是不能上場）。 */
+const ABSENT_CONDITIONS = ['busy', 'lying_low', 'arrested'] as const
+
+/** 這個人不能同行的原因（完整句子）；可以是空的。 */
+export function absentReasons(state: Pick<GameState, 'actors' | 'time'>, id: string): string[] {
+  const name = nameOf(state, id)
+  return ABSENT_CONDITIONS.filter((c) => hasCondition(state, id, c)).map((c) => BUSY_TEXT[c](name))
+}
+
+/** 這一趟的同行：召集時排的，扣掉後來被派出去、躲起來、被抓走的（那些人不在主角身邊）。 */
+export function tagalongOf(state: Pick<GameState, 'actors' | 'time' | 'ext'>): string[] {
+  return readRoster(state).tagalong.filter((id) => absentReasons(state, id).length === 0)
 }
 
 // ---- 招募 ----

@@ -74,7 +74,7 @@ const CONNECTED: Record<string, string[]> = {
   'fc_blackspring/2b': ['走進格窗的另一邊'],
   'fc_chrome/2': ['接受，加入她們的多人場景', '拒絕，不接上她們的同步'],
   'fc_whisper/3': ['接受'],
-  'fc_banquet/2': ['對不知情的客人下手', '找一位收錢的「捐獻者'],
+  'fc_banquet/2': ['對不知情的客人下手', '找一位收錢的「捐獻者」'],
   'bq_mashiro/bq_mashiro_2': ['不用口令，只用名字叫她'],
 }
 
@@ -99,7 +99,7 @@ const CASTS: Record<string, unknown> = {
   'fc_chrome/2 拒絕，不接上她們的同步': [{ role: 'a', gen: { gender: 'female' } }, { role: 'b', gen: { gender: 'female' } }],
   'fc_whisper/3 接受': [{ role: 'a', gen: { gender: 'female' } }],
   'fc_banquet/2 對不知情的客人下手': [{ role: 'a' }],
-  'fc_banquet/2 找一位收錢的「捐獻者': [{ role: 'b' }],
+  'fc_banquet/2 找一位收錢的「捐獻者」': [{ role: 'b' }],
 }
 
 /** 場景規格的寫法（設計書的簡寫、物件寫法、同上）。 */

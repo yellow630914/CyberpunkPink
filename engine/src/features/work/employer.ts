@@ -8,8 +8,8 @@
 //
 // 純函式：回傳要接在報告上的變更，不改狀態。
 
-import type { Change, GameState, Kernel } from '../../core'
-import { clone, isRecord, spawnNpc } from '../../core'
+import type { Change, Condition, GameState, Kernel } from '../../core'
+import { clone, effectCtx, isRecord, spawnNpc } from '../../core'
 import type { JobEntry, JobState } from './model'
 import { EXT, OWNER, blankJob, jobStateOf, readWork } from './model'
 
@@ -61,6 +61,18 @@ export function employerFor(k: Kernel, state: GameState, job: JobEntry, js: Pick
   const id = `${EMPLOYER_PREFIX}${uid}`
   const answer = spawnNpc(k, state, { id, gen: employerGen(job), seed: `work/${job.id}/${uid}`, by: OWNER })
   return answer ? { id, changes: [{ op: 'uid', advance: 1 }, ...answer.changes], spawned: true } : null
+}
+
+/**
+ * 上這份工就認識了雇主：還不認識（條件 knows）的經效果 meet 記成認識，人脈與關係才有他；認識了、沒有人登記這兩樣、或 meet 不成立是空的。
+ * 不 import npcs（和 actions、quest 的起手同一個做法）。state 要看得到那個人（同一班才生的傳套過生人變更的那一份）。
+ */
+export function meetEmployer(k: Kernel, state: GameState, id: string): { changes: Change[]; lines: string[] } {
+  const none = { changes: [], lines: [] }
+  if (!k.effects.has('meet') || !k.conditions.kinds().includes('knows')) return none
+  if (k.conditions.test({ kind: 'knows', npc: id } as Condition, { state, stats: k.stats, timeRules: k.timeRules, ...(state.pc ? { actor: state.pc } : {}) })) return none
+  const res = k.effects.resolve([{ kind: 'meet', npc: id }], effectCtx(k, state, { source: 'builtin' }))
+  return res.errors.length > 0 ? none : { changes: res.changes, lines: res.lines }
 }
 
 /** 把生成的雇主記在那份工作的狀態上（一筆 ext 變更；其餘欄位照狀態的）。 */

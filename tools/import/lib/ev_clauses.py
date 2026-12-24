@@ -32,6 +32,10 @@ class ClauseResult:
         self.problems: list[Problem] = []
         self.narrative: list[str] = []
         self.notes: list[str] = []
+        self.reports: list[Problem] = []   # 0ly：讀不懂、但整件照樣進包的句子（hold: false）
+
+    def report(self, cls: str, text: str, reason: str) -> None:
+        self.reports.append({'class': cls, 'text': text, 'reason': reason, 'hold': False})
 
     def prob(self, cls: str, text: str, reason: str, hold: bool = False) -> None:
         self.problems.append({'class': cls, 'text': text, 'reason': reason, 'hold': hold})
@@ -42,7 +46,8 @@ EFFECT_WORDS = ('現金', '帳戶', '生命', '感載', '沉溺', '好感', '敵
                 '戰鬥', '移動', '情報', '傳聞', '記憶', '素材', '帳單', '寬限', '體悟', '鄰里', '警戒', '追蹤', '連動', '人情', '名冊',
                 '委託', '任務', '滿意', '餘韻', '橋', '傾向', '信譽', '片酬', '打賞', '登出', '契約', '指令', '機會', '熱度', '亮點')
 
-_N = r'(?P<n>\d[\d,]*)'
+# 0ly：後面接「以上、以下、%」的數字是條件或倍率，不是效果（整串數字一起看，不退一位去讀「80 以上」的 8、「−20%」的 2）
+_N = r'(?P<n>\d[\d,]*)(?![\d,])(?!\s*(?:以上|以下|%|％))'
 _S = r'(?P<s>[+\-−]?)\s*'
 
 
@@ -66,7 +71,7 @@ _NON_EFFECT = re.compile(r'^(adult_scene|inherit|need|show_locked|where|requires
 
 # FIX-Q8：寫了 `npc:` 的 `later { npc: …, after_hours: …, flags: {…} }` 是真的效果（柊的一週冷卻，戰敗事件 df_duel_hiiragi）；
 # 沒有 npc 的 `later { … }`（EVENTS_CITY 那幾句說明）維持不轉。
-_LATER_EFFECT = re.compile(r'^later\s*\{\s*npc\s*:')
+_LATER_EFFECT = re.compile(r'^later\s*\{.*?(?<![\w$])npc\s*:', re.S)   # 0ly：npc 不一定寫在第一格（ADULT_EVENTS ev_ad_bond…的 later）
 
 
 def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
@@ -297,6 +302,30 @@ def _who(raw: str, names: Names, ctx: dict) -> Optional[str]:
     return m
 
 
+# 主角自己付（句首或「你」後面的「付」）、別人拿走（不是「你摸走」）。「他付現金」這種給主角的不算
+_PAYING = re.compile(r'(?:(?:^|[，,：:；;。（(、])\s*(?:你)?(?:自己)?付(?:了|掉)?|(?<!你)(?:摸走|扒走|偷走|搶走)(?:了)?)\s*$')
+
+# 0ly：引用原稿的括號（「（原本「贏：現金 +400」近似…）」「（原寫「…好感 20 以下時」才加…）」）裡的白話不是效果；反引號寫的照讀
+_NOTE_WORDS = re.compile(r'原本|原寫|近似')
+
+
+def _in_note(s: str, pos: int) -> bool:
+    opens: list[int] = []
+    for i, ch in enumerate(s):
+        if ch in '（(':
+            opens.append(i)
+        elif ch in '）)' and opens:
+            a = opens.pop()
+            if a < pos <= i and _NOTE_WORDS.search(s[a:i]):
+                return True
+    return False
+
+
+# 0ly：戰鬥的對手寫的是兵種或部門，不是勢力全名（出處：ENEMY_ROSTER／enemy 的 en_ed_collector 回收員、en_ed_contract_guard 契約保全、
+# en_hz_hk_* 家政課、en_hz_patrol 警備局、en_bs_trooper 黑泉私兵（NPC_SYSTEM 的無橋私兵）；SITES 守備表「蜜腺…：生體保全」）
+FOE_ALIAS = {'回收員': 'eden', '契約保全': 'eden', '家政課': 'hizakura', '警備局': 'hizakura', '生體保全': 'nectar', '無橋私兵': 'blackspring'}
+
+
 def build_rules(names: Names) -> list:
     R: list = []
 
@@ -308,11 +337,18 @@ def build_rules(names: Names) -> list:
         def f(m, res, ctx):
             return {'kind': kind, 'amount': _amt(m.group('s'), m.group('n'))}
         return f
-    add(r'(?:現金晶片|現金|打賞|片酬多|片酬)\s*' + _S + r'C?\$?\s*' + _N, lambda m, res, ctx: {'kind': 'cash', 'amount': _amt(m.group('s'), m.group('n'))})
-    add(r'帳戶\s*' + _S + r'C?\$?\s*' + _N, lambda m, res, ctx: {'kind': 'cred', 'amount': _amt(m.group('s'), m.group('n'))})
+    def money(kind: str):
+        def f(m, res, ctx):
+            amt = _amt(m.group('s'), m.group('n'))
+            if not m.group('s') and _PAYING.search(m.string[:m.start()]):   # 0ly：「付現金 C$100」「扒手摸走現金 C$30」是扣錢
+                amt = -amt
+            return {'kind': kind, 'amount': amt}
+        return f
+    add(r'(?:現金晶片|現金|打賞|片酬多|片酬)\s*' + _S + r'C?\$?\s*' + _N, money('cash'))
+    add(r'帳戶\s*' + _S + r'C?\$?\s*' + _N, money('cred'))
     add(r'生命(?:值)?\s*' + _S + _N, simple('hp'))
-    add(r'感載\s*' + _S + _N + r'(?!\s*%)', simple('load'))
-    add(r'沉溺\s*' + _S + _N + r'(?!\s*以)', simple('sink'))
+    add(r'感載\s*' + _S + _N, simple('load'))
+    add(r'沉溺\s*' + _S + _N, simple('sink'))
     add(r'餘韻\s*' + _S + _N, simple('afterglow'))
     add(r'體悟\s*' + _S + _N, simple('insight'))
     add(r'鄰里\s*' + _S + _N, simple('neighborhood'))
@@ -449,12 +485,15 @@ def parse_clause(text: str, names: Names, ctx: Optional[dict] = None, rules: Opt
     rest = s
     handled_tick = False
     for t in ticks:
+        if re.search(r'不給\s*`' + re.escape(t) + '`', s):   # 0ly：「不給 `condition 被纏著`」不是效果
+            rest = rest.replace('`' + t + '`', '', 1)
+            continue
         if _tick_effect(t, names, res, ctx):
             handled_tick = True
             rest = rest.replace('`' + t + '`', '〔效果〕', 1)
         # 不是效果的反引號（說明）：留在 rest，當敘述的一部分
     # 2. 白話規則（從 rest 裡抽；已被「旗標 `x`」吃掉的反引號先在規則裡處理）
-    work = s
+    work = re.sub(r'不給\s*`[^`]+`', '', s)
     for pat, fn in rules:
         pos = 0
         out = ''
@@ -465,7 +504,7 @@ def parse_clause(text: str, names: Names, ctx: Optional[dict] = None, rules: Opt
                 break
             # 反引號內的片語不抽（已由第 1 步處理）
             before = work[:m.start()]
-            if before.count('`') % 2 == 1:
+            if before.count('`') % 2 == 1 or _in_note(work, m.start()):
                 out += work[pos:m.end()]
                 pos = m.end()
                 continue
@@ -483,6 +522,15 @@ def parse_clause(text: str, names: Names, ctx: Optional[dict] = None, rules: Opt
         work = out
     # 3. 其他白話：物品、情報、傳聞、記憶、素材、狀態、戰鬥、移動、委託…（逐一抽）
     work = _misc(work, names, res, ctx)
+    # 0ly：沒讀成效果、又不能默默略過的句子
+    mv = re.search(r'移動到\s*[\dB]+\s*F?', s)
+    if mv and not _in_note(s, mv.start()) and not any(e.get('kind') == 'move' for e in res.effects):
+        res.report('unread', raw, '「移動到」要用反引號寫 `move { … }`')
+    if '惡意韌體' in re.sub(r'`[^`]*`', '', s) and not res.effects and not _in_note(s, s.find('惡意韌體')):
+        res.report('unread', raw, '惡意韌體沒寫 id，沒有讀成效果')
+    for t in re.finditer(r'`(later\s*\{[^`]*)`', s):
+        if not _LATER_EFFECT.match(t.group(1)) and s[:t.start()].count('（') <= s[:t.start()].count('）'):
+            res.report('unread', raw, '`later { … }` 沒寫 npc，引擎排不了，沒有轉')
     # 4. 判斷剩下的字
     left = re.sub(r'〔效果〕|〔略〕', '', work)
     left = re.sub(r'`[^`]*`', '', left)
@@ -514,7 +562,7 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
         for m in re.finditer(pat, work):
             if m.start() < pos:
                 continue
-            if work[:m.start()].count('`') % 2 == 1:
+            if work[:m.start()].count('`') % 2 == 1 or _in_note(work, m.start()):
                 continue
             r = fn(m)
             if r is False:
@@ -553,6 +601,10 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
         inner = m.group('i') or ''
         fm = re.search(r'旗標\s*`([^`]+)`', inner)
         txt = re.sub(r'[，,]?\s*(?:旗標|可以|並)[^，]*$', '', inner).strip('，、 ')
+        txt = re.sub(r'[，,、；;]?\s*〔效果〕\s*', '', txt).strip('，、； ')   # 0ly：括號裡已讀成效果的旗標不留在玩家看得到的字裡
+        if re.search(r'照常|照舊|照結算', txt):   # 0ly：「一則傳聞（收入照常）」的括號是結算說明，不是傳聞的內容（沒有字時引擎挑一則閒話）
+            res.report('rumor-note', txt, '傳聞括號裡是說明，不當傳聞內容')
+            txt = ''
         e: dict = {'kind': 'rumor'}
         if txt:
             e['text'] = txt
@@ -600,9 +652,10 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
         inner = (m.group('i') or '').strip()
         e: dict = {'kind': 'fight'}
         left = inner
+        foes = dict(names.factions, **FOE_ALIAS)
         if inner:
             fid, at = None, 10 ** 6
-            for nm, i in names.factions.items():
+            for nm, i in foes.items():
                 k = inner.find(nm)
                 if k != -1 and (k < at or (k == at and fid and len(nm) > len(fid[0]))):
                     fid, at = (nm, i), k
@@ -621,6 +674,12 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
                 left = re.sub(r'(?:[一二兩三四五六]|\d)\s*(?:名|個|位|人)?\s*(?:雜兵|精英|首領)', '', left)
             if left.strip(' ，、；'):   # 括號裡其餘的敘述（「先灌再問」「其他人不出手」「神經武器」；勢力名查不到的）不擋，進 notes（M7-engine-G 驗收）
                 res.notes.append(left.strip(' ，、；'))
+        if 'faction' not in e:   # 0ly：對手寫在戰鬥外面（「回收員動手（戰鬥，伊甸園）」「她把你交給警備局（戰鬥）」）；外面只認別名與三個字以上的勢力名
+            hits = sorted((m.string.find(nm), i) for nm, i in foes.items() if (nm in FOE_ALIAS or len(nm) >= 3) and nm in m.string)
+            if hits:
+                e['faction'] = hits[0][1]
+            else:
+                res.report('fight-no-faction', m.string, '戰鬥沒有寫得出勢力的對手（會是沒有勢力的敵人）')
         res.effects.append(e)
         return True
     sub(r'(?:開一場)?戰鬥(?![中後結的時前之裡內用力素])(?:（(?P<i>[^）]*)）)?', fight)

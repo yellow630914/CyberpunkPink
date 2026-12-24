@@ -199,7 +199,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
       <aside class="panel cut pad who">
         <PortraitFrame :subject="{ kind: 'npc', id: npcId }" :name="npc.name" small class="por" />
         <b class="nm" data-name>{{ npc.name }}</b> <span class="tag">{{ kindName(npc) }}</span>
-        <div class="k">{{ npc.age }} 歲・{{ identityOf(npc) }}</div>
+        <div class="k">{{ e.people.ageText(npcId) }}・{{ identityOf(npc) }}</div>
         <details v-if="looks.length" class="look" :open="lookOpen" data-look @toggle="lookOpen = ($event.target as HTMLDetailsElement).open">
           <summary>外觀</summary>
           <div v-for="r in looks" :key="r.key" :data-look-part="r.key"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>

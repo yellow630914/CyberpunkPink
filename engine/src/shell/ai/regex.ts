@@ -1,6 +1,7 @@
 // L7 外殼：正文正則與輸出清理（PROMPTS 6.8 節、2.6 節「輸出清理」；dev/work/M7-core-prompts.md）。
 //
 // 寫正文（narrate、polish）的輸出在驗證與存檔之前經過 processProse：
+//   0. 本文裡的思考一律拿掉（think.ts 的 stripThinking；W3）：不存成正文，清完只剩空的就是沒寫成
 //   1. 先取出結尾的 <covered>（對照用，不靠正則；PROMPTS 6.8 節），處理完再接回去，驗證照舊讀它
 //   2. 內建的兩條正則（刪 <think…>…</think>；把 <net>…</net> 換成段落標記），玩家只能停用
 //   3. 提示詞組的正則：套在 AI 輸出（places 有 output 或沒寫）、改存檔的正文（scope 是 store 或沒寫）、套用到這個任務的
@@ -13,6 +14,7 @@
 
 import { NET_BEAT_MARK } from '../../core'
 import type { CleanTag, RegexRule } from './promptset'
+import { stripThinking } from './think'
 
 /** 網內段落的標記（PROMPTS 6.3 節；**暫定**：照 11.1 節 AI 關時戰報的寫法，網內的每一段前面加「〔網〕」）。和 AI 關著時的戰報（core 的 foldDigest）同一個字。 */
 export const NET_MARK = NET_BEAT_MARK
@@ -122,8 +124,8 @@ export function cleanOutput(text: string, tags: readonly CleanTag[]): string {
   for (const t of tags) {
     if (!t.on) continue
     const name = escape(t.tag)
-    if (t.mode === 'strip') out = out.replace(new RegExp(`<${name}\\b[^>]*>[\\s\\S]*?</${name}\\s*>`, 'gi'), '')
-    else out = out.replace(new RegExp(`</?${name}\\b[^>]*>`, 'gi'), '')
+    if (t.mode === 'strip') out = out.replace(new RegExp(`<${name}(?=[\\s/>])[^>]*>[\\s\\S]*?</${name}\\s*>`, 'gi'), '')
+    else out = out.replace(new RegExp(`</?${name}(?=[\\s/>])[^>]*>`, 'gi'), '')
   }
   out = out.replace(/\n{3,}/g, '\n\n').trim()
   return out === '' ? text : out
@@ -167,12 +169,13 @@ export function wrapNet(body: string, how: 'whole' | 'part' | undefined): string
 }
 
 /**
- * 寫正文的輸出存檔前的處理（見檔頭）：先取出結尾的 <covered>，補 <net>（net：報告在網內的樣子；0e3），正則與清理只動正文，最後接回去。
+ * 寫正文的輸出存檔前的處理（見檔頭）：先拿掉思考、取出結尾的 <covered>，補 <net>（net：報告在網內的樣子；0e3），正則與清理只動正文，最後接回去。
  * 正文清完是空的就用原本的正文。
  */
 export function processProse(raw: string, task: string, rules: readonly RegexRule[], clean: readonly CleanTag[], net?: 'whole' | 'part'): string {
-  const m = COVERED_TAIL.exec(raw)
-  const body = wrapNet(m ? raw.slice(0, m.index) : raw, net)
+  const said = stripThinking(raw)
+  const m = COVERED_TAIL.exec(said)
+  const body = wrapNet(m ? said.slice(0, m.index) : said, net)
   const tail = m ? m[0].trim() : ''
   let out = applyRegex(body, rules, { task, place: 'output', scope: 'store' })
   out = cleanOutput(out, clean)

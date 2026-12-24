@@ -63,41 +63,41 @@
       },
       {
         "name": "軍工企業",
-        "src": "docs/gear/ITEMS.md:3394",
+        "src": "docs/gear/ITEMS.md:3393",
         "section": "14.2 機甲"
       },
       {
         "name": "較大的勢力",
-        "src": "docs/gear/ITEMS.md:3400",
+        "src": "docs/gear/ITEMS.md:3399",
         "section": "14.2 機甲"
       },
       {
         "name": "同人",
-        "src": "docs/gear/ITEMS.md:3404",
+        "src": "docs/gear/ITEMS.md:3403",
         "section": "14.2 機甲"
       },
       {
         "name": "夥伴的獨特機甲（只有那一位夥伴開，不賣、不進黑市；數字暫定）",
-        "src": "docs/gear/ITEMS.md:3408",
+        "src": "docs/gear/ITEMS.md:3407",
         "section": "14.2 機甲"
       },
       {
         "name": "機車",
-        "src": "docs/gear/ITEMS.md:3457",
+        "src": "docs/gear/ITEMS.md:3456",
         "section": "14.3 載具"
       },
       {
         "name": "汽車",
-        "src": "docs/gear/ITEMS.md:3463",
+        "src": "docs/gear/ITEMS.md:3462",
         "section": "14.3 載具"
       },
       {
         "name": "浮空車",
-        "src": "docs/gear/ITEMS.md:3468",
+        "src": "docs/gear/ITEMS.md:3467",
         "section": "14.3 載具"
       }
     ],
-    "distinct_ids": 1733,
+    "distinct_ids": 1732,
     "ids_with_several_names": {
       "cyb_eden_performer_fullsugar": [
         "伊甸園 伶・全糖",
@@ -11707,555 +11707,548 @@
       "table": "名稱",
       "grade": "III"
     },
-    "電源「營火」": {
-      "id": "part_power_campfire",
-      "src": "docs/gear/ITEMS.md:3234",
-      "section": "勢力與其他的線",
-      "table": "名稱",
-      "grade": "III"
-    },
     "機構「狐火」": {
       "id": "part_action_foxfire",
-      "src": "docs/gear/ITEMS.md:3235",
+      "src": "docs/gear/ITEMS.md:3234",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "纖維「銀章圍裙」": {
       "id": "part_fiber_silver_badge_apron",
-      "src": "docs/gear/ITEMS.md:3236",
+      "src": "docs/gear/ITEMS.md:3235",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "晶片「初版的初版」": {
       "id": "part_chip_first_of_first",
-      "src": "docs/gear/ITEMS.md:3237",
+      "src": "docs/gear/ITEMS.md:3236",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「壁社團的怪癖」": {
       "id": "part_soft_wall_club_quirk",
-      "src": "docs/gear/ITEMS.md:3238",
+      "src": "docs/gear/ITEMS.md:3237",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「應援指揮」": {
       "id": "part_soft_cheer_conductor",
-      "src": "docs/gear/ITEMS.md:3239",
+      "src": "docs/gear/ITEMS.md:3238",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "板材「孤星」": {
       "id": "part_plate_lonestar",
-      "src": "docs/gear/ITEMS.md:3240",
+      "src": "docs/gear/ITEMS.md:3239",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "纖維「素衣」": {
       "id": "part_fiber_plain_robe",
-      "src": "docs/gear/ITEMS.md:3241",
+      "src": "docs/gear/ITEMS.md:3240",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「竊感・夜茶」": {
       "id": "part_soft_sense_theft_night_tea",
-      "src": "docs/gear/ITEMS.md:3242",
+      "src": "docs/gear/ITEMS.md:3241",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "感測器「白金三號的聽診」": {
       "id": "part_sensor_platinum_three_auscultation",
-      "src": "docs/gear/ITEMS.md:3243",
+      "src": "docs/gear/ITEMS.md:3242",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "致動器「織姬的關節」": {
       "id": "part_actuator_weaver_joint",
-      "src": "docs/gear/ITEMS.md:3244",
+      "src": "docs/gear/ITEMS.md:3243",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "晶片「許可章」": {
       "id": "part_chip_permit_seal",
-      "src": "docs/gear/ITEMS.md:3245",
+      "src": "docs/gear/ITEMS.md:3244",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "軟體「笑容考核（員工版）」": {
       "id": "part_soft_smile_audit_staff_edition",
-      "src": "docs/gear/ITEMS.md:3246",
+      "src": "docs/gear/ITEMS.md:3245",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "外皮「線民證」": {
       "id": "part_skin_informant_card",
-      "src": "docs/gear/ITEMS.md:3247",
+      "src": "docs/gear/ITEMS.md:3246",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "機械神經元「冷卻迴路」": {
       "id": "part_mech_neuron_cooling_loop",
-      "src": "docs/gear/ITEMS.md:3248",
+      "src": "docs/gear/ITEMS.md:3247",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "感測器「七號的眼睛」": {
       "id": "part_sensor_seventh_eye",
-      "src": "docs/gear/ITEMS.md:3249",
+      "src": "docs/gear/ITEMS.md:3248",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "小滿": {
       "id": "part_xiaoman",
-      "src": "docs/gear/ITEMS.md:3261",
+      "src": "docs/gear/ITEMS.md:3260",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "V"
     },
     "第零號": {
       "id": "part_number_zero",
-      "src": "docs/gear/ITEMS.md:3262",
+      "src": "docs/gear/ITEMS.md:3261",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "V"
     },
     "第一聲": {
       "id": "part_first_voice",
-      "src": "docs/gear/ITEMS.md:3263",
+      "src": "docs/gear/ITEMS.md:3262",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "V"
     },
     "不留痕": {
       "id": "cyb_no_trace",
-      "src": "docs/gear/ITEMS.md:3269",
+      "src": "docs/gear/ITEMS.md:3268",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "V"
     },
     "白手套・無垢": {
       "id": "part_whiteglove_immaculate",
-      "src": "docs/gear/ITEMS.md:3275",
+      "src": "docs/gear/ITEMS.md:3274",
       "section": "中間人、夥伴與奪的線",
       "table": "名字",
       "grade": "V"
     },
     "冰后的鑰匙": {
       "id": "part_ice_queen_key",
-      "src": "docs/gear/ITEMS.md:3276",
+      "src": "docs/gear/ITEMS.md:3275",
       "section": "中間人、夥伴與奪的線",
       "table": "名字",
       "grade": "V"
     },
     "散華": {
       "id": "part_scatter_blossom",
-      "src": "docs/gear/ITEMS.md:3277",
+      "src": "docs/gear/ITEMS.md:3276",
       "section": "中間人、夥伴與奪的線",
       "table": "名字",
       "grade": "V"
     },
     "空椅": {
       "id": "part_empty_chair",
-      "src": "docs/gear/ITEMS.md:3283",
+      "src": "docs/gear/ITEMS.md:3282",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "名字",
       "grade": "V"
     },
     "千眼": {
       "id": "part_thousand_eyes",
-      "src": "docs/gear/ITEMS.md:3284",
+      "src": "docs/gear/ITEMS.md:3283",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "名字",
       "grade": "V"
     },
     "下一版": {
       "id": "part_next_edition",
-      "src": "docs/gear/ITEMS.md:3294",
+      "src": "docs/gear/ITEMS.md:3293",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "名字",
       "grade": "V"
     },
     "預設值": {
       "id": "part_default_value",
-      "src": "docs/gear/ITEMS.md:3295",
+      "src": "docs/gear/ITEMS.md:3294",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "名字",
       "grade": "V"
     },
     "Endless": {
       "id": "part_endless",
-      "src": "docs/gear/ITEMS.md:3296",
+      "src": "docs/gear/ITEMS.md:3295",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "名字",
       "grade": "V"
     },
     "刃「千歲」": {
       "id": "part_blade_chitose",
-      "src": "docs/gear/ITEMS.md:3302",
+      "src": "docs/gear/ITEMS.md:3301",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "V"
     },
     "晶片「夜曲 first light」": {
       "id": "part_chip_nocturne_first_light",
-      "src": "docs/gear/ITEMS.md:3303",
+      "src": "docs/gear/ITEMS.md:3302",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "V"
     },
     "神經元「熔線 爐心」": {
       "id": "part_neuron_meltline_furnace_core",
-      "src": "docs/gear/ITEMS.md:3304",
+      "src": "docs/gear/ITEMS.md:3303",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "V"
     },
     "構裝「服務中斷」": {
       "id": "cs_service_down",
-      "src": "docs/gear/ITEMS.md:3314",
+      "src": "docs/gear/ITEMS.md:3313",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "構裝「最後一班」": {
       "id": "cs_last_train",
-      "src": "docs/gear/ITEMS.md:3318",
+      "src": "docs/gear/ITEMS.md:3317",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "構裝「還原點」": {
       "id": "cs_restore_point",
-      "src": "docs/gear/ITEMS.md:3322",
+      "src": "docs/gear/ITEMS.md:3321",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "程式「讀取中」": {
       "id": "cs_loading",
-      "src": "docs/gear/ITEMS.md:3326",
+      "src": "docs/gear/ITEMS.md:3325",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "野馬": {
       "id": "mf_mustang",
-      "src": "docs/gear/ITEMS.md:3395",
+      "src": "docs/gear/ITEMS.md:3394",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～IV"
     },
     "M-40 戰時型": {
       "id": "mf_m_40_wartime_type",
-      "src": "docs/gear/ITEMS.md:3396",
+      "src": "docs/gear/ITEMS.md:3395",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "I～II"
     },
     "女武神": {
       "id": "mf_valkyrie",
-      "src": "docs/gear/ITEMS.md:3397",
+      "src": "docs/gear/ITEMS.md:3396",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～IV"
     },
     "戰姬機": {
       "id": "mf_idol_warrior_mech",
-      "src": "docs/gear/ITEMS.md:3398",
+      "src": "docs/gear/ITEMS.md:3397",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III～V（蕾、咲、花冠）"
     },
     "御劍": {
       "id": "mf_sword",
-      "src": "docs/gear/ITEMS.md:3399",
+      "src": "docs/gear/ITEMS.md:3398",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III～IV"
     },
     "聖騎士": {
       "id": "mf_paladin",
-      "src": "docs/gear/ITEMS.md:3401",
+      "src": "docs/gear/ITEMS.md:3400",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III～IV"
     },
     "鵲橋": {
       "id": "mf_magpie_bridge",
-      "src": "docs/gear/ITEMS.md:3402",
+      "src": "docs/gear/ITEMS.md:3401",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～III"
     },
     "拼裝機": {
       "id": "mf_jury_mech",
-      "src": "docs/gear/ITEMS.md:3403",
+      "src": "docs/gear/ITEMS.md:3402",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～IV"
     },
     "痛甲": {
       "id": "mf_itasha_armor",
-      "src": "docs/gear/ITEMS.md:3405",
+      "src": "docs/gear/ITEMS.md:3404",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "I～II（初版、再版）"
     },
     "回收者": {
       "id": "mf_salvager",
-      "src": "docs/gear/ITEMS.md:3406",
+      "src": "docs/gear/ITEMS.md:3405",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "I～III"
     },
     "試作零號": {
       "id": "mf_proto_zero",
-      "src": "docs/gear/ITEMS.md:3407",
+      "src": "docs/gear/ITEMS.md:3406",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～III"
     },
     "老七": {
       "id": "mf_old_seven",
-      "src": "docs/gear/ITEMS.md:3409",
+      "src": "docs/gear/ITEMS.md:3408",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III"
     },
     "雛": {
       "id": "mf_chick",
-      "src": "docs/gear/ITEMS.md:3410",
+      "src": "docs/gear/ITEMS.md:3409",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III"
     },
     "街車": {
       "id": "vh_street_1",
-      "src": "docs/gear/ITEMS.md:3458",
+      "src": "docs/gear/ITEMS.md:3457",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "夜櫻": {
       "id": "vh_yozakura",
-      "src": "docs/gear/ITEMS.md:3459",
+      "src": "docs/gear/ITEMS.md:3458",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "咆哮": {
       "id": "vh_howl",
-      "src": "docs/gear/ITEMS.md:3460",
+      "src": "docs/gear/ITEMS.md:3459",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "二手夜櫻": {
       "id": "vh_yozakura_used",
-      "src": "docs/gear/ITEMS.md:3461",
+      "src": "docs/gear/ITEMS.md:3460",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "二手咆哮": {
       "id": "vh_howl_used",
-      "src": "docs/gear/ITEMS.md:3462",
+      "src": "docs/gear/ITEMS.md:3461",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "二手轎車": {
       "id": "vh_sedan_1",
-      "src": "docs/gear/ITEMS.md:3464",
+      "src": "docs/gear/ITEMS.md:3463",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "騾子": {
       "id": "vh_mule",
-      "src": "docs/gear/ITEMS.md:3465",
+      "src": "docs/gear/ITEMS.md:3464",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "二手騾子": {
       "id": "vh_mule_used",
-      "src": "docs/gear/ITEMS.md:3466",
+      "src": "docs/gear/ITEMS.md:3465",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "改裝車": {
       "id": "vh_rigged",
-      "src": "docs/gear/ITEMS.md:3467",
+      "src": "docs/gear/ITEMS.md:3466",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "雲梭": {
       "id": "vh_cloudshuttle",
-      "src": "docs/gear/ITEMS.md:3469",
+      "src": "docs/gear/ITEMS.md:3468",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "渦輪加壓": {
       "id": "vm_turbo",
-      "src": "docs/gear/ITEMS.md:3486",
+      "src": "docs/gear/ITEMS.md:3485",
       "section": "14.3 載具",
       "table": "名字"
     },
     "大型貨架": {
       "id": "vm_rack_big",
-      "src": "docs/gear/ITEMS.md:3487",
+      "src": "docs/gear/ITEMS.md:3486",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加大後車廂": {
       "id": "vm_trunk",
-      "src": "docs/gear/ITEMS.md:3488",
+      "src": "docs/gear/ITEMS.md:3487",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加厚裝甲板": {
       "id": "vm_plate",
-      "src": "docs/gear/ITEMS.md:3489",
+      "src": "docs/gear/ITEMS.md:3488",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加油站與修車廠": {
       "id": "gas_garage",
-      "src": "docs/gear/ITEMS.md:3495",
+      "src": "docs/gear/ITEMS.md:3494",
       "section": "14.3 載具",
       "table": "名字"
     },
     "二手車行": {
       "id": "used_car_lot",
-      "src": "docs/gear/ITEMS.md:3496",
+      "src": "docs/gear/ITEMS.md:3495",
       "section": "14.3 載具",
       "table": "名字"
     },
     "載具改裝": {
       "id": "vehicle_mod_shop",
-      "src": "docs/gear/ITEMS.md:3497",
+      "src": "docs/gear/ITEMS.md:3496",
       "section": "14.3 載具",
       "table": "名字"
     },
     "雙聯輕機槍": {
       "id": "mw_twin_lmg",
-      "src": "docs/gear/ITEMS.md:3516",
+      "src": "docs/gear/ITEMS.md:3515",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "火箭莢艙": {
       "id": "mw_rocket_pod",
-      "src": "docs/gear/ITEMS.md:3517",
+      "src": "docs/gear/ITEMS.md:3516",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "舊式機槍": {
       "id": "mw_old_mg",
-      "src": "docs/gear/ITEMS.md:3518",
+      "src": "docs/gear/ITEMS.md:3517",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "衝鋒機砲": {
       "id": "mw_burst_autocannon",
-      "src": "docs/gear/ITEMS.md:3519",
+      "src": "docs/gear/ITEMS.md:3518",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "刃臂": {
       "id": "mw_blade_arm",
-      "src": "docs/gear/ITEMS.md:3520",
+      "src": "docs/gear/ITEMS.md:3519",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "粒子刃": {
       "id": "mw_particle_blade",
-      "src": "docs/gear/ITEMS.md:3521",
+      "src": "docs/gear/ITEMS.md:3520",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "主砲": {
       "id": "mw_main_cannon",
-      "src": "docs/gear/ITEMS.md:3522",
+      "src": "docs/gear/ITEMS.md:3521",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "智慧步槍": {
       "id": "mw_smart_rifle",
-      "src": "docs/gear/ITEMS.md:3523",
+      "src": "docs/gear/ITEMS.md:3522",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "飛劍": {
       "id": "mw_flying_sword",
-      "src": "docs/gear/ITEMS.md:3524",
+      "src": "docs/gear/ITEMS.md:3523",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "雷公・機載": {
       "id": "mw_thunder_god_onboard",
-      "src": "docs/gear/ITEMS.md:3525",
+      "src": "docs/gear/ITEMS.md:3524",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "電漿大劍": {
       "id": "mw_plasma_greatsword",
-      "src": "docs/gear/ITEMS.md:3526",
+      "src": "docs/gear/ITEMS.md:3525",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "霰彈砲": {
       "id": "mw_shotgun_cannon",
-      "src": "docs/gear/ITEMS.md:3527",
+      "src": "docs/gear/ITEMS.md:3526",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "鉻改手砲": {
       "id": "mw_chrome_hand_cannon",
-      "src": "docs/gear/ITEMS.md:3528",
+      "src": "docs/gear/ITEMS.md:3527",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "撞角": {
       "id": "mw_ram",
-      "src": "docs/gear/ITEMS.md:3529",
+      "src": "docs/gear/ITEMS.md:3528",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "輕機槍（撿來的）": {
       "id": "mw_lmg_scavenged",
-      "src": "docs/gear/ITEMS.md:3530",
+      "src": "docs/gear/ITEMS.md:3529",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"

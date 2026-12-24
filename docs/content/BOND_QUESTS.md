@@ -174,11 +174,11 @@
 **任務點**
 
 1. **收件人**｜at `block` 屋頂村｜條件：開頭｜kind `story`。小麥從郵差包的夾層拿出一封信，收件人欄寫著主角的名字。有 `cp_mugi_end_keep` 時，她說那封寫給自己的信已經投進四號塔頂樓的信箱，這是第二封；有 `cp_mugi_end_swap` 時，她說自己的那封還在包裡，先給主角。她說她送過上萬封信，第一次不知道手該往哪裡放。
-   - 當場拆開讀（交涉 10）：成功，她把臉埋在主角的肩膀上蹭了蹭，親密度 +4，`bq_mugi_read`。失敗，她搶回去說回家再讀，親密度 +1，三天後再試。
+   - 當場拆開讀（交涉 10）：成功，她把臉埋在主角的肩膀上蹭了蹭，親密度 +4，`bq_mugi_read`。失敗，她搶回去說回家再讀，親密度 +1。
    - 收下，說回去再看：親密度 +2，`bq_mugi_wait`。
    - 請她念給你聽（誘惑 10）：成功，她念到第三行就停下來，貼到主角的身邊，親密度 +4，`bq_mugi_read`。
    - 完成：`bq_mugi_1`。沒有成人場景。
-2. **水塔**｜at `block` 屋頂村（水塔頂）（`tendency:野外` 關掉時改在 四號塔（頂樓她的小房間，窗戶開著））｜條件：`bq_mugi_1`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。小麥在水塔頂鋪了一條毯子，說她在看得到天空的地方才放得開。
+2. **水塔**｜at `block` 屋頂村（水塔頂）（`tendency:野外` 關掉時改在 四號塔（頂樓她的小房間，窗戶開著））｜條件：`bq_mugi_1`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。小麥鋪了一條毯子，抬頭看著天空，說她在看得到天空的地方才放得開。
    - 「讓小麥躺平，你翻到她身上」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mugi]]、`start_position`=並躺（主角是 A）。結果：親密度 +5，`bq_mugi_sky`。
    - 「讓小麥坐到你的膝上，她把臉貼在你的肩窩」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mugi]]、`start_position`=膝上（小麥是 A，她坐上來，把臉貼在主角的肩窩）。結果：親密度 +5，`bq_mugi_sky`。
    - 只躺著看星星（定力 10）：她靠在主角的肩上睡著，親密度 +3，`bq_mugi_sky`。
@@ -199,7 +199,7 @@
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
 | `nl_bq_mugi_roof` 水塔頂的毯子（`tendency:野外`、`cooldown_days` 5） | 小麥 | `bq_mugi_end_sky` | 20% | 近況：「小麥這幾天晚上都在水塔頂待到很晚，毯子是主角送的。」貼文：小麥發「水塔頂的風今天剛好。」（3 小時後） |
-| `nl_bq_mugi_window` 開著一條縫（`cooldown_days` 7） | 小麥 | `bq_mugi_end_closed` | 20% | 近況：「小麥最近在四號塔的小房間裡把窗戶關到剩一條縫，睡得比以前久。」貼文：路人看到她在電梯口站了一分鐘，沒有搭，轉身走樓梯（6 小時後） |
+| `nl_bq_mugi_window` 開著一條縫（`cooldown_days` 7） | 小麥 | `bq_mugi_end_closed` | 20% | 近況：「小麥最近在四號塔的小房間裡把窗戶關到剩一條縫，睡得比以前久。」貼文：路人發「四號塔那個女生在電梯口站了一分鐘，沒有搭，轉身走樓梯了。」（6 小時後） |
 | `nl_bq_mugi_mail` 一封信（`cooldown_days` 10） | 小麥 | `bq_mugi_life_on` | 25% | 近況：「小麥這個月替自己多送了一封信，收件地址是主角的據點。」不發貼文 |
 
 **`feed`**：`{ who: mugi, as: party, text: "今天的信都送完了，最後一封是自己的。", delay_hours: 3 }`（第 3 步結束後）。
@@ -228,10 +228,10 @@
    - 把手拿開，說今晚到這裡就好（定力 10）：喬別過頭說「少囉嗦」，耳根紅到領子，親密度 +3，`bq_jo_arm`。
    - 完成：`bq_jo_2`。
 3. **長官**｜at `block` 東側（彈殼樓上）｜條件：`bq_jo_2`、深夜｜kind `choice`。喬把那件駁船駕駛的深藍色防水外套從櫃子裡拿出來穿上，領口的反光條已經褪色。她說被人用命令口氣叫「長官」的時候，她會愣一下，然後不反對，問主角敢不敢。
-   - 用平穩的口氣下令（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,jo]]、`start_position`=跪姿（主角站著或坐著，喬跪在面前，夜課「立正」在這一場用得到）。`bq_jo_order`，立起 `bq_jo_end_coat`。
-   - 讓她反過來叫你長官（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（喬是 A）。`bq_jo_arm2`，立起 `bq_jo_end_coat`。
-   - 換我立正（表演 13，`tendency:口與吞嚥`；使用者 2026-12-03 加，玩家可以自己選主動用嘴）：主角說今晚換她當長官。喬扣上防水外套的領口，用十個字以內的命令叫主角跪下，主角跪著用嘴服侍她，最後可以選擇嚥下去；她一直沒有說「稍息」，直到主角抬頭。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=please、circles=[[$pc,jo]]、`start_position`=跪姿（主角跪在坐在床緣的喬面前，用嘴服侍她；她可以隨時抬手讓主角停下來）。`bq_jo_mouth`，立起 `bq_jo_end_coat`。敘述：（檢定與旗標的寫法同「讓她反過來叫你長官」）主角是主動的一方，這一邊主角受到的感載少一點、主動權多一點（數字待平衡）。
-   - **篩選與退化**：這個選項要 `tendency:畫報系`（關掉時退化成第 2 步）與 `tendency:口與吞嚥`；`口與吞嚥` 關掉時，喬只是穿著外套坐在床緣，要主角替她按摩肩頸與義肢的接縫，聽她一句一句下完今天的最後一次命令，旗標照給（「換我立正」也照這一條退化）。
+   - 用平穩的口氣下令（表演 13，`tendency:畫報系`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,jo]]、`start_position`=跪姿（主角站著或坐著，喬跪在面前，夜課「立正」在這一場用得到）。`bq_jo_order`，立起 `bq_jo_end_coat`。
+   - 讓她反過來叫你長官（誘惑 13，`tendency:畫報系`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（喬是 A）。`bq_jo_arm2`，立起 `bq_jo_end_coat`。
+   - 換我立正（表演 13，`tendency:畫報系`，`tendency:口與吞嚥`；使用者 2026-12-03 加，玩家可以自己選主動用嘴）：主角說今晚換她當長官。喬扣上防水外套的領口，用十個字以內的命令叫主角跪下，主角跪著用嘴服侍她，最後可以選擇嚥下去；她一直沒有說「稍息」，直到主角抬頭。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=please、circles=[[$pc,jo]]、`start_position`=跪姿（主角跪在坐在床緣的喬面前，用嘴服侍她；她可以隨時抬手讓主角停下來）。`bq_jo_mouth`，立起 `bq_jo_end_coat`。敘述：（檢定與旗標的寫法同「讓她反過來叫你長官」）主角是主動的一方，這一邊主角受到的感載少一點、主動權多一點（數字待平衡）。
+   - **篩選與退化**：【退化：這個選項要 `tendency:畫報系`（關掉時退化成第 2 步）與 `tendency:口與吞嚥`；`口與吞嚥` 關掉時，喬只是穿著外套坐在床緣，要主角替她按摩肩頸與義肢的接縫，聽她一句一句下完今天的最後一次命令，旗標照給（「換我立正」也照這一條退化）。】
    - 不玩這個（定力 10）：喬把外套掛回去，坐到床邊，說今晚不用演。立起 `bq_jo_end_arm`。
    - 完成：`bq_jo_3`、`bq_jo_life_on`。
    - **退化**（`tendency:畫報系` 關掉）：外套換成她平常穿的軍綠背心，沒有「長官」那一段，場景改成第 2 步的樣子，不帶 `畫報系`。
@@ -245,11 +245,11 @@
 
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
-| `nl_bq_jo_daylight` 白天走東側（`cooldown_days` 10） | 喬 | `bq_jo_life_on` | 20% | 近況：「喬昨天白天從東側走了一趟，黛比的隊員在路邊敬了禮，她點了一下頭才走。」貼文：路人拍到一個穿深藍色外套的背影（6 小時後） |
+| `nl_bq_jo_daylight` 白天走東側（`cooldown_days` 10） | 喬 | `bq_jo_life_on` | 20% | 近況：「喬昨天白天從東側走了一趟，黛比的隊員在路邊敬了禮，她點了一下頭才走。」貼文：路人發「東側今天走過一個穿深藍色外套的背影。」（6 小時後） |
 | `nl_bq_jo_coat` 外套的領口（`tendency:畫報系`、`cooldown_days` 7） | 喬 | `bq_jo_end_coat` | 20% | 近況：「喬把外套送去補了領口的反光條，取回來那天，在彈殼多坐了一杯。」貼文：喬發一張外套掛在椅背上的照片，配「補好了。」（4 小時後） |
 | `nl_bq_jo_paint` 灰色的右臂（`cooldown_days` 7） | 喬 | `bq_jo_end_arm` | 20% | 近況：「喬的右臂最近又補了一次漆，她說灰色比綠色耐髒。」不發貼文 |
 
-**`feed`**：`{ who: jo, as: party, text: "手臂換了顏色，沒有人認得出是誰的。", delay_hours: 4 }`。
+**`feed`**：`{ who: jo, as: party, text: "今天的手臂很順，心情也是。", delay_hours: 4 }`。
 
 ---
 
@@ -289,7 +289,7 @@
 |---|---|---|---|---|
 | `nl_bq_zero_channel` 兩個人的頻道（`tendency:聲音`、`cooldown_days` 5） | 零 | `bq_zero_life_on` | 25% | 近況：「零這個月每天都開那條只有兩個人的頻道，有時整夜沒有說話，只是開著。」貼文：零發「頻道今晚也開著。」（3 小時後） |
 | `nl_bq_zero_name` 取名字（`cooldown_days` 8） | 零 | `bq_zero_end_voice` | 20% | 近況：「零替最近遇到的一道蕾絲取了名字，念給主角聽過之後才寫進筆記。」不發貼文 |
-| `nl_bq_zero_teastand` 月台茶攤（`cooldown_days` 10） | 零 | `bq_zero_end_quiet` | 20% | 近況：「零這次到月台茶攤點餐，她指了指菜單，沒有點頭也沒有搖頭，老闆自己看懂了。」貼文：路人看到她坐在茶攤最裡面的位子，身邊留了一張空椅子（6 小時後） |
+| `nl_bq_zero_teastand` 月台茶攤（`cooldown_days` 10） | 零 | `bq_zero_end_quiet` | 20% | 近況：「零這次到月台茶攤點餐，她指了指菜單，沒有點頭也沒有搖頭，老闆自己看懂了。」貼文：路人發「茶攤最裡面那位，旁邊留了一張空椅子。」（6 小時後） |
 
 **`feed`**：`{ who: zero, as: party, text: "今晚的頻道，有人在。", delay_hours: 2 }`。
 
@@ -373,8 +373,8 @@
 
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
-| `nl_bq_penny_redlight` 紅光（`tendency:窺視`、`cooldown_days` 6） | 潘妮 | `bq_penny_end_keep` | 20% | 近況：「潘妮今天直播的時候，有一段時間紅光是暗的，她沒有解釋。」貼文：留言區有人問「剛才為什麼停了十秒」，潘妮回「想到一件事。」（2 小時後） |
-| `nl_bq_penny_honest` 說實話（`cooldown_days` 5） | 潘妮 | `bq_penny_end_delete` | 25% | 近況：「潘妮在直播之後多說了一句更正，說她今天有一句話的證據還不夠。」貼文：潘妮發更正啟事（1 小時後） |
+| `nl_bq_penny_redlight` 紅光（`tendency:窺視`、`cooldown_days` 6） | 潘妮 | `bq_penny_end_keep` | 20% | 近況：「潘妮今天直播的時候，有一段時間紅光是暗的，她沒有解釋。」貼文：潘妮發「剛才停了十秒，是想到一件事。」（2 小時後） |
+| `nl_bq_penny_honest` 說實話（`cooldown_days` 5） | 潘妮 | `bq_penny_end_delete` | 25% | 近況：「潘妮在直播之後多說了一句更正，說她今天有一句話的證據還不夠。」貼文：潘妮發「更正一下，今天有一句話的證據還不夠。」（1 小時後） |
 | `nl_bq_penny_door` 門鎖（`cooldown_days` 10） | 潘妮 | `bq_penny_life_on` | 15% | 近況：「潘妮房間的門鎖換了新的，鑰匙多打了一把給主角。」不發貼文 |
 
 **`feed`**：`{ who: penny, as: party, text: "今天有一段沒有播的，我覺得比會播的好看。", delay_hours: 3 }`。
@@ -415,14 +415,14 @@
 
 **結局**（互斥）
 
-- **不記帳**（`bq_nana_end_even`）：`npc_desc`：`personality` append：「她和主角之間不再記帳；替主角點菸或倒茶的時候沒有報價，也不先叫『哥哥』。」
-- **仍然記著**（`bq_nana_end_owe`）：`npc_desc`：`outfit` append：「她左手腕上的金錶多打了一個孔，她把主角寫給她的欠條折成一小塊，塞在錶帶底下。」
+- **不記帳**（`bq_nana_end_even`）：`npc_desc`：`personality` append：「她和主角之間不再記帳；替主角點菸或倒茶的時候沒有報價，也不先叫那一聲哥哥姐姐。」
+- **仍然記著**（`bq_nana_end_owe`）：`npc_desc`：`outfit` append：「她左手腕上的金錶多打了一個孔，她把她自己寫的那張欠條折成一小塊，塞在錶帶底下。」
 
 **解鎖的日子**
 
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
-| `nl_bq_nana_table` 福星的牌桌（`cooldown_days` 7） | 奈奈 | `bq_nana_life_on` | 25% | 近況：「奈奈今晚在福星連輸兩把，第三把她沒有上桌，說有人在等她。」貼文：路人拍到她下桌時把一枚籌碼塞給荷官（4 小時後） |
+| `nl_bq_nana_table` 福星的牌桌（`cooldown_days` 7） | 奈奈 | `bq_nana_life_on` | 25% | 近況：「奈奈今晚在福星連輸兩把，第三把她沒有上桌，說有人在等她。」貼文：路人發「她下桌的時候塞了一枚籌碼給荷官。」（4 小時後） |
 | `nl_bq_nana_key` 抽屜的鑰匙（`cooldown_days` 10） | 奈奈 | `bq_nana_end_even` | 20% | 近況：「奈奈把抽屜的備用鑰匙也交給主角，說裡面現在只有幾張舊欠條。」不發貼文 |
 | `nl_bq_nana_wrist` 錶帶（`cooldown_days` 8） | 奈奈 | `bq_nana_end_owe` | 20% | 近況：「奈奈今天在海棠樓替人跑腿，有人看見她的錶帶底下露出一角紙。」不發貼文 |
 
@@ -451,7 +451,7 @@
    - 問她想被擺成什麼樣子（調查 13）：成功，她說了第一個沒有人點過的姿勢，親密度 +4，`bq_amber_ask`。敘述：（工單 0in 設計備註：進第 3 步的時候多一個選項。）
    - 完成：`bq_amber_2`。
 3. **第七張面具**｜at 同上｜條件：`bq_amber_2`、深夜｜kind `choice`。琥珀把冊子最後一頁翻出來，上面寫了一行標題，沒有人物，沒有台詞。她說她想寫一張不是為客人寫的面具。
-   - 挑一個角色，用她寫的台詞陪她演，演到面對面和她做愛（表演 13，夜課「換成你喜歡的」用得到）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,amber]]、`start_position`=面對面。主角挑一個角色，她用自己寫的台詞回應。`bq_amber_end_script`。
+   - 挑一個角色，用她寫的台詞陪她演，演到面對面和她做愛（表演 13，`tendency:角色扮演`，夜課「換成你喜歡的」用得到）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,amber]]、`start_position`=面對面。主角挑一個角色，她用自己寫的台詞回應。`bq_amber_end_script`。
    - 不演，只陪她把劇本寫完：兩個人寫到天亮，`bq_amber_end_script`，親密度 +4。
    - 請她不要寫，什麼都不扮：她把冊子闔上，`bq_amber_end_plain`。
    - 完成：`bq_amber_3`、`bq_amber_life_on`。
@@ -468,7 +468,7 @@
 |---|---|---|---|---|
 | `nl_bq_amber_swim` 游泳的第十二個勾（`cooldown_days` 14） | 琥珀 | `bq_amber_life_on` | 20% | 近況：「琥珀在冊子最後一頁的表上又打了一個勾，這一次是游完一個來回。」貼文：琥珀發「學會了一件沒有任何一張面具會的事。」（5 小時後） |
 | `nl_bq_amber_script` 一場戲（`tendency:角色扮演`、`cooldown_days` 8） | 琥珀 | `bq_amber_end_script` | 20% | 近況：「琥珀這個月在冊子裡又多寫了兩場戲，標題都只有一個詞。」不發貼文 |
-| `nl_bq_amber_hair` 放下來的頭髮（`cooldown_days` 10） | 琥珀 | `bq_amber_end_plain` | 20% | 近況：「琥珀今天上班前，在休息室的鏡子前停了很久，然後把頭髮綁了起來。」貼文：夢露發「我們家妹妹今天的髮型很好看。」（6 小時後，`audience: { knows: amber }`） |
+| `nl_bq_amber_hair` 綁起來的頭髮（`cooldown_days` 10） | 琥珀 | `bq_amber_end_plain` | 20% | 近況：「琥珀今天上班前，在休息室的鏡子前停了很久，然後把頭髮綁了起來。」貼文：夢露發「我們家妹妹今天的髮型很好看。」（6 小時後，`audience: { knows: amber }`） |
 
 **`feed`**：`{ who: amber, as: party, text: "今天我自己選了要演誰。", delay_hours: 4 }`。
 
@@ -489,19 +489,19 @@
    - 大聲喊安可（表演 10）：成功，她笑著唱完一整首，親密度 +4，`bq_akari_encore`。
    - 只拍手：親密度 +3，`bq_akari_encore`。
    - 完成：`bq_akari_1`。沒有成人場景。
-2. **應援**｜at `block` 櫻町・千本通，`facility`：地下二階（⚠ 待補設施 id；後台的休息室）｜條件：`bq_akari_1`、深夜｜kind `choice`。燈回到休息室，說被人用應援的聲音包住的時候，她最沒有辦法說謊。她問主角能不能再喊一次，這一次靠近一點。
+2. **應援**｜at `block` 櫻町・千本通｜條件：`bq_akari_1`、深夜｜kind `choice`。燈回到休息室，說被人用應援的聲音包住的時候，她最沒有辦法說謊。她問主角能不能再喊一次，這一次靠近一點。
    - 在她耳邊喊應援，讓她背靠著後台的鏡子，和她做愛（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=please、circles=[[$pc,akari]]、`start_position`=靠牆（主角是 A，燈背靠著後台的鏡子）。親密度 +5，`bq_akari_cheer`。（工單 0is 設計備註：夜課「咬耳朵」用得到）
    - 讓她主導，由她騎到你身上（交涉 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（燈是 A，她像站在台上一樣，雙手撐在主角的胸口）。親密度 +5，`bq_akari_cheer`。
    - 只幫她倒一杯水：親密度 +3，`bq_akari_cheer`。
    - 完成：`bq_akari_2`。
 3. **嗓子啞了**｜at 同上｜條件：`bq_akari_2`、深夜（原本：一場公演之後的深夜）｜kind `choice`。連唱兩場之後燈的嗓子啞了，她把喉糖丟給主角，說自己不想吃，嘴唇卻一直在動。她第一次說：「我喜歡你碰這裡。」她自己也不知道為什麼。
-   - 遞一杯溫水，什麼也不做（定力 10）：親密度 +3，`bq_akari_water`，立起 `bq_akari_end_quiet`。
+   - 遞一杯溫水，什麼也不做（定力 10）：親密度 +3，`bq_akari_water`。
    - 說你也喜歡，用手托住她的後腦，讓她跪到你面前用嘴服侍你（誘惑 13，`tendency:口與吞嚥`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=please、circles=[[$pc,akari]]、`start_position`=跪姿（燈跪在主角面前，用嘴服侍；主角的手托著她的後腦，她可以隨時停下來）。她揭開了自己喜歡的事。`bq_akari_mouth`。
-   - 讓她先決定要不要（交涉 10，`tendency:口與吞嚥`）：她看了很久，點了頭，進入同一個場景，`bq_akari_mouth`。
+   - 讓她先決定要不要（交涉 10，`tendency:口與吞嚥`）：她看了很久，點了頭。`adult_scene` 同上，`bq_akari_mouth`。
    - 「換你主動，蹲到她面前用嘴服侍她」（誘惑 13，`tendency:口與吞嚥`；使用者 2026-12-03 加，玩家可以自己選主動用嘴）：主角把她手上的喉糖拿走，說今天換自己碰她喜歡的地方，先吻她的嘴唇與喉嚨，再蹲下去用嘴服侍她，最後可以選擇嚥下去；她嗓子啞了，只能用氣音回應，手指插進主角的頭髮裡。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=please、circles=[[$pc,akari]]、`start_position`=跪姿（主角跪在坐在後台椅子上的燈面前，用嘴服侍她；她的手可以隨時按住主角的肩讓主角停下來）。親密度 +5，`bq_akari_mouth`。敘述：（工單 0i0 設計備註：檢定與親密度的寫法同「接著她的話」；主角是主動的一方，這一邊主角受到的感載少一點、主動權多一點，數字待平衡）
    - **退化**（`tendency:口與吞嚥` 關掉）：燈只是請主角替她按摩喉嚨，並且在耳邊聽她唱完一整首沒有發表過的歌，旗標照給（主動用嘴的那一項也照這一條退化）。
    - 完成：`bq_akari_3`。
-4. **安可**｜at `block` 櫻町・千本通，`facility`：地下二階（⚠ 待補設施 id；正式場次）｜條件：`bq_akari_3`｜kind `story`。燈在地下二階的正式場次上，把那首沒有發表過的歌排進了安可。第一排最右邊的位子，她留給主角。
+4. **安可**｜不寫 at｜條件：`bq_akari_3`｜kind `story`。燈在地下二階的正式場次上，把那首沒有發表過的歌排進了安可。第一排最右邊的位子，她留給主角。
    - 在場：她唱完看向主角那一桌，`bq_akari_end_encore`。
    - 沒有去：她回家之後在門把上掛了一袋喉糖，親密度 −3，`bq_akari_end_quiet`。
    - 完成：`bq_akari_4`、`bq_akari_life_on`。
@@ -517,7 +517,7 @@
 |---|---|---|---|---|
 | `nl_bq_akari_newsong` 新歌（`cooldown_days` 7） | 燈 | `bq_akari_life_on` | 25% | 近況：「燈這個月在練團室錄了第五十一遍副歌，錄完把檔案命名為主角的名字。」貼文：燈發「副歌終於定了。」（3 小時後） |
 | `nl_bq_akari_lozenge` 喉糖（`tendency:口與吞嚥`、`cooldown_days` 8） | 燈 | `bq_akari_mouth` | 15% | 近況：「燈現在包包裡的喉糖，一半是自己的，一半是準備給主角的。」不發貼文 |
-| `nl_bq_akari_guestlist` 招待名單（`cooldown_days` 10） | 燈 | `bq_akari_life_on` | 25% | 近況：「燈在下一場公演的招待名單最上面，寫了主角的名字。」貼文：路人看到後台入口的名單，第一行被畫了星號（8 小時後） |
+| `nl_bq_akari_guestlist` 招待名單（`cooldown_days` 10） | 燈 | `bq_akari_life_on` | 25% | 近況：「燈在下一場公演的招待名單最上面，寫了主角的名字。」貼文：路人發「後台入口那張名單，第一行畫了星號。」（8 小時後） |
 
 **`feed`**：`{ who: akari, as: party, text: "今晚的安可，是唱給一個人聽的。", delay_hours: 3 }`。
 
@@ -559,7 +559,7 @@
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
 | `nl_bq_mashiro_routine` 睡前的順序（`cooldown_days` 5） | 真白 | `bq_mashiro_life_on` | 25% | 近況：「真白睡前的伸展、檢查、保養最近做到一半，會停下來，等有人說一聲『可以』。」不發貼文 |
-| `nl_bq_mashiro_garage` 車廠（`cooldown_days` 8） | 真白 | `bq_mashiro_life_on` | 20% | 近況：「真白在車廠替客人修車的時候，第一次自己說了一句『等我一下』，客人愣了一下才點頭。」貼文：路人拍到她站在車廠門口擦手（5 小時後） |
+| `nl_bq_mashiro_garage` 車廠（`cooldown_days` 8） | 真白 | `bq_mashiro_life_on` | 20% | 近況：「真白在車廠替客人修車的時候，第一次自己說了一句『等我一下』，客人愣了一下才點頭。」貼文：路人發「車廠那位站在門口擦手，好像在等人。」（5 小時後） |
 | `nl_bq_mashiro_chain` 名牌（`cooldown_days` 10） | 真白 | `bq_mashiro_end_order` | 20% | 近況：「真白把那條細鍊從領口裡拉出來看了一次，又塞回去。」不發貼文 |
 
 **`feed`**：`{ who: mashiro, as: party, text: "今天做完保養，自己決定了下一件事。", delay_hours: 4 }`。
@@ -583,7 +583,8 @@
    - 舉杯，什麼都不換（交涉 10）：成功，雷笑了，說「那就不換」，親密度 +3，`bq_ray_toast`。
    - 完成：`bq_ray_1`。
 2. **三個月之後**｜at `block` 舊港・碼頭（修船廠）｜條件：`bq_ray_1`、距離第 1 步遊戲內滿 12 週｜kind `choice`。雷一個人坐在那艘舊船上，說三個月到了。有 `cp_ray_fixed` 時，他的感覺沒有淡，他問主角要不要上船；有 `cp_ray_kept` 或 `cp_ray_his` 時，他的感覺淡了，可是對主角沒有，他說：「你是我唯一一個到第四個月還在的。」
-   - 跟雷上船，兩個人躺在船艙的床上做愛（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,ray]]、`start_position`=並躺（船艙的床上）。主角可以說這一晚之後，兩個人在一起（`partner: lover`，由玩家確認一次），立起 `bq_ray_end_stay`；也可以說只此一次，立起 `bq_ray_end_brother`。
+   - 跟雷上船，在船艙做愛，然後說兩個人在一起（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,ray]]、`start_position`=並躺（船艙的床上）。立起 `bq_ray_end_stay`。
+   - 跟雷上船，在船艙做愛，然後說只此一次（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,ray]]、`start_position`=並躺（船艙的床上）。立起 `bq_ray_end_brother`。
    - 不上船，只喝酒：立起 `bq_ray_end_brother`，親密度 +3。
    - 完成：`bq_ray_2`、`bq_ray_life_on`。
 
@@ -690,7 +691,7 @@
 |---|---|---|---|---|
 | `nl_bq_shiori_window` 窗邊的單元（`tendency:暴露`、`cooldown_days` 7） | 詩織 | `bq_shiori_end_open` | 25% | 近況：「詩織的『夜間散步』多了一個單元叫『窗邊』，每次只講三十分鐘。」貼文：詩織發「今晚窗邊，有一位聽眾比平常多。」（2 小時後） |
 | `nl_bq_shiori_curtain` 窗簾（`cooldown_days` 10） | 詩織 | `bq_shiori_life_on` | 20% | 近況：「詩織這幾天把窗簾拉開的寬度，每天多了一個手掌。」不發貼文 |
-| `nl_bq_shiori_mic` 只有麥克風（`cooldown_days` 8） | 詩織 | `bq_shiori_end_private` | 25% | 近況：「詩織今晚的直播只有聲音，留言區有人猜她是不是換了房間。」貼文：路人留言「聲音比平常更近。」（3 小時後） |
+| `nl_bq_shiori_mic` 只有麥克風（`cooldown_days` 8） | 詩織 | `bq_shiori_end_private` | 25% | 近況：「詩織今晚的直播只有聲音，留言區有人猜她是不是換了房間。」貼文：路人發「今晚的聲音比平常更近。」（3 小時後） |
 
 **`feed`**：`{ who: shiori, as: party, text: "今晚的窗，只開給想看的人。", delay_hours: 3 }`。
 
@@ -727,9 +728,9 @@
    - 把她抱到後間，替她蓋上被子（定力 10）：成功，她半夢半醒間說了一句「吃飽沒」，親密度 +4，`bq_lian_carried`。
    - 只熱一碗麵放在她手邊：親密度 +3，`bq_lian_noodle`。
    - 完成：`bq_lian_1`。沒有成人場景。
-2. **後間**｜at `block` 天井市場（阿蓮雜貨後間）｜條件：`bq_lian_1`、深夜｜kind `choice`。阿蓮醒來，發現帳平了。她坐在單人床邊，說她從來不知道被人先做好一件事是這種感覺，然後問主角要不要坐下。
-   - 「替阿蓮解開圍裙的帶子，把她從床沿抱到你的膝上」（誘惑 10）：主角替她解開圍裙的帶子，慢慢來。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,lian]]、`start_position`=抱起來（主角是 A，把她從床沿抱到膝上，她的腰與手臂的肉整個陷進主角的手裡）。結果：親密度 +5，`bq_lian_held`。
-   - 「讓阿蓮跨到你身上，由她照顧你，一邊問你這樣可以嗎」（誘惑 10）：她說她習慣照顧人，不知道怎麼不照顧。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lian]]、`start_position`=騎乘（阿蓮是 A，一隻手撐在主角的胸口，一邊慢慢地問「這樣可以嗎」）。結果：親密度 +5，`bq_lian_held`。
+2. **後間**｜at `block` 天井市場（阿蓮雜貨後間）｜條件：`bq_lian_1`、深夜｜kind `choice`。阿蓮醒來，看見帳本已經收好。她坐在單人床邊，說她從來不知道被人先做好一件事是這種感覺，然後問主角要不要坐下。
+   - 「替阿蓮解開圍裙的帶子，把她從床沿抱到你的膝上」（誘惑 10，`tendency:豐滿`）：主角替她解開圍裙的帶子，慢慢來。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,lian]]、`start_position`=抱起來（主角是 A，把她從床沿抱到膝上，她的腰與手臂的肉整個陷進主角的手裡）。結果：親密度 +5，`bq_lian_held`。
+   - 「讓阿蓮跨到你身上，由她照顧你，一邊問你這樣可以嗎」（誘惑 10，`tendency:豐滿`）：她說她習慣照顧人，不知道怎麼不照顧。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lian]]、`start_position`=騎乘（阿蓮是 A，一隻手撐在主角的胸口，一邊慢慢地問「這樣可以嗎」）。結果：親密度 +5，`bq_lian_held`。
    - 只坐著，讓她靠在肩上（定力 10）：她靠了很久才說她該去關鐵捲門了，親密度 +3，`bq_lian_held`。
    - 完成：`bq_lian_2`。
    - **退化**（`tendency:豐滿` 關掉）：文字不寫身體的柔軟，只寫她願意被抱；場景照進，不帶 `豐滿`。
@@ -749,10 +750,10 @@
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
 | `nl_bq_lian_stool` 矮凳（`cooldown_days` 7） | 阿蓮 | `bq_lian_end_window` | 25% | 近況：「阿蓮的櫃檯下面多了一張矮凳，她對來買東西的鄰居說那是留給一個常來的人的。」貼文：阿蓮發「今天的麵多煮了一碗。」（3 小時後） |
-| `nl_bq_lian_late` 睡過頭（`cooldown_days` 7） | 阿蓮 | `bq_lian_end_curtain` | 25% | 近況：「阿蓮雜貨今天比平常晚了半小時開，四號塔的老人自己從窗戶喊她起床。」貼文：路人拍到鐵捲門拉到一半的店（5 小時後） |
+| `nl_bq_lian_late` 睡過頭（`cooldown_days` 7） | 阿蓮 | `bq_lian_end_curtain` | 25% | 近況：「阿蓮雜貨今天比平常晚了半小時開，四號塔的老人自己從窗戶喊她起床。」貼文：路人發「阿蓮雜貨的鐵捲門今天只拉到一半。」（5 小時後） |
 | `nl_bq_lian_ledger` 對完的帳（`tendency:溺愛`、`cooldown_days` 10） | 阿蓮 | `bq_lian_life_on` | 20% | 近況：「阿蓮這個月的帳是兩個人對的，她說比一個人快了三天。」不發貼文 |
 
-**`feed`**：`{ who: lian, as: party, text: "帳平了，我睡了一整夜。", delay_hours: 6 }`（第 3 步結束後）。
+**`feed`**：`{ who: lian, as: party, text: "今天開店比較晚，沒什麼，睡得好。", delay_hours: 6 }`（第 3 步結束後）。
 
 ---
 
@@ -767,14 +768,14 @@
 
 **任務點**
 
-1. **桌上的晶片**｜at `block` 半夢頂樓（月台市的半夢）｜條件：開頭｜kind `choice`。夢露把一枚舊晶片放在桌上，菸嘴放在旁邊，說她今晚什麼都不戴。有 `fx_monroe_tape_seen` 時她說那捲帶子看完之後，她想知道自己現在是誰；有 `fx_monroe_tape_told` 時她說主角替她挑過能說的，現在她想聽沒有挑過的；有 `fx_monroe_tape_burned` 時她說那十二年她不會再提，但是今晚她想有人在。
+1. **桌上的晶片**｜at `block` 半夢頂樓｜條件：開頭｜kind `choice`。夢露把一枚舊晶片放在桌上，菸嘴放在旁邊，說她今晚什麼都不戴。有 `fx_monroe_tape_seen` 時她說那捲帶子看完之後，她想知道自己現在是誰；有 `fx_monroe_tape_told` 時她說主角替她挑過能說的，現在她想聽沒有挑過的；有 `fx_monroe_tape_burned` 時她說那十二年她不會再提，但是今晚她想有人在。
    - 陪她看著晶片，什麼都不說（定力 10）：親密度 +4，`bq_monroe_chip`。
    - 把晶片收進她的保管櫃，鑰匙還給她（交涉 10）：成功，她笑了，說「妹妹們都會教人了」，親密度 +4，`bq_monroe_chip`。失敗，她把鑰匙收回口袋，親密度 +1。
    - 問她要不要換個名字叫（誘惑 13）：成功，她沉默了一下，說這個名字很久沒有人叫了，親密度 +5，`bq_monroe_name`。
    - 完成：`bq_monroe_1`。沒有成人場景。
 2. **今晚幾位**｜at `block` 半夢頂樓｜條件：`bq_monroe_1`、深夜｜kind `choice`。夢露從衣櫃深處拿出一件她在蜜糖會時穿過的黑色兔女郎裝，說這件她沒有給任何人看過，問主角想不想當今晚的客人。
-   - 「照規矩坐下點酒，對夢露說今晚一位，讓她坐到你的腿上斟酒」（表演 13）：主角照規矩坐下、點酒、對她說「今晚一位」。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,monroe]]、`start_position`=膝上（夢露坐在主角的腿上斟酒，說話尾音拖長）。結果：親密度 +5，`bq_monroe_night`。
-   - 「讓夢露自己選你，由她跨到你的腰上」（誘惑 10）：她說她看了十二年的人，今晚想自己選。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,monroe]]、`start_position`=騎乘（夢露是 A，裹著絲襪的大腿夾在主角的腰側）。結果：親密度 +5，`bq_monroe_night`。
+   - 「照規矩坐下點酒，對夢露說今晚一位，讓她坐到你的腿上斟酒」（表演 13，`tendency:歡場`）：主角照規矩坐下、點酒、對她說「今晚一位」。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,monroe]]、`start_position`=膝上（夢露坐在主角的腿上斟酒，說話尾音拖長）。結果：親密度 +5，`bq_monroe_night`。
+   - 「讓夢露自己選你，由她跨到你的腰上」（誘惑 10，`tendency:歡場`）：她說她看了十二年的人，今晚想自己選。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,monroe]]、`start_position`=騎乘（夢露是 A，裹著絲襪的大腿夾在主角的腰側）。結果：親密度 +5，`bq_monroe_night`。
    - 她把兔女郎裝放回去，說今晚不扮（定力 10）：兩個人在窗邊喝完一壺茶，親密度 +3，`bq_monroe_night`。
    - 完成：`bq_monroe_2`。
    - **退化**（`tendency:歡場` 關掉）：沒有兔女郎裝，她只穿睡袍坐在床沿；場景照進，不帶 `歡場`。
@@ -812,17 +813,17 @@
 **任務點**
 
 1. **今晚的規矩**｜at `block` 劇場通（白手套店長室）｜條件：開頭｜kind `check`。千早倒了兩杯茶，把一張寫滿字的紙推到主角面前，上面列了七條今晚的規矩，每一條都是她對自己訂的：茶不能涼、手套不能脫、說「停」就停。有 `fx_chihaya_free` 時，她說公會獨立之後，她第一次不用替任何人排今晚；有 `fx_chihaya_stay` 時，她說自己說話更少了，這七條是她今天說的全部。
-   - 一條一條讀完，再問她想加哪一條（交涉 10）：成功，她把茶杯放下，沒有發出聲音，敘述：加了第八條「請你也說一次停」。親密度 +4，`bq_chihaya_rules`。失敗，她把紙收回去，說明天再談，親密度 +1。
+   - 一條一條讀完，再問她想加哪一條（交涉 10）：成功，她把茶杯放下，沒有發出聲音，敘述：加了第八條「請你也說一次停」。親密度 +4，`bq_chihaya_rules`。失敗，她把紙收回去，親密度 +1。
    - 把茶喝完，說規矩都照辦：親密度 +3，`bq_chihaya_tea`。
    - 把紙推回去，說今晚不需要規矩（定力 13）：成功，她愣了兩秒，說這是她第一次不知道下一步，親密度 +5，`bq_chihaya_rules`。
    - 完成：`bq_chihaya_1`。沒有成人場景。
-2. **請您吩咐**｜at `block` 劇場通（白手套店長室）｜條件：`bq_chihaya_1`、深夜｜kind `choice`。千早把頭飾拿下來放在書桌上，說她替人服務了十年，從沒有請人吩咐過她。
-   - 「坐在椅子上用平穩的口氣下指令，讓千早跪到你面前」（表演 13）：主角用平穩的口氣下第一個指令。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,chihaya]]、`start_position`=跪姿（主角坐在椅子上，千早跪在面前，白手套沒有脫）。結果：親密度 +5，`bq_chihaya_order`。
-   - 「照規矩讓千早面對面坐著，由她一條一條告訴你該做什麼」（誘惑 13）：她說她比較習慣自己訂，請主角照規矩來。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,chihaya]]、`start_position`=面對面（千早是 A，一條一條告訴主角該做什麼，聲音始終很輕）。結果：親密度 +5，`bq_chihaya_order`。
+2. **請您吩咐**｜at `block` 劇場通｜條件：`bq_chihaya_1`、深夜｜kind `choice`。千早把頭飾拿下來放在書桌上，說她替人服務了十年，從沒有請人吩咐過她。
+   - 「坐在椅子上用平穩的口氣下指令，讓千早跪到你面前」（表演 13，`tendency:支配`）：主角用平穩的口氣下第一個指令。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,chihaya]]、`start_position`=跪姿（主角坐在椅子上，千早跪在面前，白手套沒有脫）。結果：親密度 +5，`bq_chihaya_order`。
+   - 「照規矩讓千早面對面坐著，由她一條一條告訴你該做什麼」（誘惑 13，`tendency:支配`）：她說她比較習慣自己訂，請主角照規矩來。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,chihaya]]、`start_position`=面對面（千早是 A，一條一條告訴主角該做什麼，聲音始終很輕）。結果：親密度 +5，`bq_chihaya_order`。
    - 把頭飾替她戴回去，說今晚到這裡就好（定力 10）：她站起來鞠了一個很淺的躬，親密度 +3，`bq_chihaya_order`。
    - 完成：`bq_chihaya_2`。
    - **退化**（`tendency:支配` 關掉）：沒有「規矩與指令」的來回，兩個人只是並肩坐在她的床沿，她第一次把手套脫下來；場景照進，不帶 `支配`。
-3. **鐵櫃**｜at `block` 劇場通（白手套店長室）｜條件：`bq_chihaya_2`、深夜｜kind `choice`。千早打開那個每晚都確認的鐵櫃，不讓主角看裡面，只問主角：如果她不再每晚檢查它，會不會比較輕鬆。
+3. **鐵櫃**｜at `block` 劇場通｜條件：`bq_chihaya_2`、深夜｜kind `choice`。千早打開那個每晚都確認的鐵櫃，不讓主角看裡面，只問主角：如果她不再每晚檢查它，會不會比較輕鬆。
    - 陪她把鐵櫃鎖上，說今晚不看（定力 10）：`bq_chihaya_locked`，立起 `bq_chihaya_end_lock`。
    - 請她把鑰匙掛在自己的脖子上，不要放在抽屜裡（交涉 13）：成功，`bq_chihaya_end_open`。失敗，她把鑰匙放回抽屜，立起 `bq_chihaya_end_lock`。
    - 完成：`bq_chihaya_3`、`bq_chihaya_life_on`。沒有成人場景。
@@ -840,7 +841,7 @@
 | `nl_bq_chihaya_rule` 第八條（`tendency:支配`、`cooldown_days` 10） | 千早 | `bq_chihaya_end_open` | 15% | 近況：「千早的規矩單又換了一張新紙，女僕們說上面的字有一行不是會長的筆跡。」不發貼文 |
 | `nl_bq_chihaya_glove` 沒有戴手套（`cooldown_days` 7） | 千早 | `bq_chihaya_end_lock` | 20% | 近況：「千早昨天在店長室裡沒有戴手套，被送茶的女僕看到了，女僕假裝沒看到。」不發貼文 |
 
-**`feed`**：`{ who: chihaya, as: party, text: "規矩多了一條，我正在習慣。", delay_hours: 5 }`。
+**`feed`**：`{ who: chihaya, as: party, text: "今天的茶泡得剛好。", delay_hours: 5 }`。
 
 ---
 
@@ -860,15 +861,15 @@
    - 替她倒一杯水放在酒杯旁邊：親密度 +3，`bq_viv_water`。
    - 完成：`bq_viv_1`。沒有成人場景。
 2. **批改**｜at `block` 別墅區（薇薇安的別墅客廳或臥室）｜條件：`bq_viv_1`｜kind `choice`。薇薇安把一份稿子丟到主角懷裡，說「批改它」，然後說她想聽別人用她的口氣說話，一次就好。
-   - 「讓薇薇安背靠獎座牆，你站著用她的口氣把她從頭羞辱到尾」（表演 13）：主角用她的口氣把她從頭羞辱到尾，每一句都準。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,viv]]、`start_position`=靠牆（主角站著，薇薇安背靠著獎座牆，聽著羞辱，越聽越安靜）。結果：親密度 +5，`bq_viv_sting`。
-   - 「讓薇薇安自己羞辱你，再由她跨到你身上」（誘惑 13）：她說她自己來，因為她比任何人都知道哪一句最痛。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,viv]]、`start_position`=騎乘（薇薇安是 A，每一句羞辱都落在主角做對的地方）。結果：親密度 +5，`bq_viv_sting`。
+   - 「讓薇薇安背靠獎座牆，你站著用她的口氣把她從頭羞辱到尾」（表演 13，`tendency:藥`）：主角用她的口氣把她從頭羞辱到尾，每一句都準。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,viv]]、`start_position`=靠牆（主角站著，薇薇安背靠著獎座牆，聽著羞辱，越聽越安靜）。結果：親密度 +5，`bq_viv_sting`。
+   - 「讓薇薇安自己羞辱你，再由她跨到你身上」（誘惑 13，`tendency:藥`）：她說她自己來，因為她比任何人都知道哪一句最痛。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,viv]]、`start_position`=騎乘（薇薇安是 A，每一句羞辱都落在主角做對的地方）。結果：親密度 +5，`bq_viv_sting`。
    - 把稿子放回桌上，說今晚不想批改任何東西（定力 10）：她把酒杯放到一邊，親密度 +3，`bq_viv_sting`。
    - 完成：`bq_viv_2`。
    - **退化**（`tendency:藥` 關掉）：她今天滴酒不沾，用一杯咖啡取代白酒；場景照進，不帶 `藥`。
 
 3. **一句好話**｜at `block` 別墅區（薇薇安的別墅）｜條件：`bq_viv_2`、深夜｜kind `choice`。薇薇安坐在沙發上，睡袍的腰帶沒有繫，一直想開口，嘴角往一邊撇了三次，最後說她練習了一個星期，還是說不出口。
    - 等她說完，不催（定力 10）：成功，她說「你這個人，還不算太差。」然後立刻把臉別開，`bq_viv_end_praise`。失敗，她說「算了，明天」，立起 `bq_viv_end_sharp`。
-   - 替她說：「你很好。」（誘惑 13）：成功，她說這句話太直接、太笨，但是不許收回，`bq_viv_end_praise`。失敗，她回一句最傷人的話，然後把酒杯倒滿，立起 `bq_viv_end_sharp`。
+   - 替她說一句你很好（誘惑 13）：成功，她說這句話太直接、太笨，但是不許收回，`bq_viv_end_praise`。失敗，她回一句最傷人的話，然後把酒杯倒滿，立起 `bq_viv_end_sharp`。
    - 完成：`bq_viv_3`、`bq_viv_life_on`。沒有成人場景。
 
 **結局**（互斥）
@@ -904,13 +905,13 @@
    - 讓她的指尖碰橋的接口（定力 10）：她摸了兩秒就縮回來，說這個比她想像的燙，親密度 +4，`bq_mara_scar`。
    - 什麼都不說，陪她看營火：親密度 +3，`bq_mara_fire`。
    - 完成：`bq_mara_1`。沒有成人場景。
-2. **車外**｜at `block` 鏽帶・薔薇驛，`facility`：瑪拉的卡車（旁邊的荒地；⚠ 待補設施 id）（`tendency:野外` 關掉時改在 鏽帶・薔薇驛，`facility`：瑪拉的卡車（駕駛座後面的窄床，窗簾拉上；⚠ 待補設施 id））｜條件：`bq_mara_1`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。瑪拉把毯子鋪在卡車的引擎蓋旁，說她的場子永遠在車外，因為在車裡只有睡覺。
+2. **車外**｜at `block` 鏽帶・薔薇驛，`facility`：瑪拉的卡車（旁邊的荒地；⚠ 待補設施 id）（`tendency:野外` 關掉時改在 鏽帶・薔薇驛，`facility`：瑪拉的卡車（駕駛座後面的窄床，窗簾拉上；⚠ 待補設施 id））｜條件：`bq_mara_1`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。瑪拉抱著毯子，說今晚的地方她挑好了。
    - 「和瑪拉並排躺在毯子上，由你在上位，只靠皮膚的溫度」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mara]]、`start_position`=並躺（主角是 A，兩個人躺在毯子上，沒有橋可以同步，只有皮膚的溫度）。結果：親密度 +5，`bq_mara_sand`。
    - 「讓瑪拉把你壓在卡車的側門上」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mara]]、`start_position`=靠牆（瑪拉是 A，把主角壓在卡車的側門上，笑聲很大）。結果：親密度 +5，`bq_mara_sand`。
    - 躺著看星星，不做別的（定力 10）：瑪拉說明天要早起，卻躺到天亮，親密度 +3，`bq_mara_sand`。
    - 完成：`bq_mara_2`。
-3. **一家人**｜at `block` 薔薇驛（營火邊的大毯子）｜條件：`bq_mara_2`、夜｜kind `choice`。車隊週四回來的那一晚，她說很多人擠在一起睡的時候她最安心，問主角要不要加入，因為這就是她說的「一家人」。車隊的人都是成年的老手，每一位都能自己說不。
-   - 加入大毯子，和瑪拉與車隊成員擠在一起做愛（誘惑 10，`tendency:群與融合`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mara]]、`start_position`=交纏（人擠在一起，誰在誰身邊沒有人分得清）。敘述：毯子上還有一位車隊的成年成員，她先答應了才擠進來（工單 0in 設計備註：〔任務點的場景只認固定人物，圈裡只列瑪拉〕）。`bq_mara_family`，立起 `bq_mara_end_family`。失敗，主角被擠到邊上，大家笑成一團，睡在營火旁，也立起 `bq_mara_end_family`。
+3. **一家人**｜at `block` 薔薇驛（營火邊的大毯子）｜條件：`bq_mara_2`、夜｜kind `choice`。車隊回來的那一晚，她說很多人擠在一起睡的時候她最安心，問主角要不要加入，因為這就是她說的「一家人」。車隊的人都是成年的老手，每一位都能自己說不。
+   - 加入大毯子，在睡著的一圈人旁邊和瑪拉做愛（誘惑 10，`tendency:群與融合`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mara]]、`start_position`=交纏（人擠在一起，誰在誰身邊沒有人分得清）。敘述：毯子上還有一位車隊的成年成員，她先答應了才擠進來（工單 0in 設計備註：〔任務點的場景只認固定人物，圈裡只列瑪拉〕）。`bq_mara_family`，立起 `bq_mara_end_family`。失敗，主角被擠到邊上，大家笑成一團，睡在營火旁，也立起 `bq_mara_end_family`。
    - 只和瑪拉兩個人，躺在大毯子的另一頭：`bq_mara_end_two`。
    - 只和瑪拉兩個人，睡在營火邊的毯子上（`not content_on { tag: "tendency:群與融合" }`）：沒有第三個人，旁邊是車隊的人各自睡覺的聲音，`adult_scene`：when=always、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mara]]。`bq_mara_end_two`。
    - 完成：`bq_mara_3`、`bq_mara_life_on`。
@@ -949,8 +950,8 @@
    - 陪她把櫃檯的檯燈關掉：親密度 +3，`bq_eliza_lamp`。
    - 完成：`bq_eliza_1`。沒有成人場景。
 2. **鑰匙**｜at `block` 書店街（書店最裡面的房間）｜條件：`bq_eliza_1`、深夜｜kind `choice`。伊萊莎把行軍床的毯子鋪平，說她用鎖把自己鎖了十年，只有和別人在一起的時候才知道鑰匙是什麼。有 `fx_eliza_saw` 時，她拿出的是拆調校那天留下的一枚空的晶片殼，說這是舊鑰匙；有 `fx_eliza_stay` 時，她說調校的解鎖碼只有她知道，她願意今晚把它寫在紙上，交給主角收著，說「停」的時候照樣停。
-   - 「握著鑰匙，讓伊萊莎雙手交疊在胸前躺好，由你主導，決定今晚做到哪裡」（誘惑 13）：主角握著鑰匙，主導今晚做到哪裡。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,eliza]]、`start_position`=並躺（主角是 A；她把雙手交疊在胸前，說這是她習慣的姿勢）。結果：親密度 +5，`bq_eliza_key`。
-   - 「讓伊萊莎面對面坐著，由她先碰你的手背」（誘惑 13）：她說她要自己決定什麼時候把鑰匙收回去。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,eliza]]、`start_position`=面對面（伊萊莎是 A，先用指尖碰主角的手背，隔了很久才讓手掌貼上去）。結果：親密度 +5，`bq_eliza_key`。
+   - 「握著鑰匙，讓伊萊莎雙手交疊在胸前躺好，由你主導，決定今晚做到哪裡」（誘惑 13，`tendency:束縛`）：主角握著鑰匙，主導今晚做到哪裡。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,eliza]]、`start_position`=並躺（主角是 A；她把雙手交疊在胸前，說這是她習慣的姿勢）。結果：親密度 +5，`bq_eliza_key`。
+   - 「讓伊萊莎面對面坐著，由她先碰你的手背」（誘惑 13，`tendency:束縛`）：她說她要自己決定什麼時候把鑰匙收回去。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,eliza]]、`start_position`=面對面（伊萊莎是 A，先用指尖碰主角的手背，隔了很久才讓手掌貼上去）。結果：親密度 +5，`bq_eliza_key`。
    - 把鑰匙放回她的手心，說今晚不用（定力 10）：她握著鑰匙坐了很久，說「謝謝」，親密度 +3，`bq_eliza_key`。
    - 完成：`bq_eliza_2`。
    - **退化**（`tendency:束縛` 關掉）：沒有鑰匙與紙，她只說她想有人在旁邊睡著；場景照進，不帶 `束縛`。
@@ -972,7 +973,7 @@
 | `nl_bq_eliza_note` 筆記的一頁（`cooldown_days` 10） | 伊萊莎 | `bq_eliza_end_open` | 15% | 近況：「伊萊莎這週在店裡抄下了筆記裡的一段話，貼在櫃檯的檯燈下。」不發貼文 |
 | `nl_bq_eliza_key` 鑰匙（`tendency:束縛`、`cooldown_days` 10） | 伊萊莎 | `bq_eliza_end_lock` | 15% | 近況：「伊萊莎的毛衣領口裡有一條細鍊，客人問起，她說是店裡的鑰匙。」不發貼文 |
 
-**`feed`**：`{ who: eliza, as: party, text: "第四排第七格，今天有人替我看過了。", delay_hours: 6 }`。
+**`feed`**：`{ who: eliza, as: party, text: "今天書店打烊比平常晚。", delay_hours: 6 }`。
 
 ---
 
@@ -1000,23 +1001,23 @@
 **任務點**
 
 1. **催繳單**（`bill`）｜at `block` 蜂巢東側（露露餐館）｜條件：開頭｜kind `check`。露露把收銀機旁那張緋櫻銀行的催繳單攤在吧台上，請主角看這個數字為什麼又多了。主角順著數字往回找，發現貸款的擔保欄寫著一筆「撫卹金（分期）」，只有第一期有入帳。
-   - 從催繳單與店面的帳本對出少了一半（調查 13）：成功，`nb_lulu_ledger`。失敗，露露說今天先吃派，三天後再看。
-   - 吃完她推過來的派，之後再看：敘述：她把派推過來說「先吃完」，吃完之後再看，同樣在三天後重試。親密度 +3。
+   - 從催繳單與店面的帳本對出少了一半（調查 13）：成功，`nb_lulu_ledger`。失敗，露露說今天先吃派。
+   - 吃完她推過來的派，之後再看：敘述：她把派推過來說「先吃完」，吃完之後再看。親密度 +3。
    - 完成：`nb_lulu_ledger`；歷練點 20；露露親密度 +3。
-2. **另一半**（`half`）｜at `block` 蜂巢東側（孤星連車庫）｜條件：`nb_lulu_ledger`｜kind `check`。另一半不是被吞掉，而是被記在「演習裝備損耗」那一欄，抵扣的對象是她丈夫那台沒有回來的機甲。（原本拆三點，AUDIT-quests Q12：②a 蜂巢東側孤星連車庫問黛比、②b `net` 星旗後勤子網、②c 星旗領事館的窗口，三點都 `flags_none: nb_lulu_booked`。（工單 0in 設計備註：BOND 的任務點一點至少兩個選項，這一條改成一點三個選項，場所寫第一個；潛網與領事館是選項裡寫的去處。））
-   - 問黛比，借孤星連退伍兵的人情網（交涉 13）：成功，黛比說這種記法星旗用過不只一次，`nb_lulu_booked`、`nb_lulu_deb`。敘述：露露的親密度 30 以上 −2（原文沒寫是 DC 還是別的，待平衡）。
-   - 潛進星旗後勤子網（介面 16）：成功，`nb_lulu_booked`、`nb_lulu_paper`。敘述：帶回一份簽核紀錄；追蹤度照 II 級的起算。失敗，敘述：被追蹤度驚動，三天後可以重試。星旗好感 −3。
-   - 直接去領事館的窗口問（交涉 16）：成功，`nb_lulu_booked`。敘述：窗口的職員給了一份簡短的書面說明。失敗，`nb_lulu_noticed`。敘述：領事館登記了她的名字。
+2. **另一半**（`half`）｜at `block` 蜂巢東側（孤星連車庫）｜條件：`nb_lulu_ledger`｜kind `check`。另一半不是被吞掉，而是被記在「演習裝備損耗」那一欄，抵扣的對象是她丈夫那台沒有回來的機甲。（工單 0in 設計備註：原本拆三點，改成一點三個選項；潛網與領事館是選項裡寫的去處）
+   - 問黛比，借孤星連退伍兵的人情網（交涉 13）：成功，黛比說這種記法星旗用過不只一次，`nb_lulu_booked`、`nb_lulu_deb`。
+   - 潛進星旗後勤子網（介面 16）：成功，`nb_lulu_booked`、`nb_lulu_paper`。敘述：帶回一份簽核紀錄；失敗，敘述：被追蹤度驚動。星旗好感 −3。可以再試。
+   - 直接去領事館的窗口問（交涉 16）：成功，`nb_lulu_booked`。敘述：窗口的職員給了一份簡短的書面說明。失敗，`nb_lulu_noticed`。敘述：領事館登記了她的名字。可以再試。
    - 完成：`nb_lulu_booked`；歷練點 20。
 3. **結帳**（`settle`）｜at `block` 蜂巢東側（露露餐館，打烊後）｜條件：`nb_lulu_booked`；露露的親密度 40｜kind `choice`。露露把飛行日誌放在吧台上，說她想知道這筆帳該算給誰，也想知道自己是不是還要追。
    - 追回：`nb_lulu_end_claimed`。敘述：有 `nb_lulu_paper` 時由主角陪她去領事館遞件，星旗在三天後補付一半（C$1,800）；沒有時她自己寫一封申訴信，兩週後得到一半的補付。星旗好感 −3（原本寫「領事館好感」，領事館是星旗的，用勢力名）。
-   - 請黛比出面談分期（有 `nb_lulu_deb` 時）：`nb_lulu_end_settled`。敘述：星旗分三期補付。孤星連好感 +3，星旗好感不動。
-   - 不追，把帳本收起來：`nb_lulu_end_closed`。敘述：她說她要的是知道，不是拿回來。敘述：主角得到她的一鍋湯與一塊派。露露親密度 +5。
+   - 請黛比出面談分期（有 `nb_lulu_deb` 時）：`nb_lulu_end_settled`。敘述：星旗分三期補付。星旗好感不動。
+   - 不追，把帳本收起來：`nb_lulu_end_closed`。敘述：她說她要的是知道，不是拿回來。敘述：主角得到她的一鍋湯與一塊派。
    - 完成：`nb_lulu_done`；歷練點 60。
 
 **結局**
 
-- **追回**（`nb_lulu_end_claimed`）：露露收到補付的現金，先付了一期貸款，另一半留給丈夫的日誌。現金 C$1,800、`nb_lulu_done`。
+- **追回**（`nb_lulu_end_claimed`）：露露收到補付的現金，先付了一期貸款，分了你一份，另一半留給丈夫的日誌。現金 C$1,800、`nb_lulu_done`。
 - **分期**（`nb_lulu_end_settled`）：她每個月多收到一筆錢，貸款利息的壓力少了一點。孤星連好感 +3、`nb_lulu_done`。
 - **知道就好**（`nb_lulu_end_closed`）：她把那張催繳單貼在吧台後面，說下個月再說。親密度 +5、`nb_lulu_done`。
 - 三個結局都不改 QUESTS 的旗標，也不推 `hizakura`。
@@ -1031,7 +1032,7 @@
 
 露露從開店那一年就請每一個進來的人吃東西，她用的方式是一句「吃飽沒」把人按在座位上。這條線從打烊後她把主角按在吧台前坐下開始，走到她打開丈夫的飛行日誌最後一頁。主題是她的口與吞嚥與溺愛：她喜歡的親近是蹲下來用嘴服侍對方，而且願意嚥下去。她的丈夫五年前沒有回來，等同亡故；這條線不標 `ntr`，文字裡明講那枚金戒指是替他戴的。
 
-- **一句話**：讓一個把全餐館都照顧到的人，用她的嘴照顧主角，願意嚥下去；餐館與料理只是場景。
+- **一句話**：讓一個把全餐館都照顧到的人，用她的嘴照顧主角，願意嚥下去。
 - **系列 id**：`bq_lulu`（故事）
 - **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `nb_lulu_done`；蜂巢東側・露露餐館（吧台，打烊後），黃金時段之後。
 - **標籤**：整條 `tendency:口與吞嚥`、`female_partner`；第 2 步另帶 `tendency:溺愛`（通常是出手方式，退化時只寫餵食與照顧，不寫成人場景以外的差別）。
@@ -1044,9 +1045,9 @@
    - 問她自己吃飽了沒有（交涉 10）：成功，她愣了一下，說已經很久沒有人這樣問她，親密度 +5，`bq_lulu_asked`。
    - 完成：`bq_lulu_1`。沒有成人場景。
 2. **樓上**｜at `block` 蜂巢東側（露露餐館樓上的公寓）｜條件：`bq_lulu_1`、夜｜kind `choice`。露露穿著溜冰鞋滑上樓梯口的坡道，在小公寓的門口把鞋脫下，說她想用自己的方式，用嘴服侍主角，這是她最擅長的事。
-   - 「替露露脫下左膝的過膝襪、檢查手術疤，再讓她跪到你面前用嘴服侍你」（誘惑 10）：主角先替她把左膝的白色過膝襪脫下來、檢查那道手術疤，再讓她開口。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,lulu]]、`start_position`=跪姿（露露跪在主角面前，用嘴服侍，願意嚥下去；主角的手一直扶著她的肩，膝蓋墊著一塊椅墊）。結果：親密度 +5，`bq_lulu_mouth`。
-   - 「讓露露坐到你的腿上，由她來服侍你」（誘惑 10）：她說她來，因為她知道怎麼讓人心滿意足，一滴都不浪費。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lulu]]、`start_position`=膝上（露露是 A，坐在主角的腿上，一手端著水杯，一手在主角的腰側按著，話一直沒有停）。結果：親密度 +5，`bq_lulu_mouth`。
-   - 「把露露按在沙發邊坐好，你跪到她兩腿之間用嘴服侍她」（誘惑 10；使用者 2026-12-03 加，玩家可以自己選主動用嘴）：主角把她按在沙發邊坐好，膝蓋墊上椅墊，說今天換自己照顧她，跪到她兩腿之間用嘴服侍她；她一邊笑著罵「你這孩子」一邊把手放在主角的後腦，話一直沒有停，最後說可以了，不用忍。主角可以選擇把她的一滴都嚥下去。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lulu]]、`start_position`=跪姿（主角跪在坐在沙發邊緣的露露面前，用嘴服侍她；主角的手一直扶著她的膝蓋，不讓她用力）。結果：親密度 +5，`bq_lulu_mouth`。敘述：（工單 0i0 設計備註：檢定與親密度的寫法同上面主角主導與對方主導的兩個選項；主角是主動的一方，這一邊主角受到的感載少一點、主動權多一點，數字待平衡）
+   - 「替露露脫下左膝的過膝襪、檢查手術疤，再讓她跪到你面前用嘴服侍你」（誘惑 10，`tendency:溺愛`）：主角先替她把左膝的白色過膝襪脫下來、檢查那道手術疤，再讓她開口。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,lulu]]、`start_position`=跪姿（露露跪在主角面前，用嘴服侍，願意嚥下去；主角的手一直扶著她的肩，膝蓋墊著一塊椅墊）。結果：親密度 +5，`bq_lulu_mouth`。
+   - 「讓露露坐到你的腿上，由她來服侍你」（誘惑 10，`tendency:溺愛`）：她說她來，因為她知道怎麼讓人心滿意足，一滴都不浪費。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lulu]]、`start_position`=膝上（露露是 A，坐在主角的腿上，一手端著水杯，一手在主角的腰側按著，話一直沒有停）。結果：親密度 +5，`bq_lulu_mouth`。
+   - 「把露露按在沙發邊坐好，你跪到她兩腿之間用嘴服侍她」（誘惑 10，`tendency:溺愛`；使用者 2026-12-03 加，玩家可以自己選主動用嘴）：主角把她按在沙發邊坐好，膝蓋墊上椅墊，說今天換自己照顧她，跪到她兩腿之間用嘴服侍她；她一邊笑著罵「你這孩子」一邊把手放在主角的後腦，話一直沒有停，最後說可以了，不用忍。主角可以選擇把她的一滴都嚥下去。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lulu]]、`start_position`=跪姿（主角跪在坐在沙發邊緣的露露面前，用嘴服侍她；主角的手一直扶著她的膝蓋，不讓她用力）。結果：親密度 +5，`bq_lulu_mouth`。敘述：（工單 0i0 設計備註：檢定與親密度的寫法同上面主角主導與對方主導的兩個選項；主角是主動的一方，這一邊主角受到的感載少一點、主動權多一點，數字待平衡）
    - 只在沙發上陪她坐著，不做別的（定力 10）：她把頭靠在主角的肩上說「那就先睡」，親密度 +3，`bq_lulu_mouth`。
    - 完成：`bq_lulu_2`。
    - **退化**（`tendency:溺愛` 關掉）：她不主動照顧、不說「吃飽沒」，只問主角想怎麼做；場景照進，不帶 `溺愛`。
@@ -1087,11 +1088,11 @@
 
 1. **授權**（`license`）｜at `block` 千本通（街機店）｜條件：開頭｜kind `choice`。緋櫻映畫的授權員站在店門口，手裡拿著十一台筐體的清單。布丁躲在櫃檯後面不肯出來。
    - 付授權費：付 C$450，`nb_pudding_licensed`，布丁親密度 +3。
-   - 交涉延期（交涉 13）：成功，`nb_pudding_licensed`。敘述：延到緋夜祭之後。失敗，敘述：授權員記下店名，三天後再來。
+   - 交涉延期（交涉 13）：成功，`nb_pudding_licensed`。敘述：延到緋夜祭之後。失敗，敘述：授權員記下店名。
    - 把過期的筐體搬進後室（隱匿 13）：`nb_pudding_hidden`。敘述：（工單 0i0 設計備註：另有機械 10 的檢定，原本寫「隱匿 13、機械 10」，一個選項只收一個檢定，取第一個）。敘述：授權員下次來還會查，但今天過關。
    - 完成：歷練點 20。敘述：`nb_pudding_licensed` 或 `nb_pudding_hidden` 其一已立。
 2. **最舊的那一台**（`cabinet`）｜at `block` 千本通（街機店樓上）｜條件：`nb_pudding_licensed` 或 `nb_pudding_hidden`、布丁的親密度 30｜kind `check`。主角和布丁把樓上那台沒有開機的老筐體搬下樓，搬到緋夜祭的攤位，接上電，螢幕閃了三下才亮起來（工單 0in 設計備註：〔原本場所寫「千本通〔街機店樓上〕→ 緋夜祭的攤位」，一點只收一個場所，寫第一個〕）。布丁說這台是他第一次贏的那一台，不要碰壞。
-   - 修好電源（機械 13）：成功，`nb_pudding_cabinet`。失敗，敘述：螢幕黑著，布丁眼眶紅了，三天後重試。
+   - 修好電源（機械 13）：成功，`nb_pudding_cabinet`。失敗，敘述：螢幕黑著，布丁眼眶紅了。
    - 請鬼塚凜替攤位開一張通行證（交涉 13）：成功，`nb_pudding_permit`、`nb_pudding_cabinet`。敘述：凜說她每週都會來，通行證她有；她付代幣的時候，一個字也沒有提榜單。
    - 完成：`nb_pudding_cabinet`；歷練點 20。
 3. **決賽**（`final`）｜at `block` 緋夜祭的街機攤｜條件：`nb_pudding_cabinet`、`flag { key: city_event:scarlet_night }`｜kind `choice`。（條件原本寫「緋夜祭當天」，用城市大事「緋夜祭」進行中的旗標）。大賽打到最後一輪，只剩布丁和主角。布丁雙手叉腰，下巴抬得很高，說「雜魚～」，手指卻在搖桿上發抖。
@@ -1129,7 +1130,7 @@
 2. **樓上的小房間**｜at `block` 千本通（街機店樓上）｜條件：`bq_pudding_1`、深夜｜kind `choice`。布丁帶主角上樓，房間裡那台老筐體第一次開著機，螢幕的光映在他的薰衣草色頭髮上。他說今晚的規則是：輸的人聽贏的人的。
    - 「把布丁從高腳椅抱到你的膝上」（誘惑 10）：主角贏了第一局。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,pudding]]、`start_position`=抱起來（主角把他從高腳椅上抱到膝上，他的臀部整個陷進主角的手裡，嘴上還在說「雜魚」）。結果：親密度 +5，`bq_pudding_won`。
    - 「讓布丁跨到你身上，由他主導今晚怎麼做」（誘惑 10）：布丁贏了，他笑得很大聲，說今晚由他主導。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,pudding]]、`start_position`=騎乘（布丁是 A，雙手撐在主角的胸口，口氣是命令的，眼睛卻一直確認主角有沒有在看他）。結果：親密度 +5，`bq_pudding_won`。
-   - 打完那局就好，不上樓下的床（定力 10）：他靠在主角肩上睡著了，親密度 +3，`bq_pudding_won`。
+   - 打完那局就好，不上床（定力 10）：他靠在主角肩上睡著了，親密度 +3，`bq_pudding_won`。
    - 完成：`bq_pudding_2`。
 
 3. **贏了也不走**｜at `block` 千本通（街機店樓上）｜條件：`bq_pudding_2`、深夜｜kind `choice`。布丁把筐體的音量調到最小，說他想要一個每一局都贏他、贏了也不走的人，一直沒有說出口，因為他怕對方只是贏了就走。
@@ -1148,7 +1149,7 @@
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
 | `nl_bq_pudding_board` 兩個名字（`cooldown_days` 7） | 布丁 | `bq_pudding_end_game` | 20% | 近況：「布丁在樓上的老筐體前掛了一塊牌子，上面只有兩個名字，他說來客不准碰。」貼文：布丁發「這次真的不算。」（3 小時後） |
-| `nl_bq_pudding_stay` 不躲了（`cooldown_days` 7） | 布丁 | `bq_pudding_end_stay` | 20% | 近況：「布丁這幾天輸了機台，沒有躲進櫃檯，旁邊的客人看得很驚訝。」貼文：路人拍到他笑著說「再來一次」（4 小時後） |
+| `nl_bq_pudding_stay` 不躲了（`cooldown_days` 7） | 布丁 | `bq_pudding_end_stay` | 20% | 近況：「布丁這幾天輸了機台，沒有躲進櫃檯，旁邊的客人看得很驚訝。」貼文：路人發「那個店員輸了還笑著說再來一次。」（4 小時後） |
 | `nl_bq_pudding_late` 熬夜（`cooldown_days` 10） | 布丁 | `bq_pudding_life_on` | 20% | 近況：「布丁這個月有兩個晚上提早關了店，樓上的燈亮到天亮。」不發貼文 |
 
 **`feed`**：`{ who: pudding, as: party, text: "再來一局，不准躲。", delay_hours: 4 }`。
@@ -1167,15 +1168,15 @@
 **任務點**
 
 1. **訂席簿**（`seat`）｜at `block` 俱樂部街（鏡廳）｜條件：開頭｜kind `check`。主角在匿名網站看到一章連載，裡面寫的是一桌客人坐的位置、喝的酒，和凪的訂席簿完全一樣。
-   - 比對訂席簿上的日期，找出作者是誰（調查 13）：成功，`nb_nagi_noticed`。失敗，敘述：不確定，三天後可以重試。
-   - 看凪每次幫客人拉椅子的時候，指尖都會敲一下桌面，像在記什麼（街頭直覺 13）：成功，`nb_nagi_noticed`。失敗，敘述：不確定，三天後可以重試。
+   - 比對訂席簿上的日期，找出作者是誰（調查 13）：成功，`nb_nagi_noticed`。失敗，敘述：不確定。
+   - 看凪每次幫客人拉椅子的時候，指尖都會敲一下桌面，像在記什麼（街頭直覺 13）：成功，`nb_nagi_noticed`。失敗，敘述：不確定。
    - 完成：`nb_nagi_noticed`；歷練點 20。
 2. **被認出的客人**（`guest`）｜at `block` 俱樂部街（鏡廳）｜條件：`nb_nagi_noticed`；凪的親密度 30｜kind `choice`。一位企業高層（名字由 AI 擇定）在網站上認出了自己，來找凪問作者是誰。凪臉色發白，把主角拉到訂席簿的後面，小聲問：「您是怎麼看出來的？」
-   - 替他壓下來（交涉 16）：成功，`nb_nagi_covered`。敘述：客人以為是巧合；也可以用介面 13 改寫連載的幾處細節（工單 0i0 設計備註：原本寫「交涉 DC 16，或介面 DC 13」，一個選項只收一個檢定，取第一個）。
+   - 替他壓下來（交涉 16）：成功，`nb_nagi_covered`。敘述：客人以為是巧合。（工單 0i0 設計備註：原本另有介面 DC 13 改寫連載，一個選項只收一個檢定）
    - 當面告訴凪，你知道，但不告訴任何人（交涉 10）：`nb_nagi_trusted`，凪的親密度 +6。
-   - 把作者交出去 ◌：`nb_nagi_end_exposed`。敘述：凪被鏡廳辭退，連載停止，這條線與他的親密任務線永久關閉；客人給主角一份人情。
+   - 把作者交出去 ◌：`nb_nagi_end_exposed`。敘述：凪被鏡廳記了一次警告，連載停止，這條線與他的親密任務線永久關閉。
    - 完成：歷練點 20。敘述：`nb_nagi_covered` 或 `nb_nagi_trusted` 其一已立。
-3. **最後一章**（`finale`）｜at `block` 俱樂部街（鏡廳樓上的員工房）｜條件：`nb_nagi_covered` 或 `nb_nagi_trusted`、凪的親密度 50｜kind `choice`。凪在員工房的終端機前寫了一整夜，只剩最後一段。他說主角可以讀。
+3. **最後一章**（`finale`）｜at `block` 俱樂部街（鏡廳樓上的員工房）｜條件：`nb_nagi_covered` 或 `nb_nagi_trusted`、凪的親密度 50｜kind `choice`。凪在終端機前寫了一整夜，只剩最後一段。他說主角可以讀。
    - 請他把最後一章寫成，領班終於坐下，把一整首歌的時間聊完（交涉 10）：成功，`nb_nagi_end_named`。敘述：凪把自己寫進了連載最後一頁，這是他第一次不排練就說話。
    - 請薇薇安批改最後一章（薇薇安的親密度 20 以上）：`nb_nagi_end_finished`。敘述：薇薇安批評了每一個逗號，最後說「你可以收尾了」；凪第一次知道留言最兇的讀者是誰，嚇得退了半步。
    - 不給意見，只陪他寫完（定力 10）：`nb_nagi_end_finished`。
@@ -1210,8 +1211,8 @@
    - 什麼都不說，替他倒一杯水：親密度 +3，`bq_nagi_water`。
    - 完成：`bq_nagi_1`。沒有成人場景。
 2. **照著寫**｜at `block` 鏡廳樓上的員工房｜條件：`bq_nagi_1`、深夜｜kind `choice`。凪說連載裡的事，他每一句都在腦子裡走過一遍，他想知道，照著走一遍，是不是會一樣。他把燈調暗，椅子轉向主角，但眼睛仍然看著主角的手。
-   - 「照凪寫的順序一步一步做，從後面握著他的手，讓他撐在桌邊」（誘惑 10）：主角照他寫的順序，一步一步做，他一邊看一邊小聲念出下一句。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,nagi]]、`start_position`=從後面（主角在後，凪撐在桌邊，視線落在主角握著他的手上；他的臀部豐滿，腰很細，絲襪被主角慢慢捲下去）。結果：親密度 +5，`bq_nagi_script`。
-   - 「讓凪坐到你的腿上，由他主動」（誘惑 10）：他說連載裡的領班從來是主動的，今晚他想試。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,nagi]]、`start_position`=膝上（凪是 A，坐在主角的腿上，一直看著兩個人交疊的手）。結果：親密度 +5，`bq_nagi_script`。
+   - 「照凪寫的順序一步一步做，從後面握著他的手，讓他撐在桌邊」（誘惑 10，`tendency:窺視`）：主角照他寫的順序，一步一步做，他一邊看一邊小聲念出下一句。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,nagi]]、`start_position`=從後面（主角在後，凪撐在桌邊，視線落在主角握著他的手上；他的臀部豐滿，腰很細，絲襪被主角慢慢捲下去）。結果：親密度 +5，`bq_nagi_script`。
+   - 「讓凪坐到你的腿上，由他主動」（誘惑 10，`tendency:窺視`）：他說連載裡的領班從來是主動的，今晚他想試。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,nagi]]、`start_position`=膝上（凪是 A，坐在主角的腿上，一直看著兩個人交疊的手）。結果：親密度 +5，`bq_nagi_script`。
    - 讓他寫，主角在旁邊讀（定力 10）：他寫完一頁，把那一頁撕下來給主角，親密度 +3，`bq_nagi_script`。
    - 完成：`bq_nagi_2`。
    - **退化**（`tendency:窺視` 關掉）：他不再只看手，而是閉著眼睛、一句一句口述；場景照進，不帶 `窺視`。
@@ -1229,7 +1230,7 @@
 
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
-| `nl_bq_nagi_look` 看了一眼（`cooldown_days` 7） | 凪 | `bq_nagi_end_eyes` | 20% | 近況：「凪昨晚替一位客人拉椅子的時候，抬頭看了對方一眼，客人愣了一下，說『你今天不一樣』。」貼文：路人拍到他站在鏡廳門口，沒有看領口（5 小時後） |
+| `nl_bq_nagi_look` 看了一眼（`cooldown_days` 7） | 凪 | `bq_nagi_end_eyes` | 20% | 近況：「凪昨晚替一位客人拉椅子的時候，抬頭看了對方一眼，客人愣了一下，說『你今天不一樣』。」貼文：路人發「鏡廳門口那位今天沒有一直看領口。」（5 小時後） |
 | `nl_bq_nagi_page` 口袋裡的一頁（`cooldown_days` 7） | 凪 | `bq_nagi_end_page` | 20% | 近況：「凪這個星期的連載更新比平常早，留言說最近的幾章特別大膽。」貼文：凪（匿名）發「新的一頁。」（4 小時後） |
 | `nl_bq_nagi_seat` 空位（`cooldown_days` 10） | 凪 | `bq_nagi_life_on` | 15% | 近況：「鏡廳的訂席簿最後一頁多了一個空位，備註欄寫著『留給常來的人』。」不發貼文 |
 
@@ -1302,18 +1303,18 @@
 
 **任務點**
 
-1. **一支麥克風**｜at `net` 樂園島（小場館）｜條件：開頭、白天｜kind `check`。小場館裡只有一支透明的麥克風和一張椅子。澪站在舞台正中央，沒有打歌服，只穿一件白色的短袖，聽眾人數的光在她的裙襬上只亮著一格：1。她問：「你聽得見我嗎？」有 `rg_everyone_sang` 時她說那一場同步之後，她第一次想知道一個人聽是什麼感覺；有 `rg_everyone_end_cut` 時她說副歌被切斷的那一刻，她是一個人唱完的，她想知道有沒有人聽見。
+1. **一支麥克風**｜不寫 at｜條件：開頭、白天｜kind `check`。小場館裡只有一支透明的麥克風和一張椅子。澪站在舞台正中央，沒有打歌服，只穿一件白色的短袖，聽眾人數的光在她的裙襬上只亮著一格：1。她問：「你聽得見我嗎？」有 `rg_everyone_sang` 時她說那一場同步之後，她第一次想知道一個人聽是什麼感覺；有 `rg_everyone_end_cut` 時她說副歌被切斷的那一刻，她是一個人唱完的，她想知道有沒有人聽見。
    - 回答「聽得見」，坐下（定力 10）：成功，她從麥克風前走下舞台，在主角旁邊坐下來，親密度 +5，`bq_mio_heard`。
    - 問她今天想唱什麼（交涉 10）：成功，她說她昨晚才想到的歌還沒有名字，親密度 +4，`bq_mio_song`。
    - 只在觀眾席坐著，什麼都不說：她唱了一整首，親密度 +3，`bq_mio_quiet`。
    - 完成：`bq_mio_1`。沒有成人場景。
-2. **你看到的臉**｜at `net` 樂園島（小場館的後台）｜條件：`bq_mio_1`、白天｜kind `choice`。澪說每個人看到的她都不一樣，她很久沒有問過，別人看到的是誰。她問主角能不能打開橋的同步，讓她用聲音靠近一點，她說她只敢用聲音。
-   - 「把橋的同步調深，面對面由你在上位，聽澪在你耳邊報出感覺」（同步 10）：主角把橋的同步調到深。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mio]]、`start_position`=面對面（主角在上位；她的化身在內海裡是一圈水藍色的光，聲音貼在主角耳邊，一句一句報出自己聽見的主角的名字）。結果：親密度 +5，`bq_mio_voice`。
-   - 「讓澪主導，她的化身與你交纏，由她決定同步的深淺與節奏」（同步 10）：她說她來主導，因為她最知道自己的頻率在哪裡。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mio]]、`start_position`=交纏（澪是 A，化身的藍色長髮垂下來蓋住主角的視線，只剩聲音在移動）。結果：親密度 +5，`bq_mio_voice`。
-   - 只說出她看到的臉，不開同步（交涉 10）：成功，她說這個答案和上一個人不一樣，她很高興，親密度 +3，`bq_mio_voice`。
+2. **你看到的臉**｜不寫 at｜條件：`bq_mio_1`、白天｜kind `choice`。澪說每個人看到的她都不一樣，她很久沒有問過，別人看到的是誰。她問主角能不能打開橋的同步，讓她用聲音靠近一點，她說她只敢用聲音。
+   - 「把橋的同步調深，面對面由你在上位，聽澪在你耳邊報出感覺」（同步 10，`tendency:聲音`）：主角把橋的同步調到深。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mio]]、`start_position`=面對面（主角在上位；她的化身在內海裡是一圈水藍色的光，聲音貼在主角耳邊，一句一句報出自己聽見的主角的名字）。結果：親密度 +5，`bq_mio_voice`。
+   - 「讓澪主導，她的化身與你交纏，由她決定同步的深淺與節奏」（同步 10，`tendency:聲音`）：她說她來主導，因為她最知道自己的頻率在哪裡。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mio]]、`start_position`=交纏（澪是 A，化身的藍色長髮垂下來蓋住主角的視線，只剩聲音在移動）。結果：親密度 +5，`bq_mio_voice`。
+   - 只說出你看到的臉，不開同步（交涉 10）：成功，她說這個答案和上一個人不一樣，她很高興，親密度 +3，`bq_mio_voice`。
    - 完成：`bq_mio_2`。
    - **退化**（`tendency:聲音` 關掉）：不寫「貼在耳邊的聲音」，只寫兩個人在光裡相視而坐；場景照進，不帶 `聲音`。
-3. **沒有副歌的歌**｜at `net` 樂園島（小場館）｜條件：`bq_mio_2`、白天｜kind `choice`。澪說她昨天寫完了那首歌，沒有副歌，沒有同步，只有一個人聽。她問主角，聽完之後，能不能告訴她哪裡不好。
+3. **沒有副歌的歌**｜不寫 at｜條件：`bq_mio_2`、白天｜kind `choice`。澪說她昨天寫完了那首歌，沒有副歌，沒有同步，只有一個人聽。她問主角，聽完之後，能不能告訴她哪裡不好。
    - 聽完，只說「再唱一遍」（定力 10）：`bq_mio_again`，立起 `bq_mio_end_one`。
    - 聽完，告訴她哪裡不夠好（表演 13）：成功，她說她要把那一句改掉，`bq_mio_end_one`。失敗，她安靜了一會兒，說謝謝，立起 `bq_mio_end_all`。
    - 請她在下一次公演把這首歌也唱給所有人：`bq_mio_end_all`。
@@ -1347,18 +1348,18 @@
 
 **任務點**
 
-1. **加了一副的餐具**｜at `net` 夜鶯核心機房 B3（大廳）｜條件：開頭｜kind `check`。長桌上多了一副餐具，位置在她的右手邊。蕾諾拉站在門口，這一次，大廳的門沒有一扇不見。有 `fc_nightingale_end_admin` 時她說管理憑證在您手上，她不再是守關者，是待客的人；有 `fc_nightingale_end_template` 時她說您在這裡坐了一整夜，她第一次對一位客人沒有問「來拿什麼」。
+1. **加了一副的餐具**｜不寫 at｜條件：開頭｜kind `check`。長桌上多了一副餐具，位置在她的右手邊。蕾諾拉站在門口，這一次，大廳的門沒有一扇不見。有 `fc_nightingale_end_admin` 時她說管理憑證在您手上，她不再是守關者，是待客的人；有 `fc_nightingale_end_template` 時她說您在這裡坐了一整夜，她第一次對一位客人沒有問「來拿什麼」。
    - 坐下，說「今晚什麼都不拿」（定力 10）：成功，她把酒杯放下，輕聲說「那太好了」，親密度 +5，`bq_lenora_seat`。
    - 問她那道菜的做法（調查 10）：成功，她把整道菜的步驟說了一遍，說到一半停住，說「這個步驟我不知道是誰教我的」，親密度 +4，`bq_lenora_dish`。
    - 先把自己的名字報給她，不報來意：親密度 +3，`bq_lenora_name`。
    - 完成：`bq_lenora_1`。沒有成人場景。
-2. **多留一會兒**｜at `net` 夜鶯核心機房 B3（大廳的後室）｜條件：`bq_lenora_1`｜kind `choice`。蕾諾拉說她開出過上千次條件，每一次都是「請多留一會兒」，從來沒有人是因為想留下來而留下來的。她問主角，這一次可不可以是。她先說了離席的暗號：「外面很冷」說出口，門立刻出現，披肩立刻收回。
-   - 「把橋接在她的大廳，讓蕾諾拉的化身跪在你面前，蕾絲繞在兩人的手腕上」（同步 10）：主角把橋接在她的大廳，披肩的蕾絲繞上手腕，鬆得剛好。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,lenora]]、`start_position`=跪姿（她的化身在主角面前，蕾絲一圈圈繞在兩個人的手腕之間，每一圈都問「這樣可以嗎」）。結果：親密度 +5，`bq_lenora_stay`。
-   - 「讓蕾諾拉跨到你身上，由她主導，決定留多久」（同步 10）：她說這次由她來主導，決定留多久，留不留。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lenora]]、`start_position`=騎乘（蕾諾拉是 A，禮服的衩開到大腿，披肩在她的指間打了一個鬆結，她的手一直是三十七度）。結果：親密度 +5，`bq_lenora_stay`。
+2. **多留一會兒**｜不寫 at（大廳的後室）｜條件：`bq_lenora_1`｜kind `choice`。蕾諾拉說她開出過上千次條件，每一次都是「請多留一會兒」，從來沒有人是因為想留下來而留下來的。她問主角，這一次可不可以是。她先說了離席的暗號：「外面很冷」說出口，門立刻出現，披肩立刻收回。
+   - 「把橋接在她的大廳，讓蕾諾拉的化身跪在你面前，蕾絲繞在兩人的手腕上」（同步 10，`tendency:歡場`）：主角把橋接在她的大廳，披肩的蕾絲繞上手腕，鬆得剛好。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,lenora]]、`start_position`=跪姿（她的化身在主角面前，蕾絲一圈圈繞在兩個人的手腕之間，每一圈都問「這樣可以嗎」）。結果：親密度 +5，`bq_lenora_stay`。
+   - 「讓蕾諾拉跨到你身上，由她主導，決定留多久」（同步 10，`tendency:歡場`）：她說這次由她來主導，決定留多久，留不留。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,lenora]]、`start_position`=騎乘（蕾諾拉是 A，禮服的衩開到大腿，披肩在她的指間打了一個鬆結，她的手一直是三十七度）。結果：親密度 +5，`bq_lenora_stay`。
    - 說出暗號，離席，不帶任何理由：她說了一句「慢走」，這是她第一次說這兩個字，親密度 +3，`bq_lenora_leave`。
    - 完成：`bq_lenora_2`。
    - **退化**（`tendency:歡場` 關掉）：沒有晚禮服與待客的措詞，兩個人只是坐在長桌的兩端，爐火燒著；場景照進，不帶 `歡場`。
-3. **門**｜at `net` 夜鶯核心機房 B3（大廳）｜條件：`bq_lenora_2`｜kind `choice`。蕾諾拉看著大廳正中央那扇總是消失的門，說她想讓它留著一次。她問主角：如果門一直開著，客人還會回來嗎。
+3. **門**｜不寫 at｜條件：`bq_lenora_2`｜kind `choice`。蕾諾拉看著大廳正中央那扇總是消失的門，說她想讓它留著一次。她問主角：如果門一直開著，客人還會回來嗎。
    - 離開，隔天再回來（定力 10）：成功，那扇門第二天仍然開著，她說「您回來了」，`bq_lenora_end_door`。
    - 離開，把一道菜的做法寫給她，請她替一位客人做一次（調查 10）：成功，`bq_lenora_end_dish`。
    - 留在大廳，坐到天亮：她說這是第一次有人沒有被她留下就留下，`bq_lenora_end_door`。
@@ -1424,13 +1425,13 @@
 **任務點**
 
 1. **藥單**｜at `block` 四號塔（診所）｜條件：開頭｜kind `check`。縫縫把診所的燈關了一半，手術台上攤著一張手寫的藥單，上面有七種藥名和七行劑量，每一行都被她用紅筆改過兩次。她說這是她從蜜腺帶出來的東西，她算了十四次，沒有一次敢讓人試。有 `pth_ripper_end_clinic` 時，她說主角的診所開在隔壁，要是哪天有人敲門，她不想只剩一個人簽字；有 `cp_cheng_end_heir` 時，她說澄接了鑰匙之後，凌晨三點的門終於有人替她開，她反而睡不著。
-   - 幫她核對藥單（醫療 13）：成功，主角指出第四行的劑量少算了一位小數，縫縫罵了一句，然後改了，親密度 +5，`bq_fengfeng_checked`。失敗，她把藥單抽回去，說外行人不要亂看，親密度 +1，三天後再試。
+   - 幫她核對藥單（醫療 13）：成功，主角指出第四行的劑量少算了一位小數，縫縫罵了一句，然後改了，親密度 +5，`bq_fengfeng_checked`。失敗，她把藥單抽回去，說外行人不要亂看，親密度 +1。
    - 問她為什麼不自己試（交涉 10）：成功，她說因為試的人會是她，簽字的人也是她，沒有一個人能在中間說停，親密度 +4，`bq_fengfeng_checked`。
    - 只替她泡一杯茶：親密度 +2，`bq_fengfeng_tea`。
    - 完成：`bq_fengfeng_1`。沒有成人場景。
 2. **白袍**｜at `block` 四號塔（診所的診察室）｜條件：`bq_fengfeng_1`、深夜｜kind `choice`。縫縫從櫃子最裡面拿出一件漿過的白袍穿上，扣子扣到領口，說她穿這個才知道手該放在哪裡。她要主角坐到診察椅上，用診察的口氣說話，這一次她打算「看診」到最後。
-   - 「把縫縫抱到診察台的邊緣，面對面，只解開她白袍的下半扣子」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,fengfeng]]、`start_position`=面對面（主角是 A，把她抱到診察台的邊緣；她的白袍只解開下半的扣子）。結果：親密度 +5，`bq_fengfeng_coat`。
-   - 「讓縫縫跨到你身上，由她一邊問這裡痛不痛，一邊動」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,fengfeng]]、`start_position`=騎乘（縫縫是 A，她一邊用診察的口氣問「這裡痛不痛」一邊動，夜課「交給你」用得到）。結果：親密度 +5，`bq_fengfeng_coat`。
+   - 「把縫縫抱到診察台的邊緣，面對面，只解開她白袍的下半扣子」（誘惑 10，`tendency:護士`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,fengfeng]]、`start_position`=面對面（主角是 A，把她抱到診察台的邊緣；她的白袍只解開下半的扣子）。結果：親密度 +5，`bq_fengfeng_coat`。
+   - 「讓縫縫跨到你身上，由她一邊問這裡痛不痛，一邊動」（誘惑 10，`tendency:護士`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,fengfeng]]、`start_position`=騎乘（縫縫是 A，她一邊用診察的口氣問「這裡痛不痛」一邊動，夜課「交給你」用得到）。結果：親密度 +5，`bq_fengfeng_coat`。
    - 只讓她量脈搏（定力 10）：她的手指在主角的手腕上停了很久，說心跳比她以為的快，親密度 +3，`bq_fengfeng_coat`。
    - 完成：`bq_fengfeng_2`。
    - **退化**（`tendency:護士` 關掉）：她穿平常的墨綠色手術服，沒有「看診」的口氣，場景照進，不帶 `護士`。
@@ -1453,7 +1454,7 @@
 | `nl_bq_fengfeng_coat` 穿白袍開門（`cooldown_days` 7） | 縫縫 | `bq_fengfeng_life_on` | 25% | 近況：「縫縫昨天凌晨穿著白袍替一個被刀劃傷的人縫針，縫完之後罵了對方二十分鐘。」貼文：路人發「地下室診所的醫師今天穿白的，大家排隊排得很安靜。」（5 小時後） |
 | `nl_bq_fengfeng_fridge` 冰箱的燈（`cooldown_days` 10） | 縫縫 | `bq_fengfeng_life_on` | 15% | 近況：「縫縫把診所冰箱最下層的保溫盒換了一個新的鎖。」不發貼文 |
 
-**`feed`**：`{ who: fengfeng, as: party, text: "劑量改完了，這次不是我一個人簽的。", delay_hours: 4, audience: { knows: "fengfeng" } }`。
+**`feed`**：`{ who: fengfeng, as: party, text: "今天的藥單我看了兩次，沒有算錯。", delay_hours: 4, audience: { knows: "fengfeng" } }`。
 
 ---
 
@@ -1471,11 +1472,11 @@
 1. **請假單**｜at `block` 四號塔（主角的據點）｜條件：開頭｜kind `check`。遙站在門口，這一次她沒有說「不好意思」，兩手抱著一張列印出來的請假單，上面的核准欄已經蓋了章。有 `rg_bigsis_gave_back` 時，她說那張單子是她自己填的，她想了三天才敢交；有 `rg_bigsis_took_charge` 時，她說是主角上次替她排好的那一週，她照著填的。她問主角，這個週末她可不可以哪裡都不去。
    - 替她把門鎖上，手機關機（交涉 10）：成功，她站在原地發了一會兒呆，然後把公事包放在地上，親密度 +5，`bq_haruka_off`。
    - 替她煮一鍋粥：親密度 +3，`bq_haruka_off`。
-   - 提醒她還有一份報告（定力 10）：她的肩膀縮回去，說對，她應該先把報告做完，親密度 −2，三天後再試。
+   - 提醒她還有一份報告（定力 10）：她的肩膀縮回去，說對，她應該先把報告做完，親密度 −2。
    - 完成：`bq_haruka_1`。沒有成人場景。
 2. **交給你了**｜at `block` 四號塔（主角的據點）｜條件：`bq_haruka_1`、夜｜kind `choice`。遙洗完澡，穿著起毛球的灰色運動服坐在沙發邊緣，說她想把這個週末完全交給主角決定，吃什麼、睡幾點、做什麼都可以。她說這句話的時候一直盯著自己的膝蓋。
-   - 替她決定，從現在開始（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,haruka]]、`start_position`=膝上（主角是 A；遙坐在主角的腿上，每一個動作都先等主角開口）。結果：親密度 +6，`bq_haruka_gave`，立起 `bq_haruka_end_gave`。（工單 0is 設計備註：夜課「交給你」在這一場用得到）
-   - 問她想要什麼，讓她選一件（交涉 10）：成功，她用很小的聲音說了一件事，主角照辦；`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=並躺（遙是 A，慢慢地，從容地，她睡著之前一直牽著主角的手）。親密度 +6，`bq_haruka_chose`，立起 `bq_haruka_end_chose`。失敗：她紅著臉說「都可以」（工單 0in 設計備註：，主角改走第一個選項）。
+   - 替她決定，從現在開始（誘惑 10，`tendency:服從`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,haruka]]、`start_position`=膝上（主角是 A；遙坐在主角的腿上，每一個動作都先等主角開口）。結果：親密度 +6，`bq_haruka_gave`，立起 `bq_haruka_end_gave`。（工單 0is 設計備註：夜課「交給你」在這一場用得到）
+   - 問她想要什麼，讓她選一件（交涉 10，`tendency:服從`）：成功，她用很小的聲音說了一件事，主角照辦；`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=並躺（遙是 A，慢慢地，從容地，她睡著之前一直牽著主角的手）。親密度 +6，`bq_haruka_chose`，立起 `bq_haruka_end_chose`。失敗：她紅著臉說「都可以」（工單 0in 設計備註：，主角改走第一個選項）。
    - 讓她先睡（定力 10）：她在沙發上睡了九個小時，醒來時身上蓋著毯子，親密度 +4，`bq_haruka_rest`，立起 `bq_haruka_end_chose`。
    - 完成：`bq_haruka_2`、`bq_haruka_life_on`。
    - **退化**（`tendency:服從` 關掉）：她沒有「全部交給你」那句話，只說想在主角身邊待一個週末，場景照進，由開場公式決定誰主導。
@@ -1510,11 +1511,11 @@
 
 1. **煙**｜at `block` 東側（彈殼）｜條件：開頭｜kind `story`。黛比坐在彈殼最裡面的位子，把一根沒有點燃的雪茄放在桌上，另一根推到主角面前。有 `fc_lonestar_end_free` 時，她說孤星連現在歸自己了，兩百多人的飯她可以放心煮，今晚第一次沒有人來報告；有 `fc_lonestar_end_drafted` 時，她說連上的人換了星旗的臂章，她替每一個人簽了字，卻覺得右腿比以前重。她要主角陪她把這根菸抽完，不要談公事。
    - 陪她坐到雪茄燃完（定力 10）：成功，她說了一件蕾絲戰爭最後一年的事，說完才發現自己說了，親密度 +5，`bq_debbie_smoke`。
-   - 問她右腿的事（交涉 10）：成功，她把褲管捲到膝蓋上，讓主角看接縫，親密度 +4，`bq_debbie_smoke`。失敗：她把腿放下去說今天不聊，親密度 +1，三天後再試。
+   - 問她右腿的事（交涉 10）：成功，她把褲管捲到膝蓋上，讓主角看接縫，親密度 +4，`bq_debbie_smoke`。失敗：她把腿放下去說今天不聊，親密度 +1。
    - 完成：`bq_debbie_1`。沒有成人場景。
 2. **接縫**｜at `block` 東側（巡守站樓上，她的房間）｜條件：`bq_debbie_1`、深夜｜kind `choice`。黛比的房間裡只有一張行軍床和一面釘滿家屬照片的牆。她把義肢卸下來放在床邊，坐在床緣，說這一圈的皮膚比別的地方敏感，她以前從沒有讓人碰過，她問主角敢不敢。
-   - 「和黛比並排躺下，用你的手與口撫摸、舔她的接縫」（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,debbie]]、`start_position`=並躺（主角是 A，用手與口撫摸、舔她義肢與皮膚相接的接縫，她的呼吸會先亂在那一圈）。結果：親密度 +6，`bq_debbie_seam`。
-   - 「讓黛比用大腿夾住你的腰，由她在上位，義肢那一邊留到最後才碰」（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,debbie]]、`start_position`=騎乘（黛比是 A，她用結實的大腿夾住主角的腰，義肢的那一邊留在最後才碰）。結果：親密度 +6，`bq_debbie_seam`。（工單 0is 設計備註：夜課「換我在上面」「交給你」用得到）
+   - 「和黛比並排躺下，用你的手與口撫摸、舔她的接縫」（誘惑 13，`tendency:半機娘`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,debbie]]、`start_position`=並躺（主角是 A，用手與口撫摸、舔她義肢與皮膚相接的接縫，她的呼吸會先亂在那一圈）。結果：親密度 +6，`bq_debbie_seam`。
+   - 「讓黛比用大腿夾住你的腰，由她在上位，義肢那一邊留到最後才碰」（誘惑 13，`tendency:半機娘`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,debbie]]、`start_position`=騎乘（黛比是 A，她用結實的大腿夾住主角的腰，義肢的那一邊留在最後才碰）。結果：親密度 +6，`bq_debbie_seam`。（工單 0is 設計備註：夜課「換我在上面」「交給你」用得到）
    - 替她把義肢重新裝回去，今晚到這裡（機械 10）：她看了主角很久，說「明天再說」，親密度 +3，`bq_debbie_seam`。
    - 完成：`bq_debbie_2`。
    - **退化**（`tendency:半機娘` 關掉）：換成她的肩與背，這一晚她只讓主角替她按摩肩膀上扛行軍包磨出來的繭，場景照進，不碰義肢。
@@ -1557,8 +1558,8 @@
    - 替她把草稿按年份排好（機械 10）：成功，她在最底下找出一張沒有畫完的自畫像，親密度 +4，`bq_maggie_ask`。
    - 完成：`bq_maggie_1`。沒有成人場景。
 2. **模特兒**｜at `block` 東側（月曆工坊閣樓）｜條件：`bq_maggie_1`、夜｜kind `choice`。瑪姬要主角站在閣樓的燈下，用她看機師的方式從頭到腳看了一遍，然後說最後一個姿勢要脫掉外套。她放下噴槍，拿起鉛筆，說她今天手穩，不過看久了手會抖。
-   - 脫掉外套，站在燈下（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,maggie]]、`start_position`=面對面（主角站著當模特兒，她坐在工作凳上畫到手開始抖，丟下鉛筆，把主角拉近）。結果：親密度 +5，`bq_maggie_model`。
-   - 換她站到燈下，靠著她母親的草稿牆，和她做愛（交涉 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=靠牆（瑪姬站在她母親的草稿牆前，是 A）。她說她從來沒被畫過。結果：親密度 +6，`bq_maggie_model`。
+   - 脫掉外套，站在燈下（誘惑 10，`tendency:暴露`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,maggie]]、`start_position`=面對面（主角站著當模特兒，她坐在工作凳上畫到手開始抖，丟下鉛筆，把主角拉近）。結果：親密度 +5，`bq_maggie_model`。
+   - 換她站到燈下，靠著她母親的草稿牆，和她做愛（交涉 13，`tendency:暴露`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=靠牆（瑪姬站在她母親的草稿牆前，是 A）。她說她從來沒被畫過。結果：親密度 +6，`bq_maggie_model`。
    - 只畫畫就好（定力 10）：她畫完那一張，手一直在抖，主角把手蓋上去，她沒有躲，親密度 +3，`bq_maggie_model`。
    - 完成：`bq_maggie_2`。
    - **退化**（`tendency:暴露` 關掉）：兩人都穿著工作服，她畫主角的手與臉，場景照進，不用「站在燈下」那一段。
@@ -1591,12 +1592,12 @@
 
 - **一句話**：讓一個把整個屋頂村當成家的人，把主角收進睡覺的那一團。
 - **系列 id**：`bq_sanmao`（故事）
-- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_nora_end_kept`、`fc_nora_end_moved`（場景照結局分屋頂村／月台市）；屋頂村（保住）或地下層・月台市（搬遷），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_nora_end_kept`（場景照結局分屋頂村／月台市）；屋頂村（保住）或地下層・月台市（搬遷），夜。
 - **標籤**：整條 `tendency:獸`、`female_partner`；第 3 步另帶 `tendency:群與融合`。
 
 **任務點**
 
-1. **小朋友，過來**｜at `block` 屋頂村的鐵皮屋（`_moved` 為月台市的新鐵皮屋）｜條件：開頭｜kind `story`。三毛斜靠在門框上，用一條舊毯子把主角裹起來，說今晚的風大。她把右耳尖上缺的那一塊指給主角看，說那是她第一次裝耳朵的時候被廣告公司的人夾斷的，那一天她哭了，這件事除了她自己，只告訴過現在的主角。
+1. **小朋友，過來**｜at `block` 屋頂村的鐵皮屋｜條件：開頭｜kind `story`。三毛斜靠在門框上，用一條舊毯子把主角裹起來，說今晚的風大。她把右耳尖上缺的那一塊指給主角看，說那是她第一次裝耳朵的時候被廣告公司的人夾斷的，那一天她哭了，這件事除了她自己，只告訴過現在的主角。
    - 摸她的耳朵（誘惑 10）：成功，她的耳朵先往後貼，再慢慢豎起來，喉嚨裡發出低沉的聲音，親密度 +5，`bq_sanmao_ears`。
    - 只聽，不碰（定力 10）：成功，她說了一整個小時，最後靠在主角的肩上睡著，親密度 +4，`bq_sanmao_ears`。
    - 完成：`bq_sanmao_1`。沒有成人場景。
@@ -1605,8 +1606,8 @@
    - 「讓三毛跨到你身上，由她慢慢地動」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（三毛是 A，慢，尾音拖得很長；夜課「指腹游走」用得到）。結果：親密度 +5，`bq_sanmao_tail`。
    - 替她梳尾巴的毛（定力 10）：她趴著睡著，呼嚕聲響了半個晚上，親密度 +3，`bq_sanmao_tail`。
    - 完成：`bq_sanmao_2`。
-3. **睡覺的那一團**｜at `block` 同上（村子中間的大墊子）｜條件：`bq_sanmao_2`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。屋頂村的人睡覺時擠在一張大墊子上，三毛說今晚她想讓主角躺在最中間。屋頂村另外有兩位成年的野良（生成人物）也在，她問主角要不要和她們三個一起做愛。
-   - 躺到墊子中間，和三毛、兩位野良一起做愛（交涉 10，`tendency:群與融合`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,sanmao]]、`start_position`=交纏。敘述：兩位成年的野良（生成人物）也在，都先徵得同意（工單 0in 設計備註：〔任務點的場景只認固定人物，圈裡只列三毛〕）。`bq_sanmao_pile`，立起 `bq_sanmao_end_pile`。
+3. **睡覺的那一團**｜at `block` 同上（村子中間的大墊子）｜條件：`bq_sanmao_2`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。屋頂村的人睡覺時擠在一張大墊子上，三毛說今晚她想讓主角躺在最中間。屋頂村另外有兩位成年的野良睡在旁邊，她問主角要不要在中間和她做愛。
+   - 躺到墊子中間，在睡著的野良旁邊和三毛做愛（交涉 10，`tendency:群與融合`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,sanmao]]、`start_position`=交纏。`bq_sanmao_pile`，立起 `bq_sanmao_end_pile`。
    - 只和三毛一個人做愛，請其他人背過身去睡（定力 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,sanmao]]、`start_position`=面對面。`bq_sanmao_two`，立起 `bq_sanmao_end_tail`。
    - 只躺在最中間，什麼都不做：立起 `bq_sanmao_end_pile`。
    - 完成：`bq_sanmao_3`、`bq_sanmao_life_on`。
@@ -1682,7 +1683,7 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
 
 **任務點**
 
-1. **零件盒**｜at `block` 四號塔七樓（她的工作桌）｜條件：開頭｜kind `check`。蒲公英蹲在工作桌下面，拖出三個鞋盒大的塑膠箱，裡面是按年份排好的舊接頭、老電池座和磨掉漆的機殼。她說這些是她從七年前開始留下的，每一個她都記得是從哪台機器上拆下來的。她的右手拿著三用電錶，指著左手那片燒傷的手背，說她今天沒有戴手套。
+1. **零件盒**｜at `block` 四號塔七樓（她的工作桌）｜條件：開頭｜kind `check`。蒲公英蹲在工作桌下面，拖出三個鞋盒大的塑膠箱，裡面是按年份排好的舊接頭、老電池座和磨掉漆的機殼。她說這些是她從七年前開始留下的，每一個她都記得是從哪台機器上拆下來的。她的右手拿著三用電錶，指著左前臂上那片舊燒傷，說她今天沒有戴手套。
    - 一個一個聽她講（同步 10）：成功，敘述：她講到第九個零件時安靜下來，把其中一個放在主角手心。親密度 +5，`bq_dandelion_box`。
    - 問她燒傷的事（交涉 10）：成功，她把左手伸過來，讓主角看，親密度 +4，`bq_dandelion_box`。失敗：她把手縮回去說「沒事啦」，親密度 +1。
    - 完成：`bq_dandelion_1`。沒有成人場景。
@@ -1700,7 +1701,7 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
 **結局**（互斥）
 
 - **兩套戲服**（`bq_dandelion_end_play`）：緋夜祭的攤位上多了一套沒有賣的戲服。`npc_desc`：`outfit` append：「她的工具腰帶上多了一枚發光的關節，那是兩套戲服中的一個零件，另一個在主角身上。」
-- **左手**（`bq_dandelion_end_hand`）：她第一次讓人碰她的左手。`npc_desc`：`appearance` append：「她不再戴手套，左手手背上的燒傷痕跡露在外面，主角握著她那隻手時，她的手指不會再縮。」
+- **左手**（`bq_dandelion_end_hand`）：她第一次讓人碰她的左手。`npc_desc`：`appearance` append：「她不再戴手套，左前臂上的舊燒傷露在外面，主角握著她那隻手時，她的手指不會再縮。」
 
 **解鎖的日子**（`bq_dandelion_life_on`；列都不標 `intimate`）
 
@@ -1730,8 +1731,8 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 請她把最後一格改成主角想要的（交涉 10）：成功，她歪著頭看了主角很久，說「你想要的比我畫的過頭」，親密度 +4，`bq_k_panel`。
    - 完成：`bq_k_1`。沒有成人場景。
 2. **照稿**｜at `block` 四號塔七樓（K 的房間）｜條件：`bq_k_1`、深夜｜kind `choice`。K 拿出那份二十頁的稿子，說今晚要把它實際演一遍，她用口頭的指令，從第一頁念到最後一頁，主角照做，她看完整場的反應再收稿。她把房門鎖上，要主角坐到她背後的位子，那是從沒有人坐過的位子。
-   - 照稿演（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,k]]、`start_position`=從後面（K 站在她的桌前，主角站在她背後；每一頁一個指令，由她念，夜課「照那本來演」用得到）。`bq_k_script`，立起 `bq_k_end_script`。
-   - 在第七頁不照稿，自己走（誘惑 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=靠牆（K 被主角帶到牆邊，她的聲音第一次斷在句尾；夜課「換我在上面」用得到）。`bq_k_off`，立起 `bq_k_end_behind`。失敗：K 笑著說「這一頁我沒有寫」，兩個人從第八頁繼續，立起 `bq_k_end_script`。
+   - 照稿演（表演 13，`tendency:支配`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,k]]、`start_position`=從後面（K 站在她的桌前，主角站在她背後；每一頁一個指令，由她念，夜課「照那本來演」用得到）。`bq_k_script`，立起 `bq_k_end_script`。
+   - 在第七頁不照稿，自己走（誘惑 13，`tendency:支配`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=靠牆（K 被主角帶到牆邊，她的聲音第一次斷在句尾；夜課「換我在上面」用得到）。`bq_k_off`，立起 `bq_k_end_behind`。失敗：K 笑著說「這一頁我沒有寫」，兩個人從第八頁繼續，立起 `bq_k_end_script`。
    - 只讓她從頭念一遍，不演：她念到第十頁自己臉紅，把稿子蓋起來，立起 `bq_k_end_script`。
    - 完成：`bq_k_2`、`bq_k_life_on`。
    - **退化**（`tendency:支配` 關掉）：她只念劇情的旁白，不下指令，兩個人照開場公式決定誰主導。
@@ -1768,13 +1769,13 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 陪她一行一行核對（交涉 10）：成功，她核到第三十行時停下來，說剩下的她想一次算清，親密度 +5，`bq_shentang_audit`。
    - 說這些帳不用算（定力 10）：成功，她盯著那張紙很久，說「你不算，我會睡不著」，親密度 +3，`bq_shentang_audit`。
    - 完成：`bq_shentang_1`。沒有成人場景。
-2. **長袍**｜at `block` 冠冕區（她的套房）｜條件：`bq_shentang_1`、夜｜kind `choice`。沈棠換下月白色的套裝，穿上一件薄得透光的月白色長袍，頭髮上的白玉梳取下來放在桌上。她把三把槍留在另一個房間，對小滿說「今晚休息」。她說她想用一個最簡單的方式把剩下的帳算完：由主角開價，她付。
-   - 說出你要她今晚做的事，一顆一顆解開她長袍的盤扣，讓她用這一晚抵帳（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,shentang]]、`start_position`=面對面（主角是 A，她坐在套房落地窗前的椅子上，長袍的盤扣由主角一顆一顆解開）。結果：親密度 +6，`bq_shentang_price`。
-   - 反過來讓她說出她要的，坐到你的膝上和你做愛（交涉 10）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=膝上（沈棠是 A，她說「這一筆我欠你」）。結果：親密度 +6，`bq_shentang_price`。
+2. **長袍**｜at `block` 冠冕區（濱海企業飯店，她的套房）｜條件：`bq_shentang_1`、夜｜kind `choice`。沈棠換下月白色的套裝，穿上一件薄得透光的月白色長袍，頭髮上的白玉梳取下來放在桌上。她把三把槍留在另一個房間，對小滿說「今晚休息」。她說她想用一個最簡單的方式把剩下的帳算完：由主角開價，她付。
+   - 說出你要她今晚做的事，一顆一顆解開她長袍的盤扣，讓她用這一晚抵帳（誘惑 10，`tendency:恩與債`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,shentang]]、`start_position`=面對面（主角是 A，她坐在套房落地窗前的椅子上，長袍的盤扣由主角一顆一顆解開）。結果：親密度 +6，`bq_shentang_price`。
+   - 反過來讓她說出她要的，坐到你的膝上和你做愛（交涉 10，`tendency:恩與債`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=膝上（沈棠是 A，她說「這一筆我欠你」）。結果：親密度 +6，`bq_shentang_price`。
    - 把紙收起來，說今晚不算帳（定力 10）：她把長袍的帶子重新繫上，說「那我記到明天」，親密度 +3，`bq_shentang_price`。
    - 完成：`bq_shentang_2`。
    - **退化**（`tendency:恩與債` 關掉）：沒有「開價」，她只是說今晚想休息，場景照進，由開場公式決定誰主導。
-3. **多出來的一行**｜at `block` 冠冕區（她的套房）｜條件：`bq_shentang_2`、夜｜kind `choice`。沈棠把那張四十一行（`fc_kunlun_end_freed` 時是四十二行）的紙拿出來，在最後一行下面加了一行空白，說她第一次想留一筆不算的帳。
+3. **多出來的一行**｜at `block` 冠冕區（濱海企業飯店，她的套房）｜條件：`bq_shentang_2`、夜｜kind `choice`。沈棠把那張紙拿出來，在最後一行下面加了一行空白，說她第一次想留一筆不算的帳。
    - 把紙收進火盆燒掉，兩個人並躺著做愛（定力 10）：成功，帳全部清零，她說今天以後只有兩個人，沒有債，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,shentang]]、`start_position`=並躺。立起 `bq_shentang_end_zero`。
    - 留下那一行空白，讓她寫上你的名字，兩個人交纏著做愛（交涉 10）：成功，她在空白那一行寫上主角的名字，後面不寫金額，`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=交纏。立起 `bq_shentang_end_blank`。
    - 沒有表態，陪她把茶喝完：立起 `bq_shentang_end_blank`。
@@ -1793,7 +1794,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 | `nl_bq_shentang_gift` 回禮（`tendency:恩與債`、`cooldown_days` 10） | 沈棠 | `bq_shentang_end_blank` | 20% | 近況：「沈棠送了主角一個小禮物，附了一張只寫著『不算』的字條。」不發貼文 |
 | `nl_bq_shentang_rest` 關掉更新（`cooldown_days` 7） | 沈棠 | `bq_shentang_end_zero` | 15% | 近況：「沈棠把三把槍的彈道更新關了一晚，她說讓它們也休息。」不發貼文 |
 
-**`feed`**：`{ who: shentang, as: party, text: "帳平了。今晚，不欠。", delay_hours: 5, audience: { knows: "shentang" } }`。
+**`feed`**：`{ who: shentang, as: party, text: "今晚的茶多泡了一杯。", delay_hours: 5, audience: { knows: "shentang" } }`。
 
 ---
 
@@ -1809,12 +1810,12 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **任務點**
 
 1. **肋骨**｜at `block` 冠冕區・空中花園，`facility`：天使急救總站（⚠ 待補設施 id；值班室）｜條件：開頭｜kind `check`。諾拉靠在值班室的牆邊，白色的制服短裙上有一道乾掉的血，她說她今天背了一個八十公斤的人上五樓，右邊的肋骨大概又斷了一根。她要主角離開，說「沒事」。
-   - 不理她，直接替她檢查（醫療 13）：成功，主角找到那根裂了的肋骨，她瞪了很久，才讓主角替她綁上，親密度 +5，`bq_norashin_ribs`。失敗：她推開主角自己綁，親密度 +1，三天後再試。
+   - 不理她，直接替她檢查（醫療 13）：成功，主角找到那根裂了的肋骨，她瞪了很久，才讓主角替她綁上，親密度 +5，`bq_norashin_ribs`。失敗：她推開主角自己綁，親密度 +1。
    - 說「讓我背你」（交涉 13）：成功，她罵了一句，卻把一隻手搭在主角的肩上，親密度 +4，`bq_norashin_ribs`。
    - 完成：`bq_norashin_1`。沒有成人場景。
 2. **反過來**｜at `block` 冠冕區・空中花園，`facility`：天使急救總站（⚠ 待補設施 id；值班室的更衣間）｜條件：`bq_norashin_1`、深夜｜kind `choice`。諾拉脫下護甲板，坐在更衣間的長椅上，說她替人處理傷口時下手很重，被處理的時候卻不知道該不該叫。她把急救包推到主角面前，說這一次由主角來，她只需要躺著。
-   - 替她處理，力道放輕，再用手與口沿著她的身體往下舔到她的下體（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,norashin]]、`start_position`=並躺（主角是 A，一邊替她擦傷口，一邊用嘴與手沿著她的身體往下，直到她的下體）。結果：親密度 +5，`bq_norashin_care`。（工單 0is 設計備註：夜課「再忍一下」用得到）
-   - 替她處理，她說要重一點（誘惑 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=抱起來（諾拉是 A，她抱著主角靠在置物櫃上，用手背上那些細小的疤去按主角的手）。標籤 `tendency:痛`：她事先說好暗號，說「壓住這裡」是繼續，說「讓開」是停。結果：親密度 +6，`bq_norashin_care`。
+   - 替她處理，力道放輕，再用手與口沿著她的身體往下舔到她的下體（醫療 10，`tendency:痛`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,norashin]]、`start_position`=並躺（主角是 A，一邊替她擦傷口，一邊用嘴與手沿著她的身體往下，直到她的下體）。結果：親密度 +5，`bq_norashin_care`。（工單 0is 設計備註：夜課「再忍一下」用得到）
+   - 替她處理，她說要重一點（誘惑 13，`tendency:痛`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=抱起來（諾拉是 A，她抱著主角靠在置物櫃上，用手背上那些細小的疤去按主角的手）。標籤 `tendency:痛`：她事先說好暗號，說「壓住這裡」是繼續，說「讓開」是停。結果：親密度 +6，`bq_norashin_care`。
    - 只幫她把肋骨綁好，坐在旁邊陪她：她睡著之前說了一句「別走」，親密度 +3，`bq_norashin_care`。
    - 完成：`bq_norashin_2`。
    - **退化**（`tendency:痛` 關掉）：她不要求「重一點」，場景只有照護與抱，沒有痛感的描寫，結果與旗標照給。
@@ -1862,7 +1863,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 只陪他把花澆完（定力 10）：他在第十二盆旁邊把頭靠在主角的肩膀上，親密度 +3，`bq_suzuran_balcony`。
    - 完成：`bq_suzuran_2`。
 3. **今天到此為止**｜at `block` 玻璃岸別墅區（他的客廳）｜條件：`bq_suzuran_2`、夜｜kind `check`。鈴蘭在客廳和主角討論一份他自己的季報，主角看出了一個數字錯誤。他先沉默兩秒，筆尖在桌上點了三下，耳根與鎖骨紅起來，改用最客氣的敬語說「您說得對，我重新確認一次」。
-   - 當面指出，口氣平穩（交涉 13）：成功，他轉身背對主角說「今天到此為止」，一個人在儲藏室待了五分鐘，出來時眼角是紅的，親密度 +6，`bq_suzuran_lost`。失敗：他說「重點」，把話題硬接回去，親密度 +1，三天後再試。
+   - 當面指出，口氣平穩（交涉 13）：成功，他轉身背對主角說「今天到此為止」，一個人在儲藏室待了五分鐘，出來時眼角是紅的，親密度 +6，`bq_suzuran_lost`。失敗：他說「重點」，把話題硬接回去，親密度 +1。
    - 假裝沒看見，晚點私下說（表演 10）：成功，他在第二天的訊息裡寫「謝謝你的體貼」，親密度 +3，`bq_suzuran_lost`。
    - 完成：`bq_suzuran_3`。沒有成人場景。
 4. **兩個名字**｜at `block` 玻璃岸別墅區（他的臥室）｜條件：`bq_suzuran_3`、夜｜kind `choice`。鈴蘭把外套掛起來，換下八公分的短靴，穿著白色絲質襯衫坐在床邊，語氣和平常一樣平，說他在這間屋子裡可以回答任何一個稱呼。他把兩個稱呼交給主角選，主角叫哪一個，今晚他就是哪一個。
@@ -1911,13 +1912,13 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 完成：`bq_rosa_2`。
 3. **腳踝**｜at `block` 中城段南・糖罐（三樓）｜條件：`bq_rosa_2`、夜｜kind `choice`。蘿莎把高跟鞋脫下來，腳踝上有一圈很淡的疤。她說這個疤的故事她從沒有對會裡的人說過，今天她想讓主角自己決定要不要聽。她把一隻腳放在主角的膝上。
    - 先聽她講（同步 10）：成功，她說了十五年前的一個晚上，說到一半停下來，要主角握著她的腳。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,rosa]]、`start_position`=面對面（蘿莎是 A，她說完之後自己靠過來）。結果：親密度 +6，`bq_rosa_told`，立起 `bq_rosa_end_told`。
-   - 不問，替她按摩腳踝（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=並躺（主角是 A，從腳踝開始，一路替她按到她主動拉下主角的領口）。標籤 `tendency:溺愛`：從頭到尾由主角照顧她，她只被允許說「好」。結果：親密度 +6，`bq_rosa_spoiled`，立起 `bq_rosa_end_spoiled`。
+   - 不問，替她按摩腳踝（誘惑 10，`tendency:溺愛`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=並躺（主角是 A，從腳踝開始，一路替她按到她主動拉下主角的領口）。標籤 `tendency:溺愛`：從頭到尾由主角照顧她，她只被允許說「好」。結果：親密度 +6，`bq_rosa_spoiled`，立起 `bq_rosa_end_spoiled`。
    - 完成：`bq_rosa_3`、`bq_rosa_life_on`。
    - **退化**（`tendency:溺愛` 關掉）：場景裡沒有「只被允許說好」的限制，由開場公式決定誰主導。
 
 **結局**（互斥）
 
-- **十五年前的那一晚**（`bq_rosa_end_told`）：她第一次把樂園的事說給一個人聽。`npc_desc`：`personality` append：「她對主角不再叫『妹妹』，說話的時候會抬頭看主角的眼睛，句尾仍然帶著笑，笑得比對會員時輕。」
+- **十五年前的那一晚**（`bq_rosa_end_told`）：她第一次把樂園的事說給一個人聽。`npc_desc`：`personality` append：「她和主角說話時不再端著管事的口氣，說話的時候會抬頭看主角的眼睛，句尾仍然帶著笑，笑得比對會員時輕。」
 - **被照顧的一晚**（`bq_rosa_end_spoiled`）：她讓主角替她做了一整晚的事。`npc_desc`：`outfit` append：「她披肩的口袋裡除了水果糖，多放了一顆主角給的薄荷糖，她只在主角在場的時候吃。」
 
 **解鎖的日子**（`bq_rosa_life_on`；列都不標 `intimate`）
@@ -1952,16 +1953,16 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 讓她留，你說暗號就停（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（恩雅是 A，她的牙齒與指甲落在主角的肩上，每一次都先看主角的臉）。結果：親密度 +5，`bq_enya_mark`。
    - 說今晚什麼都不做（定力 10）：她冷哼一聲，卻在主角的手臂上咬了一小口，親密度 +3，`bq_enya_mark`。
    - 完成：`bq_enya_2`。
-3. **紅色的亮片**｜at `block` 中城段南（她從前上班的舞廳，打烊後）｜條件：`bq_enya_2`、深夜｜kind `choice`。恩雅把那件紅色的亮片細肩帶上衣拿出來穿上，說這是她以前在舞廳上班的衣服，她很久沒有碰過。舞廳空無一人，只有鏡球還在轉。她要主角當唯一的客人，說她跳一次，只一次。
-   - 坐著看她跳完（同步 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,enya]]、`start_position`=膝上（跳到最後，她自己坐了上來）。標籤 `tendency:歡場`。`bq_enya_dance`，立起 `bq_enya_end_dance`。
-   - 站起來和她一起跳（表演 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=抱起來（恩雅是 A）。`bq_enya_dance`，立起 `bq_enya_end_dance`。
+3. **黑色的舞裙**｜at `block` 中城段南（她從前上班的舞廳，打烊後）｜條件：`bq_enya_2`、深夜｜kind `choice`。恩雅把一條黑色的舞裙拿出來穿上，說這是她以前在舞廳上班的衣服，她很久沒有碰過。舞廳空無一人，只有鏡球還在轉。她要主角當唯一的客人，說她跳一次，只一次。
+   - 坐著看她跳完（同步 10，`tendency:歡場`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,enya]]、`start_position`=膝上（跳到最後，她自己坐了上來）。標籤 `tendency:歡場`。`bq_enya_dance`，立起 `bq_enya_end_dance`。
+   - 站起來和她一起跳（表演 10，`tendency:歡場`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=抱起來（恩雅是 A）。`bq_enya_dance`，立起 `bq_enya_end_dance`。
    - 只替她把舞廳的燈關掉，陪她走回家：立起 `bq_enya_end_mark`。
    - 完成：`bq_enya_3`、`bq_enya_life_on`。
    - **退化**（`tendency:歡場` 關掉）：沒有舞廳，兩個人在她的房間裡看一部她從前上班時的錄影，場景照進，不帶 `歡場`。
 
 **結局**（互斥）
 
-- **一支舞**（`bq_enya_end_dance`）：她第一次在別人面前跳舞。`npc_desc`：`outfit` append：「她的外套裡面穿著那件紅色的亮片細肩帶上衣，不再把它藏在衣櫃的最底下。」
+- **一支舞**（`bq_enya_end_dance`）：她第一次在別人面前跳舞。`npc_desc`：`outfit` append：「她的外套裡面穿著那條黑色的舞裙，不再把它藏在衣櫃的最底下。」
 - **記號**（`bq_enya_end_mark`）：她把主角當成可以信任的暗號。`npc_desc`：`personality` append：「她罵人的時候仍然大聲，但對主角說話時，句子的最後會停一拍，等主角點頭才繼續。」；`appearance` append：「她的右手腕上多了一圈主角送的黑色細皮帶，上面刻著她的暗號。」
 
 **解鎖的日子**（`bq_enya_life_on`；列都不標 `intimate`）
@@ -1992,14 +1993,14 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 靜靜等她決定，什麼都不說（定力 10）：成功，她把茶端起來喝完，親密度 +4，`bq_hongxiao_tea`。
    - 完成：`bq_hongxiao_1`。沒有成人場景。
 2. **盤扣**｜at `block` 舊港（九姑老宅的偏房）｜條件：`bq_hongxiao_1`、夜｜kind `choice`。紅綃在偏房等主角，穿一件墨綠色的旗袍，領口一排七顆盤扣由她自己扣好。她說她不知道怎麼回答「你想怎麼樣」，所以她想請主角下令，一顆一顆，她照辦。
-   - 一顆一顆地下令，解開盤扣（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,hongxiao]]、`start_position`=跪姿（主角坐在床緣，紅綃跪在面前，每一顆由主角開口，她再動手；夜課「立正」「交給你」用得到）。結果：親密度 +6，`bq_hongxiao_buttons`。
-   - 請她自己選哪一顆先解（交涉 13）：成功，她猶豫了很久，解了第三顆，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=面對面（紅綃是 A，每一個動作前先看主角一眼）。結果：親密度 +6，`bq_hongxiao_buttons`。
+   - 一顆一顆地下令，解開盤扣（誘惑 10，`tendency:仙俠`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,hongxiao]]、`start_position`=跪姿（主角坐在床緣，紅綃跪在面前，每一顆由主角開口，她再動手；夜課「立正」「交給你」用得到）。結果：親密度 +6，`bq_hongxiao_buttons`。
+   - 請她自己選哪一顆先解（交涉 13，`tendency:仙俠`）：成功，她猶豫了很久，解了第三顆，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=面對面（紅綃是 A，每一個動作前先看主角一眼）。結果：親密度 +6，`bq_hongxiao_buttons`。
    - 替她把扣子重新扣好，說今晚不必（定力 10）：她站在原地很久，輕聲說「是」，親密度 +3，`bq_hongxiao_buttons`。
    - 完成：`bq_hongxiao_2`。
    - **退化**（`tendency:仙俠` 關掉）：她穿平常的襯衫與長褲，沒有盤扣，場景照進，由開場公式決定誰主導。
 3. **不是命令**｜at `block` 舊港（偏房）｜條件：`bq_hongxiao_2`、夜｜kind `choice`。紅綃跪坐在床邊，問主角「還有什麼吩咐」。主角說：沒有，她想做什麼都可以。她愣住了，這是她聽過的第一句不能照辦的話。
    - 告訴她「你想怎麼做，就怎麼做」（交涉 10）：成功，她沉默了一分鐘，然後第一次主動靠過來，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,hongxiao]]、`start_position`=膝上（紅綃是 A，慢，每一步都在確認主角沒有不願意）。`bq_hongxiao_free`，立起 `bq_hongxiao_end_free`。
-   - 問她有沒有想說的事（誘惑 10）：成功，她把自己的身世說了一半，停下來說「這件事九姑不知道」，主角握住她的手，`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=並躺。`bq_hongxiao_told`，立起 `bq_hongxiao_end_told`。
+   - 問她有沒有想說的事（誘惑 10）：成功，她把自己的身世說了一半，停下來說「我不知道九姑知不知道」，主角握住她的手，`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=並躺。`bq_hongxiao_told`，立起 `bq_hongxiao_end_told`。
    - 不下任何指令，陪她坐到天亮：立起 `bq_hongxiao_end_free`。
    - 完成：`bq_hongxiao_3`、`bq_hongxiao_life_on`。
 
@@ -2127,8 +2128,8 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 只在路肩躺著看星星（定力 10）：他念出兩個他自己取名的星座，親密度 +3，`bq_dolly_road`。
    - 完成：`bq_dolly_2`。
 3. **指甲油**｜at `block` 鏽帶・薔薇驛，`facility`：瑪拉的卡車附近（⚠ 待補設施 id；油罐車駕駛室）｜條件：`bq_dolly_2`、夜｜kind `choice`。多莉把一整排指甲油擺在儀表板上，說明天載的貨還沒決定，今晚主角選顏色。他問主角，今晚要叫他「她」，還是叫他「他」。
-   - 叫他「她」，替他塗指甲（表演 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,dolly]]、`start_position`=面對面（主角是 A，塗完最後一片指甲之後，他把手放在主角的肩上）。標籤 `tendency:性別流動`。`bq_dolly_her`，立起 `bq_dolly_end_pink`。
-   - 叫他「他」，替他塗指甲（表演 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（多莉是 A）。標籤 `tendency:性別流動`。`bq_dolly_him`，立起 `bq_dolly_end_pink`。
+   - 叫他「她」，替他塗指甲（表演 10，`tendency:性別流動`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,dolly]]、`start_position`=面對面（主角是 A，塗完最後一片指甲之後，他把手放在主角的肩上）。標籤 `tendency:性別流動`。`bq_dolly_her`，立起 `bq_dolly_end_pink`。
+   - 叫他「他」，替他塗指甲（表演 10，`tendency:性別流動`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（多莉是 A）。標籤 `tendency:性別流動`。`bq_dolly_him`，立起 `bq_dolly_end_pink`。
    - 不選稱呼，只說「你」：他笑了很久，立起 `bq_dolly_end_polaroid`。
    - 完成：`bq_dolly_3`、`bq_dolly_life_on`。
    - **退化**（`tendency:性別流動` 關掉）：沒有稱呼的選項，主角只挑一個顏色，場景照第二個選項走，不帶 `性別流動`。
@@ -2142,7 +2143,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
-| `nl_bq_dolly_wall` 新的一張（`cooldown_days` 7） | 多莉 | `bq_dolly_life_on` | 25% | 近況：「多莉這個月替主角在牆上多留了一格空位，他說下一張照片拍好之後再貼。」貼文：多莉發「今天載糧食，指甲是黃色，心情也是。」（3 小時後） |
+| `nl_bq_dolly_wall` 新的一張（`cooldown_days` 7） | 多莉 | `bq_dolly_life_on`、`bq_dolly_end_polaroid` | 25% | 近況：「多莉這個月替主角在牆上多留了一格空位，他說下一張照片拍好之後再貼。」貼文：多莉發「今天載糧食，指甲是黃色，心情也是。」（3 小時後） |
 | `nl_bq_dolly_pink` 粉紅色（`cooldown_days` 10） | 多莉 | `bq_dolly_end_pink` | 20% | 近況：「多莉去問了薔薇驛的修車工，要把一輛二手油罐車的車頭漆成粉紅色要花多少錢，得到的答案讓他當場沒說話。」不發貼文 |
 | `nl_bq_dolly_stars` 兩個星座（`tendency:野外`、`cooldown_days` 7） | 多莉 | `bq_dolly_life_on` | 20% | 近況：「多莉在路肩停了十分鐘，給夜空取了第三個星座的名字，叫『副駕駛』。」不發貼文 |
 
@@ -2205,7 +2206,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **搭上**｜at `block` 櫻町・緋櫻塔 5F，家政課本部後面的宿舍｜條件：開頭｜kind `choice`。她在宿舍門口放了一條疊成方塊的白布，是她擦刀用的那一條，表示可以進來。進門後她把圍裙解開掛在刀架上，說一句「規矩只到門口」。
+1. **搭上**｜at `block` 冠冕區・中央廣場（緋櫻塔 5F，家政課本部後面的宿舍）｜條件：開頭｜kind `choice`。她在宿舍門口放了一條疊成方塊的白布，是她擦刀用的那一條，表示可以進來。進門後她把圍裙解開掛在刀架上，說一句「規矩只到門口」。
   - 「讓橘靜跪下，替你把靴帶一條一條解開」（誘惑 13）：她不回答任何問題，所以用行動。`adult_scene`：mutual、guest、`start_position` 跪姿（她跪著替主角把靴帶一條一條解開，這是她唯一會做的服侍）。
   - 「讓橘靜坐在床邊，戴著白手套握住你的手腕，面對面由她主導」（定力 13）：`adult_scene`：mutual、none、`start_position` 面對面（她坐在床邊，用戴著白手套的手握住主角的手腕，**到最後才把手套摘下來**）。
   - 把白布收好離開（定力 10）：她站在門口兩秒，`os_tachibana_done`。
@@ -2224,7 +2225,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **搭上**｜at `block` 玻璃岸或櫻町的劇場後台｜條件：開頭｜kind `choice`。她說每場結束之後她想要十分鐘，那十分鐘裡沒有人接在她的橋上。她請主角把橋的連線斷掉，只靠耳朵聽她說話。
+1. **搭上**｜at `block` 櫻町・劇場通（緋櫻劇場）｜條件：開頭｜kind `choice`。她說每場結束之後她想要十分鐘，那十分鐘裡沒有人接在她的橋上。她請主角把橋的連線斷掉，只靠耳朵聽她說話。
   - 「斷開橋，關掉休息室的燈，和天羽光並排躺下，由你主導」（定力 10）：她第一次說出完整的句子，說她分不清哪一句是自己想的。接著她問主角能不能「照她說的做」。`adult_scene`：mutual、guest、`start_position` 並躺（休息室的燈全關）。敘述：（工單 0in 設計備註：橋不在身上的人不用這個檢定。）
   - 「讓她坐到你的膝上，面對面，由她向你要下一步的指令」（誘惑 13，`tendency:服從`）：她向主角要一個指令，她想照做一次：`adult_scene`：mutual、none、`start_position` 面對面。她坐在主角的膝上，眼睛看著主角說「下一步」。
   - 只是坐著，陪她聽完那個聲音（定力 10）：她把有線耳機掛在主角的耳朵上，`os_hikaru_done`。
@@ -2244,8 +2245,8 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **任務點**
 
 1. **搭上**｜at `block` 櫻町・社宅群的技師宿舍｜條件：開頭｜kind `choice`。她留主角在冰箱前面，把明天要送去恢復室的小蛋糕分了一塊給主角，語尾拖長地問昨晚睡得好不好。她說她一直想問一件事：能不能摸摸那些接縫、接頭、改造過的地方，不為了檢查，只因為好看。
-  - 「和榊冬華並排躺下，由你主導，她每碰到義體或接縫就先道歉一次」（誘惑 10）：`adult_scene`：mutual、guest、`start_position` 並躺；她的手每一次碰到義體或接縫都先道歉一次，再繼續。
-  - 「讓榊冬華解開白袍，坐到你的膝上，由她主導」（交涉 10）：`adult_scene`：mutual、none、`start_position` 膝上；她解開白袍，把生日記事本放在桌上，說今晚不要記。
+  - 「和榊冬華並排躺下，由你主導，她每碰到義體或接縫就先道歉一次」（誘惑 10）：`adult_scene`：mutual、guest、`start_position` 並躺；她的手每一次碰到義體或接縫都先道歉一次，她停下來看主角一眼，然後再繼續。
+  - 「讓榊冬華解開白袍，坐到你的膝上，由她主導」（交涉 10）：她解開白袍，把生日記事本放在桌上，說今晚不要記。`adult_scene`：mutual、none、`start_position` 膝上。
   - 吃完蛋糕就走（定力 10）：她送主角到門口，`os_touka_done`。
   - **退化**（`tendency:戀物` 關掉）：不碰義體，只擁抱與接吻。
   - 完成：`os_touka_done`。
@@ -2262,9 +2263,9 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **搭上**｜at `block` 冠冕區・星旗領事樓頂層的官邸｜條件：開頭｜kind `choice`。她拍主角的肩膀，叫「孩子」，請喝酒，一句閒話都沒有地說今晚不談生意。她把軍禮服的釦子從最上面一顆開始解，說這是她三年來第一次不看窗外的照片。
-  - 「站著讓凱特把你抱起來」（誘惑 13）：`adult_scene`：mutual、guest、`start_position` 抱起來；她站著把主角抱起來，笑聲在走廊盡頭都聽得到。
-  - 「讓凱特脫掉軍靴，單膝壓上床沿，跨到你身上」（交涉 13）：`adult_scene`：mutual、none、`start_position` 騎乘；她把軍靴脫在門口，單膝壓上床沿。
+1. **搭上**｜at `block` 冠冕區・星旗領事樓頂層的官邸｜條件：開頭｜kind `choice`。她拍主角的肩膀，叫「孩子」，請喝酒，一句閒話都沒有地說今晚不談生意。她把軍禮服的釦子從最上面一顆開始解，說這是她三年來第一次不看牆上的照片。
+  - 「站著讓凱特把你抱起來」（誘惑 13）：她站著把主角抱起來，笑聲在走廊盡頭都聽得到。`adult_scene`：mutual、guest、`start_position` 抱起來。
+  - 「讓凱特脫掉軍靴，單膝壓上床沿，跨到你身上」（交涉 13）：她把軍靴脫在門口，單膝壓上床沿。`adult_scene`：mutual、none、`start_position` 騎乘。
   - 陪她喝完那瓶酒（定力 10）：她說下次還有帳要結，`os_kate_done`。
   - 完成：`os_kate_done`。
 - **事後**：她的重新徵召照舊進行，下一次見面她又要高價請主角替她找星旗的軍規義體；兩人的立場、孤星連的結局都沒有動。
@@ -2300,7 +2301,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 1. **搭上**｜at `block` 冠冕區・萬華鏡的化妝間｜條件：開頭｜kind `choice`。攝影機的紅燈熄掉，她的音調低了三度，把明天的稿子用紅筆畫完最後一行，問主角今晚想看哪一個她：鏡頭前的、化妝間的，還是都不是。
   - 「點鏡頭前的那一個，讓賽琳背靠牆，由你在上位」（表演 13，`tendency:暴露`）：主角點了鏡頭前那個：`adult_scene`：mutual、guest、`start_position` 靠牆；她用主播的明亮聲音一直講到最後一句，然後講不下去。
-  - 「讓賽琳摘下稜鏡耳環，面對面交纏，由她主導」（誘惑 10）：`adult_scene`：mutual、none、`start_position` 交纏；她摘下稜鏡耳環，用化妝間裡那個低三度的聲音說話。
+  - 「讓賽琳摘下稜鏡耳環，面對面交纏，由她主導」（誘惑 10）：她摘下稜鏡耳環，用化妝間裡那個低三度的聲音說話。`adult_scene`：mutual、none、`start_position` 交纏。
   - 看她把稿子念完，不碰她（定力 10）：她把紙筆記本遞給主角看一頁，是假的那一半，`os_selin_done`。
   - **退化**（`tendency:暴露` 關掉）：燈光與鏡頭都不在，只有化妝鏡。
   - 完成：`os_selin_done`。
@@ -2319,7 +2320,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 1. **搭上**｜at `block` 冠冕區・空中花園旁的住宅塔頂層｜條件：開頭｜kind `choice`。她把金筆和契約書放在桌上，然後把它們推到桌子另一邊，說：「我明白，那一定很辛苦。」她第一次沒有讓人先簽名，她請主角先說話。
   - 「拿起白薇脖子上的絲巾，讓她跪著，由你主導」（交涉 13）：主角沒有拿筆，拿起她脖子上的絲巾：`adult_scene`：mutual、guest、`start_position` 跪姿（她跪著，白色裙裝的外套已經解開）；主角在場景裡不問她的過去。
-  - 「讓白薇把黑色皮項圈放進你手裡，再坐到你的膝上，由她主導」（誘惑 13）：`adult_scene`：mutual、none、`start_position` 膝上；她把手提包裡那條黑色皮項圈放在主角手裡，說今天它不是她的。
+  - 「讓白薇把黑色皮項圈放進你手裡，再坐到你的膝上，由她主導」（誘惑 13）：她把手提包裡那條黑色皮項圈放在主角手裡，說今天它不是她的。`adult_scene`：mutual、none、`start_position` 膝上。
   - 把那份契約書收回她的手提包，說今晚不談（定力 10）：她把絲巾重新繫好，`os_baiwei_done`。
   - 完成：`os_baiwei_done`。
 - **事後**：隔天桌子對面遞筆的人還是她，溫柔、計算都和之前一樣；主角的欠債、契約與伊甸園的立場，一個數字都沒有改。
@@ -2327,7 +2328,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 ### 葛蕾塔「這次我先問」（`os_greta_`）
 
-- **一句話**：她這次先問，問題沒有被回答，場景不開始。
+- **一句話**：她這次先問主角要不要。
 - **系列 id**：`os_greta`（故事）
 - **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 40；`flags_any` `fc_chrome_end_anchor`；`flags_none` `fc_chrome_end_pushed`；舊港・熔爐爐頂，夜。
 - **標籤**：整條 `tendency:群與融合`、`female_partner`。
@@ -2337,7 +2338,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 1. **搭上**｜at `block` 舊港・熔爐爐頂｜條件：開頭｜kind `choice`。她哼著點名用的那首兒歌，哼到一半停下來，問主角吃飽了沒有，然後第一次把下一句完整說出來：「我想把我正在感覺的這個，只分一份給你一個人，你要不要？」
   - 說要，靠在舊鞍具焊成的床上，讓她的機械手扶著，和她做愛（交涉 10）：成功，只是確認她聽得見答案。`adult_scene`：mutual、guest、`start_position` 交纏（主角靠在舊鞍具與鐵板焊成的床上）；她的幾隻機械手只負責扶著，不多。
-  - 「讓葛蕾塔跨到你身上，你說停，她就停」（定力 10）：`adult_scene`：mutual、none、`start_position` 騎乘；她要主角說「停」的時候，她停。
+  - 「讓葛蕾塔跨到你身上，你說停，她就停」（定力 10）：她要主角說停，主角一說，她就停。`adult_scene`：mutual、none、`start_position` 騎乘。
   - 說不要：她說好，把那首兒歌哼完，沒有再問第二次，`os_greta_done`。
   - **退化**（`tendency:群與融合` 關掉）：只有她與主角兩個人，不出現多手的描寫。
   - 完成：`os_greta_done`。
@@ -2346,7 +2347,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 ### 回聲「說『我』的那一晚」（`os_echo_`）
 
-- **一句話**：她說她今晚想當一個人，場景只在她說的是「我」時成立。
+- **一句話**：她說她今晚想當一個人。
 - **系列 id**：`os_echo`（故事）
 - **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 40；`flags_any` `fc_whisper_end_friend`；`flags_none` `fc_whisper_end_kissed`、`fc_whisper_end_betray`；`immersion { max: 39 }`；地下層・聖堂前的牆語者寢區，夜。
 - **標籤**：整條 `tendency:巫女`、`female_partner`。
@@ -2355,7 +2356,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **任務點**
 
 1. **搭上**｜at `block` 地下層・聖堂前的牆語者寢區｜條件：開頭｜kind `choice`。她拉下兜帽，把主角的手放到她自己的後頸那串網接頭項鍊上，說她今晚想當一個人。（工單 0in 設計備註：前置檢定：察覺 12〔工單 0i0 設計備註：對到街頭直覺〕，成功時）主角聽出這句話的語調是她自己的，才進下面的場景；失敗時她開口說「我們」，語調平穩而準確，主角收手，她眨了眨眼說「對不起」，場景不開。（工單 0i0 設計備註：原文另寫 7 天後可以重來一次、失敗兩次走平淡分支，她教主角一段程式，一個步驟示範二十遍，失敗的寫法照 1.8 節留在原點再試，這兩句只當敘述）
-  - 「和回聲並排躺下，她的聲音貼在你耳邊」（街頭直覺 12）：敘述：（工單 0in 設計備註：場景原本再接誘惑 10 的檢定，一個選項只收一個檢定，這裡只留前置檢定。）`adult_scene`：mutual、guest、`start_position` 並躺；她的聲音貼在耳邊，不是波形，是人說話。
+  - 「和回聲並排躺下，她的聲音貼在你耳邊」（街頭直覺 12）：敘述：（工單 0in 設計備註：場景原本再接誘惑 10 的檢定，一個選項只收一個檢定，這裡只留前置檢定。）她的聲音貼在耳邊，那不是波形，是人在說話。`adult_scene`：mutual、guest、`start_position` 並躺。
   - 「讓回聲把項鍊放進枕頭底下，面對面由她主導」（街頭直覺 12）：敘述：（工單 0in 設計備註：場景原本再接誘惑 10 的檢定，這裡只留前置檢定。）`adult_scene`：mutual、none、`start_position` 面對面；她把脖子上的項鍊拿下來放進枕頭底下。
   - 只是陪她坐到天亮（定力 10）：`os_echo_done`。
   - 完成：`os_echo_done`。
@@ -2392,7 +2393,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 1. **搭上**｜at `block` 冠冕區・議事堂地下的隊長室｜條件：開頭｜kind `choice`。她把織女製的變身手環摘下來放在桌上，把兩支抑制劑飛鏢排在旁邊，說她今晚想和主角做愛，不用扮演魔法少女，沒有「愛與正義」。
   - 「和瑠奈並排躺下，她肩膀一抖，你就用手按住她」（誘惑 13，`tendency:禁慾`）：`adult_scene`：mutual、guest、`start_position` 並躺；她的肩膀在每一次想到那句口號時抖一下，主角用手按住，她就停。
-  - 「讓瑠奈面對面自己動，由她主導」（定力 13）：`adult_scene`：mutual、none、`start_position` 面對面；她要自己動，說「讓我知道我還能感覺到自己」。
+  - 「讓瑠奈面對面自己動，由她主導」（定力 13）：她要自己動，她說「讓我知道我還能感覺到自己」。`adult_scene`：mutual、none、`start_position` 面對面。
   - 只替她把飛鏢收好，說明早再說（定力 10）：她把薄荷糖放在主角的手心，`os_runa_done`。
   - **退化**（「魔法少女」關掉）：她穿的是普通的睡衣，不提隊服。
   - 完成：`os_runa_done`。
@@ -2409,9 +2410,9 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **搭上**｜at `block` 冠冕區・濱海企業飯店的長租套房｜條件：開頭｜kind `choice`。她把防彈公事包放到地上，用兩隻手和主角說話，這是她對自己人才有的動作；她說鐵砧的合約她還差一筆，今晚不談錢。
-  - 「和奧黛特並排躺下，看她把西裝外套一件件掛起來」（交涉 13）：`adult_scene`：mutual、guest、`start_position` 並躺；她把西裝外套一件件掛起來，每掛一件說一句條件，到最後一件沒有條件。
-  - 「讓奧黛特給你看一次廣告裡的站姿，再跨到你身上」（表演 10，`tendency:畫報系`）：她問主角：廣告裡那個站姿，要不要看一次真的。`adult_scene`：mutual、none、`start_position` 騎乘。
+1. **搭上**｜at `block` 冠冕區・濱海企業飯店的長租套房｜條件：開頭｜kind `choice`。她把防彈公事包推到主角腳邊，這是她對自己人才有的動作；她說鐵砧的合約她還差一筆，今晚不談錢。
+  - 「和奧黛特並排躺下，看她把西裝外套一件件掛起來」（交涉 13）：她把西裝外套一件件掛起來，她每掛一件說一句條件，到最後一件沒有條件。`adult_scene`：mutual、guest、`start_position` 並躺。
+  - 「讓奧黛特給你看一次廣告裡的站姿，再跨到你身上」（表演 10，`tendency:畫報系`）：她問主角：廣告裡那個站姿，要不要看一次真的。她問主角要不要看一次廣告裡那個站姿的真樣子。`adult_scene`：mutual、none、`start_position` 騎乘。
   - 說今晚不談條件（定力 10）：她把槍櫃的第三道鎖打開，又鎖上，`os_odette_done`。
   - **退化**（「畫報系」關掉）：她穿平常的襯衫，不擺姿勢。
   - 完成：`os_odette_done`。
@@ -2430,7 +2431,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 1. **搭上**｜at `block` 舊港・貨櫃城頂層的貨櫃｜條件：開頭｜kind `choice`。她把液壓手臂卸下來放在桌上，叫主角「老闆」，說這一對外殼底下的油快漏光了，今晚她想讓一個人看看它開著的樣子。
   - 「替阿蟹放油、換墊片，再和她並排躺下」（醫療 10，`tendency:戀物`）：主角替她放油、換墊片：`adult_scene`：mutual、guest、`start_position` 並躺；每一個接頭她都叫得出名字。
-  - 「讓阿蟹跨到你身上，由她用手臂和義體互相配合」（誘惑 10）：`adult_scene`：mutual、none、`start_position` 騎乘；她用還在的那一隻手和義體的另一隻互相配合，笑得比平常大聲。
+  - 「讓阿蟹跨到你身上，由她用手臂和義體互相配合」（誘惑 10）：她用還在的那一隻手和義體的另一隻互相配合，她笑得比平常大聲。`adult_scene`：mutual、none、`start_position` 騎乘。
   - 只替她換油，不進一步（醫療 10）：她說「老闆你是好人」，`os_akani_done`。
   - **退化**（`tendency:戀物` 關掉）：不談零件與接頭，只有她的笑與身體。
   - 完成：`os_akani_done`。
@@ -2447,7 +2448,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **搭上**｜at `block` 四十二番街中城段・北，她租的潛艙店｜條件：開頭｜kind `choice`。她收到主角的回覆之前，已經連發十幾則訊息問是不是不想理她；主角一到，她把手機翻過去，用平常網內才有的那種最短的幾個字說：「進來。」
+1. **搭上**｜at `block` 四十二番街中城段・南（她租的潛艙店）｜條件：開頭｜kind `choice`。她收到主角的回覆之前，已經連發十幾則訊息問是不是不想理她；主角一到，她把手機翻過去，用平常網內才有的那種最短的幾個字說：「進來。」
   - 「坐在潛艙的椅子上，讓菫坐到你的膝上」（誘惑 10）：`adult_scene`：mutual、guest、`start_position` 膝上（主角坐在潛艙的椅子上）；她一直講話，講到後來只剩呼吸。
   - 「用帽T的繩子把菫的手腕綁在前面，讓她在上位」（定力 10，`tendency:束縛`）：她要主角用帽 T 的繩子把她的手腕綁起來，說她想有一次被人綁在身邊：`adult_scene`：mutual、none、`start_position` 並躺（她在上位，手被綁在前面）。
   - 陪她吃完那碗泡麵（定力 10）：她從冰箱拿了第二罐飲料，`os_sumire_done`。
@@ -2467,7 +2468,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **任務點**
 
 1. **搭上**｜at `block` 玻璃岸・俱樂部街頂樓的工作室｜條件：開頭｜kind `choice`。她叫主角「親愛的」，鏡頭前與鏡頭後的口氣一模一樣，這一次她說：「這次不算欠你，真的。」說完把手放在主角的膝蓋上。
-  - 「和潔絲並排躺下，把攝影棚那一半的燈全關」（交涉 13）：`adult_scene`：mutual、guest、`start_position` 並躺；攝影棚那一半的燈全關，剩她的床那一半。
+  - 「和潔絲並排躺下，把攝影棚那一半的燈全關」（交涉 13）：攝影棚那一半的燈全關，房裡只剩她的床那一半亮著。`adult_scene`：mutual、guest、`start_position` 並躺。
   - 「讓潔絲坐到你的膝上，由她主導」（誘惑 10，`tendency:妹系`）：她用撒嬌的聲音說這是她今天唯一沒有算好的事：`adult_scene`：mutual、none、`start_position` 膝上。
   - 說不用她還（定力 10）：她愣了一下，`os_jess_done`。
   - 完成：`os_jess_done`。
@@ -2484,7 +2485,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **搭上**｜at `block` 舊港・夜市碼頭最尾端的舊渡船｜條件：開頭｜kind `choice`。主角站完她整場最後一排。她罵完對方的站姿，請喝了一杯，在船艙滿牆的二十年海報前說：「別當這是什麼。」
+1. **搭上**｜at `block` 舊港・夜市碼頭最尾端的舊渡船｜條件：開頭｜kind `choice`。主角站完她整場最後一排。她罵完主角的站姿，請喝了一杯，在船艙滿牆的二十年海報前說：「別當這是什麼。」
   - 「讓卡門背靠 2049 年的那張海報，由你在上位」（交涉 13）：`adult_scene`：mutual、guest、`start_position` 靠牆（背後是 2049 年的那張海報）；她罵一句、停一下。
   - 「讓卡門跨到你身上，由她主導」（誘惑 13）：`adult_scene`：mutual、none、`start_position` 騎乘；她把沙啞的聲音壓低到只有主角聽得見。
   - 陪她把整瓶酒喝完（定力 10）：她點頭，說「站得不錯」，`os_carmen_done`。
@@ -2518,14 +2519,14 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **提案書**｜at `block` 櫻町・奉公課分館｜條件：開頭｜kind `choice`。朔把一份書面提案放在桌上：條件列了三項，每一項都有編號。她說規定沒有寫到的情況她不自己補，所以報酬她「先登記成待修訂項目」，等主角簽。好處（主角得到）：①緋櫻塔 5F 以下的單日通行證，一次；②一次免費複檢：她替主角讀一遍橋上的調校與外來碼，報告寫成書面交給主角（沒有被加裝任何東西）；③奉公課欠主角一個人情（可以換一次「放人」）。代價（付出）：主角進家臣候補檔，也就是名字被寫進一份不公開的名單，只有紀錄，沒有調校；另外要主角陪她完成「報酬履行」那一項（下一步）。簽下提案失敗時，她請主角把理由寫成書面再來，3 天後重試（失敗的寫法照 1.1 節留在原點再試）。
-  - 簽下提案（交涉 10）：成功，簽名前確認一行：她沒有裝任何東西，`ex_saku_signed`。
-  - 只收複檢，不簽候補（交涉 13）：她記下「部分接受」，`ex_saku_part`。敘述：後面的事照常往下走，名單上沒有給你留候補的位子。（工單 0is 設計備註：好處只剩②；第 2 步照走但沒有候補檔）
-  - 拒絕：她把它登記成「待修訂」，`ex_saku_refused`。敘述：她說過幾天會再開一次價，條件會多一項。（工單 0is 設計備註：14 天後再開價；這一版不重開）
+1. **提案書**｜at `block` 櫻町・奉公課分館｜條件：開頭｜kind `choice`。朔把一份書面提案放在桌上：條件列了三項，每一項都有編號。她說規定沒有寫到的情況她不自己補，所以報酬她「先登記成待修訂項目」，等主角簽。她開的條件是：簽下去，奉公課就欠主角一個人情；主角的名字要寫進一份不公開的家臣候補名單，只有紀錄，沒有調校，另外要陪她完成「報酬履行」那一項。（工單 0mf 設計備註：原本另有單日通行證與免費複檢，沒有對應的效果）簽下提案失敗時，她請主角把理由寫成書面再來（失敗的寫法照 1.1 節留在原點再試）。
+  - 簽下提案（交涉 10）：成功，簽名前她替你確認了一行：她沒有裝任何東西，`ex_saku_signed`；`owed_to_pc { who: npc_saku, size: small }`。
+  - 只收複檢，不簽候補（交涉 13）：她記下「部分接受」，`ex_saku_part`。敘述：後面的事照常往下走，名單上沒有給你留候補的位子。（工單 0is 設計備註：第 2 步照走但沒有候補檔）
+  - 拒絕：她把它登記成「待修訂」，`ex_saku_refused`。敘述：她把提案書收回抽屜。線到此結束。（工單 0is 設計備註：14 天後再開價；這一版不重開）
 2. **履行**｜at `block` 櫻町・奉公課分館（課長宿舍，牆上沒有任何裝飾）｜條件：`ex_saku_signed` 或 `ex_saku_part`、夜｜kind `choice`。提案書第三頁寫的是報酬「履行」：她在每一步前先念編號，然後才動手。她用量測終端機記錄的是感載與心跳，不是忠心。履行之後主角不加入奉公課，`hizakura` 不動，緋櫻好感與敵對值都不動；隔天她在走廊遇到主角，照規定只說一句「昨日事項已登記」。
   - 「接受提案，讓她在上位照編號一步一步和你做愛，用身體換好處」（`tendency:服從`）：`adult_scene`：nature=trade、role=worker、gate=ai、goal=none、circles=[[$pc,saku]]、`start_position`=並躺（她在上位，一步一步照編號；她付出好處，所以她主導，開場主動權照 3.5 節）。她自己也服從流程，所以到最後一項，她是唯一一個忘了念編號的人。`ex_saku_done`。
   - 「要求由你在上位，面對面」（誘惑 16）：成功，她愣一下，把這一項登記成「待修訂」，`ex_saku_done`。`adult_scene`：nature=trade、role=guest、gate=ai、goal=none、circles=[[$pc,saku]]、`start_position`=面對面（主角在上位）。敘述：（工單 0in 設計備註：這一項規定沒寫；失敗時照原本的版本〔留在原點可再選〕）。
-  - 取消：好處全數保留，她把這一步登記成「未履行」，主角也不扣任何東西；下一次見面她還是提案。
+  - 取消：好處全數保留，她把這一步登記成「未履行」，主角也不扣任何東西。
   - **退化**（`tendency:束縛` 關掉）：「複檢」的流程不再有束縛的描寫，只剩她的記錄與距離。
 
 - **feed**：不發。
@@ -2542,10 +2543,10 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **看情況**｜at `block` 旅館坡・商務旅館｜條件：開頭｜kind `choice`。她把鑰匙串放到桌上，沒有出聲地說：這一晚她可以把事情簽成「不出勤」。她要的是主角同一天替她辦一件分局收不到錢所以不能派人的事（不指名內容，委託另外出）。好處：罰金減免一次（C$ 不超過主角本人最近一筆罰金）、或一次「不出勤」：她下一次把主角在四十二番街的一件事記成沒接到報案（工單 0in 設計備註：〔二擇一，主角選〕）。代價：之後 7 天內替她做一件事（旗標 `ex_kajiwara_owe`，寫進委託板，不推任何計數器）；她不問怎麼做。完成之後她的調職、不出勤簿、四十二番街的幫派關係都沒有動，她對主角仍然客氣，沒有多給一分。
-  - 「接受，讓她把你壓在旅館的牆上做愛，換罰金減免或不出勤」：她只說「這件事要看情況」。`adult_scene`：nature=trade、role=worker、gate=ai、goal=none、circles=[[$pc,kajiwara]]、`start_position`=靠牆（她把主角壓在旅館房間唯一的牆上；她的外套內袋由她自己決定放哪裡）。`ex_kajiwara_owe`、`ex_kajiwara_done`。
-  - 「要求由你在上位，跨到她身上」（誘惑 16）：成功，她挑了一下眉，答應，`ex_kajiwara_owe`、`ex_kajiwara_done`。`adult_scene`：nature=trade、role=none、gate=ai、goal=none、circles=[[$pc,kajiwara]]、`start_position`=騎乘（改由主角在上位）。敘述：（工單 0is 設計備註：成功時好處照給）（工單 0in 設計備註：失敗時照原版本〔留在原點可再選〕。）
-  - 「拒絕這筆交換」：她說也行，記一筆「看情況」，`ex_kajiwara_refused`。敘述：她說過幾天會再問一次。（工單 0is 設計備註：14 天後再問；這一版不重開）
+1. **看情況**｜at `block` 旅館坡・商務旅館｜條件：開頭｜kind `choice`。她把鑰匙串放到桌上，沒有出聲地說：這一晚她可以把事情簽成「不出勤」。她要你同一天替她辦一件分局收不到錢所以不能派人的事，她不問你怎麼做，辦完之後這份人情她記在帳上。（工單 0mf 設計備註：原本的好處是罰金減免或一次不出勤，沒有對應的效果，改成一份人情；旗標 `ex_kajiwara_owe`）
+  - 「接受，讓她把你壓在旅館的牆上做愛，換她一份人情」：她只說「這件事要看情況」。`adult_scene`：nature=trade、role=worker、gate=ai、goal=none、circles=[[$pc,kajiwara]]、`start_position`=靠牆（她把主角壓在旅館房間唯一的牆上；她的外套內袋由她自己決定放哪裡）。`ex_kajiwara_owe`、`ex_kajiwara_done`；`owed_to_pc { who: npc_saya, size: small }`。
+  - 「要求由你在上位，跨到她身上」（誘惑 16）：成功，她挑了一下眉，答應，`ex_kajiwara_owe`、`ex_kajiwara_done`；`owed_to_pc { who: npc_saya, size: small }`。`adult_scene`：nature=trade、role=none、gate=ai、goal=none、circles=[[$pc,kajiwara]]、`start_position`=騎乘（改由主角在上位）。敘述：（工單 0is 設計備註：成功時好處照給）（工單 0in 設計備註：失敗時照原版本〔留在原點可再選〕。）
+  - 「拒絕這筆交換」：她說也行，記一筆「看情況」，`ex_kajiwara_refused`。敘述：她把鑰匙串收回口袋。（工單 0is 設計備註：14 天後再問；這一版不重開）
   - **退化**（`tendency:支配` 關掉）：不寫她的主導與指令，只是兩個人互相同意的交換。
 
 - **feed**：不發。
@@ -2562,10 +2563,10 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **孩子，來我這邊**｜at `block` 冠冕區・星旗領事樓頂層｜條件：開頭｜kind `choice`。她把雪茄盒放在桌上，沒有點，叫主角「孩子」，說她需要一個沒掛旗的人。好處：①領事館替主角出具一份「星旗友好」證明，單日內不被檢查哨攔（一次）；②一筆現金，C$ 數額由她開，高於市價（暫定）；③她替主角把一件軍規義體的授權問題向士官長問一次，不保證結果。代價：主角收下之後，星旗那邊會記得（旗標 `ex_kate_owed`，只供她下一次的開價讀）；孤星連、緋櫻、其他勢力的立場都不動，也不是入隊。完成之後她的重新徵召、孤星連的結局、黛比與喬的線，一個旗標都沒有動。
-  - 「接受，讓她站著把你抱起來做愛，換領事館的好處」（交涉 13）：不被她當成兵。`ex_kate_owed`、`ex_kate_done`。`adult_scene`：nature=trade、role=worker、gate=ai、goal=none、circles=[[$pc,kate]]、`start_position`=抱起來（她站著把主角抱起來，嗓門比平常低）。
-  - 「要求由你在上位，跨到她身上」（誘惑 16）：成功，她說「有膽」，`ex_kate_owed`、`ex_kate_done`。`adult_scene`：nature=trade、role=none、gate=ai、goal=none、circles=[[$pc,kate]]、`start_position`=騎乘（改由主角在上位）。敘述：（工單 0is 設計備註：成功時好處照給）（工單 0in 設計備註：失敗時照原版本〔留在原點可再選〕。）
-  - 「謝謝，不用」：她大笑，說下次還會問，`ex_kate_refused`。敘述：她笑著把話收回去，這件事就先放著。（工單 0is 設計備註：14 天冷卻，這一版不重開）
+1. **孩子，來我這邊**｜at `block` 冠冕區・星旗領事樓頂層｜條件：開頭｜kind `choice`。她把雪茄盒放在桌上，沒有點，叫你「孩子」，說她需要一個沒掛旗的人：下次她要找一個不屬於任何旗的人時，有人可以問。價錢她現在就付，現金，比市價高；星旗那邊會記得你收過。（工單 0mf 設計備註：原本另有友好證明與軍規授權兩項好處，沒有對應的效果）
+  - 「接受，讓她站著把你抱起來做愛，收下領事館的錢」（交涉 13）：她沒有把你當成她的兵。`ex_kate_owed`、`ex_kate_done`；C$13000。`adult_scene`：nature=trade、role=worker、gate=ai、goal=none、circles=[[$pc,kate]]、`start_position`=抱起來（她站著把主角抱起來，嗓門比平常低）。
+  - 「要求由你在上位，跨到她身上」（誘惑 16）：成功，她說「有膽」，`ex_kate_owed`、`ex_kate_done`；C$13000。`adult_scene`：nature=trade、role=none、gate=ai、goal=none、circles=[[$pc,kate]]、`start_position`=騎乘（改由主角在上位）。敘述：（工單 0is 設計備註：成功時好處照給）（工單 0in 設計備註：失敗時照原版本〔留在原點可再選〕。）
+  - 「謝謝，不用」：她大笑，`ex_kate_refused`。敘述：她笑著把話收回去，這件事就此打住。（工單 0is 設計備註：14 天冷卻，這一版不重開）
   - **退化**：沒有退化（御姐是氣質，不是題材）。
 
 - **feed**：不發。
@@ -2598,14 +2599,14 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **更衣室**｜at `site` 外海平台（俱樂部層）｜條件：開頭｜kind `choice`。主角被束帶綁住手腕、卸掉武器（沒有任何人受傷的描寫），在一間鋪著白色地毯的更衣室醒來。霍爾戴著米白色寬邊牛仔帽走進來，先引一句經文，再說他在告解室聽到的事：主角身上有改造，他說這種人「不乾淨」，要「洗一次」。他命令主角的手。他把規矩講得很清楚：不碰主角的臉，不碰主角的身體，主角只做他指定的每一個動作；做完他自己擦。兩名重甲女騎士站在門外，修女祕書在隔壁讀訊息，沒有人進來。
+1. **更衣室**｜at `site` 外海平台（俱樂部層）｜條件：開頭｜kind `choice`。主角被束帶綁住手腕、卸掉武器，在一間鋪著白色地毯的更衣室醒來。霍爾戴著米白色寬邊牛仔帽走進來，先引一句經文，再說他在告解室聽到的事：主角身上有改造，他說這種人「不乾淨」，要「洗一次」。他命令主角的手。他把規矩講得很清楚：不碰主角的臉，不碰主角的身體，主角只做他指定的每一個動作；做完他自己擦。兩名重甲女騎士站在門外，修女祕書在隔壁讀訊息，沒有人進來。
   - 「抗拒，用力掙開束帶」（運動 16）：成功，束帶斷開，主角被瑪德蓮丟出外海平台，`vl_ezekiel_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）；`vl_ezekiel_1`。
   - 「抗拒，從束帶裡滑出手」（隱匿 16）：成功，束帶斷開，主角被瑪德蓮丟出外海平台，`vl_ezekiel_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）；`vl_ezekiel_1`。
   - 「忍耐，照他的口述把他擺成固定的姿勢，用手服侍他」：`adult_scene`：when=always、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）。
   - 完成：`vl_ezekiel_1`。
 2. **手帕**｜at 同上｜條件：`vl_ezekiel_1`｜kind `choice`。他從左胸口袋拿出手帕，擦的是自己；他對著鏡子整理波洛領繩，說：「你什麼都沒有看見，孩子。」瑪德蓮在門口等主角。（工單 0in 設計備註：三個選項，都不進場景。）
   - 「拿走他的出入紀錄」（隱匿 16）：趁他背對著鏡子。成功，主角從他腰帶上的皮夾拿到一枚人偶館出入紀錄的晶片，`vl_ezekiel_proof`。失敗：被瑪德蓮看到，被丟出外海平台，`vl_ezekiel_refused`。
-  - 「要他封口費」（交涉 19）：成功，`vl_ezekiel_paid`。敘述：他用祕書的帳戶付一筆錢（數額沒寫）。失敗：他說「孩子，你記錯了」，被丟出平台，`vl_ezekiel_refused`。
+  - 「要他封口費」（交涉 19）：成功，`vl_ezekiel_paid`；C$7800。敘述：他用祕書的帳戶付了一筆封口費。失敗：他說「孩子，你記錯了」，被丟出平台，`vl_ezekiel_refused`。
   - 「什麼都不拿，離開」：`vl_ezekiel_walked`。
   - 完成：`vl_ezekiel_2`。
 
@@ -2645,7 +2646,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 **任務點**
 
-1. **點滴瓶上的勾**｜at `block` 蜜腺療養院 1F（復健病房）｜條件：開頭｜kind `choice`。主角在落地窗邊的單人病房醒來，手背上接著一條琥珀色的點滴。莫雷蒂坐在床邊的椅子上，白袍敞開著，拇指轉著左手中指的金戒指。她說主角在送來的路上過載了三次，橋需要復健，然後把點滴瓶轉過來給主角看：標籤上有四個參數的名字，只有「敏感度」被打了勾。她說每一個動作之前她都會先說，因為被告知比被突然碰到好。
+1. **點滴瓶上的勾**｜at `block` 蜜腺療養院 1F（復健病房）｜條件：開頭｜kind `choice`。主角回療養院回診，被帶進落地窗邊的單人病房，手背上接著一條琥珀色的點滴。莫雷蒂坐在床邊的椅子上，白袍敞開著，拇指轉著左手中指的金戒指。她說主角在送來的路上過載了三次，橋需要復健，然後把點滴瓶轉過來給主角看：標籤上有四個參數的名字，只有「敏感度」被打了勾。她說每一個動作之前她都會先說，因為被告知比被突然碰到好。
   - 「拔掉點滴」（定力 16）：成功，藥沒有進去，她把點滴掛回架子上，說「那明天再看」，`hostility nectar +3`、`vl_moretti_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=none、`start_position`=並躺（主角躺在病床上，她坐在床沿，一手握著主角的手背帶著數呼吸，另一手拿著量測終端機）；`bridge { param: sensitivity, amount: 5 }`。
   - 「讓她照勾調，躺在病床上被她一步一步說明、愛撫，直到和她做愛」：`adult_scene`：when=always、nature=forced、role=bound、goal=none、`start_position`=並躺（主角躺在病床上，她坐在床沿，一手握著主角的手背帶著數呼吸，另一手拿著量測終端機）；`bridge { param: sensitivity, amount: 5 }`。
   - 完成：`vl_moretti_1`。
@@ -2662,7 +2663,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **配方**（`vl_moretti_end_formula`）：喝下配方。
 - **離開**（`vl_moretti_end_walked`）：沒有喝，含 `_name`、`_asked`、`_walked`。
-- **抗拒**（`vl_moretti_refused`）：第 1 步抗拒成功，線結束。
+- **抗拒**（`vl_moretti_refused`）：你抗拒成功，線到此結束。
 
 **說明**（IMP-46，不轉成資料）
 

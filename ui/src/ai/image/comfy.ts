@@ -1,11 +1,14 @@
 // ComfyUI（本機）：上傳底圖與遮罩 → POST /prompt → 輪詢 /history/<id> → GET /view。設定組、能力表、工作流程圖在 comfyProfile.ts，
-// 送出前的檢查與錯誤翻譯在 comfyInfo.ts。用注入的 fetch；不重試（重試由引擎的佇列做）。
+// 送出前的檢查與錯誤翻譯在 comfyInfo.ts。用注入的 fetch；整張不重送（要不要重送由引擎的佇列決定）。
+// 上限（W1、S6-2）：整張最多 timeoutMs（預設 10 分鐘），每一步的連線另有自己的上限；取消的善後最多 5 秒。
+// ComfyUI 收下工作之後，查進度、拿圖失敗只再問一次同一張，不重送（會畫第二張）。
 // H5：提示詞、負面、工作流程、模型名、LoRA 名原樣送，不加不刪、不檢查內容。
 
 import { AiError } from '@engine/src'
 import type { ImageProvider, ImageProviderFactory, ImageRenderOpts, ImageRequest, ImageResult, ImageSource } from '@engine/src'
 import { classifyError } from '../providers/errors'
-import { ctxOf, failure, guarded, loaded, send } from './http'
+import { ctxOf, failure, guarded, imageMimeOf, loaded, send } from './http'
+import { withTimeout } from '../withTimeout'
 import type { CallCtx, ImageDeps } from './http'
 import { activeComfyProfile, buildComfyGraph, comfyCaps, comfyOptionsOf, COMFY_DEFAULT_URL } from './comfyProfile'
 import type { ComfyGraph, ComfyInput } from './comfyProfile'
@@ -15,6 +18,24 @@ import type { ComfyInfo } from './comfyInfo'
 export const COMFY_INFO_TTL_MS = 30_000
 const DEFAULT_POLL_MS = 1000
 const DEFAULT_TIMEOUT_MS = 10 * 60_000
+/** 整張的時限多留的收尾時間 */
+const TIMEOUT_GRACE_MS = 5_000
+/** 小的請求（節點清單、送工作、查進度）與搬圖（上傳、拿圖）各自的上限 */
+export const COMFY_STEP_TIMEOUT_MS = 60_000
+export const COMFY_FILE_TIMEOUT_MS = 2 * 60_000
+/** 取消時去 ComfyUI 停掉自己那一張最多花多久（W1） */
+export const COMFY_CANCEL_TIMEOUT_MS = 5_000
+/** 查進度連續失敗幾次才放棄；拿圖最多試幾次 */
+const QUERY_TRIES = 30
+const VIEW_TRIES = 3
+
+/** 一時的錯（連不上、服務忙、逾時）：同一個查詢再問一次就好。 */
+const transient = (e: unknown): e is AiError => e instanceof AiError && ['network', 'overloaded', 'timeout', 'rate_limit'].includes(e.kind)
+
+/** ComfyUI 的一步：有自己的上限。 */
+function step<T>(c: CallCtx, ms: number, what: string, run: (c: CallCtx) => Promise<T>): Promise<T> {
+  return withTimeout(ms, c.signal, `${what}：ComfyUI 超過 ${ms / 1000} 秒沒有回應（電腦睡著、顯示卡卡住或網路斷了都會這樣）。`, (signal) => run({ ...c, signal }))
+}
 
 type Rec = Record<string, unknown>
 const isRec = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -56,7 +77,7 @@ const defaultSleep = (ms: number, signal: AbortSignal): Promise<void> => new Pro
 /** 讀伺服器的下拉清單與節點表（設定頁的「讀取清單」、送出前的檢查共用）。連不上、不是 ComfyUI 都丟 AiError。 */
 export async function loadComfyInfo(source: Pick<ImageSource, 'baseUrl' | 'apiKey'>, deps: ImageDeps = {}, signal: AbortSignal = new AbortController().signal): Promise<ComfyInfo> {
   const c: CallCtx = { deps, baseUrl: source.baseUrl ?? COMFY_DEFAULT_URL, secret: source.apiKey, signal }
-  return guarded(async () => parseObjectInfo(await json(await send(`${trimUrl(source.baseUrl)}/object_info`, { method: 'GET', headers: headersOf(source) }, c))), c)
+  return guarded(() => step(c, COMFY_STEP_TIMEOUT_MS, '讀取清單', async (s) => parseObjectInfo(await json(await send(`${trimUrl(source.baseUrl)}/object_info`, { method: 'GET', headers: headersOf(source) }, s)))), c)
 }
 
 interface Queued { prompt_id?: unknown }
@@ -68,14 +89,16 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
     const base = trimUrl(source.baseUrl)
     let cached: { at: number; info: ComfyInfo | null } | null = null
 
-    /** 讀 /object_info（30 秒內快取）；伺服器回非 2xx 當作讀不到（null，跳過檢查）；連不上照常丟。 */
+    /** 讀 /object_info（30 秒內快取）；伺服器回非 2xx 當作讀不到（null，跳過檢查）；連不上、掛住照常丟。 */
     async function infoOf(c: CallCtx): Promise<ComfyInfo | null> {
       if (cached && Date.now() - cached.at < COMFY_INFO_TTL_MS) return cached.info
-      let res: Response
-      try { res = await fetchOf(c)(`${base}/object_info`, { method: 'GET', headers: headersOf(source), signal: c.signal }) } catch (e) { throw classifyError(e, ctxOf(c)) }
-      let info: ComfyInfo | null = null
-      // 空的（不是 ComfyUI、或代理回了別的東西）也當作讀不到
-      if (res.ok) { try { const parsed = parseObjectInfo(await res.json()); info = Object.keys(parsed.nodes).length > 0 ? parsed : null } catch { info = null } }
+      const info = await step(c, COMFY_STEP_TIMEOUT_MS, '讀節點清單', async (s) => {
+        let res: Response
+        try { res = await fetchOf(s)(`${base}/object_info`, { method: 'GET', headers: headersOf(source), signal: s.signal }) } catch (e) { throw classifyError(e, ctxOf(s)) }
+        // 空的（不是 ComfyUI、或代理回了別的東西）也當作讀不到
+        if (!res.ok) return null
+        try { const parsed = parseObjectInfo(await res.json()); return Object.keys(parsed.nodes).length > 0 ? parsed : null } catch { return null }
+      })
       cached = { at: Date.now(), info }
       return info
     }
@@ -86,28 +109,61 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
       form.append('image', new Blob([img.bytes as BlobPart], { type: img.mime }), filename)
       form.append('type', 'input')
       form.append('overwrite', 'true')
-      const r = (await json(await call(`${base}/upload/image`, { method: 'POST', headers: headersOf(source), body: form }, c))) as Rec
+      const r = await step(c, COMFY_FILE_TIMEOUT_MS, '上傳底圖', async (s) => (await json(await call(`${base}/upload/image`, { method: 'POST', headers: headersOf(source), body: form }, s))) as Rec)
       const name = typeof r.name === 'string' && r.name ? r.name : filename
       return typeof r.subfolder === 'string' && r.subfolder ? `${r.subfolder}/${name}` : name
     }
 
-    /** 取消：只動自己的 prompt。正在跑就 /interrupt，還在排隊就從佇列刪掉。任何失敗都吞掉（取消不能因此失敗）。 */
-    async function cancelRemote(id: string, c: CallCtx): Promise<void> {
+    /**
+     * 停掉自己那一張（取消、等太久）：照編號找；還沒拿到編號時照送出時的 client_id 找。正在跑就 /interrupt，還在排隊就從佇列刪掉。
+     * 整個善後最多 5 秒，任何失敗都吞掉（取消不能因此失敗、也不能卡住後面的圖）。
+     */
+    async function cancelRemote(mine: { id?: string; client: string }, c: CallCtx): Promise<void> {
       const f = fetchOf(c)
       try {
-        const q = (await (await f(`${base}/queue`, { headers: headersOf(source) })).json()) as Rec
-        const has = (k: string): boolean => Array.isArray(q[k]) && (q[k] as unknown[]).some((e) => Array.isArray(e) && e[1] === id)
-        if (has('queue_running')) await f(`${base}/interrupt`, { method: 'POST', headers: headersOf(source) })
-        else if (has('queue_pending')) await f(`${base}/queue`, { method: 'POST', headers: headersOf(source, { 'content-type': 'application/json' }), body: JSON.stringify({ delete: [id] }) })
+        await withTimeout(COMFY_CANCEL_TIMEOUT_MS, undefined, '取消逾時', async (signal) => {
+          const q = (await (await f(`${base}/queue`, { headers: headersOf(source), signal })).json()) as Rec
+          const find = (k: string): unknown[] | undefined => (Array.isArray(q[k]) ? (q[k] as unknown[]) : []).find((e): e is unknown[] => Array.isArray(e) && (mine.id ? e[1] === mine.id : isRec(e[3]) && e[3].client_id === mine.client))
+          if (find('queue_running')) await f(`${base}/interrupt`, { method: 'POST', headers: headersOf(source), signal })
+          else {
+            const waiting = find('queue_pending')
+            if (waiting) await f(`${base}/queue`, { method: 'POST', headers: headersOf(source, { 'content-type': 'application/json' }), body: JSON.stringify({ delete: [waiting[1]] }), signal })
+          }
+        })
       } catch { /* 取消的善後失敗不算錯 */ }
+    }
+
+    /** 拿畫好的圖：失敗再試同一張（不重送工作）。 */
+    async function fetchImage(file: { filename: string; subfolder: string; type: string }, c: CallCtx, sleep: (ms: number, signal: AbortSignal) => Promise<void>, pollMs: number): Promise<{ bytes: Uint8Array; type: string }> {
+      const q = new URLSearchParams({ filename: file.filename, subfolder: file.subfolder, type: file.type })
+      for (let n = 1; ; n++) {
+        try {
+          return await step(c, COMFY_FILE_TIMEOUT_MS, '拿圖', async (s) => {
+            const view = await call(`${base}/view?${q.toString()}`, { headers: headersOf(source) }, s)
+            try { return { bytes: new Uint8Array(await view.arrayBuffer()), type: view.headers.get('content-type') ?? '' } } catch (e) { throw classifyError(e, ctxOf(s)) }
+          })
+        } catch (e) {
+          if (c.signal.aborted) throw e
+          if (!transient(e) || n >= VIEW_TRIES) {
+            const why = e instanceof Error ? e.message : String(e)
+            throw new AiError('bad_request', `圖畫好了（在 ComfyUI 的 output 資料夾），但拿不回來：${why}沒有自動重畫。`, e instanceof AiError ? e.details : [why])
+          }
+          await sleep(pollMs, c.signal)
+        }
+      }
     }
 
     return {
       source,
       caps,
       async render(req: ImageRequest, o: ImageRenderOpts): Promise<ImageResult> {
-        const c: CallCtx = { deps, baseUrl: base, secret: source.apiKey, signal: o.signal }
-        return guarded(async () => {
+        const outer: CallCtx = { deps, baseUrl: base, secret: source.apiKey, signal: o.signal }
+        const totalMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS
+        const tooLong = `等了太久，ComfyUI 還沒畫完（超過 ${Math.round(totalMs / 60_000)} 分鐘），當作失敗；沒有自動重送。慢的電腦可以把尺寸調小、步數調少再按「重試」。`
+        const sleep = deps.sleep ?? defaultSleep
+        const pollMs = deps.pollMs ?? DEFAULT_POLL_MS
+        // 送出到畫完：受整張的時限管
+        const draw = async (c: CallCtx): Promise<{ file: { filename: string; subfolder: string; type: string }; seed: number }> => {
           const seed = req.params.seed ?? newSeed()
           const d = profile.defaults
           const tag = tagOf()
@@ -130,19 +186,34 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
           o.progress?.(0.1)
           const graph = req.init ? buildComfyGraph(profile, input) : draft
 
-          const queued = (await json(await call(`${base}/prompt`, { method: 'POST', headers: headersOf(source, { 'content-type': 'application/json' }), body: JSON.stringify({ prompt: graph, client_id: uuid() }) }, c))) as Queued
+          const client = uuid()
+          let queued: Queued
+          try {
+            queued = await step(c, COMFY_STEP_TIMEOUT_MS, '送工作', async (s) => (await json(await call(`${base}/prompt`, { method: 'POST', headers: headersOf(source, { 'content-type': 'application/json' }), body: JSON.stringify({ prompt: graph, client_id: client }) }, s))) as Queued)
+          } catch (e) {
+            // 送出去了但沒拿到編號就取消或逾時：ComfyUI 可能已經收下
+            if (c.signal.aborted || (e instanceof AiError && e.kind === 'timeout')) await cancelRemote({ client }, c)
+            throw e
+          }
           const id = typeof queued.prompt_id === 'string' ? queued.prompt_id : ''
           if (!id) throw new AiError('bad_request', 'ComfyUI 收了工作但沒給編號。')
           o.progress?.(0.2)
 
-          const sleep = deps.sleep ?? defaultSleep
-          const pollMs = deps.pollMs ?? DEFAULT_POLL_MS
-          const polls = Math.max(1, Math.ceil((deps.timeoutMs ?? DEFAULT_TIMEOUT_MS) / Math.max(1, pollMs)))
+          const polls = Math.max(1, Math.ceil(totalMs / Math.max(1, pollMs)))
           let file: { filename: string; subfolder: string; type: string } | null = null
           try {
+            let misses = 0
             for (let i = 0; i < polls && !file; i++) {
-              const hist = (await json(await call(`${base}/history/${encodeURIComponent(id)}`, { headers: headersOf(source) }, c))) as Rec
-              const entry = hist[id]
+              let entry: unknown
+              try {
+                const hist = await step(c, COMFY_STEP_TIMEOUT_MS, '查進度', async (s) => (await json(await call(`${base}/history/${encodeURIComponent(id)}`, { headers: headersOf(source) }, s))) as Rec)
+                entry = hist[id]
+                misses = 0
+              } catch (e) {
+                if (c.signal.aborted || !transient(e)) throw e
+                // 查一次斷掉不代表沒在畫：再問同一張。一直問不到才放棄（不重送，原本那一張可能還在畫）
+                if (++misses >= QUERY_TRIES) throw new AiError('timeout', `查進度連續 ${misses} 次都失敗，圖可能還在 ComfyUI 裡畫；沒有自動重送。${e.message}`, e.details)
+              }
               if (isRec(entry)) {
                 const status = isRec(entry.status) ? entry.status : {}
                 if (status.status_str === 'error') {
@@ -154,22 +225,29 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
               }
               if (file) break
               o.progress?.(Math.min(0.9, 0.2 + i * 0.02))
-              await sleep(pollMs, o.signal)
+              await sleep(pollMs, c.signal)
             }
           } catch (e) {
-            if (o.signal.aborted) await cancelRemote(id, c)
+            if (c.signal.aborted) await cancelRemote({ id, client }, c)
             throw e
           }
-          if (!file) throw new AiError('timeout', `等了太久，ComfyUI 還沒畫完（超過 ${Math.round((deps.timeoutMs ?? DEFAULT_TIMEOUT_MS) / 60_000)} 分鐘）。圖可能還在 ComfyUI 的佇列裡。`)
+          if (!file) {
+            // 放棄了就停掉：不停掉的話下一張會排在它後面，跟著等太久
+            await cancelRemote({ id, client }, c)
+            throw new AiError('timeout', tooLong)
+          }
 
-          const q = new URLSearchParams({ filename: file.filename, subfolder: file.subfolder, type: file.type })
-          const view = await call(`${base}/view?${q.toString()}`, { headers: headersOf(source) }, c)
-          const bytes = new Uint8Array(await view.arrayBuffer())
-          const ct = view.headers.get('content-type') ?? ''
-          const mime = ct.startsWith('image/') ? ct.split(';')[0]!.trim() : 'image/png'
+          return { file, seed }
+        }
+        return guarded(async () => {
+          const { file, seed } = await withTimeout(totalMs + TIMEOUT_GRACE_MS, o.signal, tooLong, (signal) => draw({ ...outer, signal }))
+          // 已經畫好：拿圖不受整張的時限管（只有每一次的上限），快到時限才畫完的圖不丟掉
+          const got = await fetchImage(file, outer, sleep, pollMs)
+          if (!imageMimeOf(got.bytes)) throw new AiError('bad_request', 'ComfyUI 回來的不是圖片檔（可能是一頁網頁或空的檔），沒有存進圖庫。看一下工作流程的輸出節點與中間的代理。')
+          const mime = got.type.startsWith('image/') ? got.type.split(';')[0]!.trim() : imageMimeOf(got.bytes)!
           o.progress?.(1)
-          return { data: new Blob([bytes as BlobPart], { type: mime }), w: req.params.w, h: req.params.h, seed, mime, bytes: bytes.length }
-        }, c)
+          return { data: new Blob([got.bytes as BlobPart], { type: mime }), w: req.params.w, h: req.params.h, seed, mime, bytes: got.bytes.length }
+        }, outer)
       },
     }
   }

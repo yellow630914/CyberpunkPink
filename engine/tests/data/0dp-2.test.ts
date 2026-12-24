@@ -169,13 +169,13 @@ describe('0dp-2：各條線照大綱', () => {
     expect(q.tags).toBeUndefined()
   })
 
-  it('D3 救援契約人：樂園 B1 開始，三個落腳處各要對應勢力好感 20、各立自己的結局旗標；掛 contract_dom', () => {
+  it('D3 救援契約人：樂園 B1 開始，三個落腳處後兩個要對應勢力好感 20（第一個不用）、各立自己的結局旗標；掛 contract_dom', () => {
     const q = quest('oth_rescue')
     expect(q.tags).toEqual(['contract_dom'])
     expect(node(q, '1').at).toMatchObject({ site: 'st_paradise', floor: 3 })
     const opts = node(q, '4').options as Rec[]
-    expect(opts.map((o) => Object.keys(o.requires.favor)[0])).toEqual(['honey', 'bare', 'rose'])
-    for (const o of opts) expect(Object.values<Rec>(o.requires.favor)[0].min).toBe(20)
+    expect(opts.map((o) => Object.keys(o.requires?.favor ?? {})[0])).toEqual([undefined, 'bare', 'rose'])   // 0mf：糖罐不要好感，三條路至少走得通一條
+    for (const o of opts.slice(1)) expect(Object.values<Rec>(o.requires.favor)[0].min).toBe(20)
     expect(node(q, '2a').combat.defeat).toBe('df_contract_eden')
   })
 
@@ -206,6 +206,6 @@ describe('0dp-2：筆數', () => {
   it('quest 198（0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊、0dp-5b 加了那場爆炸）、lore_entry 328、event 812 不變', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(834) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(860) // 工單 0mc：收保護費拆成三區三件（V-C2 C2-028）加 2 件；0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

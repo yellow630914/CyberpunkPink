@@ -114,7 +114,7 @@ describe('0km-W15：合唱（曲目 on_link_hit；S41 chorus_focus）', () => {
     const c = FORMAL.get(I('chorus'))!
     expect(c.kind).toBe('stance')
     expect(c.net).toEqual({ song: true, on_link_hit: { do: [{ op: 'status', status: 'chorus_focus' }] } })
-    expect(c.text).toBe('合唱。內海：曲目。開著時，同步中的隊友打同一個敵人時，從第二個人起傷害 +1。')
+    expect(c.text).toBe('內海：曲目。開著時，同步中的隊友打同一個敵人時，從第二個人起傷害 +1。')
     expect((c.use as Rec).net).toEqual({ ap: 1 })
     // S41：受到的傷害 +1，到偶像（給的人）下一回合開始
     expect(CHORUS_STATUS).toMatchObject({ mods: { damage_taken: 1 }, until: 'source_turn_start', turns: 1, kind: 'mark' })

@@ -119,10 +119,21 @@ function load(): Settings {
       v.logTier = normalizeLogTier(v.logTier)
       v.logPage = normalizePage(v.logPage)
       v.logMore = normalizePage(v.logMore)
-      return withAi(v)
+      // AI 那一份只帶自己有的鍵、整個換掉巢狀欄位：讀完再補一次
+      return fillNested(withAi(fillNested(v)))
     }
   } catch { /* 私密視窗或被擋：用預設值 */ }
-  return withAi(structuredClone(defaults))
+  return fillNested(withAi(structuredClone(defaults)))
+}
+
+/** 巢狀欄位缺的鍵補預設、整個壞掉（null、不是物件）的換成預設（S5a-22；舊版、匯入的設定）。 */
+function fillNested(v: Settings): Settings {
+  const obj = (x: unknown): object => (x && typeof x === 'object' && !Array.isArray(x) ? x : {})
+  const fill = <T extends object>(def: T, x: unknown): T => ({ ...structuredClone(def), ...obj(x) }) as T
+  const diff = defaults.customDiff
+  const custom = fill(diff, v.customDiff)
+  for (const g of ['boss', 'low12', 'low3', 'low45'] as const) custom[g] = fill(diff[g], custom[g])
+  return { ...v, aiRecord: fill(defaults.aiRecord, v.aiRecord), hooks: fill(defaults.hooks, v.hooks), hookLimits: fill(defaults.hookLimits, v.hookLimits), customDiff: custom }
 }
 
 /** AI 欄位以新鍵為準；新鍵還沒有時，用目前的值（來自舊鍵或預設）轉一次寫進去。 */
@@ -163,7 +174,8 @@ export const useSettings = defineStore('settings', () => {
       localStorage.setItem(AI_KEY, JSON.stringify(aiSettingsFromUi(s)))
     } catch { /* 存不了就算了 */ }
   }, { deep: true })
-  function reset() { Object.assign(s, structuredClone(defaults)) }
+  // 「目前的提示詞組」不是偏好，是 AI 工坊現在真的在用的那一組的名字：恢復預設不換組，名字也不改
+  function reset() { Object.assign(s, structuredClone(defaults), { promptSet: s.promptSet }) }
   function isDefault<K extends keyof Settings>(k: K) { return JSON.stringify(s[k]) === JSON.stringify(defaults[k]) }
   return { s, apply, reset, isDefault, defaults }
 })

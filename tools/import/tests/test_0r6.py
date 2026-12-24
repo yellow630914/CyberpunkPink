@@ -156,9 +156,9 @@ class Landmarks(unittest.TestCase):
                 self.assertNotIn(key, listed)
                 listed[key] = facility_rooms.bare(r.cells[3])
         self.assertEqual(set(listed), self.want)
-        self.assertEqual(len(listed), 37)
+        self.assertEqual(len(listed), 38)   # fix-long T2-6：燈塔分社 +1
         self.assertTrue(set(listed.values()) <= {'in', 'out'})
-        self.assertEqual(sum(1 for v in listed.values() if v == 'in'), 20)
+        self.assertEqual(sum(1 for v in listed.values() if v == 'in'), 21)
         self.assertEqual(sum(1 for v in listed.values() if v == 'out'), 17)
 
     def test_every_listed_has_map_and_no_staff(self):
@@ -240,7 +240,7 @@ class PostColumn(unittest.TestCase):
     def test_real_doc_rows_match_the_pack(self):
         doc = md.load(os.path.join(ROOT, 'docs/world/NPCS.md'))
         rows = world_haunts.parse_fixed(doc)
-        self.assertEqual(len(rows), 299)
+        self.assertEqual(len(rows), 297)   # fix-long T2-6：Min、潘妮、沈棠 +3；   # 0mg（V-C9 009～012、024）：拿掉五列出沒
         hosts = [r for r in rows if r['post']]
         self.assertEqual(len(hosts), 20)   # 0bd：露露、縫縫、布丁、西奧各加一列顧店；0co：桃桃七號全天班（顧店）
         in_pack = sum(1 for n in table('npc') for h in n.get('haunts', []) if h.get('post') == 'host')

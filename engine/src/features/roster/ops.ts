@@ -6,7 +6,7 @@ import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft } f
 import { ActionBlocked, attrMod, clone, countCrossings, deriveRng, effectCtx, isRecord, joinSentences, makeCheck, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { CandidateSource, Member, PayKind } from './model'
 import {
-  busyReasons, isRunner, nameOf, readRoster, reliabilityOf, capOf, rosterRules, startLoyalty,
+  absentReasons, busyReasons, hasCondition, isRunner, nameOf, readRoster, reliabilityOf, capOf, rosterRules, startLoyalty,
 } from './model'
 
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
@@ -260,6 +260,8 @@ export function musterBlocks(k: Pick<Kernel, 'content'>, state: GameState, input
   tagalong.forEach((id, i) => {
     const name = nameOf(state, id)
     if (!own(state.actors, id)) out.push(`查不到 ${id} 這個人。`)
+    // 已經在隊伍那邊說過沒空的不重複
+    else if (!party.includes(id)) out.push(...absentReasons(state, id))
     if (i >= rules.tagalong_max) out.push(`同行最多 ${rules.tagalong_max} 位，${name}排不進去。`)
   })
   return out
@@ -361,6 +363,13 @@ export function weeklyDrafts(k: Pick<Kernel, 'content' | 'timeRules' | 'meters' 
     out.push(draftOf(state, 'social', 'roster.leave', [...leaveChanges(state, id), ...flags], why, LEAVE_TEXT[why](nameOf(state, id))))
   }
   return out
+}
+
+/** 被抓的人不會還在隊伍裡（舊存檔、事件抓走的）：離隊，一人一句。 */
+export function arrestedDraft(state: GameState): ReportDraft | null {
+  const ids = state.party.filter((id) => id !== state.pc && hasCondition(state, id, 'arrested'))
+  if (ids.length === 0) return null
+  return draftOf(state, 'social', 'roster.arrested', ids.map((id): Change => ({ op: 'party', id, remove: true })), 'arrested', joinSentences(ids.map((id) => `${nameOf(state, id)}被抓了，離開了你的隊伍。`)))
 }
 
 /** 召集用：成員的原始資料（給介面列名冊）。 */

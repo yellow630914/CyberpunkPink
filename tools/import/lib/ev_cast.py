@@ -156,7 +156,9 @@ _ROLES = re.compile(r'^`?\$([a-d])`?((?:\s*[、，,和與]\s*`?\$[a-d]`?)*)\s*(.
 def parse_cast_text(body: str, names: Names) -> CastResult:
     """白話的登場一行（單一版本）：「$a 生成的收藏家（男性或扶他，wealth 3 以上）；$b …」。"""
     res = CastResult()
-    for seg in split_top(norm(body).strip().rstrip('。'), '；;'):
+    # 0ly：「$a 甲（…）、$b 乙（…）」是兩個人，括號後面接下一個 $角色 就斷開，不把兩人的性別、年齡混在一起
+    segs = [x for seg in split_top(norm(body).strip().rstrip('。'), '；;') for x in re.split(r'(?<=[）)])\s*[、，,]\s*(?=`?\$[a-d])', seg)]
+    for seg in segs:
         t = seg.strip()
         if not t:
             continue
@@ -177,8 +179,13 @@ def parse_cast_text(body: str, names: Names) -> CastResult:
             continue
         g = gen_from_phrase(desc, names)
         res.dropped.extend(g.dropped)
-        if g.unknown:
+        if g.unknown:   # 0ly：不認得的詞只報告；讀懂的性別、年齡、財力、勢力照收
             res.prob('dict-miss', t, f'生成人的說法不在 NPC_SYSTEM 4.9 的表：{"、".join(g.unknown)}')
+            for u in g.unknown:
+                clash = re.match(r'(\w+) 讀到兩種值', u)
+                if clash and not (clash.group(1) == 'age' and isinstance(g.gen.get('age'), int)):   # 一行寫好幾位（「女性、扶他、男性各一位」）分不出誰是誰：那一格不寫（明寫的歲數照收）
+                    g.gen.pop(clash.group(1), None)
+        if g.unknown and not g.gen:   # 什麼都沒讀懂：照原本的做法，這一位不寫（文字裡用到時才自動補）
             continue
         for r in roles:
             res.cast.append({'role': r, 'gen': dict(g.gen)})

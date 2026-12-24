@@ -10,6 +10,7 @@
 // 欄的 slots 與 sync_cap：內海欄優先、沒寫才看現實欄（兩欄都可以寫、同一個技能不會算兩次）；unique 兩欄任何一欄有就算一個。
 
 import type { ActorId, BattleUnit, BattleView, GameState, Kernel, RollPart } from '../../core'
+import { PATH_TIER_FAMILY } from '../../core'
 import { companionAbilities, hasOwnRecord, pathRows } from './companion'
 import { CAP_FLEX_STAT, abilitiesOf, capDiscountStat, ramDiscountStat, treeTierOf } from './learn'
 import { abilityEntry, allAbilities, liveEquipped } from './outside'
@@ -74,9 +75,15 @@ export function traceStartOf(k: Pick<Kernel, 'content' | 'activity'>, state: Gam
 export function masterTierOf(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId): number {
   if (!state.actors[actor]) return 0
   if (!hasOwnRecord(state, actor)) return pathRows(state, actor).find((r) => r.path === MASTER_PATH)?.tier ?? 0
-  const sig = k.content.get<PathEntry>('path', MASTER_PATH)?.signature
+  return ownPathTier(k, state, actor, MASTER_PATH)
+}
+
+/** 照自己的學習紀錄，這條路數的階：裝著那棵樹的招牌才算，階數看累計花的歷練點；沒有裝著（或沒有紀錄）是 0。 */
+export function ownPathTier(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, path: string): number {
+  if (!state.actors[actor]) return 0
+  const sig = k.content.get<PathEntry>('path', path)?.signature
   const mine = abilitiesOf(state, actor)
-  return sig !== undefined && mine.equipped.includes(sig) ? treeTierOf(mine.spent[MASTER_PATH] ?? 0) : 0
+  return sig !== undefined && mine.equipped.includes(sig) ? treeTierOf(mine.spent[path] ?? 0) : 0
 }
 
 /** 這個單位現在的導流階（衍生數值 flow_tier；沒有角色、沒有人定義是 0）。 */
@@ -88,6 +95,14 @@ export function flowTierOf(view: Pick<BattleView, 'k' | 'state'>, u: Pick<Battle
 
 export function registerStats(k: Kernel): void {
   k.stats.defineStat({ id: MASTER_TIER_STAT, owner: OWNER, name: '主控的樹階', base: (state, actor) => masterTierOf(k, state, actor), min: 0, max: 5 })
+  // 每一條路數的階（core/rules/pathTier.ts 讀）：主角學的路數，頻道、偶像、名冊、派人外出、輿論戰都認得（使用者 2026-12-23）。夥伴的在 ext.paths，讀的那邊自己看
+  k.stats.defineFamily({ prefix: PATH_TIER_FAMILY, owner: OWNER, name: '路數的階', base: 0, min: 0, max: 5 })
+  k.stats.addStatProvider('*', OWNER, (state, actor, stat) => {
+    if (!stat.startsWith(PATH_TIER_FAMILY)) return []
+    const path = stat.slice(PATH_TIER_FAMILY.length)
+    const value = ownPathTier(k, state, actor, path)
+    return value > 0 ? [{ label: k.content.get<PathEntry>('path', path)?.name ?? '路數', value, source: 'skill' }] : []
+  })
   k.stats.defineStat({ id: TRACE_START_STAT, owner: OWNER, name: '內海追蹤度的起始加減', base: (state, actor) => traceStartOf(k, state, actor), min: -100, max: 100 })
   k.stats.defineStat({ id: FLOW_TIER_STAT, owner: OWNER, name: '導流階', base: () => 0, min: 0, max: 9 })
 

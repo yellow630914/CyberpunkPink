@@ -3,11 +3,12 @@
  * 純函式，只整理與排版：數字都是內容上寫的或引擎給的（武器與護甲的合計是引擎的 stockFacts），這裡不判斷、不算規則。
  * 建角、背包、裝備、商店、診所共用同一份（元件 `ItemInfo.vue`）。
  */
-import type { BattleWeapon, ItemEntry } from '@engine/src'
+import { itemUseLayered, type BattleWeapon, type ItemEntry } from '@engine/src'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { BattleDef, BridgeCapacity } from '@engine/src/features/cyberware'
 import type { PassiveEffect } from '@engine/src'
 import { effectText, modName, signed, statName, type EffectNames } from './bodyView'
+import { statName as partStatName } from './craftView'
 import { CATEGORY_NAMES, legalName, slotName, weaponLines } from './gearView'
 import { partStatRows, partTags } from './partsView'
 import { fmt } from './price'
@@ -101,7 +102,7 @@ const OP_NAME: Record<string, string> = {
   attack: '攻擊', strike: '打擊', damage: '傷害', load: '感載', heal: '回復生命', vent: '散熱', afterglow: '餘韻', status: '施加狀態', unstatus: '解除狀態', cleanse: '清除負面狀態',
   steal: '偷走狀態', flip: '翻轉狀態', detonate: '引爆', soft_cover: '丟出煙霧或軟掩護', check: '檢定', shift: '推拉位置', move: '移動', swap: '換位', cover: '掩護', ap: '行動點',
   mag: '彈匣', mag_cap: '彈匣上限', layers_max: '餘韻層數上限', pool: '資源池', implant: '義體開關', revive: '救起', wound: '處理傷勢', out: '退出戰鬥', field: '改變場地', reveal: '揭露',
-  order: '下令', sink: '沉溺', throw: '投擲', subdue: '制伏', bind: '束縛', decoy: '誘餌', tease: '挑逗', buff: '增益', branch: '分支', one_of: '擇一', drug: '用藥',
+  order: '下令', treat: '處理傷口', 'hack.check': '快駭檢定', 'net.jam': '停用構裝', 'net.trace': '追蹤度', 'net.ram': 'RAM', 'net.crack': '破解', 'net.delay_reinforce': '延後增援', sink: '沉溺', throw: '投擲', subdue: '制伏', bind: '束縛', decoy: '誘餌', tease: '挑逗', buff: '增益', branch: '分支', one_of: '擇一', drug: '用藥',
 }
 
 /**
@@ -150,10 +151,11 @@ const opsText = (ops: readonly Record<string, unknown>[] | undefined, names: Pic
 const effectsOf = (list: unknown, names: EffectNames): string[] => (Array.isArray(list) ? (list as PassiveEffect[]).map((e) => effectText(e, names)).filter((t) => t !== '') : [])
 /** 數值鍵沒有名字（statName 回鍵本身）的效果：物品自己的 desc 已經用白話寫了，列出來只會露出程式代號（0kx-B：footage_cap +1）。 */
 const unnamedStat = (e: PassiveEffect): boolean => 'stat' in e && statName(e.stat) === e.stat
-const itemEffectsOf = (list: unknown, names: EffectNames, hasDesc: boolean): { lines: string[]; hidden: boolean } => {
+const itemEffectsOf = (list: unknown, names: EffectNames, hasDesc: boolean): { lines: string[]; shown: PassiveEffect[]; hidden: boolean } => {
   const all = Array.isArray(list) ? (list as PassiveEffect[]) : []
   const hide = hasDesc ? all.filter(unnamedStat) : []
-  return { lines: effectsOf(all.filter((e) => !hide.includes(e)), names), hidden: hide.length > 0 }
+  const shown = all.filter((e) => !hide.includes(e))
+  return { lines: effectsOf(shown, names), shown, hidden: hide.length > 0 }
 }
 
 /**
@@ -327,14 +329,14 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
     }
   }
   const b = src.battle ? battleLines(src.battle, names) : { actions: [], extras: [] }
-  const effects = effectsOf(bp.effects, names)
-  const fx = Array.isArray(bp.effects) ? (bp.effects as unknown as PassiveEffect[]) : []
+  // 和物品一樣：沒有名字的數值鍵（sleep_recover_pct）說明已經用白話寫了，不列代號
+  const { lines: effects, shown: fx, hidden: hiddenEffects } = itemEffectsOf(bp.effects, names, typeof bp.desc === 'string' && bp.desc !== '')
   const need = [...(bp.require ?? []), ...(bp.optional ?? [])]
   const tags: string[] = []
   if (need.length) tags.push(...new Set(need.map((n) => names.partType(n.type))))
   return {
     kind: 'blueprint', name: bp.name, desc: bp.desc ?? '', typeName, grade: bp.grade, rows, tags, effects, fx, actions: b.actions, extras: b.extras, uses: [], isBridge,
-    plain: effects.length === 0 && b.actions.length === 0 && b.extras.length === 0 && bp.kind !== 'weapon' && bp.kind !== 'armor' && !bp.deck && !bp.bridge,
+    plain: effects.length === 0 && !hiddenEffects && b.actions.length === 0 && b.extras.length === 0 && bp.kind !== 'weapon' && bp.kind !== 'armor' && !bp.deck && !bp.bridge,
   }
 }
 
@@ -356,11 +358,17 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   else if ((it as { scene?: unknown }).scene !== undefined && !usesLeft && !(it.consumable === true && ((it as { uses?: number }).uses ?? 1) > 1)) rows.push(row('consumable', '用法', it.consumable === true ? '用一次就沒了' : '可重複使用'))
   const { lines: effects, hidden: hiddenEffects } = itemEffectsOf(it.effects, names, typeof it.desc === 'string' && it.desc !== '')
   const uses: string[] = []
+  // 現實與內海各寫一份用法的腳本（use.meat、use.net；引擎的 itemUseLayered）兩面分開寫
   if (it.use) {
-    const u = it.use
-    uses.push(`戰鬥中從快取格拿出來用：${u.ap} 點行動點${u.ap_other !== undefined ? `（替旁人用 ${u.ap_other} 點）` : ''}，對象：${USE_TARGET_NAME[u.target] ?? u.target}${u.range ? `，距離 ${u.range[0]}～${u.range[1]}` : ''}`)
-    const what = opsText(u.effects, names)
-    if (what) uses.push(`效果：${what}`)
+    const layered = it.use as unknown as { meat?: ItemEntry['use']; net?: ItemEntry['use'] }
+    const faces: Array<[string, ItemEntry['use']]> = itemUseLayered(it) ? [['現實', layered.meat], ['內海', layered.net]] : [['', it.use]]
+    for (const [face, u] of faces) {
+      if (!u) continue
+      const tag = face ? `（${face}）` : ''
+      uses.push(`戰鬥中從快取格拿出來用${tag}：${u.ap} 點行動點${u.ap_other !== undefined ? `（替旁人用 ${u.ap_other} 點）` : ''}，對象：${USE_TARGET_NAME[u.target] ?? u.target}${u.range ? `，距離 ${u.range[0]}～${u.range[1]}` : ''}`)
+      const what = opsText(u.effects, names)
+      if (what) uses.push(`效果${tag}：${what}`)
+    }
   }
   // 拘束類（束帶、鎖橋器；內容的 tags 有 restraint）：戰鬥的「制伏」會用到它，這是引擎的做法（features/combat/tactics 的 restraints），資料上沒有 effects 可列；
   // 以前說明寫了效果、下面卻又寫「沒有額外的效果」（0ip-B）
@@ -377,7 +385,7 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   const alias = toyAlias(it)
   return {
     kind: 'item', name: it.name, desc: toy ? descWithoutAlias(it) : it.desc ?? '', ...(alias ? { alias } : {}), typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
-    plain: effects.length === 0 && !hiddenEffects && uses.length === 0 && !toy && !(isNum(styleVal) && styleVal !== 0),
+    plain: effects.length === 0 && !hiddenEffects && uses.length === 0 && !toy && !('teaches' in it) && !('drug' in it) && !(isNum(styleVal) && styleVal !== 0),
   }
 }
 
@@ -390,7 +398,7 @@ function partInfo(p: PartEntry, names: InfoNames): ItemInfo {
   if (isNum(p.bridge?.capacity)) rows.push(row('bridge.capacity', '晶片總容量', String(p.bridge!.capacity)))
   const split = BRIDGE_CAT_ORDER.filter((c) => isNum(p.bridge?.split?.[c]) && p.bridge!.split![c]! > 0).map((c) => `${BRIDGE_CAT_NAME[c]} ${p.bridge!.split![c]}`)
   if (split.length) rows.push(row('bridge.split', '軟體配分', split.join('・')))
-  for (const [k, v] of Object.entries(p.drawback ?? {})) if (isNum(v) && v !== 0) rows.push(row(`drawback.${k}`, `代價・${statName(k)}`, signed(v)))
+  for (const [k, v] of Object.entries(p.drawback ?? {})) if (isNum(v) && v !== 0) rows.push(row(`drawback.${k}`, `代價・${partStatName(k)}`, signed(v)))
   const effects = effectsOf(p.effects, names)
   return { kind: 'part', name: p.name, desc: p.desc ?? '', typeName: `零件・${names.partType(p.type)}`, grade: p.grade, rows, tags: partTags(p), effects, actions: [], extras: [], uses: [], isBridge: false, plain: false }
 }

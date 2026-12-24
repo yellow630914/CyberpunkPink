@@ -2,10 +2,10 @@
 // 三種位子：製作（帶著開一集：檢定 +2，那個人的路數是主播或偶像 +4）、線人（每週帶回一段素材）、公關（危機事件，內容不在這裡）。
 // 位子數 = 頻道等級 + 1（1 級 2 格、2 級 3 格、3 級 4 格；三種位子各最多一人，所以最多坐三個）。放的是角色的 id（名冊上的人或任何一個角色；不能是主角自己），同一個人只能坐一個位子。
 // 薪水（V15）：雇來的（不在名冊上，條件 in_roster 不成立）每週 wage.hired（250）；名冊上的人是他出場費（衍生數值 roster_fee）的一半。坐上去那一刻定下，每週從預算扣（weekly.ts 的 wageStep）。
-// 讀別的功能的東西只經由條件 in_roster、衍生數值 roster_fee、核心的 actor.conditions 與 actor.ext.paths。
+// 讀別的功能的東西只經由條件 in_roster、衍生數值 roster_fee、核心的 actor.conditions 與路數的階（pathTierOf）。
 
 import type { Change, Condition, ConditionCtx, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, busyBy, clone, isRecord, isSafeInt, toMinutes, weeklyRule } from '../../core'
+import { ActionBlocked, busyBy, clone, isSafeInt, pathTierOf, toMinutes, weeklyRule } from '../../core'
 import { channelSeats } from './open'
 import type { Role, Staff } from './model'
 import { ROLES, ROLE_NAME, channelRules, isText, readChannel } from './model'
@@ -59,20 +59,13 @@ export function busyReason(state: Pick<GameState, 'actors' | 'time'>, id: string
 
 // ---- 路數 ----
 
-/** 這個人某一條路數的階數（沒有是 0；actor.ext.paths 的格式照 DATA 第 8 節：{ path, slot, tier }）。 */
-export function pathTier(state: Pick<GameState, 'actors'>, id: string, path: string): number {
-  const raw = Object.hasOwn(state.actors, id) ? state.actors[id]!.ext.paths : undefined
-  if (!Array.isArray(raw)) return 0
-  return raw.reduce<number>((best, r) => (isRecord(r) && r.path === path && isSafeInt(r.tier) ? Math.max(best, r.tier) : best), 0)
-}
-
 export type MediaPath = 'anchor' | 'idol' | 'media'
 
 /** 媒體型路數的階數：anchor 主播、idol 偶像、media 兩條取高的。 */
-export function mediaTier(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, id: string, which: MediaPath = 'media'): number {
+export function mediaTier(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: string, which: MediaPath = 'media'): number {
   const r = channelRules(k).paths
-  const a = which === 'idol' ? 0 : pathTier(state, id, r.anchor)
-  const i = which === 'anchor' ? 0 : pathTier(state, id, r.idol)
+  const a = which === 'idol' ? 0 : pathTierOf(k, state, id, r.anchor)
+  const i = which === 'anchor' ? 0 : pathTierOf(k, state, id, r.idol)
   return Math.max(a, i)
 }
 

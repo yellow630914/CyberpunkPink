@@ -235,7 +235,7 @@ describe('0dp-4：宵與諾瓦的秘密（世界書）', () => {
   it('reveal_gates.json 兩條 basis 是 line、暫定、指到 end_wall，flag_source.line 指到立旗標的那一行', () => {
     const gates = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/import/lore/reveal_gates.json', import.meta.url)), 'utf8')).gates as Rec
     const lines = readFileSync(fileURLToPath(new URL('../../../docs/content/QUESTS.md', import.meta.url)), 'utf8').split('\n')
-    for (const [key, flag] of [['NPCS:2479', 'end_wall_yoi_secret'], ['NPCS:2526', 'end_wall_nova_secret']] as const) {
+    for (const [key, flag] of [['NPCS:2477', 'end_wall_yoi_secret'], ['NPCS:2524', 'end_wall_nova_secret']] as const) {
       const gt = gates[key]
       expect(gt.basis, key).toBe('line')
       expect(gt.tentative, key).toBe(true)
@@ -251,6 +251,6 @@ describe('0dp-4：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(834) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(860) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

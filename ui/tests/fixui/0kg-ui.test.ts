@@ -99,7 +99,7 @@ describe('0kg 2：鎖住的視窗開著時的快速存檔', () => {
     expect(src('src/components/StatusBar.vue')).toMatch(/<header class="status"[^>]*data-status-bar/)
     const d = src('src/components/Dialog.vue')
     expect(d).toContain('function lockedClick')
-    expect(d).toMatch(/if \(props\.locked\) \{ if \(ev\) lockedClick\(ev\); return \}/)
+    expect(d).toMatch(/if \(props\.locked\) \{ if \(ev && !props\.silent\) lockedClick\(ev\); return \}/)
   })
 })
 

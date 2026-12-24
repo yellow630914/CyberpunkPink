@@ -35,7 +35,7 @@ describe('0ja 件 3：兩個選項改名（只改名字）', () => {
     expect(o.check).toEqual({ attr: 'resolve', skill: 'composure', dc: 10 })
     expect(o.success.set_flags).toEqual(['bq_maggie_model'])
     expect(o.success.effects).toEqual([{ kind: 'affinity', key: 'npc_maggie', amount: 3 }])
-    expect(o.success.text).toBe('她畫完那一張，手一直在抖，主角把手蓋上去，她沒有躲。')
+    expect(o.success.text).toBe('她畫完那一張，手一直在抖，你把手蓋上去，她沒有躲。')
     expect(o.adult_scene).toBeUndefined()
     expect((node('bq_maggie', 'bq_maggie_2').options as Rec[]).map((x) => x.label).join('｜')).not.toContain('不進場景')
   })

@@ -72,9 +72,12 @@ describe('白箱 選哪一個事件與版本（ENEMIES 第 6 節；LEWD_SYSTEM �
     expect(() => pick(game([ev({ id: 'df_n', factions: ['nora'] })]))).toThrow(/沒有可用的戰敗事件/)
   })
 
-  it('勢力對得上就用它（同勢力的取前面的）；沒寫勢力或對不上就用 default', () => {
+  it('勢力對得上就用它（同勢力的照骰值挑一件，0ma）；沒寫勢力或對不上就用 default', () => {
     const g = game([ev({ id: 'df_n1', factions: ['nora'], fails_commission: true }), ev({ id: 'df_n2', factions: ['nora'] }), ev({ id: 'df_d', default: true })])
-    expect(pick(g, { faction: 'nora' })).toMatchObject({ event: 'df_n1', fails_commission: true })
+    // 同一個骰值一定挑到同一件；不同骰值兩件都抽得到
+    const drawn = [...Array(20).keys()].map((i) => pick(g, { faction: 'nora', roll: i / 20 }).event)
+    expect(new Set(drawn)).toEqual(new Set(['df_n1', 'df_n2']))
+    expect(pick(g, { faction: 'nora', roll: 0.5 })).toEqual(pick(g, { faction: 'nora', roll: 0.5 }))
     expect(pick(g, { faction: 'eden' }).event).toBe('df_d')
     expect(pick(g).event).toBe('df_d')
   })

@@ -65,7 +65,6 @@ describe('0in-C：正式包的任務文字沒有設計向的句子', () => {
   const DESIGN_0IS_B = /擲|失敗照「|照第.{1,3}行|算完成|仍算|照走|照給|下限|不低於|事件導演|不進場景|沒有場景|用得到|權重|計數器|沒有標籤時|標籤不變|\d+ 天冷卻|冷卻變|數值照|這一版|只給 AI/
   // 白名單：先把這些片段從文字裡拿掉再檢查。每一條都要寫理由，而且要真的在包裡用到（下面的測試擋住死條目）。
   const ALLOW: Array<{ strip: RegExp; reason: string }> = [
-    { strip: /[IV]+ 級委託報酬[上下]限/g, reason: '「II 級委託報酬下限」是規格的金額級距（DECISIONS 2026-12-11：I～V 級與 DC 照規格留在玩家文字），不是設計說明。' },
   ]
   const DESIGN = new RegExp(`${/擇一|二擇一|三選一(?!檢定)|兩個選項|同樣的[三二兩]個選項|這個選項|選項關閉|新手期|好感決定|見本節|第 \d+ 步多一個選項|任務點的場景|這一點觸發|從事件表裡拿掉|照原本|原文寫/.source}|${DESIGN_0IS_B.source}`)
   const allowed = (t: string): string => ALLOW.reduce((s, a) => s.replace(a.strip, ''), t)

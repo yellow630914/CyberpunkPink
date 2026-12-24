@@ -122,9 +122,9 @@ describe('不變式 3768：samples/quest_designer.json 三個階段各一個、�
 })
 
 describe('預設的版本號與出處', () => {
-  it('version 0.3.28（QD-7 從 0.3.27 升）；PROMPT_SOURCES 的 version 寫了 0.3.27 與 0.3.28 與 quest_designer、samples 那一句提到 quest_designer', () => {
-    expect(readJson('version.json').version).toBe('0.3.28')
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.28')
+  it('version 0.3.29（QD-7 從 0.3.27 升到 0.3.28；0.3.29 是記憶與人情的配方）；PROMPT_SOURCES 的 version 寫了 0.3.27 與 0.3.28 與 quest_designer、samples 那一句提到 quest_designer', () => {
+    expect(readJson('version.json').version).toBe('0.3.29')
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.29')
     const sources = (PROMPTS as unknown as { PROMPT_SOURCES: Record<string, string> }).PROMPT_SOURCES
     expect(sources.version).toContain('0.3.27')
     expect(sources.version).toContain('0.3.28')

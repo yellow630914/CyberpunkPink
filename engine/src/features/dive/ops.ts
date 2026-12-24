@@ -227,7 +227,7 @@ export function exit(k: Kernel, state: GameState): ReportDraft {
 export function afterReport(k: Kernel, state: GameState, reportAction: string | undefined, rewound: boolean): ReportDraft[] | undefined {
   if (rewound || reportAction === 'rewind') return undefined
   const d = readDive(state)
-  if (!d?.over || state.battle || k.activity.active(state).some((a) => a.kind !== ACT)) return undefined
+  if (!(d?.over || d?.asked) || state.battle || k.activity.active(state).some((a) => a.kind !== ACT)) return undefined
   return [exitDraft(k, state)]
 }
 

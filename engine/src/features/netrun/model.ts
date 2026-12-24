@@ -815,6 +815,8 @@ declare module '../../core' {
      * state 是這一段路開始之前的狀態（一段路好幾格時每一格各問一次，讀到的 run.round 是這一段路開始時的）。
      */
     'netrun.round': [{ state: GameState; run: NetRun }, Change[] | void]
+    /** 事件要拔線、但沒有一趟 netrun（在公開的內海走動；0lz）：讓主角待在網內的功能回 { changes } 或 { block: 原因 } */
+    'netrun.logout_outside': [{ state: GameState }, { changes?: Change[]; block?: string } | void]
     /**
      * 這一趟結束了：outcome 是怎麼結束的（done、left、retreat、located；戰敗被接受是 defeat）。回答的人回傳要加的變更與給玩家看的句子
      * （迷宮館結算評價、押金）。run 是結束之前的那一趟，唯讀。lost 是這一趟倒下或被定位時丟掉的東西（帶出去才算數；沒有丟東西的時候沒有這個欄位）。

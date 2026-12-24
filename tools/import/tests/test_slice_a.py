@@ -187,6 +187,8 @@ class MapsTest(unittest.TestCase):
                                 a, b = sorted(a, key=lambda c: c['id']), sorted(b, key=lambda c: c['id'])
                                 a = [{k_: v_ for k_, v_ in c.items() if k_ != 'need'} for c in a]
                                 b = [{k_: v_ for k_, v_ in c.items() if k_ != 'need'} for c in b]
+                                for c in b:   # 0mf（V-C8 C8-036）：名稱裡的註記拿掉了；DATA.md 的樣本還是舊名
+                                    c['name'] = c['name'].replace('（人質放在這裡）', '')
                             self.assertEqual(norm(a), norm(b), f'{mid}.sheets.{kk}')
                     continue
                 self.assertEqual(got.get(k), val, f'{mid}.{k}')

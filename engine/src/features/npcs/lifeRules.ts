@@ -20,9 +20,14 @@ export interface MemoryRules {
   /** 簡述最長幾個字（暫定） */
   text_max: number
   /** 檢索的分數（8.2） */
-  score: { pinned: number; shared: number; place: number; within3: number; within10: number }
-  /** 委託：接案、收尾的報告（action；階段中途的不記）。暫定：commission／fixer 還沒做完，名字照 M2 的工單 */
+  score: { pinned: number; shared: number; place: number; daily: number; important: number; lasting: number; within3: number; within10: number }
+  /** 委託：接案、收尾、入帳的報告（action；階段中途的不記） */
   gig_actions: string[]
+  /** 廣播裡和隊友一起做的收尾（直播、節目、輿論戰）：隊友也記 */
+  broadcast_shared: string[]
+  /** 任務線的大場面（難忘）：「任務線:任務點」；另外走到結局、親密度一次變 big_affinity 以上的任務點也算 */
+  big_nodes: string[]
+  big_affinity: number
   /** 收尾有人倒下或背刺：這些拍子的標記讓重要程度升到 3（暫定） */
   gig_bad_tags: string[]
   /** 竄網：被扣線、碰到流竄 AI（結果或拍子的標記；M3 才有，暫定） */
@@ -47,8 +52,8 @@ export interface LifeRoll {
   job: { chance: number; cash: Range; promote_chance: number; max_tier: number }
   /** 受傷 10%，3～7 天 */
   injured: { chance: number; days: Range }
-  /** 被捕：基礎 2%，他勢力的對頭的敵對值每 20 點 +2% */
-  arrest: { base: number; per: number; step: number }
+  /** 被捕：基礎 2%，他勢力的對頭的敵對值每 20 點 +2%；關 days 天後自己放出來（事件的 npc_release 可以提早；暫定） */
+  arrest: { base: number; per: number; step: number; days: number }
   /** 欠債：窮人（財富 poor_max 以下）6% */
   debt: { chance: number; poor_max: number }
   /** 沉溺上升：沉溺 40 以上 15%，+3～+8，到 80 以上「溺感邊緣」 */
@@ -86,8 +91,11 @@ export interface LifeRules {
 export const DEFAULT_LIFE_RULES: LifeRules = {
   memory: {
     limit: 200, recent: 50, bucket_days: 10, recall: 6, text_max: 200,
-    score: { pinned: 10, shared: 3, place: 2, within3: 1.5, within10: 0.75 },
-    gig_actions: ['fixer.accept', 'commission.close', 'commission.end', 'commission.fail', 'commission.retreat'],
+    score: { pinned: 10, shared: 3, place: 0.5, daily: 1, important: 2, lasting: 5, within3: 1.5, within10: 0.75 },
+    gig_actions: ['fixer.accept', 'fixer.payout', 'commission.finish', 'commission.failed', 'commission.retreat'],
+    broadcast_shared: ['live.end', 'channel.episode', 'opinion.end'],
+    big_nodes: ['pth_idol:1'],
+    big_affinity: 10,
     gig_bad_tags: ['down', 'betray'],
     netrun_bad: ['trapped', 'held', 'rogue_ai'],
     social_up: ['roster.join', 'roster.leave'],
@@ -100,7 +108,7 @@ export const DEFAULT_LIFE_RULES: LifeRules = {
     min_affinity: 30,
     job: { chance: 0.4, cash: [150, 400], promote_chance: 0.15, max_tier: 5 },
     injured: { chance: 0.1, days: [3, 7] },
-    arrest: { base: 0.02, per: 0.02, step: 20 },
+    arrest: { base: 0.02, per: 0.02, step: 20, days: 14 },
     debt: { chance: 0.06, poor_max: 1 },
     sink: { min: 40, chance: 0.15, gain: [3, 8], edge: 80, max: 100 },
     implant: { chance: 0.05, attr_max: 20 },
@@ -143,7 +151,7 @@ const PROB = new Set([
   'roster.chance', 'roster.die_share',
 ])
 /** 一定要是正整數的欄位。 */
-const POSITIVE_INT = new Set(['memory.limit', 'memory.recent', 'memory.bucket_days', 'memory.recall', 'memory.text_max', 'life.arrest.step', 'life.job.max_tier', 'life.sink.max', 'life.implant.attr_max'])
+const POSITIVE_INT = new Set(['memory.limit', 'memory.recent', 'memory.bucket_days', 'memory.recall', 'memory.text_max', 'life.arrest.step', 'life.arrest.days', 'life.job.max_tier', 'life.sink.max', 'life.implant.attr_max'])
 
 const sub = (path: string, key: string): string => (path ? `${path}.${key}` : key)
 

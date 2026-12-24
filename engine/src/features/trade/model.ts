@@ -35,7 +35,7 @@
 //   bugs     [{ item, kind: 'backdoor' | 'tracker', shop, day }]：老攤買到的後門與追蹤器（0ij；只記，不發作）
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
-import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
+import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel, PartEntry } from '../../core'
 import { QUALITY_PRICE_MULT, SEGMENT_IDS, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, segmentOf, segmentWeekdayOf, stackPart } from '../../core'
 
 export const OWNER = 'trade'
@@ -48,6 +48,8 @@ export const CONSTRUCT_KIND = 'construct'
 export const SKIN_KIND = 'skin'
 /** 快駭程式的內容種類（features/hack 定義；0ku-QH：商店賣它，這裡只讀名字、價錢、等級與合法性，不 import hack） */
 export const QUICKHACK_KIND = 'quickhack'
+/** 算電子的零件類型：晶片、軟體、感測器、電源（TRADE 2 節「電器街」） */
+const ELECTRONIC_PARTS: ReadonlySet<string> = new Set(['chip', 'software', 'sensor', 'power'])
 
 export type Pay = 'cred' | 'cash'
 export const PAYS: readonly Pay[] = ['cred', 'cash']
@@ -76,6 +78,12 @@ export interface TradeRules {
   dirty_hostility: number
   /** 每天上架幾種（含 fixed 以外的抽選）：[最少, 最多] */
   list_size: [number, number]
+  /** 賣零件的店每天另外上架幾種單顆零件：[最少, 最多]（不佔 list_size；店的種類寫了 part_list 就用它的） */
+  part_list_size: [number, number]
+  /** 賣設計圖授權的店每天另外上架幾張：[最少, 最多]（也不佔 list_size） */
+  licence_list_size: [number, number]
+  /** 貨物每天進幾件，照等級：[I 級的 [最少, 最多], II 級的, III 級以上的]（TRADE 4.3；貴的貨進得少，跑貨才不會比委託好賺） */
+  cargo_stock: Array<[number, number]>
   /** 每種東西上架幾個（TRADE 2 最後一條）：先看標籤、再看類別、最後是 default */
   stock_by_tag: Record<string, [number, number]>
   stock_by_category: Record<string, [number, number]>
@@ -162,7 +170,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   favor_bands: [20, 40, 60, 80], favor_discounts: [0.03, 0.06, 0.1, 0.15],
   keeper_per_point: 0.002, keeper_cap: 0.1,
   hostility_markups: [[20, 1.1], [40, 1.2]], hostility_refuse_at: 60, dirty_hostility: 3,
-  list_size: [6, 10],
+  list_size: [6, 10], part_list_size: [4, 6], licence_list_size: [1, 2], cargo_stock: [[2, 5], [1, 2], [1, 1]],
   stock_by_tag: { food: [20, 20] },
   stock_by_category: { weapon: [1, 1], armor: [1, 1], clothing: [1, 1], accessory: [1, 1], blueprint: [1, 1], misc: [20, 20], construct: [20, 20], skin: [20, 20], quickhack: [20, 20] },
   stock_default: [2, 5],
@@ -217,7 +225,8 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!(Array.isArray(b) && b.every((x, i) => int(x, 0) && (i === 0 || x > (b[i - 1] as number))))) p.push('favor_bands 要是遞增的整數')
     else if (!(Array.isArray(d) && d.length === b.length && d.every((x) => num(x, 0, 1)))) p.push('favor_discounts 要和 favor_bands 一樣長（預設四個），每個是 0～1 的數字')
   }
-  if (e.list_size !== undefined && !range(e.list_size)) p.push('list_size 要是 [最少, 最多]：兩個 1 以上的整數')
+  if (e.cargo_stock !== undefined && !(Array.isArray(e.cargo_stock) && e.cargo_stock.length === 3 && e.cargo_stock.every(range))) p.push('cargo_stock 要是三組 [最少, 最多]（I 級、II 級、III 級以上）')
+  for (const f of ['list_size', 'part_list_size', 'licence_list_size'] as const) if (e[f] !== undefined && !range(e[f])) p.push(`${f} 要是 [最少, 最多]：兩個 1 以上的整數`)
   if (e.stock_default !== undefined && !range(e.stock_default)) p.push('stock_default 要是 [最少, 最多]')
   for (const f of ['stock_by_tag', 'stock_by_category'] as const) if (e[f] !== undefined && !rangeMap(e[f])) p.push(`${f} 要是 { 名稱: [最少, 最多] }`)
 
@@ -318,6 +327,8 @@ export interface ShopTypeEntry extends ContentEntry {
   catalog: string[]
   buys: string[]
   grade_max: number
+  /** 每天上架幾種單顆零件：[最少, 最多]；沒寫照規則 part_list_size。catalog 收得到零件的店才有用 */
+  part_list?: [number, number]
   cash: boolean | 'only'
   scan_registered?: boolean
   /** 許可類的貨買的時候要出示執照（0ij；SITES 13.1「許可的貨要出示許可」）：沒寫是不查（現實的店照舊）；網內有貞網局的地方才寫 true */
@@ -375,6 +386,7 @@ export function shopTypeProblems(e: Record<string, unknown>): string[] {
   if (!idList(e.catalog)) p.push('catalog 要是物品類別或標籤的陣列')
   if (!idList(e.buys)) p.push('buys 要是物品類別或標籤的陣列（不收東西就寫空陣列）')
   if (!(int(e.grade_max, 1) && (e.grade_max as number) <= 5)) p.push('grade_max 要是 1～5')
+  if (e.part_list !== undefined && !range(e.part_list)) p.push('part_list 要是 [最少, 最多]：兩個 1 以上的整數')
   if (!(typeof e.cash === 'boolean' || e.cash === 'only')) p.push("cash 要是 true、false 或 'only'")
   if (e.scan_registered !== undefined && typeof e.scan_registered !== 'boolean') p.push('scan_registered 要是 true 或 false')
   if (e.scan_permit !== undefined && typeof e.scan_permit !== 'boolean') p.push('scan_permit 要是 true 或 false')
@@ -513,16 +525,19 @@ export const isProductId = (k: Pick<Kernel, 'content'>, id: string): boolean => 
 
 /**
  * 單獨一件零件（背包裡帶實例資料的那一疊；M4-part-unreg）當成一個物品：核心的 stackPart 讀得到的（內容的零件帶 data.state、或內嵌的未登錄零件），類別當 part；
- * 目錄價是那個零件的價錢，狀態不是 new 的 ×0.5（二手價；0019 P11、P68）。內嵌的零件不進任何貨架（貨架只從 item、有 stock 的設計圖與 fixed_products 來）。
- * 沒有實例資料的零件（data 沒給）不當成物品：行為和原本一樣。
+ * 目錄價是那個零件的價錢，狀態不是 new 的 ×0.5（二手價；0019 P11、P68）。內嵌的（未登錄）零件不進任何貨架。
+ * 沒有實例資料的（貨架上的、買來的、任務給的）就是內容裡的那一顆；目錄價照內容（沒寫的載入時補暫定價；不該賣的寫 no_shelf）。
+ * 給 catalog 比對用：標籤多一個 `part:<類型>`（槍店只收 part:barrel 這類）；晶片、軟體、感測器、電源的貿易類別是電子（TRADE 2 節「電器街」）。
  */
 export function partItem(k: Pick<Kernel, 'content'>, id: string, data?: unknown): (TradeItem & { price: number }) | undefined {
-  if (!isRecord(data)) return undefined
-  const part = stackPart(k.content, { id, qty: 1, data })
+  if (data !== undefined && !isRecord(data)) return undefined
+  const part = stackPart(k.content, { id, qty: 1, ...(data !== undefined ? { data } : {}) })
   if (!part) return undefined
   return {
     id, name: part.name, desc: typeof part.desc === 'string' ? part.desc : '', category: 'part', grade: part.grade, size: part.size, weight: part.weight, legal: part.legal as ItemEntry['legal'],
-    price: Math.round(part.price * (part.state === 'new' ? 1 : USED_PRICE_MULT) + 1e-9), tags: ['part'],
+    // 內容裡本來就寫好狀態的（同人件、生體件）目錄價已經是那個價；疊上另外記了狀態的（拆下來的二手件、內嵌的）才折
+    price: Math.round(part.price * (part.state === 'new' || data === undefined ? 1 : USED_PRICE_MULT) + 1e-9), tags: ['part', `part:${part.type}`],
+    ...(ELECTRONIC_PARTS.has(part.type) ? { trade_category: 'electronics' } : {}),
   }
 }
 
@@ -796,6 +811,7 @@ export interface StockRow {
 }
 
 function stockRange(rules: TradeRules, it: TradeItem): [number, number] {
+  if (isCargo(it)) return rules.cargo_stock[Math.min(Math.max(it.grade, 1), 3) - 1]!
   for (const t of it.tags ?? []) if (rules.stock_by_tag[t]) return rules.stock_by_tag[t]!
   // 一件成品一個（TRADE 2 節「裝備每件 1 個」）：武器與護甲照類別的規則（沒寫是 1）；義體成品的 category 是 part，不然會照零件算 2～5 個（M7-small-13）
   if ((it.tags ?? []).includes('product')) return it.category === 'part' ? [1, 1] : (rules.stock_by_category[it.category] ?? [1, 1])
@@ -820,21 +836,51 @@ export function productPoolCategory(bp: Pick<BlueprintEntry, 'kind' | 'armor'>):
  * 這種店的商品池：照 catalog 比對、不超過 grade_max、有定價的東西（照 id 排好，亂數才穩定）。
  * 物品與「有 stock 的設計圖做出的成品」（productItem：標價是 productPrice）同一套篩選，成品用 productPoolCategory 比對 catalog（M7-small-13；
  * 沒有 stock 的設計圖定不了價，不進池）。不另外看合法性：正規店的「只賣到許可」由 grade_max 擋（暫定，TRADE 2 節）。
+ * 貨物只有店寫在 `fixed` 才賣（產地的店；TRADE 4.3），不從池子抽，catalog 寫了 cargo 的除外。設計圖授權（寫了 teaches）另外抽（licenceCandidatesOf）。
+ * 家具（trade_category 是 furniture，category 是 misc）只進 catalog 寫了 furniture 的店：扭蛋店收 misc 不會收到床與保險箱。設計圖 `no_shelf: true`（任務結局的限定品）不上架。
  * brand（店的 `brand`，M7-small-14）：店有寫牌子時只收同牌子的——成品比設計圖的 brand，物品比它自己的 `brand` 欄（物品現在沒有這一欄，所以沒有牌子的物品不收）；
  * 店沒寫（undefined）不篩，和以前一樣。
  */
 export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
   const brands = brandList(brand)
   const items = k.content.list<TradeItem>('item')
-    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog) && (brands === undefined || brands.includes((it as { brand?: unknown }).brand as string)))
+    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && !isLicence(it) && !(isCargo(it) && !type.catalog.includes('cargo')) && !(it.trade_category === 'furniture' && !type.catalog.includes('furniture')) && matches(it, type.catalog) && (brands === undefined || brands.includes((it as { brand?: unknown }).brand as string)))
   const products = (k.content.hasKind('blueprint') ? k.content.list<BlueprintEntry>('blueprint') : [])
-    .filter((bp) => bp.grade <= type.grade_max && !k.content.has('item', bp.id) && (brands === undefined || brands.includes(bp.brand)))
+    .filter((bp) => bp.grade <= type.grade_max && (bp as { no_shelf?: unknown }).no_shelf !== true && !k.content.has('item', bp.id) && (brands === undefined || brands.includes(bp.brand)))
     .flatMap((bp) => {
       const it = productItem(k, bp.id)
       return priced(it) && matches({ ...it, category: productPoolCategory(bp) as ItemEntry['category'], tags: ['product'] }, type.catalog) ? [it] : []
     })
   return [...items, ...products].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
+
+/**
+ * 這種店賣的單顆零件（內容種類 part）：catalog 收得到（`part` 全收、`part:<類型>` 只收那一類、`electronics` 收電子的）、不超過 grade_max、沒寫 no_shelf；
+ * 店有寫 brand 時只收同牌子的。照 id 排好。和 candidatesOf 分開：七百多顆放進同一個池子會把槍與義體擠下架，所以零件有自己的幾格（part_list）。
+ */
+export function partCandidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
+  if (!k.content.hasKind('part')) return []
+  const brands = brandList(brand)
+  return k.content.list<PartEntry>('part')
+    .filter((p) => p.grade <= type.grade_max && (p as { no_shelf?: unknown }).no_shelf !== true && !k.content.has('item', p.id) && (brands === undefined || brands.includes(p.brand)))
+    .flatMap((p) => {
+      const it = partItem(k, p.id)
+      return priced(it) && matches(it, type.catalog) ? [it] : []
+    })
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
+/**
+ * 這種店賣的設計圖授權（物品類別 blueprint、寫了 teaches；TRADE 2 節「I～II 的設計圖授權」）：catalog 收得到（`blueprint` 全收、`blueprint:<種類或 doujin>` 只收那些）；
+ * 店有寫 brand 時只收同牌子的。和零件一樣自己抽幾張（licence_list_size），不佔原本的貨。
+ */
+export function licenceCandidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
+  const brands = brandList(brand)
+  return k.content.list<TradeItem>('item')
+    .filter((it): it is TradeItem & { price: number } => isLicence(it) && priced(it) && it.grade <= type.grade_max && matches(it, type.catalog) && (brands === undefined || brands.includes((it as { brand?: string }).brand ?? '')))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+const isLicence = (it: TradeItem): boolean => typeof (it as { teaches?: unknown }).teaches === 'string'
 
 /** 換櫥窗（0ij）：今天是第幾期（每 showcase.days 天一期）；沒有 showcase 是 null。 */
 export function windowPeriod(state: Pick<GameState, 'time'>, shop: ShopEntry): number | null {
@@ -893,7 +939,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
   if (limited && priced(limitedItem)) chosen.set(limited, limitedItem)
   for (const it of picked) if (!chosen.has(it.id)) chosen.set(it.id, it)
   const sold = soldToday(state, entry.id)
-  return [...chosen.values()]
+  const goods = [...chosen.values()]
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((it) => {
       const [lo, hi] = stockRange(rules, it)
@@ -901,6 +947,27 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
       const n = sold[it.id] ?? 0
       return { item: it.id, total, sold: Math.min(n, total), left: Math.max(0, total - n) }
     })
+  // 單顆零件與設計圖授權排在後面，各自抽（另一條亂數：加了它們，原本的貨與件數都不變）
+  const draw = (pool: Array<TradeItem & { price: number }>, stream: string, [least, most]: [number, number]): StockRow[] => {
+    if (pool.length === 0) return []
+    const r = deriveRng({ seed: state.rng.seed, cursor: 0 }, `trade/${stream}/${entry.id}`, day)
+    const n = Math.min(pool.length, r.int(least, most))
+    for (let i = 0; i < n; i++) {
+      const j = r.int(i, pool.length - 1)
+      ;[pool[i], pool[j]] = [pool[j]!, pool[i]!]
+    }
+    return pool.slice(0, n).sort((a, b) => a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((it) => {
+      const total = r.int(...stockRange(rules, it))
+      const gone = sold[it.id] ?? 0
+      return { item: it.id, total, sold: Math.min(gone, total), left: Math.max(0, total - gone) }
+    })
+  }
+  const fresh = (list: Array<TradeItem & { price: number }>) => list.filter((it) => !chosen.has(it.id))
+  return [
+    ...goods,
+    ...draw(fresh(partCandidatesOf(k, type, entry.brand)), 'parts', type.part_list ?? rules.part_list_size),
+    ...draw(fresh(licenceCandidatesOf(k, type, entry.brand)), 'licences', rules.licence_list_size),
+  ]
 }
 
 // ---- 價格與拆解（TRADE 3.2、9） ----
@@ -1130,7 +1197,8 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
   const pushSwing = (): void => { if (swing !== 1) push('black_swing', '黑市浮動', swing) }
   const fenced = side === 'sell' && black && fenceable(it, stackData)
   if (side === 'buy') {
-    push('shop', '店家倍率', type.shop_mult)
+    // 貨物是整箱批發：黑市不加自己的倍率（1.3 會把跑違禁品的差價吃光；TRADE 4.3）
+    push('shop', '店家倍率', isCargo(it) && black ? 1 : type.shop_mult)
     push('district', '區倍率', area)
     push('category', '類別的行情', cat)
     pushDistrictState()
@@ -1161,6 +1229,17 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
     if (m !== 1) push('income', '收入加成', Number(m.toFixed(6)))
   }
   return { item, side, price: v, steps, discount }
+}
+
+/**
+ * 這種貨在這一區買了轉手賣給這間店就有賺嗎（TRADE 4.3）：有的話店家不收，要搬到別的區。看同一區固定進這種貨的店今天的買價；
+ * 黑市的價錢每天浮動，囤一天就能賺，所以黑市進的貨在同一區一律不收。買價比較高的（賣了是虧的）照收。
+ */
+export function cargoResale(k: Kernel, state: GameState, shop: ShopEntry, item: string): boolean {
+  const here = k.content.list<ShopEntry>(SHOP_KIND).filter((s) => s.district === shop.district && (s.fixed ?? []).includes(item))
+  if (here.length === 0) return false
+  const back = quote(k, state, shop, item, 'sell').price
+  return here.some((s) => shopTypeOf(k, s)?.black === true || quote(k, state, s, item, 'buy').price < back)
 }
 
 // ---- 身上的東西 ----

@@ -11,13 +11,12 @@
       "minLength": 1,
       "x-cpp": {
         "label": "人",
+        "help": "不填是看被測的那個人（事件登場角色的條件用）。",
         "ref": "npc"
       }
     }
   },
-  "required": [
-    "npc"
-  ],
+  "required": [],
   "examples": [
     {
       "kind": "npc_here",

@@ -81,7 +81,7 @@ function clearEvents(g: Game): void {
 
 /** 接了委託、進副本、第一階段打輸，停在「等著接受戰敗」（背景的字還沒等）。 */
 async function loseFirstStage(g: Game): Promise<void> {
-  g.newGame({ seed: 20261121, setup: (state, k) => buildCreationReport(k, state, draftFor(g, 'sakura')) })
+  g.newGame({ seed: 4, setup: (state, k) => buildCreationReport(k, state, draftFor(g, 'sakura')) })
   clearEvents(g)
   const fixerId = String((FORMAL.content.origin!.find((o) => o.id === 'sakura') as Rec).fixer)
   const fixerRow = FORMAL.content.fixer!.find((x) => x.id === fixerId) as Rec

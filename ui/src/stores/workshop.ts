@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { AttemptLog, PromptCompare, StImportResult, PromptPreview, PromptProblem, PromptReviewResult, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel, TrialResult, TrialSource, UsageRecord, UsageScope } from '@engine/src'
+import type { AttemptLog, ChainRun, PromptCompare, StImportResult, PromptPreview, PromptProblem, PromptReviewResult, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel, TrialResult, TrialSource, UsageRecord, UsageScope } from '@engine/src'
 import { ST_LIMITS, USAGE_KEEP_DAYS, applyStImport, blankPromptset, editStEntry, readImported, restoreStEntry, setStEntry, setStImported, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, pruneUsage, sanitizePromptset, summarizeUsage, taskIdOf, usageRecordsOf } from '@engine/src'
 import { useEngine } from './engine'
 import { useSettings } from './settings'
@@ -46,6 +46,10 @@ export interface ImportReport { name: string; notes: string[]; counts: Record<Pr
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 const DEFAULT_NAME = '預設組'
+const UNREAD_NOTE = '這個瀏覽器讀不到存起來的提示詞組，先用記憶體裡的；原本存的不會被蓋掉。'
+const UNREAD_SAVE_NOTE = '這個瀏覽器讀不到原本存的提示詞組，為了不蓋掉它們，這一次存不了：照樣用得到，但關掉頁面就沒了。'
+/** 用量收集最多同時盯幾條任務鏈（背景的正文可能在下一條鏈開始之後才寫完） */
+const TRACK_MAX = 12
 
 export const useWorkshop = defineStore('workshop', () => {
   const eng = useEngine()
@@ -71,8 +75,14 @@ export const useWorkshop = defineStore('workshop', () => {
   let stMake: () => StWorkerLike | null = makeStWorker
   let stMs = ST_IMPORT_TIMEOUT_MS
   let stCancelNow: (() => void) | null = null
-  let stCancelled = false
+  /** 第幾次匯入；收掉（取消、換組）時加一，舊的那一次回來的結果就不算 */
+  let stGen = 0
   let writing: Promise<void> = Promise.resolve()
+  /** 啟動時讀不到瀏覽器裡的提示詞組：這時不可以寫（第一組的 id 固定是 set_1，一寫就蓋掉玩家的） */
+  let unread = false
+  let memSeq = 0
+  /** 新組的 id；讀不到時不知道用過哪些，改用不會撞到的 */
+  const newId = (): string => (unread ? `set_mem${Date.now().toString(36)}_${++memSeq}` : freshSetId(new Set(sets.value.map((r) => r.id))))
 
   const ctx = computed<PromptsCtx>(() => eng.prompts.ctx())
   const defaultsVersion = computed(() => ctx.value.defaults.version)
@@ -81,14 +91,56 @@ export const useWorkshop = defineStore('workshop', () => {
   /** 草稿和上次存的樣子不一樣 */
   const dirty = computed(() => !sameJson(draft.value, saved.value))
 
+  const WRITE_NOTE = '這個瀏覽器存不了提示詞組（私密視窗或擋掉了網站資料）：這一次照樣用得到，但關掉頁面就沒了。'
+  /** 啟動時沒讀到的話再讀一次；讀到了就把瀏覽器裡的併回清單、把記憶體裡新的寫進去。回傳現在能不能寫（要排在寫入佇列裡叫） */
+  async function recover(): Promise<boolean> {
+    if (!unread) return true
+    let rows: StoredPromptset[]
+    try { rows = await storage.list() } catch { return false }
+    unread = false
+    storageNote.value = null
+    // 讀不到時建的那一組空白預設組沒人動過：瀏覽器裡有東西就不留它
+    const blank = freshBlank(DEFAULT_NAME)
+    const taken = rows.map((r) => r.set.name)
+    const mine = sets.value
+      .filter((r) => !(rows.length > 0 && sameJson(r.set, blank) && !(r.id === activeId.value && dirty.value)))
+      .map((r) => {
+        const name = freshSetName(taken, r.set.name)
+        taken.push(name)
+        return name === r.set.name ? r : { ...r, set: { ...r.set, name } }
+      })
+    sets.value = [...rows, ...mine]
+    const active = mine.find((r) => r.id === activeId.value)
+    if (!active) {
+      const want = readActive()
+      const row = rows.find((r) => r.id === want) ?? rows[0]!
+      adopt(row.id, row.set)
+    } else {
+      saved.value = { ...saved.value, name: active.set.name }
+      draft.value = { ...draft.value, name: active.set.name }
+      eng.prompts.use(saved.value)
+      settings.s.promptSet = active.set.name
+      writeActive(active.id)
+    }
+    for (const r of mine) await storage.put(r.id, r.set)
+    return true
+  }
+
   /** 記在記憶體裡的清單（畫面立刻看到）並排進寫入佇列；存不了照樣留在記憶體。 */
   function persist(id: string, set: Promptset): Promise<void> {
     const row: StoredPromptset = { id, set: copy(set), savedAt: new Date().toISOString() }
     sets.value = sets.value.some((r) => r.id === id) ? sets.value.map((r) => (r.id === id ? row : r)) : [...sets.value, row]
     writing = writing
-      .then(() => storage.put(id, row.set))
-      .then(() => { storageNote.value = null })
-      .catch(() => { storageNote.value = '這個瀏覽器存不了提示詞組（私密視窗或擋掉了網站資料）：這一次照樣用得到，但關掉頁面就沒了。' })
+      .then(async () => {
+        if (unread) {
+          // 讀到了的話 recover 已經把記憶體裡新的（含這一組）寫進去
+          if (!(await recover())) storageNote.value = UNREAD_SAVE_NOTE
+          return
+        }
+        await storage.put(id, row.set)
+        storageNote.value = null
+      })
+      .catch(() => { storageNote.value = WRITE_NOTE })
     return writing
   }
   /** 等寫入做完（測試與匯出前用） */
@@ -98,6 +150,7 @@ export const useWorkshop = defineStore('workshop', () => {
     storage = s
     storageKind.value = s.kind
     loaded.value = false
+    unread = false
   }
 
   /** 把一組換成「正在用的」：草稿、引擎、設定裡記的名字。 */
@@ -108,21 +161,27 @@ export const useWorkshop = defineStore('workshop', () => {
     notes.value = eng.prompts.use(draft.value)
     resolve.value = {}
     importReport.value = null
+    // 換組時還在跑的匯入收掉：它的報告是要放進原本那一組的
+    stStop()
     stRun.value = { phase: 'idle' }
-    writeActive(id)
+    if (!unread) writeActive(id)
     settings.s.promptSet = set.name
   }
 
-  /** 第一次進來：讀瀏覽器裡的提示詞組，接上上次用的那一組（沒有就建一組預設的）。讀不了就留在記憶體。 */
+  /** 第一次進來：讀瀏覽器裡的提示詞組，接上上次用的那一組（沒有就建一組預設的）。讀不了就留在記憶體、不寫，之後再進來時重讀。 */
   async function load(): Promise<void> {
-    if (loaded.value) return
+    if (loaded.value) {
+      if (unread) await (writing = writing.then(async () => { await recover() }).catch(() => { storageNote.value = WRITE_NOTE }))
+      return
+    }
     let rows: StoredPromptset[] = []
-    try { rows = await storage.list() } catch { storageNote.value = '這個瀏覽器讀不到存起來的提示詞組，先用記憶體裡的。' }
+    try { rows = await storage.list() } catch { unread = true; storageNote.value = UNREAD_NOTE }
     if (rows.length === 0) {
       const first = freshBlank(DEFAULT_NAME)
-      rows = [{ id: freshSetId(new Set()), set: first, savedAt: new Date().toISOString() }]
       sets.value = []
-      await persist(rows[0]!.id, first)
+      rows = [{ id: newId(), set: first, savedAt: new Date().toISOString() }]
+      if (unread) sets.value = rows
+      else await persist(rows[0]!.id, first)
     } else sets.value = rows
     const want = readActive()
     const row = rows.find((r) => r.id === want) ?? rows[0]!
@@ -155,7 +214,7 @@ export const useWorkshop = defineStore('workshop', () => {
   async function create(name = '新的提示詞組'): Promise<string | null> {
     const why = leaveBlock()
     if (why) return why
-    const id = freshSetId(new Set(sets.value.map((r) => r.id)))
+    const id = newId()
     const set = freshBlank(freshSetName(names(), name))
     await persist(id, set)
     adopt(id, set)
@@ -166,7 +225,7 @@ export const useWorkshop = defineStore('workshop', () => {
     if (why) return why
     const src = sets.value.find((r) => r.id === id)
     if (!src) return '找不到這一組。'
-    const nid = freshSetId(new Set(sets.value.map((r) => r.id)))
+    const nid = newId()
     const set = copy(src.set)
     set.name = freshSetName(names(), `${src.set.name} 的複本`)
     await persist(nid, set)
@@ -204,7 +263,8 @@ export const useWorkshop = defineStore('workshop', () => {
       if (why) return why
     }
     sets.value = sets.value.filter((r) => r.id !== id)
-    try { await storage.remove(id) } catch { storageNote.value = '這個瀏覽器刪不掉存起來的提示詞組。' }
+    // 讀不到時清單裡的都只在記憶體裡，瀏覽器裡的一筆都不碰
+    try { if (!unread) await storage.remove(id) } catch { storageNote.value = '這個瀏覽器刪不掉存起來的提示詞組。' }
     if (id === activeId.value) {
       const next = sets.value[0]
       if (next) adopt(next.id, next.set)
@@ -221,7 +281,7 @@ export const useWorkshop = defineStore('workshop', () => {
     try { raw = JSON.parse(text) } catch { return '這不是一份 JSON。' }
     const r = sanitizePromptset(raw)
     r.set.name = freshSetName(names(), r.set.name)
-    const id = freshSetId(new Set(sets.value.map((x) => x.id)))
+    const id = newId()
     await persist(id, r.set)
     adopt(id, r.set)
     const problems = checkPrompts(ctx.value, draft.value)
@@ -390,21 +450,36 @@ export const useWorkshop = defineStore('workshop', () => {
     usageWriting = usageWriting.then(() => guardUsage(usageStorage.add(rows)))
   }
   const flushUsage = (): Promise<void> => usageWriting
-  /** 最新一條任務鏈裡還沒記過的請求，轉成紀錄（引擎的 usageRecordsOf）；每次任務鏈跑完叫一次。 */
-  function collectRun(): void {
+  /** 盯著的任務鏈：背景寫的正文在套用之後才寫完、取消的判定會從 lastRun 拿掉，所以看到一條就留著它 */
+  const tracked: Array<{ run: ChainRun; save: string }> = []
+  function track(): void {
     const run = eng.prompts.lastRun()
-    if (!run) return
+    if (run && !tracked.some((t) => t.run === run)) tracked.push({ run, save: eng.prompts.saveId() })
+  }
+  /** 盯著的任務鏈裡還沒記過的請求，轉成紀錄（引擎的 usageRecordsOf）：每一次請求一筆，取消的也照實記 */
+  function collectRun(): void {
+    track()
     const fresh: UsageRecord[] = []
-    for (const st of run.steps) {
-      if (st.kind !== 'ai' || !st.task || !st.attempts || st.attempts.length === 0) continue
-      if (st.status !== 'done' && st.status !== 'fallback' && st.status !== 'failed') continue
-      const recs = usageRecordsOf(st.task, { status: st.status, attempts: st.attempts, clamps: st.clamps ?? [] }, { save: eng.prompts.saveId(), source: sourceNameOf })
-      st.attempts.forEach((a, i) => {
-        const key = `${run.id}:${st.id}:${a.n}:${a.start}`
-        if (seenAttempts.has(key)) return
-        seenAttempts.add(key)
-        fresh.push(recs[i]!)
-      })
+    for (const { run, save } of tracked) {
+      for (const st of run.steps) {
+        if (st.kind !== 'ai' || !st.task || !st.attempts || st.attempts.length === 0) continue
+        if (st.status !== 'done' && st.status !== 'fallback' && st.status !== 'failed') continue
+        const keys = st.attempts.map((a) => `${run.id}:${st.id}:${a.n}:${a.start}`)
+        if (keys.every((k) => seenAttempts.has(k))) continue
+        const recs = usageRecordsOf(st.task, { status: st.status, attempts: st.attempts, clamps: st.clamps ?? [] }, { save, source: sourceNameOf, at: Date.now() })
+        st.attempts.forEach((a, i) => {
+          if (seenAttempts.has(keys[i]!)) return
+          seenAttempts.add(keys[i]!)
+          // 還沒送出就取消（排隊或等重試的時候）：沒有請求，不算一筆
+          if (a.error?.kind === 'cancel' && a.start <= 0) return
+          fresh.push(recs[i]!)
+        })
+      }
+    }
+    while (tracked.length > TRACK_MAX) {
+      const i = tracked.findIndex((t) => t.run.status !== 'running' && t.run.textStatus !== 'writing')
+      if (i < 0) break
+      tracked.splice(i, 1)
     }
     addUsage(fresh)
   }
@@ -413,12 +488,15 @@ export const useWorkshop = defineStore('workshop', () => {
     if (!u.outcome || u.outcome.attempts.length === 0) return
     addUsage(usageRecordsOf(u.task, u.outcome, { save: eng.prompts.saveId(), source: sourceNameOf, at: Date.now() }))
   })
-  // 每條任務鏈跑完（busy 放開）就收一次；店內的 store 在 App 啟動時就建好，所以工坊沒打開也在收
-  watch(() => eng.busy, (b) => { if (!b) collectRun() })
+  // 任務鏈開始、判定中、跑完（busy）、背景正文有進展或寫完（liveTexts、state）都收一次；這個 store 在 App 啟動時就建好，工坊沒打開也在收
+  watch([() => eng.busy, () => eng.judging, () => eng.liveTexts, () => eng.state], () => collectRun())
   const usageSummary = computed(() => summarizeUsage(usage.value, {
     scope: usageScope.value, save: eng.prompts.saveId(), now: usageNow.value, trial: 'split', utcOffsetMin: -new Date().getTimezoneOffset(),
   }))
   function setUsageScope(v: UsageScope): void { usageNow.value = Date.now(); usageScope.value = v }
+
+  /** 取消的照實記（W4）；還沒送出就取消的沒有開始時間，不算一筆（和任務鏈的 collectRun 同一條） */
+  const sentRecords = (rows: readonly UsageRecord[]): UsageRecord[] => rows.filter((r) => !(r.error === 'cancel' && r.at <= 0))
 
   // ---- 試跑（PROMPTS 2.8）：用編輯中的提示詞組（草稿）重跑一次；不改遊戲狀態；可以取消 ----
   const trialPick = ref('')
@@ -435,7 +513,7 @@ export const useWorkshop = defineStore('workshop', () => {
     try {
       const r = await eng.prompts.runTrial(source, { promptset: draft.value, signal: trialAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
       trialState.value = { running: false, task: source.task, result: toOutputTrial(r, lang) }
-      if (r.status !== 'cancelled') addUsage(r.records)
+      addUsage(sentRecords(r.records))
       return r
     } finally {
       trialAbort = null
@@ -455,7 +533,7 @@ export const useWorkshop = defineStore('workshop', () => {
     try {
       const r = await eng.prompts.review({ promptset: draft.value, signal: reviewAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
       reviewState.value = { running: false, result: r }
-      if (r.status !== 'cancelled') addUsage(r.records)
+      addUsage(sentRecords(r.records))
       return r
     } finally {
       reviewAbort = null
@@ -497,7 +575,7 @@ export const useWorkshop = defineStore('workshop', () => {
   function resetLore(id: string): void {
     const row = loreList.value.find((r) => r.id === id)
     if (!row) return
-    edit((st) => (row.origin === 'world' ? withoutLoreOverride(st, row.uid) : withoutAddedLore(st, id)))
+    edit((st) => (row.origin === 'world' ? withoutLoreOverride(st, row.uid, id) : withoutAddedLore(st, id)))
     if (row.origin === 'added') loreSelId.value = ''
   }
   const loreBaseOf = (id: string) => baseEntry(loreBase.value, id)
@@ -515,22 +593,30 @@ export const useWorkshop = defineStore('workshop', () => {
   /** 匯入一份檔（在 Worker 裡跑、有逾時）。做完是報告，不動草稿。 */
   async function stImportFile(file: string, text: string): Promise<void> {
     if (stRun.value.phase === 'running') return
-    stCancelled = false
+    const gen = ++stGen
     stOpen.value = null
     stRun.value = { phase: 'running', file }
     const run = await runStImport({ file, text, at: new Date().toISOString() }, { make: stMake, timeoutMs: stMs, onCancel: (c) => { stCancelNow = c } })
+    // 已經收掉（取消、換組）：畫面與「取消」現在是別人的，什麼都不動
+    if (gen !== stGen) return
     stCancelNow = null
-    if (stCancelled) { stRun.value = { phase: 'idle' }; return }
     if (run.kind === 'ok') stRun.value = { phase: 'done', file, result: run.result }
     else if (run.kind === 'timeout') stRun.value = { phase: 'failed', file, kind: 'timeout', ms: run.ms, why: `超過 ${Math.round(run.ms / 1000)} 秒沒有完成，已經中止；檔案可能太大或太複雜。沒有任何東西放進提示詞組。` }
     else if (run.kind === 'unsupported') stRun.value = { phase: 'failed', file, kind: 'unsupported', why: '這個瀏覽器不能開 Worker，沒辦法在背景匯入。沒有任何東西放進提示詞組。' }
     else stRun.value = { phase: 'failed', file, kind: 'error', why: `匯入出錯了：${run.why}。沒有任何東西放進提示詞組。` }
   }
+  /** 收掉正在跑的匯入（沒有就什麼都不做） */
+  function stStop(): void {
+    stGen++
+    const cancel = stCancelNow
+    stCancelNow = null
+    cancel?.()
+  }
   /** 執行中取消：Worker 收掉、回到開始的樣子。 */
   function stCancel(): void {
     if (stRun.value.phase !== 'running') return
-    stCancelled = true
-    stCancelNow?.()
+    stStop()
+    stRun.value = { phase: 'idle' }
   }
   /** 把報告收起來（條目清單還在）。 */
   function stDismiss(): void { if (stRun.value.phase !== 'running') stRun.value = { phase: 'idle' } }

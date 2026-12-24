@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import GradeBadge from '../GradeBadge.vue'
 import Hint from '../Hint.vue'
+import Dialog from '../Dialog.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -47,7 +48,7 @@ async function go(): Promise<void> {
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在開不了直播。', 'warn'); return }
   open.value = false
 }
-// SSR（測試）時在原地畫；瀏覽器裡搬到 body：面板的斜切角會把 fixed 的卡片裁掉
+// SSR（測試）時在原地畫；瀏覽器裡搬到 body：面板的斜切角會把 fixed 的視窗裁掉
 const mounted = ref(false)
 onMounted(() => { mounted.value = true })
 </script>
@@ -56,9 +57,9 @@ onMounted(() => { mounted.value = true })
   <span v-if="pv.host && !on" class="lgo" data-live-go>
     <ReasonButton sm :pri="pv.ok" :reason="why" data-live-open @go="open = true">{{ openText }}</ReasonButton>
     <Teleport to="body" :disabled="!mounted">
-      <div v-if="open" class="ov" role="dialog" aria-modal="true" aria-label="開播" data-live-card @mousedown.self="open = false">
-        <div class="box panel cut pad">
-          <h3 data-card-title>{{ pv.template?.name ?? '直播' }}<small>{{ pv.host?.label }}</small><span v-if="pv.house" class="tag hot" data-house-tag>{{ houseName(pv.house) }}</span></h3>
+      <Dialog v-if="open" :entry-id="0" :title="pv.template?.name ?? '直播'" :sub="pv.host?.label" label="開播" size="sm" data-live-card @close="open = false">
+        <template #header><span v-if="pv.house" class="tag hot" data-house-tag>{{ houseName(pv.house) }}</span></template>
+        <div class="box">
           <div v-if="houseNote.length" class="hn" data-house-note><p v-for="(l, i) in houseNote" :key="i" class="lockline" data-house-line><span class="lk">館</span>{{ l }}</p></div>
           <p class="h">直播目標<Hint title="直播目標">每達成一條，熱度加上它寫的點數，並另外拿一筆打賞；沒達成不扣。亮點（要害、過載、打倒敵人……）照舊讓熱度慢慢上升。「最多幾次」的目標要打完才算。目標裡的「他」是這一場位階最高的敵人（有首領就是首領，沒有就是精英）；「釘住」是內海戰鬥的「釘住」行動（餘韻疊滿、近身的敵人）。</Hint></p>
           <p v-if="pv.goals.length === 0" class="empty-note" data-no-goals>這一場沒有直播目標。</p>
@@ -87,22 +88,19 @@ onMounted(() => { mounted.value = true })
           <div v-if="pv.first_person" class="fp" data-first-person><span class="tag hot">第一人稱直播</span><small data-first-person-line>{{ fpLine }}</small></div>
 
           <p v-if="why" class="warn" data-block>{{ why }}</p>
-          <div class="go">
-            <button type="button" class="btn sm" data-live-cancel @click="open = false">取消</button>
-            <ReasonButton sm pri :reason="why" data-live-confirm @go="go">確認開播</ReasonButton>
-          </div>
         </div>
-      </div>
+        <template #footer>
+          <button type="button" class="btn sm" data-live-cancel @click="open = false">取消</button>
+          <ReasonButton sm pri :reason="why" data-live-confirm @go="go">確認開播</ReasonButton>
+        </template>
+      </Dialog>
     </Teleport>
   </span>
 </template>
 
 <style scoped>
 .lgo { display: inline-flex; }
-.ov { position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 62%, transparent); display: grid; place-items: center; padding: var(--space-4); overflow-y: auto; }
-.box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; display: grid; gap: var(--space-3); align-content: start; background: var(--bg-1); }
-h3 { margin: 0; display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
-h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
+.box { display: grid; gap: var(--space-3); align-content: start; }
 .h { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-weight: 800; font-size: var(--fs-sm); }
 .warn { margin: 0; color: var(--warn); font-size: var(--fs-sm); }
 .goal { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); background: var(--bg-2); font-size: var(--fs-sm); }
@@ -118,5 +116,4 @@ h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
 .hn p { margin: 0; }
 .fp { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fp small { color: var(--ink-2); }
-.go { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
 </style>

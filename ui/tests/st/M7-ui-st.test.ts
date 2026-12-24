@@ -20,6 +20,7 @@ import StPanel from '../../src/components/workshop/StPanel.vue'
 import PreviewPane from '../../src/components/workshop/PreviewPane.vue'
 import SharedPage from '../../src/components/workshop/SharedPage.vue'
 import SetsPage from '../../src/components/workshop/SetsPage.vue'
+import setsSource from '../../src/components/workshop/SetsPage.vue?raw'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -511,7 +512,10 @@ describe('入口與接線', () => {
     const { pinia } = await setup()
     const h = await render(pinia, SetsPage)
     expect(h).not.toContain('第 28 張')
-    expect(h).toContain('酒館預設')
+    // 0lk-E：長說明收進「匯入」旁的「?」（按開才畫出來），指路的字在元件裡
+    expect(h).toContain('aria-label="說明"')
+    expect(setsSource).not.toContain('第 28 張')
+    expect(setsSource).toMatch(/<Hint title="匯入">[^<]*「酒館預設」匯入。<\/Hint>/)
   })
   it('檢查指到 imported 開頭的路徑時，跳到「酒館預設」', async () => {
     const { ws } = await setup()

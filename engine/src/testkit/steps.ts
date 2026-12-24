@@ -27,7 +27,7 @@ import { learnDraft as nightLearnDraft } from '../features/nightclass'
 import { sceneAct } from '../features/scene'
 import type { SceneInput } from '../features/scene'
 import type { Game } from '../shell/game'
-import { FIXER, RUNNER, engageContact, fightOut, markerAt, passTime, passUntil, untilIdle, walkAcross, walkTo } from './scenarios'
+import { FIXER, RUNNER, engageContact, fightOut, markerAt, passTime, passUntil, untilIdle, stroll, walkAcross, walkTo } from './scenarios'
 import { diveIn, mazeSignUp, netUse, netWalkTo, playMaze, playNetStage, refitForRookie } from './scenariosNet'
 import { meet } from './people'
 import { applyEffects, giveItem, giveMoney, giveProduct, standAt } from './scenariosBody'
@@ -318,14 +318,14 @@ const commit = (game: Game, d: ReportDraft): void => void game.commit(d)
 
 /**
  * 步驟名 → 做法。參數寫在步驟上（{ type: 'm2', do: 'walk', to: 'E2' }）。
- *   walk { to: 標記 id、[x, y] 或 'across'（穿過這條街） }、pass { minutes }、pass_until { day, hour, minute? }、flag { key, value }
+ *   walk { to: 標記 id、[x, y]、'across'（穿過這條街）或 'stroll'（在這條街裡來回走到有「每走十格」的觸發點） }、pass { minutes }、pass_until { day, hour, minute? }、flag { key, value }
  *   rent { id }、ride { line, dest, pay? }、buy { shop, item, qty?, pay? }、work { job, hours }、sleep
  *   until_idle、offer { index? }（接中間人桌上的第 index 件，預設 0，付現金）、scout { method? }、muster（名冊的行者進隊）、go、stage { branch? }、retreat
  *   surrender、accept_defeat、rewind_stage
  *   meet { npc }（走到他旁邊：testkit 的 meet；在格子圖上互動要相鄰，dev/adr/0023。M6 收尾格甲二給重播固定檔用）
  */
 export const M2_STEPS: Record<string, (game: Game, a: Args) => void | Promise<void>> = {
-  walk: (g, a) => void (a.to === 'across' ? walkAcross(g) : walkTo(g, Array.isArray(a.to) ? (a.to as Cell) : str(a, 'to'))),
+  walk: (g, a) => void (a.to === 'across' ? walkAcross(g) : a.to === 'stroll' ? stroll(g) : walkTo(g, Array.isArray(a.to) ? (a.to as Cell) : str(a, 'to'))),
   pass: (g, a) => void passTime(g, num(a, 'minutes')),
   pass_until: (g, a) => void passUntil(g, { day: num(a, 'day'), hour: num(a, 'hour'), minute: num(a, 'minute', 0) }),
   flag: (g, a) => commit(g, { kind: 'system', action: 'test.flag', location: {}, party: [], timeline: [], changes: [{ op: 'flag', key: str(a, 'key'), value: a.value as never }], outcome: { result: 'ok', summary: '測試用的旗標。' } }),

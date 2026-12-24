@@ -31,6 +31,11 @@ export const PARAM_WORLD: ContentPack = {
     vehicle: [{ id: 'vh_x', name: '拼裝機車', class: 'motorcycle', brand: 'junk', grade: 1, price: 1800, trip_min: 14, cargo: 1, cover_hp: 20 }],
     tendency_tag: [{ id: 'submissive', name: '順從', axis: 'relation' }],
     city_event: [{ id: 'ce_x', name: '測試的大事', text: '街上出了一件事。', days: 2 }],
-    blueprint: [{ id: 'bp_x', kind: 'cyberware', name: '皮下裝甲', desc: '一片皮下裝甲。', brand: 'hz', grade: 1, legal: 'free', price: 900, require: [], optional: [], slot: 'torso', invasiveness: 'light', sink_cost: 2 }],
+    blueprint: [
+      { id: 'bp_x', kind: 'cyberware', name: '皮下裝甲', desc: '一片皮下裝甲。', brand: 'hz', grade: 1, legal: 'free', price: 900, require: [], optional: [], slot: 'torso', invasiveness: 'light', sink_cost: 2 },
+      // 效果 gear_give 要有完整原廠零件的設計圖（fix-long T1）
+      { id: 'bp_x_stock', kind: 'cyberware', name: '皮下裝甲・原廠', desc: '附了原廠零件的一片。', brand: 'hz', grade: 1, legal: 'free', price: 900, require: [{ type: 'plate' }], optional: [], slot: 'torso', invasiveness: 'light', sink_cost: 2, stock: { plate: 'pt_x' } },
+    ],
+    part: [{ id: 'pt_x', type: 'plate', name: '板材', desc: '一片板材。', material: 'mech', brand: 'hz', grade: 1, price: 10, cells: 1, legal: 'free' }],
   } as ContentPack['content'],
 }

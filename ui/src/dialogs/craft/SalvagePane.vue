@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import ActionBar from '../../components/ActionBar.vue'
 import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
 import ProductList from './ProductList.vue'
@@ -48,12 +49,15 @@ const FATE: Record<string, string> = { bio: '生體的零件，拆了就死', lo
           <div class="kv"><span>時間</span><b>{{ minutesText(preview.minutes) }}</b></div>
           <div v-if="preview.teaches" class="kv"><span>全部完好的話</span><b class="ok-t" data-teaches>會把設計圖畫出來，學會{{ preview.blueprint.name }}</b></div>
           <ul v-if="preview.problems.length" class="problems" data-problems><li v-for="(p, i) in preview.problems" :key="i" class="blocking">{{ p }}</li></ul>
-          <div class="go"><ReasonButton data-sfx="confirm" pri :reason="preview.block" data-salvage @go="salvage">拆解</ReasonButton></div>
         </template>
         <div v-else class="empty-note">先選一件成品。</div>
       </section>
     </div>
     <ResultNote v-if="done" :result="done.result" :lines="done.lines" />
+    <ActionBar v-if="preview && preview.blueprint">
+      <span>時間<b>{{ minutesText(preview.minutes) }}</b></span>
+      <template #actions><ReasonButton data-sfx="confirm" pri :reason="preview.block" data-salvage @go="salvage">拆解</ReasonButton></template>
+    </ActionBar>
   </div>
 </template>
 

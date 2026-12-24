@@ -229,7 +229,7 @@
 | **蜂巢** | 巨型公寓裡長大的孩子，現在是大人了 | 街頭直覺 | 市民 | 蜂巢四號塔的單位 | 孤星連或野良（選一） | 小麥、雷 |
 | **企業** | 社宅出身，離開了公司，或被公司離開 | 交涉 | 市民（曾是社員） | 蜂巢四號塔的單位 | 原本那家企業（十二家選一） | 潘妮、雷 |
 | **車族** | 荒地上的車隊，進城討生活 | 操縱 | 無籍 | 舊港的貨櫃屋 | 野薔薇 | 真白、雷 |
-| **歡場** | 四十二番街的店裡長大、工作過 | 誘惑 | 市民 | 番街下城的臨街公寓 | 蜜糖會 | 琥珀、雷 |
+| **歡場** | 成年後進了四十二番街的店，在那裡工作了好幾年 | 誘惑 | 市民 | 番街下城的臨街公寓 | 蜜糖會 | 琥珀、雷 |
 | **舊港** | 碼頭與黑市的人 | 隱匿 | 無籍 | 舊港的貨櫃屋 | 胭脂堂 | 奈奈、雷 |
 | **櫻町** | 同人圈、女僕咖啡、劇場後台的人 | 表演 | 市民 | 千本通的老公寓 | 特攻姬或女僕公會（選一） | 燈、雷 |
 | **地下層** | 沒有登記的人，從下面上來的 | 機械 | 無籍 | 月台市的防空室 | 野良或牆語者（選一） | 零、雷 |
@@ -533,7 +533,7 @@
 | `deft_hands` | 巧手 | 2 | 機械檢定 +2。 | `checks{"skills":["mechanics"],"bonus":2}` | 建角可選，之後也能學 |
 | `pk_surgeon_hands` | 手術的手 | 2 | 醫療檢定 +2。 | `checks{"skills":["medicine"],"bonus":2}` | 建角可選，之後也能學 |
 | `pk_chrome_tinkerer` | 義體匠 | 2 | 義體檢定 +2（裝卸、調整、修理義體）。 | `checks{"skills":["cyberware"],"tags":["cyber:work"],"bonus":2}` | 建角可選，之後也能學 |
-| `pk_marksman` | 槍手 | 2 | 槍械檢定 +2。 | `checks{"skills":["firearms"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_marksman` | 神射 | 2 | 槍械檢定 +2。 | `checks{"skills":["firearms"],"bonus":2}` | 建角可選，之後也能學 |
 | `pk_driver` | 開車好手 | 2 | 操縱檢定 +2。 | `checks{"skills":["piloting"],"bonus":2}` | 建角可選，之後也能學 |
 | `pk_patcher` | 修補匠 | 1 | 修東西時，機械檢定 +2。 | `checks{"skills":["mechanics"],"tags":["repair"],"bonus":2}` | 建角可選，之後也能學 |
 | `pk_field_medic` | 戰地急救 | 1 | 急救時，醫療檢定 +2。 | `checks{"skills":["medicine"],"tags":["first_aid"],"bonus":2}` | 建角可選，之後也能學 |
@@ -569,7 +569,6 @@
 | `sensitive_body` | 敏感體質 | 2 | 成人場景裡的契合 +2。 | ⚑`stats{"scene_fit_start":2}`；`adult` | 建角可選，之後也能學 |
 | `pk_lingering` | 餘韻綿長 | 2 | 餘韻的上限 +1。 | ⚑`stats{"afterglow_cap":1}`；`adult` | 建角可選，之後也能學 |
 | `pk_pillow_talk` | 枕邊話 | 2 | 成人場景裡，交涉檢定 +2（套話、談條件）。 | `checks{"skills":["negotiate"],"tags":["scene"],"bonus":2}`；`adult` | 建角可選，之後也能學 |
-| `pk_allure` | 一個眼神 | 2 | 誘惑檢定 +2。 | `checks{"skills":["seduce"],"bonus":2}`；`adult` | 建角可選，之後也能學 |
 | `pk_craving` | 慾求旺盛 | 2 | 橋參數「慾求」起始 +5。 | ⚑`stats{"bridge_craving":5}`；`adult` | 建角可選，之後也能學 |
 | `pk_stamina` | 體力好 | 2 | 成人場景裡的感載上限 +4。 | ⚑`effects[{"stat":"load_cap","amount":4,"if":[{"kind":"in_scene"}]}]`；`adult` | 建角可選，之後也能學 |
 | `pk_takes_lead` | 掌控全場 | 2 | 成人場景開場的主動權 +10。 | ⚑`stats{"scene_lead":10}`；`adult` | 建角可選，之後也能學 |
@@ -588,7 +587,7 @@
 | `origin_sakura` | 後台的人 | 2 | 在櫻町的表演檢定 +2。 | `checks{"skills":["perform"],"tags":["place:sakuramachi"],"bonus":2}` | 只在建角（櫻町出身送） |
 | `origin_under` | 沒有登記的臉 | 2 | 被掃描比對身分時，檢定 +2。 | `checks{"tags":["scan"],"bonus":2}` | 只在建角（地下層出身送） |
 
-特質共 68 個。
+特質共 67 個。
 
 #### 4.5.2 缺陷
 
@@ -635,7 +634,7 @@
 | id | 名字 | 分類 | 退 | 說明 | 效果（引擎寫法） | 取得 |
 |---|---|---|---|---|---|---|
 | `weak_to_pink_lace` | 對粉蕾絲沒抵抗力 | 慾望 | 2 | 面對粉蕾絲時，定力檢定 −2。 | `checks{"skills":["composure"],"tags":["lace:pink"],"bonus":-2}`；`adult` | 建角可選（最多 2 個），之後也可能染上 |
-| `fl_easily_lured` | 容易動情 | 慾望 | 2 | 被流竄 AI 蠱惑時，定力檢定 −2。 | `checks{"skills":["composure"],"tags":["lure"],"bonus":-2}`；`adult` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_easily_lured` | 容易動情 | 慾望 | 2 | 被流竄 AI 蠱惑時，定力檢定 −2。 | `checks{"skills":["composure"],"tags":["resist_lure"],"bonus":-2}`；`adult` | 建角可選（最多 2 個），之後也可能染上 |
 
 缺陷共 20 個。退的點數：1 點＝很少碰到或影響小；2 點＝一格的負值；3 點目前沒有（留給之後的重缺陷，例如重創後遺症）。
 

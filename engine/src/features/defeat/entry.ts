@@ -13,7 +13,7 @@
 import type { ActivityDef, Change, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, attachActivityEnd, clone, deriveRng, endActivity, isRecord } from '../../core'
 import { defeatRefsOf, pick } from './choose'
-import { extChange, openPending, settleSkipped } from './flow'
+import { clearTemp, extChange, openPending, settleSkipped } from './flow'
 import type { DefeatEntryInfo, PendingDefeat } from './model'
 import { ENTRY_ACTIVITY, EVENT_ACTIVITY, STAGE_KIND, commissionNote, defeatOf } from './model'
 
@@ -105,7 +105,7 @@ export function enterDefeat(k: Kernel, state: GameState, raw: unknown, origin: O
     data: { reason: s.reason, who, ...(faction !== undefined ? { faction } : {}), ...(s.where !== undefined ? { where: s.where } : {}) },
   }
 
-  const r = pick(k, state, { roll, ...(faction !== undefined ? { faction } : {}), ...(event !== undefined ? { event } : {}), enemies: foes.defeats })
+  const r = pick(k, state, { roll, ...(faction !== undefined ? { faction } : {}), ...(event !== undefined ? { event } : {}), enemies: foes.defeats, winners: s.foes ?? [] })
   if (!r) return acceptedAtOnce(k, state, id, origin, info, s.fails_commission ?? true, beat)
 
   const settled = settleSkipped(k, state, r.entry, r.version, id, false)
@@ -118,7 +118,7 @@ export function enterDefeat(k: Kernel, state: GameState, raw: unknown, origin: O
     view, skipped, battle: id, stage: skipped ? 'played' : 'ask', tier: r.tier, origin: clone(origin), entry: info,
   }
   const { out, next } = openPending(k, state, pending)
-  out.changes.push(extChange(next), UID_ADVANCE)
+  out.changes.push(...clearTemp(state, out.changes), extChange(next), UID_ADVANCE)
   out.timeline = [beat]
   return out
 }

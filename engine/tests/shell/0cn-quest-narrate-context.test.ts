@@ -90,8 +90,8 @@ function openFormal(g: Game, quest: string, node: string, block: string): void {
 
 const setFlags = (g: Game, flags: string[]): void => { for (const f of flags) { g.state.flags[`story:${f}`] = true; g.state.flags[f] = true } }
 
-const MUGI_TEXT = '小麥從郵差包的夾層拿出一封信，收件人欄寫著主角的名字。她說她送過上萬封信，第一次不知道手該往哪裡放。'
-const SWAP_LINE = '她說自己的那封還在包裡，先給主角。'
+const MUGI_TEXT = '小麥從郵差包的夾層拿出一封信，收件人欄寫著你的名字。她說她送過上萬封信，第一次不知道手該往哪裡放。'
+const SWAP_LINE = '她說自己的那封還在包裡，先給你。'
 const KEEP_LINE = '這是第二封'
 
 /** 小麥線第一點：結局旗標 swap 成立（keep 不成立），主角魅力與誘惑拉高，選「請她念給你聽」、寫正文。 */
@@ -125,7 +125,7 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
     expect(story).toContain(`任務「小麥「收件人」」的任務點「收件人」：${MUGI_TEXT}${SWAP_LINE}`)
     expect(story).not.toContain(KEEP_LINE)
     expect(story!.split('\n')).toContain('你選了「請她念給你聽」')
-    expect(story).toContain('結果：她念到第三行就停下來，貼到主角的身邊。')
+    expect(story).toContain('結果：她念到第三行就停下來，貼到你的身邊。')
     // 機器讀的 <input> 也有同一份（一行一段）
     expect(inputOf<{ story?: string[] }>(req).story).toEqual(story!.split('\n'))
     // 報告上留著（從報告重寫要用）
@@ -146,7 +146,7 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
 
   it('摘要的句子不黏在一起：結果句沒有句號時補上再接「親密度（小麥）：+4」', async () => {
     const { d, req } = await mugiRead(5)
-    expect(d.outcome.summary).toContain('貼到主角的身邊。')
+    expect(d.outcome.summary).toContain('貼到你的身邊。')
     expect(d.outcome.summary).not.toMatch(/身邊親密度/)
     expect(d.outcome.summary).not.toMatch(/[^。！？」』）\s]親密度/)
     expect(inputOf<{ report: ReqReport }>(req).report.summary).toBe(d.outcome.summary)

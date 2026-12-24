@@ -35,6 +35,14 @@ ROSTER = 'docs/content/ENEMY_ROSTER.md'
 TOOL = 'tools/import/enemy_lowhp.py'
 DICT = os.path.join(HERE, 'dict', 'enemy_lowhp.json')
 DEFAULT_PREFIX = '低血大招'
+
+
+def show_name(name: str, text: str) -> str:
+    """戰鬥紀錄顯示的名字（工單 0mg，V-C10 042）：拿掉「低血大招・／「／全形空格」前綴；只有前綴的取原文第一句。"""
+    if not name.startswith(DEFAULT_PREFIX):
+        return name
+    rest = name[len(DEFAULT_PREFIX):].strip(' ・／\u3000「」')
+    return rest or text.split('。', 1)[0].strip()
 CELLS_RE = re.compile(r'份量(?:最多)?\s*(\d+)\s*格')
 
 
@@ -109,7 +117,7 @@ def convert(out: str, roster_path: str | None = None) -> dict:
         if first is None:
             continue
         body = copy.deepcopy(ent['ability'])
-        row: dict = {'id': aid, 'name': first['name'], 'text': first['text'], 'enemy': True, 'kind': body.pop('kind')}
+        row: dict = {'id': aid, 'name': show_name(first['name'], first['text']), 'text': first['text'], 'enemy': True, 'kind': body.pop('kind')}
         cells = _cells(first['text'])
         if cells is not None:
             row['cells'] = cells

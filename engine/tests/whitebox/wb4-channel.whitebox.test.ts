@@ -13,7 +13,7 @@ import {
 } from '../../src/features/channel'
 import { DEFAULT_CHANNEL_RULES, RULE_KIND, channelRules, flowTierOf, ruleProblems } from '../../src/features/channel/model'
 import { showProblems } from '../../src/features/channel/shows'
-import { pathTier } from '../../src/features/channel/staff'
+import { pathTierOf } from '../../src/core'
 import { ANCHOR_BUDDY, MEDIA_SETUPS, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
@@ -224,8 +224,8 @@ describe('不變式 4066 條件 channel_open、channel_level、has_sponsor、cha
     expect(g.k.conditions.explain({ kind: 'channel_staff', role: 'pr' }, ctx(g))).toMatch(/公關/)
     commit(g, [{ op: 'channel.staff', role: 'pr', staff: { who: ANCHOR_BUDDY, hired: true, wage: 0 } }])
     expect(g.k.conditions.test({ kind: 'channel_staff', role: 'pr' }, ctx(g))).toBe(true)
-    expect(pathTier(g.state, ANCHOR_BUDDY, 'streamer')).toBe(2)
-    expect(pathTier(g.state, 'nobody', 'streamer')).toBe(0)
+    expect(pathTierOf(g.k, g.state, ANCHOR_BUDDY, 'streamer')).toBe(2)
+    expect(pathTierOf(g.k, g.state, 'nobody', 'streamer')).toBe(0)
     expect(g.k.conditions.test({ kind: 'channel_path', path: 'anchor', min: 2 }, { ...ctx(g), actor: ANCHOR_BUDDY })).toBe(true)
     expect(g.k.conditions.test({ kind: 'channel_path', path: 'anchor', min: 3 }, { ...ctx(g), actor: ANCHOR_BUDDY })).toBe(false)
     expect(g.k.conditions.explain({ kind: 'channel_path', path: 'idol', min: 2 }, ctx(g))).toMatch(/偶像的路數 2 階以上/)

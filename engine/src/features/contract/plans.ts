@@ -2,12 +2,12 @@
 // 效果（effects.ts）與主動的入口（play.ts）、隨時間發生的事（time.ts）共用；每一個都是純函式，回傳要套的變更與給玩家看的句子。
 
 import type { ActorId, Change, Effect, GameState, Kernel } from '../../core'
-import { MINUTES_PER_DAY, clone, effectCtx, toMinutes } from '../../core'
+import { MINUTES_PER_DAY, clone, deriveRng, effectCtx, toMinutes } from '../../core'
 import { dressRules } from './dress'
 import type { Contract, ContractExt, ContractRule, ContractType, Holder, Order, OrderKind, OrderState, Place, Relation } from './model'
 import {
   BOUND, DEBT_PERIOD_DAYS, METER_KEY, ORDER_NAME, SATISFACTION, TYPE_NAME, classOf, contractRules, deadlineMinutes, extChange, extOf, holderId, identityChange,
-  nowOf, readHolder, trimRecords,
+  nowOf, placeName, readHolder, trimRecords,
 } from './model'
 
 /** 效果的 holder 欄位：寫成物件，或寫成勢力、人的 id（帳單、戰敗事件那樣只知道債主是誰時用）。 */
@@ -97,6 +97,8 @@ export function endPlan(state: GameState, actor: ActorId, how: string, opts: { b
   const text = END_TEXT[how] ?? '這份契約解除了。'
   if (!opts.silent) ext.notes.push({ kind: 'end', text, result: how })
   const changes: Change[] = [extChange(ext), { op: 'meter', kind: SATISFACTION, key: METER_KEY, set: 0 }]
+  // 談好的贖身價只對這一份契約有效
+  if (state.flags[BUYOUT_FLAG]) changes.push({ op: 'flag', key: BUYOUT_FLAG, value: false })
   if (classOf(state, actor) === BOUND) changes.push(identityChange(state, actor, c.was_class === BOUND ? 'citizen' : c.was_class))
   return { changes, text }
 }
@@ -112,20 +114,30 @@ export interface MakeOrder {
   state?: OrderState
 }
 
-/** 照契約與規則做出一條指令（還沒放進佇列；ext.seq 往前一格）。place 沒寫時：侍奉與回報是持約人的所在，其餘不指定。 */
+/** 事件 ct_negotiate 談好的贖身價（原價的百分之幾）。 */
+export const BUYOUT_FLAG = 'ct:buyout_rate'
+
+/** 照契約與規則做出一條指令（還沒放進佇列；ext.seq 往前一格）。place 沒寫時：侍奉與回報是持約人的所在，其餘照規則的 order_places 挑一個、沒排就不指定。 */
 export function makeOrder(k: Kernel, state: GameState, ext: ContractExt, o: MakeOrder): Order {
   const c = ext.mine!
   ext.seq += 1
   const id = `o${ext.seq}`
-  const place = o.place ?? (o.kind === 'serve' || o.kind === 'report' ? c.holder.place : undefined)
+  // 只挑內容裡真的有的街區：拿掉或沒裝那一塊時不指定到不了的地方
+  const table = o.kind === 'serve' || o.kind === 'report' ? undefined
+    : contractRules(k).order_places?.[o.kind]?.filter((p) => !p.block || (k.content.hasKind('block') && k.content.has('block', p.block)))
+  const place = o.place ?? (o.kind === 'serve' || o.kind === 'report' ? c.holder.place
+    : table && table.length > 0 ? table[Math.floor(deriveRng(state.rng, `contract/place/${id}`).next() * table.length)] : undefined)
   return {
     id, kind: o.kind, from: holderId(c.holder), ...(place ? { place: clone(place) } : {}), issued: o.now,
     deadline: o.now + deadlineMinutes(k, state, o.kind, o.now, id, o.hours), state: o.state ?? 'sent', ...(o.asked ? { asked: true as const } : {}),
   }
 }
 
-export const orderText = (c: Contract, o: Order): string =>
-  o.asked ? `你向${c.holder.name}要了一條${ORDER_NAME[o.kind]}的指令。` : `${c.holder.name}的耳語送來了一條指令：${ORDER_NAME[o.kind]}。`
+export const orderText = (c: Contract, o: Order, k?: Pick<Kernel, 'content'>): string => {
+  const text = o.asked ? `你向${c.holder.name}要了一條${ORDER_NAME[o.kind]}的指令。` : `${c.holder.name}的耳語送來了一條指令：${ORDER_NAME[o.kind]}。`
+  // 有指定要去的地方就寫出來（侍奉與回報本來就是持約人那裡，不另外寫）
+  return k && o.place && o.kind !== 'serve' && o.kind !== 'report' ? `${text}地點是${placeName(k, o.place)}。` : text
+}
 
 /** 把一條指令放進佇列並記一則通知（事件塞進來的指令用；每天下的與主動要的另外發報告）。 */
 export function pushOrderPlan(k: Kernel, state: GameState, o: MakeOrder): { changes: Change[]; order: Order; text: string } | null {
@@ -133,7 +145,7 @@ export function pushOrderPlan(k: Kernel, state: GameState, o: MakeOrder): { chan
   if (!ext.mine) return null
   const order = makeOrder(k, state, ext, o)
   ext.mine.queue.push(order)
-  const text = orderText(ext.mine, order)
+  const text = orderText(ext.mine, order, k)
   ext.notes.push({ kind: 'order', text, order: order.id })
   return { changes: [extChange(ext)], order, text }
 }

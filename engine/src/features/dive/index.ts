@@ -21,7 +21,7 @@
 import type { ContentEntry, Feature, GameState, GridUse, Kernel } from '../../core'
 import { ContentError, NET_TAG, gridHere, isNetMapKind, formatAmount } from '../../core'
 import type { NetSiteEntry } from './model'
-import { ACT, BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, OWNER, SITE_KIND, accessName, diveDefProblems, netSiteProblems, readDive } from './model'
+import { ACT, BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, OWNER, SITE_KIND, accessName, diveChange, diveDefProblems, netSiteProblems, readDive } from './model'
 import { diveOptions } from './options'
 import { afterReport, enter, enterBlock, enterBlockReason, exitBlock, onEnd } from './ops'
 
@@ -66,7 +66,7 @@ export const diveFeature: Feature = {
 
     k.content.defineKind<NetSiteEntry>({ kind: SITE_KIND, owner: OWNER, validate: netSiteProblems })
     // 檢定的情境標籤 net（M7-perk-stats；CHARACTER 4.5）：潛入網內的街區時，主角與隊上的人擲的檢定都在內海
-    k.stats.addCheckTags(OWNER, (state, actor) => (readDive(state) && (actor === state.pc || state.party.includes(actor)) ? [NET_TAG] : []))
+    k.stats.addCheckTags(OWNER, (state, actor) => (readDive(state) && (actor === state.pc || (state.party.includes(actor) && state.actors[actor]?.ext.bridge !== null)) ? [NET_TAG] : []))
 
     k.activity.define({
       kind: ACT, owner: OWNER, order: 85,
@@ -82,6 +82,12 @@ export const diveFeature: Feature = {
 
     // 一趟結束：被定位、戰敗被接受之後標成被強制斷線
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome, result }) => onEnd(state, kind, origin, outcome, result))
+    // 事件要拔線、人在公開的內海（沒有一趟 netrun；掛點 netrun.logout_outside，netrun 宣告）：記下來，下面那個掛鉤接著登出
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('netrun.logout_outside', OWNER, (({ state }: { state: GameState }) => {
+      const d = readDive(state)
+      if (!d) return undefined
+      return state.battle ? { block: '正在戰鬥' } : { changes: [diveChange({ ...d, asked: true })] }
+    }) as never)
     // 手上沒有別的事了：自動登出
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report.action, !!report.rewind))
     // 網內的地點（掛點 ai.net；0cv）：潛入中是最外層的「內海」（rank 10），交代身體躺在哪；沒有 ref（場景層的地點照舊，網內的街區有自己的描述）

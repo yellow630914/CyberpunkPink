@@ -7,7 +7,7 @@ import { announceUi } from '../lib/uiSound'
  * 對話框的外框（UI.md 第 16 節的 AppDialog）：斜切角；手機上是全螢幕頁、左上「← 返回」。
  * 關掉回到打開它的地方；Esc 由 DialogHost 處理（只關最上面那一個）。
  */
-const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean; free?: boolean; noBackdropClose?: boolean }>(), { size: 'lg' })
+const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'sm' | 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean; free?: boolean; noBackdropClose?: boolean; label?: string; alert?: boolean; silent?: boolean }>(), { size: 'lg' })
 const emit = defineEmits<{ (e: 'close'): void }>()
 /** 嵌在外殼視窗（人脈、媒體）的分頁裡：不畫自己的外框與遮罩，只畫抬頭的附件、正文與底列；開關、Esc、返回都由外殼管 */
 const embedded = inject<boolean>('dialogEmbedded', false)
@@ -24,6 +24,8 @@ onMounted(() => {
 onBeforeUnmount(() => dropLayer?.())
 /** free（0jn）：不蓋全畫面的遮罩、不吃遮罩的點擊，視窗縮在右下角；底下的畫面（例：中間人的店）照樣點得到。只有視窗本身吃點擊 */
 /** locked：擋住別的操作的視窗（事件）：沒有關閉鈕、點外面不關；要回應才會消失 */
+/** size sm：只有兩三行的小視窗（確認、開播、化妝室、接觸卡）；手機上照樣是置中的小框，不佔整頁 */
+/** label：朗讀用的名字（不給就用 title）；alert：危險確認（alertdialog）；silent：鎖住的視窗點遮罩什麼都不做（不說話、不替狀態列按鈕） */
 /**
  * 鎖住的視窗（事件、任務點、副本選面）的遮罩蓋在狀態列上（0jr）：玩家按到上面的鈕只會點到遮罩。
  * 0kg：快速存檔、快速讀檔不開視窗、不離開眼前的事（F5、F9 本來就能用），所以點到這兩顆就替它們按下去（以前一律只吐一句說明，
@@ -38,7 +40,7 @@ function lockedClick(ev: MouseEvent) {
   ui.toast('眼前有事要先回應，現在不能開存檔與讀檔的視窗；快速存檔（F5）與快速讀檔（F9）可以用。', 'warn')
 }
 function close(ev?: MouseEvent) {
-  if (props.locked) { if (ev) lockedClick(ev); return }
+  if (props.locked) { if (ev && !props.silent) lockedClick(ev); return }
   emit('close'); ui.close(props.entryId) }
 </script>
 
@@ -49,8 +51,8 @@ function close(ev?: MouseEvent) {
     <div class="embed-body"><slot /></div>
     <div v-if="$slots.footer" class="embed-ft"><slot name="footer" /></div>
   </div>
-  <div v-else class="overlay" :class="{ stacked, free, locked: locked && !free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
-    <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
+  <div v-else class="overlay" :class="{ stacked, free, locked: locked && !free, short: size === 'sm' }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
+    <section ref="box" class="dlg cut" :class="size" :role="alert ? 'alertdialog' : 'dialog'" aria-modal="true" :aria-label="label ?? title" tabindex="-1">
       <header class="hd" data-judge-free>
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>
         <div class="tt"><b>{{ title }}</b><small v-if="sub">{{ sub }}</small></div>
@@ -80,6 +82,7 @@ function close(ev?: MouseEvent) {
 }
 .dlg { width: min(1180px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--bg); background-image: var(--grid); box-shadow: inset 0 0 0 2px var(--a); outline: none; min-width: 0; }
 .dlg.md { width: min(760px, 100%); }
+.dlg.sm { width: min(520px, 100%); }
 .dlg.xl { width: min(1320px, 100%); }
 .stacked .dlg { box-shadow: inset 0 0 0 2px var(--a), 0 0 0 9999px transparent; }
 .hd { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 2px solid var(--line); background: var(--bg-term); min-width: 0; }
@@ -99,6 +102,10 @@ function close(ev?: MouseEvent) {
   .dlg, .dlg.md, .dlg.xl { width: 100%; max-height: none; height: 100dvh; clip-path: none; }
   .back { display: inline-flex; }
   .x { display: none; }
+  .overlay.short { padding: var(--space-4); place-items: center; }
+  .short .dlg.sm { height: auto; max-height: calc(100dvh - 32px); }
+  .short .back { display: none; }
+  .short .x { display: inline-flex; margin-left: auto; }
   .hd { padding: var(--space-4) var(--space-4); flex-wrap: wrap; }
   .extra { flex-basis: 100%; justify-content: flex-start; order: 3; }
   .extra:empty { display: none; }

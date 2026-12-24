@@ -45,6 +45,7 @@ import type { Npc, NpcKind, PathRow } from './model'
 import { answerNewcomers, answerSubject } from './subject'
 import { installDesc } from './desc'
 import { installDescribe } from './describe'
+import { bindPerson } from './bind'
 import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
@@ -104,7 +105,7 @@ export { DEFAULT_LIFE_RULES, LIFE_RULE_KIND, lifeRules } from './lifeRules'
 export { DEFAULT_STREET_RULES, PASSER_ROLE, STREET_KIND, doingOf, passerPeople, streetRuleProblems, streetRules, walkCell } from './street'
 export type { ActivityRow, PasserKind, StreetRules } from './street'
 export type { LifeRules, MemoryRules } from './lifeRules'
-export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MERGE_FORM, MERGE_REF, compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, memoriesWith, memoryChanges, memoryMergesOf, participantsOf, pinMemory, recall, remember } from './memory'
+export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MEMORY_MERGE_WAIT, MERGE_FORM, MERGE_REF, bridgeless, compactMemories, daysIn, editMemory, forgetMemory, importanceOf, memoriesOf, memoriesWith, memoryChanges, mentionedIn, recallForAi, memoryMergesOf, participantsOf, pinMemory, recall, remember } from './memory'
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, SCENE_TEMP, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
@@ -759,6 +760,15 @@ export const npcsFeature: Feature = {
       return change ? [change] : undefined
     })
 
+    // ---- 事件與任務裡親密度加了的人就是認識的人：還沒有條目的補上，人脈與關係才有他（fix-long T5 第 9 條）。臨時角色不算：留不留由事件自己寫 meet ----
+    k.hooks.on('report.before', OWNER, ({ state, draft: d }) => {
+      if (d.kind !== 'event') return
+      const ids = new Set(d.changes.filter((c) => c.op === 'meter' && c.kind === AFFINITY && typeof c.key === 'string' && typeof c.delta === 'number' && c.delta > 0).map((c) => c.key as string))
+      const out = [...ids].filter((id) => !knows(state, id) && !isTemp(state, id) && npcOf(k, state, id) !== undefined && cannotMeet(k, state, id) === null
+        && !d.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)).flatMap((id) => meetChanges(k, state, id))
+      return out.length > 0 ? out : undefined
+    })
+
     // ---- 事件結束：臨時角色有條目的升格、沒有的清掉。要等這一份報告的變更都套上去才知道有沒有條目（結局的效果可能正好 meet），所以是一筆照套用時的狀態整理的變更 ----
     // 這件事接著開了別的活動（把俘虜帶走：成人場景；劫囚：戰鬥）時先不清：臨時的登場角色就是那段活動的對象，
     // 等場景做完（kind scene）或下一件事件結束再清（M2-closeout 第 9 項：不然場景開不起來，「找不到對象」）
@@ -767,6 +777,7 @@ export const npcsFeature: Feature = {
       if (kind !== 'event' && kind !== 'scene') return
       if (kind === 'event' && Array.isArray(result.launch) && result.launch.length > 0) return
       if (thenOf(origin).length > 0) return
+      if (kind === 'scene' && origin.ext?.event_open === true) return // 事件還有下一段（4502）：等事件自己收尾
       return Object.values(state.actors).some((a) => a.ext[TEMP_FLAG] === true) ? { changes: [{ op: 'npcs.sweep' }] } : undefined
     })
 
@@ -778,7 +789,13 @@ export const npcsFeature: Feature = {
     k.hooks.on('image.subject', OWNER, ({ state, subject }) => answerSubject(k, state, subject))
     // 自動立繪（0ek-E；dev/adr/0117）：這份紀錄裡第一次出現在人際關係裡的人
     k.hooks.on('image.newcomers', OWNER, ({ state, report }) => answerNewcomers(state, report))
-    k.hooks.on('director.cast', OWNER, ({ state, event, role, spec }) => {
+    // 事件要求戀人、同行的人：本人帶成 $a（0lz；bind.ts）
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('director.bind', OWNER, (({ state, event }: { state: GameState; event: { id: string } }) => bindPerson(k, state, event)) as never)
+    k.hooks.on('director.cast', OWNER, ({ state, event, role, spec, tokens }) => {
+      // 代號指到一個認識、還不是角色的人（不在身邊的戀人）：就是他（性別對不上這一版的照 gen 生）
+      const named = isRecord(spec.gen) ? tokens?.[role] : undefined
+      const who = named !== undefined && named !== state.pc ? npcOf(k, state, named) : undefined
+      if (who && (!Array.isArray((spec.gen as Record<string, unknown>).gender) || ((spec.gen as { gender: unknown[] }).gender).includes(who.gender))) return castOf(k, state, named!)
       if (typeof spec.npc === 'string') return npcOf(k, state, spec.npc) && spec.npc !== state.pc ? castOf(k, state, spec.npc) : undefined
       // 挑人的規則（M7-engine-I；和 known 一起寫的 known 的篩選照算）
       if (isRecord(spec.pick)) return castPick(k, state, event, role, spec.pick, isRecord(spec.known) ? spec.known : {})

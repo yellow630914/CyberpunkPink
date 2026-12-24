@@ -18,6 +18,8 @@ export interface PromptDataQuery {
   who: readonly string[]
   adult: boolean
   scan: string
+  /** 玩家這一次打的原話（任務自己給；有才有）：共同記憶照它找話裡提到的人 */
+  said?: string
 }
 
 export interface PromptDataDef {

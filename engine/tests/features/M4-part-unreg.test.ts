@@ -761,7 +761,7 @@ describe('拿到的零件：裝、拆、賣', () => {
     expect(g.state.money.cred - cred).toBe(q.price)
   })
 
-  it('不收零件的店不收；穿戴不適用；二手的內容零件（帶 data.state）也是 ×0.5；沒有實例資料的零件行為不變（照樣不能賣）', () => {
+  it('不收零件的店不收；穿戴不適用；二手的內容零件（帶 data.state）也是 ×0.5；沒有實例資料的零件（買來的、任務給的）也收，照目錄價', () => {
     const g = make(pack((c) => { c.shop_type = [{ id: 't_gun', name: '槍店', catalog: ['weapon'], buys: ['weapon'], grade_max: 3, cash: true, shop_mult: 1, temper: 0 }] }))
     const uid = deliver(g, { type: 'barrel', grade: 2 })
     expect(sellBlock(g.k, g.state, 's_gun', UNREG_STACK_ID, 1, uid)).toContain('不收')
@@ -772,6 +772,7 @@ describe('拿到的零件：裝、拆、賣', () => {
     h.state.inventory.push({ id: 'pt_barrel', qty: 1, data: { uid: 'new1', state: 'new' } })
     expect(quote(h.k, h.state, 's_gun', 'pt_barrel', 'sell', { uid: 'new1' }).steps[0]!.value).toBe(200)
     h.state.inventory.push({ id: 'pt_barrel', qty: 1 })
-    expect(sellBlock(h.k, h.state, 's_gun', 'pt_barrel', 1)).toContain('沒有 pt_barrel 這樣東西')
+    expect(sellBlock(h.k, h.state, 's_gun', 'pt_barrel', 1)).toBeNull()
+    expect(quote(h.k, h.state, 's_gun', 'pt_barrel', 'sell').steps[0]!.value).toBe(200)
   })
 })

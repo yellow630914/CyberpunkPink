@@ -1,0 +1,38 @@
+{
+  "of": "effect",
+  "kind": "gear_give",
+  "label": "給組好的成品",
+  "help": "給一件組好的武器、義體或防具，放進背包：照那張設計圖的原廠零件組好、全新。設計圖要有原廠零件。AI 與玩家要的不能用。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/fix-long.md（T1）；欄位照 engine/src/features/gear/give.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "設計圖",
+        "ref": "blueprint"
+      }
+    },
+    "qty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "數量",
+        "help": "1～100 的整數；一件一疊。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "qty"
+  ],
+  "examples": [
+    {
+      "kind": "gear_give",
+      "id": "bp_x_stock",
+      "qty": 1
+    }
+  ]
+}

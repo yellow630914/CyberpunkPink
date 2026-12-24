@@ -85,7 +85,9 @@ const mkTrade = (pack: ContentPack = tradePack()) =>
   makeGame({ features: [meterFeature(...METERS), characterFeature, worldFeature, gearFeature, tradeFeature], content: [METER_CONTENT, pack], seed: 7, patch: { money: { cred: 100000, cash: 5000 } } }).game
 type TG = ReturnType<typeof mkTrade>
 const pool = (g: TG, t: string): string[] => candidatesOf(g.k, g.k.content.get('shop_type', t) as never).map((i) => i.id)
-const shelf = (g: TG, s: string): string[] => stockOf(g.k, g.state, s).map((r) => r.item)
+// 這份只看物品與設計圖成品；單顆零件另外上架（0mo，不變式 4511）
+const goods = (g: TG, s: string) => stockOf(g.k, g.state, s).filter((r) => !g.k.content.has('part', r.item))
+const shelf = (g: TG, s: string): string[] => goods(g, s).map((r) => r.item)
 
 describe('不變式 2668：商品池把有 stock 的設計圖成品也算進去，篩選跟物品一樣', () => {
   it('合條件的店列得出成品：武器與護甲進槍店（和物品一起），標價是 productPrice', () => {
@@ -102,7 +104,7 @@ describe('不變式 2668：商品池把有 stock 的設計圖成品也算進去�
       expect(q.price).toBe(productPrice(g.k.content, id))
     }
     expect(productPrice(g.k.content, 'bp_pistol')).toBe(480) // (200 + 200) × 1.2
-    expect(shopView(g.k, g.state, 's_gun').shelf.map((r) => [r.item, r.price])).toEqual([['bp_pistol', 480], ['bp_vest', 180], ['i_knife', 50]])
+    expect(shopView(g.k, g.state, 's_gun').shelf.filter((r) => !g.k.content.has('part', r.item)).map((r) => [r.item, r.price])).toEqual([['bp_pistol', 480], ['bp_vest', 180], ['i_knife', 50]])
   })
 
   it('不合條件的店不列：類別對不上（食物店、服飾店不賣武器）、等級超過 grade_max、沒有 stock', () => {
@@ -131,7 +133,7 @@ describe('不變式 2668：商品池把有 stock 的設計圖成品也算進去�
 
   it('一件成品 1 個；買得到：背包多一疊帶原廠組合與 uid 的，不用 fixed_products', () => {
     const g = mkTrade()
-    expect(stockOf(g.k, g.state, 's_gun').map((r) => [r.item, r.total])).toEqual([['bp_pistol', 1], ['bp_vest', 1], ['i_knife', 1]])
+    expect(goods(g, 's_gun').map((r) => [r.item, r.total])).toEqual([['bp_pistol', 1], ['bp_vest', 1], ['i_knife', 1]])
     expect(buyBlock(g.k, g.state, 's_gun', 'bp_pistol')).toBeNull()
     const cred = g.state.money.cred
     g.commit(checkout(g.k, g.state, 's_gun', { buy: [{ item: 'bp_pistol', qty: 1 }], pay: 'cred' }))
@@ -148,7 +150,7 @@ describe('不變式 2669：成品用自己的類別比對 catalog（義體是 me
     expect(shelf(g, 's_black')).not.toContain('bp_arm')
     expect(shelf(g, 's_cyber')).toEqual(['bp_arm']) // 軍規義眼 IV 級超過 III
     // 義體成品也是一件 1 個（成品的 category 是 part，不能照零件的 2～5 個）
-    expect(stockOf(g.k, g.state, 's_cyber').map((r) => [r.item, r.total])).toEqual([['bp_arm', 1]])
+    expect(goods(g, 's_cyber').map((r) => [r.item, r.total])).toEqual([['bp_arm', 1]])
     // 冷庫 IV 級、catalog 有 mech：軍規義眼進得去
     const cold = mkTrade(tradePack((c) => { c.shop_type!.push(type('t_cold', ['mech', 'part'], 4)); c.shop!.push(shop('s_cold', 't_cold')) }))
     expect(shelf(cold, 's_cold')).toEqual(['bp_arm', 'bp_eye'])
@@ -166,7 +168,7 @@ describe('不變式 2669：成品用自己的類別比對 catalog（義體是 me
 
   it('件數：武器照 stock_by_category（規則可以改），義體成品不受零件 2～5 個的影響，永遠 1 個', () => {
     const g = mkTrade(tradePack((c) => { c.trade_rule = [{ id: 'default', list_size: [50, 50], stock_by_category: { weapon: [3, 3] } }]; c.shop_type!.push(type('t_all', ['weapon', 'mech'], 3)); c.shop!.push(shop('s_all', 't_all')) }))
-    expect(stockOf(g.k, g.state, 's_all').map((r) => [r.item, r.total])).toEqual([['bp_arm', 1], ['bp_pistol', 3], ['i_knife', 3]])
+    expect(goods(g, 's_all').map((r) => [r.item, r.total])).toEqual([['bp_arm', 1], ['bp_pistol', 3], ['i_knife', 3]])
   })
 
   it('shop.fixed_products 照舊：不管 catalog 與等級，固定放上貨架；和商品池撞到同一件不重複', () => {

@@ -23,6 +23,7 @@ import { hardList } from '../ai/promptset'
 import { objectSchema } from '../ai/outputSchema'
 import { dedupeTags, joinPrompt, positionCenter } from './compose'
 import { BUILTIN_WRITINGS, CAMERA_FIRST_RULES, LAYOUT_BROKEN, MOSS_LAYOUT_RULES, MOSS_WRITING_RULES, cleanWritten } from './describe'
+import { stripThinking } from '../ai/think'
 import type { ImagePrompts, ImageTaskId, ImageWriting } from './prompts'
 import { DEFAULT_IMAGE_RULES, IMAGE_PROMPT_TASK, STORYBOARD_TASK } from './prompts'
 import type { CastEntry } from './report'
@@ -198,7 +199,9 @@ export type StoryboardJson = { ok: true; raw: unknown; truncated: boolean } | { 
  * after 寫成「第 7 段」「"7"」、多餘的逗號；回覆被截斷時留下 images 裡寫完的那幾張（truncated）。
  * 讀不出來時說是空的（empty）、不是 JSON（not_json，excerpt 是回覆的前 80 字）、還是被截斷而一張都沒寫完（truncated）。
  */
-export function extractStoryboardJson(text: string): StoryboardJson {
+export function extractStoryboardJson(reply: string): StoryboardJson {
+  // 寫在本文裡的思考先整段拿掉（裡面常有大括號，會擋住後面的 JSON）
+  const text = stripThinking(reply)
   const fenced = /```(?:json)?\s*([\s\S]*?)(?:```|$)/.exec(text)
   let body = (fenced ? fenced[1]! : text).trim()
   const start = body.indexOf('{')

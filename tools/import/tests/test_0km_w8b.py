@@ -63,6 +63,12 @@ class ParseTail(unittest.TestCase):
         self.assertEqual(c.misses, [])
 
 
+# 0mn：爆竹、散華、電磁撬棍帶 fx；電擊鞭的 traits 是 pull
+HALF_ARMOR = ['wpn_firecracker_mod3', 'wpn_firecracker_max', 'wpn_scatter_blossom_s5', 'wpn_scatter_blossom_full']
+EM = ['wpn_em_crowbar_v2', 'wpn_em_crowbar_v3']
+PULL = ['wpn_shock_whip_200', 'wpn_shock_whip_300']
+
+
 class Pack(unittest.TestCase):
     def test_fx(self):
         bp = blueprints()
@@ -84,10 +90,10 @@ class Pack(unittest.TestCase):
 
     def test_no_others(self):
         bp = blueprints()
-        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4 + BACKFIRE3 + THERMAL))
+        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4 + BACKFIRE3 + THERMAL + HALF_ARMOR + EM))
         for i in THERMAL:
             self.assertEqual(bp[i]['fx'], {'type': 'thermal'}, i)
-        self.assertEqual(sorted(i for i, e in bp.items() if e.get('kind') == 'weapon' and 'traits' in e), sorted(UNHACKABLE + SMART))
+        self.assertEqual(sorted(i for i, e in bp.items() if e.get('kind') == 'weapon' and 'traits' in e), sorted(UNHACKABLE + SMART + PULL))
 
 
 if __name__ == '__main__':

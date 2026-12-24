@@ -38,6 +38,10 @@ const rowOf = (s: StoredPack): PackRowInfo => ({ id: s.id, name: s.pack.name, ve
 /** 編輯器的內建世界：規則包與正式基本世界（和開新局預設載的一樣：engine/packs/base/pack.json）；清單上這兩包的筆是「內建」，玩家的包只能覆寫。 */
 const BUILTIN: WorldPack[] = [RULES_PACK, FORMAL_BASE]
 
+const UNREAD_NOTE = '這個瀏覽器讀不了存起來的世界包（私密視窗或擋掉了網站資料），這一次只放在記憶體；原本存的不會被蓋掉。'
+const UNREAD_SAVE_NOTE = '這個瀏覽器讀不了原本存的世界包，為了不蓋掉它們，這一次存不了：只放在記憶體，重新整理之後會不見。'
+const WRITE_NOTE = '這個瀏覽器存不了世界包（私密視窗或空間不夠），重新整理之後會不見。'
+
 export const useEditor = defineStore('editor', () => {
   let storage: PackStorage = defaultStorage()
   const tables: Readonly<Record<string, FieldTable>> = FIELD_TABLES
@@ -51,6 +55,13 @@ export const useEditor = defineStore('editor', () => {
   const storageKind = ref<PackStorage['kind']>(storage.kind)
   const loadedOnce = ref(false)
   let writing: Promise<void> = Promise.resolve()
+  /** 第一次讀清單就失敗：不知道瀏覽器裡有哪些包，不可以寫（預設的 id 固定是 mine，一寫就蓋掉玩家的） */
+  let unread = false
+  /** 補讀到時瀏覽器裡已經有的包（id → 名字）：讀不到時做的包撞到這些就換 id */
+  let hidden = new Map<string, string>()
+  const moved = new Map<string, string>()
+  /** 補讀到之後丟掉的那個沒人動過的空白包：排在隊伍裡的舊寫入不可以把它寫出去 */
+  let discarded: WorldPack | null = null
   const ctx = computed<WorldContext>(() => ({ tables, features, builtin: BUILTIN, packs: [pack.value] }))
   const view = computed<WorldView>(() => buildView(ctx.value))
   /** 整組世界檢查（試載入）。內建的包假設沒錯；欄位表與年齡只查玩家的包 */
@@ -60,10 +71,63 @@ export const useEditor = defineStore('editor', () => {
   /** 換掉正在編的包的內容並存起來（存不了照樣留在記憶體，說一句） */
   function setPack(next: WorldPack): void {
     pack.value = next
-    persist(next)
+    void persist(next)
   }
-  function persist(p: WorldPack): void {
-    writing = writing.then(() => storage.put(p)).then(() => { storageNote.value = null; return refreshList() }).catch(() => { storageNote.value = '這個瀏覽器存不了世界包（私密視窗或空間不夠），重新整理之後會不見。' })
+  /** 把讀不到時做的包挪到不會蓋掉別人的 id */
+  function moveAside(p: WorldPack): WorldPack {
+    let id = moved.get(p.id)
+    if (!id) { id = freshPackId(new Set([...hidden.keys(), ...RESERVED]), p.id); moved.set(p.id, id) }
+    return { ...p, id, name: [...hidden.values()].includes(p.name) ? `${p.name} (2)` : p.name }
+  }
+  /** 啟動時沒讀到的話再讀一次（要排在寫入隊伍裡叫）。回傳現在知不知道瀏覽器裡有什麼 */
+  async function recover(): Promise<boolean> {
+    if (!unread) return true
+    let rows: StoredPack[]
+    try { rows = await storage.list() } catch { return false }
+    unread = false
+    hidden = new Map(rows.map(r => [r.id, r.pack.name]))
+    fill(rows)
+    stored.value = rows.map(rowOf)
+    storageNote.value = null
+    const mem = pack.value
+    // 讀不到時的那個空白包沒人動過：瀏覽器裡有包就回到上次編的那一個
+    if (rows.length > 0 && countOf(mem) === 0 && draft.value === null) {
+      discarded = mem
+      const want = readPrefs().active
+      switchTo((rows.find(r => r.id === want) ?? rows[0]!).pack, false)
+      return true
+    }
+    if (hidden.has(mem.id)) pack.value = moveAside(mem)
+    await storage.put(pack.value)
+    writePrefs({ active: pack.value.id })
+    await refreshList().catch(() => undefined)
+    return true
+  }
+  function queuedRecover(): Promise<boolean> {
+    const job = writing.then(recover).catch(() => { storageNote.value = WRITE_NOTE; return false })
+    writing = job.then(() => undefined)
+    return job
+  }
+  /** 排進寫入隊伍；寫成回傳存起來的 id，沒寫成回傳 null（原因在 storageNote） */
+  function persist(p: WorldPack): Promise<string | null> {
+    const blind = unread
+    const job = writing.then(async () => {
+      if (!(await recover())) { storageNote.value = UNREAD_SAVE_NOTE; return null }
+      let out = p
+      if (blind) {
+        if (p === discarded) return null
+        if (hidden.has(p.id)) {
+          out = moveAside(p)
+          if (pack.value === p) { pack.value = out; writePrefs({ active: out.id }) }
+        }
+      }
+      await storage.put(out)
+      storageNote.value = null
+      await refreshList().catch(() => undefined)
+      return out.id
+    }).catch(() => { storageNote.value = WRITE_NOTE; return null })
+    writing = job.then(() => undefined)
+    return job
   }
   /** 等寫入做完（測試與匯出前用） */
   const flush = (): Promise<void> => writing
@@ -83,11 +147,28 @@ export const useEditor = defineStore('editor', () => {
     try { fill(await storage.list()) } catch { /* 讀不了：沒有包 */ }
   }
   /** 換存取的地方（測試用記憶體版） */
-  function useStorage(s: PackStorage): void { storage = s; storageKind.value = s.kind; cache = new Map(); warmed = false }
-  /** 第一次進來：讀瀏覽器裡的包，接上上次編的那一個（沒有包就把預設的存起來）。讀不了就留在記憶體 */
+  function useStorage(s: PackStorage): void {
+    storage = s; storageKind.value = s.kind; cache = new Map(); warmed = false
+    loadedOnce.value = false; unread = false; hidden = new Map(); moved.clear(); discarded = null
+  }
+  /**
+   * 第一次進來：讀瀏覽器裡的包，接上上次編的那一個（沒有包就把預設的存起來）。讀不了就留在記憶體、不寫。
+   * 之後每次再打開編輯器只更新清單：正在編的包和沒存的草稿留著。
+   */
   async function load(): Promise<void> {
+    if (loadedOnce.value) {
+      if (unread) await queuedRecover()
+      else await refreshList().catch(() => undefined)
+      return
+    }
+    let rows: StoredPack[]
+    try { rows = await storage.list() } catch {
+      unread = true
+      storageNote.value = UNREAD_NOTE
+      loadedOnce.value = true
+      return
+    }
     try {
-      const rows = await storage.list()
       fill(rows)
       if (rows.length === 0) {
         await storage.put(pack.value)
@@ -100,7 +181,7 @@ export const useEditor = defineStore('editor', () => {
       }
       storageNote.value = null
     } catch {
-      storageNote.value = '這個瀏覽器讀不了存起來的世界包（私密視窗或擋掉了網站資料），這一次只放在記憶體。'
+      storageNote.value = WRITE_NOTE
     }
     loadedOnce.value = true
   }
@@ -110,51 +191,66 @@ export const useEditor = defineStore('editor', () => {
   }
   function switchTo(p: WorldPack, remember = true): void {
     pack.value = p
+    draftNotes.value = []; pendingDrop.value = null
     sel.value = null; draft.value = null; isNew.value = false; lastSave.value = null; jsonText.value = ''; jsonError.value = null
     loaded.value = 1
     if (remember) writePrefs({ active: p.id })
     // 切到別的包之後，原本選的種類不一定還有東西：留在同一種就好
   }
-  /** 切換正在編的包 */
+  /** 切換正在編的包；有沒存的草稿先問（回 false，玩家按「丟掉」才換） */
   async function open(id: string): Promise<boolean> {
+    if (unread) await queuedRecover()
     const row = (await storage.list().catch(() => [])).find(r => r.id === id)
     if (!row) return false
-    switchTo(row.pack)
-    return true
+    // 就是正在編的這一包：記憶體裡的比較新（可能還沒寫進去），不重讀
+    if (id === pack.value.id) { writePrefs({ active: id }); return true }
+    return guardPack(() => switchTo(row.pack))
   }
-  /** 建新包（名字空白用預設的名字）；回傳新包的 id */
-  async function create(name: string): Promise<string> {
+  async function createNow(name: string): Promise<string> {
     const taken = new Set([...stored.value.map(r => r.id), ...RESERVED, pack.value.id])
     const nm = name.trim() || `我的世界包 ${stored.value.length + 1}`
-    const id = freshPackId(taken, stored.value.length === 0 ? PLAYER_PACK_ID : 'pack')
+    // 讀不到時不知道用過哪些 id
+    const id = unread ? `pack_${Date.now().toString(36)}` : freshPackId(taken, stored.value.length === 0 ? PLAYER_PACK_ID : 'pack')
     const p = emptyPack(id, nm)
     switchTo(p)
-    persist(p)
+    void persist(p)
     await flush()
-    return id
+    return pack.value.id
+  }
+  /** 建新包（名字空白用預設的名字）；回傳新包的 id。有沒存的草稿時先問，回空字串 */
+  async function create(name: string): Promise<string> {
+    if (unread) await queuedRecover()
+    let made: Promise<string> = Promise.resolve('')
+    guardPack(() => { made = createNow(name) })
+    return made
   }
   /** 改名（只改 name；id 不變，存檔記的是 id） */
   async function rename(id: string, name: string): Promise<boolean> {
     const nm = name.trim()
     if (!nm) return false
+    if (unread) await queuedRecover()
     const row = (await storage.list().catch(() => [])).find(r => r.id === id)
     const base = id === pack.value.id ? pack.value : row?.pack
     if (!base) return false
     const next = { ...base, name: nm }
     if (id === pack.value.id) pack.value = next
-    persist(next)
+    void persist(next)
     await flush()
     return true
   }
   /** 刪除；刪的是正在編的就換到剩下的第一個，一個都不剩就開一個空的新包 */
-  async function remove(id: string): Promise<void> {
-    try { await storage.remove(id) } catch { storageNote.value = '這個瀏覽器刪不掉世界包。' }
+  async function remove(id: string): Promise<boolean> {
+    // 讀不到時清單上看不到任何包：不知道刪的是什麼，不刪
+    if (unread) { await queuedRecover(); storageNote.value = '這個瀏覽器剛才讀不了存起來的世界包，這次沒有刪。'; return false }
+    let ok = true
+    try { await storage.remove(id) } catch { ok = false; storageNote.value = '這個瀏覽器刪不掉世界包。' }
     await refreshList().catch(() => undefined)
     if (id === pack.value.id) {
       const rest = (await storage.list().catch(() => [])).find(r => r.id !== id)
       if (rest) switchTo(rest.pack)
-      else await create('')
+      else await createNow('')
     }
+    return ok
   }
 
   // ---- 匯入與匯出（引擎的 parsePackJson、exportPack；這裡只編排） ----
@@ -173,21 +269,30 @@ export const useEditor = defineStore('editor', () => {
     if (RESERVED.has(id)) return 'builtin'
     return stored.value.some(r => r.id === id) || id === pack.value.id ? 'stored' : null
   })
-  /** 把匯入的包存進瀏覽器。`mode`：覆蓋同 id 的（replace）、換一個新 id 另存（copy）。成功回傳存起來的 id */
+  /**
+   * 把匯入的包存進瀏覽器。`mode`：覆蓋同 id 的（replace）、換一個新 id 另存（copy）。寫進去了回傳存起來的 id，沒寫進去回 null（原因在 storageNote）。
+   * openIt 要換去編它時，有沒存的草稿先問（pendingDrop）；包照樣存。
+   */
   async function commitImport(mode: 'replace' | 'copy' = 'replace', openIt = true): Promise<string | null> {
     const r = imported.value?.result.pack
     if (!r) return null
+    if (unread) await queuedRecover()
     const clash = importClash.value
     let p: WorldPack = r
     if (clash === 'builtin' || (clash === 'stored' && mode === 'copy')) {
       const taken = new Set([...stored.value.map(x => x.id), ...RESERVED, pack.value.id])
       p = { ...r, id: freshPackId(taken, r.id) }
     }
-    if (openIt) switchTo(p)
-    persist(p)
-    await flush()
-    imported.value = null
-    return p.id
+    if (p.id === pack.value.id) {
+      // 覆蓋的就是正在編的這一包：記憶體裡的一起換，不然下一次存又把舊的寫回去。有沒存的草稿留著
+      const keep = hasUnsaved.value || dirty.value
+      pack.value = p
+      if (openIt) writePrefs({ active: p.id })
+      if (!keep) pick(sel.value)
+    } else if (openIt) guardPack(() => switchTo(p))
+    const id = await persist(p)
+    if (id !== null) imported.value = null
+    return id
   }
   /** 匯出正在編的包：引擎照整組世界試載入之後列出有錯的筆（有錯照樣匯出） */
   const exported = computed<ExportResult | null>(() => exportPack(ctx.value, packId.value, check.value))
@@ -249,9 +354,19 @@ export const useEditor = defineStore('editor', () => {
   const hasUnsaved = computed(() => isNew.value && draft.value !== null && sel.value !== null)
   /** 等玩家確認的「會丟掉未存草稿」的動作（QD-8）：null 是沒有在問 */
   const pendingDrop = ref<(() => void) | null>(null)
+  /** 正在問的是換包這一類的事（畫面放在最上面）；否則是清單裡換筆 */
+  const pendingPack = ref(false)
   /** 要做會丟掉未存草稿的事時先走這裡：沒有未存的就直接做、回 true；有就先記下來等玩家按「丟掉」，回 false */
   function guard(go: () => void): boolean {
     if (!hasUnsaved.value) { pendingDrop.value = null; go(); return true }
+    pendingPack.value = false
+    pendingDrop.value = go
+    return false
+  }
+  /** 換包、匯入後換去編、建新包：新增的或改過的草稿都會丟，先問 */
+  function guardPack(go: () => void): boolean {
+    if (!hasUnsaved.value && !dirty.value) { pendingDrop.value = null; go(); return true }
+    pendingPack.value = true
     pendingDrop.value = go
     return false
   }
@@ -359,9 +474,16 @@ export const useEditor = defineStore('editor', () => {
       if (isNew.value && typeof e.id === 'string' && sel.value) sel.value = { kind: sel.value.kind, id: e.id }
     } catch (err) { jsonError.value = `JSON 格式錯誤：${(err as Error).message}` }
   }
+  /** 新增的這一筆打成了包裡已經有的 id：存下去會蓋掉那一筆，擋下（蓋內建的是覆寫，不算） */
+  const idClash = computed<string | null>(() => {
+    const k = sel.value?.kind
+    const id = draft.value?.id
+    if (!isNew.value || !k || typeof id !== 'string' || id === '') return null
+    return (pack.value.content?.[k] ?? []).some(x => x.id === id) ? `這個世界包裡已經有「${id}」了：換一個 id 再存。` : null
+  })
   /** 存下來：先 checkEntryInPack 看存了會怎樣，再寫進玩家的包。有錯也可以存。回傳檢查；不能存回 null */
   function save(): EntryCheck | null {
-    if (!draft.value || !sel.value || !canEdit.value || jsonError.value) return null
+    if (!draft.value || !sel.value || !canEdit.value || jsonError.value || idClash.value) return null
     const e = draft.value
     if (typeof e.id !== 'string' || e.id === '') return null
     const k = sel.value.kind
@@ -466,16 +588,16 @@ export const useEditor = defineStore('editor', () => {
     return p ? { name: p.id, json: JSON.stringify(p, null, 2) } : null
   }
 
-  // 第一次進來：選一個有東西的種類
+  // 第一次進來：選一個有東西的種類。有草稿就不動（再打開編輯器時，換種類會把草稿清掉）
   function init(): void {
-    if (kindTab.value && kindTab.value.count > 0) return
+    if (draft.value !== null || (kindTab.value && kindTab.value.count > 0)) return
     const t = tabs.value.find(x => x.count > 0)
     if (t) setCategory(t.category)
   }
 
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
-    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, hasUnsaved, pendingDrop, guard, confirmDrop, keepDraft, design, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, hasUnsaved, pendingDrop, pendingPack, idClash, guard, confirmDrop, keepDraft, design, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
     usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,

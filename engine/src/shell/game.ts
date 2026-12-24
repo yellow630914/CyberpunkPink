@@ -26,7 +26,7 @@ import type { GridFollowUp } from '../core/grid/registry'
 import type { GridWalkBlocked, OpenMapOpts } from '../core/grid/walk'
 import type { GridView } from '../core/grid/view'
 import type { PeopleOpt } from '../core/grid/people'
-import { GridBlocked, gridWalk, openMap } from '../core/grid/walk'
+import { GridBlocked, gridHere, gridWalk, openMap } from '../core/grid/walk'
 import { gridView } from '../core/grid/view'
 import type { BattleOptions } from '../core/battle/step'
 import { BattleBlocked, abortBattle, battleAct, battleAuto, battleOptions, pendingDefeat, startBattle } from '../core/battle/step'
@@ -87,7 +87,7 @@ import { Limiter, aiFailReasons } from './ai/provider'
 import type { AiSettings } from './ai/settings'
 import { ProviderHub, formOn, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
 import type { TaskEnv, TaskStreamEvent } from './ai/tasks'
-import { IDLE_TIMEOUT_MS, TaskRegistry, runTask, usageOfAttempts } from './ai/tasks'
+import { IDLE_TIMEOUT_MS, TaskRegistry, UNCHECKED_CUT, runTask, usageOfAttempts } from './ai/tasks'
 import { GamePrompts, RECENT_FLOORS, RECENT_RUNS_MAX } from './ai/promptRuntime'
 import { registerBuiltinVars } from './ai/vars'
 import type { SaveMeta } from './save'
@@ -341,6 +341,8 @@ interface LiveEntry {
   rawStep?: string
   /** 開始寫之前那一份報告已經有正文了（寫回去之後不再叫自動插圖） */
   hadText: boolean
+  /** 散文槽：開始寫的時候那一份報告在（之後不在了＝回退掉了，這一筆也拿掉） */
+  hadReport?: true
   /** 從報告重寫的取消 */
   abort?: AbortController
   /** 從報告重寫、散文槽這一次結束 */
@@ -447,6 +449,7 @@ export class Game {
   /** 判定卡上每一種成功程度大概會怎樣（同一顆骰子算一次；換一條鏈清掉） */
   private outcomeCache = new Map<string, DegreeOutcome[]>()
   private listeners: Listener[] = []
+  private noticeListeners: Array<(text: string) => void> = []
   /** 鏈在跑時記的指南（markGuide）：先留著，鏈結束（notify）再寫 */
   private guideHeld: Array<{ id: string; mark: GuideMark }> = []
   /** 正在跑 part_unreg 的那幾筆（同一筆同時只跑一條；Game.unregDeliver） */
@@ -525,6 +528,8 @@ export class Game {
         // 最新一樓的鏈套用之後只有這一份報告接在後面：流水號跟著走，它還能重試（重試把這份寫回去的字也一併收回，重新套用時會再請一次）
         if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
         this.notifyListeners(reports)
+        // 寫回去的這一份自己還宣告了填表代辦（合併的摘要一次只寫幾筆，還有等著的）：接著跑下一次
+        for (const r of reports) if (r.forms?.length) this.formFiller.request(r.forms, 'report')
       },
       // 散文槽即時追蹤（M7-live-text）：日誌那一條的正文一段一段進來
       track: (job: { kind: string; id: string; ref: string }) => this.slotTrack(job.id, job.ref),
@@ -653,6 +658,14 @@ export class Game {
     return () => { this.listeners = this.listeners.filter((x) => x !== fn) }
   }
 
+  /**
+   * 背景的事沒照玩家期望的做、但遊戲照常往下走時叫 fn（給玩家看的一句話；畫面跳提示）。目前只有一種：潤色沒成功、保留潤色前的正文。回傳取消的函式。
+   */
+  onNotice(fn: (text: string) => void): () => void {
+    this.noticeListeners.push(fn)
+    return () => { this.noticeListeners = this.noticeListeners.filter((x) => x !== fn) }
+  }
+
   private notifyListeners(reports: Report[]): void {
     for (const fn of this.listeners) fn(this.state, reports)
   }
@@ -672,6 +685,14 @@ export class Game {
     this.flushText()
     // 生圖：對帳（讀檔、回退之後插圖工作的報告不在了就取消；別的局的丟掉）與自動觸發
     this.images.observe(reports)
+  }
+
+  /** 判定中先留著的東西寫回去（指南、文字槽、填表、正文）。沒有留著的就什麼都不做、不通知畫面。 */
+  private flushHeld(): void {
+    this.flushGuides()
+    this.textFiller.flush()
+    this.formFiller.flush()
+    this.flushText()
   }
 
   /**
@@ -748,6 +769,10 @@ export class Game {
       this.appliedPacks = world.applied
       this.report = world.report
       this.warned = false
+    } else if (this.report.save) {
+      // 「存檔記的包不見了」是上一次讀檔的事，新的一局不帶著
+      const { save: _save, ...rest } = this.report
+      this.report = rest
     }
     this.last?.run.cancel()
     this.runs = []
@@ -1075,6 +1100,8 @@ export class Game {
       if (this.last?.run === run) {
         if (pushed) this.undo.drop()
         this.last = null
+        // 判定沒成立：判定中先留著的正文、背景寫好的字現在寫回去
+        this.flushHeld()
       }
       if (e instanceof ActionBlocked) return { status: 'refused', reason: e.reason, run, reports: [] }
       throw e
@@ -1099,6 +1126,8 @@ export class Game {
       if (this.last!.pushed) this.undo.drop()
       this.last = null
     }
+    // 判定結束了卻沒有套用（取消、停在半路等玩家）：判定中先留著的正文、背景寫好的字現在寫回去
+    if (mine && (s === 'cancelled' || s === 'paused')) this.flushHeld()
     return { status: s, run, reports: run.reports }
   }
 
@@ -1132,6 +1161,7 @@ export class Game {
     const block = this.requestBlock(kind, stepId)
     if (block) throw new Error(block)
     const { run, before } = this.last!
+    run.useSettings(this.settings)
     // 寫正文挪到套用之後的那幾步（M7-live-text）：重試就是重寫那一段，不回退套用
     if (run.status === 'applied' && run.textDeferred && run.isTextStep(stepId)) {
       const why = this.rewriteText(run.reports[0]?.id ?? '')
@@ -1148,8 +1178,14 @@ export class Game {
       this.last!.seqAfter = null
       this.notify([])
     }
-    const status = await (kind === 'retry' ? run.retry(stepId) : kind === 'rules' ? run.useRules(stepId) : run.reroll(stepId))
-    return this.settle(run, status, opts)
+    try {
+      const status = await (kind === 'retry' ? run.retry(stepId) : kind === 'rules' ? run.useRules(stepId) : run.reroll(stepId))
+      return await this.settle(run, status, opts)
+    } catch (e) {
+      // 重做的時候這件事已經不能做了（和第一次一樣回「擋下」，不丟給畫面）
+      if (e instanceof ActionBlocked) return { status: 'refused', reason: e.reason, run, reports: [] }
+      throw e
+    }
   }
 
   retryStep(stepId: string, opts: ActOptions = {}): Promise<ActResult> {
@@ -1359,12 +1395,17 @@ export class Game {
     // 等 AI 的這段期間，這一份不封存（Game.archiveLog 的保護）
     this.moreBusy.add(reportId)
     const gen = this.gen
+    // 回退之後重做的另一份可能用到同一個 id：行動、鏈、結果對不上就是換掉了
+    const identity = (r: Report): string => JSON.stringify([r.action, r.chain ?? null, r.outcome, r.narration?.results ?? null])
+    const asked = identity(report)
     let out: Awaited<ReturnType<typeof runTask>>
     try {
       out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
     } finally {
       this.moreBusy.delete(reportId)
     }
+    // 等的時候換了一局（開新局、讀檔、換包）：這是上一局的字，什麼都不寫、不記
+    if (gen !== this.gen) return { status: 'stale' }
     const value = out.value as NarrateOutput | undefined
     const usage = usageOfAttempts(out.attempts)
     // 沒寫回去的每一種結果：用掉的 token 照樣記到那一份（dev/adr/0088；換過局的不記）
@@ -1378,7 +1419,7 @@ export class Game {
     }
     // 回來時：那一份還在、正文沒被換過、現在可以提交
     const now = this.state.reports.find((r) => r.id === reportId && !r.retracted)
-    if (!now || now.narration?.text !== old) return spent({ status: 'stale' })
+    if (!now || now.narration?.text !== old || identity(now) !== asked) return spent({ status: 'stale' })
     if (this.busyNow()) return spent(refuse('上一個行動還在跑，等它結束再寫。'))
     if (this.live.get(reportId)?.view.status === 'writing') return spent(refuse('這一段正文還在寫，等它寫完或停掉再寫。'))
     const block2 = this.blockOf(`commit:${TEXT_FILL_ACTION}`)
@@ -1515,6 +1556,7 @@ export class Game {
     const slot = parseSlotKey(key)
     if (slot) {
       if (!this.settings.ai) return 'AI 關著，不能重寫。'
+      if (this.live.get(key)?.view.status === 'writing') return '這一段正文還在寫，等它寫完再寫。'
       return this.k.texts.get(slot.slot) ? null : '沒有這一格。'
     }
     const report = this.state.reports.find((r) => r.id === key)
@@ -1607,6 +1649,7 @@ export class Game {
     }
     const old = this.live.get(key)
     const run = this.runFor(key)
+    run?.useSettings(this.settings)
     if (run?.retryText()) return null
     if (old) {
       old.run?.stopText()
@@ -1771,6 +1814,8 @@ export class Game {
     if (end.thinking !== undefined) e.view.thinking.text = end.thinking
     delete e.view.step
     if (end.status === 'done') {
+      const unpolished = run.steps.find((s) => s.task === 'polish' && s.status === 'fallback' && s.error && s.error.kind !== 'cancel')
+      if (unpolished) for (const fn of this.noticeListeners) fn(`潤色沒有成功，保留潤色前的正文（${unpolished.error!.message}）。`)
       e.view.status = 'done'
       if (end.text !== undefined) e.view.text = end.text
       this.queueText({
@@ -1825,6 +1870,7 @@ export class Game {
     const key = `slot:${slot}:${ref}`
     const report = this.state.reports.find((r) => r.id === ref)
     const e = this.newEntry(key, report, slot)
+    if (report) e.hadReport = true
     const token = e.token
     const name = this.k.texts.get(slot)?.name ?? '寫正文'
     let thinking = ''
@@ -1894,7 +1940,7 @@ export class Game {
     if (p.text !== undefined || p.thinking !== undefined || p.usage) {
       changes.push({
         op: 'narration', report: p.report,
-        ...(p.text !== undefined ? { text: p.text } : {}), ...(p.text !== undefined && p.uncovered?.length ? { uncovered: [...p.uncovered] } : {}),
+        ...(p.text !== undefined ? { text: p.text } : {}), ...(p.text !== undefined && (p.uncovered?.length || r.narration?.uncovered?.length) ? { uncovered: [...(p.uncovered ?? [])] } : {}),
         ...(p.text !== undefined && p.unchecked?.length ? { unchecked: [...p.unchecked] } : {}),
         ...(p.thinking !== undefined ? { thinking: { text: p.thinking } } : {}),
         ...(p.usage ? { usage: clone(p.usage) } : {}),
@@ -1954,7 +2000,14 @@ export class Game {
   private pruneLive(): void {
     let changed = false
     for (const [key, e] of this.live) {
-      if (e.view.slot) continue
+      if (e.view.slot) {
+        // 散文槽：替它寫的那一份被回退掉了，寫到一半的字一起拿掉（之後的報告會用到同一個 id）
+        if (e.hadReport && !this.state.reports.some((x) => x.id === e.view.report)) {
+          this.live.delete(key)
+          changed = true
+        }
+        continue
+      }
       const r = this.state.reports.find((x) => x.id === e.view.report)
       if (r && (!e.run || r.chain === e.run.id)) continue
       e.run?.stopText()
@@ -2449,10 +2502,22 @@ export class Game {
     if (broken.length) return `存檔壞了（${broken.slice(0, 3).join('；')}）。`
     let reports: Report[] = []
     try {
+      // 人站的那一張圖在這一局的內容裡查不到（多半是拿掉了世界包；S1-1）：不擋讀檔，先從圖上下來（不清掉那份地圖，包裝回來還接得上），
+      // 再由讀檔修復把人放到安全的地方。留著不動的話，之後畫地圖、走路每一步都丟錯
+      const lost: Change[] = []
+      if (next.maps.at) {
+        try { gridHere(this.k, next) } catch { lost.push({ op: 'map.at', to: null }) }
+        this.k.changes.applyAll(next, lost)
+      }
       // 讀檔修復：功能回傳變更，有才提交一份報告
-      const changes = this.k.hooks.run('save.loaded', { state: next, fromVersion }).flatMap((x) => x.result)
+      const repairs = this.k.hooks.run('save.loaded', { state: next, fromVersion }).flatMap((x) => x.result)
+      const changes = [...lost, ...repairs]
       if (changes.length) {
-        reports = [commitReport(this.k, next, { kind: 'system', action: 'save.repair', location: clone(next.location), party: [], timeline: [], changes, outcome: { result: 'repaired', summary: '讀檔時修了幾樣東西。' } })]
+        const moved = repairs.some((c) => c.op === 'map.at' && (c as { to?: unknown }).to)
+        const summary = lost.length
+          ? `原本站的地方在這份內容裡找不到（多半是拿掉了世界包），${moved ? '已經把你移到安全的地方' : '已經離開那張地圖'}。`
+          : '讀檔時修了幾樣東西。'
+        reports = [commitReport(this.k, next, { kind: 'system', action: 'save.repair', location: clone(next.location), party: [], timeline: [], changes, outcome: { result: 'repaired', summary } })]
       }
     } catch (e) {
       return `讀檔時的修復沒有成功，這份存檔沒有讀進來（${(e as Error).message}）。`
@@ -2839,7 +2904,8 @@ function reportNarrateInput(report: Report, mode: string): NarrateInput {
 
 /** 續寫、重寫寫回去的「沒過格式檢查」（EP (c)）：重寫照這一次的；續寫是前一段的加上這一段的（去重）。都沒有是空物件。 */
 function moreUnchecked(mode: MoreTextMode, before: string[] | undefined, now: string[] | undefined): { unchecked?: string[] } {
-  const list = mode === 'continue' ? [...new Set([...(before ?? []), ...(now ?? [])])] : [...(now ?? [])]
+  // 續寫就是在補斷在半路的那一段：舊的「可能沒寫完」不留
+  const list = mode === 'continue' ? [...new Set([...(before ?? []).filter((x) => x !== UNCHECKED_CUT), ...(now ?? [])])] : [...(now ?? [])]
   return list.length ? { unchecked: list } : {}
 }
 

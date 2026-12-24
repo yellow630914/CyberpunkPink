@@ -69,15 +69,16 @@ describe('0h6 forStory：拿掉 DC、級別、倍率', () => {
 })
 
 describe('0h6 正式包：給 AI 的任務字沒有設計數字，玩家的視窗照舊', () => {
-  it('fd_viv 第 3 點（表演 DC 13）：資料的字有 DC 13、nodeStoryOf 沒有', () => {
+  // 0me／0mf：原本的例子（fd_viv、fc_nora）本文的 DC 已拿掉；改用本文還寫著 DC 的 rg_absolve 第 2 點。
+  it('rg_absolve 第 2 點（交涉 DC 16）：資料的字有 DC 16、nodeStoryOf 沒有', () => {
     const g = formalGame(4)
-    activate(g, 'fd_viv')
-    const story = nodeStoryOf(g.k, g.state, 'fd_viv', '3')
+    activate(g, 'rg_absolve')
+    const story = nodeStoryOf(g.k, g.state, 'rg_absolve', '2')
     expect(story.length).toBeGreaterThan(0)
-    expect(story.join('\n')).toContain('表演')
+    expect(story.join('\n')).toContain('交涉')
     expect(story.join('\n')).not.toMatch(DESIGN_NUMBER)
     // 資料的原文照舊（視窗讀的就是它；forStory 只在放進 narration.story 之前處理那一份）
-    expect(FORMAL.content.quest!.find((q) => q.id === 'fd_viv')!.nodes.find((n: Rec) => n.id === '3').text).toContain('DC 13')
+    expect(FORMAL.content.quest!.find((q) => q.id === 'rg_absolve')!.nodes.find((n: Rec) => n.id === '2').text).toContain('DC 16')
   })
 
   it('org_hive 開頭與第 1 點（I 級的小委託）：startStory 與 nodeStoryOf 都沒有「I 級」；資料的原文保留', () => {

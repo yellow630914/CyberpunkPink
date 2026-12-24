@@ -33,15 +33,16 @@ export function insideHere(h: HomeState, state: GameState, b: Pick<Base, 'id'>):
 }
 
 /**
- * 這個週一誰來找主角（沒有人來是 null）：候選＝親密度 ≥ dropin_affinity、查得到、不是主角與隊友、沒有 busy、不是住戶或訪客；
+ * 這個週一誰來找主角（沒有人來是 null）：候選＝親密度 ≥ dropin_affinity、查得到、不是主角與隊友、沒有 busy、沒在躲風頭或被抓、不是住戶或訪客；
  * 先擲 dropin_pct（%），中了從候選裡雜湊取最小。門鎖被換掉或不是家的處不來。affOf 讓呼叫的人加上這一段時間裡還沒寫進狀態的親密度變化。
  */
 export function pickDropin(k: Kernel, state: GameState, h: HomeState, b: Base, at: number, affOf: (npc: string) => number): Drop | null {
   const r = homeRules(k).people
   if (!b.home || b.locked || !k.meters.has('affinity') || r.dropin_pct <= 0) return null
   const here = new Set([...b.visitors.map((v) => v.npc), ...residentsOf(k, state, b).map((p) => p.npc)])
+  const gone = (id: string): boolean => state.actors[id]!.conditions.some((c) => (c.id === 'lying_low' || c.id === 'arrested') && (c.until === undefined || c.until > at))
   const ids = Object.keys(state.meters.affinity ?? {}).sort().filter((id) => (
-    id !== state.pc && !state.party.includes(id) && Object.hasOwn(state.actors, id) && !here.has(id) && !busyBy(state, id, at) && affOf(id) >= r.dropin_affinity
+    id !== state.pc && !state.party.includes(id) && Object.hasOwn(state.actors, id) && !here.has(id) && !busyBy(state, id, at) && !gone(id) && affOf(id) >= r.dropin_affinity
   ))
   if (ids.length === 0) return null
   if (new Rng(hash32(state.rng.seed, 'home.dropin', at)).int(1, 100) > r.dropin_pct) return null

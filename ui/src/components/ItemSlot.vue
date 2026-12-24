@@ -48,7 +48,8 @@ const iconId = computed(() => {
   if (props.unknown) return 'ic-unknown'
   const it = props.item
   if (!it) return props.slotIcon ?? 'ic-unknown'
-  return it.icon ?? (it.id.startsWith('it_') ? it.id : it.l2 ?? 'ic-unknown')
+  // 第 3 層只有「it_ 加六個十六進位字」這種編號（scripts/build-icons.mjs 只抽這種）；別的 it_ 開頭的物品退回第 2 層（UI 8 節）
+  return it.icon ?? (/^it_[0-9a-f]{6}$/.test(it.id) ? it.id : it.l2 ?? 'ic-unknown')
 })
 const color = computed(() => (props.item && !props.unknown ? gradeColorVar(props.item.grade) : 'var(--line-2)'))
 const name = computed(() => (props.unknown ? '包著的盒子' : props.item?.name ?? '空'))

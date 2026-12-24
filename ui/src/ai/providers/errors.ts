@@ -64,12 +64,28 @@ const STATUS_TEXT: Record<string, string> = {
 
 /** 服務商本文說的是用量／額度／上限（看本文的 type／code，認不出再看訊息裡的字）。只用來改畫面上的字，不改錯誤種類。 */
 const USAGE_RE = /usage[ _-]?limit|quota|credit|billing|rate[ _-]?limit|spend(ing)?[ _-]?limit|limit (reached|exceeded)|exceeded.*limit|用量|額度|配額|上限/i
+/** 一看就是在說帳號的額度。 */
+const QUOTA_RE = /usage[ _-]?limit|quota|credit|billing|spend|balance|用量|額度|额度|配額|配额|餘額|余额/i
+/** 在說這一次的內容太長（不是額度；S6-21）：同樣有「上限、超過、exceeded limit」這些字。 */
+const TOO_LONG_RE = /(context|prompt|input|token|message)s?[ _-]*(length|window)|maximum context|model token limit|too (long|large)|(輸入|输入|內容|内容|長度|长度|字數|字数|上下文)[^。.]{0,12}(超過|超过|過長|过长|上限)|(超過|超过)[^。.]{0,12}(長度|长度)/i
 function isUsageLimit(e: unknown, message: string): boolean {
   const r = rec(e)
   const body = rec(r?.error)
   const inner = rec(body?.error) ?? body
   const tags = [inner?.type, inner?.code, body?.type, body?.code].filter((v): v is string => typeof v === 'string').join(' ')
-  return USAGE_RE.test(tags) || USAGE_RE.test(message)
+  if (/context_length|too_long|too_large/i.test(tags)) return false
+  if (USAGE_RE.test(tags) || QUOTA_RE.test(message)) return true
+  return !TOO_LONG_RE.test(tags) && !TOO_LONG_RE.test(message) && USAGE_RE.test(message)
+}
+
+/** 沒有 HTTP 狀態碼的錯誤本文裡服務商自己寫的代碼（串流中途的 error 事件；S6-11）：400～599 的數字當狀態碼看，額度、限流的字串當 429。 */
+function bodyStatus(e: Rec): number | undefined {
+  const body = rec(e.error)
+  const inner = rec(body?.error) ?? body
+  const code = inner?.code
+  const n = typeof code === 'number' || (typeof code === 'string' && /^\d{3}$/.test(code)) ? Number(code) : NaN
+  if (Number.isInteger(n) && n >= 400 && n <= 599) return n
+  return typeof code === 'string' && /rate_limit|insufficient_quota/.test(code) ? 429 : undefined
 }
 
 function byStatus(status: number): 'auth' | 'bad_request' | 'rate_limit' | 'overloaded' | 'timeout' {
@@ -84,7 +100,8 @@ function byStatus(status: number): 'auth' | 'bad_request' | 'rate_limit' | 'over
  * 把 SDK 丟出來的錯誤變成 AiError。
  * - AiError 原樣；取消（signal 已中斷，或 SDK／fetch 的中斷錯誤）→ cancel。
  * - 有狀態碼：401／402／403 → auth；429 → rate_limit（retry-after 換成毫秒）；408 → timeout；400／404／413／422 與其他 4xx → bad_request；5xx → overloaded。
- * - 沒有狀態碼：串流裡服務商送來的 error 事件看它本文的類型（overloaded_error、rate_limit_error）；其餘（連不到、瀏覽器擋掉、串流中斷）→ network，加一句照網址寫的提示。
+ * - 沒有狀態碼：串流裡服務商送來的 error 事件看它本文的類型（overloaded_error、rate_limit_error）與代碼（429、402 這類照狀態碼分）；
+ *   金鑰裡有中文或全形字（請求送不出去）→ auth；其餘（連不到、瀏覽器擋掉、串流中斷）→ network，加一句照網址寫的提示。
  */
 export function classifyError(e: unknown, o: ClassifyOpts): AiError {
   if (e instanceof AiError) return e
@@ -92,21 +109,40 @@ export function classifyError(e: unknown, o: ClassifyOpts): AiError {
   const name = typeof r?.name === 'string' ? r.name : ''
   if (o.signal?.aborted || name === 'APIUserAbortError' || name === 'AbortError') return new AiError('cancel', '取消')
   if (name === 'APIConnectionTimeoutError') return new AiError('timeout', '連線逾時。', [rawMessage(e, o.secret)])
-  const status = typeof r?.status === 'number' ? r.status : undefined
-  if (status !== undefined) {
-    const kind = byStatus(status)
-    if (kind !== 'rate_limit' && kind !== 'overloaded' && kind !== 'timeout') {
-      const raw = rawMessage(e, o.secret)
-      if (raw && isUsageLimit(e, raw)) return new AiError(kind, `金鑰的用量到上限了（HTTP ${status}）：${raw}`, [raw])
-      // 認不出原因就把服務商原話附上，不只寫猜的
-      if (kind === 'bad_request' && raw) return new AiError(kind, `${STATUS_TEXT[kind]}（HTTP ${status}）。服務商說：${raw}`, [raw])
-    }
-    return new AiError(kind, `${STATUS_TEXT[kind]}（HTTP ${status}）。`, [rawMessage(e, o.secret)], kind === 'rate_limit' ? { retryAfterMs: retryAfterMs(r?.headers) } : {})
-  }
-  const t = r ? bodyType(r) : undefined
+  const http = typeof r?.status === 'number' ? r.status : undefined
+  const t = r && http === undefined ? bodyType(r) : undefined
   if (t === 'overloaded_error' || t === 'api_error') return new AiError('overloaded', `${STATUS_TEXT.overloaded}。`, [rawMessage(e, o.secret)])
   if (t === 'rate_limit_error') return new AiError('rate_limit', `${STATUS_TEXT.rate_limit}。`, [rawMessage(e, o.secret)])
+  const status = http ?? (r ? bodyStatus(r) : undefined)
+  if (status !== undefined) {
+    const kind = byStatus(status)
+    const code = http !== undefined ? `HTTP ${status}` : `錯誤代碼 ${status}`
+    if (kind !== 'rate_limit' && kind !== 'overloaded' && kind !== 'timeout') {
+      const raw = rawMessage(e, o.secret)
+      if (raw && isUsageLimit(e, raw)) return new AiError(kind, `金鑰的用量到上限了（${code}）：${raw}`, [raw])
+      // 認不出原因就把服務商原話附上，不只寫猜的
+      if (kind === 'bad_request' && raw) return new AiError(kind, `${STATUS_TEXT[kind]}（${code}）。服務商說：${raw}`, [raw])
+    }
+    return new AiError(kind, `${STATUS_TEXT[kind]}（${code}）。`, [rawMessage(e, o.secret)], kind === 'rate_limit' ? { retryAfterMs: retryAfterMs(r?.headers) } : {})
+  }
+  // 金鑰裡有中文或全形字：瀏覽器在組標頭時就丟錯，請求根本沒送出（S6-9）。服務帳戶的 JSON 不算
+  if (o.secret && !o.secret.trim().startsWith('{') && /[^\x00-\x7F]/.test(o.secret.trim())) return new AiError('auth', '金鑰裡有中文或全形字（多半是貼錯了），請求沒有送出。')
   return new AiError('network', `連線失敗。${connectionHint(o.baseUrl, o.pageProtocol)}`, [rawMessage(e, o.secret)])
+}
+
+/**
+ * 用 200 回來的錯誤本文（{"error":{"message":…}} 或 {"error":"…"}；S6-8）→ AiError，不是這種本文是 undefined。
+ * 有代碼、類型的照 classifyError 分；沒有的附上服務商原話，不當成連線問題自動重送。
+ */
+export function replyError(body: unknown, o: ClassifyOpts): AiError | undefined {
+  const error = rec(body)?.error
+  if (!error || (typeof error !== 'string' && !rec(error))) return undefined
+  const e = { error: typeof error === 'string' ? { message: error } : error }
+  if (bodyStatus(e) !== undefined || /^(overloaded_error|api_error|rate_limit_error)$/.test(bodyType(e) ?? '')) return classifyError(e, o)
+  const said = rec(e.error)?.message
+  const raw = typeof said === 'string' && said.trim() !== '' ? rawMessage(e, o.secret) : redact(JSON.stringify(error).slice(0, 400), o.secret)
+  if (isUsageLimit(e, raw)) return new AiError('auth', `金鑰的用量到上限了：${raw}`, [raw])
+  return new AiError('bad_request', `服務回了錯誤。服務商說：${raw}`, [raw])
 }
 
 /** 載入失敗的說明（0kh）：這是網頁自己的程式檔沒載進來（例如開發中重新打包、網路中斷），請求根本沒送出，不是服務連不上。 */

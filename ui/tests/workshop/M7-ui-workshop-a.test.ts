@@ -260,6 +260,7 @@ describe('4 任務鏈', () => {
     expect(chainLayout(steps).cols).toBeGreaterThan(1)
     ws.chainId = 'free_action'
     const h = await render(pinia, ChainsPage)
+    expect(h).not.toMatch(/Agent|只開查詢|每天的上限/) // 還沒做的功能不列出來（使用者 2026-12-23）
     expect(h).toContain('data-chain="free_action"')
     expect(h).toContain('data-to-task="narrate"')
     // 點進去

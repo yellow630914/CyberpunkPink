@@ -8,7 +8,7 @@
 // 輪數（只計數、不觸發任何結果）記在這場戰鬥的 field（net:disarmed），戰鬥結束跟著不見。
 
 import type { BattleRun, Kernel } from '../../core'
-import { unitsOf } from '../../core'
+import { unitTag, unitsOf } from '../../core'
 import { scriptsOf } from './actions'
 import { OWNER, brokenOf } from './model'
 
@@ -23,9 +23,24 @@ export function disarmedAlly(run: BattleRun): boolean {
   return allies.every((u) => spent(u) && scriptsOf(run, u).length === 0)
 }
 
+/**
+ * 沒有橋的我方（核心的標籤 unbridged、沒有感載那一條）在網戰裡一條軌都沒有：打不倒、也幾乎出不了手，主角倒下之後戰鬥永遠打不完（L5 錯誤 13）。
+ * 帶隊進網的功能本來就不會把他們放進來；這裡接的是舊存檔裡已經開打的那幾場：一輪的開頭請他們離開（和拔線同一種退出，不算倒下），剩下的照平常分勝負。
+ */
+function leaveUnbridged(run: BattleRun): void {
+  for (const u of unitsOf(run.battle, 'ally')) {
+    if (run.over) return
+    if (!u.actor || u.load || u.hull || !u.tags.includes('unbridged')) continue
+    run.say(`${unitTag(u)} 沒有橋，留在艙外。`, undefined, { unit: u.id })
+    run.setOut(u, 'jacked_out')
+  }
+}
+
 export function installStalemate(k: Kernel): void {
   k.battle.on('round.start', OWNER, ({ run }) => {
     if (run.mode.layer !== 'net' || run.over) return
+    leaveUnbridged(run)
+    if (run.over) return
     const b = run.battle
     if (!disarmedAlly(run)) {
       delete b.field[DISARM_KEY]

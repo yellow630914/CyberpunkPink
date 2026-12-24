@@ -118,7 +118,7 @@ _put('acc_masterless_collar', N, effects=[cchk('negotiate', 1, at=['hive', 'unde
      gaps=[A('在蜂巢的屋頂與地下層，對野良的交涉 +1', f'{LOC}：近似成整個蜂巢區與地下層；對象對上勢力 nora（野良）的人（檢定的 target:nora）')])
 _put('acc_pheromone_collar', N, effects=[chk('seduce', 1)],
      battle_use={'ap': 1, 'per_battle': 1, 'range': [1, 1], 'do': [{'op': 'load', 'amount': '1d6', 'type': 'neural'}]})   # 0km-W12 的 battle_use：近身一個目標，神經 1d6 感載（沒有橋的目標，load 效果自己說無效）
-_put('acc_contract_collar', N, gaps=[G('持約人的熟人與手下對你交涉 +1', COND)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 持約人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
+_put('acc_contract_collar', N, effects=[chk('negotiate', 1)], gaps=[A('持約人的熟人與手下對你交涉 +1', '0mn（使用者 2026-12-23，dev/work/0mn-unimplemented-gear.md 甲）：近似成戴著就交涉 +1，不分對象')], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 持約人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_bell_choker', N, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
 _put('acc_cowbell_collar', N, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'any', 'of': [{'kind': 'scene_vs_tag', 'tag': 'tg_curvy'}, {'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}]}})
 _put('acc_posture_collar', N, effects=[chk('perform', 1)], passive={'opening': {'init': -5, 'fit': 2}})
@@ -155,7 +155,7 @@ _put('acc_hologram_leg_tattoo', L, 1, expires_days=7)   # 戴上一週後褪掉�
 
 # ---- 通用：功能（11）----
 F = '通用：功能'
-_put('acc_wristwatch_board', F)
+_put('acc_wristwatch_board', F, effects=[{'stat': 'no_bridge_log', 'amount': 1, 'best': 'tool:no_bridge_log', 'label': '板子'}])   # 當板子用：效果照 tool_board（工單 0mg，V-C10 054）
 _put('acc_hair_clip_mic', F, effects=[{'stat': 'live_record_quality', 'amount': 1}])   # 0km-CV（使用者 2026-12-18 收斂）：戴著時直播存下的那則紀錄品質 +1（features/live 的 RECORD_QUALITY_STAT）；不再做「收音的素材」
 _put('acc_brooch_camera', F, effects=[{'stat': 'footage_cap', 'amount': 1}])   # 0km-CV：戴著時素材品質的上限 +1（features/media 的 CAP_STAT）；不再做「錄影的素材」
 _put('acc_jammer_earring', F, gaps=[G('每場戰鬥第一個打你的快駭，你的防火牆 +2', '「每場第一個」是有條件的次數；mod firewall 沒有這種條件')])
@@ -186,8 +186,8 @@ _put('acc_replica_brooch', S, 1)
 _put('acc_idol_hairpin', S, 1, effects=[aff('media')])
 _put('acc_animated_beast_ear_hairband', S, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}})
 _put('acc_bunny_ear_hairband', S, 1)
-_put('acc_coin_waist_chain', S, 1, effects=[tchk(['dance'], 1)],
-     gaps=[G('跳舞時表演 +1', '資料已寫（check 標籤 dance）；引擎還沒有「跳舞」的檢定，等那個檢定帶這個標籤就自動生效')])
+_put('acc_coin_waist_chain', S, 1, effects=[{'check': {'skills': ['perform']}, 'amount': 1}],   # 沒有檢定帶 dance，改成表演檢定 +1（工單 0mg，V-C10 075）
+     gaps=[G('跳舞時表演 +1', '沒有「跳舞」的檢定；近似成所有表演檢定 +1')])
 _put('acc_straw_hat', S, 1)
 _put('acc_harness_chain_belt', S, 1)
 

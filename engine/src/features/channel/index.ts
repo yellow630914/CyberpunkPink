@@ -45,7 +45,7 @@ export { EPISODE_ACTION as CHANNEL_EPISODE_ACTION, EPISODE_TRIGGER as CHANNEL_EP
 export type { EpisodeAnswer, EpisodeAsk, EpisodeInput, EpisodeMaterial, EpisodeOption, EpisodePreview, EpisodeResult, RollInfo, ShowOption, SponsorOption, StageInfo } from './episode'
 export { hireOptions, loyaltyOf, staffCandidates } from './staffview'
 export type { HireOption, StaffCandidate } from './staffview'
-export { dismissBlock, dismissStaff, hireBlock, mediaTier, pathTier, seatStaff, staffSlots, wageOf } from './staff'
+export { dismissBlock, dismissStaff, hireBlock, mediaTier, seatStaff, staffSlots, wageOf } from './staff'
 export type { HireInput, MediaPath, StaffRow } from './staff'
 export { DISMISS_ACTION as CHANNEL_DISMISS_ACTION, HIRE_ACTION as CHANNEL_HIRE_ACTION } from './staff'
 export { EPISODE_BONUS_STAT as CHANNEL_EPISODE_BONUS_STAT, GEAR_ACTION as CHANNEL_GEAR_ACTION, STREAM_GEAR_STAT as CHANNEL_STREAM_GEAR_STAT, STUDIO_SLOTS_STAT as CHANNEL_STUDIO_SLOTS_STAT, gearBonus, gearView, mountBlock, mountGear, studioOf, studioSlots, unmountBlock, unmountGear } from './gear'

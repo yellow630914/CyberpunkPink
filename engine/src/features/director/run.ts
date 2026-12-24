@@ -27,18 +27,18 @@
 // AI（M7-ai-wiring-a；ai.ts）：event.open 宣告散文槽 event_open（setup.ai_open === false 的不宣告）。
 // 這一張刻意不收的（見完成回報）：adult_soft、deadline（契約指令與鉤子）。
 
-import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
+import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, GenderId, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
 import {
-  ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
+  ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, NET_TAG, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
   rollCheck, tagsAllowed, attachActivityEnd, areaGrade, isSafeInt,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
-import { castForVersion, castSpecFor } from './cast'
+import { allowedGenders, castForVersion, castSpecFor } from './cast'
 import type { ChainTarget } from './chainTarget'
 import { chainTargetOf } from './chainTarget'
 import type { EventEntry, ScopeEntry } from './model'
-import { requiresOk, versionsOpen } from './model'
+import { castPresent, requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillNames, fillPronounsIn, fillSeam, inheritTags, isSeam, pronounKey, pronounOfGender, seamEffects } from './seams'
@@ -120,6 +120,8 @@ export interface OpenEvent {
    * 效果與指示裡的 $faction 這類代號在結算時換成它；登場角色同名時角色優先。沒有是沒有這個欄位。chain 帶出來的下一件照樣帶著。
    */
   tokens?: Record<string, string>
+  /** 前面幾段的選項開了成人場景（4502）：已經換到下一段，場景做完之前視窗收著（director.resume 放開），做完就是下一段。沒有是沒有這個欄位 */
+  after_scene?: true
 }
 
 function readOpen(raw: unknown): OpenEvent | null {
@@ -132,9 +134,10 @@ function readOpen(raw: unknown): OpenEvent | null {
   return { ...(rest as unknown as OpenEvent), ...(tokens ? { tokens } : {}) }
 }
 
-/** 現在開著的事件；沒有是 null。 */
+/** 現在開著的事件；沒有是 null。選項開的成人場景還在演的時候也是 null（場景做完接下一段；4502）。 */
 export function openEventOf(state: Pick<GameState, 'ext'>): OpenEvent | null {
-  return readOpen(directorOf(state).open)
+  const open = readOpen(directorOf(state).open)
+  return open?.after_scene === true ? null : open
 }
 
 /** 把 state.ext.director 改成帶（或不帶）open 的樣子：整份是一個 ext 變更，導演自己的部分原樣帶著。 */
@@ -265,7 +268,9 @@ function planCheck(k: Kernel, state: GameState, loaded: Loaded, spec: CheckSpec)
   let roller = pc
   let help: AssistPick | null = null
   if (loaded.scope?.roller === 'best') {
-    const team = state.party.filter((id) => state.actors[id])
+    // 主角在內海時只算也在內海的人（檢定標籤 net；netrun、dive 發的）：沒有橋、留在艙外的隊友不擲也不協助
+    const inNet = (id: string): boolean => k.stats.checkTags(state, id, { attr, skill: spec.skill, tags }).includes(NET_TAG)
+    const team = state.party.filter((id) => state.actors[id] && (!inNet(pc) || inNet(id)))
     let best = -Infinity
     for (const id of team) {
       const t = total(id)
@@ -413,7 +418,8 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
       continue
     }
     let found: { actor: string; changes: Change[] } | null = null
-    for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(spec), ...(tokens ? { tokens: clone(tokens) } : {}) })) {
+    const asked = namedSpec(state, tokens, role, spec)
+    for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(asked), ...(tokens ? { tokens: clone(tokens) } : {}) })) {
       const r = result as { actor?: unknown; changes?: Change[] }
       const made = (r.changes ?? []).some((ch) => ch.op === 'actor.add' && isRecord(ch.actor) && ch.actor.id === r.actor)
       if (typeof r.actor === 'string' && (state.actors[r.actor] || made)) {
@@ -425,7 +431,7 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
       cast[role] = found.actor
       changes.push(...found.changes)
     } else {
-      const a = tempActor(k, uid, role, spec)
+      const a = tempActor(k, uid, role, asked)
       cast[role] = a.id
       changes.push({ op: 'actor.add', actor: a })
     }
@@ -454,6 +460,43 @@ function boundActor(state: GameState, tokens: Record<string, string> | undefined
   const list = Array.isArray(want) ? want : [want]
   const g = state.actors[id]!.gender
   return g !== undefined && list.includes(g) ? id : undefined
+}
+
+/**
+ * 觸發點帶來、還不是角色的那個人（0lz；剛打倒的敵人、擂台的對手、直播的對象）：代號 <role>_name（可加 <role>_gender、<role>_faction）。
+ * cast 的這一筆是 gen 而且性別不衝突時，照他的名字、性別、勢力生（資料自己寫了的不蓋）；其餘原樣。
+ */
+function namedSpec(state: GameState, tokens: Record<string, string> | undefined, role: string, spec: Record<string, unknown>): Record<string, unknown> {
+  const name = tokens?.[`${role}_name`]
+  if (name === undefined || !isRecord(spec.gen) || !acceptsPerson(state, tokens, role, spec)) return spec
+  const gender = tokens![`${role}_gender`]
+  const faction = tokens![`${role}_faction`]
+  return {
+    ...spec,
+    gen: {
+      ...spec.gen,
+      name: spec.gen.name ?? name,
+      ...(gender !== undefined && allowedGenders(state.rules, [gender as GenderId]).length > 0 ? { gender: [gender] } : {}),
+      ...(faction !== undefined && spec.gen.faction === undefined ? { faction } : {}),
+    },
+  }
+}
+
+/** 代號帶來的那個人的性別，cast 的這一筆收不收（沒寫性別、或不知道他的性別都算收）。 */
+function acceptsPerson(state: GameState, tokens: Record<string, string> | undefined, role: string, spec: Record<string, unknown>): boolean {
+  const want = isRecord(spec.gen) ? spec.gen.gender : undefined
+  const id = tokens?.[role]
+  const g = (id !== undefined ? state.actors[id]?.gender : undefined) ?? tokens?.[`${role}_gender`]
+  if (want === undefined || g === undefined) return true
+  return (Array.isArray(want) ? want : [want]).includes(g)
+}
+
+/** 這一版的 cast 裝不裝得下代號帶來的每一個人。 */
+function versionFits(state: GameState, entry: EventBodyFields, version: string, tokens: Record<string, string> | undefined): boolean {
+  return castForVersion(entry, version).every((c) => {
+    const { role, ...raw } = c as unknown as Record<string, unknown> & { role: string }
+    return acceptsPerson(state, tokens, role, castSpecFor(raw, version, state.rules))
+  })
 }
 
 /**
@@ -498,7 +541,12 @@ function chooseEntry(k: Kernel, state: GameState, entry: EventBodyFields, given:
       // 開得了的版本：內容篩選 ＋ 版本物件的 requires（M7-engine-I IM5）；chain 帶過來的前一件的版本開得了就照它（BP3）
       const open = versionsOpen(k, state, cur, o.tokens, o.ids)
       if (o.prefer !== undefined && open.includes(o.prefer)) return { entry: cur, version: o.prefer }
-      if (open.length > 0) return { entry: cur, version: eventVersion(state, cur, open) }
+      // 要認識的人找得到的版本優先（0lz）；都找不到（指名開的、chain 帶出來的）照舊
+      let here = open.filter((v) => castPresent(k, state, cur, v))
+      // 代號帶了人的（戀人、擂台對手……）：裝得下他的版本優先（0lz）
+      const fit = (here.length > 0 ? here : open).filter((v) => versionFits(state, cur, v, o.tokens))
+      if (fit.length > 0) here = fit
+      if (open.length > 0) return { entry: cur, version: eventVersion(state, cur, here.length > 0 ? here : open) }
     }
     const next = typeof cur.fallback === 'string' && depth < 8 ? k.content.get<EventBodyFields>(EVENT_KIND, cur.fallback) : undefined
     if (!next) return refuse('這件事用到被關掉的內容標籤，也沒有可以改走的版本，不會發生。')
@@ -813,7 +861,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
 /**
  * 選一個選項：回傳報告草稿（純函式）。有檢定的先擲（誰擲、DC 見 planCheck；骰面從存檔的亂數導出，同一個狀態一定一樣），
  * 照成功程度結算那一組效果（內建的事件：照寫的算，錢照區的等級；結算不成立，例如付不出錢，丟 ActionBlocked 並寫出原因）。
- * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、或結果裡有指示，就收尾（event.close）：發 activity.end、清掉 open、
+ * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示（只開成人場景的不算：場景做完接下一段，4502），就收尾（event.close）：發 activity.end、清掉 open、
  * 把指示變成報告的 launch（fight 開戰鬥、chain 開另一件、start 開登記過而且在 startable 裡的活動、adult_scene 在成功程度對得上 when 而且有人登記 scene 時開場景）。
  */
 export function chooseOption(k: Kernel, state: GameState, id: string): ReportDraft {
@@ -847,7 +895,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
   const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids, names)
-  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
+  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || (degree !== null && o.ends_on?.includes(degree) === true) || launch.some((x) => x.kind !== 'scene' || (x.origin?.then?.length ?? 0) > 0)
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過
   const seams = [...seamEffects(k, o, ids, names, eventTags), ...(closing ? seamEffects(k, l.entry, ids, names, eventTags) : [])]
   const res = k.effects.resolve([...dropIdleSeams(k, list.filter((e) => !isDirective(e))), ...seams], effectCtx(k, state, { source: 'builtin' }))
@@ -871,13 +919,17 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
     return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])] })
   }
   // 換下一段
-  const next: OpenEvent = { ...l.open, stage: l.open.stage + 1 }
+  // 這個選項開了成人場景（4502）：下一段等場景做完；臨時的登場角色留給下一段（npcs 收場景時看 origin.ext.event_open）
+  const { after_scene: _was, ...open } = l.open
+  const next: OpenEvent = { ...open, stage: l.open.stage + 1, ...(launch.length > 0 ? { after_scene: true as const } : {}) }
+  const scenes = launch.map((x): Launch => ({ ...x, origin: { ...x.origin!, ext: { ...x.origin!.ext, event_open: true } } }))
   return {
     kind: 'event', action: 'event.choose', location: clone(state.location), ...(who ? { actor: who } : {}), party: [],
     timeline, changes: [...base.changes, openChange(after ?? state, next)],
     outcome: { result: degree ?? 'chosen', summary: base.summary },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
     ...clamps,
+    ...(scenes.length > 0 ? { adult: true, launch: scenes } : {}),
   }
 }
 
@@ -917,6 +969,9 @@ function freeClose(k: Kernel, state: GameState, degree: string | undefined): Rep
 
 // ---- 活動與功能 ----
 
+/** 變更：放開等場景做完的事件（沒有在等就什麼都不做）。 */
+const RESUME = 'director.resume'
+
 const REASON_OPEN = '眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。'
 
 export const eventActivity: ActivityDef = {
@@ -936,6 +991,18 @@ export const eventRunFeature: Feature = {
   install(k: Kernel) {
     k.activity.define(eventActivity)
     addEventBodyCheck(k, (kernel, e, phase) => eventBodyProblems(kernel, e as unknown as EventBodyFields, phase))
+    // 前面幾段的選項開了成人場景（4502）：場景做完，收著的事件放開、接下一段
+    k.changes.register<Change>({
+      op: RESUME, owner: EVENT_RUN_OWNER, validate: () => [],
+      apply(state) {
+        const d = state.ext[EXT] // directorOf 回的是複本，這裡要改狀態裡的那一份
+        const open = isRecord(d) ? d.open : undefined
+        if (isRecord(open)) delete open.after_scene
+      },
+    })
+    k.hooks.on('activity.end', EVENT_RUN_OWNER, ({ kind, origin }) => (kind === 'scene' && origin.ext?.event_open === true ? { changes: [{ op: RESUME }] } : undefined))
+    // 問過 scene_gate 決定不進場景（launch 被拿掉）：沒有場景要等，直接接下一段
+    k.hooks.on('report.before', EVENT_RUN_OWNER, ({ draft }) => (draft.action === 'event.choose' && !draft.launch?.some((x) => x.kind === 'scene') ? [{ op: RESUME }] : undefined))
     // 事件開著時玩家直接做了自由行動：那一份自由行動的摘要最前面先交代「你沒有照選項做」（0ll-F；r46 錯 15：以前是收尾那一份才說，排在擲骰結果後面）
     k.hooks.on('report.before', EVENT_RUN_OWNER, ({ state, draft }) => {
       if (!openEventOf(state) || !isFreeActionDraft(state, draft)) return

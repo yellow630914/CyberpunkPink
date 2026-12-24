@@ -540,8 +540,8 @@ export function gradeAt(rules: DeepRules, depth: number): number {
   return list[Math.min(Math.max(1, depth), list.length) - 1] ?? list[list.length - 1] ?? 4
 }
 
-/** 隊伍（有角色資料的人，照隊伍的順序）。 */
-export const partyIds = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id])
+/** 進深海的人（照隊伍的順序）：隊上有角色資料、有橋的（ext.bridge 明寫 null 才是沒有橋，和核心的 battleEntryBlock 同一條）；沒有橋的隊友留在艙外，不擲骰、不上場、不加沉溺、不算人數。 */
+export const partyIds = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id] && state.actors[id]!.ext.bridge !== null)
 
 export const nameOf = (state: GameState, id: ActorId): string => state.actors[id]?.name ?? id
 

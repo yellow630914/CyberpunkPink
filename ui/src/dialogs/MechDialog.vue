@@ -2,6 +2,7 @@
 import { withoutGradeMark } from '../lib/gearView'
 import { computed, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import MechList from '../components/garage/MechList.vue'
@@ -43,14 +44,16 @@ const sub = computed(() => (view.value ? `${withoutGradeMark(view.value.frame.na
   <Dialog :entry-id="entryId" :stacked="stacked" title="機甲整備" :sub="sub" size="xl">
     <template #header><Hint title="機甲整備">機體耐久在戰鬥之間不會回復，必須修理；每週的整備費從帳單扣，欠一週，耐久上限就少一截。換一件武器要 2 小時，換板材或輔助零件要 1 小時。地方不同，能做的事也不同：整備架、修車廠、整備坑、原廠。數字由遊戲計算。</Hint></template>
     <Tabs v-model="tab" :tabs="tabs" />
-    <div v-if="tab === 'bay'" class="mech" data-bay>
+    <SplitView v-if="tab === 'bay'" class="mech" bare-main bare-side :no-detail="!(view && own)" data-bay>
+      <div class="two">
       <aside class="stack"><MechList :rows="rows" :selected="sel" :brand="frameBrand" @select="sel = $event" /></aside>
-      <template v-if="view && own">
-        <div class="stack">
+        <div v-if="view && own" class="stack">
           <HullFigure :view="view" :own="own" :brand="e.garage.brandOf(view.frame.id)" :owed-cut="owed" />
           <SlotsPanel :view="view" />
         </div>
-        <aside class="stack">
+        <p v-else class="empty-note" data-bay-empty>選一具機甲，或到備援路線買一具。</p>
+      </div>
+      <template #detail><template v-if="view && own">
           <section class="panel cut pad" data-summary>
             <p class="h">啟動時<Hint>護甲加值、行動點加值、持續回合（依機師的同步算好），以及四個檔位的回灌（機體傷害的百分比回到機師身上）。</Hint></p>
             <div class="kv"><span>護甲</span><b>+{{ view.summary.armor_bonus }}</b></div>
@@ -61,20 +64,17 @@ const sub = computed(() => (view.value ? `${withoutGradeMark(view.value.frame.na
           <SpiritSub v-if="view.spirit_sub" :sub="view.spirit_sub" />
           <RepairPanel :view="view" />
           <ChangePanel :view="view" />
-        </aside>
-      </template>
-      <p v-else class="empty-note span2" data-bay-empty>選一具機甲，或到備援路線買一具。</p>
-    </div>
+      </template></template>
+    </SplitView>
     <RoutesPanel v-else-if="tab === 'routes'" />
     <StartSummary v-else />
   </Dialog>
 </template>
 
 <style scoped>
-.mech { display: grid; grid-template-columns: 240px minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
-.span2 { grid-column: span 2; }
+.mech { margin-top: var(--space-4); }
+.two { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .bl { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .bl span { font: 800 var(--fs-xs) var(--mono); padding: var(--space-1) var(--space-3); background: var(--bg-2); }
-@media (max-width: 1100px) { .mech { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mech > :first-child { grid-column: 1 / -1; } }
-@media (max-width: 720px) { .mech { grid-template-columns: minmax(0, 1fr); } .span2 { grid-column: auto; } }
+@media (max-width: 1100px) { .two { grid-template-columns: minmax(0, 1fr); } }
 </style>

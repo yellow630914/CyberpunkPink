@@ -58,9 +58,12 @@ class TestQuirks(unittest.TestCase):
 class TestDescAlign(unittest.TestCase):
     def test_swaps_all_applied(self):
         c = content()
-        by = {k: {e['id']: e for e in c[k]} for k in ('quickhack', 'blueprint')}
-        for kind, eid, old, _new, _why in desc_align.SWAPS:
-            self.assertNotIn(old, by[kind][eid]['desc'], eid)
+        by = {k: {e['id']: e for e in c[k]} for k in {s[0] for s in desc_align.SWAPS}}   # 0mg：置換表也有物品與構裝
+        for kind, eid, old, new, _why in desc_align.SWAPS:
+            if old in new:   # 0mg：在原句後面補字的那種，改成看補完的整句在不在
+                self.assertIn(new, by[kind][eid]['desc'], eid)
+            else:
+                self.assertNotIn(old, by[kind][eid]['desc'], eid)
 
     def test_no_weight_in_clothes_desc(self):
         for i in content()['item']:

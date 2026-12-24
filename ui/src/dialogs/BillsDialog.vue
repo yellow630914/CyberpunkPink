@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Dialog from '../components/Dialog.vue'
+import SplitView from '../components/SplitView.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -68,8 +69,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
         <b v-if="r.unpaid > 0" class="warn-t">欠 {{ fmt(r.unpaid) }}</b>
       </div>
     </section>
-    <div class="bl">
-      <section class="panel cut pad">
+    <SplitView class="bl" bare-side>
         <p class="h">支出・照結算的順序</p>
         <div v-if="!rows.dues.length" class="empty-note">這一週沒有要付的項目。</div>
         <div v-for="(r, i) in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
@@ -87,8 +87,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
         <p class="h mt">收入・先入帳</p>
         <div v-if="!rows.incomes.length" class="empty-note">這一週沒有收入。</div>
         <div v-for="r in rows.incomes" :key="r.id" class="bill inc" :data-income="r.id"><span class="ord mono">＋</span><span class="grow"><b>{{ r.name }}</b><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint></span><MoneyTag :kind="moneyKind(r.pool)" :amount="r.amount" /></div>
-      </section>
-      <aside class="stack">
+      <template #detail>
         <section class="panel cut pad" data-totals>
           <p class="h">合計</p>
           <template v-for="pool in POOLS" :key="pool">
@@ -123,13 +122,13 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           </div>
           <div class="empty-note">賣東西照收購價，到商店去賣。</div>
         </section>
-      </aside>
-    </div>
+      </template>
+    </SplitView>
   </Dialog>
 </template>
 
 <style scoped>
-.bl { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
+.bl { margin-top: var(--space-4); }
 .last { margin-top: var(--space-4); }
 .bill { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 70px minmax(64px, auto) auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); }
 .fm { margin: 0; padding: 0 0 0 var(--space-5); }
@@ -155,7 +154,6 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 .step.now { box-shadow: inset 0 0 0 2px var(--danger); }
 .step.next { box-shadow: inset 0 0 0 2px var(--warn); }
 .step .mono { color: var(--ink-3); }
-@media (max-width: 1000px) { .bl { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .bill { grid-template-columns: 22px minmax(0, 1fr) auto; }
   .bill .from { grid-column: 2 / 3; justify-self: start; }

@@ -495,6 +495,9 @@ def _special_clause(c: str, c0: str, cx: Cx, counters: dict, effects: list, narr
     return False
 
 
+_FEED = re.compile(r'feed（(?P<w>[^（）]+)）\s*「(?P<t>(?:[^「」]|「[^「」]*」)*)」')
+
+
 def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     """一段結果的字 → (outcome, problems, narrative 小句)。narrative（純敘述）放進 outcome.text，不丟。"""
     out: dict = {}
@@ -507,6 +510,16 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     laters: list = []
     xp = 0
     s = _clean(re.sub(r'(?<=\d),(?=\d{3})', '', text))   # C$1,800 的千分位逗號
+    feeds: list = []
+    for m in _FEED.finditer(s):   # 0me（C5-151）：「feed（人名）「…」」是這個結果發的一則動態
+        nid = _npc_of(m.group('w'), cx)
+        if nid is None:
+            probs.append(prob('dict-miss', m.group(0), f'feed 的人「{m.group("w")}」查不到是哪一位'))
+            continue
+        feeds.append({'who': nid, 'as': 'party', 'text': m.group('t')})
+    if feeds:
+        out['feed'] = feeds if len(feeds) > 1 else feeds[0]
+        s = re.sub(r'敘述\s*[：:]\s*(?=[。；;]|$)', '', _FEED.sub('', s).strip())
     # 括號裡寫明「只寫在正文／沒有讀者」的是說明，不是效果（例：fc_nectar「培養時間 −1 週只寫在正文」曾被讀成 time −1 小時）
     s = re.sub(r'[（(][^（）()]*(?:只寫在正文|沒有讀者)[^（）()]*[）)]', '', s)
     for sent in split_top(s, '。', keep_empty=False):

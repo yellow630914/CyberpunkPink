@@ -33,6 +33,7 @@ from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 from lib.style_ids import style_id  # noqa: E402
 from world_common import strip_dev_refs  # noqa: E402
 import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
+import trade_goods  # noqa: E402
 import armor_extra  # noqa: E402  0ep：護甲設計圖的 quick、conceal、long、免疫
 import mech_traits  # noqa: E402  0kq-XA2：機甲骨架的 traits、links、desc
 import accessories  # noqa: E402  0ep：飾品的 style 值與 effects
@@ -100,7 +101,16 @@ def txt_raw(s: str) -> str:
 
 def head(s: str) -> str:
     """去掉括號（全形與半形）裡的註解，只留前面的詞。"""
-    return re.sub(r'\s*[（(].*$', '', txt(s)).strip()
+    # 「」裡的括號是名字的一部分，不切（工單 0mg，V-C10 043：軟體「青鸞…（員工版）」之類的右引號會被切掉）
+    t, depth = txt(s), 0
+    for i, ch in enumerate(t):
+        if ch == '「':
+            depth += 1
+        elif ch == '」':
+            depth = max(0, depth - 1)
+        elif ch in '（(' and depth == 0:
+            return t[:i].strip()
+    return t.strip()
 
 
 def paren_of(s: str) -> str:
@@ -630,7 +640,7 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
 # 義體設計圖的 `traits`（0ej；ITEMS 3.1 表下「設計圖的 `traits`」）：「是設計圖的一部分、換零件也拿不掉」的特性，寫在說明欄的尾巴，寫法同 `tags`：`traits`：`["recording"]`。
 # 字和零件的 traits 同一套（ITEMS 2.13 節，lib/part_attrs.py 的 TRAITS）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
 # 引擎：成品的特性＝設計圖的加零件的（core productOf().traits）；recording 由 features/cyberware 讀成錄影等級（dev/adr/0109）。
-BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values())) + ('unhackable', 'smart')   # 0km-W8b：武器設計圖的 unhackable（不能被駭；零件沒有這個字）；0km-W19：smart（智慧武器，鎖槍打得到；說明明寫是智慧武器的才標）
+BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values())) + ('unhackable', 'smart', 'pull')   # 0mn：pull（命中造成傷害時拉近一格，core/battle/run.ts）。0km-W8b：武器設計圖的 unhackable（不能被駭；零件沒有這個字）；0km-W19：smart（智慧武器，鎖槍打得到；說明明寫是智慧武器的才標）
 
 
 def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
@@ -721,6 +731,8 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
     names = sub_names(n, head(name_cell) if n == 1 else txt(name_cell), gs, 'same')
     ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
     prices = per_grade(row.get('授權'), n, price_of) if row.get('授權') else None
+    if row.get('授權') and re.search(r'[（(]', txt(row.get('授權'))):   # ITEMS 1.4「授權欄的括號」：買不到的設計圖
+        trade_goods.NO_LICENCE.update(ids)
     legals = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(re.split(r'[，,（(]', x)[0].strip())) if row.get('合法') else None
     brand = brand_of(row.get('牌子')) if row.get('牌子') else None
     req, bad1 = parse_needs(row.get('必要的槽'))
@@ -893,6 +905,11 @@ TAG_COLLAR, TAG_REMOTE, TAG_BONDAGE, TAG_CHASTITY = 'collar', 'remote', 'bondage
 TAG_SKIP_WORDS = ('共通',)   # 7.3 規則 9：「共通」不掛標籤
 
 
+# 工單 0mg：引擎照標籤找東西。light＝地下層的照明（sites/areas.ts；V-C10 022）；food＝送禮的食物喜好（npcs/interact.ts；V-C10 023）
+EXTRA_TAGS = {'it_headlamp': 'light', **{i: 'food' for i in (
+    'it_street_noodles', 'it_ration_day', 'it_peachshop_bento', 'it_real_food', 'it_soda_can', 'it_beer_can', 'it_coffee_can', 'it_grilled_fish_skewer', 'it_fresh_fish')}}
+
+
 def item_tags(c: Ctx, row: Row, cat: str | None, sid: str, effect: str) -> list[str]:
     out: list[str] = []
 
@@ -1050,6 +1067,12 @@ def do_item(c: Ctx, row: Row) -> None:
             e['size'] = sz
         if brand:
             e['brand_doc'] = brand
+        if cat == 'cargo':   # 貨物的貿易類別（5.3 節的欄）：各區行情照它算（TRADE 4.2）
+            tc = trade_goods.CARGO_CATEGORY.get(txt(row.get('貿易類別') or ''))
+            if tc:
+                e['trade_category'] = tc
+            else:
+                c.u('item', ids[i], 'dict-miss', row.line, txt(row.get('貿易類別') or ''), '貨物的貿易類別不認得，行情會照日用算')
         df = DRUG_FIELDS.get(ids[i]) if cat == 'drug' else None
         if df:   # DATA-2（Q15）：drug 欄位讀 dict/drugs.json；表上寫不出的部分報 engine-gap（hold false）
             if df['drug']:   # null 的（對別人用、輿論戰的藥）只報 gap，沒有 drug 與 use
@@ -2049,13 +2072,16 @@ def convert(doc_path: str | None = None) -> Ctx:
             do_vehicle_shop(c, row)
         elif k == 'unknown':
             c.skipped[f'{row.line}:{sid}'] = {'reason': '12、13 節的 id 前綴不是 part_、cyb_、wpn_、arm_、cs_', 'section': row.section, 'line': row.line, 'name': txt(row.get('名字', '名稱'))}
-    for m in desc_align.apply(c):   # 0ib：說明對齊實作；原文不在那一筆裡的報出來
-        c.u(m.split(':')[0], m.split(':')[1], 'desc-miss', 0, '說明置換的原文對不上', '設計書的說明改過了：desc_align.py 的 SWAPS 要跟著改')
     cyber_extra.apply_cameras(c)   # 0ib：攝影臂的 camera
     quirks.apply(c, Row)   # 0ib：怪癖的內容（規格只給種類與份量，名字與數字暫定）
     skipped_no_id(c)
     position_rows(c)
     add_key_items(c)
+    for e in c.out['item']:
+        if e['id'] in EXTRA_TAGS:
+            e['tags'] = list(dict.fromkeys([*e.get('tags', []), EXTRA_TAGS[e['id']]]))
+    for m in desc_align.apply(c):   # 0ib（放在 add_key_items 之後，劇情物件也對得到；0mg）：說明對齊實作；原文不在那一筆裡的報出來
+        c.u(m.split(':')[0], m.split(':')[1], 'desc-miss', 0, '說明置換的原文對不上', '設計書的說明改過了：desc_align.py 的 SWAPS 要跟著改')
     return c
 
 
@@ -2351,6 +2377,7 @@ def main(argv=None) -> int:
     import desc_align as _da   # 0ib：設計圖說明的對齊（在 blueprint_desc 之後）
     for m in _da.apply_blueprints(results['blueprint']['ok'], results['blueprint']['src']):
         print(f'[desc_align] 對不上：{m}')
+    trade_goods.apply(results['item'], results['blueprint']['ok'], results['blueprint']['src'])   # 抑制劑的定價與吃法、設計圖授權（在 blueprint 都定案之後）
     for kind in KINDS:
         r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)

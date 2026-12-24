@@ -2806,8 +2806,8 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2057 | **插圖的鍵照封存的紀錄算**：`sceneKey` 對封存了的那一則和封存之前同一個鍵；不在報告也不在封存的是 null | dev/adr/0034 第二節 | 同上「2057」 |
 | 2058 | **`narration.usage`**：AI 開著時任務鏈套用的那一份帶四種整數的用量，寫正文寫完再往上加；續寫、重寫往上加（不換掉）；AI 關著報告沒有這個鍵（和以前一樣）；`narration` 變更的 usage 四種要是 0 以上的整數；`numericDiff` 不比它 | GAME_DESIGN 第 9 節；dev/adr/0034 第四節 | 同上「2058」 |
 | 2059 | **social 回答 `log.keep`**：動態牆往回看的那幾天裡、沒被收回、而且 `action` 對得上 `feed.sources` 的報告都在回答裡（M7-engine-followups-5 HC1，見 2163）；更早的不在 | dev/adr/0034 第二節 | 同上「2059」 |
-| 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；最多 8 筆）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
-| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：佇列裡每一筆換成 AI 那一句、佇列清空、一份 `form.fill` 帶這一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
+| 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；總句數最多 300，一筆最多 20 句，參與的人不同不併）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
+| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：一次最多 8 筆，寫回後接著問下一批，直到佇列清空；每一筆換成 AI 那一句，每批一份 `form.fill` 帶那一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
 | 2062 | **`memory_merge` 這張表**：npcs 的、`on_demand`、S、`submit_memory_summary`；退路 null（不寫回）；只能回 `npcs.memory.summary`；佇列空時不問；輸入沒有 names、沒有 who；同一筆寫兩次 `refine` 不收 | AI_TASKS 4.4 節；PROMPTS 5.8 節 | 同上「2062」 |
 | 2063 | **`FormDef.ops`**：只能是自己的變更（op 以「功能 id.」開頭，不合 `define` 丟錯）；`formChangeProblems` 只多收宣告的那幾種；預設資料 `tasks/memory_merge.json`（沒有 recipe）與兩個樣本 | dev/adr/0034 第五節 | 同上「2063」 |
 | 2064 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
@@ -4889,7 +4889,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3414 | 卡門的鉤子兩件街頭事件：櫻町千本通；已有 `story:lg_carmen_clause` 就不再出現；一件要卡門在場、一件要燈或柚在場；選項立 `story:lg_carmen_clause` | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（卡門） |
 | 3415 | 阿蓮與陸伯的「借」各加一筆帳單（阿蓮的帳 75×8、胭脂堂的借款 263×8，`pay: either`，實際結算得到 `bills.extra`）；「還清」那一點（阿蓮 2c、陸伯 1b）只讀還清旗標，結果是對方親密度 +8，原本的 2b／② 不加 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（借款） |
 | 3416 | 伊莉莎 ③ 的結果排 `later`（72 小時、`fx_eliza_cat_late`），到時間才立；④ 用 `flag { key }` 讀 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（伊莉莎的貓） |
-| 3417 | fc_hizakura 5「誘惑他」與 rg_lock 4「請牠讓你進門」的 `adult_scene.when` 是 `success`；fc_hizakura 5 沒寫 `fail`、rg_lock 4 的失敗支照舊；正式包裡 `when: always` 且帶檢定的任務選項，不含這兩條線 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（0is 兩處）；`0bs-quest-option-fail.test.ts` 的 always 盤點（65／4） |
+| 3417 | fc_hizakura 5「誘惑他」與 rg_lock 4「請牠讓你進門」的 `adult_scene.when` 是 `success`；fc_hizakura 5 沒寫 `fail`、rg_lock 4 的失敗支照舊；正式包裡 `when: always` 且帶檢定的任務選項，不含這兩條線 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（0is 兩處）；`0bs-quest-option-fail.test.ts` 的 always 盤點（74／4） |
 | 3418 | 遊戲內的 🔞 只出現在「選了會進成人場景」的選項上，由引擎旗標（事件 `scene`、任務 `adult`）決定，不寫在選項名稱裡；pack 裡沒有 label 含 🔞。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（任務視窗 `adult` 旗標、事件 `scene` 旗標、pack label 無 🔞）、`ui/tests/fixui/0iu-b.test.ts`（`withAdultMark`、EventBody／QuestDialog 轉譯）、`tools/import/tests/test_0iu.py`（label 去 🔞、pack 無 🔞、`org_pleasure/3` 是普通選項） |
 | 3419 | 「修女」題材在 `THEMES` 是扮相軸、對到風格 id `nun` 與 AI「神父不在」；關掉會寫入五種拼法。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（題材表對 `style_tags.json`／`rogue_ai`）、`ui/tests/fixui/0iu-b.test.ts`（`FILTER_ROWS`／`FILTER_TAGS`／預設／`rulesFromUi`／`contentOffWith`） |
 | 3420 | 修女關掉時：`ai_absolve`、`rg_absolve`、`df_farm_fields`、夜間技能「不可以喔」、`fc_blackspring/2b`「走進格窗的另一邊」不出現；打開回來。 | 0iu-B | `engine/tests/features/0iu-b.test.ts` |
@@ -5902,3 +5902,126 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4425 | 長跑 S2：給玩家看的失敗原因，每一種分類都是一句中文，連線類不露出服務商的原訊息（PROMPTS 2.13）。 | 白箱 S2 | `engine/tests/whitebox/S2-tasks.whitebox.test.ts` |
 | 4426 | 長跑 S2：判定與算回報的任何一欄是任何型別的壞資料，都算格式或驗證錯，不丟例外、不改壞狀態（AI_TASKS 2.5）。 | 白箱 S2 | `engine/tests/whitebox/S2-free.whitebox.test.ts` |
 | 4427 | 長跑 S2：掛點 `relate.cast`、`action.new_person` 回錯形狀時點名丟錯、狀態不變（dev/adr/0027、0029）。 | 白箱 S2 | `engine/tests/whitebox/S2-free.whitebox.test.ts` |
+| 4428 | 長跑 S1：存檔：舊版升得上來；壞掉的檔讀檔失敗時狀態不變、回傳原因；少了世界包只提醒、不擋；回退最多 5 步、回到快照後不能退到之前 | 白箱 S1 | `engine/tests/whitebox/S1-save.whitebox.test.ts` |
+| 4429 | 長跑 S1：背景寫的字：對象不見、換了、已經有字時寫不回去就丟掉，不改狀態、不擋人；判定中先留著，判定結束才寫回 | 白箱 S1 | `engine/tests/whitebox/S1-filler.whitebox.test.ts` |
+| 4430 | 長跑 S1：壞掉的世界包不丟例外，原因寫在載入報告；換包或帶包開局失敗時什麼都不換 | 白箱 S1 | `engine/tests/whitebox/S1-packs.whitebox.test.ts` |
+| 4431 | 長跑 S1：正文的續寫、重寫、停掉：不能做時回原因、狀態不變；寫好時那一則已經變了就丟掉 | 白箱 S1 | `engine/tests/whitebox/S1-game-text.whitebox.test.ts` |
+| 4432 | 長跑 S1：判定到一半做了別的、判讀與填表的退路、戰鬥與成人場景的入口：擋下時狀態不變、回傳原因 | 白箱 S1 | `engine/tests/whitebox/S1-game-flow.whitebox.test.ts` |
+| 4433 | 長跑 S3：任務設計師的稿少任何一欄或型別不對，都算驗證不過，不丟例外 | 白箱 S3 | `engine/tests/whitebox/S3-designer.whitebox.test.ts` |
+| 4434 | 長跑 S3：提示詞組的任何壞資料都讀得進來，再讀一次結果相同 | 白箱 S3 | `engine/tests/whitebox/S3-prompt.whitebox.test.ts` |
+| 4435 | 長跑 S3：掛點 `ai.net` 回錯形狀時點名是誰、丟錯，狀態不變 | 白箱 S3 | `engine/tests/whitebox/S3-people.whitebox.test.ts` |
+| 4436 | 長跑 S3：成人場景等 AI 時取消、讀檔、換頁，狀態不變，場景接得下去 | 白箱 S3 | `engine/tests/whitebox/S3-scene.whitebox.test.ts` |
+| 4437 | 長跑 S4：生圖服務丟任何東西（不是分類過的錯誤、字串、空的原因）都停在失敗、寫得出原因、還名額，重試是同一張工作（PROMPTS 10.5）。 | 白箱 S4 | `engine/tests/whitebox/S4-images.whitebox.test.ts` |
+| 4438 | 長跑 S4：還原的佇列裡，壞掉的工作整筆丟掉、缺的欄位補預設，不丟例外（PROMPTS 10.5；例外見 S4-15）。 | 白箱 S4 | `engine/tests/whitebox/S4-images.whitebox.test.ts` |
+| 4439 | 長跑 S4：匯入的圖只查形狀、不看內容；壞的略過、已經有的不重複，匯入到一半失敗可以再匯入接著加（PROMPTS 10.9；最高準則）。 | 白箱 S4 | `engine/tests/whitebox/S4-images.whitebox.test.ts` |
+| 4440 | 長跑 S4：外面來的生圖來源：整筆壞的丟掉，只有一欄壞的只丟那一欄；`options` 照 UTF-8 算不超過 256 KB（DATA 16）。 | 白箱 S4 | `engine/tests/whitebox/S4-parts.whitebox.test.ts` |
+| 4441 | 長跑 S4：分鏡回覆的任何一欄是壞資料都不丟例外：讀得出畫面的照收，框夾進 0～100（PROMPTS 10.4）。 | 白箱 S4 | `engine/tests/whitebox/S4-parts.whitebox.test.ts` |
+| 4442 | 長跑 S4：不完整的報告（沒有變更、沒有拍子、數字壞掉）推聲音與特效提示時不丟錯、不出聲（docs/art/AUDIO.md 第 2 節）。 | 白箱 S4 | `engine/tests/whitebox/S4-audio-fx.whitebox.test.ts` |
+| 4443 | 長跑 S6：減少動態時特效層不跑畫布也不做動畫 | 白箱 S6 | `ui/tests/whitebox/S6-fx.whitebox.test.ts` |
+| 4444 | 長跑 S6：取消文字或（NovelAI、OpenAI 的）生圖時，請求的訊號一定中斷 | 白箱 S6 | `ui/tests/whitebox/S6-text.whitebox.test.ts`、`ui/tests/whitebox/S6-image.whitebox.test.ts` |
+| 4445 | 長跑 S5a：標題畫面（沒有主角）與局裡，引擎 store 分組裡每一個不用參數的查詢都不丟錯 | 白箱 S5a | `ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
+| 4446 | 長跑 S5a：任何一種壞存檔（空的、不是 JSON、截斷、版本不對、缺欄位、型別不對、示意世界）都回一句原因，兩邊的狀態、回退紀錄都不動 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4447 | 長跑 S5a：判定等 AI 時讀檔、開新局，晚到的回答不寫進新的局，「忙」會放開 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts`、`ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
+| 4448 | 長跑 S5a：儲存空間滿了：每一種存法都不丟例外、格子維持原樣；有空間之後再存就好 | 白箱 S5a | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4449 | 長跑 S5a：設定檔整份壞掉或 localStorage 被擋，照預設開起來，改了這一次有效 | 白箱 S5a | `ui/tests/whitebox/S5a-settings.whitebox.test.ts` |
+| 4450 | 還沒看過的格子上，進行中任務的目的地照樣標在走路用的地圖上；還沒接的開頭不標，那一格是什麼也不說 | 使用者 2026-12-23 | `ui/tests/world/fogged-goal.test.ts` |
+| 4451 | 正式包每一條任務線：失敗之前到得了結局的狀態，失敗一次之後也到得了 | 0lx（使用者 2026-12-23） | `engine/tests/features/0lx-quest-reach.test.ts` |
+| 4452 | 失敗的結果寫了 retry：旗標與代價照套、花 retry_hours 小時、任務點不算做完，extra 不套；每次失敗都付代價；失敗的敘述照樣顯示 | 0lx（使用者 2026-12-23） | `engine/tests/features/0lx-quest-retry.test.ts` |
+| 4453 | 失敗的結果寫了 time：照寫的時間，不另外加 retry_hours | 0lx | `engine/tests/features/0lx-quest-retry.test.ts` |
+| 4454 | retry 只准寫在任務點與選項的 fail，不能和 complete、xp、counters 並寫：載入時擋下 | 0lx | `engine/tests/features/0lx-quest-retry.test.ts` |
+| 4455 | 生圖逾時不自動重送：直接失敗、讓出名額、寫得出原因，可以手動重試 | 0lv（使用者 2026-12-23） | `engine/tests/whitebox/S4-bugs.whitebox.test.ts` |
+| 4456 | 圖畫好但存不進圖庫：原本的圖仍是目前的；重試只再存一次，不再送生圖的請求 | 0lv | `engine/tests/whitebox/S4-bugs.whitebox.test.ts` |
+| 4457 | 排隊中的生圖工作用送出那一刻的服務與能力表組請求 | 0lv | `engine/tests/whitebox/S4-bugs.whitebox.test.ts` |
+| 4458 | OpenAI 圖片、NovelAI 的生圖連線掛住滿 5 分鐘就失敗，只送一次，下一張輪得到 | 0lv | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4459 | ComfyUI 收下工作之後，查進度或拿圖失敗只再問同一張，不重送工作 | 0lv | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4460 | OpenAI 圖片、NovelAI 送出後斷線，或回 503、529 以外的 5xx，不自動重送，並說明圖可能已經收費 | 使用者 2026-12-23 | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4461 | 拿掉世界包之後讀檔、換包都不丟錯；站的地圖查不到時把人移到安全的地方並說明，地圖畫得出來、走得動 | 0lw | `engine/tests/whitebox/S1-save.whitebox.test.ts` |
+| 4462 | 存檔的日誌、任務鏈清單裡壞掉的筆略過：讀得進來，之後的提交與日誌照常 | 0lw | `engine/tests/whitebox/S1-save.whitebox.test.ts` |
+| 4463 | 潤色沒成功（取消除外）保留潤色前的正文並提示一次；成功不提示 | 0lw（使用者 2026-12-23，W2） | `engine/tests/whitebox/S2-bugs.whitebox.test.ts`、`ui/tests/whitebox/S5a-engine.whitebox.test.ts` |
+| 4464 | 文字服務用 200 回錯誤而且沒有代碼時，附上服務的原話，不當成連線問題自動重送 | S6-8 | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4465 | 存檔一直讀不到時，任何一種存法、刪法都不寫瀏覽器，並說原因 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4466 | 讀不到之後重讀到了：原本有存檔的手動格與快速格第一次不蓋、再按一次才蓋；上一局在第一次寫最近一局時備份進自動格 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4467 | 讀不到時按快速存檔，重讀到了原本有的那一格：第一次不蓋、再按一次才蓋 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4468 | 進度寫不進瀏覽器時畫面上有一條警告，之後寫得進去就不見 | 0lu | `ui/tests/whitebox/S5a-saves.whitebox.test.ts` |
+| 4469 | 提示詞組讀不到之後又讀得到：原本的那一組接回來沒被蓋掉，讀不到時新做的另外存進去 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4470 | 提示詞組讀不到時建的空白組沒人動過：重讀到了就換回玩家的那一組，瀏覽器裡不多出空白組 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4471 | 世界書用 id 指的覆寫按「恢復」也拿得掉 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4472 | 取消的判定已經送出的請求也記一筆用量 | 0lu | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4473 | 世界包一直讀不到時什麼都不寫、不刪；之後讀得到了，這次做的另存一個 id | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
+| 4474 | 有沒存的草稿時換包、建新包、匯入後換去編都先問；按「留著」包與草稿都不動，匯入的包照樣存進去 | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
+| 4475 | 覆蓋匯入正在編的那一包之後，再存一筆不會把匯入的內容寫回舊的 | 0lu | `ui/tests/whitebox/S5a-editor.whitebox.test.ts` |
+| 4476 | 改世界書的一欄時，指同一條的覆寫併成一筆、別的欄位留著；改回原樣只拿掉那一欄 | 0lu | `ui/tests/whitebox/S5b-editor.test.ts` |
+| 4477 | 瀏覽器還不准出聲、解鎖沒有成功時，下一次互動再試 | 0lu | `ui/tests/whitebox/S6-bugs.whitebox.test.ts` |
+| 4478 | 事件匯入：主角付出或被拿走的現金與帳戶是負數；「以上、以下、%」前的數字、引用原稿括號裡的白話、「不給」後面的都不是效果 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4479 | 事件匯入：「同上／同失敗／同一件／照某選項」抄到那一個結果的效果；抄不到、或那一個選項要擲骰而沒寫抄哪一個結果時回報，不默默變空 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4480 | 事件匯入：玩家看得到的傳聞文字不含〔效果〕記號 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4481 | 事件匯入：地點一句裡只寫到區的項目展開成該區的街區，不因同句認得別的街區而丟掉 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4482 | 事件匯入：登場行讀懂的欄位照收，不認得的詞只回報 | 0ly | `tools/import/tests/test_0ly.py` |
+| 4483 | 流竄 AI 事件：「揭開」有 `lure ask`，主角主動進場景的選項有 `lure follow`，篩選列的標籤寫進 `tags` | 0ly | `tools/import/tests/test_0ly.py` |
+| 4484 | 固定人物的內容沒寫年齡時，畫面寫「年齡不明」，不寫引擎補的 25；引擎裡仍是成年人，任何判斷不變 | 0mb（使用者 2026-12-23） | `ui/tests/fix/0mb-display.test.ts` |
+| 4485 | 車輛寫在 `note` 的說明，車行看得到 | 0mb | `ui/tests/fix/0mb-display.test.ts` |
+| 4486 | 上傳的圖存不進圖庫時照原因說（空間滿了、寫不進去），不說檔案讀不出來 | 0mb | `ui/tests/fix/0mb-display.test.ts` |
+| 4487 | 試跑、請 AI 看一下取消時，已經送出的請求照實記一筆用量；還沒送出的不記 | 0mb（使用者 2026-12-23，W4） | `ui/tests/whitebox/S5a-workshop.whitebox.test.ts` |
+| 4488 | 內建的內容寫多少錢給多少、扣多少扣多少，不看區的等級；上限只管 AI 與玩家要求的結果，效果資料自稱內建不能繞過。偷竊的錢是程式擲的，仍照區的等級夾 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4489 | 被捕的人關滿 `npc_life_rule.arrest.days` 天自己放出來，有一則近況；沒記日期的舊存檔從下一次時間往前走起算；`npc_release` 當場放人，AI 不能用 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4490 | 事件的 `cast` 要認識的人（`known`、`pick`）而每一版都請不到時，不進候選；已經排進佇列的留著等人回來 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4491 | `requires` 要戀人或同行的人、`cast a` 寫「某個人」時，`$a` 是本人；觸發點帶了對象（打倒的敵人、擂台對手、偷播對象）時登場的是他，版本照他的性別 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4492 | 事件拔線在公開內海的潛入也作用，押金照退 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4493 | 事件談成的贖身價在還清時照算，契約結束清掉 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4494 | 看過對手的旗標讓下一場擂台我方先攻取高，用掉即清 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4495 | 契約規則替指令種類排了地點（`order_places`）時，派下來的指令寫明地點，走到才能做 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4496 | 戰敗事件同一層有好幾件符合時照戰敗的骰值挑一件（同骰值同一件、每件都抽得到）；指名贏家（`foes`）的優先；標 `net` 的不抽給現實的戰敗 | 0ma（使用者 2026-12-23） | `engine/tests/features/0ma-defeat.test.ts` |
+| 4497 | 戰敗的暫時旗標（劫囚的空檔、供出雇主）在新戰敗開始與結算時清掉，不帶到下一場 | 0ma | `engine/tests/features/0ma-defeat.test.ts` |
+| 4498 | 選項寫 `ends_on` 時只在列出的成功程度結束事件，其他的接下一段；事件視窗與「不看戰敗事件」的結算相同，寫錯在載入時擋下 | 0ma | `engine/tests/features/0ma-defeat.test.ts`、`engine/tests/features/M2-event-run.test.ts` |
+| 4499 | 戰敗事件的污染與共通結果一場只算一次 | 0ma | `tools/import/tests/test_0ma.py` |
+| 4500 | 正式包的每一件戰敗事件都抽得到，每個版本的每個選項都選得到、走得到結束 | 0ma | `engine/tests/features/0ma-defeat.pack.test.ts` |
+| 4501 | 主角學的路數各系統都認得：頻道（公演、擦邊與成人檔、難度）、偶像、名冊容量、派人外出、輿論戰的編輯點都經 `pathTierOf`（主角照技能紀錄、招牌裝在橋上才算；夥伴照 `ext.paths`），不自己讀 `ext.paths` | 使用者 2026-12-23（長局 L2 錯誤 26） | `engine/tests/features/0mh-pc-path-tier.test.ts` |
+| 4502 | 事件前面幾段的選項開了成人場景：換到下一段並開場景，場景進行中沒有事件視窗，做完接下一段（臨時的登場角色留著，事件收尾才清）；同時寫 chain、或開戰鬥與別的事件的照舊收尾 | 0ma 查證（戰敗事件 32 件；例：隔離所開了場景就沒有帳單那一段） | `engine/tests/features/0ma-defeat.pack.test.ts` |
+| 4503 | 給 AI 的共同記憶：對象與隊友輪流，隊友當天記憶再多，任何長度的前段都有一半是對象的，第一筆是對象的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4504 | 自由行動沒選對象時，話裡提到的認識的人（全名、稱呼、名字後兩個字、身分裡的本名）的記憶照樣拿得到；他不因此算成在場 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4505 | 難忘的舊事排在最近的重要的事前面；最近的事不會佔滿；同一刻同一群人的第二筆排最後 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4506 | 委託收尾與失敗、直播、節目、輿論戰的收尾記在隊友身上，入帳記在中間人身上；接案、殺價、教學不掛隊友；一場戰鬥只記一筆 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4507 | 重要程度：一般事件 1、任務點做完 2，走到結局、第一場公演、隊友倒下 3；AI 算關係寫的由程式定、事件指定的不動；算關係寫了就不收算回報的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4508 | 家具只進 `catalog` 寫了 `furniture` 的店；收 `misc` 的店抽不到 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
+| 4509 | 設計圖 `no_shelf: true` 的成品不進商品池；`creation: false` 的不在建角目錄、也不能選 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
+| 4510 | 只寫了年齡的 id 表人物不要求 `kind`，年齡照樣要滿 18；寫了別的欄位就要 `kind` | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
+| 4511 | catalog 收得到零件的店真的賣單顆零件：另外抽幾種（`part_list`／`part_list_size`），不佔也不改動原本的貨；不超過等級、照牌子、`no_shelf` 的不上架 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
+| 4512 | 買來的單顆零件是能用的零件：扣存貨、進背包、組裝認得、賣得回去而且不賺 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
+| 4513 | 當初只標「未生效」的 13 件裝備（甲組）裝上、帶著或拿起來真的有說明寫的效果 | 0mn（使用者 2026-12-23） | `engine/tests/features/0mn-gear-a.test.ts` |
+| 4514 | 貨物在產地的店進得到貨，搬到別的區至少有一條路線賺錢；在產地那一區轉手沒得賺（會賺的店家不收）；不會被別家隨機抽到 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
+| 4515 | 設計圖授權買得到、用掉就學會、不能轉賣；買不到的設計圖（授權欄有括號、違禁、限定品）沒有授權書 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
+| 4516 | 抑制劑在藥局買得到，吃一劑等於付了這一週，不成癮 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
+| 4517 | 四條傳奇的八個結局各有三件後果事件，立了那個結局的旗標才抽得到；牆的兩個結局調整盤查與流竄 AI 的機率；結局當下傳奇人物有近況、有人發動態 | 0mq（使用者 2026-12-23） | `engine/tests/features/0mq-legend-aftermath.test.ts` |
+| 4518 | 白槌之夜「擴張」的三位契約人真的生出來、由主角持約、進名冊（滿了退成候選）；`contract_hold` 的 npc 與 gen 只能寫一個 | 0mq（使用者 2026-12-23） | `engine/tests/features/0mq-legend-aftermath.test.ts` |
+| 4519 | 背包與商店用共用的兩欄版型（`components/SplitView.vue`）：詳情欄 340px、內容自己捲、主要按鈕固定在欄底（窄畫面黏在畫面底）；使用、裝備、結帳鈕不用捲就看得到 | 視窗模板第 3 步（2026-12-23） | `ui/tests/fixui/0lm-a.test.ts` |
+| 4520 | 遊戲在用的服務商（`PROVIDERS`，限時與輸出語言都包過）讀得到 source、supports、request、listModels；supports 變了包過的跟著變 | 0mr（重驗 r51 卡住，2026-12-23） | `ui/tests/ai/0mr-provider-wrap.test.ts` |
+| 4521 | 視窗的兩欄與主要按鈕：染色、委託台、診所（安裝、拆下、換零件）、城市地圖、帳單、素材與剪片、角色（裝備、內海、成人）、機甲用 `components/SplitView.vue`；組裝、換零件、拆解、關係的主要按鈕放 `components/ActionBar.vue`，黏在視窗底 | 視窗模板第 3 步（2026-12-23） | `ui/tests/fixui/0ms-windows.test.ts` |
+| 4522 | 給 AI 的共同記憶：玩家的話指明哪一天（第一天、第 12 天、昨天、前天），那一天的先給；沒指明時一天內、三天內、更早的輪流，同一地點不會讓日常贏過重要；判定、算關係、正文的預設筆數一樣 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
+| 4523 | 自由行動的大成功、大失敗記 1，關係階段改變才 2；記憶的字不帶「（骰 …）」 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
+| 4524 | 還沒還的人情給判定、算關係、正文（涉及的人、話裡提到的人）；對象不在裡面的記憶寫「某某沒參與」 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
+| 4525 | 效果 `gear_give` 給的成品和商店賣的是同一份資料（原廠零件、照規格、全新），一件一疊、編號不重複 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4526 | `gear_give` 只收內建來源：AI 與玩家要不到，也不在 AI 可以用的效果清單裡 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4527 | `gear_give` 的 id 不是設計圖、原廠零件不齊、數量不在 1～100 都擋下；任務在載入時就驗 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4528 | 任務的 `item` 寫了設計圖的 id 時照組好的成品給；換不了的（例如拿走成品）載入時報錯，不留到玩到那一步 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4529 | 任務的 `item` 效果的 id、數量、風格在載入時驗；背包夠不夠不驗 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4530 | 敵人掉落寫設計圖的 id 時，每一件都帶原廠零件與自己的編號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4531 | 跟著主角、走不開（派工、躲風頭、休養）或被關著的人，城市生活不擲離開主角才做得到的列；抽數不變，其他人的結果不變，一步走完與分段走完人物狀態相同 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts`、`engine/tests/features/M2-npc-life.test.ts` |
+| 4532 | 被抓的人不留在隊伍裡（沒有活動進行時，時間往前走就離隊），也不算同行 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4533 | 上過班的雇主（那一班在店裡）有關係條目；事件與任務讓親密度增加的固定 NPC 也有 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4534 | 和現在相同的關係標籤、已在等確認的同一個提議：不再提，也不列在待確認 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4535 | 派工打工的時薪支援固定、公式、分做法、分帳，算法和自己上班一樣，數值看派去的人 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/M5-away.test.ts` |
+| 4536 | 升階事件有名字、台詞不含工作名；選留下時「留在」只出現一次 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4537 | 網內的事，共同記憶、算關係與「跟著你行動」都不含沒有橋（`ext.bridge` 為 null）的隊友 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4538 | 自由行動話裡提到的人，看得到才算在場，判定、算關係、正文三份請求一致；看不到的只在 `<relations>` 出現並標不在場 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4539 | 送禮的物品名與附言原樣進判定、算關係、正文；不是送禮的請求沒有 `gift` | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4540 | 在場的人的狀況（重傷、受傷、休養……）寫進請求；沒有狀況時請求不變 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4541 | 給 AI 的別人的人情註明對話的人不知情；一起在場的人（記憶的 `with`）不寫成沒參與 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4542 | 臨時人物的人情與記憶帶著名字；人情的結果行不露代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts` |
+| 4543 | 世界書的英文與數字關鍵字要整個字才算中，中文照子字串 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4544 | 名稱是常用詞、或和地方人物同名的商品，玩家的話加了引號才算提到 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4545 | 網內的隊伍只算有橋的人（`ext.bridge` 明寫 null 才算沒有）：過礁、沉船帶、深海、永晝園、群落、子網、迷宮館都不帶、不擲、不上場；舊存檔已開打的網戰，下一輪開頭請沒有橋的我方離場 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-net-party.test.ts` |
+| 4546 | 檢定標籤 `net` 只給在網內的人；主角在網內時，隊上代擲與協力只從這些人挑 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-net-party.test.ts`、`engine/tests/features/M6-quest-run.test.ts` |
+| 4547 | 要進內海的人有人燒傷還沒過時，內海面與它的每一條路都帶原因（`block`）；現實面不受影響 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-burn-face.test.ts` |
+| 4548 | 子網的巡邏不擋路：站到牠那個節點上算一個回合，擦身而過之後走得過去 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-patrol.test.ts` |
+| 4549 | 匯入時檢查，不過就不寫內容包：`item` 效果不能指到設計圖；找人開頭而且寫了地點的任務，那個人的出沒表至少有一個時段在那裡 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `tools/import/lib/pack_checks.py`、`tools/import/tests/test_fix_long_t2.py` |
+| 4550 | 當舖只收不賣：貨架是空的、收 13 類、付現金；用正常價錢買來轉賣給它不會賺 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `engine/tests/features/fix-long-T2-pawn.test.ts` |

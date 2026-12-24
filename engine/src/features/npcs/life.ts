@@ -16,6 +16,7 @@
 //   不擲的：who 對不上、帶被關掉的標籤、intimate 而親密度到了專情的門檻（或這個人這一次已經有一列 intimate 生效）、cooldown_days 之內、requires 不成立。
 //   結果：news → 近況；feed → 效果 feed；state → 效果 npc_state；effects → k.effects（內建的來源）；spawn → 效果 event_seed；flag → flag 變更（nl:）；
 //   feed、event_seed 有人註冊才給。內建的封閉鍵 job、promote、condition、sink、near_sink、implant、leave 照 M2 的寫法。
+//   人在主角身邊（隊伍、同行）、在忙（派工、當店長、躲風頭、休養）、被關著的時候，離得開才做得到的列不擲（heldBack；fix-long T5）；抽數照樣抽，之後的結果不變。
 //   存檔規則三項（lifeSettings、setLifeSettings）：npcLifeEvery（0 是關：整個停住、不補擲）、npcLifeCatchup、npcLifeIntimate（null 是關）。
 //   效果 npc_news { npc, text }、npc_state { npc, name, hours }（ai: false；W41）；狀態 state.ext.npcs.cooldown、states；日子的三個數字在存檔規則 state.rules（npcLifeEvery、npcLifeCatchup、npcLifeIntimate）。
 
@@ -68,6 +69,39 @@ const memberTest = (k: Kernel, state: GameState): ((id: string) => boolean) =>
   k.conditions.kinds().includes('in_roster')
     ? (id) => k.conditions.test({ kind: 'in_roster', who: id }, { state, stats: k.stats, timeRules: k.timeRules })
     : () => false
+
+/** 跟在主角身邊的人：隊伍裡的，與這一趟召集時排的同行（條件 in_tagalong，有人登記才問）。 */
+function withPcTest(k: Kernel, state: GameState): (id: string) => boolean {
+  const party = new Set(state.party)
+  const ask = k.conditions.kinds().includes('in_tagalong')
+  return (id) => party.has(id) || (ask && k.conditions.test({ kind: 'in_tagalong', who: id }, { state, stats: k.stats, timeRules: k.timeRules }))
+}
+
+/** 身上有這幾個狀況的人這時候走不開（派工、店長、頻道、輔助面都是 busy；躲風頭；手術後休養）。受傷與被抓另外看。 */
+const TIED_UP = ['busy', 'lying_low', 'recovering'] as const
+
+/** 這一次擲的時候他的處境：跟著主角、走不開、被關著、受傷養著。 */
+interface Where {
+  along: boolean
+  tied: boolean
+  held: boolean
+  hurt: boolean
+}
+
+/**
+ * 這一列現在不合他的處境（不擲）：
+ *  - 被關著：什麼都不擲（近況、貼文寫的都是人在外面做的事）；
+ *  - 跟著主角或走不開：接案、受傷、被抓、欠債（找上門借錢）、換義體、外出、被挖走不擲——都要自己一個人在外面；派工另有自己的出事；
+ *  - 跟著主角：和別人發展關係（intimate）不擲；
+ *  - 受傷養著：不接案。
+ */
+function heldBack(row: LifeRow, w: Where): boolean {
+  if (w.held) return true
+  const r = row.result
+  if ((w.along || w.tied) && (r.job || r.condition || r.implant || r.leave || r.state)) return true
+  if (w.along && row.intimate) return true
+  return w.hurt && r.job !== undefined
+}
 
 /**
  * 會過自己日子的人（照 id 排）：名冊上的人、被關注的人、親密度 min_affinity 以上的人、主角持約的契約人。主角不算；查不到資料也不是角色的人略過。
@@ -267,6 +301,12 @@ function drawsOf(rng: Rng, r: LifeResult): Draws {
 const CLOSED_KEYS = ['job', 'condition', 'sink', 'implant', 'leave'] as const
 const cdKey = (id: string, row: string): string => `${id}\u0000${row}`
 
+/** 放人：拿掉被捕、留一則近況。 */
+const releaseChanges = (id: string, at: GameTime): Change[] => [
+  { op: 'actor.condition', id, condition: 'arrested', remove: true },
+  { op: 'npcs.life.news', npc: id, at: clone(at), what: 'released', text: '放出來了。' } as Change,
+]
+
 /** 這段時間裡 time.passed 要交的報告 npc.life（沒有變化是 null）。純函式，不改狀態。 */
 export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime, deps: LifeDeps): ReportDraft | null {
   const rules = lifeRules(k)
@@ -290,6 +330,33 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     }
   }
 
+  // 被捕的人關滿 life.arrest.days 天自己放出來（每一次時間往前走都看）。沒記期限的（舊存檔、閒暇派出去被抓的）從現在起算
+  const held = rules.life.arrest.days * MINUTES_PER_DAY
+  const released = new Set<string>()
+  // 每個人被關到什麼時候（擲的那個時間點還在裡面就不擲；照時間點看，一步走完與分幾步走完才會一樣）
+  const heldUntil = new Map<string, number>()
+  for (const a of Object.values(state.actors)) {
+    const c = a.id === state.pc ? undefined : a.conditions.find((x) => x.id === 'arrested')
+    if (!c) continue
+    heldUntil.set(a.id, c.until ?? Infinity)
+    if (c.until === undefined) {
+      out.changes.push({ op: 'actor.condition', id: a.id, condition: 'arrested', until: toM + held, ...(c.by === undefined ? {} : { by: c.by }), ...(c.note === undefined ? {} : { note: c.note }) })
+      out.lines.push(`${a.name}還被關著，大約 ${rules.life.arrest.days} 天後會放出來。`)
+    } else if (c.until <= toM) {
+      out.changes.push(...releaseChanges(a.id, to))
+      released.add(a.id)
+      out.lines.push(`${a.name}放出來了。`)
+    }
+  }
+  /** 抓人：掛有期限的 arrested；這一段時間走完之前就關滿了的不掛（回 false） */
+  const arrest = (id: string, at: GameTime): boolean => {
+    const until = toMinutes(at) + held
+    heldUntil.set(id, until)
+    if (until <= toM) return false
+    out.changes.push({ op: 'actor.condition', id, condition: 'arrested', until })
+    return true
+  }
+
   // 幾天擲一次是 0（關）：整個停住、不補擲；補擲上限 0 也沒有點可擲
   const every = cfg.npcLifeEvery * MINUTES_PER_DAY
   const rule = { every, offset: DAILY_AT_MINUTE }
@@ -304,7 +371,9 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     const leftRoster = new Set<string>()
     const wasMember = memberTest(k, state)
     const isMember = (id: string): boolean => !leftRoster.has(id) && wasMember(id)
-    const arrested = new Set(Object.values(state.actors).filter((a) => a.conditions.some((c) => c.id === 'arrested')).map((a) => a.id))
+    // 剛放出來的那幾個不算被關著（可能再被抓）
+    for (const s of sims) if (released.has(s.id)) s.arrested = false
+    const arrested = new Set(Object.values(state.actors).filter((a) => !released.has(a.id) && a.conditions.some((c) => c.id === 'arrested')).map((a) => a.id))
     for (const s of sims) if (s.arrested) arrested.add(s.id)
     const cs = newChurn(k, state)
     const seed = state.rng.seed
@@ -317,6 +386,9 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     const closedOnly = new Set(rows.filter((r) => CLOSED_KEYS.some((c) => r.result[c] !== undefined)).map((r) => r.id))
     const intimateAt = cfg.npcLifeIntimate
     const canLeave = k.changes.ops().includes('roster.leave')
+    const along = withPcTest(k, state)
+    const tiedUp = (id: string, tm: number): boolean => own(state.actors, id)
+      && state.actors[id]!.conditions.some((c) => (TIED_UP as readonly string[]).includes(c.id) && (c.until === undefined || c.until > tm))
 
     for (const t of ticks) {
       const tm = toMinutes(t)
@@ -326,6 +398,8 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
         const rng = new Rng(hash32(seed, 'npcs/life', s.id, day))
         const affinity = meterOf(k, state, AFFINITY, s.id)
         let intimateDone = false
+        const near = along(s.id)
+        const tied = tiedUp(s.id, tm)
         const note = (what: string, text: string, line: string): void => {
           out.changes.push({ op: 'npcs.life.news', npc: s.id, at: t, what, text })
           out.beats.push({ layer: 'meat', actor: s.id, text: line, tag: 'npc.life', data: { npc: s.id, what } })
@@ -339,6 +413,7 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
         for (const row of rows) {
           const d = drawsOf(rng, row.result)
           if (!whoMatches(row.who, s)) continue
+          if (heldBack(row, { along: near, tied, held: tm < (heldUntil.get(s.id) ?? 0), hurt: s.injured > tm })) continue
           if (!tagsAllowed(state.rules, row.tags)) continue
           if (row.intimate && (intimateDone || (intimateAt !== null && affinity >= intimateAt))) continue
           if (row.cooldown_days !== undefined && tm < coolUntil(s.id, row.id)) continue
@@ -382,10 +457,11 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
               take('injured', `受傷了，要養 ${d.days} 天。`)
             } else if (c.id === 'arrested' && !s.arrested && !arrested.has(s.id)) {
               ensureActor(s.id)
-              out.changes.push({ op: 'actor.condition', id: s.id, condition: 'arrested' })
-              s.arrested = true
-              arrested.add(s.id)
-              take('arrested', '被抓走了。')
+              if (arrest(s.id, t)) {
+                s.arrested = true
+                arrested.add(s.id)
+                take('arrested', '被抓走了。')
+              } else take('released', '被抓走過一陣子，已經放出來了。')
             } else if (c.id === 'debt' && !s.debt && s.wealth <= (c.wealth_max ?? 1)) {
               ensureActor(s.id)
               out.changes.push({ op: 'actor.condition', id: s.id, condition: 'debt' })
@@ -400,7 +476,8 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
               ensureActor(s.id)
               out.changes.push({ op: 'actor.track', id: s.id, track: 'sink', delta: gain })
               s.sink += gain
-              if (r.near_sink && s.sink >= r.near_sink.at && !s.nearSink) {
+              // 溺感邊緣會長出「他一個人待在接入席上」的事：跟著主角或走不開的時候先不掛，之後再深的那一次才掛
+              if (r.near_sink && s.sink >= r.near_sink.at && !s.nearSink && !near && !tied) {
                 out.changes.push({ op: 'actor.condition', id: s.id, condition: 'near_sink' })
                 s.nearSink = true
                 take('near_sink', '沉得很深，到了溺感的邊緣。')
@@ -458,7 +535,7 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
           if (row.intimate) intimateDone = true
         }
       }
-      churnTick({ k, state, rules, out, isMember, left: leftRoster, ensureActor, arrested }, cs, day, t)
+      churnTick({ k, state, rules, out, isMember, left: leftRoster, ensureActor, arrested, arrest }, cs, day, t)
     }
     if (out.lines.length === 0 && cs.quiet > 0) out.lines.push(`這幾天名單有 ${cs.quiet} 處變動。`)
   }
@@ -637,6 +714,18 @@ function registerLifeEffects(k: Kernel): void {
       return item ? [{ op: 'actor.ext', id: e.npc, key: NEWS_EXT, value: { text: item.text, upto: clone(item.at) } }] : []
     },
     describe: (e, ctx) => (e.tell ? `近況：${told(ctx.state, e)?.text ?? ''}` : `近況：${nameOf(k, ctx.state, e.npc)}${e.text}`),
+  })
+  interface ReleaseEffect extends Effect { npc: string }
+  const isHeld = (state: GameState, id: string): boolean => state.actors[id]?.conditions.some((c) => c.id === 'arrested') === true
+  k.effects.register<ReleaseEffect>({
+    kind: 'npc_release', owner: OWNER, ai: false,
+    validate: (raw) => [
+      ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),
+      ...Object.keys(raw).filter((f) => !['kind', 'asked', 'npc'].includes(f)).map((f) => `${f}：沒有這個欄位（npc）`),
+    ],
+    clamp: (e, ctx) => (isHeld(ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_release', notice: `${nameOf(k, ctx.state, e.npc)}沒有被關著。` } }),
+    toChanges: (e, ctx): Change[] => releaseChanges(e.npc, ctx.state.time),
+    describe: (e, ctx) => `${nameOf(k, ctx.state, e.npc)}放出來了`,
   })
   interface StateEffect extends Effect { npc: string; name: string; hours: number }
   k.effects.register<StateEffect>({

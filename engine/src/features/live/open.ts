@@ -182,6 +182,14 @@ function consentOf(k: Kernel, state: GameState, rules: LiveRules, host: HostInfo
   })
 }
 
+/** 偷播的對象（第一位沒同意的）：事件照這幾個代號把他帶出來（0lz）。 */
+function secretPerson(state: GameState, consent: readonly ConsentRow[]): Record<string, string> {
+  const who = consent.find((c) => !c.ok)
+  if (!who) return {}
+  const gender = state.actors[who.id]?.gender
+  return { a: who.id, a_name: who.name, ...(gender !== undefined ? { a_gender: gender } : {}) }
+}
+
 /** 起始熱度：成人模板是主角各區豔名最高那一區的級數，曝露度有人定義時每 exposure_step 級再 +1（內海的場景讀 skin_exposure）。 */
 function startHeat(k: Kernel, state: GameState, rules: LiveRules, tpl: TemplateEntry, host: HostInfo): number {
   if (tpl.start_heat !== 'fame_tier') return 0
@@ -329,7 +337,7 @@ export function goLive(k: Kernel, state: GameState, input: GoInput = {}): Report
     changes: [{ op: 'live.open', session }],
     outcome: { result: 'go', summary: text },
     narration: { results: [`你開了${house?.to_channel === false ? '館方機位的直播（不進頻道）' : '直播'}。${preview.secret ? '對象沒有同意，這是偷播。' : ''}`] },
-    ...(preview.secret ? { triggers: [{ point: 'live_secret', where: { host: { kind: host.kind, id: host.id }, template: tpl.id } }] } : {}),
+    ...(preview.secret ? { triggers: [{ point: 'live_secret', where: { host: { kind: host.kind, id: host.id }, template: tpl.id, ...secretPerson(state, preview.consent) } }] } : {}),
     // 目標的說法請 AI 重寫（文字槽 stream_goal；AI 關著就是原本的字）
     ...(goals.length > 0 ? { texts: [{ slot: 'stream_goal', ref: session.id }] } : {}),
   }

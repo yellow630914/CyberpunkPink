@@ -1,4 +1,5 @@
 import type { Promptset } from '@engine/src'
+import { clipChars } from './displayName'
 
 /**
  * 提示詞組存在瀏覽器（PROMPTS 2.6：存在 IndexedDB，所有存檔共用，不進存檔；存檔只記用的是哪一組）。比照 lib/packStore.ts：
@@ -57,11 +58,21 @@ export function idbPromptsets(factory: IDBFactory = indexedDB, name = DB_NAME): 
     return dbp
   }
   const store = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => (await open()).transaction(STORE, mode).objectStore(STORE)
+  // 寫入要等交易完成：請求成功之後交易還可能中止（空間不夠），那時資料沒有寫進去
+  const write = async (f: (s: IDBObjectStore) => void): Promise<void> => {
+    const tx = (await open()).transaction(STORE, 'readwrite')
+    await new Promise<void>((ok, no) => {
+      tx.oncomplete = () => ok()
+      tx.onerror = () => no(tx.error ?? new Error('IndexedDB 寫不進去'))
+      tx.onabort = () => no(tx.error ?? new Error('IndexedDB 寫入中止'))
+      f(tx.objectStore(STORE))
+    })
+  }
   return {
     kind: 'indexeddb',
     list: async () => ((await req((await store('readonly')).getAll())) as StoredPromptset[]).sort(byTime),
-    put: async (id, set) => { await req((await store('readwrite')).put({ id, set: clone(set), savedAt: new Date().toISOString() } satisfies StoredPromptset)) },
-    remove: async (id) => { await req((await store('readwrite')).delete(id)) },
+    put: (id, set) => write((s) => { s.put({ id, set: clone(set), savedAt: new Date().toISOString() } satisfies StoredPromptset) }),
+    remove: (id) => write((s) => { s.delete(id) }),
   }
 }
 
@@ -96,7 +107,7 @@ export function freshSetId(taken: ReadonlySet<string>): string {
 
 /** 做一個新名字：撞到就加「 (2)」。 */
 export function freshSetName(taken: readonly string[], base: string): string {
-  const stem = base.trim().slice(0, 70) || '未命名'
+  const stem = clipChars(base.trim(), 70) || '未命名'
   if (!taken.includes(stem)) return stem
   for (let n = 2; ; n++) { const name = `${stem} (${n})`; if (!taken.includes(name)) return name }
 }

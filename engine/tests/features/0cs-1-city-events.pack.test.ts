@@ -92,7 +92,7 @@ describe('0cs-1 整張：在實際遊戲裡', () => {
     expect(eligibleAt(g, 'ev_st_42_festival_block', 'kabuki42', 'b_kabuki42_mid_north')).toBe(true)
   })
 
-  it('3＋4. 每一處讀大事旗標的條件（15 件事件、pth_idol 與 nb_pudding 的任務點）：那件大事在對的階段時成立', () => {
+  it('3＋4. 每一處讀大事旗標的條件（14 件事件，0me 之後泥坑的賭約平常也開、pth_idol 與 nb_pudding 的任務點）：那件大事在對的階段時成立', () => {
     const reads = cityFlagReads()
     const g = packGame(2)
     const owners = [...new Set(reads.map((r) => ownerOf(r.key)!.event))]
@@ -110,9 +110,9 @@ describe('0cs-1 整張：在實際遊戲裡', () => {
     pass(g, 1440)
     check('on')
     expect(fails).toEqual([])
-    // 逐件列（工單「一、盤點」的 15 件）：每一件都至少有一處被上面驗到
+    // 逐件列（工單「一、盤點」的 15 件，少了泥坑的賭約）：每一件都至少有一處被上面驗到
     const covered = new Set(reads.filter((r) => r.kind === 'event').map((r) => r.id))
-    for (const id of ['ev_st_hive_armistice_vet', 'si_wreck_signal', 'ev_ad_am_beads', 'ev_ad_am_mud', 'ev_ad_am_mud_bout', 'ev_st_hive_bead_night', 'ev_st_crown_council_eve', 'ev_ad_bond_k',
+    for (const id of ['ev_st_hive_armistice_vet', 'si_wreck_signal', 'ev_ad_am_beads', 'ev_ad_am_mud_bout', 'ev_st_hive_bead_night', 'ev_st_crown_council_eve', 'ev_ad_bond_k',
       'ev_st_glass_masque', 'ev_st_glass_pageant', 'ev_st_sakura_scalper', 'ev_st_rust_sandstorm', 'wk_rose_s1_storm', 'ev_st_port_hiyosai', 'ev_st_42_festival_block']) {
       expect(covered.has(id), id).toBe(true)
     }

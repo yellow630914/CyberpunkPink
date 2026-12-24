@@ -61,6 +61,14 @@
         "order": 4
       }
     },
+    "no_shelf": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "不上架",
+        "help": "寫 true：不進商店的零件貨架（紀念用的東西）。",
+        "order": 37
+      }
+    },
     "grade": {
       "type": "integer",
       "minimum": 1,
@@ -144,6 +152,14 @@
         "help": "藏匿用：0～4。沒寫時載入補 0（暫定，待平衡；M7-engine-followups-4）。",
         "order": 11,
         "editorRequired": true
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "選填：給玩家看的一句話（沒有數值的紀念零件用）。",
+        "order": 13
       }
     },
     "state": {
@@ -355,9 +371,11 @@
     {
       "id": "pt_chip_bridge_3",
       "name": "織女三型晶片",
+      "desc": "織女的第三代橋接晶片。",
       "type": "chip",
       "material": "mech",
       "brand": "kunlun",
+      "no_shelf": true,
       "grade": 3,
       "price": 4800,
       "legal": "register",

@@ -12,7 +12,7 @@ export const CITY_ROUTE: Step[] = steps(
   { do: 'walk', to: 'F1' }, { do: 'buy', shop: 's_tw_stall', item: 'i_tw_ration', qty: 2 }, { do: 'walk', to: 'F2' }, { do: 'work', job: 'j_tw_porter', hours: 4 },
   { do: 'walk', to: 'E2' }, { do: 'walk', to: 'F1' },
   // 街頭事件與帶場景的事件
-  { do: 'flag', key: 'tw_street_a', value: true }, { do: 'walk', to: 'across' }, { do: 'until_idle' },
+  { do: 'flag', key: 'tw_street_a', value: true }, { do: 'walk', to: 'stroll' }, { do: 'until_idle' },
   { do: 'flag', key: 'tw_street_a', value: false }, { do: 'flag', key: 'tw_street_b', value: true }, { do: 'walk', to: 'across' }, { do: 'until_idle' },
   // 週日晚上、睡一覺跨過週一、再過十二天
   { do: 'pass_until', day: 6, hour: 23 }, { do: 'sleep' }, { do: 'pass', minutes: 600 },

@@ -503,13 +503,16 @@ function atAvatarFacility(k: Kernel, state: GameState): boolean {
     .some((e) => e.avatar === true && k.conditions.test({ kind: 'at_facility', types: [e.id] }, ctx))
 }
 
+/** 身上有塑形變化的人（在現實的店裡改，不看有沒有橋：舊存檔裡沒有橋的隊友也可能有）。 */
+const markedIds = (state: GameState, d: Pick<DeepState, 'marks'>): ActorId[] => state.party.filter((id) => !!state.actors[id] && (d.marks?.[id]?.length ?? 0) > 0)
+
 /** 重設塑形的外觀變化（SKIN 店）：現在做不到的原因（做得到是 null）。 */
 export function resetShapeBlock(k: Kernel, state: GameState): string | null {
   const d = readDeep(state)
   if (d.run) return '你還在深海裡，要先上浮。'
   if (state.battle) return BUSY
   if (!atAvatarFacility(k, state)) return '化身的樣子要到 SKIN 店改。'
-  if (!partyIds(state).some((id) => (d.marks?.[id]?.length ?? 0) > 0)) return '身上沒有被軟珊瑚改過的地方。'
+  if (!markedIds(state, d).length) return '身上沒有被軟珊瑚改過的地方。'
   return null
 }
 
@@ -518,7 +521,7 @@ export function resetShapeDraft(k: Kernel, state: GameState): ReportDraft {
   const block = resetShapeBlock(k, state)
   if (block) throw new ActionBlocked(block)
   const d = readDeep(state)
-  const who = partyIds(state).filter((id) => (d.marks?.[id]?.length ?? 0) > 0)
+  const who = markedIds(state, d)
   const marks = { ...(d.marks ?? {}) }
   for (const id of who) delete marks[id]
   const next: DeepState = { ...d }

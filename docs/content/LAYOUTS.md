@@ -2396,7 +2396,7 @@ QUESTS 4930 蜜腺（試驗田的圍牆，階段 ①～③）｜`map_fence`（`k
  3 #,O,#####,O,#   #aaa#####aaa#
  4 #,G,#T&.#,G,#   #aaa#bbb#aaa#
  5 #,,,##%##,,,#   #aaa##b##aaa#
- 6 #,,o,,2G,o,,E   #aaaaaaaaaaaa
+ 6 #,,,,,2G,o,,E   #aaaaaaaaaaaa
  7 #ooo1OOO,ooo#   #aaaaaaaaaaa#
  8 ####E########   ####a########
 ```

@@ -9,6 +9,7 @@ gear/passive.ts（設計圖的 effects）、core/battle/rules.ts（單位標籤 
   conceal      「藏匿量 N」（沒有加號）→ N：夾克 3、長外套 5、特攻服 5、軍裝外套 3、荒地斗篷 5、天上天下 5、修女服（長袍）3、巫女（寬袖）2、哥德（裙撐）2。
   conceal_add  「藏匿量 +N」→ N：旗袍、裝甲女僕服、女僕長禮服、執事燕尾服、裝甲西裝（加在總量上，不取最大；設計圖欄位說明）。
   long         另外欄寫「扣上時全身的曝露度算 0～1」→ true（長外套）。
+  0mn          打歌服（表演 +1）、護士服（free_item_once）的 effects：dev/work/0mn-unimplemented-gear.md 甲。
   immune       「擋毒與窒息」「擋毒與環境類的狀態」→ effects `{ unit_tag: 'immune:<狀態 id>' }`。戰鬥狀態表（battle_statuses.json）在 0ic 補了
                poison、suffocation、poison_gas、dust、cold、heat、radiation 這七個狀態（只是標記，沒有數字上的影響），所以標籤指得到狀態；
                但目前沒有任何來源會施加這些狀態，免疫是預備好的，要等來源（毒氣、輻射場景、毒武器）做出來才擋得到東西；
@@ -54,8 +55,12 @@ def fields_of(series_id: str, note: str) -> tuple[dict, list[tuple]]:
         # 原句「裝蛛絲織物・花、白百合・女僕長、陶瓷夾層・女僕長以上時，全身過得了強度 2 的掃描」：被動效果沒有「裝了某幾種零件」的條件，近似成無條件的防掃描 1；ITEMS 3.3 與 3.6 說明已改成這個做法，所以不進缺口
     if series_id == 'arm_wasteland_cloak':
         gaps.append(('engine-gap', '裝了電源時，沙塵、強光、高溫這幾種環境的狀態不扣', '有「裝了電源」的條件，被動效果沒有零件的條件；不放寬成無條件，沒有寫免疫'))
-    if series_id == 'arm_nurse_uniform':
-        gaps.append(('engine-gap', '口袋放得下醫療包，用的時候不花快取格', '設計圖沒有「某物品不佔快取格」的欄位；quick +1 是近似，沒有寫（工單沒列）'))
+    if series_id == 'arm_idol_costume':   # 0mn（dev/work/0mn-unimplemented-gear.md 甲）：「跳舞不扣」近似成穿著時表演 +1
+        out['effects'] = [{'check': {'skills': ['perform']}, 'amount': 1}]
+        gaps.append(('approx', '跳舞不扣：表演的檢定不因服裝受罰', '0mn 近似：穿著時表演檢定 +1'))
+    if series_id == 'arm_nurse_uniform':   # 0mn 甲：「用的時候不花快取格」近似成每場第一次用道具不花行動點（戰鬥狀態 free_item_once，同急救帶）
+        out['effects'] = [{'battle_status': 'free_item_once'}]
+        gaps.append(('approx', '口袋放得下醫療包，用的時候不花快取格', '設計圖沒有「某物品不佔快取格」的欄位；0mn 近似：每場戰鬥第一次用道具不花行動點'))
     if series_id == 'arm_power_armor':
         gaps.append(('engine-gap', '電源開著時不算重量級，重量也不算', '重量級是設計圖的固定欄位，引擎沒有「開著時改變」的寫法'))
     return out, gaps

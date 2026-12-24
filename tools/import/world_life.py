@@ -37,7 +37,7 @@ STAGE_COL = ('階段一', '階段二', '階段三與另外的條件')
 def _stage_name(cell: str) -> str:
     c = clean(cell)
     c = re.split(r'[：；]', c, maxsplit=1)[0]
-    return re.sub(r'（成人）', '', c).strip()
+    return re.sub(r'（[^（）]*成人）', '', c).strip()   # 「（後場的服務，成人）」整個括號都是給做資料的人看的（工單 0mg，V-C10 070）
 
 
 def _events_rows(doc) -> dict[str, tuple[int, list[str]]]:

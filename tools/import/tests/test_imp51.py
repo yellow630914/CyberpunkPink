@@ -86,7 +86,7 @@ class RevealTest(unittest.TestCase):
                 off += 1
                 self.assertEqual(cpp['mode'], 'off', e['id'])
                 self.assertNotIn('gate', cpp, e['id'])
-        self.assertEqual((mapped, off), (81, 0))   # 0dp6a：嵐（NPCS:2431）補了 end_fest_arashi_secret，不再有 off 的秘密；0dp-4：宵、諾瓦補了 end_wall_yoi_secret、end_wall_nova_secret；0db：千歲（NPCS:966）補了 fc_hizakura_pick_tested；0dp-1：家規、正嗣、阿徹、約拿、西奧補了旗標；0dp-3：何伯補了 oth_tower9_hebo_secret
+        self.assertEqual((mapped, off), (81, 0))   # 0dp6a：嵐（NPCS:2429）補了 end_fest_arashi_secret，不再有 off 的秘密；0dp-4：宵、諾瓦補了 end_wall_yoi_secret、end_wall_nova_secret；0db：千歲（NPCS:965）補了 fc_hizakura_pick_tested；0dp-1：家規、正嗣、阿徹、約拿、西奧補了旗標；0dp-3：何伯補了 oth_tower9_hebo_secret
 
     def test_every_flag_is_set_by_pack_or_listed(self):
         used = {f for g in self.gates.values() for f in g['flags']}

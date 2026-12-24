@@ -3,6 +3,7 @@
 :root {
   --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "WenQuanYi Zen Hei", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
   --mono: ui-monospace, Menlo, Consolas, monospace;
+  --pane-side: 340px; /* 視窗裡詳情欄的寬度（components/SplitView.vue） */
   --cut-sm: 7px; --cut: 12px; --cut-lg: 14px;
   --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 48px;
   /* 對話框與全螢幕蓋層的遮罩底色（UI.md 2.2 節要補一句） */

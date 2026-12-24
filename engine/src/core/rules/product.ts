@@ -7,7 +7,7 @@
 
 import type { BlueprintEntry, ContentLookup, FittedPart, PartEntry, PartNeed, PartRef, ProductData, QuirkEntry } from '../content/product'
 import { AFFINITY_KEYS, partOf, partTypeName, partsOf, readProduct, stackPart } from '../content/product'
-import type { ItemStack } from '../types'
+import type { Change, ItemStack } from '../types'
 import { LEGALITIES } from '../content/kinds'
 import type { WeaponFx } from '../content/fx'
 import { partsFx, weaponFxProblems } from '../content/fx'
@@ -147,6 +147,17 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
     traits,
     ...(fx ? { fx } : {}),
   }
+}
+
+/**
+ * 給背包一件原廠組好的成品的變更：設計圖配它的 stock（複製的）、照規格、全新；一件一疊，帶完整的 ProductData。
+ * 商店賣的（trade）、效果 gear_give 給的（gear）、敵人掉的（enemies）共用這一份，所以拿到的是同一種東西。
+ * uid 由呼叫的人編（用核心流水號的是 `pr<seq.uid + 1 起>`，另外送 { op: 'uid', advance }）；extra 是這一件自己的欄位（例：店家的鎖 lock）。
+ * 有沒有完整的 stock 由呼叫的人先查。
+ */
+export function stockProductChange(bp: Pick<BlueprintEntry, 'id' | 'stock'>, uid: string, extra: Partial<ProductData> = {}): Change {
+  const data: ProductData = { uid, parts: clone(bp.stock ?? {}), quality: 'standard', state: 'new', ...extra }
+  return { op: 'item', id: bp.id, qty: 1, data: data as unknown as Record<string, unknown> }
 }
 
 /**

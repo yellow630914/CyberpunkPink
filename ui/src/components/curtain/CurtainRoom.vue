@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { CurtainView } from '@engine/src/features/curtain'
 import ReasonButton from '../ReasonButton.vue'
+import Dialog from '../Dialog.vue'
 import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -20,26 +21,28 @@ async function doBook() {
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
   else { ui.toast(lastReport(r)?.outcome.summary ?? '包場了。'); emit('close') }
 }
+// SSR（測試）時在原地畫；瀏覽器裡搬到 body：不然手機上右欄那一頁沒開著時整個看不見，Esc 卻認它在最上面
+const mounted = ref(false)
+onMounted(() => { mounted.value = true })
 </script>
 
 <template>
-  <div class="gate" role="dialog" aria-modal="true" aria-label="化妝室" data-room>
-    <div class="box panel cut pad">
-      <h3>化妝室</h3>
+  <Teleport to="body" :disabled="!mounted">
+  <Dialog :entry-id="0" title="化妝室" size="sm" no-backdrop-close data-room @close="emit('close')">
+    <div class="box">
       <p v-for="(l, i) in lines" :key="i" class="ln" data-room-line>{{ l }}</p>
       <div v-if="book" class="opt" data-book-row>
         <span class="grow"><b>{{ book.name }}</b><small>贊助人在場：花一個探索回合讓對方點一個私人的要求。</small><small v-if="book.block" class="why" data-book-why>{{ book.block }}</small></span>
         <ReasonButton sm pri :reason="book.block" data-book @go="doBook">{{ book.name }}</ReasonButton>
       </div>
-      <div class="go"><button type="button" class="btn sm pri" data-room-close @click="emit('close')">回到舞台</button></div>
     </div>
-  </div>
+    <template #footer><button type="button" class="btn sm pri" data-room-close @click="emit('close')">回到舞台</button></template>
+  </Dialog>
+  </Teleport>
 </template>
 
 <style scoped>
-.gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); }
-.box { width: min(460px, 100%); display: grid; gap: var(--space-3); background: var(--bg-1); max-height: 90vh; overflow: auto; }
-.box h3 { margin: 0; }
+.box { display: grid; gap: var(--space-3); }
 .ln { margin: 0; color: var(--ink-2); line-height: 1.7; font-size: var(--fs-sm); }
 .opt { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .opt .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }

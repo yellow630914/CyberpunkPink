@@ -7,9 +7,9 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type { GoogleGenAI } from '@google/genai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, once, reasoningOf, showThinkingOf, sourceKey, streamOf, withSchemaFallback } from './common'
+import { CUT_STREAM, DEFAULT_MAX_TOKENS, jsonOnlyHint, once, reasoningOf, showThinkingOf, sourceKey, streamOf, withSchemaFallback } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
-import { classifyError, loadSdk } from './errors'
+import { classifyError, loadSdk, replyError } from './errors'
 
 type Rec = Record<string, unknown>
 
@@ -69,23 +69,30 @@ export interface GeminiChunk {
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; cachedContentTokenCount?: number }
   promptFeedback?: { blockReason?: string }
   modelVersion?: string
+  /** 有的轉接服務用 200 回錯誤（S6-8；SDK 會把這一欄濾掉，自己送的 Vertex 看得到） */
+  error?: unknown
 }
 
 const REFUSAL_FINISH = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT'])
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
-export async function* geminiEvents(chunks: AsyncIterable<GeminiChunk>, source: ProviderSource): AsyncGenerator<AiEvent> {
+/** streaming：是串流的回應（沒有結束的原因就是沒收到結束記號；S6-10）。一次拿整段的不給。 */
+export async function* geminiEvents(chunks: AsyncIterable<GeminiChunk>, source: ProviderSource, streaming = false): AsyncGenerator<AiEvent> {
   let seen = false
+  let answered = false
   let finish: string | undefined
   let block: string | undefined
   let model: string | undefined
   let usage: GeminiChunk['usageMetadata']
   for await (const chunk of chunks) {
     seen = true
+    const wrong = replyError(chunk, { baseUrl: source.baseUrl, pageProtocol: pageProtocolNow(), secret: source.apiKey })
+    if (wrong) throw wrong
     if (chunk.modelVersion) model = chunk.modelVersion
     if (chunk.usageMetadata) usage = chunk.usageMetadata // 每一段都帶累計的用量，取最後一段
     if (chunk.promptFeedback?.blockReason) block = chunk.promptFeedback.blockReason
     const cand = chunk.candidates?.[0]
+    if (cand) answered = true
     for (const part of cand?.content?.parts ?? []) {
       if (part.functionCall?.name) yield { type: 'tool_call', id: part.functionCall.id ?? part.functionCall.name, name: part.functionCall.name, args: part.functionCall.args ?? {} }
       else if (part.text) yield part.thought ? { type: 'thinking', text: part.text } : { type: 'text', text: part.text }
@@ -93,6 +100,9 @@ export async function* geminiEvents(chunks: AsyncIterable<GeminiChunk>, source: 
     if (cand?.finishReason) finish = cand.finishReason
   }
   if (!seen) throw new AiError('network', '串流中斷：沒有收到任何內容。')
+  // 一次拿整段卻什麼都沒有：不當成寫完的空白正文（S6-8）
+  if (!streaming && !answered && !block) throw new AiError('network', '回應不完整：沒有任何內容。')
+  if (streaming && !finish && !block) throw new AiError('network', CUT_STREAM, [], { cut: true })
   const cached = num(usage?.cachedContentTokenCount)
   const tokens = { input: Math.max(0, num(usage?.promptTokenCount) - cached), output: num(usage?.candidatesTokenCount) + num(usage?.thoughtsTokenCount), cacheRead: cached, cacheWrite: 0 }
   const served = model ?? source.model
@@ -157,7 +167,7 @@ export async function* sdkStream(source: ProviderSource, req: AiRequest, signal:
     return
   }
   const stream = await ai.models.generateContentStream(params)
-  yield* geminiEvents(stream as AsyncIterable<GeminiChunk>, source)
+  yield* geminiEvents(stream as AsyncIterable<GeminiChunk>, source, true)
 }
 
 /** 共用的 request 外殼：錯誤分類；schema 被 400 拒絕時記旗標、當場改「只回 JSON」重送一次（0an；withSchemaFallback）。 */

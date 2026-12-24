@@ -384,6 +384,17 @@ export function sanitizePromptset(raw: unknown): SanitizedPromptset {
       else set.hard[k as SwitchableHardId] = v
     }
   }
+  // 整個欄位的型別不對、某一格寫了卻收不下的，都丟掉並記一條（S3-3）：不讓玩家以為讀進來了
+  const tooBad = `要是文字（最多 ${PROMPT_TEXT_MAX} 字），丟掉了`
+  const given = (v: unknown): boolean => v !== undefined && v !== null
+  if (given(r.tasks) && !isRecord(r.tasks)) notes.push('tasks：要是一個物件，丟掉了')
+  for (const key of ['styles', 'custom', 'regex'] as const) if (given(r[key]) && !Array.isArray(r[key])) notes.push(`${key}：要是一串，丟掉了`)
+  for (const key of ['shared', 'vars'] as const) {
+    const v = r[key]
+    if (!given(v)) continue
+    if (!isRecord(v)) notes.push(`${key}：要是一個物件，丟掉了`)
+    else for (const [k, x] of Object.entries(v)) if (text(x) === undefined) notes.push(`${key}.${k}：${tooBad}`)
+  }
   if (isRecord(r.tasks)) {
     for (const [key, t] of Object.entries(r.tasks)) {
       if (!PROMPT_ID_PATTERN.test(key) || !isRecord(t)) { notes.push(`tasks.${key}：格式不對`); continue }
@@ -401,8 +412,11 @@ export function sanitizePromptset(raw: unknown): SanitizedPromptset {
       const pre = text(t.pre), post = text(t.post)
       if (pre !== undefined) task.pre = pre
       if (post !== undefined) task.post = post
+      if (given(t.pre) && pre === undefined) notes.push(`tasks.${key}.pre：${tooBad}`)
+      if (given(t.post) && post === undefined) notes.push(`tasks.${key}.post：${tooBad}`)
       if (t.recipe !== undefined) task.recipe = clone(t.recipe)
       if (typeof t.retries === 'number' && Number.isInteger(t.retries) && t.retries >= 0 && t.retries <= 5) task.retries = t.retries
+      else if (given(t.retries)) notes.push(`tasks.${key}.retries：要是 0 到 5 的整數，丟掉了`)
       if (t.lore !== undefined) task.lore = clone(t.lore)
       set.tasks[key] = task
     }
@@ -415,6 +429,7 @@ export function sanitizePromptset(raw: unknown): SanitizedPromptset {
       if (typeof s.name === 'string') out.name = s.name
       const t = text(s.text)
       if (t !== undefined) out.text = t
+      else if (given(s.text)) notes.push(`styles[${i}].text：${tooBad}`)
       if (typeof s.on === 'boolean') out.on = s.on
       if (Array.isArray(s.applies)) out.applies = strings(s.applies)
       if (typeof s.adult === 'boolean') out.adult = s.adult

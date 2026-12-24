@@ -164,6 +164,13 @@ describe('M7-npc-gaps 二：熟人主動上門（1680、1681）', () => {
     g.state.party = ['pc', 'n_bo']
     setHome(g, (b) => { b.visitors.push({ npc: 'n_cy', until: 99999 }) })
     expect(planPeople(g.k, g.state, WEEK1, WEEK1_END, true).drops).toEqual([])
+    // 被抓、躲風頭的人也來不了；放出來了就可以（fix-long T5）
+    for (const id of ['arrested', 'lying_low']) {
+      g.state.actors.n_amy!.conditions = [{ id } as never]
+      expect(planPeople(g.k, g.state, WEEK1, WEEK1_END, true).drops, id).toEqual([])
+    }
+    g.state.actors.n_amy!.conditions = [{ id: 'arrested', until: 1 } as never]
+    expect(planPeople(g.k, g.state, WEEK1, WEEK1_END, true).drops).toMatchObject([{ npc: 'n_amy' }])
     g.state.actors.n_amy!.conditions = []
     expect(planPeople(g.k, g.state, WEEK1, WEEK1_END, true).drops).toMatchObject([{ npc: 'n_amy' }])
     setHome(g, (b) => { b.locked = true })

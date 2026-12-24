@@ -31,6 +31,9 @@ export const CATEGORY_LABELS: Readonly<Record<string, string>> = {
   toy: '成人道具', misc: '雜物', cyberware: '義體', deck: '甲板', construct: '構裝', skin: 'SKIN', quickhack: '快駭程式', blueprint: '設計圖',
 }
 
+/** 取前 n 個字（照碼位，不把表情符號切成半個） */
+export const clipChars = (s: string, n: number): string => Array.from(s).slice(0, n).join('')
+
 /** 不像 id 的字原樣用；像 id 的查 table，查不到顯示中性字。 */
 export function plainName(raw: string | null | undefined, table: Readonly<Record<string, string>> = {}): string {
   if (raw === null || raw === undefined) return NEUTRAL_NAME

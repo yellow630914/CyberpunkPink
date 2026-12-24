@@ -272,6 +272,10 @@ export interface Memory {
   weight: 1 | 2 | 3
   pinned?: true
   merged?: number
+  /** 算關係替 who 裡那一個人寫的那一句：當時一起在場的其他人（只用來分辨誰沒參與；記憶還是只算 who 的） */
+  with?: string[]
+  /** who 裡的臨時人物當時的名字（離場之後查不到他） */
+  names?: Record<string, string>
 }
 
 /**
@@ -730,7 +734,9 @@ export function npcEntryProblems(e: Record<string, unknown>): string[] {
   if (!NEW_FIELDS.some((f) => e[f] !== undefined)) return []
   const p: string[] = []
   const kind = e.kind
-  if (!(NPC_KINDS as readonly unknown[]).includes(kind)) p.push(`kind 要是 ${NPC_KINDS.join('、')}（街坊、行者、職員）`)
+  // 只寫了年齡的 id 表那一列（只在委託裡登場的人；工單 0mg，V-C9 C9-003）不要求 kind；年齡照樣檢查
+  const shell = NEW_FIELDS.every((f) => f === 'age' || e[f] === undefined)
+  if (!shell && !(NPC_KINDS as readonly unknown[]).includes(kind)) p.push(`kind 要是 ${NPC_KINDS.join('、')}（街坊、行者、職員）`)
   if (e.nick !== undefined && !isText(e.nick)) p.push('nick 要是字串')
   if (e.age !== undefined) {
     if (!isSafeInt(e.age)) p.push('age 要是整數')

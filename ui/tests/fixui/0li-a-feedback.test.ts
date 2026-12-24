@@ -83,7 +83,8 @@ describe('0li-A-1 立繪：控制項在圖下面、點圖放大（不變式 4351
   })
   it('預設圖點了開大圖、Esc 與點背景關：有放大層、Esc 的處理與關閉鈕', () => {
     expect(frameSrc).toContain('data-portrait-zoom')
-    expect(frameSrc).toContain("e.key !== 'Escape'")
+    // Esc、點外面、焦點歸還在共用的薄底 Overlay
+    expect(frameSrc).toMatch(/<Overlay v-if="zoomed && defaultUrl" class="pf-zoom" close-on="any"[^>]*@close="zoomed = false"/)
     expect(frameSrc).toContain('data-portrait-zoom-close')
   })
 })

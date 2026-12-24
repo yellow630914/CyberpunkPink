@@ -60,6 +60,16 @@ export function markerLayout(markers: QuestMarker[], here: { map: string; sheet:
   return { cells, unplaced: [...unplaced].sort((a, b) => rank(a) - rank(b)) }
 }
 
+/**
+ * 還沒看過的格子上的任務標記（使用者 2026-12-23：沒去過的地方，任務目的地可以在地圖上顯示）：只給進行中任務的目的地，
+ * 還沒接的開頭照舊要走到看得見才標；那一格是什麼（設施、人）不說。沒有目的地是 null。
+ */
+export function foggedGoal(g: MarkerGroup): { kind: 'void'; quest: { icon: 'report'; count: number; urgent: boolean }; title: string } | null {
+  const items = g.items.filter(m => m.role === 'report')
+  if (items.length === 0) return null
+  return { kind: 'void', quest: { icon: 'report', count: items.length, urgent: items.some(m => m.status === 'urgent') }, title: [...items.map(m => markerText(m)), '（還沒看過的地方）'].join('\n') }
+}
+
 /** 一個標記的一行字：「開頭：標題」「接著：標題」（任務開頭以外的每一步，0lb） */
 /** 標題的整理（拿掉 id 括號、巢狀引號，0ao）由呼叫的元件傳 displayName 的 tidyTitle 進來：這個 lib 只有型別匯入 */
 /**

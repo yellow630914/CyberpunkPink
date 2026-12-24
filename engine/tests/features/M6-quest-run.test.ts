@@ -13,7 +13,7 @@ import {
   storyFlag, tick, useId, windowOf, windowView,
 } from '../../src/features/quest'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
-import { NET_LEGEND } from '../../src'
+import { NET_LEGEND, NET_TAG } from '../../src'
 import { TEST_COMBAT, TEST_SERIALIZE, enemyUnit, makeGame, stateHash } from '../../src/testkit'
 import { questEntry } from '../../src/features/quest/model'
 
@@ -590,6 +590,23 @@ describe('check：檢定、重試與 dc_if（DATA 14.4；W23）', () => {
     g2.state.actors.npc_joe!.skills.persuade = 5
     open(g2, 'k')
     expect(windowView(g2.k, g2.state)!.action!.check!.roller).toBe(g2.state.pc)
+  })
+
+  it('隊友：主角人在網內時，沒跟進去的隊友（檢定沒有 net 標籤）不擲也不協力；有跟進去的照舊（fix-long T3 第 2 條）', () => {
+    const inside = new Set<string>()
+    const net: Feature = { id: 'toy_net', install: (k) => k.stats.addCheckTags('toy_net', (_s, actor) => (inside.has(actor) ? [NET_TAG] : [])) }
+    const g = rig({ quests: [line([chk({ allies: ['npc_joe'] })])], features: [net] })
+    begin(g)
+    joe(g)
+    g.state.actors.npc_joe!.skills.persuade = 5
+    g.state.actors[g.state.pc!]!.skills.persuade = 2
+    open(g, 'k')
+    const check = () => windowView(g.k, g.state)!.action!.check!
+    expect(check()).toMatchObject({ roller: 'npc_joe', assist: true })
+    inside.add(g.state.pc!)
+    expect(check()).toMatchObject({ roller: g.state.pc, assist: false })
+    inside.add('npc_joe')
+    expect(check()).toMatchObject({ roller: 'npc_joe', assist: true })
   })
 
   it('檢定的選項（choice 的一個選項帶 check）：結算走選項的 success／fail，picks 記 label', () => {

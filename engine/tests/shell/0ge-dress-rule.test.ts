@@ -92,8 +92,8 @@ describe('不變式 3010：穿著只照裝備狀態，這一步不會改變它�
     expect(NARRATE_JSON.sections.wear).toBe(WEAR_RULE)
     expect(JUDGE_JSON.sections.wear).toBe(JUDGE_WEAR_RULE)
     expect(JUDGE_JSON.sections.pronoun).toBe(JUDGE_PRONOUN_RULE)
-    expect(['0.3.26', '0.3.27', '0.3.28']).toContain(VERSION)
-    expect(['0.3.26', '0.3.27', '0.3.28']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.26', '0.3.27', '0.3.28', '0.3.29']).toContain(VERSION)
+    expect(['0.3.26', '0.3.27', '0.3.28', '0.3.29']).toContain(PROMPT_DEFAULTS.version)
   })
 
   it('全裸打「整理一下儀容，準備出門」：寫正文與判定的 system 都帶這一句，請求裡主角那一塊寫「全裸」（事實與規則同時在）', async () => {

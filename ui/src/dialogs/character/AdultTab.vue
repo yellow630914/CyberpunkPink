@@ -4,6 +4,7 @@ import { organsOf } from '@engine/src'
 import { privateOptions, privateText } from '@engine/src/features/creation'
 import type { LookPrivate } from '@engine/src/features/creation'
 import { useUi } from '../../stores/ui'
+import SplitView from '../../components/SplitView.vue'
 import Hint from '../../components/Hint.vue'
 import { useEngine } from '../../stores/engine'
 import { LORE_SLOTS, LORE_SLOT_NAME } from '../../lib/contractView'
@@ -92,7 +93,7 @@ const nightLearned = computed(() => (eng.night.list()?.branches ?? []).reduce((n
 </script>
 
 <template>
-  <section class="ad">
+  <SplitView class="ad" nested bare-main>
     <div class="stack">
       <div v-if="st.s.filterIntimateBody" class="panel cut pad" data-privates :data-organs="organs.join('+')">
         <template v-if="!editing">
@@ -145,18 +146,17 @@ const nightLearned = computed(() => (eng.night.list()?.branches ?? []).reduce((n
         </div>
       </div>
     </div>
-    <aside class="panel cut pad">
+    <template #detail>
       <p class="h">傾向<Hint>四條軸各分 0～5 級；標籤只有沒有、有、深三種狀態。傾向沒有好壞，也不影響戰鬥數值。做了對應的事，那一軸會慢慢累積；「有」要變成「深」，需要靠事件。</Hint></p>
       <div v-for="ax in axes" :key="ax.axis" class="axis" :data-axis="ax.axis">
         <b>{{ ax.name }}</b><span class="pips"><i v-for="n in 5" :key="n" :class="{ on: n <= ax.level }" /></span><span class="mono" data-axis-level>{{ ax.level }}</span>
         <span v-for="t in ax.tags" :key="t.id" class="pill" :class="{ hot: t.deep }" :data-tag="t.id">{{ t.name }}<template v-if="t.deep"> 深</template></span>
       </div>
-    </aside>
-  </section>
+    </template>
+  </SplitView>
 </template>
 
 <style scoped>
-.ad { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
 .grow { flex: 1; min-width: 0; }
 .pline, .nline { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .pline .h, .nline .h { margin: 0; }
@@ -171,7 +171,6 @@ const nightLearned = computed(() => (eng.night.list()?.branches ?? []).reduce((n
 .pips { display: flex; gap: var(--space-1); }
 .pips i { width: 16px; height: 8px; border-radius: 3px; background: var(--bg-2); }
 .pips i.on { background: var(--a); }
-@media (max-width: 1100px) { .ad { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .recs { grid-template-columns: minmax(0, 1fr); } }
 .pedit { display: grid; gap: var(--space-3); }
 .pedit .fld { display: grid; gap: var(--space-2); max-width: 640px; }

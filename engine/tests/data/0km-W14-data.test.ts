@@ -40,7 +40,7 @@ describe('0km-W14 資料：條件檢定、曝露度、期限', () => {
     expect(item('acc_tokkou_armband').effects).toEqual([{ check: { skills: ['negotiate'], at: ['sakuramachi'] }, amount: 1 }])
     expect(item('acc_hologram_ring').effects).toEqual([{ stat: 'style_value', amount: 1, if: [{ kind: 'style', tag: 'vtuber' }] }])
     expect(item('acc_guild_bronze_badge').effects).toContainEqual({ stat: 'style_value', amount: 1, if: [{ kind: 'style', tag: 'maid' }] })
-    expect(item('acc_coin_waist_chain').effects).toEqual([{ check: { tags: ['dance'] }, amount: 1 }])
+    expect(item('acc_coin_waist_chain').effects).toEqual([{ check: { skills: ['perform'] }, amount: 1 }])   // 0mg（V-C10 075）：沒有任何檢定發 dance，改成表演 +1
   })
 
   it('飾品的曝露度用 acc_exposure（核心不收飾品的 exposure）；期限飾品 expires_days 7', () => {
@@ -73,8 +73,8 @@ describe('0km-W14 資料：旗標型被動（3.27）', () => {
   })
   it('工具的檢定標籤：mech_lock、climb、disguise、mimic_voice、drone_command', () => {
     const tags: Array<[string, string, number]> = [
-      ['tool_lockpick_set_1', 'mech_lock', 1], ['tool_lockpick_set_2', 'mech_lock', 2], ['tool_backstage_chest', 'disguise', 2],
-      ['tool_voice_bowtie', 'mimic_voice', 2], ['tool_remote_console_2', 'drone_command', 2], ['tool_remote_console_3', 'drone_command', 3],
+      ['tool_lockpick_set_1', 'mech_lock', 1], ['tool_lockpick_set_2', 'mech_lock', 2], ['tool_backstage_chest', 'infiltrate', 2],
+      ['tool_voice_bowtie', 'infiltrate', 2], ['tool_remote_console_2', 'drone_command', 2], ['tool_remote_console_3', 'drone_command', 3],
     ]
     for (const [id, tag, n] of tags) expect(item(id).effects, id).toContainEqual(expect.objectContaining({ check: { tags: [tag] }, amount: n }))
     // 0kq-XA：抓鉤槍沒有 climb 標籤的檢定，近似成運動技能 +2

@@ -4,6 +4,10 @@
  * 這裡的表只有「名字」「色票」這類顯示用的對照。
  */
 import type { ItemStack } from '@engine/src'
+import { statName as engineStatName } from '@engine/src'
+
+/** 單一基本功的零件數值鍵前綴（ITEMS 2.13 節） */
+const PART_SKILL_PREFIX = 'skill_'
 
 // ---- 名字 ----
 
@@ -11,11 +15,15 @@ export const QUALITY_NAME: Record<string, string> = { fine: '精工', standard: 
 export const STATE_NAME: Record<string, string> = { new: '全新', used: '二手', doujin: '同人', living: '活的' }
 export const MATERIAL_NAME: Record<string, string> = { mech: '機械', bio: '生體', any: '皆可' }
 export const KIND_NAME: Record<string, string> = { weapon: '武器', armor: '護甲', cyberware: '義體' }
-export const AFFINITY_NAME: Record<string, string> = { meat: '現實', net: '內海', social: '輿論', media: '媒體' }
+export const AFFINITY_NAME: Record<string, string> = { meat: '現實', net: '內海', social: '社交', media: '媒體' }
 export const POOL_NAME: Record<string, string> = { cred: '帳戶', cash: '現金' }
-/** 成品的數值鍵的名字：引擎給（core/rules/names.ts） */
-export { statName } from '@engine/src'
-import { statName } from '@engine/src'
+/**
+ * 成品的數值鍵的名字：引擎給（core/rules/names.ts）。單一基本功的鍵（skill_<id>）引擎的表沒有，名字是內容的基本功名字，
+ * 由 store 在啟動時交進來（setSkillNames）；查不到寫「技能」，不露鍵。
+ */
+let skillNameOf: (id: string) => string | undefined = () => undefined
+export function setSkillNames(of: (id: string) => string | undefined): void { skillNameOf = of }
+export const statName = (key: string): string => (key.startsWith(PART_SKILL_PREFIX) ? skillNameOf(key.slice(PART_SKILL_PREFIX.length)) ?? '技能' : engineStatName(key))
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n))
 export const pct = (x: number): string => `${Math.round(x * 100)}%`
 /** 幾分鐘寫成「2 小時」「30 分鐘」（顯示用） */

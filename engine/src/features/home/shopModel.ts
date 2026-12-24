@@ -202,7 +202,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
   {
     id: 'clinic', name: '診所', districts: ['hive', 'kabuki42', 'oldport'], fitting: 15000, base: 900, check: { attr: 'tech', skill: 'medicine' }, manager: { skill: 'medicine', min: 3 },
     rewards: [
-      { id: 'part', name: '一件拆下來的零件', chance: 0.25, effects: [{ kind: 'item', id: 'spare_part', qty: 1 }] },
+      { id: 'part', name: '一件拆下來的零件', chance: 0.25, effects: [{ kind: 'item', id: 'part_jury_rig_street', qty: 1 }] },
       { id: 'lesson', name: '一次請教的機會', chance: 0.25, effects: [{ kind: 'clue', from: 'shop_lesson' }] },
       { id: 'free_treat', name: '替名冊上的人免費治療', chance: 0.2, effects: [{ kind: 'free_treat' }] },
     ],
@@ -237,7 +237,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
     // 每週六的同人夜市有攤位：這一批只給旗標（craft 接訂做是之後的事）
     weekly: [{ id: 'stall', text: '週六的同人夜市有你的攤位。', effects: [{ kind: 'flag', key: FLAG_STALL, value: true }] }],
     rewards: [
-      { id: 'part', name: '一件同人零件', chance: 0.3, effects: [{ kind: 'item', id: 'doujin_part', qty: 1 }] },
+      { id: 'part', name: '一件同人零件', chance: 0.3, effects: [{ kind: 'item', id: 'part_corrugated_v1', qty: 1 }] },
       { id: 'blueprint', name: '一張設計圖的線索', chance: 0.2, effects: [{ kind: 'clue', from: 'shop_blueprint' }] },
       { id: 'circle', name: '同人眾的好感', chance: 0.25, effects: [{ kind: 'favor', key: 'doujin', amount: 1 }] },
     ],

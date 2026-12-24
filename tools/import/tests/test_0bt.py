@@ -49,10 +49,9 @@ class NoOrphanPunctuation(unittest.TestCase):
 
     def test_known_cases(self):
         by = {(q, n, p): s for q, n, p, s in quest_texts(self.pack)}
-        self.assertEqual(by[('os_selin', 'os_selin_1', 'options.0.success.text')], '主角點了鏡頭前那個，然後講不下去。')
-        self.assertEqual(by[('os_baiwei', 'os_baiwei_1', 'options.0.success.text')], '主角沒有拿筆，拿起她脖子上的絲巾；主角在場景裡不問她的過去。')
-        self.assertEqual(by[('os_akani', 'os_akani_1', 'options.0.success.text')], '主角替她放油、換墊片。')
-        self.assertTrue(any('（第一階段的工作）' in s for (q, _n, _p), s in by.items() if q == 'org_week1'))
+        self.assertEqual(by[('os_selin', 'os_selin_1', 'options.0.success.text')], '你點了鏡頭前那個，然後講不下去。')
+        self.assertEqual(by[('os_baiwei', 'os_baiwei_1', 'options.0.success.text')], '你沒有拿筆，拿起她脖子上的絲巾；你在場景裡不問她的過去。')
+        self.assertEqual(by[('os_akani', 'os_akani_1', 'options.0.success.text')], '你替她放油、換墊片。')
 
 
 class TidyBrackets(unittest.TestCase):

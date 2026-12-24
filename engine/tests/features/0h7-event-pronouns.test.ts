@@ -103,13 +103,14 @@ describe('不變式 3082：正式包的事件文字（0h7）', () => {
   const pack = JSON.parse(readFileSync(new URL('../../packs/base/pack.json', import.meta.url), 'utf8')) as { content: { event: Rec[] } }
   const hasToken = (e: Rec): boolean => /\{(?:[a-d]\.)?他\}/.test(JSON.stringify(e))
 
-  it('用了 {他} 的事件都是單一生成角色、沒寫性別；事件名沒有代號；沒有留下其他寫法的花括號', () => {
+  it('用了 {他} 的事件代號都在登場表裡，或是接過來的事件；事件名沒有代號；沒有留下其他寫法的花括號', () => {
     const tokened = pack.content.event.filter(hasToken)
     expect(tokened.length).toBeGreaterThanOrEqual(130)
     for (const e of tokened) {
-      expect(e.cast, e.id).toHaveLength(1)
-      expect(e.cast[0].gen, e.id).toBeDefined()
-      expect(e.cast[0].gen.gender, e.id).toBeUndefined()
+      // {他} 指 $a、{b.他} 指 $b：用到的代號都要在登場表裡；沒有登場表的只能是別的事件接過來的（沿用上一件的人）
+      const used = [...JSON.stringify(e).matchAll(/\{(?:([a-d])\.)?他\}/g)].map((m) => m[1] ?? 'a')
+      if (e.cast && !e.chain_only) for (const role of used) expect(e.cast.some((r: Rec) => r.role === role), `${e.id} ${role}`).toBe(true)
+      else expect(e.chain_only, e.id).toBe(true)
       expect(e.scope, e.id).not.toBe('rogue_ai')
     }
     for (const e of pack.content.event) {

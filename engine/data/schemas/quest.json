@@ -91,7 +91,8 @@
           "x-cpp": { "label": "結束這條線", "help": "true（線只有一個結局或有結局 done）或結局的 id。", "widget": "json" }
         },
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話" } },
-        "text_if": { "$ref": "#/$defs/textIf", "x-cpp": { "label": "條件分支的字" } }
+        "text_if": { "$ref": "#/$defs/textIf", "x-cpp": { "label": "條件分支的字" } },
+        "retry": { "type": "boolean", "x-cpp": { "label": "可以再試", "help": "只有任務點與選項的失敗讀：照付代價（旗標、效果），任務點不算做完，之後可以再做；勾了就不要寫 complete、xp、counters。檢定沒寫花多少時間時補 retry_hours。" } }
       },
       "additionalProperties": false,
       "x-cpp": { "label": "結果" }
@@ -419,7 +420,7 @@
         "commission": { "type": "string", "pattern": "\\S", "description": "委託的 id", "x-cpp": { "label": "委託", "ref": "commission", "help": "那一筆委託的 series 要是這條線的 id。", "order": 18 } },
         "variants": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/variant" }, "x-cpp": { "label": "傳奇終幕的版本", "help": "寫了就不寫 commission（DATA 14.9）。", "order": 19 } },
         "success": { "$ref": "#/$defs/outcome", "x-cpp": { "label": "成功", "order": 20 } },
-        "fail": { "$ref": "#/$defs/outcome", "x-cpp": { "label": "失敗", "help": "檢定沒寫 fail：失敗時這一點還開著，再試要花 retry_hours。", "order": 21 } },
+        "fail": { "$ref": "#/$defs/outcome", "x-cpp": { "label": "失敗", "help": "檢定沒寫 fail、或 fail 寫了 retry：失敗時這一點還開著，再試要花 retry_hours（fail 寫了 time 就照寫的）。", "order": 21 } },
         "alt": { "$ref": "#/$defs/outcome", "x-cpp": { "label": "第三種結果", "order": 22 } },
         "extra": { "$ref": "#/$defs/extras", "x-cpp": { "order": 23 } },
         "feed": { "$ref": "#/$defs/feed", "x-cpp": { "label": "走完之後的動態", "order": 24 } },
@@ -596,7 +597,7 @@
             {
               "label": "照她說的做", "text": "你點頭。", "text_if": [{ "requires": { "flags": ["oth_demo_found"] }, "text": "她鬆了一口氣。" }], "requires": { "flags": ["oth_demo_found"] }, "allies": ["npc_mashiro"], "tags": ["intimate_body"],
               "adult_scene": { "nature": "willing", "circles": [["$pc", "$a"]] }, "cast": [{ "role": "a" }], "check": { "attr": "charm", "skill": "persuade", "dc": 12 },
-              "success": { "set_flags": ["oth_demo_sided_corp"], "complete": "good" }, "fail": { "set_flags": ["oth_demo_failed"] }
+              "success": { "set_flags": ["oth_demo_sided_corp"], "complete": "good" }, "fail": { "set_flags": ["oth_demo_failed"], "retry": true }
             },
             {
               "label": "動手", "combat": { "foes": [{ "en": "en_thug", "n": 2 }], "defeat": "df_robbed", "map": "sm_office", "grade": 2 },
