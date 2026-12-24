@@ -27,7 +27,7 @@ python3 -I tools/import/perks.py
 python3 -I tools/import/tendency_tags.py
 python3 -I tools/import/rogue_counters.py [--engine]   # --engine 把 rogue_<id> 補進 engine/data/rules/counters.json
 python3 -I tools/import/mods.py                          # out/block_mods.json、district_mods.json（切片 C 的區與街區轉換器照 id 併進去）
-python3 -I tools/import/base_rules.py                    # deep_rule 的 mirror_foe 陣列
+python3 -I tools/import/base_rules.py                    # deep_rule 的 mirror_foe 陣列、mech_rule 的備援路線清單
 python3 -I tools/import/commission_events.py             # out/event_cm.json、commission-events.pack.json（IMP-20：`category` 讀原文的「**類型**：」，四件都是 opportunity）
 
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
@@ -75,7 +75,7 @@ tools/import/
   rogue_counters.py     QUESTS「流竄 AI 的線」標題 → counter `rogue_<id>`（−6～+6、起點 0）（IMP-19）
   mods.py               SITES 各街區表的事件欄與夜晚欄、DISTRICTS 區域規則的 `mods` → block_mods、district_mods（IMP-19）
   night_skills.py       NIGHT_LESSONS 技能表六十四筆（id 欄）→ night_skill：非連接三十筆照 dict 的 scene、連接技能讀「部位」「效果」「深」「體位」「單人」欄加 dict 的 `link_extras`、開放體位的十個技能只有頭；兩種骰相加（+1d6＋1d3）引擎連接技能不收，預設不轉（`--dice-array` 才寫陣列）；另寫驗證用的 `out/night-skill.pack.json`（night_skill＋position＋tendency_tag，給 `npm run check-pack -- --fill-legacy` 用）（IMP-26A、IMP-27）
-  base_rules.py         基本世界包蓋掉的規則列（deep_rule 的 mirror_foe 陣列）（IMP-19）
+  base_rules.py         基本世界包蓋掉的規則列（deep_rule 的 mirror_foe 陣列、mech_rule 的備援路線清單）（IMP-19、mech-shops）
   commission_events.py  EVENTS_CITY 委託副本內四件新事件 → event（規則在 dict/commission_events.json）（IMP-19）
   npc_gen.py            NPC_SYSTEM 13.1～13.11 → name_pool（女名、男名、中性名分開，勢力先於區）、每區的 npc_gen（13.8 的職業列：類、勢力、義體列、身分；DISTRICTS 第 2 節的獸化態度與主場風格）、npc_rule 的文字表（綽號詞、部位句子、年紀、鬍子、牌子的外觀）；規格沒給的對照（綽號與職業、風格的單品）不猜，留在 npc_rules.json 由人維護（NPC-GEN-1、ADR 0053）
   world_common.py       切片 C 共用：讀設計書與 out/、出處、欄位表驗證、寫 out/<種類>.json（IMP-30）

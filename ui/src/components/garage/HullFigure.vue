@@ -27,7 +27,7 @@ const syncOk = computed(() => props.view.pilot.sync >= props.view.summary.sync_n
     <div class="kv"><span>要的同步</span><b data-sync>{{ view.summary.sync_need }} 級・{{ view.pilot.name }} {{ view.pilot.sync }} 級<span :class="syncOk ? 'ok-t' : 'warn-t'">（{{ syncOk ? '夠' : '不夠' }}）</span></b></div>
     <div class="kv"><span>在哪</span><b>{{ WHERE_NAME[view.where] }}<span v-if="view.seized" class="warn-t">・{{ view.seized.text }}</span></b></div>
     <div class="kv"><span>修理係數</span><b>×{{ view.frame.repair_coef }}</b></div>
-    <p v-if="view.echo" class="t-fine warn-t" data-echo>核心還有殘響：啟動時要擲一次，重啟核心才能拿掉（備援路線頁）。</p>
+    <p v-if="view.echo" class="t-fine warn-t" data-echo>核心還有殘響：啟動時要擲一次，重啟核心才能拿掉。</p>
     <div class="hp">
       <span class="k">機體耐久</span><b class="big-num" data-hull-now>{{ view.hull.now }}</b><span class="mono">／<span data-hull-max>{{ view.hull.max }}</span></span>
       <span class="tag" :class="{ warn: view.state !== 'intact' }" data-state>{{ view.state_name }}</span>

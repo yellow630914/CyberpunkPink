@@ -45,7 +45,8 @@ export function previewRows(a: GarageView, b: GarageView): PreviewRow[] {
   add('回灌（淺／標準／深／全）', a.summary.backlash_pct.map((v) => (v === null ? '—' : `${v}%`)).join('／'), b.summary.backlash_pct.map((v) => (v === null ? '—' : `${v}%`)).join('／'))
   const effects = (v: GarageView): string => v.slots.aux.map((s) => s.effect).filter(Boolean).join('、') || '沒有'
   add('輔助槽的效果', effects(a), effects(b))
-  add('出廠掛著的武器', a.summary.weapons.join('、') || '空', b.summary.weapons.join('、') || '空')
+  const weapons = (v: GarageView): string => v.slots.weapons.filter((s) => s.item && !s.broken).map((s) => s.name ?? s.item).join('、') || '空'
+  add('出廠掛著的武器', weapons(a), weapons(b))
   return rows
 }
 

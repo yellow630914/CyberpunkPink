@@ -115,6 +115,23 @@ class TestImp19Converters(unittest.TestCase):
         for i in er.DEEP_MIRROR_FOE:
             self.assertIn(i, ids)
 
+    def test_mech_rule_routes(self):
+        """mech-shops（fix-v015 Q1）：只多填四份清單，以機代酬不開，引擎那一列維持全空。"""
+        r = base_rules.convert_mech()
+        self.assertEqual(r['unresolved'], [])
+        row = r['entries'][0]
+        with open(os.path.join(ROOT, 'engine/data/rules/mech_rules.json'), encoding='utf-8') as f:
+            engine = json.load(f)[0]
+        self.assertEqual(engine['routes']['exclude'], [])
+        self.assertEqual(row['routes']['pay'], engine['routes']['pay'])
+        for route, key, want in (('yard', 'pool', base_rules.YARD_POOL), ('retire', 'pool', base_rules.RETIRE_POOL), ('retire', 'guarantors', base_rules.GUARANTORS)):
+            self.assertEqual(engine['routes'][route][key], [])
+            self.assertEqual(row['routes'][route][key], want)
+            row['routes'][route][key] = []
+        self.assertEqual(row['routes']['exclude'], base_rules.EXCLUDE)
+        row['routes']['exclude'] = []
+        self.assertEqual(row, engine)
+
     def test_hound_variant(self):
         es = {e['id']: e for e in enemies.convert()['entries']}
         base, var = es['en_bs_hound'], es['en_bs_hound_emp']

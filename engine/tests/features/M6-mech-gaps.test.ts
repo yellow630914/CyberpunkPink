@@ -331,7 +331,7 @@ describe('臨檢沒收機甲（W107，暫定：扣押）', () => {
     const owner = rig({ mechs: [unit()] }).g
     expect(routeOffers(owner.k, owner.state).pilots).toEqual([])
     const grant = (g: G) => g.k.effects.resolve([{ kind: 'mech_grant', frame: 'mf_std_1', pilot: 'pc' }], effectCtx(g.k, g.state, { source: 'builtin' }))
-    expect(grant(owner).changes).toEqual([])
+    expect(grant(owner).changes.filter((c) => c.op === 'mech.put')).toEqual([])
     expect(grant(owner).lines.join()).toMatch(/已經有一具機甲/)
     const g = rig({ mechs: [seizedUnit()] }).g
     expect(routeOffers(g.k, g.state).pilots.map((p) => p.id)).toEqual(['pc'])

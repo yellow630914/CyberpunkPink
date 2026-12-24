@@ -763,7 +763,7 @@
 
 - **再開一次**（`pth_pilot_flight`）：歷練點 60；`gear_give { id: cyb_open_once_more, qty: 1 }`；設 `pth_pilot_done`。
 
-**備註**：你有了自己的機甲（COMBAT_SYSTEM 第 9 節）；機甲在 ④a、④b、④d 或 ④c 的付錢那一支拿到骨架時就寫進存檔（落腳在墳場的整備坑），⑤ 把它叫醒。「再開一次」是機師的設計圖（機甲的武裝掛點，III 級，見一覽）。計數器只有戰姬的骨架動 `hizakura` −1（寫在 ④b）；拼裝的「無宿眾好感 +5」寫在 ④c、④d。三種骨架的差別：
+**備註**：你有了自己的機甲（COMBAT_SYSTEM 第 9 節）；機甲在 ④a、④b、④d 或 ④c 的付錢那一支拿到骨架時就寫進存檔（落腳在墳場的整備坑；你已經有一具時改成折價，ITEMS 14.6 節「第二具」），⑤ 把它叫醒。「再開一次」是機師的設計圖（機甲的武裝掛點，III 級，見一覽）。計數器只有戰姬的骨架動 `hizakura` −1（寫在 ④b）；拼裝的「無宿眾好感 +5」寫在 ④c、④d。三種骨架的差別：
 
 | 骨架 | 同步的上限 | 修理費 | 另外 |
 |---|---|---|---|
@@ -3151,8 +3151,8 @@
 3. **點火**｜at：`block` 鏽帶・機甲墳場（整備坑）｜條件：`cp_jo_mech_parts`｜kind：`check`
    瑪拉的拖車把七號機從東側拖到墳場的整備坑。零件裝上去，喬拿銼刀把機身上剩下的序號磨掉，把 M-40 的戰時零件一件一件拆掉換成黛比找來的。她第一次坐進去，什麼都沒說，只是把手放在操縱桿上很久，然後啟動它。（工單 0is 設計備註：這一點由她擲）（工單 0in 設計備註：報酬：機甲「老七」一具〔`mech_grant`，見本節報酬；引擎寫法暫定〕。）
    檢定：同步 DC 12。
-   成功：設 `cp_jo_mech_done`；`mech_grant { frame: mf_old_seven, pilot: npc_jo }`；歷練點 35。
-   失敗：設 `cp_jo_mech_done`；`mech_grant { frame: mf_old_seven, pilot: npc_jo }`；歷練點 35。敘述：機甲第一次啟動的回灌多一檔，不扣東西，她說「沒事，它記得」。
+   成功：設 `cp_jo_mech_done`；`mech_grant { frame: mf_old_seven, pilot: npc_jo, unique: true }`；歷練點 35。
+   失敗：設 `cp_jo_mech_done`；`mech_grant { frame: mf_old_seven, pilot: npc_jo, unique: true }`；歷練點 35。敘述：機甲第一次啟動的回灌多一檔，不扣東西，她說「沒事，它記得」。
 
 **結局**
 
@@ -3192,8 +3192,8 @@
 3. **車廠**｜at：`block` 舊港・碼頭（真白的車廠）｜條件：`cp_mashiro_mech_towed`｜kind：`check`
    雛躺在車廠的坑位上。真白用三天把授權鎖拆掉，把緋櫻的零件換成她從修車廠攢下來的，白殼她沒有補漆。最後一天她坐進駕駛艙，呼吸變快，嘴角動了一下，然後她說：「我沒有想開，我只是在試能不能動。」她按下啟動；主角在旁邊遞工具。（工單 0is 設計備註：這一點由她擲）（工單 0in 設計備註：報酬：機甲「雛」一具〔`mech_grant`，見本節報酬；引擎寫法暫定〕。）
    檢定：機械 DC 13。
-   成功：設 `cp_mashiro_mech_done`；`mech_grant { frame: mf_chick, pilot: npc_mashiro }`；歷練點 35。
-   失敗：設 `cp_mashiro_mech_done`；`mech_grant { frame: mf_chick, pilot: npc_mashiro }`；歷練點 35。敘述：多花兩天，機甲照樣到手。
+   成功：設 `cp_mashiro_mech_done`；`mech_grant { frame: mf_chick, pilot: npc_mashiro, unique: true }`；歷練點 35。
+   失敗：設 `cp_mashiro_mech_done`；`mech_grant { frame: mf_chick, pilot: npc_mashiro, unique: true }`；歷練點 35。敘述：多花兩天，機甲照樣到手。
 
 **結局**
 

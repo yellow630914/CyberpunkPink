@@ -1,17 +1,20 @@
 // L6 功能 mech：取得與被拆的效果（內建的來源才收，ai: false）。
 //   mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }：寫一具機甲進存檔（ITEMS 14.6「開發用的取得」；夥伴的機甲線、備援路線的報酬接同一個效果）。
 //     overhauled 預設 true、耐久滿、狀態完好、掛的武器照骨架的 stock（weapons 可以另外指定）、since 是現在；where 預設 yard（取得之後落腳在墳場的整備坑）。
-//     機師已經有一具接著核心的、或不是角色：整筆落空，記一行「（人名）已經有一具機甲了。」。
+//     機師不是角色：整筆落空，記一行原因。
+//     機師已經有一具接著核心的（一位機師一顆核心）：不放第二具，這一具的骨架照骨架價折成錢進帳戶、掛著的武器收進背包，寫一行拿到什麼
+//     （fix-v015 Q1：自己買過一具的人走機師任務，付了錢或打完一場不能什麼都沒有）。
 //   mech_strip { who? }：戰敗被拆體客拆走一件掛點的武器（只拆背在身上 where: carried 的那一具）（CRAFTING 15.1「stripped」；who 預設主角）。掛點 defeat.gear 回答這個效果（戰敗拿走裝備的規則關著時從事件裡拿掉）。
 // 狀態只經由變更 mech.put、mech.patch。
 
 import type { Change, ContentEntry, Effect, EffectCtx, GameState, Kernel } from '../../core'
-import { deriveRng, toMinutes, entryWho } from '../../core'
+import { deriveRng, entryWho, formatAmount, toMinutes } from '../../core'
 import type { MechFrame } from './model'
 import { FRAME_KIND, OWNER, WEAPON_KIND } from './model'
 import type { MechUnit, MechWhere } from './own'
 import { WHERES, pilotMech, readMech, stateFor } from './own'
 import { hullMax } from './ownview'
+import { framePrice } from './parts'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const GRANT_FIELDS = ['kind', 'asked', 'frame', 'grade', 'pilot', 'where', 'unique', 'overhauled', 'weapons']
@@ -19,6 +22,8 @@ const STRIP_FIELDS = ['kind', 'asked', 'who']
 
 type Cx = { content: EffectCtx['content']; stats: Kernel['stats'] }
 const frameIn = (cx: Pick<Cx, 'content'>, id: string): MechFrame | undefined => (cx.content.hasKind(FRAME_KIND) ? cx.content.get<MechFrame>(FRAME_KIND, id) : undefined)
+
+const weaponName = (content: EffectCtx['content'], id: string): string => (content.hasKind(WEAPON_KIND) ? (content.get<ContentEntry & { name?: string }>(WEAPON_KIND, id)?.name ?? id) : id)
 
 interface GrantEffect extends Effect { frame: string; grade?: number; pilot: string; where?: MechWhere; unique?: boolean; overhauled?: boolean; weapons?: string[] }
 interface StripEffect extends Effect { who?: string }
@@ -51,8 +56,17 @@ export function grantBlock(cx: Cx, state: GameState, e: Pick<GrantEffect, 'frame
   return null
 }
 
-/** 取得的變更（效果與測試共用）；給不出去回傳空陣列。 */
+/** 機師已經有一具時，這一具折成什麼：骨架的錢（沒有骨架價的是 0）與掛著的武器；不是這種情形是 null。 */
+function insteadOf(cx: Cx, state: GameState, e: GrantEffect): { money: number; weapons: string[] } | null {
+  const frame = frameIn(cx, e.frame)
+  if (!frame || !state.actors[e.pilot] || !pilotMech(state, e.pilot)) return null
+  return { money: framePrice(frame), weapons: (e.weapons ?? frame.stock ?? []).slice(0, frame.hardpoints[0]) }
+}
+
+/** 取得的變更（效果與測試共用）；已經有一具的折成錢與武器，給不出去回傳空陣列。 */
 export function grantChanges(cx: Cx, state: GameState, e: GrantEffect): Change[] {
+  const instead = insteadOf(cx, state, e)
+  if (instead) return [...(instead.money > 0 ? [{ op: 'cred', delta: instead.money }] : []), ...instead.weapons.map((id) => ({ op: 'item', id, qty: 1 }))]
   if (grantBlock(cx, state, e)) return []
   const seq = readMech(state).seq + 1
   const unit = newUnit(cx, state, e, seq)
@@ -98,7 +112,16 @@ export function installGrant(k: Kernel): void {
     toChanges: (e, ctx) => grantChanges({ content: ctx.content, stats: k.stats }, ctx.state, withPilot(e, ctx.state)),
     describe(e0, ctx) {
       const e = withPilot(e0, ctx.state)
-      const why = grantBlock({ content: ctx.content, stats: k.stats }, ctx.state, e)
+      const cx = { content: ctx.content, stats: k.stats }
+      const instead = insteadOf(cx, ctx.state, e)
+      if (instead) {
+        const got = [
+          ...(instead.money > 0 ? [`骨架折成 C$${formatAmount(instead.money)} 進帳戶`] : []),
+          ...(instead.weapons.length ? [`掛著的${instead.weapons.map((id) => weaponName(ctx.content, id)).join('、')}收進背包`] : []),
+        ]
+        return `${entryWho(ctx.state, e.pilot)}已經有一具機甲了${got.length ? `：${frameIn(ctx, e.frame)!.name}${instead.money > 0 ? '的' : ''}${got.join('，')}` : ''}。`
+      }
+      const why = grantBlock(cx, ctx.state, e)
       return why ?? `${entryWho(ctx.state, e.pilot)}得到一具機甲：${frameIn(ctx, e.frame)?.name ?? e.frame}`
     },
   })
@@ -124,8 +147,7 @@ export function installGrant(k: Kernel): void {
       const pick = who ? stripPick(ctx.state, who) : null
       if (!pick || !who) return '機甲上沒有可以拆的武器。'
       const id = pick.unit.mounts.weapons[pick.index]!
-      const name = ctx.content.hasKind(WEAPON_KIND) ? (ctx.content.get<ContentEntry & { name?: string }>(WEAPON_KIND, id)?.name ?? id) : id
-      return `${entryWho(ctx.state, who)}的機甲被拆走了一件武器：${name}`
+      return `${entryWho(ctx.state, who)}的機甲被拆走了一件武器：${weaponName(ctx.content, id)}`
     },
   })
 

@@ -1139,7 +1139,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 902 | **`mech_grant` 的欄位**：`{ frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`；落腳預設 `yard`、大修過、耐久滿、狀態完好、武器照骨架的 `stock`、`since` 是現在、`id` 是 `m<seq>`、核心是 `core_<seq>`；機師已有一具接著核心的、或不是角色：整筆落空、一行「（人名）已經有一具機甲了。」；欄位寫錯、武器放不下、骨架不存在整批驗證不過；`ai: false`（B022） | ITEMS 14.6 | M6-mech-own「mech_grant」 |
+| 902 | **`mech_grant` 的欄位**：`{ frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`；落腳預設 `yard`、大修過、耐久滿、狀態完好、武器照骨架的 `stock`、`since` 是現在、`id` 是 `m<seq>`、核心是 `core_<seq>`；不是角色：整筆落空；機師已有一具接著核心的：見 4690；欄位寫錯、武器放不下、骨架不存在整批驗證不過；`ai: false`（B022） | ITEMS 14.6 | M6-mech-own「mech_grant」 |
 | 903 | **機甲只經由變更 `mech.put`、`mech.patch`**：`patch` 不能改 `id`、`since`、`pilot`；欄位照 `unitProblems`；`null` 拿掉可有可無的欄位；`state.ext.mech` 壞掉（不是物件、單筆壞）讀的時候略過、不丟錯 | DATA 7.6 | M6-mech-own「存檔與變更」 |
 | 904 | **帶進戰鬥**：我方、有角色的單位，機師綁的那一具在 `carried` 或 `vehicle`、大修過、不是損毀 → `unit.ext.mech_ready = { frame, grade, sync, weapons（掛著而且沒壞的）, durability_now, max_cut, source: 'own', ref }`；`yard`、`garage`、損毀、沒大修的不帶；單位上已有 `mech_ready`（敵方寫的）不蓋 | COMBAT_SYSTEM 9.4 | M6-mech-own「帶進戰鬥」 |
 | 905 | **同步（W6、W15）與編隊**：主角的同步是基本功 `sync`，夥伴與名冊成員是機師路數（`mech_rule.pilot_path`）的階（主或副取高、沒有這條路數是 0）；編隊：主角看技能 `mech_rule.formation`（條件 `ability` 沒有人註冊就當作有），其他人有機師路數就有；啟動的原因句子「還沒學會「編隊」，不能啟動機甲。」「同步不夠：要 N，你是 M。」 | ADR 0021 W6、W15 | M6-mech-own「啟動的另外兩項」 |
@@ -6151,7 +6151,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4674 | 正式包至少有一處走得到的整備坑與一處修車廠；每一間 `gas_garage` 都是修車廠 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
 | 4675 | 每一種來源停在 `yard` 的機甲，走到機甲墳場的整備坑就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
 | 4676 | 沒有整備坑的舊正式包存的檔，不改存檔、讀進來走到墳場就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
-| 4677 | 正式包沒有開墳場與標售的賣場：清單是空的，站在整備坑、標售日都沒有貨 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4677 | 正式包開了墳場殘骸與退役標售：`mech_rule` 只比引擎多填 `yard.pool`、`retire.pool`、`retire.guarantors`、`exclude` 四份清單；以機代酬（`pay.by`）是空的，引擎那一列維持全空（v0.1.4 是全部沒開） | 使用者 2026-12-24「v0.1.5 開賣」；dev/work/mech-shops.md | `engine/tests/data/fix-v015-Q1.test.ts`、`engine/tests/data/fix-v014-M7.test.ts` |
 | 4678 | 引擎在整備坑列出的「領走」，主畫面按下去就是 `mech.take`，不落到「還沒有接上系統」 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `ui/tests/garage/fix-v014-M7.test.ts` |
 | 4679 | SITES 功能欄的 `mech_service` 原樣進設施種類 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `tools/import/tests/test_fix_v014_m7.py` |
 | 4680 | 委託副本的 `stage`、`pressure` 觸發點在現實面多帶 `sheet`，值是人站的那張圖頁；內海與輿論面不帶 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/features/fix-v015-Q3-sheet.test.ts` |
@@ -6164,3 +6164,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4687 | `net.break` 指名敵人的最後一件攻擊構裝，一樣改成少 1 顆；指名沒裝著的不做 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
 | 4688 | 內海敵人的傷害骰最多少到最大那一把的一半（進位）；我方沒有這一條 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
 | 4689 | 帶著上一場重創開打的敵方單位，也照 4685 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4690 | 機師已有一具接著核心的機甲時，`mech_grant` 不放第二具：骨架照骨架價折成錢進帳戶、掛著的武器進背包，寫明拿到什麼；`pth_pilot` 每一支都拿得到東西、第 5 步照開 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts` |
+| 4691 | 喬、真白不在可綁的機師裡；她們拿到的老七、雛是獨特機甲（`unique`），不能換骨架 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts` |
+| 4692 | 機甲入手的那一行與換裝預覽的武器寫名字，不寫代號 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts`、`ui/tests/whitebox/S5b-net.test.ts` |

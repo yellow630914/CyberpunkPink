@@ -143,12 +143,12 @@ describe('mech_grant：寫一具機甲進存檔', () => {
     expect(grantOf(g, { pilot: 'pc' }).errors.join()).toMatch(/frame/)
   })
 
-  it('同一位機師第二次落空，記一行「（人名）已經有一具機甲了。」；機師不在角色裡也落空', () => {
+  it('同一位機師第二次：不放第二具，骨架折成錢、掛著的武器進背包（fix-v015 Q1）；機師不在角色裡是落空', () => {
     const g = rig({ mechs: [unit()] })
     const r = grantOf(g, { frame: 'mf_std_1', pilot: 'pc' })
     expect(r.errors).toEqual([])
-    expect(r.changes).toEqual([])
-    expect(r.lines).toEqual(['你已經有一具機甲了。'])
+    expect(r.changes).toEqual([{ op: 'item', id: 'mw_gun', qty: 1 }, { op: 'item', id: 'mw_blade', qty: 1 }])
+    expect(r.lines).toEqual(['你已經有一具機甲了：標準機掛著的雙聯機槍、刃臂收進背包。'])
     const ghost = grantOf(g, { frame: 'mf_std_1', pilot: 'ghost' })
     expect(ghost.changes).toEqual([])
     expect(ghost.lines[0]).toMatch(/查不到這個人/)
@@ -170,8 +170,8 @@ describe('mech_grant：寫一具機甲進存檔', () => {
     const g = rig({ actors: [JOE] })
     const r = g.k.effects.resolve([{ kind: 'mech_grant', frame: 'mf_std_1', pilot: 'pc' }, { kind: 'mech_grant', frame: 'mf_std_1', pilot: 'joe' }, { kind: 'mech_grant', frame: 'mf_std_1', pilot: 'pc' }], effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(r.errors).toEqual([])
-    expect(r.changes).toHaveLength(2)
-    expect(r.lines[2]).toBe('你已經有一具機甲了。')
+    expect(r.changes.filter((c) => c.op === 'mech.put')).toHaveLength(2)
+    expect(r.lines[2]).toMatch(/^你已經有一具機甲了：/)
     put(g, r.changes)
     expect(mechsOf(g.state).map((m) => [m.id, m.pilot])).toEqual([['m1', 'pc'], ['m2', 'joe']])
   })

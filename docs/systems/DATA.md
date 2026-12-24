@@ -1648,7 +1648,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `pay` | `{ grade_min: 3, chance: 0.5, ratio: 0.5, grade_cap: 3, by: {} }` | 以機代酬（M7-economy-gaps，暫定）：`by` 是 { 委託人的勢力 id: 骨架 id }（預設空）；委託等級 ≥ `grade_min`、現金報酬 ≥ 標售價 × `ratio`、擲過 `chance` 才回答 `fixer.reward`；給的機體級 ＝ 委託等級 − 1，最高 `grade_cap`，連核心、已大修、落在整備坑 |
 | `exclude` | `[]` | 不能綁通用機體的機師 id（固定夥伴喬、真白） |
 
-`pool`、`guarantors`、`exclude`、`by` 預設**全空**：骨架 id 與 npc id 是內容，由世界包蓋掉這一列；正式包還沒有填，候選在 ITEMS 14.2 節「備援路線的清單」。
+`pool`、`guarantors`、`exclude`、`by` 預設**全空**：骨架 id 與 npc id 是內容，由世界包蓋掉這一列；正式包填了前三樣（`by` 還是空的），內容在 ITEMS 14.2 節「備援路線的清單」，由 `tools/import/base_rules.py` 產生。
 
 - **零件**（內容種類 `part`，7.2 節）：整備用到五種 `type`：`plate`（板材）、`actuator`（致動器）、`power`（電源）、`neuron`（機械神經元）、`sensor`（感測器）；輔助槽只收後四種。零件一件一疊，背包裡的物品 id 就是零件的 id。
 - **機甲殘件**（物品，`kind: 'mech_scrap'`）：帶 `frame`（骨架 id）、`grade`（沒寫看骨架）；id 慣例 `mech_scrap_<骨架 id>`，敵人的 `loot` 掉的就是它（ENEMIES 11.4 節）。大修時一件抵兩件零件。
