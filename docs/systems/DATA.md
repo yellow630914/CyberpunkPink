@@ -2984,7 +2984,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `affinity`、`loyalty`、`favor`、`hostility`、`standing`、`popularity`、`fame` | `key`（人、勢力、區的 id）、`amount` |
 | `hostility_floor` | `key`、`amount`、`days` |
 | `rep`、`insight`、`neighborhood`、`credibility`、`satisfaction`、`heat`、`highlight` | `amount` |
-| `item` | `id`、`qty`（少寫為 1）。`id` 可以是任何背包種類（物品、零件、構裝、SKIN、快駭；1.2 節）：獨特零件也寫 `item`，**沒有 `part` 這個效果**（M7-engine-D） |
+| `item` | `id`、`qty`（少寫為 1）。`id` 可以是任何背包種類（物品、零件、構裝、SKIN、快駭；1.2 節）：獨特零件也寫 `item`，**沒有 `part` 這個效果**（M7-engine-D）；設計圖做的成品（武器、義體、防具）用 `gear_give { id, qty }` |
 | `flag` | `key`、`value`（少寫為 true；`false` 是存一個 false、`null` 是清掉，見 14.7 節） |
 | `bridge` | `param`、`amount` |
 | `tendency` | `tag`、`to` |
@@ -3000,7 +3000,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | **只能寫物件的一組**：`relation_tag`、`npc_desc`、`dress`、`undress`、`start_commission`、`move`、`fight`、`start`、`memory`、`feed`、`later`、`district_state`、`condition`、`order`、`commission_link` | `["<種類>", { … }]`，第二個元素是物件、整個展開（物件裡不再寫 `kind`）；多寫或不是物件是錯誤 |
 
 - **多寫參數是錯誤**（超過那一列的個數）；**少寫的用預設**（只有 `item` 的 `qty` 是 1、`flag` 的 `value` 是 true，其餘沒寫就是沒有那個欄位，由效果自己的檢查決定缺了算不算錯）；沒列在表上的種類只能寫物件。
-- 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`item`、`perk` 這兩種的檢查要看狀態（背包夠不夠、有沒有這個特質），載入時略過；但 `item` 的 id 查不查得到與狀態無關，`ready` 階段照查（背包放得下的種類與設計圖裡都沒有，就是錯誤，訊息點名任務線、任務點與 id；QD-3）。
+- 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`perk` 的檢查要看狀態（有沒有這個特質），載入時略過；`item` 的 id、數量、風格在 `ready` 階段照查，背包夠不夠不查（id 不在背包放得下的種類裡就是錯誤，訊息點名任務線、任務點與 id；QD-3）。`item` 寫了設計圖的 id 會照 `gear_give` 給。
 
 **報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["item", "<零件 id>"]`：外皮、晶片、槍靈也一樣；AUDIT-quests AUD-Q1，M7-engine-D）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
 

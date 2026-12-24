@@ -411,8 +411,8 @@ export const EFFECT_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> 
   item: { qty: 1 }, flag: { value: true },
 }
 
-/** 載入時不問效果自己的 validate 的種類：它的檢查要看狀態（背包夠不夠、有沒有這個特質），用空白的狀態跑會誤報。 */
-const STATE_DEPENDENT = new Set(['item', 'perk'])
+/** 載入時不問效果自己的 validate 的種類：它的檢查要看狀態（有沒有這個特質），用空白的狀態跑會誤報。 */
+const STATE_DEPENDENT = new Set(['perk'])
 
 export interface ConvertedEffect { effect: Effect | null; problems: string[] }
 
@@ -441,10 +441,15 @@ function validateEffects(k: Kernel, effects: Effect[], path: string, at?: { ques
   let ctx
   try { ctx = effectCtx(k, blankState(0), { source: 'builtin' }) } catch { return out }
   effects.forEach((e, i) => {
-    // item 的 id 查得到查不到和狀態無關，不能跟著下面一起略過（DATA 14.12：效果都在清單內、參數合法）；背包夠不夠才看狀態。
-    // 背包放得下的種類之外，設計圖（blueprint）的 id 也算：成品的那一疊就用設計圖的 id（正式世界的槍手、義體結局報酬就是這樣給的）
-    if (e.kind === 'item' && typeof e.id === 'string' && !e.id.startsWith('$') && !k.content.bagEntry(e.id) && !(k.content.hasKind('blueprint') && k.content.has('blueprint', e.id))) {
-      out.push(`${path}[${i}]：${at ? `任務線 ${at.quest} 的任務點「${at.node}」` : '這一筆結果'}給的物品 ${e.id} 查不到（背包放得下的種類與設計圖裡都沒有這個 id）`)
+    // item 的格式（id 查得到、數量、風格）和狀態無關，載入時照它自己的檢查查（DATA 14.12：效果都在清單內、參數合法）；背包夠不夠才看狀態，用 formatOnly 略過。
+    // 設計圖的 id 已經在 convertEffects 換成 gear_give；還留在 item 的是換不了的（拿走成品），執行時整步會被擋下，所以這裡就報
+    if (e.kind === 'item' && typeof e.id === 'string') {
+      if (e.id.startsWith('$')) return
+      if (!k.content.bagEntry(e.id)) {
+        out.push(`${path}[${i}]：${at ? `任務線 ${at.quest} 的任務點「${at.node}」` : '這一筆結果'}給的物品 ${e.id} 查不到（背包放得下的種類裡沒有這個 id；組好的武器、義體、防具用 gear_give 給）`)
+        return
+      }
+      out.push(...k.effects.validate([e], { ...ctx!, formatOnly: true }, `${path}[${i}]`))
       return
     }
     if (STATE_DEPENDENT.has(e.kind)) return
@@ -464,6 +469,16 @@ export function dressAt(e: Effect, at: { quest: string; node: string }): Effect 
   return { ...e, ...(e.until === undefined ? { until: 'node' } : {}), ...(e.quest === undefined ? { quest: at.quest } : {}), ...(e.node === undefined ? { node: at.node } : {}) }
 }
 
+/**
+ * item 寫了設計圖的 id：換成 gear_give（給一件組好的成品；fix-long T1）。核心的 item 只收背包種類，照原樣送出去整步都會被擋；
+ * 以前載入檢查放行這個寫法，已經做好的世界包與匯出的任務可能就是這樣寫的。拿走（qty 是負的）與背包種類裡有同一個 id 的不換。
+ */
+function productGift(k: Kernel, e: Effect): Effect {
+  if (e.kind !== 'item' || typeof e.id !== 'string' || (typeof e.qty === 'number' && e.qty < 0)) return e
+  if (k.content.bagEntry(e.id) || !k.content.hasKind('blueprint') || !k.content.has('blueprint', e.id) || !k.effects.has('gear_give')) return e
+  return { ...e, kind: 'gear_give' }
+}
+
 export function convertEffects(k: Kernel, raw: unknown, opts: ConvertOpts & { path?: string } = {}): ConvertedEffects {
   const path = opts.path ?? 'effects'
   if (raw === undefined) return { effects: [], problems: [] }
@@ -473,7 +488,7 @@ export function convertEffects(k: Kernel, raw: unknown, opts: ConvertOpts & { pa
   raw.forEach((r, i) => {
     const c = convertEffect(r, `${path}[${i}]`)
     problems.push(...c.problems)
-    if (c.effect) effects.push(opts.at ? dressAt(c.effect, opts.at) : c.effect)
+    if (c.effect) effects.push(productGift(k, opts.at ? dressAt(c.effect, opts.at) : c.effect))
   })
   if (opts.refs !== false) {
     effects.forEach((e, i) => { if (!k.effects.has(e.kind)) problems.push(`${path}[${i}].kind：效果 ${e.kind} 還沒有人註冊（對應的功能沒裝，或打錯了）`) })

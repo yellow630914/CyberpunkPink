@@ -5999,3 +5999,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4522 | 給 AI 的共同記憶：玩家的話指明哪一天（第一天、第 12 天、昨天、前天），那一天的先給；沒指明時一天內、三天內、更早的輪流，同一地點不會讓日常贏過重要；判定、算關係、正文的預設筆數一樣 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
 | 4523 | 自由行動的大成功、大失敗記 1，關係階段改變才 2；記憶的字不帶「（骰 …）」 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
 | 4524 | 還沒還的人情給判定、算關係、正文（涉及的人、話裡提到的人）；對象不在裡面的記憶寫「某某沒參與」 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
+| 4525 | 效果 `gear_give` 給的成品和商店賣的是同一份資料（原廠零件、照規格、全新），一件一疊、編號不重複 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4526 | `gear_give` 只收內建來源：AI 與玩家要不到，也不在 AI 可以用的效果清單裡 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4527 | `gear_give` 的 id 不是設計圖、原廠零件不齊、數量不在 1～100 都擋下；任務在載入時就驗 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4528 | 任務的 `item` 寫了設計圖的 id 時照組好的成品給；換不了的（例如拿走成品）載入時報錯，不留到玩到那一步 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4529 | 任務的 `item` 效果的 id、數量、風格在載入時驗；背包夠不夠不驗 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4530 | 敵人掉落寫設計圖的 id 時，每一件都帶原廠零件與自己的編號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |

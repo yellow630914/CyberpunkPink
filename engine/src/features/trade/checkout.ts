@@ -2,8 +2,8 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData, styleIds, toMinutes } from '../../core'
-import type { BlueprintEntry, ProductData } from '../../core'
+import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, stockProductChange, styleData, styleIds, toMinutes } from '../../core'
+import type { BlueprintEntry } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
 import { bugRolls, dueOf, permitBlock, requiresBlock, reserveBlock } from './extras'
 import { licenseLock } from './license'
@@ -403,8 +403,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
       continue
     }
     for (let i = 0; i < l.qty; i++) {
-      const data: ProductData = { uid: `pr${state.seq.uid + 1 + minted++}`, parts: clone(bp.stock ?? {}), quality: 'standard', state: 'new', ...(l.lock ? { lock: clone(l.lock) } : {}) }
-      changes.push({ op: 'item', id: l.item, qty: 1, data: data as unknown as Record<string, unknown> })
+      changes.push(stockProductChange(bp, `pr${state.seq.uid + 1 + minted++}`, l.lock ? { lock: clone(l.lock) } : {}))
     }
   }
   if (minted > 0) changes.push({ op: 'uid', advance: minted })

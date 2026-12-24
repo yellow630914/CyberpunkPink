@@ -18,7 +18,7 @@
 //         零件的數值鍵照核心的 partStatEffects，0em）和戴著的飾品（物品的 effects）一直生效（passive.ts）
 //   掛點  creation.step（features/creation 宣告）：建角第 9 步的物品與武器、護甲（點數、等級、類別、出身）與出身白給的 kit_free（creation.ts）
 //   起始  夥伴進名冊（roster.join）時給 npc.kit 寫的東西（report.after；kit.ts；報告 gear.kit，每位一次、旗標 kit_given:<npc>）
-//   效果  gear_take（拿走身上的裝備；內建的來源才收，ai: false）；掛點 defeat.gear 對它回答 true
+//   效果  gear_give（給一件用原廠零件組好的武器、義體、防具；give.ts；fix-long T1）、gear_take（拿走身上的裝備；都是內建的來源才收，ai: false）；掛點 defeat.gear 對它回答 true
 //   變更  gear.dye（染色）；報告 gear.dye（dyeDraft）
 // 對外：styleOf、carryLoadOf、carryCapBase、overweight、dyeBlock、dyeDraft、dyeOf、gearRules。
 
@@ -31,6 +31,7 @@ import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { dressWarnings, installDress } from './dress'
 import { expiredDrafts, expiresProblems } from './expiry'
 import { isColor } from './dye'
+import { installGive } from './give'
 import { kitAfterJoin, repairKitWear } from './kit'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 import { outfitCount, outfitProblems } from './outfit'
@@ -67,6 +68,7 @@ export { wornPassives } from './passive'
 export { DYE_ACTION, DYE_TAG, dyeBlock, dyeDraft, dyeOf, dyeQuote, dyeProblems, dyeShopHere, isColor } from './dye'
 export type { DyeBy, DyeColors, DyeOpts } from './dye'
 export { reachBlock } from './reach'
+export { GIVE_KIND } from './give'
 export { TAKE_KIND } from './take'
 export { DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, UNDRESS_ACTION, dressDraft, dressLockChange, dressPick, dressPickOptions, dressRules, dressView, locksOf, stashOf, undressDraft } from './dress'
 export type { DressInput } from './dress'
@@ -88,6 +90,7 @@ export const gearFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     installChanges(k)
     installRide(k)
+    installGive(k)
     installTake(k)
     installWearing(k)
     installDress(k)

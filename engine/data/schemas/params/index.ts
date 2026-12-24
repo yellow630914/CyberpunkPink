@@ -62,6 +62,7 @@ import effectFollowers from './effect/followers.json'
 import effectFootage from './effect/footage.json'
 import effectFreeTreat from './effect/free_treat.json'
 import effectGateClear from './effect/gate_clear.json'
+import effectGearGive from './effect/gear_give.json'
 import effectGearTake from './effect/gear_take.json'
 import effectGrace from './effect/grace.json'
 import effectGuardBonus from './effect/guard_bonus.json'
@@ -442,6 +443,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectFootage as ParamTable,
   effectFreeTreat as ParamTable,
   effectGateClear as ParamTable,
+  effectGearGive as ParamTable,
   effectGearTake as ParamTable,
   effectGrace as ParamTable,
   effectGuardBonus as ParamTable,
