@@ -68,6 +68,14 @@ watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: t
 const launderSite = computed(() => e.trade.launderSite(props.shopId))
 /** 洗錢攤沒貨可買、也沒有玩家能賣給它的東西時，只剩洗錢（上面不放一間空商店；0gr-6）。貨、優惠、能賣的東西是引擎的 shopView 說了算 */
 const launderOnly = computed(() => !!launderSite.value && !!view.value && view.value.shelf.length === 0 && view.value.deals.length === 0 && view.value.sell.length === 0)
+/** 只收不賣的店（當舖）：店種沒有賣的類別、貨架與優惠也是空的；一進店就停在「賣」（fix-long T2-26） */
+const buysOnly = computed(() => {
+  const v = view.value
+  if (!v || v.shelf.length || v.deals.length) return false
+  const t = e.creation.entryOf('shop_type', v.shop.type) as { catalog?: string[]; buys?: string[] } | null
+  return !t?.catalog?.length && !!t?.buys?.length
+})
+watch(() => props.shopId, () => { if (buysOnly.value) tab.value = 'sell' }, { immediate: true })
 /** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
 /** 等級：照內容上寫的（物品、零件、設計圖、構裝；背包那邊用同一個來源 gradeOfId），貨架那一列有就用貨架的（0ir：賣分頁的構裝不再一律 I） */
@@ -259,7 +267,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           </div>
         </div>
         <div v-if="tab === 'buy'" class="goods" data-shelf>
-          <div v-if="!view.shelf.length" class="empty-note">今天沒有上架的東西。</div>
+          <div v-if="!view.shelf.length" class="empty-note">{{ buysOnly ? '這間店只收東西，不賣。' : '今天沒有上架的東西。' }}</div>
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
             <ItemSlot :item="slotOf(r.item, r.name, r.tags, r.grade)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">

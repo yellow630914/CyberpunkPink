@@ -6023,3 +6023,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4546 | 檢定標籤 `net` 只給在網內的人；主角在網內時，隊上代擲與協力只從這些人挑 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-net-party.test.ts`、`engine/tests/features/M6-quest-run.test.ts` |
 | 4547 | 要進內海的人有人燒傷還沒過時，內海面與它的每一條路都帶原因（`block`）；現實面不受影響 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-burn-face.test.ts` |
 | 4548 | 子網的巡邏不擋路：站到牠那個節點上算一個回合，擦身而過之後走得過去 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-patrol.test.ts` |
+| 4549 | 匯入時檢查，不過就不寫內容包：`item` 效果不能指到設計圖；找人開頭而且寫了地點的任務，那個人的出沒表至少有一個時段在那裡 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `tools/import/lib/pack_checks.py`、`tools/import/tests/test_fix_long_t2.py` |
+| 4550 | 當舖只收不賣：貨架是空的、收 13 類、付現金；用正常價錢買來轉賣給它不會賺 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `engine/tests/features/fix-long-T2-pawn.test.ts` |

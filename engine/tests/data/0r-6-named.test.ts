@@ -100,7 +100,7 @@ describe('不變式 2780：地標', () => {
   it('有人出沒的地標（不是出入口）用地標範本、staff: false', () => {
     const ent = entranceSet()
     const list = [...hauntedSet()].filter((k) => !ent.has(k)).filter((k) => { const [b, m] = k.split('/') as [string, string]; return facOf(b, m)!.type === 'landmark' })
-    // 現在是 37 間；出沒表改了會變，只擋「整批沒寫」
+    // 現在是 38 間；出沒表改了會變，只擋「整批沒寫」
     expect(list.length).toBeGreaterThanOrEqual(30)
     const wrong = list.filter((k) => { const [b, m] = k.split('/') as [string, string]; const f = facOf(b, m)!; return !LANDMARK_MAPS.includes(f.map) || f.staff !== false })
     expect(wrong).toEqual([])

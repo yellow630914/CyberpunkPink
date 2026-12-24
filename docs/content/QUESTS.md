@@ -361,7 +361,7 @@
 2a. **奈奈的消息**｜at：同上｜條件：`org_oldport_nana`｜kind：`choice`
    收下消息，你就欠奈奈一個小人情。
    選項：
-   - 收下消息：成功：設 `org_oldport_tip`、`org_oldport_asked`。
+   - 收下消息：成功：`owed 奈奈 small`；設 `org_oldport_tip`、`org_oldport_asked`。
    - 不收：成功：設 `org_oldport_asked`。
 3. **夜市碼頭的攤**｜at：`block` 舊港・夜市碼頭｜條件：`org_oldport_asked`；`hours` 20～4｜kind：`choice`
    攤主請了兩個喝醉的祭典組的人站在攤子旁邊。他說錢這週真的沒有。
@@ -378,15 +378,16 @@
 4. **貨櫃屋門口**｜不寫 at｜條件：`org_oldport_collected`；`at_home`｜kind：`choice`
    陸伯把錢點過一遍，抽出你的那一份，說了一句「記得了」。雷在你家門口等，他在碼頭的賭檔欠過你一頓飯，從那以後每次都多請你一頓。雷的手機錄到了你在攤子前的樣子，他問你要不要留著（帶子不外流）。有 `org_oldport_tip` 時，奈奈也來了，她說她那個人情不急，今晚先請她喝一杯茶就好（欠的要還）；沒有時，奈奈也來了，她要你請她喝一杯茶。
    選項：
-   - 請奈奈喝一杯茶：成功：設 `org_rules_done`、`org_oldport_done`、`org_done`。
+   - 請奈奈喝一杯茶（`flags_none: [org_oldport_tip]`）：成功：設 `org_rules_done`、`org_oldport_done`、`org_done`。
+   - 請奈奈喝一杯茶，還掉人情（`org_oldport_tip`）：成功：`favor_spend { dir: owed_by_pc, who: npc_nana, size: small }`；設 `org_rules_done`、`org_oldport_done`、`org_done`。
    - 不請（`flags_none: [org_oldport_tip]`）：成功：設 `org_rules_done`、`org_oldport_done`、`org_done`。
-   - 人情先欠著（`org_oldport_tip`）：成功：`owed 奈奈 small`；設 `org_rules_done`、`org_oldport_done`、`org_done`。
+   - 人情先欠著（`org_oldport_tip`）：成功：設 `org_rules_done`、`org_oldport_done`、`org_done`。
 
 **結局**
 
 - **完成**（`org_oldport_done`）：歷練點 20；C$168；陸伯親密度 +5；奈奈親密度 +5；陸伯用來拆信的那把刀片，物品「字據」。
 
-**備註**：C$168 是委託錢 C$240 扣掉 ① 先付的 C$72。「字據」是刃，I 級。「沒砸攤時胭脂堂好感 +2」移到 ③ 不動手的三個選項；動手時攤子有沒有被打翻要看戰鬥的格子，這一條（陸伯 −5）留在 ③a 的本文。收下消息的小人情：請了茶就還掉，沒請的在 ④ 記成 `owed`。
+**備註**：C$168 是委託錢 C$240 扣掉 ① 先付的 C$72。「字據」是刃，I 級。「沒砸攤時胭脂堂好感 +2」移到 ③ 不動手的三個選項；動手時攤子有沒有被打翻要看戰鬥的格子，這一條（陸伯 −5）留在 ③a 的本文。收下消息的小人情：在 ②a 記成 `owed`；④ 請了茶就還掉（`favor_spend`），沒請的留著。
 
 **可錯過／互斥／期限**：③ 的四個做法只能用一個；奈奈的消息（`org_oldport_tip`）不收就沒有第一個選項。
 
@@ -483,16 +484,16 @@
    成功：設 `org_under_salvaged`。
 3c. **撈回來的東西**｜at：同上｜條件：`org_under_salvaged`｜kind：`story`
    撈回來的除了那份帳，還有一小段舊網的殘片，這是戰利品，進你的背包（東西歸帶頭的分）；打散的遺魂不用再追（翻了的人不補槍）。零在網內錄下了遺魂的樣子，問你可不可以貼到她的頻道（帶子不外流）。
-   成功：設 `org_under_file`。
+   成功：設 `org_under_file`；物品「月台」。
 4. **月台市**｜at：`block` 地下層・月台市｜條件：`org_under_file`｜kind：`story`
    你把帳交回去，伊萊莎在那張卡片的後四條旁邊用鉛筆補上勾，什麼也沒說。雷在月台市的市集等你，他被債主追到地下層的那年，和你在這裡分一個鋪位睡了半年。賣電池的人說錢還差一點，先拿兩顆電池抵，剩下的下週還（欠的要還）。
    成功：設 `org_rules_done`、`org_under_done`、`org_done`。
 
 **結局**
 
-- **完成**（`org_under_done`）：歷練點 20；C$128；物品：標準電池-100 兩個；伊萊莎親密度 +5；零親密度 +5；舊網節點撈上來的殘片，物品「月台」。
+- **完成**（`org_under_done`）：歷練點 20；C$128；物品：標準電池-100 兩個；伊萊莎親密度 +5；零親密度 +5。
 
-**備註**：委託錢 C$240：① 先付 C$72，結局 C$128 加兩顆普通的電池（抵 C$40，寫成「標準電池-100」兩個）。「月台」是晶片，I 級。伊萊莎的親密度 +5 也算進她的線的門檻。伊萊莎的線 ①（不肯教）照常在之後開始；這條線設的 `org_under_eliza` 等於「見過伊萊莎」（`fx_eliza_met`，見潛網者的線）。③ 原本 `at` 寫網內的舊網節點：那是隨機的網內地圖，不能當 `at`（DATA 14.4），`netfight` 在人現在站的地方開，所以 ③ 寫在月台市（身體放的售票亭）。③ 的「跟她下去」寫條件 `has_deck`（主角現在用得了一副甲板：自己的、租的、隊友借的〔帶潛〕都算；0dn，使用者 2026-12-10 裁決）：沒有甲板時這個選項不出現，只剩「守著身體」。
+**備註**：委託錢 C$240：① 先付 C$72，結局 C$128 加兩顆普通的電池（抵 C$40，寫成「標準電池-100」兩個）。「月台」是晶片，I 級，就是 ③c 撈上來的殘片，在 ③c 給。伊萊莎的親密度 +5 也算進她的線的門檻。伊萊莎的線 ①（不肯教）照常在之後開始；這條線設的 `org_under_eliza` 等於「見過伊萊莎」（`fx_eliza_met`，見潛網者的線）。③ 原本 `at` 寫網內的舊網節點：那是隨機的網內地圖，不能當 `at`（DATA 14.4），`netfight` 在人現在站的地方開，所以 ③ 寫在月台市（身體放的售票亭）。③ 的「跟她下去」寫條件 `has_deck`（主角現在用得了一副甲板：自己的、租的、隊友借的〔帶潛〕都算；0dn，使用者 2026-12-10 裁決）：沒有甲板時這個選項不出現，只剩「守著身體」。
 
 **可錯過／互斥／期限**：③ 只能走一邊。
 
@@ -516,17 +517,17 @@
 **任務點**
 
 1. **第一次潛入**（第 2 天）｜不寫 at｜kind：`story`
-   $pc.fixer_npc說有人在大街的皮店替你寄放了一張兌換券。你從最近的潛艙店或自己的甲板潛進港灣，從房間的電梯上大街，在皮店看看街頭的 SKIN。這一步會學到：潛入與登出、港灣、大街、SKIN、RAM。沒有甲板的主角用潛艙店的租用甲板，押金由$pc.fixer_npc付。
+   $pc.fixer_npc叫你去大街的皮店看看。你從最近的潛艙店或自己的甲板潛進港灣，從房間的電梯上大街，在皮店看看街頭的 SKIN。這一步會學到：潛入與登出、港灣、大街、SKIN、RAM。沒有甲板的主角用潛艙店的租用甲板，押金由$pc.fixer_npc付。
    成功：設 `org_week1_dive`；歷練點 5。
 2. **過一道閘門**（第 3 天）｜不寫 at｜kind：`choice`
    $pc.fixer_npc要你把一個登記過的包裹送過最近一處要掃橋的閘門（地鐵站、企業大樓、冠冕區的檢查哨），交給另一頭的人。包裹裡的東西是「登記」級，掃得到也過得去；你自己身上帶的東西可能就不是了。（工單 0in 設計備註：掃橋照 [LIFE]〔../world/LIFE.md〕 2.1 節，沒有檢定；身上有「許可」以上又沒有許可的東西時，照規則處理〔藏匿、賄賂或被扣〕。）送到之後對方問你要現金還是匯進帳戶（洗過的錢少一成五）。這一步會學到：掃橋、合法性、現金晶片與帳戶。
    選項：
    - 現金：成功：C$40；設 `org_week1_scan`；歷練點 5。
-   - 匯進帳戶：成功：C$34；設 `org_week1_scan`；歷練點 5。
+   - 匯進帳戶：成功：帳戶 +34；設 `org_week1_scan`；歷練點 5。
 3. **拆開再裝回去**（第 4 天）｜不寫 at｜條件：`at_home`｜kind：`check`
    起始夥伴拿來一把卡住的 I 級武器（或一件磨破的護甲），說只要換一個零件就好。零件已經由$pc.fixer_npc放在你家門口（有工作台的住處，或由$pc.fixer_npc借你他的）。換武器的零件或換護甲的纖維都用機械（CRAFTING：武器與護甲用機械）。成功後那件東西歸你。這一步會學到：設計圖與零件、組裝畫面、等級色。
    檢定：機械 DC 10。
-   成功：設 `org_week1_craft`；歷練點 5；物品「M1 制式手槍」。
+   成功：設 `org_week1_craft`；歷練點 5；`gear_give { id: wpn_m1_issue_pistol, qty: 1 }`。
 4. **第一場內海的仗**（第 5 天）｜不寫 at｜kind：`choice`
    一間倒掉的小公司留下一座沒人管的子網（I 級，兩層），裡面還有一份帳。$pc.fixer_npc說白蕾絲會拉警報，但這裡早就沒有人會來；粉的會試著釘住你，別讓她釘。這一步會學到：內海戰鬥、感載與餘韻、閃斷、同步檔位、追蹤度、拔線。有橋的話你下去打，沒有甲板就由$pc.fixer_npc帶你潛；沒有橋的話，他自己下去，你在旁邊看。
    選項：
@@ -605,7 +606,7 @@
    沈棠說合約寫明槍靈屬於公司，她自己走得掉，小滿走不掉。她讓你決定。（工單 0in 設計備註：護送本身是下一點的委託副本。）交回的話，你陪沈棠把小滿的離職申請撤回，她留在崑崙；小滿被恢復出廠，最後一句話是對你說的謝謝。（工單 0me 設計備註：交回的獨特設計圖「鳴鸞」是智慧手槍，IV 級；崑崙大樓在冠冕區，IV 級以內。）
    選項：
    - 護送：成功：帶小滿離開崑崙大樓；設 `pth_gunner_escort_lead`。
-   - 交回：成功：設 `pth_gunner_return`；沈棠親密度 −20；崑崙好感 +15；物品「鳴鸞」。
+   - 交回：成功：設 `pth_gunner_return`；沈棠親密度 −20；崑崙好感 +15；`gear_give { id: wpn_singing_phoenix, qty: 1 }`。
 6. **離職**｜at：`bridge` 千本通南口｜條件：`pth_gunner_escort_lead`｜kind：委託副本
    沈棠決定帶小滿離開崑崙。你要護送她們穿過櫻線，一路走到千本通南口；崑崙的人不會讓她們走得安靜。
    - **護送**：委託副本「離職」。類型：護送；主面：現實；三個階段（失敗時四個）：① 出發前的安排〔現實、內海、輿論〕：內海是把小滿的回傳斷乾淨，輿論是讓沈棠的離職先上新聞，對方不敢動手 ② 路上〔現實〕：崑崙的外門弟子與執劍護法（II～III 級）在櫻線的月台攔人 ③ 抵達〔現實〕：千本通南口，崑崙的師姐（`en_kl_senior`，III 級首領）等在牌樓下。戰敗事件：`arrest`（崑崙的預設）。直播目標：撐到抵達時熱度 40。結果：設 `pth_gunner_escort`；崑崙的敵對值 +30；沈棠離開崑崙，成為名冊上的人（槍手 4 階、潛網者 2 階）；小滿成為你的槍靈（**V 級報酬**「小滿」）。
@@ -629,8 +630,8 @@
 
 **結局**
 
-- **最後一發**（`pth_gunner_duel_won`）：喬把你那一發的彈殼釘在酒吧「彈殼」的牆上，就在她自己的那一顆旁邊；物品「最後一發」；喬親密度 +10；特攻姬好感 +5；歷練點 60；設 `pth_gunner_done`。
-- **沒打的一發**（`pth_gunner_duel_refused`）：黛比說會用槍的人不一定要用槍，把設計圖照樣交給你；物品「最後一發」；歷練點 60；設 `pth_gunner_done`。
+- **最後一發**（`pth_gunner_duel_won`）：喬把你那一發的彈殼釘在酒吧「彈殼」的牆上，就在她自己的那一顆旁邊；`gear_give { id: wpn_last_shot, qty: 1 }`；喬親密度 +10；特攻姬好感 +5；歷練點 60；設 `pth_gunner_done`。
+- **沒打的一發**（`pth_gunner_duel_refused`）：黛比說會用槍的人不一定要用槍，把那把槍照樣交給你；`gear_give { id: wpn_last_shot, qty: 1 }`；歷練點 60；設 `pth_gunner_done`。
 
 **備註**：「最後一發」是孤星連的設計圖（手槍，II 級，星旗牌，見一覽）。特攻姬好感 +5：她們看了全程。⑤～⑥ 的分支各自的報酬寫在那一點（護送：V 級「小滿」；交回：IV 級設計圖「鳴鸞」）。④ 失敗立的 `pth_gunner_escort_hard` 是「下一點的護送多一個階段」，等委託副本拆出來（Q-G）時讀。③a 原文「照她的『溺感邊緣』特徵擲過線，沒過線時同上」：任務沒有讀特徵擲骰的寫法，寫成玩家選的兩條路（近似）；「舊港的溺感者事件權重上升一週」沒有讀者，留在這裡。
 
@@ -760,7 +761,7 @@
 
 **結局**
 
-- **再開一次**（`pth_pilot_flight`）：歷練點 60；物品「再開一次」；設 `pth_pilot_done`。
+- **再開一次**（`pth_pilot_flight`）：歷練點 60；`gear_give { id: cyb_open_once_more, qty: 1 }`；設 `pth_pilot_done`。
 
 **備註**：你有了自己的機甲（COMBAT_SYSTEM 第 9 節）；機甲在 ④a、④b、④d 或 ④c 的付錢那一支拿到骨架時就寫進存檔（落腳在墳場的整備坑），⑤ 把它叫醒。「再開一次」是機師的設計圖（機甲的武裝掛點，III 級，見一覽）。計數器只有戰姬的骨架動 `hizakura` −1（寫在 ④b）；拼裝的「無宿眾好感 +5」寫在 ④c、④d。三種骨架的差別：
 
@@ -847,7 +848,7 @@
 
 **結局**
 
-- **執照**（`pth_ripper_end_license`）：設 `angel_member`；天使急救好感 +10；物品「白銀出勤包」；歷練點 60；設 `pth_ripper_done`。
+- **執照**（`pth_ripper_end_license`）：設 `angel_member`；天使急救好感 +10；`gear_give { id: cyb_silver_duty_pack, qty: 1 }`；歷練點 60；設 `pth_ripper_done`。
 - **無照的診所**（`pth_ripper_end_clinic`）：鄰里 +3；歷練點 60；設 `pth_ripper_done`。
 - **白袍**（`pth_ripper_end_nectar`）：蜜腺好感 +15；物品「白袍」；歷練點 60；設 `pth_ripper_done`。
 
@@ -928,8 +929,8 @@
 
 **結局**
 
-- **不留痕**（`pth_netrunner_clean`）：物品「不留痕」；Min親密度 +10；歷練點 60；設 `pth_netrunner_done`。
-- **留了一點痕**（`pth_netrunner_traced`）：物品「誰教你」；夜鶯的敵對值 +10；歷練點 60；設 `pth_netrunner_done`。
+- **不留痕**（`pth_netrunner_clean`）：`gear_give { id: cyb_no_trace, qty: 1 }`；Min親密度 +10；歷練點 60；設 `pth_netrunner_done`。
+- **留了一點痕**（`pth_netrunner_traced`）：`gear_give { id: cyb_who_taught_you, qty: 1 }`；夜鶯的敵對值 +10；歷練點 60；設 `pth_netrunner_done`。
 
 **備註**：不留痕：你在夜鶯的子網裡沒有留下任何東西；「不留痕」是 **V 級**自製甲板的設計圖（屬性見檔案最後的 V 級一覽）；Min 說她想看你的甲板。留了一點痕：你出來了，夜鶯記得一個沒有臉的訪客；「誰教你」是自製甲板的設計圖（III 級，同人牌，見一覽）。老師的計數器見 ③b、④b（回聲那一邊最多 `wall` +2）。
 
@@ -3914,7 +3915,7 @@
 **結局**
 
 - **安息**（`rg_mommy_end_rest`）：沉溺 +3；`rogue_mommy +1`；`tendency { tag: tg_pamper, to: deep }`；`memory { text: "葉明川教你修一台老式暖爐" }`；物品「小夜燈」。敘述：獨特零件「小夜燈」（II）。
-- **懷裡**（`rg_mommy_end_keep`）：沉溺 +3；`rogue_mommy +2`；`tendency { tag: tg_pamper, to: deep }`；`wall +1`；物品「搖籃」設計圖。敘述：之後媽咪的蠱惑事件比較常出現（蠱惑事件的 `weight_mods` 讀 `counter { key: rogue_mommy, min: 3 }`，AUDIT-events E33）。獨特義體「搖籃」設計圖（II）。
+- **懷裡**（`rg_mommy_end_keep`）：沉溺 +3；`rogue_mommy +2`；`tendency { tag: tg_pamper, to: deep }`；`wall +1`；`gear_give { id: cyb_cradle, qty: 1 }`。敘述：之後媽咪的蠱惑事件比較常出現（蠱惑事件的 `weight_mods` 讀 `counter { key: rogue_mommy, min: 3 }`，AUDIT-events E33）。獨特義體「搖籃」設計圖（II）。
 
 **可錯過／互斥／期限**：③ 兩個選項 ✕。◌「讓他繼續睡下去，你鑽進媽咪的毯子裡」在荊棘小姐的線選了荊棘小姐那邊（`rg_thorn_end_thorn`）之後關閉。沒有期限。
 
@@ -3959,7 +3960,7 @@
 **結局**
 
 - **拒絕**（`rg_bigsis_end_refuse`）：沉溺 +3；`tendency { tag: tg_bigsis, to: deep }`；物品「細框」。敘述：獨特零件「細框」（II）。
-- **一週**（`rg_bigsis_end_schedule`）：沉溺 +3；`rogue_bigsis +1`；`tendency { tag: tg_bigsis, to: deep }`；物品「排好了」。敘述：獨特義體「排好了」義眼設計圖（III，上限照主角去過的最高一級）。
+- **一週**（`rg_bigsis_end_schedule`）：沉溺 +3；`rogue_bigsis +1`；`tendency { tag: tg_bigsis, to: deep }`；`gear_give { id: cyb_all_lined_up, qty: 1 }`。敘述：獨特義體「排好了」義眼（III，上限照主角去過的最高一級）。
 
 **可錯過／互斥／期限**：② 第二步 ✕、③ ✕。小尾巴的線 ② 讀 `rg_bigsis_end_schedule`。
 
@@ -4830,7 +4831,7 @@
 **結局**
 
 - **養熟**（`rg_onemore_end_feed`）：沉溺 +3；`tendency { tag: tg_oral, to: deep }`；`wall +1`；物品「甜口」。敘述：獨特零件「甜口」（II，生體；成人場景裡用口建立的連接契合 +2，吞精之後沉溺 −1，數字待平衡）。
-- **停下**（`rg_onemore_end_stop`）：沉溺 +3；`tendency { tag: tg_oral, to: deep }`；物品「空碗」。敘述：獨特義體「空碗」設計圖（II；口腔，成人場景裡用口建立的連接契合 +3、主動權 +5，吞精之後自己的感載 −2（AUDIT-quests Q20／AUDIT-events E5；ITEMS 第 12 節那一件同款，兩處一起改），夜課「口與吞嚥」的技能開場時對方感載 +1，數字待平衡）。
+- **停下**（`rg_onemore_end_stop`）：沉溺 +3；`tendency { tag: tg_oral, to: deep }`；`gear_give { id: cyb_empty_bowl, qty: 1 }`。敘述：獨特義體「空碗」（II；口腔，成人場景裡用口建立的連接契合 +3、主動權 +5，吞精之後自己的感載 −2（AUDIT-quests Q20／AUDIT-events E5；ITEMS 第 12 節那一件同款，兩處一起改），夜課「口與吞嚥」的技能開場時對方感載 +1，數字待平衡）。
 
 **可錯過／互斥／期限**：③ ✕。
 

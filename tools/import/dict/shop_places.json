@@ -3,16 +3,16 @@
     "name": "shop_places",
     "tool": "手寫（IMP-30）",
     "purpose": "街區的設施 → shop：哪些設施種類開 shop、哪幾間要換成 _cash 的種類、哪幾間有後台勢力。",
-    "sources": "設施種類對 shop_type：SITES 16.1（設施 id ＝ shop_type id）；_cash：TRADE 2 資料的寫法；後台勢力：TRADE 6.1『誰罩』。"
+    "sources": "設施種類對 shop_type：SITES 16.1（設施 id ＝ shop_type id）；_cash：TRADE 2 資料的寫法；後台勢力：TRADE 6.1『誰罩』。當舖（pawn_shop：下城段的二手店、當舖）：SITES 16.1 只收不賣，不放基本款（工單 fix-long T2-26）。"
   },
   "facility_to_type": {
     "convenience_store": "convenience_store", "market_stall": "market_stall", "pharmacy": "pharmacy", "gun_shop": "gun_shop",
     "cyber_shop": "cyber_shop", "electronics_row": "electronics_row", "apparel_shop": "apparel_shop", "maker_direct": "maker_direct",
     "fan_stall": "fan_stall", "black_market": "black_market", "cash_exchange": "cash_exchange", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
-    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "adult_shop": "adult_shop", "furniture_store": "furniture_store", "platform_market": "platform_market"
+    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "adult_shop": "adult_shop", "furniture_store": "furniture_store", "platform_market": "platform_market",
+    "pawn_shop": "pawn_shop"
   },
   "not_shop": {
-    "pawn_shop": "當舖：SITES 16.1『沒有自己的規則』，TRADE 第 2 節的表沒有這一列，沒有 shop_type 可指",
     "clinic": "診所是服務（TRADE 2 表），不是 shop_type"
   },
   "cash_variants": [

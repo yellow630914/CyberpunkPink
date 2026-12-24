@@ -16,6 +16,8 @@
      "notes": ["賣『食物、日用、便宜的家具、二手小物』：二手小物 → misc", "店家倍率 0.9：TRADE 3.2『同人攤與市場 0.9』"]},
     {"id": "part_stall", "row": "零件攤", "name": "零件攤", "catalog": ["part"], "buys": ["part", "misc"], "grade_max": 2, "part_list": [10, 14], "cash": true, "scan_registered": false, "shop_mult": 0.9,
      "notes": ["天井市場的零件攤與舊港的二手零件倉（使用者 2026-12-23：商店賣零件）", "店家倍率 0.9 同市場攤販；等級 I～II、每天 10～14 種是暫定"]},
+    {"id": "pawn_shop", "row": "當舖", "name": "當舖", "catalog": [], "buys": ["weapon", "armor", "clothing", "accessory", "consumable", "drug", "ammo", "tool", "part", "blueprint", "cargo", "misc", "toy"], "grade_max": 3, "cash": true, "scan_registered": false, "shop_mult": 1,
+     "notes": ["只收不賣（SITES 16.1；工單 fix-long T2-26）：catalog 空的，也不放基本款", "收的 13 類照同人攤『幾乎什麼都收』；收付現金、不問來源（不掃橋）", "店家倍率 1：TRADE 3.2『其他 1』，只用在買價；收購價照公式的收購比例 40%，不受這一欄影響"]},
     {"id": "pharmacy", "row": "藥局", "name": "藥局", "catalog": ["drug", "medicine"], "buys": [], "grade_max": 5, "cash": false, "scan_registered": true, "shop_mult": 1,
      "notes": ["賣『自由與許可的藥、抑制劑、醫療包』→ drug（物品類別）、medicine（貿易類別）", "掃橋『許可的藥掃』→ true", "等級『—』→ 5（不限）"]},
     {"id": "pharmacy_cash", "row": "藥局", "name": "藥局（收現金）", "catalog": ["drug", "medicine"], "buys": [], "grade_max": 5, "cash": true, "scan_registered": true, "shop_mult": 1,

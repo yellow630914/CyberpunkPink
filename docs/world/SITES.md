@@ -1331,7 +1331,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | **成人用品店**（0if，暫定） | `adult_shop` | 買（成人道具，[ITEMS](../gear/ITEMS.md) 7.3 節） | 四十二番街旅館坡（F4） | 全天（設計書沒寫時段：旅館坡白天沒人，店照開） | [TRADE](../systems/TRADE.md) 第 2 節、[ITEMS](../gear/ITEMS.md) 7.3 節 |
 | **家具行** | `furniture_store` | 買、賣家具 | 蜂巢天井市場的天井家具行（收現金）、櫻町電器街的櫻町家具行（0r-7，正式世界現有這兩間）；千本通、玻璃岸的展示間還沒開 | 白天 | [TRADE](../systems/TRADE.md) 第 2 節、[DOWNTIME](../systems/DOWNTIME.md) 7.5 節 |
 | **月台市** | `platform_market` | 月台市集（付人情或現金晶片；暫定（使用者 2026-12-04：取消以物易物，改人情＋現金晶片））；打工（帶路）；休息（不問身分的住處；防空室，`rs_under_bunker`） | 地下層 | 全天；地面的深夜最熱鬧 | [TRADE](../systems/TRADE.md) 4.4 節 |
-| **當舖** | `pawn_shop` | 賣（雜物、二手小物、I～II 級的裝備；照二手的收購價）；收現金 | 四十二番街下城段、蜂巢西棟的二手店 | 上午到深夜 | [TRADE](../systems/TRADE.md) 3.2 節、8.1 節 |
+| **當舖** | `pawn_shop` | 賣（雜物、二手小物、裝備，種類同同人攤；照二手的收購價）；收現金 | 四十二番街下城段、蜂巢西棟的二手店 | 上午到深夜 | [TRADE](../systems/TRADE.md) 3.2 節、8.1 節 |
 | **加油站與修車廠** | `gas_garage` | 買（燃料、車的零件、新車）；修車；打工（修車） | 鏽帶薔薇驛、東門外、外環公路的休息站「半途」 | 全天 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **二手車行**（⚠ 暫定，M7-data-rules） | `used_car_lot` | 買、賣（二手車：同款比新的便宜、跑得慢、車身舊）；賣自己的車 | 鏽帶東門外（28.1 節，0ij-B 暫定：設計書原本沒寫放在哪個街區；東門外已有加油站與卡車休息站，車族的圈子） | 白天 | [ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **載具改裝**（⚠ 暫定，M7-data-rules） | `vehicle_mod_shop` | 改造（裝與拆載具的改裝，每台最多 3 個） | 鏽帶薔薇驛 | 全天 | [ITEMS](../gear/ITEMS.md) 14.3 節、[STORY_QUESTS](STORY_QUESTS.md) 野薔薇「一家人」（改裝費 ×0.8） |
@@ -1339,7 +1339,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | **SKIN 店**（大街的「皮店」；網內，0ct） | `skin_shop` | 改化身（性別、外觀的詞條、加裝；設施欄位 `avatar: true`，[CYBERSPACE](../systems/CYBERSPACE.md) 4.3 節；資料由 `tools/import/sea_fixed.py` 照這一格補）；重設深海的塑形（CYBERSPACE 8.6 節）；SKIN 的貨架還沒接（店的貨另開單） | 內海大街・商店街的「皮店」（13.3 節） | 全天（網內的店不打烊） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.8 節 |
 | **蚌殼市的老攤**（暗礁，網內） | `clam_stall` | 水道圖（站在老攤上從「暗礁」買，不是「買」的貨架；`reef_chart: { price: 600, reach: wall }`，資料由 `tools/import/sea_fixed.py` 照 13.5 節補）；其他的貨還沒接（0cr 第二批） | 內海的鯨落（13.5 節） | 全天（網內的店不打烊） | 13.5 節、[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節 |
 
-當舖沒有自己的規則：它是只收不賣的二手店，收的東西和收購價照 TRADE 的公式（收購比例預設 40%，二手 ×0.3～0.6），差別是它收現金、不問來源，而且付現金。
+當舖沒有自己的規則：它是只收不賣的二手店，收的東西和收購價照 TRADE 的公式（收購比例預設 40%，二手 ×0.3～0.6），差別是它收現金、不問來源，而且付現金。店的種類是 `pawn_shop`（工單 fix-long T2-26）：貨架是空的，收的類別同同人攤，不掃橋。
 
 ### 16.2 身體與橋
 
@@ -1443,6 +1443,8 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 街區 | 標記 | 名字 | 種類 | `open` | 為什麼 |
 |---|---|---|---|---|---|
 | `b_kabuki42_hotel_slope` | F3 | 藥局 | `pharmacy` | `{}` | 旅館坡那一間全天開（16.1 節） |
+| `b_oldport_night_market` | F4 | 洗錢攤 | `black_market` | time: prime, late, dawn | 洗錢 20:00～05:00（TRADE 7），開的時段要蓋住它（工單 fix-long T2-33） |
+| `b_oldport_night_market` | F5 | 現金晶片兌換 | `cash_exchange` | time: prime, late, dawn | 同上，同一個據點 |
 | `b_oldport_night_market` | F6 | 二手武器攤 | `gun_shop` | time: prime, late | 夜市碼頭的攤，照夜市開（16.1 節的「熔爐只開夜晚」說的是要地裡的，⚠ 暫定） |
 | `b_oldport_warehouse` | F8 | 熔爐的軍火檯 | `gun_shop` | time: prime, late | 熔爐只開夜晚（16.1 節；0gh）；種類收現金（TRADE 2） |
 | `b_kabuki42_knife_alley` | F9 | 授權鎖解鎖攤 | `cyber_shop` | time: prime, late | 刀巷黑的那幾間開夜晚（⚠ 暫定是哪幾間） |
@@ -1478,7 +1480,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 |---|---|---|
 | 有功能的店（16.1～16.4 節的種類，下面幾種除外） | 種類的範本（17.5 節） | `facility_type.map` |
 | 名店（17.6 節的 8 間） | 自己手畫的一張 | `block.facilities.<標記>.map` |
-| 有人出沒的地標（出沒表有人會來、沒有功能；37 個） | 地標範本（室內或戶外） | `block.facilities.<標記>.map` |
+| 有人出沒的地標（出沒表有人會來、沒有功能；38 個） | 地標範本（室內或戶外） | `block.facilities.<標記>.map` |
 | 出入口：要地、任務區域、住處、車站的設施 | **沒有**，照舊一格：本來就會帶人進到另一張圖 | 種類不寫 `map`（地標、車站），或那一間寫 `map: false` |
 | 出入口兼店的三間：井的入口（擂台）、黑拳的報名處（工作場所）、帝國座的燈泡看板（劇場） | **沒有**（D16） | 那一間寫 `map: false` |
 | 自助：牆報板、現金晶片兌換攤 | **沒有**（D12）：本身就是一面牆、一台機器 | 種類不寫 `map` |

@@ -502,7 +502,7 @@
 
 ## 5. 地標
 
-> 工單 0r-6。有人出沒、不是出入口的地標（[SITES](../world/SITES.md) 17.1 節；37 間）用地標範本：這一份是名單。算法：`out/npc.json` 的 `haunts` 寫了街區與設施、那一間的種類是 `landmark`，而且不是出入口（要地的 `entries[].from`、任務區域的 `entrance`、住處、車站的停靠點）。出沒表（[NPCS](../world/NPCS.md) 14.2 節）改了、有人換地方出沒時，這一份要跟著對一次（驗收測試與 `tests/test_0r6.py` 會查）。轉換器對每一列：那一間寫 `map: map_fac_landmark_in`（`in`）或 `map_fac_landmark_out`（`out`）與 `staff: false`。
+> 工單 0r-6。有人出沒、不是出入口的地標（[SITES](../world/SITES.md) 17.1 節；38 間）用地標範本：這一份是名單。算法：`out/npc.json` 的 `haunts` 寫了街區與設施、那一間的種類是 `landmark`，而且不是出入口（要地的 `entries[].from`、任務區域的 `entrance`、住處、車站的停靠點）。出沒表（[NPCS](../world/NPCS.md) 14.2 節）改了、有人換地方出沒時，這一份要跟著對一次（驗收測試與 `tests/test_0r6.py` 會查）。轉換器對每一列：那一間寫 `map: map_fac_landmark_in`（`in`）或 `map_fac_landmark_out`（`out`）與 `staff: false`。
 >
 > 範本欄：`in` 是室內（屋子、辦公室、宿舍、機房），`out` 是戶外（廣場、步道、屋頂、泥灘、停車場、亭子這類露天的）。照名字與 [SITES](../world/SITES.md) 的描述判斷；沒有明寫的是暫定（⚠ 這幾間：天使急救總站、萬華鏡街頭棚、廢燈塔、修船廠、無宿眾的收費站、卡車休息站、特攻姬的町費亭、門）。
 
@@ -516,6 +516,7 @@
 | `b_crown_shore` | F3 | 企業的濱海飯店 | in |
 | `b_crown_shore` | F7 | 慢跑道 | out |
 | `b_glass_shore_club_street` | F3 | 黑泉俱樂部 | in |
+| `b_glass_shore_marina` | F4 | 緋櫻映畫・燈塔分社（新聞部） | in |
 | `b_hive_atrium` | F8 | 互助會辦公室 | in |
 | `b_hive_east` | F1 | 東側巡守站 | in |
 | `b_hive_rooftop` | F2 | 菜園 | out |
