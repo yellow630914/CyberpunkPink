@@ -299,7 +299,7 @@ describe('作價的規則（TRADE 4.4 節）', () => {
     expect(favorPrice(g.k, 'small')).toBe(300)
     expect(favorPrice(g.k, 'mid')).toBe(1500)
     expect(favorPrice(g.k, 'big')).toBeNull()
-    expect(favorRules(g.k)).toEqual({ price: { small: 300, mid: 1500 }, refuse_rep: -3 })
+    expect(favorRules(g.k)).toEqual({ price: { small: 300, mid: 1500 }, refuse_rep: -3, minutes: { small: 60, mid: 180, big: 480 } })
   })
 
   it('資料 favor_rule/default 蓋掉預設；寫了大的作價或負的價錢是格式錯誤', () => {

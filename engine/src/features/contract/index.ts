@@ -9,7 +9,7 @@
 //
 // 接上核心的地方：
 //   內容  contract_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_CONTRACT_RULES：kind_weights、person_weights、deadline_hours、resist、satisfaction、docility_every、
-//         overdue、income_keep、debt_monthly、buyout、crossed_out_mult、keep_records）；讀導演定義的 event_scope 的 contract 那一筆（daily_roll、satisfaction_mult、queue_max；沒有就用 EVENTS 4.5 節的預設）
+//         overdue、income_keep、debt_monthly、buyout、crossed_out_mult、keep_records、order_minutes）；讀導演定義的 event_scope 的 contract 那一筆（daily_roll、satisfaction_mult、queue_max；沒有就用 EVENTS 4.5 節的預設）
 //   量表  satisfaction（0～100，keyed: none，起始 0；AI 與玩家要的一律不收，只有內建的來源能動；同名的效果與條件自動有）
 //   被動  k.passives.register 來源 contract：目前沒有固定的（留給之後的條款）
 //   效果  contract_sign、contract_end、order、order_done、bridge_right、contract_hold、contract_release；改契約本身的 contract_term、order_state、contract_relation（M7-engine-H BN15）（都 ai: false；effects.ts）

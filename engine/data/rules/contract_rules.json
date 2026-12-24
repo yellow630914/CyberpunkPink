@@ -136,6 +136,7 @@
     },
     "crossed_out_mult": 0.5,
     "keep_records": 10,
+    "order_minutes": 60,
     "order_places": {
       "errand": [
         { "block": "b_hive_atrium" },

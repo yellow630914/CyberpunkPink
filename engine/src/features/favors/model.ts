@@ -1,8 +1,8 @@
 // L6 功能 favors 的資料與純函式：狀態的形狀、查詢、用掉、被討、規則。不碰登錄表（登錄在 index.ts）。
 // 規格：FIXER 第 8 節；EVENTS 2.4 節的 owed、owed_to_pc；TRADE 4.4 節（人情作價，只記數字）；dev/adr/0015 E2（戰鬥裡的人情池從這裡來）。
 
-import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, RulesKernel } from '../../core'
-import { ActionBlocked, clone, effectCtx, isRecord, isSafeInt } from '../../core'
+import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft } from '../../core'
+import { ActionBlocked, clone, effectCtx, formatDuration, isRecord, isSafeInt } from '../../core'
 
 export const OWNER = 'favors'
 export const EXT = 'favors'
@@ -87,8 +87,10 @@ export interface FavorRules {
   price: { small: number; mid: number }
   /** 拒絕被討時的信譽變化 */
   refuse_rep: number
+  /** 答應還一筆欠別人的人情要花幾分鐘 */
+  minutes: Record<FavorSize, number>
 }
-export const DEFAULT_FAVOR_RULES: FavorRules = { price: { small: 300, mid: 1500 }, refuse_rep: -3 }
+export const DEFAULT_FAVOR_RULES: FavorRules = { price: { small: 300, mid: 1500 }, refuse_rep: -3, minutes: { small: 60, mid: 180, big: 480 } }
 
 export function favorRuleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -100,6 +102,10 @@ export function favorRuleProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.refuse_rep !== undefined && !(isSafeInt(e.refuse_rep) && e.refuse_rep <= 0)) p.push('refuse_rep 要是 0 或負的整數（拒絕被討的信譽變化）')
+  if (e.minutes !== undefined) {
+    if (!isRecord(e.minutes)) p.push('minutes 要是 { small, mid, big }（分鐘）')
+    else for (const [key, v] of Object.entries(e.minutes)) if (!isSize(key) || !(isSafeInt(v) && v >= 0 && v <= 1440)) p.push(`minutes.${key}：只有 small、mid、big，要是 0～1440 的整數（分鐘）`)
+  }
   return p
 }
 
@@ -109,6 +115,7 @@ export function favorRules(k: Pick<Kernel, 'content'>): FavorRules {
   return {
     price: { small: e?.price?.small ?? DEFAULT_FAVOR_RULES.price.small, mid: e?.price?.mid ?? DEFAULT_FAVOR_RULES.price.mid },
     refuse_rep: e?.refuse_rep ?? DEFAULT_FAVOR_RULES.refuse_rep,
+    minutes: { ...DEFAULT_FAVOR_RULES.minutes, ...e?.minutes },
   }
 }
 
@@ -179,19 +186,33 @@ export function spend(k: Pick<Kernel, 'content'>, state: GameState, q: SpendQuer
 
 // ---- 被討 ----
 
+const CALL_ACTION = 'favor.called'
+
+/** 答應還一筆這種大小的人情要花幾分鐘。 */
+export const callMinutes = (k: Pick<Kernel, 'content'>, size: FavorSize): number => favorRules(k).minutes[size]
+
+const owedBlock = (state: GameState, id: string): string | null =>
+  !state.pc ? '還沒有主角。' : favorsOf(state).owed_by_pc.some((x) => x.id === id) ? null : '你沒有欠這一筆人情（可能已經還掉了）。'
+
+/** 現在不能答應還這一筆的原因（一句）：沒有這一筆、或人在一段活動裡走不開；能就是 null。 */
+export function callBlock(k: Kernel, state: GameState, id: string): string | null {
+  return owedBlock(state, id) ?? k.activity.blockOf(state, `commit:${CALL_ACTION}`)
+}
+
 /**
- * 主角欠人的那一筆被討了（報告 favor.called）：答應（do）就清掉——要做的那件事是事件的資料，不在這裡；
+ * 主角欠人的那一筆（報告 favor.called；對方沒來討也可以主動還）：答應（do）花一段時間（callMinutes）就清掉；
  * 拒絕（refuse）那一筆留著，並給一個 rep 的效果（refuse_rep，預設 −3；沒有人定義 rep 時略過）。
  */
-export function call(k: RulesKernel, state: GameState, id: string, answer: 'do' | 'refuse'): ReportDraft {
-  if (!state.pc) throw new ActionBlocked('還沒有主角。')
-  const f = favorsOf(state).owed_by_pc.find((x) => x.id === id)
-  if (!f) throw new ActionBlocked('你沒有欠這一筆人情（可能已經還掉了）。')
+export function call(k: Kernel, state: GameState, id: string, answer: 'do' | 'refuse'): ReportDraft {
+  const why = answer === 'do' ? callBlock(k, state, id) : owedBlock(state, id)
+  if (why) throw new ActionBlocked(why)
+  const f = favorsOf(state).owed_by_pc.find((x) => x.id === id)!
   if (answer !== 'do' && answer !== 'refuse') throw new Error(`被討的回答只能是 do 或 refuse（拿到 ${String(answer)}）`)
   const who = favorWho(k, state, f)
-  const base = { kind: 'social' as const, action: 'favor.called', actor: state.pc, location: clone(state.location), party: [], timeline: [] }
+  const base = { kind: 'social' as const, action: CALL_ACTION, actor: state.pc!, location: clone(state.location), party: [], timeline: [] }
   if (answer === 'do') {
-    return { ...base, changes: [{ op: 'favor.spend', dir: 'owed_by_pc', id }], outcome: { result: 'do', summary: `你答應了${who}的請託，這一筆人情清掉了。` }, narration: { results: [`還清：你欠${who}的一個${SIZE_NAME[f.size]}人情`] } }
+    const minutes = callMinutes(k, f.size)
+    return { ...base, changes: [{ op: 'favor.spend', dir: 'owed_by_pc', id }, ...(minutes > 0 ? [{ op: 'time', minutes }] : [])], outcome: { result: 'do', summary: `你${minutes > 0 ? `花了 ${formatDuration(minutes)}` : ''}替${who}辦了事，這一筆人情清掉了。` }, narration: { results: [`還清：你欠${who}的一個${SIZE_NAME[f.size]}人情`] } }
   }
   const changes: Change[] = []
   const lines: string[] = []

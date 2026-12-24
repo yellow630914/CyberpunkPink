@@ -243,7 +243,7 @@ export const SOURCES: Record<string, string> = {
   lewd_rule: 'CORE_RULES 4.2 節（耐受每 40 點）、LEWD_SYSTEM 第 1 節（慾求 60）；dev/adr/0016 G10、G14（暫定）；band_size、gear_cap、over_scale、axis_* 取自 ElondiaRPG 的做法與 M2-lewd 工單（暫定）',
   npc_interact_rule: 'NPC_SYSTEM 6.1 節（選單）、6.2 節（基準 DC 與修正）、6.3 節（送禮與偷竊）、6.4 節（讀橋：防護階街坊 0、行者 1、職員 2、帶旗標 manager 或 guard 的企業主管與保全 3）；設計書沒寫的數字（財富倍率中間的值、偷到的錢、大成功的親密度）暫定',
   roster_rule: 'NPC_SYSTEM 10.0（隊伍 4、同行 2）、10.2 節（招募 DC 16）、10.3 節（信任旗標 trust：親密度 20＋一起做完委託，13 位夥伴的旗標照 QUESTS「夥伴線」；0iq-B）、10.4 節（忠誠）、10.5 節（出場費）、10.7 節（起始忠誠）；FIXER 第 6 節（名冊容量）',
-  favor_rule: 'TRADE 4.4 節（小 300、中 1,500）、FIXER 第 8 節（拒絕被討：信譽大跌，數字沒寫：暫定 −3）',
+  favor_rule: 'TRADE 4.4 節（小 300、中 1,500）、FIXER 第 8 節（拒絕被討：信譽大跌，數字沒寫：暫定 −3）；答應還人情的時間：使用者 2026-12-24',
   npc_rule: 'NPC_SYSTEM 第 3、4 節（名單與生成）；數字沒寫的暫定',
   npc_life_rule: 'NPC_SYSTEM 3.2 節（每 3 天 25%）、第 8、9 節（共同記憶、NPC 自己的日子）；數字沒寫的暫定',
   npc_street_rule: 'NPC_SYSTEM 5.2 節（走路時人不動、走動）、5.3 節（活動小字）；dev/adr/0023；dev/work/M7-npc-gaps.md（路人的樣式、字句、時段人數、走動的數字全是暫定示意）',

@@ -16,6 +16,7 @@ import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
 import { avatarSubject } from '../lib/avatarView'
+import { spanText } from '../lib/bodyView'
 
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
@@ -201,7 +202,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
       <section v-else class="panel cut pad det"><div class="empty-note">選一個人看詳情。</div></section>
 
       <section class="panel cut pad fav" data-favors>
-        <p class="h">人情<Hint title="人情">別人欠你的人情：可以用掉。你欠別人的人情：對方來討時，可以答應（清掉）或回絕（那一筆留著，信譽會受影響）。人情的大小與信譽的變化，由遊戲計算。</Hint></p>
+        <p class="h">人情<Hint title="人情">別人欠你的可以用掉。你欠別人的可以答應（花時間還清）或回絕（那一筆留著，信譽會受影響）。</Hint></p>
         <div class="fcols">
           <div>
             <p class="h2">欠你的</p>
@@ -211,7 +212,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           <div>
             <p class="h2">你欠的</p>
             <div v-if="!youOwe.length" class="empty-note">你沒有欠人。</div>
-            <div v-for="f in youOwe" :key="f.id" class="frow owe" :data-owe="f.id"><span class="grow"><b class="warn-t">{{ f.whoName }}</b><small class="warn-t">{{ f.size }}<template v-if="f.note">・{{ f.note }}</template></small></span><button type="button" class="btn sm" @click="answer(f.id, 'do')">答應</button><button type="button" class="btn sm ghost" @click="answer(f.id, 'refuse')">回絕</button></div>
+            <div v-for="f in youOwe" :key="f.id" class="frow owe" :data-owe="f.id"><span class="grow"><b class="warn-t">{{ f.whoName }}</b><small class="warn-t">{{ f.size }}<template v-if="f.note">・{{ f.note }}</template></small></span><ReasonButton sm :reason="e.people.favorAnswerBlock(f.id)" data-answer-do @go="answer(f.id, 'do')">答應（{{ spanText(e.people.favorAnswerMinutes(f.favor)) }}）</ReasonButton><button type="button" class="btn sm ghost" @click="answer(f.id, 'refuse')">回絕</button></div>
           </div>
         </div>
       </section>

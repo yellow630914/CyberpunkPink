@@ -6,6 +6,11 @@
       "small": 300,
       "mid": 1500
     },
-    "refuse_rep": -3
+    "refuse_rep": -3,
+    "minutes": {
+      "small": 60,
+      "mid": 180,
+      "big": 480
+    }
   }
 ]

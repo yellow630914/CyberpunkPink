@@ -5,8 +5,8 @@
 //                              主角非自願（pc_unwilling）關掉時，被強制的只會是差事與工作，其餘種類失敗當成功。報告 contract.choose。
 //   arriveBlock／arriveDraft   人在 place（沒有 place 在哪都算）而且那一條是 doing 或 forced：報告 contract.arrive，帶觸發點 order 與 where { order, holder, relation, faction?, npc? }
 //                              （faction、npc 是 M7-engine-H BN13：持約人的勢力與個人持約人；bind.ts 的 holderWhere），事件由導演挑。
-//   completeBlock／completeDraft  事件做完（或沒有事件接手時，呼叫的人直接收尾）：done、滿意 +5（asked 的 +8）、照做 +1、每 3 次馴化 +1。報告 contract.done。
-//   askOrderBlock／askOrderDraft  主動要求一條指令：直接是 doing、asked: true。報告 contract.order，帶觸發點 ask_order（where.order 是那一種，加上持約人；M7-engine-H BN16）。
+//   completeBlock／completeDraft  事件做完（或沒有事件接手時，呼叫的人直接收尾）：done、滿意 +5（asked 的 +8）、照做 +1、每 3 次馴化 +1；時間過 order_minutes（60 分）扣掉走到之後事件已經花掉的。報告 contract.done。
+//   askOrderBlock／askOrderDraft  主動要求一條指令：直接是 doing、asked: true，同一份契約一天一次。報告 contract.order，帶觸發點 ask_order（where.order 是那一種，加上持約人；M7-engine-H BN16）。
 //   negotiateBlock／negotiateDraft  向持約人提出談判（M7-engine-H BN16）：同一份契約 7 天一次，不花時間、不擲；報告 contract.negotiate，帶觸發點 negotiate，談什麼由事件決定。
 //   payoffQuote／payoffBlock／payoffDraft  還清：付 債 × mult（滿意 talk_at 以上可以先擲一次交涉，成功改成 talk_mult）；付清等於解約。報告 contract.pay。
 //   coverMarkBlock／coverMarkDraft  遮或露出光紋（遮要背包裡有 mark_cover 標籤的東西）。報告 contract.cover。
@@ -18,10 +18,10 @@ import type { ResistPlan } from './draft'
 import type { Contract, Order, OrderKind } from './model'
 import {
   ARRIVE_ACTION, ASK_POINT, CHOOSE_ACTION, RULE_POINT, COVER_ACTION, DONE_ACTION, MARK_COVER_TAG, METER_KEY, NEGOTIATE_ACTION, NEGOTIATE_DAYS, NEGOTIATE_POINT, ORDER_ACTION, ORDER_NAME, PAY_ACTION, SATISFACTION,
-  activeCount, allowedKinds, contractRules,
+  activeCount, allowedKinds, contractOf, contractRules, dayOf,
   extChange, extOf, forceable, isOrderKind, meterNow, nowOf, pcOf, placeMatches, placeName, scopeData, trimRecords,
 } from './model'
-import { BUYOUT_FLAG, completePlan, endPlan, makeOrder, orderText } from './plans'
+import { BUYOUT_FLAG, completePlan, endPlan, makeOrder, orderMinutes, orderText } from './plans'
 import { holderWhere } from './bind'
 import { ruleWearingMet } from './dress'
 
@@ -117,6 +117,7 @@ export function arriveDraft(k: Kernel, state: GameState, o: OrderOpts): ReportDr
   const c = ext.mine!
   const order = orderIn(c, o.order)!
   order.arrived = true
+  order.arrived_at = nowOf(state)
   const line = `你到了${placeName(k, order.place)}，${c.holder.name}的${ORDER_NAME[order.kind]}等著你。`
   const where = holderWhere(k, state, c)
   // 回報與侍奉走到那裡時身上的穿著不合規矩的要求：算違反（LEWD_SYSTEM 7.4；M7-engine-I GH-1）：同一份報告扣滿意、多帶 rule { rule: dress, at: broken }
@@ -153,8 +154,10 @@ export function completeBlock(k: Kernel, state: GameState, o: OrderOpts): string
 export function completeDraft(k: Kernel, state: GameState, o: OrderOpts): ReportDraft {
   const why = completeBlock(k, state, o)
   if (why) throw new ActionBlocked(why)
-  const plan = completePlan(k, state, pcOf(state)!, o.order)!
-  return draftOf(state, 'action', DONE_ACTION, plan.changes, plan.lines, plan.docility ? 'done_docile' : 'done')
+  const minutes = orderMinutes(k, orderIn(contractOf(state)!, o.order)!)
+  const plan = completePlan(k, state, pcOf(state)!, o.order, undefined, minutes)!
+  // 先收尾、再過時間：這一條已經了結，期間到期的是別的指令
+  return draftOf(state, 'action', DONE_ACTION, [...plan.changes, ...(minutes > 0 ? [{ op: 'time', minutes } as Change] : [])], plan.lines, plan.docility ? 'done_docile' : 'done')
 }
 
 // ---- 主動要求 ----
@@ -168,6 +171,7 @@ export function askOrderBlock(k: Kernel, state: GameState, o: AskOpts): string |
   if (typeof m === 'string') return m
   if (!isOrderKind(o.kind)) return '要選一種指令。'
   if (!allowedKinds(state, m.contract, dom(state)).includes(o.kind)) return `「${ORDER_NAME[o.kind]}」這一類的指令現在不會出現。`
+  if (m.contract.asked_day === dayOf(state)) return `今天已經向${m.contract.holder.name}要過一條指令了，明天再要。`
   if (activeCount(m.contract) >= scopeData(k).queue_max) return `${m.contract.holder.name}手上你還有指令沒做完，等你做完再說。`
   return k.activity.blockOf(state, `commit:${ORDER_ACTION}`)
 }
@@ -178,6 +182,7 @@ export function askOrderDraft(k: Kernel, state: GameState, o: AskOpts): ReportDr
   const ext = extOf(state)
   const order = makeOrder(k, state, ext, { kind: o.kind, now: nowOf(state), asked: true, state: 'doing' })
   ext.mine!.queue.push(order)
+  ext.mine!.asked_day = dayOf(state)
   return draftOf(state, 'action', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order, k)], 'asked', {
     triggers: [{ point: ASK_POINT, where: { order: o.kind, ...holderWhere(k, state, ext.mine!) } }],
   })

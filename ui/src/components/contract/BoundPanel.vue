@@ -20,7 +20,8 @@ const rows = computed(() => (v.value ? orderRows(v.value) : []))
 const quote = computed(() => eng.contract.payoffQuote())
 const askKind = ref<OrderKind | ''>('')
 const askKinds = computed(() => (v.value ? v.value.orders.filter((o) => o.ticked).map((o) => ({ kind: o.kind, name: o.name, block: eng.contract.askBlock(o.kind) })) : []))
-const askReason = computed(() => (askKind.value ? eng.contract.askBlock(askKind.value) : '先選一種指令。'))
+/** 還沒選種類時：每一種都不行（今天要過了、佇列滿了）就直接寫原因 */
+const askReason = computed(() => (askKind.value ? eng.contract.askBlock(askKind.value) : (askKinds.value.length > 0 && askKinds.value.every((x) => x.block) ? askKinds.value[0]!.block : null) ?? '先選一種指令。'))
 const holderWhere = computed(() => (v.value?.holder.place ? eng.placeName(v.value.holder.place) : ''))
 
 function done(why: string | null, ok?: string) {
@@ -96,7 +97,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
             </template>
             <template v-else>
               <ReasonButton v-if="o.place && !o.arrived" sm :reason="eng.contract.arriveBlock(o.id)" data-arrive @go="arrive(o.id)">到了，去做</ReasonButton>
-              <ReasonButton sm pri :reason="eng.contract.completeBlock(o.id)" data-complete @go="complete(o.id)">做完了</ReasonButton>
+              <ReasonButton sm pri :reason="eng.contract.completeBlock(o.id)" data-complete @go="complete(o.id)">{{ o.doneText }}</ReasonButton>
             </template>
           </span>
         </div>

@@ -988,6 +988,15 @@
         "readonly": true
       }
     },
+    "order_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "order_minutes",
+        "readonly": true
+      }
+    },
     "keep_records": {
       "type": "integer",
       "minimum": 0,
@@ -1358,6 +1367,7 @@
       },
       "crossed_out_mult": 0.5,
       "keep_records": 10,
+      "order_minutes": 60,
       "order_places": {
         "errand": [
           { "district": "kabuki42", "block": "b_kabuki42_mid_south", "facility": "F3" }
