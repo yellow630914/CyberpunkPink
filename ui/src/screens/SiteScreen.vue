@@ -139,7 +139,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
           </div>
           <Hint title="地點地圖">點看得到或看過的格子，化身會照最短的路走過去；沒看過的格子在迷霧裡。走上樓梯或電梯那一格會換層。站上有記號的格子時，「這裡」會列出能做的事，不會自動執行<span class="by-key">；黃框的那一個按 E 就會做</span>。遭遇與陷阱是走上去才會發生的，守衛走到旁邊才會開打。</Hint>
         </div>
-        <Tabs v-if="tabs.length > 1" :model-value="String(head.floor.index)" :tabs="tabs" @blocked="ui.toast('換層要走樓梯或電梯。', 'warn')" />
+        <Tabs v-if="tabs.length > 1" class="floors" :model-value="String(head.floor.index)" :tabs="tabs" @blocked="ui.toast('換層要走樓梯或電梯。', 'warn')" />
         <p v-if="alarm" class="tag warn" data-alarm>{{ alarm }}</p>
         <div v-if="facts.length" class="facts" data-area-facts>
           <span v-for="f in facts" :key="f.id" class="tag" :class="f.tone" :data-fact="f.id">{{ f.label }}：{{ f.text }}</span>
@@ -204,7 +204,8 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
 .note, .empty-note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .tools { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 @media (--bp-map-narrow) { .sub { grid-template-columns: minmax(0, 1fr); } }
-@media (--bp-phone) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+/* 手機：樓層分頁和抬頭的「第幾層／共幾層」重複，收起來；抬頭擠一點，「這裡」不用捲就看得到 */
+@media (--bp-phone) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } .floors { display: none; } .mapp { gap: var(--space-2); } .mh { flex-wrap: nowrap; } .ttl { flex: 1; gap: var(--space-1) var(--space-2); } }
 /* 橫放的手機：圖在左、「這裡」在右 */
 @media (--bp-phone-low) { .sub { grid-template-columns: minmax(0, 1fr) 280px; } }
 </style>

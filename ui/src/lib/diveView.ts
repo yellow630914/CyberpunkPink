@@ -29,6 +29,15 @@ export function costParts(o: Pick<DiveOptions, 'fee' | 'deposit' | 'cost'>): Arr
 /** 去處的順序：去得了的在前，其餘照引擎給的順序 */
 export const sortSites = (rows: SiteRow[]): SiteRow[] => [...rows].sort((a, b) => Number(a.block !== null) - Number(b.block !== null))
 
+/** 去處清單先列幾處，其餘收起來（整張在手機上要捲三個多畫面高） */
+export const SITES_HEAD = 6
+/** 去處分成先列的與收起來的：人在的那一處、還留著的子網（keep）一定先列；兩段裡的順序照舊 */
+export function splitSites(rows: SiteRow[], keep: (s: SiteRow) => boolean = () => false): { head: SiteRow[]; rest: SiteRow[] } {
+  const sorted = sortSites(rows)
+  const head = [...sorted.filter(keep), ...sorted.filter((s) => !keep(s))].slice(0, Math.max(SITES_HEAD, sorted.filter(keep).length))
+  return { head: sorted.filter((s) => head.includes(s)), rest: sorted.filter((s) => !head.includes(s)) }
+}
+
 /** 留著的子網離開了幾天的一句 */
 export const keptLine = (k: { daysAgo: number; located: boolean }): string => `上次離開：${k.daysAgo <= 0 ? '今天' : `${k.daysAgo} 天前`}${k.located ? '（被定位）' : ''}。`
 

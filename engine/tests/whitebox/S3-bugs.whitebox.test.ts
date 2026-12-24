@@ -122,7 +122,7 @@ describe('S3-4 場景收尾算回報的夾值提醒出現兩次（AI_TASKS 第 4
 
   it('前提：給得起的金額沒有提醒；給太多時提醒有出現', async () => {
     expect(await settle(10)).toEqual([])
-    expect((await settle(99_999_999)).some((n) => n.includes('實際拿到'))).toBe(true)
+    expect((await settle(99_999_999)).some((n) => n.includes('一次最多拿到'))).toBe(true)
   })
 
   it('S3-4 同一句提醒只該有一次', async () => {

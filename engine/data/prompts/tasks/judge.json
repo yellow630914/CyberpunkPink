@@ -41,6 +41,7 @@
     { "kind": "faction_desc", "count": [2, 0, 4], "chars": 300, "each": 150, "fields": { "faction": ["business"] } },
     { "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "pc": ["wear", "hold"], "npc": ["personality", "wants", "fears"] } },
     { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
+    { "kind": "gender", "count": [12, 1, 20], "chars": 400 },
     { "kind": "cast", "count": [6, 2, 10], "chars": 1200 },
     { "kind": "relations", "count": [4, 0, 8], "chars": 1200 },
     { "kind": "here", "count": [8, 0, 8], "chars": 800 },

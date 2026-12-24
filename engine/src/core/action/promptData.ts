@@ -20,6 +20,8 @@ export interface PromptDataQuery {
   scan: string
   /** 玩家這一次打的原話（任務自己給；有才有）：共同記憶照它找話裡提到的人 */
   said?: string
+  /** 這一份寫的是內海時，沒跟進去、留在外面的隊友（任務自己給；有才有）：潛入那一步的狀態還在現實，光看狀態會把他們寫成跟著走 */
+  outside?: readonly string[]
 }
 
 export interface PromptDataDef {

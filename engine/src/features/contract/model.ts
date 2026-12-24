@@ -691,11 +691,23 @@ export function placeMatches(k: Pick<Kernel, 'content'>, state: GameState, place
   return true
 }
 
-/** 一個地方的名字（給玩家看）：設施、街區、區的名字，查不到就寫「那裡」。 */
+/** 街區上的一個設施的名字：place.facility 寫標記的 id，或設施的種類（那一塊只有一間時才認得出是哪一間）；認不出是 undefined。 */
+function facilityName(k: Pick<Kernel, 'content'>, place: Place): string | undefined {
+  if (!place.block || !place.facility || !k.content.hasKind('block')) return undefined
+  const all = k.content.get<ContentEntry & { facilities?: unknown }>('block', place.block)?.facilities
+  if (!isRecord(all)) return undefined
+  const same = Object.values(all).filter((f) => isRecord(f) && f.type === place.facility)
+  const f = isRecord(all[place.facility]) ? all[place.facility] : same.length === 1 ? same[0] : undefined
+  return isRecord(f) && isText(f.name) ? f.name : undefined
+}
+
+/** 一個地方的名字（給玩家看）：街區（指到設施的接著寫是哪一間；r53 甲 10）、區的名字，查不到就寫「指定的地方」。 */
 export function placeName(k: Pick<Kernel, 'content'>, place: Place | undefined): string {
   if (!place) return '指定的地方'
   const name = (kind: string, id: string | undefined): string | undefined => (id && k.content.hasKind(kind) ? k.content.get<ContentEntry & { name?: string }>(kind, id)?.name : undefined)
-  return name('block', place.block) ?? name('district', place.district) ?? '指定的地方'
+  const block = name('block', place.block)
+  const facility = facilityName(k, place)
+  return block !== undefined && facility !== undefined ? `${block}的${facility}` : block ?? facility ?? name('district', place.district) ?? '指定的地方'
 }
 
 // ---- 篩選與限制 ----

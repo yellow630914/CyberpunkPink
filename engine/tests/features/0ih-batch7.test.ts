@@ -92,7 +92,7 @@ describe('任務日誌的下一步帶路（0ih 項 1）', () => {
     g.commit({ kind: 'gig', action: 'quest.act', location: structuredClone(g.state.location), party: [], timeline: [], changes: [storeChange(s)], outcome: { result: 'x', summary: '（測試）' } } as never)
     const q = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === 'org_week1')!
     const n3 = (q.next ?? []).find((n) => n.node === '3')
-    expect(n3?.where).toEqual({ kind: 'home', id: 'main', name: '回家' })
+    expect(n3?.where).toEqual({ kind: 'home', id: 'main', name: '家門口（街上那一格）' })
   })
 
   it('不變式 4400：只差星期的任務點也列進「下一步」，說明寫要的那一天（櫻町的開場做完練團室之後）', () => {

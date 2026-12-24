@@ -52,6 +52,12 @@ export function framePrice(f: Pick<MechFrame, 'frame_price' | 'price'> | undefin
   return typeof f.price === 'number' && Number.isFinite(f.price) ? Math.round(f.price * 0.002) : 0
 }
 
+/** 骨架原本掛著的武器 id：stock，不超過武器掛點數（沒寫是空的）。 */
+export const stockWeapons = (f: Pick<MechFrame, 'stock' | 'hardpoints'>): string[] => (f.stock ?? []).slice(0, f.hardpoints[0])
+
+/** 機甲武器的名字（查不到用 id）。 */
+export const weaponName = (k: Pick<Kernel, 'content'>, id: string): string => (k.content.hasKind('mech_weapon') ? (k.content.get<ContentEntry & { name?: string }>('mech_weapon', id)?.name ?? id) : id)
+
 /** 機甲武器的價（mech_weapon 的 price；查不到是 0）。 */
 export function weaponPrice(k: Pick<Kernel, 'content'>, id: string): number {
   const e = k.content.hasKind('mech_weapon') ? k.content.get<ContentEntry & { price?: unknown }>('mech_weapon', id) : undefined

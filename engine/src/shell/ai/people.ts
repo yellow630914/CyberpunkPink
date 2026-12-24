@@ -24,10 +24,13 @@
 import type { ActorId, GameState, Kernel } from '../../core'
 import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, gridHere, gridPeople, isRecord, liveConditions, seenWear } from '../../core'
 import { CONDITION_HABIT_ROW, conditionEntries, conditionName } from '../../features/condition'
-import { adultLookText, bodyText } from '../../features/creation'
+import type { LookGender } from '../../features/creation'
+import { SUBJECT_SEX, adultLookText, bodyText, lookGenderOf } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
+import { PRONOUN_OF_GENDER } from '../../features/director'
 import { bareOf, gearFeature, gearOf, heldOf } from '../../features/gear'
 import { bridgeless, callNamesOf, mentionedIn, npcDescOf, npcOf, npcSame, npcView } from '../../features/npcs'
+import { readRun as readNetrun } from '../../features/netrun'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
@@ -51,9 +54,14 @@ export function avatarTextFor(state: GameState, id: ActorId): string | undefined
 /** 主角現在在內海嗎（進行中的活動是潛入、竄網或面對面的內海戰）：化身的描述只在這時候進輸入。 */
 export const inNetNow = (k: Pick<Kernel, 'activity'>, state: GameState): boolean => k.activity.active(state).some((a) => (NET_ACTIVITIES as readonly string[]).includes(a.kind))
 
-/** 主角在內海時，沒跟進來的隊友：沒有橋的人進不了內海，人在艙外。主角不在內海時是空的。 */
+/** 隊上進不了內海的人：沒有橋的；team 是這一趟限定進去的人（委託的內海面：有橋、有甲板的），有給時不在裡面的也算。 */
+export const staysOut = (state: GameState, team?: unknown): ActorId[] =>
+  state.party.filter((id) => id !== state.pc && (bridgeless(state, id) || (Array.isArray(team) && !team.includes(id))))
+/** 主角在內海時，沒跟進來的隊友：進不了內海的人，人在艙外。主角不在內海時是空的。 */
 export const leftOutside = (k: Pick<Kernel, 'activity'>, state: GameState): ActorId[] =>
-  (Array.isArray(state?.party) && inNetNow(k, state) ? state.party.filter((id) => id !== state.pc && bridgeless(state, id)) : [])
+  (Array.isArray(state?.party) && inNetNow(k, state) ? staysOut(state, readNetrun(state)?.setup?.party) : [])
+/** 留在內海外面的原因。 */
+export const outsideWhy = (state: GameState, id: ActorId): string => (bridgeless(state, id) ? '沒有橋' : '沒有甲板')
 
 /**
  * 話裡提到、人就在這裡的認識的人（exclude 是已經算進來的人；照話裡提到的順序）：問的是他時，他就是在場的人。
@@ -77,19 +85,22 @@ const STATUS_NAME: Readonly<Record<string, string>> = {
 }
 const STATUS_MAX = 4
 
-/** 一個人現在的狀況（待修 fix-long 12）：重傷（生命低於一半）、受傷、休養、身上的暫時狀態、主角在內海時人在艙外。沒有就是空的。 */
-export function statusOf(k: Kernel, state: GameState, id: ActorId): string[] {
+/**
+ * 一個人現在的狀況（待修 fix-long 12）：重傷（生命低於一半）、受傷、休養、身上的暫時狀態、主角在內海時人在艙外。沒有就是空的。
+ * outside 是這一份請求裡留在內海外面的隊友（PromptDataQuery.outside）；沒給就照狀態算。
+ */
+export function statusOf(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[]): string[] {
   try {
-    return readStatus(k, state, id)
+    return readStatus(k, state, id, outside)
   } catch {
     return [] // 預覽的範例狀態缺欄位
   }
 }
-function readStatus(k: Kernel, state: GameState, id: ActorId): string[] {
+function readStatus(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[]): string[] {
   const a = state?.actors?.[id]
   if (!a) return []
   const out: string[] = []
-  if (leftOutside(k, state).includes(id)) out.push('沒有橋，人在內海外面')
+  if ((outside ?? leftOutside(k, state)).includes(id)) out.push(`${outsideWhy(state, id)}，人在內海外面`)
   if (typeof a.hp === 'number' && k.stats.hasStat('max_hp') && a.hp * 2 < k.stats.stat(state, id, 'max_hp')) out.push('重傷')
   if (state.time) {
     for (const c of liveConditions(state, id, state.time)) if (STATUS_NAME[c.id]) out.push(STATUS_NAME[c.id]!)
@@ -355,6 +366,56 @@ export function pronounOf(state: GameState, id: ActorId): string | undefined {
   return v !== '' && v !== PRONOUN_CUSTOM ? v : undefined
 }
 
+// ---- 性別與代稱（長局 L10；Q7）----
+
+const LOOK_GENDER_NAME: Readonly<Record<LookGender, string>> = { female: '女性', male: '男性', neutral: '中性' }
+
+/**
+ * 一個人的性別與代稱給 AI 的一段（注入資料 gender）。界線和生圖的人物資料同一條（features/creation/subject.ts）：一般路由只有外觀性別，
+ * adult（成人路由）而且「身體的私密描寫」開著才寫五種性別的細節（和外觀相同時只寫一次）。
+ * 代稱：主角照建角選的（選「自訂」不寫），沒選與其他人照性別的那張表。主角在網內時看到的是化身，化身有性別就照化身的。沒有性別的資料是空字串。純讀。
+ */
+export function genderTextFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: boolean } = {}): string {
+  const a = state.actors?.[id]
+  const avatar = a && netFrameOf(k, state).places.length > 0 && !leftOutside(k, state).includes(id) ? avatarOf(state, id) : undefined
+  const gender = avatar?.gender ?? a?.gender ?? (k.features.includes('npcs') ? npcOf(k, state, id)?.gender : undefined)
+  const look = lookOf(k, state, id)
+  const body = avatar?.gender !== undefined ? avatar.body : isRecord(look) && isRecord(look.body) ? look.body : undefined
+  const seen = lookGenderOf(gender, body?.face_gender)
+  if (gender === undefined || seen === undefined) return ''
+  const outside = `外觀性別${LOOK_GENDER_NAME[seen]}`
+  const sex = o.adult && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY) ? SUBJECT_SEX[gender] : undefined
+  const profile = id === state.pc && a && isRecord(a.ext.profile) ? a.ext.profile : undefined
+  const pronoun = profile?.pronoun === PRONOUN_CUSTOM ? undefined : (profile && pronounOf(state, id)) ?? PRONOUN_OF_GENDER[gender]
+  return `${sex === undefined ? outside : sex === LOOK_GENDER_NAME[seen] ? sex : `${sex}，${outside}`}${pronoun ? `（${pronoun}）` : ''}`
+}
+
+/**
+ * 注入資料 gender 列哪些人：主角、這一次涉及的人（照給的順序）、隊伍，再來是請求的字裡提到的人（長局 L9 的雷；事件、戰敗、談案的開頭只有名字沒有 id）：
+ * 認識的人照 mentionedIn，其餘的角色與固定 NPC 照全名（兩個字以上）。同一個名字已經列了、或好幾個人同名分不出是誰時，不照名字列。
+ */
+export function genderWho(k: Kernel, state: GameState, q: { who: readonly ActorId[]; scan?: string }): ActorId[] {
+  const npcs = k.features.includes('npcs')
+  const out = new Set<ActorId>([...(state.pc ? [state.pc] : []), ...q.who, ...(state.party ?? []), ...(npcs ? mentionedIn(k, state, q.scan) : [])])
+  const named = new Map<string, ActorId[]>()
+  const see = (id: ActorId, name: string | undefined): void => {
+    if (name && [...name].length >= 2 && q.scan?.includes(name)) named.set(name, [...(named.get(name) ?? []), id])
+  }
+  for (const [id, a] of Object.entries(state.actors ?? {})) see(id, a.name)
+  if (npcs) for (const n of k.content.list<{ id: string; name?: string }>('npc')) if (!state.actors?.[n.id]) see(n.id, n.name)
+  for (const ids of named.values()) if (ids.length === 1 || ids.some((id) => out.has(id))) out.add(ids.find((id) => out.has(id)) ?? ids[0]!)
+  return [...out]
+}
+
+/** 注入資料 gender 的每一行（genderWho 的順序）；沒有性別的不列。 */
+export function genderRows(k: Kernel, state: GameState, q: { who: readonly ActorId[]; scan?: string; adult?: boolean }): string[] {
+  const line = (id: ActorId, name: string | undefined): string[] => {
+    const t = name ? genderTextFor(k, state, id, q) : ''
+    return t !== '' ? [`${name}：${t}`] : []
+  }
+  return genderWho(k, state, q).flatMap((id) => line(id, id === state.pc ? '主角' : state.actors?.[id]?.name ?? (k.features.includes('npcs') ? npcOf(k, state, id)?.name : undefined)))
+}
+
 // ---- 寫正文的視角與時間（待修 0bi #28）----
 
 /**
@@ -396,14 +457,15 @@ export function bystandersFor(k: Kernel, state: GameState, exclude: readonly Act
   return bystandersOf(k, state, exclude).map((b) => ({ name: clip(b.name, PERSON_NAME_MAX), ...(b.role ? { role: clip(b.role, PERSON_ROLE_MAX) } : {}) }))
 }
 
-/** `here` 的「身邊」那幾行（主角以外看得到的人）：名字（身分；現在的狀況）。 */
-export function nearbyRows(k: Kernel, state: GameState): string[] {
+/** `here` 的「身邊」那幾行（主角以外看得到的人）：名字（身分；性別與代稱；現在的狀況）。listed 是已經在 gender 那一段列過的人，性別不重複寫。 */
+export function nearbyRows(k: Kernel, state: GameState, o: { adult?: boolean; listed?: readonly ActorId[] } = {}): string[] {
   const list = bystandersFor(k, state, state.pc ? [state.pc] : [])
   if (list.length === 0) return []
   const seen = gridPeople(k, state).filter((p) => p.seen && p.id !== state.pc)
   return list.map((b) => {
     const id = seen.find((p) => clip(p.name, PERSON_NAME_MAX) === b.name)?.id
-    const notes = [...(b.role ? [b.role] : []), ...(id !== undefined ? statusOf(k, state, id) : [])]
+    const gender = id !== undefined && !o.listed?.includes(id) ? genderTextFor(k, state, id, o) : ''
+    const notes = [...(b.role ? [b.role] : []), ...(gender ? [gender] : []), ...(id !== undefined ? statusOf(k, state, id) : [])]
     return notes.length > 0 ? `${b.name}（${notes.join('；')}）` : b.name
   })
 }

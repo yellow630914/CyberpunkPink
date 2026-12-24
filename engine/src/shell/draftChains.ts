@@ -23,7 +23,7 @@ import type { GateOutput } from './ai/sceneTasks'
 import type { AiSettings } from './ai/settings'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
-import { applyGate, castStateOf, eventGateInput, hasAiGate } from './ai/eventGate'
+import { applyGate, castStateOf, eventGateInput, hasAiGate, newcomerState } from './ai/eventGate'
 import type { NarratedInput } from './narrated'
 import { narrateInputOf } from './narrated'
 import { leftOutside, relateFrame } from './ai/people'
@@ -157,8 +157,8 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
     adult: (ctx) => !!inputOf(ctx).draft.adult,
     // 走進新的地方的那一份：寫正文與潤稿讀的所在地（{{district}}、{{block}}、{{facility}}）是去處（0lm-B）
     promptState: (step, ctx, state) => {
-      if (step.task !== 'narrate' && step.task !== 'polish') return null
-      return arrivalState(ctx.k, state, inputOf(ctx).draft)
+      const { draft } = inputOf(ctx)
+      return (step.task === 'narrate' || step.task === 'polish' ? arrivalState(ctx.k, state, draft) : null) ?? newcomerState(ctx.k, state, draft)
     },
     aiInput: (step, ctx) => {
       const { draft, mode, direction } = inputOf(ctx)

@@ -120,13 +120,15 @@ const tipStyle = computed(() => {
 .r-skl circle.bg { fill: color-mix(in srgb, var(--a) 28%, var(--bg-2)) !important; }
 g[data-a] { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; transition: transform var(--dur) cubic-bezier(.2, .8, .2, 1); }
 g.hov { transform: scale(1.3); }
-g.dis { cursor: not-allowed; }
-g.dis text, g.dis .ic { opacity: .28; }
+/* 灰掉的格子也要認得出是哪一格：全站的 aria-disabled 變淡在這裡不疊（疊起來看不清楚），底色變灰、字淡一點 */
+g.dis { cursor: not-allowed; opacity: 1; filter: none; }
+g.dis text, g.dis .ic { opacity: .7; }
 g.dis path:not(.ic) { filter: grayscale(.85); }
 g.hov:not(.dis) path:not(.ic), g.hov:not(.dis) circle.bg, g:focus-visible path:not(.ic), g:focus-visible circle.bg { stroke: var(--a); stroke-width: 2.5; }
 g.sel path:not(.ic), g.sel circle.bg { stroke: var(--ok) !important; stroke-width: 3.5; }
 text { fill: var(--ink); text-anchor: middle; pointer-events: none; font-family: var(--mono); }
 text.c { fill: var(--ap); font-size: 11.5px; font-weight: 900; }
+[data-skin="net"] text.c { fill: var(--ink-2); } /* 亮色版上黃字看不清楚 */
 text.nm { fill: var(--ink-2); font-size: 8.5px; font-weight: 700; font-family: var(--font); }
 text.kn { fill: var(--ink-3); font-size: 11px; font-weight: 800; }
 .tip { position: absolute; z-index: var(--z-hint); width: 240px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); padding: var(--space-3) var(--space-4); font-size: var(--fs-xs); color: var(--ink-2); pointer-events: none; }
@@ -136,8 +138,7 @@ text.kn { fill: var(--ink-3); font-size: 11px; font-weight: 800; }
 .tip kbd { float: right; }
 .tip p { margin: var(--space-2) 0 0; }
 .tip .no { color: var(--hp); font-weight: 800; white-space: pre-line; }
-/* 手機與用手指點的畫面：做不到的格子也要認得出是哪一格；數字鍵不寫 */
-@media (--bp-battle-phone), (--bp-touch) { g.dis text, g.dis .ic { opacity: .8; } }
+/* 用手指點的畫面不寫數字鍵 */
 @media (--bp-touch) { text.kn { display: none; } }
 @media (--bp-battle-phone) { .ringbox { width: min(300px, calc(100vw - 48px)); height: min(300px, calc(100vw - 48px)); } }
 </style>

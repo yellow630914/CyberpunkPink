@@ -9,7 +9,7 @@
 
 import type { Change, GameState, Kernel } from '../../core'
 import { clone, compareText, isRecord, entryWho } from '../../core'
-import { OWNER } from './model'
+import { OWNER, frameOf } from './model'
 
 export const EXT = 'mech'
 
@@ -194,7 +194,7 @@ export function installStore(k: Kernel): void {
       if (c.seq !== undefined) m.seq = Math.max(m.seq, c.seq)
       writeMech(state, m)
     },
-    describe: (c, state) => `機甲：${entryWho(state, c.unit.pilot)}得到一具（${c.unit.frame}）`,
+    describe: (c, state) => `機甲：${entryWho(state, c.unit.pilot)}得到一具（${frameOf(k, c.unit.frame)?.name ?? c.unit.frame}）`,
   })
 
   // 備援路線的記錄（墳場賣掉了哪幾具、黑市的出價）：整筆換掉 offers

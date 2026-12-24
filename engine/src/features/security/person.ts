@@ -246,7 +246,7 @@ export function applyPerson(k: Kernel, state: GameState, plan: PersonPlan): Pers
   if (plan.fine > 0) {
     const owed = plan.cyber!.items.filter((i) => i.fine > 0)
     const paid = Math.min(plan.fine, state.money.cash)
-    lines.push(`${joinNames(owed)}被罰了 ${plan.fine} 元${paid < plan.fine ? `，你身上的現金只有 ${paid} 元，只扣了 ${paid} 元` : ''}`)
+    lines.push(`${joinNames(owed)}被罰了現金 ${plan.fine} 元${paid < plan.fine ? `，你身上的現金只有 ${paid} 元，只扣了 ${paid} 元` : ''}`)
     if (paid > 0) changes.push({ op: 'cash', delta: -paid })
   }
   return { changes, lines }

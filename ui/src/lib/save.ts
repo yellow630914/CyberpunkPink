@@ -1,9 +1,8 @@
 /**
- * 存檔的打包、讀回與回退（UI 第 15 節、SERIES 第 6 節、COMBAT_SYSTEM 8.4 節）。純函式。
+ * 存檔的打包與讀回（UI 第 15 節）。純函式。
  * - 存檔是一份 JSON：{ format, version, meta, state }。v1 的格式（沒有 format，欄位直接在最外層）照樣讀得回來。
- * - 第 3 版：state 多了家園（home）與子網（subnet）兩個 store 的狀態，委託副本的快照也帶著它們。v2 的存檔讀進來時照 migrateSave 補上空的欄位（讀的時候保留現在的家園與子網）。
+ * - 第 3 版：state 多了家園（home）與子網（subnet）兩個 store 的狀態。v2 的存檔讀進來時照 migrateSave 補上空的欄位（讀的時候保留現在的家園與子網）。
  * - 匯入時有低於 18 的年齡，整筆拒絕，不自動改成 18（UI 第 14 節）。
- * - 回退（重來這場戰鬥、回到這個階段開始時、撤退）把狀態換回快照，但保留兩樣：紀錄、性經歷記錄（共同記憶跟著回去；使用者 2026-12-24）。
  */
 export const SAVE_FORMAT = 'cyberpunkpink-save'
 export const SAVE_VERSION = 4
@@ -67,30 +66,4 @@ export function migrateSave<S>(file: SaveFile<Partial<S>>): SaveFile<Partial<S>>
     out.version = 4
   }
   return out as SaveFile<Partial<S>>
-}
-
-/** 回退時保留的東西（SERIES 第 6 節）。sexRecord 是舊假存檔的欄位（成人在引擎之後介面的存檔不再有）：有才保留 */
-export interface RollbackState { log: unknown[]; sexRecord?: unknown }
-
-/** 把快照套回去，但紀錄與性經歷記錄用現在的（紀錄另外加一行交代這是被收回的經歷）。 */
-export function rollbackKeeping<S extends RollbackState>(current: S, snapshot: S, note?: unknown): S {
-  const out = structuredClone(snapshot)
-  out.log = note ? [note, ...structuredClone(current.log)] : structuredClone(current.log)
-  if (current.sexRecord !== undefined) out.sexRecord = structuredClone(current.sexRecord)
-  return out
-}
-
-/** 委託副本的快照（SERIES 第 6 節）：每個階段開始時與每場戰鬥開打前各存一個；進入入口那一刻是撤退的點。 */
-export type SnapshotKind = '入口' | '階段' | '戰鬥'
-export interface Snapshot { id: string; kind: SnapshotKind; label: string; at: string; state: string; /** 引擎的存檔（時間、錢、紀錄）；撤退與重來時用引擎的讀檔回去，時間才倒得回來 */ engine?: string }
-
-/** 哪些快照現在能用：戰鬥的那個（重來）、目前這個階段的（回到開始時）、入口（撤退）一律可以；更早的階段只留著。 */
-export function snapshotUse(list: Snapshot[], s: Snapshot): { action: string; reason: string | null } {
-  if (s.kind === '戰鬥') return { action: '重來這場戰鬥', reason: null }
-  if (s.kind === '入口') return { action: '撤退', reason: null }
-  const stages = list.filter(x => x.kind === '階段')
-  const latest = stages[stages.length - 1]
-  return latest?.id === s.id
-    ? { action: '回到這個階段開始時', reason: null }
-    : { action: '回到這個階段開始時', reason: '已經過了這個階段，所以只留著，不能直接跳回去。' }
 }

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import type { Router } from 'vue-router'
 import { useGame } from './game'
 import { useEngine } from './engine'
 import { useUi } from './ui'
@@ -20,12 +21,17 @@ import { autoId, migrateLegacy, saveStorage, slotId, type SaveOp, type SaveRow }
  * 讀不到不等於沒有：啟動時讀失敗（loadError），下一次寫入前先重讀一次，仍讀不到就不寫（不然會蓋掉看不見的舊存檔）。
  */
 /**
- * 「最近一局」（0f7）：正在玩的這一局，每走一步就自動寫一份（節流），正文一寫好就立刻寫，重新整理或關分頁也寫（pagehide）。
+ * 「最近一局」（0f7）：正在玩的這一局，每做一件事就自動寫一份（節流），正文一寫好就立刻寫，重新整理或關分頁也寫（pagehide）。
+ * 只是走路的話停下來才寫，一直走最久 WALK_MAX_MS 寫一次（v0.1.5 Q6）；換頁、手動與快速存檔、匯出之前先把還沒寫的寫進去。
  * 標題的「繼續」讀這一格——接上次在玩的同一個角色，不是任何一格存檔時間最新的（對照 Elondia 的 resume／繼續）。
  * 自己一格，不進自動輪替、不佔手動格；存的是完整存檔，所以讀檔對話框也能讀它。
  */
 /** 寫「最近一局」的節流（毫秒）：一連串動作只寫一次，最後一步最晚這時間後落地；剛寫好的正文與離開頁面時另外立刻寫 */
 const CURRENT_THROTTLE_MS = 800
+/** 只走了路：最後一步之後停這麼久才寫。打包一次在手機上卡 0.05～0.16 秒，落在走路中間就會頓；慢手機走一步連畫要 0.6 秒上下，要比兩步的間隔長 */
+const WALK_IDLE_MS = 1200
+/** 一直走不停時最久這麼久寫一次：當機（來不及做關頁那一次）最多丟這幾秒的走路，走路只動位置、時間與看過的格子 */
+const WALK_MAX_MS = 5000
 const SAVE_FAIL = '這個瀏覽器存不了（私密視窗或空間不夠）。'
 const PACK_FAIL = '這一局打包不起來，沒有存進去。'
 const UNREAD_FAIL = '讀不到原本的存檔，為了不蓋掉它，這次沒有存。'
@@ -109,6 +115,7 @@ export const useSaves = defineStore('saves', () => {
     return has() ? UNREAD_KEPT : null
   }
   async function saveTo(i: number): Promise<string | null> {
+    void flushCurrent()
     // 打包在按下去的當下做：存的是按下去那一刻的局
     let p: ReturnType<typeof pack>
     try { p = pack('手動') } catch { return PACK_FAIL }
@@ -259,6 +266,7 @@ export const useSaves = defineStore('saves', () => {
   }
   /** 快速存檔的結果：ok 是真的寫進瀏覽器了；失敗時 text 是原因（不能假裝存好了：重新整理就沒有了；0kd-B） */
   async function quickSaveResult(): Promise<{ ok: boolean; text: string }> {
+    void flushCurrent()
     // 打包出事（0kg）也要說一聲：以前丟錯會讓呼叫的人拿到沒人接的失敗，畫面完全沒反應
     let p: ReturnType<typeof pack>
     try { p = pack('手動') } catch { return { ok: false, text: '快速存檔失敗：這一局打包不起來，沒有存進去。請改用「讀檔與存檔」存到手動格試試。' } }
@@ -306,9 +314,13 @@ export const useSaves = defineStore('saves', () => {
   }
   // ---- 自動：最近一局＋自動存檔格 ----
   // 引擎的狀態每換一份（每個動作、讀檔、回退）就排一次寫入；離開頁面前立刻寫
-  let timer: ReturnType<typeof setTimeout> | undefined
+  type Timer = ReturnType<typeof setTimeout>
+  /** soon：走路以外的變動；idle、cap：只走了路（停下來、最久多久） */
+  let soon: Timer | undefined, idle: Timer | undefined, cap: Timer | undefined
+  const later = (ms: number): Timer => setTimeout(() => { void flushCurrent() }, ms)
   function flushCurrent(): Promise<boolean> {
-    if (timer !== undefined) { clearTimeout(timer); timer = undefined }
+    for (const t of [soon, idle, cap]) clearTimeout(t)
+    soon = idle = cap = undefined
     // 沒寫成就還是沒存：下一次（含關分頁那一次）再寫
     if (dirty) { dirty = false; return saveCurrent().then((ok) => { if (!ok) dirty = true; return ok }) }
     return Promise.resolve(true)
@@ -326,12 +338,20 @@ export const useSaves = defineStore('saves', () => {
     // text.fill：背景的文字槽寫回去的那一份（字不一定在報告的正文裡）；ui.legacy 是介面自己記的一則，字是固定的，不算剛寫好的正文
     return now.reports.some((r) => (r.narration?.text ? r.action !== 'ui.legacy' && r.narration.text !== old.get(r.id) : r.action === 'text.fill' && !old.has(r.id)))
   }
+  let others = e.beyondWalk
   watch(() => e.state, (now, was) => {
     const text = newText(now, was)
+    const walked = others === e.beyondWalk
+    others = e.beyondWalk
     if (!e.hasCharacter) return
     dirty = true
     if (text) { void flushCurrent(); return }
-    if (timer === undefined) timer = setTimeout(() => { timer = undefined; flushCurrent() }, CURRENT_THROTTLE_MS)
+    if (!walked) { soon ??= later(CURRENT_THROTTLE_MS); return }
+    // 前面還有走路以外的沒寫：照那一次的時間，這一步跟著寫進去
+    if (soon !== undefined) return
+    clearTimeout(idle)
+    idle = later(WALK_IDLE_MS)
+    cap ??= later(WALK_MAX_MS)
   })
   // 開新局之前（0f7，照 Elondia 的 backupResume）：把「最近一局」備份進自動存檔格，免得下一個動作蓋掉它。
   // 自動格第一份已經是同一份資料（剛備份過、或剛自動存過）就不重複存。讀別格存檔前不備份（使用者裁決）。
@@ -358,5 +378,12 @@ export const useSaves = defineStore('saves', () => {
     window.addEventListener('pagehide', () => { void flushCurrent() })
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushCurrent() })
   }
-  return { ready, whenReady, loadError, removeAuto, current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, autosaveResult, quickSave, quickSaveResult, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
+  /** 匯出用的打包：先把還沒寫的「最近一局」寫進去 */
+  const packNow: typeof pack = (kind, images) => { void flushCurrent(); return pack(kind, images) }
+  return { ready, whenReady, loadError, removeAuto, current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack: packNow, saveTo, worldClash, autosave, autosaveResult, quickSave, quickSaveResult, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
 })
+
+/** 換全頁之前先把還沒寫的「最近一局」寫進去（回標題、開新局之前備份的才是最後走到的地方；v0.1.5 Q6） */
+export function flushOnLeave(router: Pick<Router, 'beforeEach'>): void {
+  router.beforeEach(() => { void useSaves().flushCurrent() })
+}

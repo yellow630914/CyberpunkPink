@@ -263,7 +263,6 @@ function finishDraft(k: Kernel, state: GameState, setup: ScanSetup, origin: Orig
   return attachActivityEnd(draft, end)
 }
 
-const joinNames = (list: Array<{ name: string }>): string => list.map((c) => c.name).join('、')
 
 /** 事件的正文。 */
 function eventText(k: Kernel, p: ScanPlan): string {
@@ -272,7 +271,8 @@ function eventText(k: Kernel, p: ScanPlan): string {
   if (p.wanted) parts.push(`${factionName(k, s.faction!)}的人一眼認出了你，通緝令還沒撤。`)
   else if (p.recorded) parts.push(`${factionName(k, s.faction!)}的人認得你的臉。`)
   if (p.classReason) parts.push(p.classReason)
-  if (p.found.length > 0) parts.push(`掃描器對你身上的${joinNames(p.found)}有反應。`)
+  // 每一樣接著寫判定（放行、會被沒收）：這段字也是給 AI 的開場，只寫「有反應」時登記類的手槍被寫成違禁（r53 0033、0035，長局 L10 0202）
+  if (p.found.length > 0) parts.push(`掃描器對你身上的${p.found.map((c) => `${c.name}（${c.note.replace(/。$/, '')}）`).join('、')}有反應。`)
   if (p.person) parts.push(...p.person.sentences)
   return parts.join('')
 }
@@ -287,7 +287,7 @@ function proceedText(p: ScanPlan): string {
   const person = p.person
   if (person) {
     if (person.banned.length > 0) parts.push(`義體鎖 ${person.rules.cyber_lock_hours} 小時`)
-    if (person.fine > 0) parts.push(`義體罰 ${person.fine} 元`)
+    if (person.fine > 0) parts.push(`義體罰現金 ${person.fine} 元`)
     if (person.sink?.notice) parts.push('沉溺記一筆')
   }
   const up = p.found.some((c) => c.seized) || (person?.hostility ?? 0) > 0

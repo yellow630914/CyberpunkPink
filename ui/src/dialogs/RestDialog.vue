@@ -7,7 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
-import { POOL_NAME, failText, moneyKind, rentPoolOf, ratePct, restBeats, type RestBeat } from '../lib/lifeView'
+import { POOL_NAME, failText, moneyKind, rentPoolOf, ratePct, restBeats, restReportOf, type RestBeat } from '../lib/lifeView'
 
 /**
  * 休息與住處（UI.md 3.12 節與第 12 節的住處抬頭）：睡一覺與喘口氣的選項照引擎的 sleepOptions（回復率、價錢、選不了的原因）；
@@ -37,8 +37,9 @@ const lastBeats = ref<RestBeat[]>([])
 function done(r: ActOutcome, fallback: string) {
   const why = failText(r, fallback)
   if (why) { ui.toast(why, 'warn'); return }
-  lastBeats.value = restBeats(lastReport(r))
-  ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
+  const rep = restReportOf(r.reports) ?? lastReport(r)
+  lastBeats.value = restBeats(rep)
+  ui.toast(rep?.outcome.summary ?? '好了。')
   // 睡醒、歇一口氣時跳出事件：這個視窗收掉，回應完直接回到地圖（0ls）
   if (e.event.view()) ui.close(props.entryId)
 }

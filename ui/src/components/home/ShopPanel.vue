@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
@@ -59,7 +60,7 @@ const managerText = computed(() => {
         <div class="kv"><span>經營看</span><b>{{ c.skills.join('、') || '—' }}</b></div>
         <small v-if="c.note" class="k">{{ c.note }}</small>
         <div v-if="!c.ok" class="why" data-kind-why>{{ c.why }}</div>
-        <div v-if="confirmKind === c.id" class="confirm" data-open-confirm>
+        <div v-if="confirmKind === c.id" class="confirm" v-reveal-ask data-open-confirm>
           <p>在這裡開{{ c.name }}：付裝潢費 {{ fmt(c.fitting) }}，不退。</p>
           <div class="go left"><button type="button" class="btn sm" @click="confirmKind = null">再想想</button><button data-sfx="confirm" type="button" class="btn sm pri" :data-open-yes="c.id" @click="open(c.id)">開店</button></div>
         </div>
@@ -100,7 +101,7 @@ const managerText = computed(() => {
 
       <ShiftBox :base="base" />
 
-      <div v-if="confirmClose" class="confirm" data-close-confirm>
+      <div v-if="confirmClose" class="confirm" v-reveal-ask data-close-confirm>
         <p>結束營業：裝潢費不退，店長都放走。</p>
         <div class="go left"><button type="button" class="btn sm" @click="confirmClose = false">再想想</button><button type="button" class="btn sm pri" data-close-yes @click="close">結束營業</button></div>
       </div>

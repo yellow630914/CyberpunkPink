@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../lib/revealDetail'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
@@ -13,7 +14,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { watchRun } from '../lib/watchRun'
 import { COMMISSION_TABS, latestSettle, tabRedirect } from '../lib/commissionFlow'
-import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, ratingPartRows, repChangeText, repGainText, scaleName } from '../lib/commissionView'
+import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, ratingPartRows, repChangeText, repGainText, scaleName, stageNamed } from '../lib/commissionView'
 import type { FaceId } from '../lib/commissionView'
 
 /**
@@ -38,7 +39,9 @@ const jobId = computed<string | null>(() => {
 const job = computed(() => (jobId.value ? jobs.value.find(j => j.id === jobId.value) ?? null : null))
 const fixerId = computed(() => {
   const asked = typeof route.query.fixer === 'string' ? route.query.fixer : ''
-  return e.fixer.entry(asked) ? asked : job.value?.fixer ?? e.fixer.ids()[0] ?? ''
+  if (e.fixer.entry(asked)) return asked
+  if (job.value) return job.value.fixer
+  return e.fixer.first()
 })
 
 const first = (): string => {
@@ -118,7 +121,7 @@ const typeName = computed(() => (shown.value ? e.contentName('commission_type', 
       <template v-else>
         <!-- 副本進行中：回到主畫面的副本模式（這一頁不玩副本） -->
         <button v-if="view" type="button" class="panel cut pad torun" data-back-to-run @click="router.push('/')">
-          <b>回到副本</b><span>「{{ view.name }}」第 {{ Math.min(view.stage, view.stages) }}／{{ view.stages }} 段・{{ view.stageName }}</span><span class="go-arrow" aria-hidden="true">▸</span>
+          <b>回到副本</b><span>「{{ view.name }}」第 {{ Math.min(view.stage, view.stages) }}／{{ view.stages }} 段<template v-if="stageNamed(view.stage, view.stageName)">・{{ view.stageName }}</template></span><span class="go-arrow" aria-hidden="true">▸</span>
         </button>
         <!-- 結算：副本做完或失敗之後（撤退沒有）；實際的信譽變化是引擎入帳時記的（PayoutRecord.rep），不在這裡算 -->
         <div v-if="tab === 'settle'" class="stack" data-settle-page>
@@ -156,7 +159,7 @@ const typeName = computed(() => (shown.value ? e.contentName('commission_type', 
               <div class="kv"><span>中間人抽成</span><b>{{ Math.round(job.terms.cut * 100) }}%</b></div>
               <div class="kv"><span>規模</span><b>{{ scaleName(String(job.commission.scale ?? '')) }}・{{ job.commission.stages.length }} 階段</b></div>
               <div class="kv"><span>完成的信譽</span><b data-rep-gain>{{ repGainText(e.fixer.repGain(job.commission)) }}</b></div>
-              <div v-if="confirmDrop" class="warnbox panel pad" data-drop-confirm>
+              <div v-if="confirmDrop" class="warnbox panel pad" v-reveal-ask data-drop-confirm>
                 <p><b>要放棄嗎？</b><span data-abandon-text>{{ abandonText(e.fixer.abandonRep(job.id), !!job.departed) }}</span></p>
                 <div class="go"><button type="button" class="btn" @click="confirmDrop = false">再想想</button><button type="button" class="btn pri" data-drop-yes @click="drop">放棄</button></div>
               </div>

@@ -229,7 +229,8 @@ export function openPending(k: Kernel, state: GameState, pending: PendingDefeat)
   if (options.some((o) => o.blocks.length === 0)) {
     return { out: draft(state, 'defeat.pending', pending.outcome === 'surrender' ? '你投降了。' : '你輸了。', 'defeat', []), next: { ...pending, held: true } }
   }
-  const opening = openingOf(k, pending)
+  // 投降的人沒有倒下：先寫「你投降了」，再接開頭（開頭本身不寫誰倒下；r53 甲 3）
+  const opening = `${pending.outcome === 'surrender' ? '你投降了。' : ''}${openingOf(k, pending)}`
   let lines = pending.lines
   // texts：前半段由 AI 寫（散文槽 defeat_cliffhanger；戰鬥打輸與入口兩條都走這裡）；結果那幾行（narration.results）永遠不動
   const out = draft(state, 'defeat.pending', opening, 'defeat', [], { narration: { results: lines }, texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] })

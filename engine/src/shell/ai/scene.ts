@@ -296,14 +296,14 @@ export function pickScene(inp: ScenePickInput): ScenePicked {
   const key = inp.sticky ? sceneKeyOf(inp.target, inp.adult, hereAll()) : ''
 
   // 一筆的塊（照 each 截）；讀不到或沒有欄位是 null
-  const placeText = (c: SceneClass, kind: string, id: string): { text: string; links: DescRef[] } | null => {
+  const placeText = (c: SceneClass, kind: string, id: string): { text: string; links: DescRef[]; name: string; lines: string[] } | null => {
     const d = c.describers.find((x) => x.def.kind === kind)
     if (!d) return null
     const t = read(d.def, id)
     const lines = clipLines(linesOf(t, d.fields), c.each)
     if (!t || lines.length === 0) return null
     const links = d.def.links ? guarded(k, state, `${d.def.kind}（${d.def.owner}）的 links`, () => d.def.links!(state, id)) : []
-    return { text: renderBlock(c.role === 'place' ? 'place' : 'faction', c.role === 'place' ? [['id', id], ['kind', kind], ['name', t.name]] : [['id', id], ['name', t.name]], lines.join('\n')), links: Array.isArray(links) ? links : [] }
+    return { text: renderBlock(c.role === 'place' ? 'place' : 'faction', c.role === 'place' ? [['id', id], ['kind', kind], ['name', t.name]] : [['id', id], ['name', t.name]], lines.join('\n')), links: Array.isArray(links) ? links : [], name: t.name, lines }
   }
   const personText = (c: SceneClass, id: string): { text: string; links: DescRef[] } | null => {
     let name: string | undefined
@@ -338,7 +338,7 @@ export function pickScene(inp: ScenePickInput): ScenePicked {
   }
 
   // ---- 地點
-  const places: Array<{ ref: string; text: string; links: DescRef[] }> = []
+  const places: Array<{ ref: string; text: string; links: DescRef[]; name: string; lines: string[] }> = []
   const pc = classes.get('place')
   if (pc) {
     const cand: DescRef[] = inp.where?.length ? inp.where.map((r) => ({ kind: r.kind, id: r.id })) : hereAll().filter((h) => pc.describers.some((d) => d.def === h.def)).flatMap((h) => h.ids.map((id) => ({ kind: h.def.kind, id })))
@@ -405,7 +405,12 @@ export function pickScene(inp: ScenePickInput): ScenePicked {
     factions.splice(0, factions.length, ...fit(factions, fc))
   }
 
-  const lore = inp.lore.filter((h) => h.text.trim() !== '').map((h) => ({ ref: h.id, text: loreBlock(h) }))
+  // 同名的地點那一塊已經有的行（「樣子：…」）世界書不再寫一次（r53 丁）：整行逐字相同才拿掉，其餘原樣；整筆都重複就不放
+  const lore = inp.lore.flatMap((h) => {
+    const has = new Set(places.filter((p) => p.name === h.name).flatMap((p) => p.lines))
+    const text = has.size > 0 ? h.text.trim().split('\n').filter((l) => !has.has(l.trim())).join('\n') : h.text
+    return text.trim() !== '' ? [{ ref: h.id, text: loreBlock({ name: h.name, text }) }] : []
+  })
   const items: SceneItem[] = [
     ...places.map((p) => ({ kind: 'place' as const, ref: p.ref, text: p.text })),
     ...factions.map((f) => ({ kind: 'faction' as const, ref: f.ref, text: f.text })),

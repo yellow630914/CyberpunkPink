@@ -364,7 +364,7 @@ export function playSkipped(k: Kernel, state: GameState, entry: DefeatEventEntry
         const roll = rollCheck(k.stats, state, { actor: pc, attr, skill: spec.skill, dc: dcFor(spec.dc, state.rules), purpose: `${o.purpose}/${i}`, situation, tags })
         degree = roll.degree
         out.rolls += 1
-        out.timeline.push({ layer: 'meat', actor: pc, text: `${chosen.text}（${DEGREE_NAME[roll.degree]}：骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'defeat.roll', data: { event: entry.id, option: chosen.id, stage: i } })
+        out.timeline.push({ layer: 'meat', actor: pc, text: `${chosen.text.trim().replace(/。+$/, '')}（${DEGREE_NAME[roll.degree]}：骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'defeat.roll', data: { event: entry.id, option: chosen.id, stage: i } })
       }
     }
     const list = outcomeList(chosen, degree).filter((e) => !isDirective(e.kind))

@@ -415,9 +415,9 @@ describe('每個階段：選面 → 選分支 → 玩這一段 → 里程碑', (
     expect(runOf(game)).toMatchObject({ step: 'branch', face: 'meat' })
     expect(() => chooseFace(game.k, game.state, 'meat')).toThrow(/選分支/)
     expect(() => chooseBranch(game.k, game.state, 'nope')).toThrow(/沒有這條路/)
-    // M7-engine-C（AUD-E9）：where 另帶第幾階段（stage）與是不是最後一個（last）；M7-engine-H BN1：委託的區（district）與這一段這一面的地圖（map）
+    // M7-engine-C（AUD-E9）：where 另帶第幾階段（stage）與是不是最後一個（last）；M7-engine-H BN1：委託的區（district）與這一段這一面的地圖（map）；r53 甲 5：現實面另帶人站的圖頁（sheet）
     const [b] = pick(game, 'assault')
-    expect(b!.triggers).toEqual([{ point: 'stage', where: { kind: 'steal_item', face: 'meat', faction: 'hizakura', stage: 1, last: false, tags: ['shift_change'], district: 'glass_shore', map: 'map_office_small' } }])
+    expect(b!.triggers).toEqual([{ point: 'stage', where: { kind: 'steal_item', face: 'meat', faction: 'hizakura', stage: 1, last: false, tags: ['shift_change'], district: 'glass_shore', map: 'map_office_small', sheet: 'office' } }])
   })
 
   it('每個階段開始有一份 stage 快照，而且只有最新的一份；入口那一份一直留著', async () => {

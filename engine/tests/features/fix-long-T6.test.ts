@@ -54,12 +54,12 @@ describe('第 24 條：被贖回的說明寫清楚委託算失敗時錢也退回
   it('委託算失敗：選之前與選了之後都寫回到進去之前、錢退回來', () => {
     const o = option({ by: 'commission' }, true)
     expect(o.desc).toContain('這一趟的委託照樣算失敗：回到進去之前，付的錢也退回來。')
-    expect(o.summary).toContain('付的 1000 C$ 也退回來')
+    expect(o.summary).toContain('付的現金 1000 C$ 也退回來')
   })
   it('委託不算失敗、不在委託裡：不寫退回', () => {
     expect(option({ by: 'commission' }, false).desc).toMatch(/這一趟的委託還在。$/)
     expect(option({ by: 'quest' }, true).desc).not.toMatch(/委託|退回/)
-    expect(option({ by: 'quest' }, true).summary).toBe('你們被贖回來了，付了 1000 C$，沒有經歷戰敗事件。')
+    expect(option({ by: 'quest' }, true).summary).toBe('你們被贖回來了，付了現金 1000 C$，沒有經歷戰敗事件。')
   })
 })
 

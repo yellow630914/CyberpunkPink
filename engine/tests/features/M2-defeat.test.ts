@@ -242,7 +242,9 @@ describe('always：打輸之後事件視窗自己開起來，選完才能接受'
     const d = defeatOf(g.state)!
     expect(d).toMatchObject({ event: 'df_t', stage: 'playing', skipped: false, view: 'always', tier: 'faction' })
     expect(eventHere(g)).toMatchObject({ event: 'df_t', options: [{ id: 'o1' }] })
-    expect(reports[2]!.timeline[0]!.text).toContain('你醒來的時候人在別的地方。')
+    // 開頭只寫在 defeat.pending 那一份，事件視窗的那一份不再寫一次（r53 甲 10）
+    expect(reports[1]!.outcome.summary).toContain('你醒來的時候人在別的地方。')
+    expect(reports[2]!.timeline[0]!.text).toBe('「df_t」')
     // 接受：函式與提交都擋下（句子是事件視窗給的）
     expect(() => acceptDefeat(g.k, g.state)).toThrow(ActionBlocked)
     expect(g.blockOf('commit:defeat.accept', { changes: [{ op: 'snapshot.drop', kind: 'battle' }] } as unknown as ReportDraft)).toMatch(/先回應/)

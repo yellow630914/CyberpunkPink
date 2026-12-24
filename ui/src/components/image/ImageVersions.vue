@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
@@ -165,7 +166,7 @@ const zoomed = ref(false)
       <button type="button" class="btn sm" data-download @click="download">下載</button>
       <button v-if="!confirmDrop" type="button" class="btn sm ghost" data-drop @click="confirmDrop = true">刪除</button>
     </div>
-    <div v-if="confirmDrop" class="iv-confirm" role="alertdialog" data-drop-confirm>
+    <div v-if="confirmDrop" class="iv-confirm" v-reveal-ask role="alertdialog" data-drop-confirm>
       <span data-drop-text>{{ dropText }}</span>
       <button type="button" class="btn sm pri" data-drop-yes @click="drop">刪除</button>
       <button type="button" class="btn sm" data-drop-no @click="confirmDrop = false">先不要</button>

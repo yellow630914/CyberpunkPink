@@ -308,6 +308,31 @@ describe('備援路線與放哪', () => {
     expect(['rebooted', 'failed']).toContain(rb.result)
     expect(e.garage.list()[0]!.echo).toBe(rb.result === 'failed')
   })
+  it('fix-v015 Q8：每一列寫掛著什麼武器；名單只列主角與有機師路數的隊友，只剩主角也照常選得到、買得了', async () => {
+    const { e, pinia, pc } = start({ mech: null })
+    await stand(e, 'F2')
+    const actor = (id: string, name: string, paths: Rec[]) => ({ id, name, role: 'companion', age: 25, gender: 'female', perks: [], hp: 40, load: 0, afterglow: 0, sink: 0, conditions: [], attrs: { body: 10, reflex: 10, tech: 10, intellect: 10, resolve: 10, charm: 10 }, skills: {}, ext: { paths } })
+    const join = (a: Rec) => expect(e.commit({ summary: '隊友', changes: [{ op: 'actor.add', actor: a }, { op: 'party', id: a.id }] as never })).toBeNull()
+    expect(e.commit({ summary: '信譽', changes: [{ op: 'meter', kind: 'rep', key: METER_NONE_KEY, delta: 60 }] as never })).toBeNull()
+    join(actor('a_medic', '小醫', [{ path: 'medic', slot: 'main', tier: 3 }]))
+    const radios = (h: string) => [...h.matchAll(/data-pilot="([^"]+)"/g)].map((m) => m[1])
+    let h = clean(await render(pinia, RoutesPanel))
+    expect(radios(h)).toEqual([pc])
+    expect(h).toContain('aria-checked="true"')
+    expect(h).not.toContain('data-no-pilot')
+    for (const o of e.garage.routes()!.yard.offers) {
+      expect(o.weapons.map((w) => w.name)).toEqual(['衝鋒機砲'])
+      expect(e.garage.buyBlock({ route: 'yard', key: o.key, pilot: pc })).toBeNull()
+    }
+    expect(text(h).match(/武器：衝鋒機砲/g)).toHaveLength(3)
+    join(actor('a_pilot', '小飛', [{ path: 'gunner', slot: 'main', tier: 3 }, { path: 'pilot', slot: 'sub', tier: 1 }]))
+    h = clean(await render(pinia, RoutesPanel))
+    expect(radios(h)).toEqual([pc, 'a_pilot'])
+    expect(e.garage.buyBlock({ route: 'yard', key: '0', pilot: 'a_medic' })).toBe('小醫沒有機師路數，開不了機甲。')
+    // 標售日的那幾列寫不帶武器
+    expect(e.commit({ summary: '等到週五', changes: [{ op: 'time', minutes: ((4 - e.state.time.day) * 1440) }] as never })).toBeNull()
+    expect(text(clean(await render(pinia, RoutesPanel)))).toContain('不帶武器')
+  })
   it('標售只在標售日；沒有可以當機師的人時整頁灰掉、原因句對', async () => {
     const { e, pinia } = start()
     await stand(e, 'F2')

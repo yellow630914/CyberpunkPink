@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { AuctionView } from '@engine/src/features/auction'
 import Hint from '../Hint.vue'
@@ -123,7 +124,7 @@ const LINE_TONE: Record<string, string> = { 'auction.hammer': 'hammer', 'auction
         </template>
         <Hint title="自動跟價">替你一回合一回合跟價，直到這一件落槌。每一回合都是單獨送出的，隨時可以按「取消自動跟價」。別人加價時，如果再加一階沒有超過上限、而且你付得起，就跟價；超過上限就退出。落槌或退出時就停止。上限是不含佣金的價錢，最低是現價再加一階。</Hint>
       </div>
-      <div v-if="confirming" class="warnbox" data-leave-confirm>
+      <div v-if="confirming" class="warnbox" v-reveal-ask data-leave-confirm>
         <p><b>要離場嗎？</b>剩下的拍品你都不喊了：程式會把它們喊完，你這一場已經得標的照付，同一場不能再進。</p>
         <div class="go"><button type="button" class="btn" @click="confirming = false">再想想</button><button type="button" class="btn pri" data-leave-yes @click="leave">離場</button></div>
       </div>

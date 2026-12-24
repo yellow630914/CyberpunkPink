@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, ref } from 'vue'
 import type { AdjustPatch, HolderEventKind } from '@engine/src/features/contract'
 import Hint from '../Hint.vue'
@@ -214,7 +215,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
           <button type="button" class="btn sm ghost danger" data-release-open @click="confirming = true">解約</button>
           <Hint>解約永遠是選項，而且遊戲會記得。解約之後，{{ he }}可以留下來當夥伴，也可以離開。</Hint>
         </template>
-        <div v-else class="confirm" data-release-confirm>
+        <div v-else class="confirm" data-release-confirm v-reveal-ask>
           <p>確定要解除和{{ v.name }}的契約嗎？這件事遊戲會記得。</p>
           <label class="chk"><input v-model="stay" type="checkbox"> 讓{{ he }}留在名冊上（不勾的話，之後由事件決定{{ he }}走不走）</label>
           <div class="go left">

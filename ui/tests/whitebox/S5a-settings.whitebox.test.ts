@@ -214,18 +214,4 @@ describe('S5a 舊系統的 store（stores/game.ts）：錢與時間交給引擎�
     expect(e.log[0]!.prose.join()).toContain('一句話')
     await tick()
   })
-  it('回退到快照：錢與時間回到那一刻、紀錄留著、多一則說明；同一種快照只留最新的；找不到的不動', () => {
-    const e = useEngine(), g = useGame()
-    e.newGame({ seed: 7, draft: DRAFT as never, packs: [] })
-    g.takeSnapshot('戰鬥', '第一場')
-    const s = g.takeSnapshot('戰鬥', '第二場')
-    expect(g.snapshots).toHaveLength(1)
-    const cash = g.money.cash, t = g.minutes, n = e.state.reports.length
-    g.money.cash = cash + 100; g.advance(60)
-    g.rollback('沒有')
-    expect(g.money.cash).toBe(cash + 100)
-    g.rollback(s.id)
-    expect([g.money.cash, g.minutes]).toEqual([cash, t])
-    expect(e.state.reports.length).toBeGreaterThan(n)
-  })
 })

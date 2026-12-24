@@ -15,7 +15,8 @@ import { useWorkshop } from './stores/workshop'
 import { useEditor } from './stores/editor'
 import { useAudio } from './stores/audio'
 import { useFx } from './stores/fx'
-import { QUICKSAVE_IN_COMBAT, escapeStep, inCombatNow, keyAction, isTyping } from './lib/keys'
+import { COMBAT_ROUTES, escapeStep, keyAction, isTyping } from './lib/keys'
+import { quickGate } from './lib/quickGate'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
@@ -24,7 +25,7 @@ import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
 import { watchRun } from './lib/watchRun'
 import { latestSettle } from './lib/commissionFlow'
-import { OUT_OF_GAME, activityOf, landingPage } from './lib/landingPage'
+import { OUT_OF_GAME, activityOf, activityPage, landingPage } from './lib/landingPage'
 import { anyOpen, type BackGuard, type BackView } from './lib/backGuard'
 import { GUIDE_PAGES, useGuides } from './lib/useGuides'
 
@@ -120,7 +121,8 @@ watch(() => eng.opinion.view().active, (on) => {
 // 換頁的判斷在 lib/runMode（routeOnRunStart、routeOnRunEnd）；這裡只監看委託 id 的變化；讀檔、回退「出發」讓副本不見了，不是結算（lib/watchRun）。
 const runRouter = useRouter()
 watchRun(() => ({ id: eng.commission.view()?.id ?? null, load: eng.loadSeq, settle: latestSettle(eng.state.reports)?.id ?? null }), {
-  start: (id) => { const to = routeOnRunStart(null, id, route.fullPath); if (to) void runRouter.push(to) },
+  // 在委託頁讀進「副本進行中」的存檔也走這裡：人可能在網內、牆外或輿論戰，照進行中的活動換頁（r53 A9）
+  start: (id) => { if (routeOnRunStart(null, id, route.fullPath)) void runRouter.push(activityPage(activityOf(eng))) },
   settled: (was) => { const to = routeOnRunEnd(was, null, lastCommissionAction(eng.state.reports), eng.fixer.settledJob(was)?.id ?? null); if (to) void runRouter.push(to) },
 })
 
@@ -157,9 +159,10 @@ const IN_GAME = new Set(['/', '/subnet', '/site'])
 useGuides().watchPopups(() => eng.hasCharacter && GUIDE_PAGES.has(route.path))
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
+  const quick = quickGate(eng, route.path)
   const a = keyAction(e, {
     typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || ui.layers.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
-    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active),
+    inGame: IN_GAME.has(route.path), canQuick: COMBAT_ROUTES.has(route.path) && !quick.fighting, onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: quick.why !== null,
   })
   if (!a) return
   e.preventDefault()
@@ -185,7 +188,7 @@ function onKey(e: KeyboardEvent) {
       ui.homeOpen = true; ui.homeKick++; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': void useSaves().quickSaveResult().then((r) => ui.toast(r.text, r.ok ? 'info' : 'warn')); break
-    case 'quicksave_blocked': ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); break // 戰鬥中：攔下 F5（不然變成瀏覽器重新整理）、不存檔（0ig）
+    case 'quicksave_blocked': ui.toast(quick.why ?? '', 'warn'); break // 戰鬥中：攔下 F5（不然變成瀏覽器重新整理）、不存檔（0ig）
     case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回了快速存檔。', err ? 'warn' : 'info'); break }
   }
 }

@@ -4,7 +4,7 @@
 //   ① 正式包至少有一處走得到的設施是整備坑（mech_service: yard）、一處是修車廠（shop）；每一個 gas_garage 都是修車廠；
 //   ② 每一種取得機甲的來源（任務的 mech_grant、墳場殘骸、退役標售、黑市拍賣、以機代酬）停在 yard 的那一具，走到機甲墳場就領得走；
 //   ③ 沒有整備坑的舊正式包存的檔，不改存檔、讀進來走到墳場就領得走；
-//   ④ 正式包沒有開墳場與標售的賣場（清單是空的）：整備坑站得進去，但沒有貨。
+//   ④ 正式包開了墳場與標售（fix-v015 Q1）：站在整備坑看得到這一週的三具、標售日看得到三種；以機代酬沒有開。
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -34,11 +34,9 @@ const OLD: Record<string, Rec[]> = {
   facility_type: C.facility_type!.filter((t) => t.id !== 'mech_yard').map(({ mech_service: _, ...t }) => t),
   block: C.block!.map((b) => (b.id === YARD ? { ...b, facilities: { ...b.facilities, F4: { type: 'landmark', name: '拾荒者營地' } } } : b)),
 }
-/** 借一份備援路線的清單跑（正式包的四份清單與以機代酬都是空的；候選在 ITEMS 14.2） */
-const withRoutes = (): Record<string, Rec[]> => {
-  const rule = structuredClone((RULES_PACK.content as Record<string, Rec[]>).mech_rule![0]!)
-  rule.routes.yard = { ...rule.routes.yard, pool: ['mf_mustang_2', 'mf_mustang_3', 'mf_m_40_wartime_type_2', 'mf_salvager_3', 'mf_jury_mech_3'] }
-  rule.routes.retire = { ...rule.routes.retire, pool: ['mf_mustang_2', 'mf_mustang_3', 'mf_m_40_wartime_type_2'], guarantors: ['npc_lubo', 'npc_lian'] }
+/** 以機代酬正式包沒有開：借一份清單跑 */
+const withPay = (): Record<string, Rec[]> => {
+  const rule = structuredClone(C.mech_rule![0]!)
   rule.routes.pay = { ...rule.routes.pay, by: { starbelle: 'mf_mustang_3' }, chance: 1 }
   return { ...C, mech_rule: [rule] }
 }
@@ -116,16 +114,17 @@ describe('fix-v014 M7：正式包的整備坑與修車廠', () => {
     ])
   })
 
-  it('④ 正式包沒有開賣場：站在整備坑、標售日都沒有貨', async () => {
+  it('④ 正式包開了賣場：站在整備坑有三具殘骸、標售日有三種；不是標售日寫得出哪一天', () => {
     const g = formal(C, { day: 4, hour: 10, minute: 0 })
-    expect(routeOffers(g.k, at(g, YARD, 'F4')).yard.offers).toEqual([])
-    expect(routeOffers(g.k, g.state).retire.offers).toEqual([])
+    expect(routeOffers(g.k, at(g, YARD, 'F4')).yard).toMatchObject({ block: null, offers: [{ block: null }, { block: null }, { block: null }] })
+    expect(routeOffers(g.k, g.state).retire.offers).toHaveLength(3)
+    expect(routeOffers(formal().k, formal().state).retire.block).toMatch(/標售/)
   })
 })
 
 describe('fix-v014 M7：整條路走得通', () => {
-  it('買殘骸 → 重啟 → 大修 → 領走 → 背著、放上車、卸下 → 修車廠修理與換裝（清單是借的）', async () => {
-    const g = formal(withRoutes())
+  it('買殘骸 → 重啟 → 大修 → 領走 → 背著、放上車、卸下 → 修車廠修理與換裝', async () => {
+    const g = formal()
     expect(routeOffers(g.k, g.state).yard.block).toMatch(/整備坑/)
     await toYard(g)
     const yard = routeOffers(g.k, g.state).yard
@@ -194,7 +193,7 @@ describe('fix-v014 M7：整條路走得通', () => {
   })
 
   it('② 退役標售：每季第一個週五、中間人擔保', async () => {
-    const g = formal(withRoutes(), { day: 4, hour: 10, minute: 0 })
+    const g = formal(C, { day: 4, hour: 10, minute: 0 })
     expect(routeOffers(g.k, g.state).retire.offers.map((o) => o.frame)).toEqual(['mf_mustang_2', 'mf_mustang_3', 'mf_m_40_wartime_type_2'])
     expect(buyBlock(g.k, g.state, { route: 'retire', key: 'mf_mustang_2' })).toMatch(/擔保/)
     put(g, [{ op: 'meter', kind: 'affinity', key: 'npc_lubo', delta: 40 }])
@@ -214,7 +213,7 @@ describe('fix-v014 M7：整條路走得通', () => {
   it('② 以機代酬（正式包的清單是空的，借一份清單跑）', async () => {
     const ask = (g: Game) => answerPay(g.k, { state: g.state, phase: 'offer', fixer: 'fx', seed: 's', commission: { id: 'c', grade: 4, employer: 'starbelle', reward: 1_000_000 } })
     expect(ask(formal())).toBeUndefined()
-    const g = formal(withRoutes())
+    const g = formal(withPay())
     const a = ask(g)!
     effect(g, { ...a.effects[0]!, pilot: 'pc' })
     await takeIt(g)

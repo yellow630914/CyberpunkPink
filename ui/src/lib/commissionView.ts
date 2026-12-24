@@ -231,3 +231,8 @@ export function ratingPartRows(parts: { stealth?: number; links?: number; alert?
   })
   return rows
 }
+
+/** 這一段有沒有自己的名字：沒有名字的階段引擎給「第 N 階段」 */
+export const stageNamed = (n: number, name: string): boolean => name !== '' && name !== `第 ${n} 階段`
+/** 「第 N 階段・名字」；沒有自己的名字就只寫一次 */
+export const stageTitle = (n: number, name: string): string => (stageNamed(n, name) ? `第 ${n} 階段・${name}` : `第 ${n} 階段`)

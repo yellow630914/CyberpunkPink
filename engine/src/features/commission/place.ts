@@ -15,16 +15,16 @@ export interface RunPlace {
   /** 第幾階段與階段名 */
   stage: number
   stageName: string
-  /** 現在的圖的名字（地圖的 sheet 名；沒有就用地圖的名字） */
+  /** 人站的那一張圖頁的名字（換了層就是換過去的那一頁；沒有圖頁名就用地圖的名字） */
   place: string
 }
 
-/** 一個面的地圖名（地圖的 sheet 名；沒有就用地圖的名字）；查不到是 undefined。 */
-function mapPlaceOf(k: Kernel, face: { map?: unknown; sheet?: unknown } | undefined): string | undefined {
+/** 一個面的地圖名（地圖的 sheet 名；沒有就用地圖的名字）；查不到是 undefined。sheetId 是人實際站的圖頁，沒給就是這一面開圖的那一頁。 */
+function mapPlaceOf(k: Kernel, face: { map?: unknown; sheet?: unknown } | undefined, sheetId?: string): string | undefined {
   if (!face || typeof face.map !== 'string') return undefined
   try {
     const map = mapDef(k, face.map)
-    const sheet = map.sheets.find((s) => s.id === (face.sheet ?? map.sheets[0]?.id)) ?? map.sheets[0]
+    const sheet = map.sheets.find((s) => s.id === (sheetId ?? face.sheet ?? map.sheets[0]?.id)) ?? map.sheets[0]
     const sheetName = isRecord(sheet) && typeof sheet.name === 'string' ? sheet.name.trim() : ''
     const place = sheetName !== '' ? sheetName : typeof map.name === 'string' ? map.name.trim() : ''
     return place === '' ? undefined : place
@@ -40,7 +40,9 @@ function mapPlaceOf(k: Kernel, face: { map?: unknown; sheet?: unknown } | undefi
 export function runPlaceOf(k: Kernel, state: GameState): RunPlace | undefined {
   const run = readRun(state)
   if (!run || (run.step !== 'branch' && run.step !== 'play') || run.face !== 'meat') return undefined
-  const place = mapPlaceOf(k, faceOf(run))
+  // 這一段的地圖開著、人站在上面：寫現在這一頁（r53 甲 5 的同類：從大廳搭電梯到辦公室樓層，請求還寫「人在大廳裡」）
+  const at = state.maps.at
+  const place = mapPlaceOf(k, faceOf(run), run.map && at?.map === run.map ? at.sheet : undefined)
   if (place === undefined) return undefined
   return { commission: run.def.name ?? run.def.id, stage: run.stage, stageName: stageName(run.def, run.stage), place }
 }
@@ -57,7 +59,9 @@ export function battlePlaceOf(k: Kernel, state: GameState): RunPlace | undefined
   if (!run || (run.step !== 'face' && run.step !== 'done')) return undefined
   const last = run.stage_log?.at(-1)
   if (!last || last.face !== 'meat') return undefined
-  const place = mapPlaceOf(k, faceOf(run, last.stage, 'meat'))
+  const face = faceOf(run, last.stage, 'meat')
+  const pos = run.last_pos
+  const place = mapPlaceOf(k, face, pos && pos.stage === last.stage && pos.map === face?.map ? pos.sheet : undefined)
   if (place === undefined) return undefined
   return { commission: run.def.name ?? run.def.id, stage: last.stage, stageName: stageName(run.def, last.stage), place }
 }

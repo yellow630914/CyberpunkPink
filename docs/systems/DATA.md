@@ -1590,7 +1590,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `repair_coef` | 修理係數（CRAFTING 15.2 節） |
 | `frame_price` | 骨架價（暫定，M6-mech-garage）：玩家實際付的價，升級、換骨架、備援路線都用它；沒寫但有目錄價 `price` 時 ＝ 目錄價 × 0.002，兩個都沒有是 0。目錄價是「—」的型號一定要明寫 |
 | `series` | 系列的 id（暫定）：同型號的二到三級是一個系列，升級找下一級用；沒寫是骨架 id 去掉尾巴的 `_級數` |
-| `stock` | 出廠的武器 id |
+| `stock` | 出廠的武器 id；`mech_grant` 與墳場的殘骸掛的就是這幾件（不超過武器掛點數） |
 
 
 機甲武器（ITEMS 14.4 節）是內容種類 `mech_weapon`，一件一筆（暫定，M6-mech）：
@@ -1642,13 +1642,13 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 
 | 鍵 | 預設 | 內容 |
 |---|---|---|
-| `yard` | `{ pool: [], count: 3, max_grade: 3, price_mult: 0.5, rep_min: 1 }` | 墳場：`pool` 是骨架 id 的陣列（一級一筆），每週從裡面抽 `count` 具；殘骸價 ＝ 骨架價 × `price_mult`；街頭信譽至少幾階 |
+| `yard` | `{ pool: [], count: 3, max_grade: 3, price_mult: 0.5, rep_min: 1 }` | 墳場：`pool` 是骨架 id 的陣列（一級一筆），每週從裡面抽 `count` 具；殘骸價 ＝ 骨架價 × `price_mult`，掛著骨架的 `stock`；街頭信譽至少幾階 |
 | `retire` | `{ pool: [], max_grade: 3, price_mult: 6, quarter_days: 91, rep_min: 2, affinity_min: 40, guarantors: [] }` | 退役標售：`pool` 是骨架 id；每季（`quarter_days` 天）第一個週五才列；`guarantors` 是中間人的 npc id，沒寫就只看信譽 |
 | `auction` | `{ start_mult: 3, skill: 'negotiate', dc: 14, max_discount: 0.2, hostility: 10, days: 7, max_open: 3, bid_step: 0.1, rival_cap_min: 0.8, rival_cap_max: 1.3, rival_chance: 0.7, max_rounds: 6 }` | 黑市拍賣：起標價 ＝ 骨架價 × `start_mult`；交涉的基本功與 DC；最多壓幾成；買下之後原主勢力敵對值加多少；一筆出價有效幾天；同時最多幾筆。**多次出價（M7-economy-gaps，暫定）**：起手價 ＝ 起標價 ×（1 − `max_discount`）、一階 `bid_step` × 起標價；對手的預算是起標價 ×［`rival_cap_min`, `rival_cap_max`］內一個固定值（存檔種子、出價 id；不給畫面）；主角每加一階，`rival_chance` 的機率對手追一階，加到超過預算或 `max_rounds`（≥ 1）輪對手退出；出過價之後買不再交涉 |
 | `pay` | `{ grade_min: 3, chance: 0.5, ratio: 0.5, grade_cap: 3, by: {} }` | 以機代酬（M7-economy-gaps，暫定）：`by` 是 { 委託人的勢力 id: 骨架 id }（預設空）；委託等級 ≥ `grade_min`、現金報酬 ≥ 標售價 × `ratio`、擲過 `chance` 才回答 `fixer.reward`；給的機體級 ＝ 委託等級 − 1，最高 `grade_cap`，連核心、已大修、落在整備坑 |
 | `exclude` | `[]` | 不能綁通用機體的機師 id（固定夥伴喬、真白） |
 
-`pool`、`guarantors`、`exclude`、`by` 預設**全空**：骨架 id 與 npc id 是內容，由世界包蓋掉這一列；正式包還沒有填，候選在 ITEMS 14.2 節「備援路線的清單」。
+`pool`、`guarantors`、`exclude`、`by` 預設**全空**：骨架 id 與 npc id 是內容，由世界包蓋掉這一列；正式包填了前三樣（`by` 還是空的），內容在 ITEMS 14.2 節「備援路線的清單」，由 `tools/import/base_rules.py` 產生。
 
 - **零件**（內容種類 `part`，7.2 節）：整備用到五種 `type`：`plate`（板材）、`actuator`（致動器）、`power`（電源）、`neuron`（機械神經元）、`sensor`（感測器）；輔助槽只收後四種。零件一件一疊，背包裡的物品 id 就是零件的 id。
 - **機甲殘件**（物品，`kind: 'mech_scrap'`）：帶 `frame`（骨架 id）、`grade`（沒寫看骨架）；id 慣例 `mech_scrap_<骨架 id>`，敵人的 `loot` 掉的就是它（ENEMIES 11.4 節）。大修時一件抵兩件零件。

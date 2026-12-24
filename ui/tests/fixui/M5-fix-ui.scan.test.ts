@@ -11,6 +11,7 @@ const files = import.meta.glob(
 const PX_WHITELIST: Array<{ file: string; text: string; why: string }> = [
   { file: 'screens/TitleScreen.vue', text: 'clamp(12px, 3vh, 48px) clamp(16px, 5vw, 96px)', why: '標題頁上下、左右留白隨視窗高度與寬度連續縮放（clamp 的上下限是版面幾何，不是間距階梯；1080 含縮放的 720 高不用捲動）' },
   { file: 'screens/MainScreen.vue', text: 'var(--stage-bar-h, 44px)', why: '階段框高度變數的後備值（版面幾何：框沒量到高度前的預設，不是間距階梯；0ir-M）' },
+  { file: 'components/Dialog.vue', text: 'env(safe-area-inset-bottom, 0px)', why: '手機安全區的後備值：calc 裡的 0 一定要帶單位，不是間距階梯' },
 ]
 
 const PX_RE = /(?<![\w-])((?:grid-)?(?:row-|column-)?gap|padding(?:-[a-z]+)*|margin(?:-[a-z]+)*)\s*:[^;{}"`\n]*?\b\d+(?:\.\d+)?px/g

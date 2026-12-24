@@ -1136,7 +1136,9 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
   const rules = questRules(k)
   const now = nowMinutes(state)
   const day = state.time.day
-  const run = new Run(k, state, false)
+  // 工作台要整份複製狀態，每走一步都會到這裡：有東西要套才開（v0.1.5 Q6）。還沒開之前沒有任何變更，要讀的就是現在的狀態
+  let made = null as Run | null
+  const bench = (): Run => (made ??= new Run(k, state, false))
   const seen = { nodes: false, closed: false, deadline: false, posted: false }
   const intents: Intent[] = []
 
@@ -1204,12 +1206,14 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
       if (avail) { a.nodes[c.id] = 'open'; changed = true; seen.nodes = true }
     }
   }
-  if (changed) run.apply([storeChange(s)])
+  if (changed) bench().apply([storeChange(s)])
 
   // ---- 三（結果）：結算期限的結果，進度從 work 讀起 ----
   for (const it of intents) {
     const entry = questEntry(k, it.qid)
-    if (!entry || !own(readStore(run.work).active, it.qid)) continue
+    if (!entry) continue
+    const run = bench()
+    if (!own(readStore(run.work).active, it.qid)) continue
     const out = it.d.outcome ?? emptyOutcome()
     run.outcome(out, `${it.qid}.${it.c.id}`, { quest: it.qid, node: it.c.id })
     run.store((s2) => {
@@ -1227,7 +1231,7 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
   }
 
   // ---- 四：整條線停住 ----
-  const s3 = readStore(run.work)
+  const s3 = readStore(made?.work ?? state)
   let closedLine = false
   for (const qid of Object.keys(s3.active)) {
     const entry = questEntry(k, qid)
@@ -1244,9 +1248,10 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
     pushLog(s3, rules, { day, quest: qid, node: null, kind: 'closed', branch: why })
     closedLine = true
   }
-  if (closedLine) { run.apply([storeChange(s3)]); seen.closed = true }
+  if (closedLine) { bench().apply([storeChange(s3)]); seen.closed = true }
 
-  if (run.changes.length === 0) return []
+  const run = made
+  if (!run || run.changes.length === 0) return []
   const only = seen.posted && !seen.nodes && !seen.closed && !seen.deadline
   const action = seen.deadline ? DEADLINE_ACTION : seen.closed ? CLOSED_ACTION : seen.nodes ? SEEN_ACTION : POSTED_ACTION
   const summary = only ? '牆報上換了新的貼文。' : seen.deadline ? '有任務點的期限到了。' : seen.closed ? '有任務點錯過了，不會再開。' : '任務日誌有了新的進度。'

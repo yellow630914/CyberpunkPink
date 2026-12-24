@@ -113,7 +113,8 @@ describe('0lc-C 4 敵人構裝的紀錄不露 c1', () => {
     const foe = Object.values(run.battle.units).find((u) => u.side === 'foe')! as BattleUnit
     // 敵人自帶的構裝：id 只是 c1，內容裡沒有這個構裝
     foe.ext.deck = { constructs: [{ id: 'c1', class: 'weapon', grade: 3 }] }
-    foe.weapons = [{ ...foe.weapons[0]!, id: 'c1', name: '鎖橋針' }]
+    // 第二件：敵人的最後一件攻擊構裝不壞（fix-v015 Q4），要有別的才壞得了 c1
+    foe.weapons = [{ ...foe.weapons[0]!, id: 'c1', name: '鎖橋針' }, { ...foe.weapons[0]!, id: 'c2', name: '備用' }]
     foe.wield = 0
     return { g, run, foe }
   }

@@ -19,5 +19,8 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "recipe": [
+    { "kind": "gender", "count": [12, 1, 20], "chars": 400 }
+  ]
 }

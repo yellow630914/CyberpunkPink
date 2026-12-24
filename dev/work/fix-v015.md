@@ -10,6 +10,8 @@
 | Q4 | cpp-feature | 乙 1：內海敵人最後一件構裝不壞，改成傷害骰少 1 顆 | `features/netcombat/jam.ts` |
 | Q5 | cpp-ui | 甲 7 快照分頁讀引擎、甲 9 匯入落點；丙的版面 | `ui/src` |
 | Q6 | cpp-architect | 走一格第 4～7 條（`dev/reports/perf/walk-step.md`）：走路中先不存檔，停下來才存；單獨驗 | `ui/src/stores/engine.ts`、引擎的複製 |
+| Q7 | cpp-architect | 給 AI 的請求補主角與 NPC 的性別 | `shell/ai` |
+| Q8 | cpp-feature | 機甲後續（使用者 2026-12-24）：①墳場買的殘骸帶著骨架原本的武器（stock），退役標售的照舊不帶；買之前的說明與預覽寫得出帶什麼；②選機師時隊友只列有機師路數的，主角不受限；引擎也要擋，不能只在畫面上藏 | `features/mech`、`ui/src/lib/garageView.ts`、買機甲的畫面 |
 
 - 不做：乙 3（「不拿走裝備」時的戰敗劇情文字）。
 - 乙 1 只改敵人；我方與夥伴照舊會壞。內海戰鬥會變難一點，做完量幾場回合數與勝負。

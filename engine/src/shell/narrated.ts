@@ -7,21 +7,23 @@
 // 要 judge 的（NPC 互動、事件的「我要做別的」）不走這條，走自己的鏈（free_action）。
 
 import type { Kernel } from '../core/kernel'
-import type { GameState, ReportDraft } from '../core/types'
+import type { ActorId, GameState, ReportDraft } from '../core/types'
 import { clone } from '../core/util/clone'
+import { isRecord } from '../core/util/sanitize'
 import { fromMinutes, toMinutes } from '../core/util/time'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { bystandersPart, nextPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
-import { draftNetOf, netReportPart } from './ai/net'
-import { avatarTextFor, bystandersFor, callsFor, narrateFrame, peopleFor } from './ai/people'
+import { afterStateOf, draftNetOf, netReportPart } from './ai/net'
+import { avatarTextFor, bystandersFor, callsFor, inNetNow, leftOutside, narrateFrame, peopleFor, staysOut } from './ai/people'
 import { hereTimeRow } from './ai/promptData'
 import { arrivalState } from './arrival'
+import { NET_ACTIVITIES } from '../features/scene'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
-import { applyGate, castStateOf, eventGateInput } from './ai/eventGate'
+import { applyGate, castStateOf, eventGateInput, newcomerState } from './ai/eventGate'
 
 /** 這條鏈的 id。 */
 export const NARRATED_CHAIN = 'narrated'
@@ -71,6 +73,19 @@ function wakePart(state: GameState, draft: ReportDraft): { wake?: string } {
 }
 
 /**
+ * 這一份寫的是內海時，沒跟進去、留在外面的隊友（r53 甲 6：潛入那一步的狀態還在現實，奈奈沒有橋卻寫成跟著走）：開始時在內海（含登出的那一份）照開始時算；
+ * 這一份才進去（dive.enter）照套過變更的狀態算；接著開的活動是內海（委託選內海面）時照它限定的人。都不是就是空的。
+ */
+export function outsideOf(k: Kernel, state: GameState, draft: ReportDraft): ActorId[] {
+  if (!Array.isArray(state.party) || !state.party.some((id) => id !== state.pc)) return []
+  if (inNetNow(k, state)) return leftOutside(k, state)
+  const at = afterStateOf(k, state, draft)
+  if (inNetNow(k, at)) return leftOutside(k, at)
+  const into = draft.launch?.find((l) => (NET_ACTIVITIES as readonly string[]).includes(l.kind))
+  return into ? staysOut(at, isRecord(into.setup) ? into.setup.party : undefined) : []
+}
+
+/**
  * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
  * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，再接掛點 relate.cast 的回答（這一份的對象：
  * 事件登場的人、任務的對象……；0cn，dev/adr/0091），每人只有 id、名字與關係標籤；外觀與描述在場景層（寫正文的 build 照 people 填 who）。
@@ -97,6 +112,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
   const found = peopleFor(k, at, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast, ...state.party], { adult: !!draft.adult })
   // 網內的地點與存在（掛點 ai.net；0cv）：結束時在網內照結束時，否則照開始時（draftNetOf）；這一份的對象是網內的存在（例：搭話的流竄 AI）時也列進 people
   const net = draftNetOf(k, state, draft, [...found.map((p) => p.id), ...cast])
+  const outside = outsideOf(k, state, draft)
   const people = [...found, ...net.beings.filter((b) => cast.includes(b.id) && !found.some((p) => p.id === b.id)).map((b) => ({ id: b.id, name: b.name }))]
   return {
     mode,
@@ -115,6 +131,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
     results: draft.narration?.results ?? [],
     ...storyPart(draft.narration?.story),
     ...(direction ? { direction } : {}),
+    ...(outside.length > 0 ? { outside } : {}),
     ...bystandersPart(bystandersFor(k, arrivalState(k, state, draft) ?? state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast])),
   }
 }
@@ -149,6 +166,11 @@ export function narratedChain(withGate = false): ChainDef {
     },
     // 草稿帶 adult：寫正文走成人路由（請求帶 adult 記號）；其餘規則不因它而不同
     adult: (ctx) => !!(ctx.input as NarratedInput).draft.adult,
+    // 走進新的地方的那一份：寫正文讀的所在地是去處（和 draftChains 同一條；例 潛入裡走到另一個街區、登出回到身體）
+    promptState: (step, ctx, state) => {
+      const { draft } = ctx.input as NarratedInput
+      return (step.task === 'narrate' || step.task === 'polish' ? arrivalState(ctx.k, state, draft) : null) ?? newcomerState(ctx.k, state, draft)
+    },
     aiInput: (step, ctx) => {
       const { mode, draft } = ctx.input as NarratedInput
       if (step.task === 'scene_gate') return eventGateInput(ctx.k, ctx.state, draft)

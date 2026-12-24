@@ -163,6 +163,9 @@ const attack: BattleActionDef = {
   aiScore: attackScore,
 }
 
+/** 拿近戰構裝的人每往前一格加多少位置分（和釘住同一個數字；要蓋過偏好格 1、掩體最多 1.5 與換位的門檻 1.5）。 */
+const MELEE_APPROACH = 4
+
 const melee: BattleActionDef = {
   id: 'net_melee', owner: OWNER, name: '近戰攻擊', desc: '用手上的近戰構裝打一個近身的敵人，雙方都要站在第 1 格；花 RAM。',
   group: 'attack', icon: 'melee', tags: ['weapon_attack'], order: 2, target: 'foe', modes: MODES,
@@ -182,6 +185,8 @@ const melee: BattleActionDef = {
   },
   auto: (run, u, t) => autoAttack(run, u, t, melee, true),
   aiScore: attackScore,
+  // 對方第 1 格有人時，越靠近第 1 格位置分越高：槍構裝破損、只剩近戰而偏好站後排的敵人要自己走上來，不然整場打不到人（換位一次一格，所以每一格都要給）
+  aiSlotScore: (view, u, slot) => (isMelee(wielded(u)) && unitsOf(view.battle, otherSide(u.side)).some((t) => t.slot === 1) ? MELEE_APPROACH * (BATTLE_SLOTS - slot) : 0),
 }
 
 /** 監視觸發的那一擊：不花行動點，RAM 照常花；武器用不了、RAM 不夠、近戰打不到（不在近身）都不攻擊，監視留著。 */

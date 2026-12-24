@@ -459,7 +459,7 @@ export function composePrompt(
   // ---- 注入配方的 <data>（場景層的三種不進來）
   let dataText = ''
   if (recipe?.length && env?.k && state) {
-    dataText = dataBody(recipeData(env.k, state, recipe, tune, { task: def.id, target, who: prompt.who ?? [], adult: o.adult, scan, ...(prompt.said ? { said: prompt.said } : {}) }))
+    dataText = dataBody(recipeData(env.k, state, recipe, tune, { task: def.id, target, who: prompt.who ?? [], adult: o.adult, scan, ...(prompt.said ? { said: prompt.said } : {}), ...(prompt.outside ? { outside: prompt.outside } : {}) }))
   }
 
   // ---- 場景層（scene.ts）：配方有場景層的種類，或有觸發的世界書

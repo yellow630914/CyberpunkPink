@@ -17,8 +17,8 @@ export type UiStep =
   | { type: 'spend'; money: 'acc' | 'cash'; amount: number }
   | { type: 'advance'; minutes: number }
   | { type: 'undo' }
-  | { type: 'snapshot'; kind: '戰鬥'; label: string }
-  | { type: 'rollback' }
+  /** 副本的「撤退」（引擎的 commission.retreat）：回到進副本之前 */
+  | { type: 'retreat' }
   /** 同時送出兩個自由行動：記下第二個結束時（第一個還在跑）busy 是什麼 */
   | { type: 'actTwice'; text: string }
   /** 把這一局打包，換掉 legacy 裡的幾個欄位，再用 useSaves().loadRaw 讀回來 */
@@ -87,7 +87,6 @@ export async function runUiRepro(r: UiRepro): Promise<UiView> {
   const e = useEngine()
   const s = useSaves()
   const thrown: string[] = []
-  let lastSnap: string | null = null
   let busyWhileFirstRunning: boolean | null = null
   let loadResult: string | null | undefined
   let choiceResult: string | null | undefined
@@ -107,8 +106,11 @@ export async function runUiRepro(r: UiRepro): Promise<UiView> {
         case 'spend': g.money[step.money] -= step.amount; break
         case 'advance': g.advance(step.minutes); break
         case 'undo': e.undo(); break
-        case 'snapshot': lastSnap = g.takeSnapshot(step.kind, step.label).id; break
-        case 'rollback': if (lastSnap) g.rollback(lastSnap); break
+        case 'retreat': {
+          const r = await e.commission.retreat()
+          if (r.status !== 'applied') throw new Error(`撤不了：${r.reason ?? r.status}`)
+          break
+        }
         case 'actTwice': {
           const first = e.act({ kind: 'free', text: step.text })
           await e.act({ kind: 'free', text: `${step.text}（第二次）` }).catch((x: unknown) => { thrown.push(String(x)) })

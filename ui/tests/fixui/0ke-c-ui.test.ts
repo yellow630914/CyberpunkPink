@@ -9,6 +9,7 @@ import CommissionScreen from '../../src/screens/CommissionScreen.vue'
 import StatusBar from '../../src/components/StatusBar.vue'
 import { QUICKSAVE_IN_COMBAT, escapeStep, inCombatNow, keyAction } from '../../src/lib/keys'
 import { html as commissionHtml, setup as commissionSetup } from '../commission/fixtures'
+import { BATTLE_SETUPS } from '@engine/src/testkit'
 import { html as sceneHtml, setup as sceneSetup } from '../scene/fixtures'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -112,14 +113,16 @@ describe('0ke-C 7：輿論戰的準備頁不算戰鬥', () => {
     const prep = await sceneHtml(s.pinia, StatusBar, {}, '/opinion')
     expect(slice(prep)).not.toContain('is-unavailable')
     expect(slice(prep)).not.toContain(QUICKSAVE_IN_COMBAT)
+    const b = commissionSetup({ seed: 7 })
+    b.e.startBattle(BATTLE_SETUPS.encounter())
     for (const path of ['/combat', '/netcombat']) {
-      const h = await sceneHtml(s.pinia, StatusBar, {}, path)
+      const h = await sceneHtml(b.pinia, StatusBar, {}, path)
       expect(slice(h)).toContain('is-unavailable')
       expect(slice(h)).toContain(QUICKSAVE_IN_COMBAT)
     }
   })
-  it('原始碼：狀態列與 App 都用 inCombatNow', () => {
-    expect(src('src/components/StatusBar.vue')).toContain("inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active)")
-    expect(src('src/App.vue')).toContain("inCombat: inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active)")
+  it('原始碼：狀態列與 App 都用 quickGate（裡面是 inCombatNow）', () => {
+    expect(src('src/components/StatusBar.vue')).toContain('quickGate(eng, route.path)')
+    expect(src('src/App.vue')).toContain('quickGate(eng, route.path)')
   })
 })

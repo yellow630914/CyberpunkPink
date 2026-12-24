@@ -6,6 +6,8 @@ import { useEngine } from '../stores/engine'
 import { useSaves } from '../stores/saves'
 import { useEditor } from '../stores/editor'
 import { useUi } from '../stores/ui'
+import { SAVE_VERSION } from '@engine/src'
+import { FORMAL_BASE } from '../data/formal'
 import { coverUrl, pickCover, titleLogoUrl } from '../lib/defaultArt'
 
 /**
@@ -14,6 +16,7 @@ import { coverUrl, pickCover, titleLogoUrl } from '../lib/defaultArt'
  * 讀檔與設定是疊在標題上的對話框；新遊戲與世界編輯器換全頁。
  */
 const router = useRouter()
+const VERSION = import.meta.env.VITE_APP_VERSION || '開發版'
 const g = useGame()
 const eng = useEngine()
 const sv = useSaves()
@@ -97,7 +100,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
           <button type="button" class="mi" @click="ui.openRoot('settings')"><b>設定</b><small>AI 來源、內容篩選與顯示</small></button>
         </nav>
         <p class="notice">本作含成人內容，只供年滿 18 歲的玩家遊玩。<b>遊戲裡所有的角色都是成年人。</b></p>
-        <p class="ver mono">v0.1 · 存檔格式 2 · 基本世界 2026-11-20</p>
+        <p class="ver mono">{{ VERSION }} · 存檔格式 {{ SAVE_VERSION }} · 基本世界第 {{ FORMAL_BASE.version }} 版</p>
       </section>
     </main>
   </div>

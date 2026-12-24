@@ -172,6 +172,8 @@ export function stepLine(s: QuoteStep): string {
 
 export interface RestBeat { text: string; kind: 'sleep' | 'heal' | 'load' | 'other' }
 const REST_KIND: Record<string, RestBeat['kind']> = { 'rest.sleep': 'sleep', 'rest.heal': 'heal', 'rest.load': 'load' }
+/** 這一步提交的報告裡，休息的那一份（指南、城市大事會接在它後面，最後一份不一定是它；r51）；沒有是 undefined */
+export const restReportOf = <T extends Pick<Report, 'timeline'>>(reports: readonly T[]): T | undefined => reports.find((r) => r.timeline?.some((b) => REST_KIND[b.tag ?? ''] || b.tag === 'rest.breath'))
 /** 睡一覺的時間軸一拍一行（引擎寫好的句子，照順序）；rest.load 是「不在自己的床上睡、感載沒有全退」（認床；M7-perk-stats），畫面標成提醒。 */
 export function restBeats(rep: Pick<Report, 'timeline'> | undefined): RestBeat[] {
   return (rep?.timeline ?? []).filter((b) => b.text).map((b) => ({ text: b.text, kind: REST_KIND[b.tag ?? ''] ?? 'other' }))

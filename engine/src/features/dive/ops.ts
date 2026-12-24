@@ -61,7 +61,7 @@ export function enter(k: Kernel, state: GameState): ReportDraft {
   }
   changes.push(diveChange(next))
   const deckLine = o.deck === 'own' ? '用的是自己的甲板。' : o.deck === 'rental' ? `接入艙附了一副租用的甲板「${here.rental!.name}」，用完要還。` : '你沒有甲板，只能以訪客的身分進去：逛、買、玩，遇到事只能登出。'
-  const paidLine = o.cost > 0 ? `付了 ${formatAmount(o.cost)}${o.deposit > 0 ? `（押金 ${formatAmount(o.deposit)} 登出時退）` : ''}。` : ''
+  const paidLine = o.cost > 0 ? `付了 ${formatAmount(o.cost)} 現金${o.deposit > 0 ? `（押金 ${formatAmount(o.deposit)} 登出時退）` : ''}。` : ''
   // 給正文用的句子不帶機制的數字：錢與押金寫在摘要裡
   const lines = [`你躺進${here.name}的接入艙，意識沉進了內海。`, deckLine]
   return draftOf(state, 'dive.enter', changes, o.deck, `你躺進${here.name}的接入艙，意識潛入了內海。${deckLine}${paidLine}`, {

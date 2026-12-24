@@ -1139,7 +1139,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 902 | **`mech_grant` 的欄位**：`{ frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`；落腳預設 `yard`、大修過、耐久滿、狀態完好、武器照骨架的 `stock`、`since` 是現在、`id` 是 `m<seq>`、核心是 `core_<seq>`；機師已有一具接著核心的、或不是角色：整筆落空、一行「（人名）已經有一具機甲了。」；欄位寫錯、武器放不下、骨架不存在整批驗證不過；`ai: false`（B022） | ITEMS 14.6 | M6-mech-own「mech_grant」 |
+| 902 | **`mech_grant` 的欄位**：`{ frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`；落腳預設 `yard`、大修過、耐久滿、狀態完好、武器照骨架的 `stock`、`since` 是現在、`id` 是 `m<seq>`、核心是 `core_<seq>`；不是角色：整筆落空；機師已有一具接著核心的：見 4690；欄位寫錯、武器放不下、骨架不存在整批驗證不過；`ai: false`（B022） | ITEMS 14.6 | M6-mech-own「mech_grant」 |
 | 903 | **機甲只經由變更 `mech.put`、`mech.patch`**：`patch` 不能改 `id`、`since`、`pilot`；欄位照 `unitProblems`；`null` 拿掉可有可無的欄位；`state.ext.mech` 壞掉（不是物件、單筆壞）讀的時候略過、不丟錯 | DATA 7.6 | M6-mech-own「存檔與變更」 |
 | 904 | **帶進戰鬥**：我方、有角色的單位，機師綁的那一具在 `carried` 或 `vehicle`、大修過、不是損毀 → `unit.ext.mech_ready = { frame, grade, sync, weapons（掛著而且沒壞的）, durability_now, max_cut, source: 'own', ref }`；`yard`、`garage`、損毀、沒大修的不帶；單位上已有 `mech_ready`（敵方寫的）不蓋 | COMBAT_SYSTEM 9.4 | M6-mech-own「帶進戰鬥」 |
 | 905 | **同步（W6、W15）與編隊**：主角的同步是基本功 `sync`，夥伴與名冊成員是機師路數（`mech_rule.pilot_path`）的階（主或副取高、沒有這條路數是 0）；編隊：主角看技能 `mech_rule.formation`（條件 `ability` 沒有人註冊就當作有），其他人有機師路數就有；啟動的原因句子「還沒學會「編隊」，不能啟動機甲。」「同步不夠：要 N，你是 M。」 | ADR 0021 W6、W15 | M6-mech-own「啟動的另外兩項」 |
@@ -1181,10 +1181,10 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 936 | **換骨架 `reframeDraft`／`reframeQuote`（報告 `mech.reframe`）**：只在 rack／shop／yard；機師同步檢定 DC 10 ＋ 新的級 × 2（主角用基本功 sync、夥伴與名冊成員用機師路數的階，同 `pilotSync`），4 小時；成功：新骨架照骨架價買、舊骨架賣回 `reframe_sell` 0.5、掛件回背包、新骨架是損毀的要大修、核心留著；失敗：什麼都不變，`retry.reframe` 記那一天，當天不能再試；獨特機甲不能換 | CRAFTING 15.4；ITEMS 14.6 | `engine/tests/features/M6-mech-garage.test.ts`「換骨架」 |
 | 937 | **緊急處理 `patchDraft`（報告 `mech.patch`）**：不在戰鬥中；1 小時、一件板材、機械檢定 DC 10 ＋ 級 × 2，成功回 `patch.hp` 10 點（失敗板材照扣、時間照花）；每次休息一次（`patched: true`，掛點 `rest.done` 清掉）；損毀修不了；委託副本進行中放行（`k.activity.allow('commission', 'commit:mech.patch', 'mech')`），其他整備仍被副本擋 | CRAFTING 15.3；COMBAT_SYSTEM 9.4 | `engine/tests/features/M6-mech-garage.test.ts`「緊急處理」 |
 | 938 | **車庫 `garageDraft`（報告 `mech.garage`）**：背著的（`carried`）放進車庫要家園有車庫（條件 `home_use { use: 'garage' }`）而且人在家（`at_home`）；沒有家園的功能「要有自己的車庫。」；帶出來要人在家，家園整個拿掉時不看（機甲不能卡在車庫）；整備坑的領走在 M6-mech-own；拿掉家園其餘整備照常（整備坑與修車廠用 `mech_service`） | ITEMS 14.6；W17 | `engine/tests/features/M6-mech-garage.test.ts`「車庫與整備坑」 |
-| 939 | **備援路線一：墳場修殘骸（`buyDraft` route `yard`，報告 `mech.buy`）**：站在 `mech_service: 'yard'` 的設施、街頭信譽 `rep_min` 階（量表 `rep` 有人定義才問）；這一週的三具從 `routes.yard.pool` 抽（最高 `max_grade` 級），固定亂數 `deriveRng({ seed: 存檔種子, cursor: 0 }, 'mech.yard/<週>')`，同一個存檔同一週一樣；價 ＝ 骨架價 × 0.5；給 `overhauled: false`、`echo: true`、損毀的殘骸落在整備坑；同一位置這一週賣掉就灰掉（`ext.mech.offers.yard`） | ITEMS 14.6 路線一 | `engine/tests/features/M6-mech-garage.test.ts`「備援路線一」 |
+| 939 | **備援路線一：墳場修殘骸（`buyDraft` route `yard`，報告 `mech.buy`）**：站在 `mech_service: 'yard'` 的設施、街頭信譽 `rep_min` 階（量表 `rep` 有人定義才問）；這一週的三具從 `routes.yard.pool` 抽（最高 `max_grade` 級），固定亂數 `deriveRng({ seed: 存檔種子, cursor: 0 }, 'mech.yard/<週>')`，同一個存檔同一週一樣；價 ＝ 骨架價 × 0.5；給 `overhauled: false`、`echo: true`、損毀的殘骸，掛著骨架原本的武器（4709），落在整備坑；同一位置這一週賣掉就灰掉（`ext.mech.offers.yard`） | ITEMS 14.6 路線一 | `engine/tests/features/M6-mech-garage.test.ts`「備援路線一」 |
 | 940 | **備援路線二：退役標售**：每季（`quarter_days` 91 天）第一個週五那一天才列（`retireDay`）；擔保：信譽 `rep_min` 2 階（有號）以上、而且 `guarantors` 任一位親密度至少 `affinity_min` 40（量表有人定義才問，沒寫中間人只看信譽），不夠灰掉並寫原因；價 ＝ 骨架價 × 6；給 `overhauled: true`、`mounts.weapons` 全空、`registered: true`；一次標售只買得了一台 | ITEMS 14.6 路線二；W18 | `engine/tests/features/M6-mech-garage.test.ts`「備援路線二」 |
-| 941 | **備援路線二：黑市拍賣（效果 `mech_auction { frame, grade }`）**：`ai: false`（B022 的清單多這一個）；開一筆 `days` 7 天有效的出價（`ext.mech.offers.auctions`），同時最多 `max_open` 3 筆，滿了落空並提醒；起標價 ＝ 骨架價 × 3；買的時候交涉（主角，`negotiate` DC 14，purpose `mech.bid/<出價 id>`）成功最多壓 `max_discount` 兩成（差一點五成、差三點再五成，暫定）；買下骨架牌子對到的勢力敵對值 +10（量表 `hostility` 有人定義才加）；給 `overhauled: false`、`echo: true`；過期的買不了 | ITEMS 14.6；W19 | `engine/tests/features/M6-mech-garage.test.ts`「黑市拍賣」「黑市出價」「壓價的上限」 |
-| 942 | **路線共同與重啟核心 `rebootDraft`（報告 `mech.reboot`）**：機師買的時候指定，主角與隊上的人裡還沒有接著核心的、不在 `routes.exclude`；沒有可以選的人，三條路線整條不開「沒有還沒有機甲的機師。」；重啟：`echo` 還在的那一具，同步檢定 DC 10 ＋ 級 × 2，成功拿掉 `echo`，失敗 `retry.reboot` 記那一天、當天不能再試；每具機甲 `retry`、`registered`、`patched` 格式由 `unitProblems` 管 | ITEMS 14.6 | `engine/tests/features/M6-mech-garage.test.ts`「路線共同」「重啟核心」 |
+| 941 | **備援路線二：黑市拍賣（效果 `mech_auction { frame, grade }`）**：`ai: false`（B022 的清單多這一個）；開一筆 `days` 7 天有效的出價（`ext.mech.offers.auctions`），同時最多 `max_open` 3 筆，滿了落空並提醒；起標價 ＝ 骨架價 × 3；買的時候交涉（主角，`negotiate` DC 14，purpose `mech.bid/<出價 id>`）成功最多壓 `max_discount` 兩成（差一點五成、差三點再五成，暫定）；買下骨架牌子對到的勢力敵對值 +10（量表 `hostility` 有人定義才加）；給 `overhauled: false`、`echo: true`、不帶武器；過期的買不了 | ITEMS 14.6；W19 | `engine/tests/features/M6-mech-garage.test.ts`「黑市拍賣」「黑市出價」「壓價的上限」 |
+| 942 | **路線共同與重啟核心 `rebootDraft`（報告 `mech.reboot`）**：機師買的時候指定，主角與隊上有機師路數的人（4711）裡還沒有接著核心的、不在 `routes.exclude`；沒有可以選的人，三條路線整條不開「沒有還沒有機甲的機師。」；重啟：`echo` 還在的那一具，同步檢定 DC 10 ＋ 級 × 2，成功拿掉 `echo`，失敗 `retry.reboot` 記那一天、當天不能再試；每具機甲 `retry`、`registered`、`patched` 格式由 `unitProblems` 管 | ITEMS 14.6 | `engine/tests/features/M6-mech-garage.test.ts`「路線共同」「重啟核心」 |
 | 943 | **對外的視圖與界線**：`garageView`（骨架、耐久條四段、三種槽〔品名、壞了沒、效果〕、啟動時的持續與回灌摘要、修理與升級的估價、放哪的入口、現在站的地方）、`routeOffers`、`repairQuote` 都是純函式；規則表 `mech_rule` 多整備欄位（`garage_rules.ts`，格式壞的欄位整份驗證擋下，資料沒寫用內建預設）；夥伴與名冊成員的無人機連結量看機師路數的階（主副取高；沒有這條路數是 0；主角與敵人照 `skills.sync`），`summons/drones.ts` 的 `syncOf(u, view?)` 沒給 `view` 時照舊；`features/mech` 的新檔只 import `'../../core'`、核心一行沒改 | CRAFTING 15.7；dev/work/M6-mech-garage.md 總指揮補充 | `engine/tests/features/M6-mech-garage.test.ts`「給畫面的」「無人機連結量」；`engine/tests/core/layers.test.ts` |
 
 ## M6-quest（dev/work/M6-quest.md；DATA 第 14 節；STORY_QUESTS 1.1～1.3；dev/adr/0021 第四節、W20、W21、W35、W38、W86；測試 `engine/tests/features/M6-quest.test.ts`）
@@ -4451,7 +4451,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2976 | `cleanTags` 冪等，結果沒有空的標籤、沒有不分大小寫重複的標籤；`extractStoryboardJson` 對任何文字都不丟錯。（性質測試） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2977 | 檢視的 `ahead`：`queued` 的等於佔著名額的（預處理、等空位、生成中）加排在它前面的 `queued`；`waiting` 而有 `source` 的等於同一個服務 `render` 的加排在它前面、同一個服務 `waiting` 的。scenes 展開的 `part.n` 從 1 連到 `part.of`；母工作的 `batch.done + batch.failed ≤ batch.total`。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2978 | `prep`：AI 預處理過的立繪與插圖是 `ai`；AI 全關時的立繪是 `rules`；微調、進階（studio）沒有；`retry({ fresh: true })` 清掉。（0ek-E 起改為：多 `none`（服務選了不預處理）；插圖是 `ai`；自己寫一句重新預處理的微調是 `ai`） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
-| 2979 | 標題的「繼續」讀的是上次在玩的那一局（最近一局），不是存檔時間最新的格子；有主角的局每個動作之後最晚 800 ms 內、離開頁面時立刻寫進最近一局；沒有主角時不寫。 | 測試 session 瀏覽器 F3；Elondia `stores/game.ts` 的 resume | ui/src/stores/saves.test.ts |
+| 2979 | 標題的「繼續」讀的是上次在玩的那一局（最近一局），不是存檔時間最新的格子；有主角的局，走路以外的每個動作之後最晚 800 ms 內（只走路的見 4705）、離開頁面時立刻寫進最近一局；沒有主角時不寫。 | 測試 session 瀏覽器 F3；Elondia `stores/game.ts` 的 resume | ui/src/stores/saves.test.ts |
 | 2980 | 報告給玩家的結果句與給 AI 的結果（`summary`、`timeline`、`narration.results`）裡，主角是「你」：不出現主角自己的名字，也不把主角稱成「主角」；夥伴與別人照名字寫。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
 | 2981 | 正式世界的區、街區、設施與住處的名字，與街區的 look，不帶「主角」二字（地點名在地點列、日誌標頭與給 AI 的場景層裡都會原樣出現）。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
 | 2982 | 城市地圖上每一區都選得到：地圖有熱點的區用資料的位置，沒有位置的區不畫熱點、不疊在同一點，區按鈕保證每區一顆。畫面不編座標。 | 測試 session 瀏覽器 | ui/tests/world/0fe-city-map.test.ts |
@@ -4716,7 +4716,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3241 | netrun 結算有人逃走、有人被打倒時兩種都寫。 | 0ik | engine/tests/features/0ik-a.test.ts |
 | 3242 | 戰鬥結算頁的地點在階段結算之後仍寫剛打完那一段的圖名。 | 0ik | engine/tests/shell/0hm-ai-facts.test.ts |
 | 3243 | taxi km 表由區的相鄰關係補成，相鄰 5 公里。 | 0ik | tools/import/tests/test_0ik.py |
-| 3244 | 牆報線 pth_streamer、fc_nectar 的 start 是 district，沒有 block。 | 0ik | tools/import/tests/test_0ik.py |
+| 3244 | 牆報線 pth_streamer 的 start 是 district，沒有 block（fc_nectar 不再是牆報線，見 4693）。 | 0ik | tools/import/tests/test_0ik.py |
 | 3245 | 戰鬥命中擲骰的日誌標籤寫「命中」。 | 0ik | ui/src/lib/engineView.test.ts |
 | 3246 | 銀行網內分行是兌換窗口，launder 據點 exchange: true。 | 0ik | engine/tests/features/0ct-net-shops.test.ts |
 | 3247 | 沒有人回答 `report.where` 時，報告的 `location` 和草稿從 `state.location` 複製的一樣（沒有 `label` 這個鍵）；草稿自己寫的 `label` 不算，拿掉 | 0im | engine/tests/core/0im-2-report-where.test.ts |
@@ -6151,6 +6151,43 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4674 | 正式包至少有一處走得到的整備坑與一處修車廠；每一間 `gas_garage` 都是修車廠 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
 | 4675 | 每一種來源停在 `yard` 的機甲，走到機甲墳場的整備坑就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
 | 4676 | 沒有整備坑的舊正式包存的檔，不改存檔、讀進來走到墳場就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
-| 4677 | 正式包沒有開墳場與標售的賣場：清單是空的，站在整備坑、標售日都沒有貨 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4677 | 正式包開了墳場殘骸與退役標售：`mech_rule` 只比引擎多填 `yard.pool`、`retire.pool`、`retire.guarantors`、`exclude` 四份清單；以機代酬（`pay.by`）是空的，引擎那一列維持全空（v0.1.4 是全部沒開） | 使用者 2026-12-24「v0.1.5 開賣」；dev/work/mech-shops.md | `engine/tests/data/fix-v015-Q1.test.ts`、`engine/tests/data/fix-v014-M7.test.ts` |
 | 4678 | 引擎在整備坑列出的「領走」，主畫面按下去就是 `mech.take`，不落到「還沒有接上系統」 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `ui/tests/garage/fix-v014-M7.test.ts` |
 | 4679 | SITES 功能欄的 `mech_service` 原樣進設施種類 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `tools/import/tests/test_fix_v014_m7.py` |
+| 4680 | 委託副本的 `stage`、`pressure` 觸發點在現實面多帶 `sheet`，值是人站的那張圖頁；內海與輿論面不帶 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/features/fix-v015-Q3-sheet.test.ts` |
+| 4681 | 沒有限定地圖的現實面副本事件，開場與選項不指明只有某些地方才有的東西；寫死地點的事件用 `map`、`sheet` 限定 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/data/fix-v015-Q3-places.test.ts` |
+| 4682 | 寫正文的請求裡，這一步發生在內海（潛入、登出、委託選內海面）時，進不去的隊友（沒有橋、沒有甲板）不寫成「跟著你一起行動」，寫明留在外面與原因 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v015-Q3-net-team.test.ts` |
+| 4683 | 同一份回報裡現金與帳戶一減一加、金額相近時，只有同時有物品、素材、線索、名冊候選人、帳單、寬限或治療進出才放行 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
+| 4684 | 場景層裡同名的地點與世界書，逐字相同的整行只出現一次（留地點那一份），其他行不少 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v015-Q3-lore-dup.test.ts` |
+| 4685 | 內海敵人的最後一件攻擊構裝不破損，改成這一場傷害骰少 1 顆；我方、夥伴、館方借的比賽版照舊會壞 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4686 | 只剩干擾的構裝不算能還手：有傷害的那一件不壞 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4687 | `net.break` 指名敵人的最後一件攻擊構裝，一樣改成少 1 顆；指名沒裝著的不做 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4688 | 內海敵人的傷害骰最多少到最大那一把的一半（進位）；我方沒有這一條 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4689 | 帶著上一場重創開打的敵方單位，也照 4685 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4690 | 機師已有一具接著核心的機甲時，`mech_grant` 不放第二具：骨架照骨架價折成錢進帳戶、掛著的武器進背包，寫明拿到什麼；`pth_pilot` 每一支都拿得到東西、第 5 步照開 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts` |
+| 4691 | 喬、真白不在可綁的機師裡；她們拿到的老七、雛是獨特機甲（`unique`），不能換骨架 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts` |
+| 4692 | 機甲入手的那一行與換裝預覽的武器寫名字，不寫代號 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts`、`ui/tests/whitebox/S5b-net.test.ts` |
+| 4693 | 每條牆報線開頭所在的地方至少有一塊牆報板；`fc_nectar` 是走進鏽帶東門外就遇到 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4694 | 戰敗事件的開場不寫醒來或倒下；投降的那一份以「你投降了。」開頭，給 AI 的「經過」分得出投降、打輸、被定位 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4695 | 戰敗的開頭在紀錄裡只出現一次 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4696 | 大事的預告與開始在動態牆各只有一則 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4697 | 只領一半的那一班問升階時，不說「做得不錯」 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4698 | 量表條件的說明句，對象是主角時寫「你」，不寫 id | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4699 | 內海拿著近戰構裝、對方第 1 格有人時，自動行動越靠近第 1 格位置分越高：槍壞了、只剩近戰的敵人幾個回合內走上前打到人；拿著槍時照舊留在後排 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4700 | 會寫到主角的 15 個任務，請求的 `<data>` 都有 `gender`，第一行是主角（資料有性別時） | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4701 | 一般路由的 `gender` 只有外觀性別；五種性別的細節只在成人路由而且「身體的私密描寫」開著時出現 | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4702 | 隊友、請求裡提到名字的人、這一步才生出來的人，資料有性別就列進 `gender`；同名分不出是誰、或資料沒有性別的不列 | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4703 | 性別不放進 `<person>`：外觀塞滿時「現在穿著」「隨身武器」仍在 | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4704 | 掃橋的事件文字在每一樣掃到的東西後面寫判定（放行、會被沒收），和掃橋的框同一句 | r53 0033、0035；長局 L10 0202 | `engine/tests/features/0ee-scan-proceed-text.test.ts` |
+| 4705 | 只走了路的變動，停下 1.2 秒才寫最近一局，從第一步沒存的起最久 5 秒；被擋下的一步不算別的變動 | dev/reports/perf/walk-step.md；dev/work/fix-v015.md Q6 | `ui/tests/fixui/fix-v015-Q6.test.ts` |
+| 4706 | 換全頁、匯出、手動格、快速格之前，先把還沒寫的最近一局寫進去 | dev/reports/perf/walk-step.md；dev/work/fix-v015.md Q6 | `ui/tests/fixui/fix-v015-Q6.test.ts` |
+| 4707 | 存檔時整理日誌不複製整份狀態：只換 `reports`、`logArchive`；存出來的文字和整份複製再整理的一樣，現在的狀態不動 | dev/reports/perf/walk-step.md；dev/work/fix-v015.md Q6 | `engine/tests/shell/fix-v015-Q6.test.ts` |
+| 4708 | 任務掃描沒有東西要變時，不複製狀態 | dev/reports/perf/walk-step.md；dev/work/fix-v015.md Q6 | `engine/tests/shell/fix-v015-Q6.test.ts` |
+| 4709 | 墳場殘骸掛著骨架的 `stock`（不超過武器掛點數），武器沒有壞，板槽與輔助槽是空的；標售與拍賣不帶武器；`routeOffers` 的 `weapons` 就是買到的那幾件 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
+| 4710 | 機甲武器沒有店收；買殘骸拆武器、換骨架都不會賺錢 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
+| 4711 | 買機甲能選的機師：主角不受限，隊友要有機師路數（`pilotTier > 0`）；`buyBlock` 同樣擋 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
+| 4712 | `mech_grant` 不看路數；已經綁在沒有路數的人身上的機甲照舊讀得進、領得走 | 使用者 2026-12-24；dev/work/fix-v015.md Q8 | `engine/tests/data/fix-v015-Q8.test.ts` |
+| 4713 | 存檔視窗的「委託副本的快照」只讀引擎的 `state.snapshots`，每一種列最新一份；按下去走引擎的撤退、回到階段開始、重來 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4714 | 讀檔、匯入之後的頁面由進行中的活動決定（輿論戰、網內、牆外、地點、主畫面），和原本在哪一頁無關 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4715 | 標題、開新局、編輯器、工坊不畫局裡自動打開的視窗（事件、任務、結算卡）；引擎裡那件事留著，回到遊戲再畫 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4716 | 就地詢問（`v-reveal-ask`）出現時，確認鈕捲到畫面內、按得到的地方 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |

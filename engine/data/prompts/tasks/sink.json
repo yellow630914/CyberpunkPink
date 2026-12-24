@@ -20,5 +20,8 @@
   "volatile": [
     "sink_kinds",
     "sink_range"
+  ],
+  "recipe": [
+    { "kind": "gender", "count": [12, 1, 20], "chars": 400 }
   ]
 }

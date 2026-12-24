@@ -170,8 +170,8 @@ export function enterDraft(k: Kernel, state: GameState, o: EnterOpts): ReportDra
     ...(o.seed !== undefined ? { seed: o.seed } : {}),
   }
   const lines = [
-    `你在簾後館報名了${night.name}，坐${tier.name}，付了保證金 C$${formatAmount(quote.deposit)}。`,
-    ...(quote.companions.length ? [`${quote.companions.length} 位同伴各付了同伴券 C$${formatAmount(quote.companionFee)}（同伴沒有打賞）。`] : []),
+    `你在簾後館報名了${night.name}，坐${tier.name}，付了保證金 C$${formatAmount(quote.deposit)} 現金。`,
+    ...(quote.companions.length ? [`${quote.companions.length} 位同伴各付了同伴券 C$${formatAmount(quote.companionFee)} 現金（同伴沒有打賞）。`] : []),
     ...(night.feature ? [`這是這一週的主打：打賞加成 ×${rules.feature_bonus}。`] : []),
     ...(pool.pure_stage ? ['口味單的題材不多，今晚是純舞台的場次。'] : []),
   ]

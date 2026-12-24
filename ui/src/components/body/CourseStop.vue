@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { ref } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
@@ -22,7 +23,7 @@ function stop() {
 
 <template>
   <div class="stop" data-stop>
-    <div v-if="confirming" class="confirm" data-stop-confirm>
+    <div v-if="confirming" class="confirm" v-reveal-ask data-stop-confirm>
       <p>停下來不退錢，已經長的會留下來。</p>
       <div class="go left"><button type="button" class="btn sm pri" data-stop-yes @click="stop">確定停止</button><button type="button" class="btn sm" data-stop-no @click="confirming = false">先不停</button></div>
     </div>

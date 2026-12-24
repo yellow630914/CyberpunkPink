@@ -21,7 +21,7 @@ import type { ActOutcome } from '../stores/engine'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { combatKey, isTyping } from '../lib/keys'
-import { isStacked, showEl } from '../lib/revealDetail'
+import { vRevealAsk, isStacked, showEl } from '../lib/revealDetail'
 import { CELL_NAME, activeOf, returnTo } from '../lib/opinionView'
 import type { Cell, MoveView } from '@engine/src/features/opinion'
 import { isTouch } from '../lib/breakpoints'
@@ -284,7 +284,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
             @move="useMove" @capture="toggleCapture" @end="endTurn" @concede="concede" @settle="settle" @toggle-reserve="toggleReserve" @actor="(id) => (actor = actor === id ? null : id)"
           />
         </div>
-        <p v-if="confirmConcede" class="warn-box concede" data-confirm-concede>認輸會直接結算這一場（算敗，後果照敗）。再按一次「認輸」確定。<button type="button" class="btn sm ghost" @click="confirmConcede = false">不要</button></p>
+        <p v-if="confirmConcede" class="warn-box concede" v-reveal-ask data-confirm-concede>認輸會直接結算這一場（算敗，後果照敗）。再按一次「認輸」確定。<button type="button" class="btn sm ghost" @click="confirmConcede = false">不要</button></p>
         <p class="hint" aria-live="polite" data-hint>{{ hint || (live ? '出牌或用技能累積聲量與風向，然後佔領一格。' : '') }}</p>
 
         <section v-if="!noBoard" class="panel cut pad handp" :class="{ locked }">

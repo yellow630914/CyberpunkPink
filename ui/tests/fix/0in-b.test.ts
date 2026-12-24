@@ -11,14 +11,17 @@ import newGameSrc from '../../src/screens/NewGameScreen.vue?raw'
 import commissionSrc from '../../src/screens/CommissionScreen.vue?raw'
 import transitSrc from '../../src/components/CityTransit.vue?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
+import { BATTLE_SETUPS } from '@engine/src/testkit'
 import { html, setup } from '../scene/fixtures'
+import { setup as commissionSetup } from '../commission/fixtures'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage })
 
 describe('0in ⑥ 戰鬥中快速存檔鈕', () => {
   it('在戰鬥頁面鈕灰掉、提示與 F5 同一句；不在戰鬥頁面照常', async () => {
-    const s = await setup()
+    const s = commissionSetup({ seed: 7 })
+    s.e.startBattle(BATTLE_SETUPS.encounter())
     // /opinion 只有真的有進行中的輿論戰才算（準備頁不算；0ke-C）
     for (const path of ['/combat', '/netcombat']) {
       const h = await html(s.pinia, StatusBar, {}, path)
@@ -26,7 +29,7 @@ describe('0in ⑥ 戰鬥中快速存檔鈕', () => {
       expect(btn).toContain('is-unavailable')
       expect(btn).toContain(QUICKSAVE_IN_COMBAT)
     }
-    const h = await html(s.pinia, StatusBar, {}, '/')
+    const h = await html((await setup()).pinia, StatusBar, {}, '/')
     const i = h.indexOf('data-quicksave-btn')
     expect(h.slice(i - 400, i + 40)).not.toContain(QUICKSAVE_IN_COMBAT)
   })

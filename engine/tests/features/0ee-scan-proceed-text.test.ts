@@ -66,7 +66,7 @@ describe('0ee 閘門掃描「照常過」的選項字', () => {
   it('義體：沒登記的登記類只寫罰金；違禁的只寫鎖住的小時數（不寫「這次過不了」）；都帶敵對值上升', () => {
     const a = make({ features: [answers({ cyber: { count: 1, items: [REGISTER] } })] })
     scan(a)
-    expect(proceedOf(a)).toBe('照常過（義體罰 200 元、敵對值上升）')
+    expect(proceedOf(a)).toBe('照常過（義體罰現金 200 元、敵對值上升）')
     const b = make({ features: [answers({ cyber: { count: 1, items: [BANNED] } })] })
     scan(b)
     expect(proceedOf(b)).toBe('照常過（義體鎖 24 小時、敵對值上升）')
@@ -86,7 +86,7 @@ describe('0ee 閘門掃描「照常過」的選項字', () => {
     })
     scan(g, gate({ reads: ['cyber', 'sink'] }))
     const t = proceedOf(g)
-    expect(t).toBe('照常過（沒收違禁品、義體鎖 24 小時、義體罰 200 元、沉溺記一筆、敵對值上升）')
+    expect(t).toBe('照常過（沒收違禁品、義體鎖 24 小時、義體罰現金 200 元、沉溺記一筆、敵對值上升）')
     expect(t.match(/敵對值/g)).toHaveLength(1)
   })
 
@@ -120,5 +120,17 @@ describe('0ee 閘門掃描「照常過」的選項字', () => {
     g.commit(chooseOption(g.k, g.state, 'proceed'))
     expect(g.state.inventory.find((i) => i.id === 'it_gun')).toBeUndefined()
     expect(g.state.meters.hostility?.f_alpha).toBe(10)
+  })
+})
+
+describe('事件的字寫明每一樣東西的判定（r53 0033、0035；長局 L10 0202）', () => {
+  const carry = (id: string, name: string, legal: string): Feature => ({ id: `carry_${id}`, install: (k) => k.hooks.on('scan.carried', `carry_${id}`, () => [{ item: id, name, legal }]) })
+  it('登記類寫放行、許可類沒執照與違禁的寫會被沒收，和掃橋的框同一句', () => {
+    const g = make({ features: [carry('it_a', '通用手槍', 'register'), carry('it_b', '軍用步槍', 'permit'), carryingGun] })
+    const opened = scan(g)
+    const text = eventView(g.k, g.state)!.text
+    expect(text).toContain('通用手槍（登記類，放行）、軍用步槍（許可類，你沒有執照，會被沒收）、改裝手槍（違禁，會被沒收）有反應。')
+    // 給 AI 的開場也是這一段
+    expect(JSON.stringify(opened)).toContain('通用手槍（登記類，放行）')
   })
 })

@@ -617,7 +617,9 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   }
   // 開頭的字（報告、AI 的 event_open）：代號換成名字、{他} 換成人稱，和 eventView 同一套；登場的人在這批變更套上去之後才查得到（0h7：以前這裡是模板原字，$a 與「他」原樣進了報告）
   const sim = stateAfter(k, state, changes)
-  const text = fillNames([body.text, body.stages[0]!.text].filter((t): t is string => !!t).join('\n'), namesOf(k, sim, open, idsOf(k, sim, open)))
+  // 戰敗事件（ai_open: false）的開頭已經寫在戰敗那一份報告：這裡只寫第一段的字（第一段沒有字的寫事件的名字），紀錄不重複同一段（r53 甲 10）；事件視窗照舊兩段都看得到
+  const opening = s.ai_open === false ? [body.stages[0]!.text || `「${typeof entry.name === 'string' && entry.name ? entry.name : '戰敗'}」`] : [body.text, body.stages[0]!.text]
+  const text = fillNames(opening.filter((t): t is string => !!t).join('\n'), namesOf(k, sim, open, idsOf(k, sim, open)))
   return [{
     kind: 'event', action: 'event.open', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', text, tag: 'event.open', data: { event: entry.id, version: body.version, cast } }],
@@ -923,7 +925,9 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: fillNames(o.text, names), tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]
   if (roll) timeline.push({ layer: 'meat', ...(roller ? { actor: roller } : {}), text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'event.roll', data: { event: l.open.event, option: o.id, degree: roll.degree } })
   for (const sk of gated.skipped) timeline.push({ layer: 'meat', text: sk.line, tag: 'event.chain_skip', data: { event: l.open.event, chain: sk.event, reason: sk.reason } })
-  const summary = `${o.text}${roll ? `（${DEGREE_NAME[roll.degree]}）` : ''}`
+  // 選項的字和時間軸那一拍同一個換法（$a、{他}）；成功程度寫在句號前面，不多一個句號（r53 甲 10）
+  const chosen = fillNames(o.text, names)
+  const summary = roll ? `${chosen.trim().replace(/。+$/, '')}（${DEGREE_NAME[roll.degree]}）` : chosen
   const clamps = res.clamps.length > 0 ? { clamps: res.clamps } : {}
   const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: joinSentences([summary, ...lines]), ...(who ? { actor: who } : {}), launch, ...clamps, ...(after ? { after } : {}) }
 

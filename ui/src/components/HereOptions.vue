@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../lib/revealDetail'
 import { computed, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -56,7 +57,7 @@ function yes() {
     </button>
     <small v-if="sharedWhy" class="hopt-intro" data-opt-shared-why>{{ sharedWhy }}</small>
     <small v-if="introOnce" class="hopt-intro" data-opt-intro>{{ introNote }}</small>
-    <div v-if="asking" class="ask" role="alertdialog" aria-label="確認" data-here-confirm>
+    <div v-if="asking" class="ask" v-reveal-ask role="alertdialog" aria-label="確認" data-here-confirm>
       <p>{{ asking.confirm }}</p>
       <div class="go"><button type="button" class="btn sm pri" data-here-yes @click="yes">確定</button><button type="button" class="btn sm ghost" data-here-no @click="askingHere = null">取消</button></div>
     </div>

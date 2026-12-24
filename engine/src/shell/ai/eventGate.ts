@@ -35,6 +35,14 @@ export function castStateOf(k: Kernel, state: GameState, draft: ReportDraft): Ga
   return at
 }
 
+/**
+ * 組提示詞讀的狀態（鏈開始時的那一份）加上這一份草稿剛生出來的人：注入資料 gender 才查得到他們（長局 L10、Q7），其餘照舊。沒有生人是 null。
+ */
+export function newcomerState(k: Kernel, state: GameState, draft: ReportDraft): GameState | null {
+  const at = castStateOf(k, state, draft)
+  return at === state ? null : { ...state, actors: { ...at.actors, ...state.actors } }
+}
+
 /** 這份報告有沒有要問 scene_gate 的場景（launch 的 scene 帶 gate: ai）。 */
 export const hasAiGate = (draft: ReportDraft): boolean => (draft.launch ?? []).some(isAiGate)
 

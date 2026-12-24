@@ -2,7 +2,7 @@
 //   委託人的勢力在 mech_rule.routes.pay.by 裡、委託等級 ≥ grade_min、現金報酬不少於那台標售價（骨架價 × routes.auction.start_mult）的 ratio、擲過 chance（亂數 mech/pay/<種子>）、
 //   主角還沒有機甲（mech_grant 會落空，所以沒有可以綁的機師就不回答，不給「拿來賣掉」的出口）→ 回答 { by: 'mech', label, cash_pct: 0, effects: [mech_grant] }：現金整份換成機體。
 //   機體的級 ＝ 委託等級 − 1，最高 grade_cap（III），再夾到骨架的級；給的是已大修的整台（連核心），落在整備坑。by 預設空（內容之後補；不寫死骨架 id）。
-// 玩家不能選（機率決定，簡報的報酬欄看得到）；結算時 mech_grant 照 fixer 的做法用內建的來源跑，機師那時已經有機甲就落空、報酬欄那句「這一次沒有給成」。
+// 玩家不能選（機率決定，簡報的報酬欄看得到）；結算時 mech_grant 照 fixer 的做法用內建的來源跑，機師那時已經有機甲就折成錢與武器（grant.ts 檔頭）。
 
 import type { GameState, Kernel } from '../../core'
 import { deriveRng } from '../../core'

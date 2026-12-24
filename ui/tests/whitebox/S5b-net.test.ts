@@ -151,8 +151,9 @@ describe('機甲整備（MECH；M6-ui-garage）', () => {
     expect([G.gradeName(0), G.gradeName(9), G.chanceText(null), G.chanceText({ dc: 10, chance: 0.555 }), G.listSub(c({ grade: 2, pilot: { name: '' }, where: 'yard' }), null)]).toEqual(['I', 'V', '不用擲', '機械 DC 10・56%', 'II 級・在整備坑'])
   })
   it('換裝預覽只列有變的；零件合併；沒有價的不寫；器靈訂閱', () => {
-    const v = (o: object = {}): never => c({ hull: { max: 1, now: 1 }, summary: { duration: 3, backlash_pct: [1, null], weapons: [], ...o }, slots: { aux: [{ effect: null }] } })
-    expect([G.previewRows(v(), v()), G.previewRows(v(), v({ weapons: ['砲'], backlash_pct: [2, null] }))]).toEqual([[], [{ label: '回灌（淺／標準／深／全）', from: '1%／—', to: '2%／—' }, { label: '出廠掛著的武器', from: '空', to: '砲' }]])
+    const v = (o: object = {}, weapons: object[] = []): never => c({ hull: { max: 1, now: 1 }, summary: { duration: 3, backlash_pct: [1, null], ...o }, slots: { weapons, aux: [{ effect: null }] } })
+    // 武器寫名字（fix-v015 Q1），空的掛點與壞掉的不算
+    expect([G.previewRows(v(), v()), G.previewRows(v(), v({ backlash_pct: [2, null] }, [{ item: 'mw_x', name: '砲' }, { item: null, name: null }, { item: 'mw_y', name: '斧', broken: true }]))]).toEqual([[], [{ label: '回灌（淺／標準／深／全）', from: '1%／—', to: '2%／—' }, { label: '出廠掛著的武器', from: '空', to: '砲' }]])
     const p = (o: object) => ({ need: { label: '關節（第 1 件）', grade: 2 }, by: null, ...o })
     const rows = G.partRows(c([p({ price: 1000 }), p({ price: 1000, need: { label: '關節（第 2 件）', grade: 2 } }), p({ by: 'part', name: '甲', price: 5 }), p({ by: 'scrap' }), p({ by: 'part' })]))
     expect(rows.map((r) => [r.label, r.qty, G.partSource(r), G.partPriceText(r)])).toEqual([['關節', 2, '缺', '最便宜的一件 C$1,000'], ['關節', 1, '背包：甲', 'C$5'], ['關節', 1, '用殘件', null], ['關節', 1, '背包：零件', null]])

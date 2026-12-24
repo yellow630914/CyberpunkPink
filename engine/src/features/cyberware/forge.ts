@@ -143,7 +143,7 @@ export function forgeDraft(k: Kernel, state: GameState, o: ForgeOpts): ReportDra
     const res = k.effects.resolve([{ kind: UNLOCK_EFFECT, uid: q.uid }], effectCtx(k, state, { source: 'builtin', actor: o.actor }))
     if (res.errors.length > 0) throw new ActionBlocked(res.errors[0]!)
     changes.push(...res.changes)
-    lines.push(`${who}替${patient}身上的${q.name}偽造了一份授權，鎖拿掉了${q.via === 'broker' ? `，花了 ${q.fee}` : ''}。`)
+    lines.push(`${who}替${patient}身上的${q.name}偽造了一份授權，鎖拿掉了${q.via === 'broker' ? `，花了 ${q.fee}${q.pay ? `（${q.pay === 'cash' ? '現金' : '帳戶'}）` : ''}` : ''}。`)
     if (roll?.degree === 'critical') lines.push('偽造得很乾淨，鎖的主人那邊什麼也沒看到。')
   } else {
     result = roll!.degree === 'fumble' ? 'broken' : 'failed'

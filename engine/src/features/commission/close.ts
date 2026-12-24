@@ -313,14 +313,14 @@ const intOr = (v: unknown, fallback: number): number => (typeof v === 'number' &
  * face.net 交回了：
  *   done      整趟的追蹤度與到過的最高值記下來、這一段算做完（接里程碑照舊）；這件委託第一次到過 net_alert_at（60）警戒 +net_alert，只加一次；
  *             面的資料寫了 controls 而 result.controls 是空的（沒有接管）：這一面的 gives 不給（no_gives）。
- *   retreat   和玩家按撤退一樣：同一份結算（commission 的 retreat）、同一個 rewind。
+ *   retreat   和玩家按撤退一樣：同一份結算（commission 的 retreat）、同一個 rewind。撤退那一句子網的收尾已經寫了，這裡不再寫一次（r53 甲 10）。
  *   located   和「戰敗被接受而且算失敗」一樣（N15）：留失敗的記號、回到進去之前；目標勢力的敵對值另外加。
  *   其餘      這一段沒有完成，可以再來一次。
  */
 export function netEnd(k: Kernel, state: GameState, run: Run, outcome: string, result: Record<string, unknown>): ActivityEndReturn {
   if (outcome === 'retreat') {
     const end = retreatEnd(k, state, run)
-    return { changes: end.changes, lines: ['委託的這一段撤退了。', ...end.lines], rewind: RETREAT_REWIND }
+    return { changes: end.changes, lines: [...end.lines], rewind: RETREAT_REWIND }
   }
   if (outcome === 'located') return failReturn(k, run, { located: true, net: true, ...(typeof result.trace === 'number' ? { trace: result.trace } : {}) }, true)
   if (outcome !== 'done') return { changes: [runChange({ ...run, done: false })], lines: ['這一段沒有完成，可以再來一次。'] }

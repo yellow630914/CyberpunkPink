@@ -21,7 +21,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
 import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
-import { bodyRepairUse, lifeDialogOf, quickRestOf, runQuickRest, sleepChoices } from '../lib/lifeView'
+import { bodyRepairUse, lifeDialogOf, quickRestOf, restReportOf, runQuickRest, sleepChoices } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import { latestLogLine } from '../lib/logStrip'
 import type { Point } from '../data/types'
@@ -252,7 +252,7 @@ async function runUse(id: string) {
   const qu = e.quest.useOf(id)
   const quick = quickRestOf(id)
   // 睡一覺、喘口氣：直接做（睡在哪、能不能睡、回復多少都是引擎的）；要選睡處或租房才開「休息」視窗（0ap U18）
-  if (quick) await runQuickRest(quick, e.rest, (t, k) => ui.toast(t, k), r => lastReport(r)?.outcome.summary)
+  if (quick) await runQuickRest(quick, e.rest, (t, k) => ui.toast(t, k), r => (restReportOf(r.reports) ?? lastReport(r))?.outcome.summary)
   else if (qu) {
     // 任務線的項目（任務：…、看牆報、敲門）：開視窗或牆報、敲門都是引擎的入口；擋下顯示引擎的原因
     if (qu.kind === 'board') { ui.openRoot('board'); return }
@@ -348,7 +348,7 @@ const hereOpts = computed<HereOption[]>(() => {
   const mine0: HereOption[] = items.map(i => ({ id: i.id, name: useLabel(i.name, !!w.value.room), reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設的排第一）：直接睡，睡在哪與能不能睡是引擎的
   const mine: HereOption[] = mine0.flatMap(o => o.id === 'rest.sleep'
-    ? sleepChoices(o, e.rest.lengths(), (h) => { void runQuickRest('sleep', { sleep: () => e.rest.sleep(undefined, undefined, h), breath: () => e.rest.breath() }, (t, k) => ui.toast(t, k), r => lastReport(r)?.outcome.summary) })
+    ? sleepChoices(o, e.rest.lengths(), (h) => { void runQuickRest('sleep', { sleep: () => e.rest.sleep(undefined, undefined, h), breath: () => e.rest.breath() }, (t, k) => ui.toast(t, k), r => (restReportOf(r.reports) ?? lastReport(r))?.outcome.summary) })
     : [o])
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
@@ -760,6 +760,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 @media (max-width: 1380px) { .main { grid-template-columns: 320px minmax(0, 1fr) 300px; } }
 @media (--bp-map-narrow) {
   .main { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .main[data-home-build] { grid-template-columns: minmax(300px, 1.25fr) minmax(0, 1fr); } /* 擺設時照樣兩欄：三欄排不下，右欄會被切掉 */
   .left { grid-row: 1 / span 2; }
   /* 0lm-a：四個區塊排成兩欄、一欄至少 240px，不再擠成四條窄直欄（文字一個字一行）；高度不夠就在右欄裡捲 */
   .right { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); align-items: start; max-height: 34vh; overflow: auto; }

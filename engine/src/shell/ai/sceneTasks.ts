@@ -579,6 +579,7 @@ function sexTask(): TaskDef<SexRecordInput, SexRecordOutput> {
         ['log', input.log.join('\n') || '（沒有紀錄）'], ...saidSection(input.said), ['firsts', json(input.firsts)], ['people', input.people.map((p) => `${p.id}：${p.name}`).join('\n')],
         ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
       ],
+      who: idsOf(input.people),
     }),
     check: (raw, input) => sexCheck(raw, input),
     // 退路：空的（功能照場景紀錄寫，一句話用模板）
@@ -647,6 +648,7 @@ function sinkTask(): TaskDef<SinkInput, SinkOutput | null> {
     build: (input) => ({
       vars: { sink_kinds: input.kinds.map((k) => SINK_NAME[k]).join('\n'), sink_range: `${input.range[0]}～+${input.range[1]}` },
       sections: [['kinds', input.kinds.join('、')], ['log', input.log.join('\n') || '（沒有紀錄）'], ...saidSection(input.said), ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)]],
+      who: idsOf(input.relations),
     }),
     check: (raw, input) => sinkCheck(raw, input),
     // 退路：不給（功能照 CORE_RULES 4.3 節的簡單規則：親密而且兩情相悅 −2、交易與工作 0、被迫 +2、其他 0）
@@ -760,6 +762,7 @@ export function sceneRewardPrompt(k: Kernel, input: SceneRewardInput): TaskPromp
       ['people', peopleLines(scenePeople(input))],
       ['input', json({ ...data, kinds: k.effects.aiKinds() })],
     ],
+    who: idsOf(input.scene.people),
     output: rewardOutput(k, 'scene', { said: saidOf(input) !== null }),
   }
 }

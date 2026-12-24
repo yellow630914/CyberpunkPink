@@ -120,7 +120,7 @@ describe('探針：一具己方機甲的一生', () => {
     T.head('mech_grant 的其他落空與落腳')
     const again = g.k.effects.resolve([{ kind: 'mech_grant', frame: M6_MECH.std, pilot: 'pc' }] as never, effectCtx(g.k, g.state, { source: 'builtin' }))
     T.line(`- 已經有一具再給一具：changes ${short(again.changes)}；lines ${short(again.lines)}；errors ${short(again.errors)}`)
-    T.same('G4', '機師已經有一具：整筆落空、記一行', ['測試主角已經有一具機甲了。'], again.lines, 'M6-mech-own 取得（grant.ts 檔頭）')
+    T.same('G4', '機師已經有一具：不放第二具，折成錢與武器', 0, again.changes.filter((c) => c.op === 'mech.put').length, 'fix-v015 Q1（grant.ts 檔頭）')
 
     T.head('不帶 where 的 mech_grant（任務線結局那一款）落在整備坑，進不了戰鬥')
     const g2 = fresh()

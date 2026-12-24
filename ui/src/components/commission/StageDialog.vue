@@ -8,7 +8,7 @@ import type { Pick as OpPick } from '../opinion/PrepPanel.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { useGuides } from '../../lib/useGuides'
-import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, markLegend, netStageLine, runCellKind, traceText } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, markLegend, netStageLine, runCellKind, stageTitle, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 import { hiddenText, prevRouteText, prevStage, previewLayers, rollLine, stageLogText, stageSteps } from '../../lib/commissionFlow'
 import { COVER_TEXT } from '../../lib/runMode'
@@ -129,7 +129,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 </script>
 
 <template>
-  <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="`第 ${v.stage} 階段・${v.stageName}`">
+  <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="stageTitle(v.stage, v.stageName)">
     <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
       <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="min(62dvh, var(--pv-fit, 62dvh))" />
       <p v-if="pvLegend.length" class="t-fine pvnote" data-pv-legend><span v-for="l in pvLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}　</span></p>
@@ -137,18 +137,18 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
     </div>
     <section class="panel cut pad card" data-stage-card>
       <div class="hd">
-        <p class="h" data-stage-title>第 {{ Math.min(v.stage, v.stages) }} 階段・{{ v.stageName }}</p>
+        <p class="h" data-stage-title>{{ stageTitle(Math.min(v.stage, v.stages), v.stageName) }}</p>
         <button type="button" class="btn sm" data-stage-hide title="縮成底下一條，先看日誌與地圖，再回來選" @click="open = false">縮小</button>
       </div>
-      <p class="t-fine" data-stage-brief>{{ v.brief }}</p>
+      <p v-if="v.brief !== v.stageName" class="t-fine" data-stage-brief>{{ v.brief }}</p>
       <ol class="steps" aria-label="這一段開頭的步驟"><li v-for="s in steps" :key="s.id" :class="s.state === 'done' ? 'ok' : s.state === 'now' ? 'now' : ''" :data-step="s.state" :data-step-id="s.id">{{ s.state === 'done' ? '✓ ' : '' }}{{ s.label }}</li></ol>
 
       <!-- 上一段做完了（第 2 段起） -->
       <section v-if="showPrev && prev && begun" class="prev compact" data-prev-stage-done>
-        <p class="t-fine">✓ 上一段做完了：第 {{ prev.stage }} 階段・{{ prevName }}（{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `・${prevHow}` : '' }}）<button type="button" class="btn sm" @click="begun = false">再看一次</button></p>
+        <p class="t-fine">✓ 上一段做完了：{{ stageTitle(prev.stage, prevName) }}（{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `・${prevHow}` : '' }}）<button type="button" class="btn sm" @click="begun = false">再看一次</button></p>
       </section>
       <section v-else-if="showPrev && prev" class="prev" data-prev-stage>
-        <p class="h">上一段做完了：第 {{ prev.stage }} 階段・{{ prevName }}</p>
+        <p class="h">上一段做完了：{{ stageTitle(prev.stage, prevName) }}</p>
         <p data-prev-how>你在{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `走「${prevHow}」` : '' }}。城裡過了 {{ hours }}。</p>
         <p v-if="prevLog" class="t-fine" data-prev-delta>這一段：{{ stageLogText(prevLog, showTrace) }}</p>
         <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ v.trace.value }}<template v-if="v.trace.peak > v.trace.value">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>

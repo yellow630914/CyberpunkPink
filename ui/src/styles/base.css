@@ -171,6 +171,13 @@ kbd, .kbd { display: inline-grid; place-items: center; min-width: 1.6em; padding
   summary { align-content: center; }
   .hint, button.switch, button.sw, .snd-sw, .spot { min-height: 0; }
   .swatch { min-width: 40px; }
+  .stepper button { width: 40px; }
+  header > .x { min-width: 40px; }
+  .seg button, .segs button { min-width: 40px; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: none; }
+  /* 勾選框點整個標籤；元件自己排版的照舊（:where 沒有權重） */
+  :where(label:has(> input[type="checkbox"], > input[type="radio"])) { display: inline-flex; align-items: center; gap: var(--space-2); }
+  label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 40px; }
   .hint { position: relative; }
   .hint::before, button.switch::before, button.sw::before, .snd-sw::before, .spot::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: 40px; transform: translate(-50%, -50%); }
   kbd, .kbd, .by-key { display: none !important; }

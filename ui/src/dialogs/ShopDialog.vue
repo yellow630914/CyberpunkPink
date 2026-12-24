@@ -333,6 +333,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <ShopLaunder v-if="launderSite" :site="launderSite" />
       </template>
       <template #foot>
+        <div class="foot-row">
         <div class="payseg" role="radiogroup" aria-label="付款">
           <button v-for="p in (['cash', 'cred'] as const)" :key="p" type="button" role="radio" :aria-checked="pay === p" :class="{ on: pay === p, 'is-unavailable': !!view.pay[p] }" :title="view.pay[p] ?? undefined" :data-pay="p" @click="payClick(p)">
             {{ POOL_NAME[p] }}<small><MoneyTag :kind="moneyKind(p)" :amount="e.money[p]" :size="11" /></small>
@@ -354,6 +355,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         </div>
         <div v-for="p in plan?.problems ?? []" :key="p" class="blocking" data-problem>{{ p }}</div>
         <div class="total"><span>{{ plan && plan.net < 0 ? '收進' : '合計' }}</span><MoneyTag :kind="moneyKind(pay)" :amount="Math.abs(plan?.net ?? 0)" :size="16" /><ReasonButton data-sfx="confirm" pri :reason="checkoutReason" data-checkout @go="checkout">結帳</ReasonButton></div>
+        </div>
       </template>
     </SplitView>
   </Dialog>
@@ -403,5 +405,13 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .total { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); background: var(--bg-term); margin-top: var(--space-3); font-weight: 900; }
 .total > :last-child { margin-left: auto; }
 .note { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); letter-spacing: 0; flex-wrap: wrap; }
+.foot-row > :first-child { margin-top: 0; }
+/* 手機橫放：付款與合計排成一列，欄底才不會蓋掉半個畫面 */
+@media (--bp-phone-low) {
+  .foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .foot-row > * { flex: 1 1 100%; margin-top: 0; }
+  .foot-row > .payseg, .foot-row > .total { flex: 1 1 0; }
+  .payseg button { padding: var(--space-1) var(--space-2); }
+}
 @media (max-width: 480px) { .gd { grid-template-columns: 40px minmax(0, 1fr) auto; } .gd .btn { grid-column: 2 / -1; justify-self: end; } }
 </style>

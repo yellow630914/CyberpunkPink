@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRevealAsk } from '../../lib/revealDetail'
 import { withoutGradeMark } from '../../lib/gearView'
 import { brandName } from '../../lib/displayName'
 import { computed, ref } from 'vue'
@@ -140,7 +141,7 @@ const capacity = computed(() => summary.value.capacity)
             <ItemInfo :id="c.id" fold />
           </div>
         </div>
-        <div v-if="confirming" class="confirm blocking" role="alertdialog" data-confirm-nobridge>
+        <div v-if="confirming" class="confirm blocking" v-reveal-ask role="alertdialog" data-confirm-nobridge>
           <p v-for="(n, i) in noBridgeNotes" :key="i">{{ n }}</p>
           <p v-if="!noBridgeNotes.length">沒有橋，就沒有技能的容量。</p>
           <div class="go"><button type="button" class="btn sm" @click="confirming = false">再想想</button><button type="button" class="btn sm pri" data-act="confirm-nobridge" @click="confirmNoBridge">我確定不要橋</button></div>
