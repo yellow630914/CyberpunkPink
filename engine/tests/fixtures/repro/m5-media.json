@@ -1,7 +1,7 @@
 {
   "id": "m5-media",
   "seed": 8,
-  "note": "基準（不是 bug）：M5 第一波冒煙的媒體鏈（簡化）。打一場小戰鬥 → 轉成素材 → 剪成片 → 用片開一集雜談 → 發文 → 時段直播（閒聊 2 小時）→ 存讀 → 在戰鬥上開活動直播 → 重來這一場 → 過一個週一。（M6-smoke 重錄：M6-fix-carry 把 ext.media 的 cams 改名 placed，期望跟著改，其餘不變）（M7-red-sweep 重錄：M7-post-media／M7-post-social／M7-post-core 在紀錄加 unconsented、直播紀錄加 buzz、貼文加 tone 與 ext.social.today，期望的 ext.* 照新增的欄位重錄，其餘不變）",
+  "note": "基準（不是 bug）：M5 第一波冒煙的媒體鏈（簡化）。打一場小戰鬥 → 轉成素材 → 剪成片 → 用片開一集雜談 → 發文 → 時段直播（閒聊 2 小時）→ 存讀 → 在戰鬥上開活動直播 → 重來這一場 → 過一個週一。",
   "setup": {
     "named": "m5_recorder"
   },
@@ -55,12 +55,12 @@
         "minute": 0
       },
       "money": {
-        "cred": 16816,
+        "cred": 16860,
         "cash": 2269
       },
       "rng.cursor": 4,
       "meters.subs": {
-        "_": 1248
+        "_": 1258
       },
       "meters.credibility": {
         "_": 55
@@ -76,7 +76,7 @@
             "source": {
               "kind": "battle",
               "ref": "b2",
-              "report": "r25"
+              "report": "r24"
             },
             "by": "pc",
             "grade": 3,
@@ -133,7 +133,7 @@
             "source": {
               "kind": "battle",
               "ref": "b3",
-              "report": "r56"
+              "report": "r86"
             },
             "by": "pc",
             "grade": 3,
@@ -276,7 +276,7 @@
             "template": "slot",
             "heat": 7,
             "subs": 33,
-            "tips": 56,
+            "tips": 84,
             "goals_done": 0,
             "record": true,
             "viewers": 102,
@@ -293,18 +293,13 @@
             "at": 4090,
             "mode": "activity",
             "template": "st_combat",
-            "heat": 6,
-            "subs": 28,
-            "tips": 48,
+            "heat": 8,
+            "subs": 38,
+            "tips": 64,
             "goals_done": 0,
             "goals": [],
             "record": true,
-            "buzz": {
-              "heat": 1,
-              "text": "測試主角的直播很熱，有人在傳。",
-              "district": "tw_ward"
-            },
-            "viewers": 99,
+            "viewers": 111,
             "tier": "hot",
             "grade": 1
           }
