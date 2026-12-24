@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createPinia, setActivePinia } from 'pinia'
 import { useEngine } from '../../src/stores/engine'
-import { wayArrived, wayView } from '../../src/lib/wayView'
+import { wayArrived, wayView, type WayInside } from '../../src/lib/wayView'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import BlockPanel from '../../src/components/BlockPanel.vue'
@@ -26,9 +26,9 @@ function start() {
   expect(e.createCharacter(DRAFT)).toEqual([])
   return e
 }
-const now = (e: ReturnType<typeof useEngine>, door: [number, number] | null = null) => {
+const now = (e: ReturnType<typeof useEngine>, inside: WayInside | null = null) => {
   const d = e.world.destination()!, w = e.world.view(), r = e.world.routeTo(d.block)
-  return { view: wayView(d, r, w, w.exits, door), arrived: wayArrived(d, r, w), w, r }
+  return { view: wayView(d, r, w, w.exits, inside), arrived: wayArrived(d, r, w), w, r }
 }
 
 describe('T9 指路', () => {
@@ -67,10 +67,12 @@ describe('T9 指路', () => {
     const f = e.world.view().facilities.find(x => x.at)!
     e.world.setDestination({ block: 'b_hive_atrium', marker: f.marker, name: f.name })
     const { w, r, view } = now(e)
-    expect(view).toEqual({ text: `往 ${f.name}：就在這一塊`, at: f.at, why: null })
+    expect(view).toMatchObject({ text: `往 ${f.name}：就在這一塊`, at: f.at, why: null })
     const d = e.world.destination()!
     expect(wayArrived(d, r, { facility: { marker: f.marker } as never, room: null })).toBe(true)
-    expect(wayView(d, r, { ...w, facility: null, room: { marker: 'other' } as never }, w.exits, [1, 2])!.at).toEqual([1, 2])
+    expect(wayView(d, r, { ...w, facility: null, room: { marker: 'other' } as never }, w.exits, { door: [1, 2] })!.at).toEqual([1, 2])
+    // 這一層沒有門口：不標街上的座標
+    expect(wayView(d, r, w, w.exits, { door: null })!.at).toBeNull()
   })
   it('出口走不了：寫引擎的原因；沒有路也說出來', async () => {
     const e = start()
@@ -80,7 +82,7 @@ describe('T9 指路', () => {
     const d = e.world.destination()!
     expect(wayView(d, r, w, w.exits.map(x => ({ ...x, blocked: '門鎖著。' })), null)!.why).toBe('門鎖著。')
     expect(wayView(d, r, w, w.exits.map(x => ({ ...x, closed: { reason: '橋封了。', state: 's', dc: 1, fee: null } })), null)!.why).toBe('橋封了。')
-    expect(wayView(d, { ...r!, next: null, hops: null, path: [] }, w, w.exits, null)).toEqual({ text: '往 東側', at: null, why: '沒有路走得到那裡。' })
+    expect(wayView(d, { ...r!, next: null, hops: null, path: [] }, w, w.exits, null)).toMatchObject({ text: '往 東側', at: null, why: '沒有路走得到那裡。' })
   })
   it('右欄：別塊有「指路到這裡」，設好之後是「取消指路」，人在的那一塊沒有', async () => {
     const e = start()
@@ -105,6 +107,6 @@ describe('T9 指路', () => {
     const s = readFileSync(new URL('../../src/screens/MainScreen.vue', import.meta.url), 'utf8')
     const body = s.slice(s.indexOf('const dest = computed'), s.indexOf('async function leaveShop'))
     expect(body).not.toMatch(/\bgo\(|goExit|walk\(/)
-    expect(s).toContain('data-way-cancel')
+    expect(s).toMatch(/<WayLine[^>]*@cancel="e\.world\.setDestination\(null\)"/)
   })
 })

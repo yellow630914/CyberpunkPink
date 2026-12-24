@@ -7,12 +7,13 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { useHomeBoard } from '../../lib/useHomeBoard'
+import type { Point } from '../../data/types'
 
 /**
  * 家園的地圖區（0az；UI.md 12 節）：主畫面左欄，取代街區圖。走路與擺設兩個模式、格子地圖、擺設的工具列。
  * 全部狀態與動作來自 `useHomeBoard`（lib）；放不放得下、能不能做與原因都是引擎的，這裡只編排。
  */
-defineProps<{ b: ReturnType<typeof useHomeBoard> }>()
+defineProps<{ b: ReturnType<typeof useHomeBoard>; /** 指路要標的那一格（大門；lib/wayView） */ way?: Point | null }>()
 const e = useEngine()
 const ui = useUi()
 /** 還沒出過門（0hy）：開場白停在「門外有人」之類的地方，玩家不知道下一步是出門；人在家裡、從來沒有出門的報告，就在地圖上寫一句。出過門之後不再出現 */
@@ -34,7 +35,7 @@ const neverWent = computed(() => !e.state.reports.some((r) => r.action === 'home
         <button type="button" class="btn sm" data-nomap-tidy @click="b.tidy">整理家具</button>
       </div>
     </template>
-    <GridMap v-else :w="b.sheet.w" :h="b.sheet.h" :cell="b.cellView" :objects="b.objects" :tokens="b.tokens" :areas="b.areas" :max-cell="62" label="家園的格子地圖"
+    <GridMap v-else :w="b.sheet.w" :h="b.sheet.h" :cell="b.cellView" :objects="b.objects" :tokens="b.tokens" :areas="b.areas" :way="way" :max-cell="62" label="家園的格子地圖"
       @cell="b.onCell" @object="b.onObject" @hover="(p) => (b.hover = p)" @step="b.onStep" @enter="b.onEnter" />
     <p v-if="b.inside && neverWent" class="t-fine out-hint" data-out-hint>想出門的時候：走到大門那一格，按 E（或點右欄「這裡」的「出門」）。</p>
     <div v-if="!b.inside && b.layout" class="outside" data-outside>

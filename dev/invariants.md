@@ -6048,7 +6048,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4571 | 重傷時，骰面與角色頁都看得到扣多少 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
 | 4572 | 戰利品清單同一種東西併成一格，id 不重複 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
 | 4573 | 點地圖上的棋子等於點它站的那一格；自己那一顆不做事 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
-| 4574 | 觸控長按有 `title` 的東西會跳出說明，放開不算點擊；輸入框照系統的長按；滑鼠行為不變 | 使用者 2026-12-24（玩家回饋①） | `ui/src/lib/pressTip.test.ts` |
+| 4574 | 觸控長按有 `title` 的東西會跳出說明，沒有說明的不跳；兩種放開都不算點擊；打字的輸入框照系統的長按；滑鼠行為不變 | 使用者 2026-12-24（玩家回饋①） | `ui/src/lib/pressTip.test.ts` |
 | 4575 | 帳單結算後，頻道的收支讀剛結算的那一週 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/channel/M5-ui-channel.test.ts` |
 | 4576 | `defeat.view`（result 是 `defeat`）和 `defeat.pending` 同樣當成戰敗的開頭 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
 | 4577 | 效果因為查不到人而整筆拿掉時，提醒的句子不含 id；id 只留在 `ClampNote.from` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts` |
@@ -6074,3 +6074,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4597 | 路數有潛網者的固定 NPC 都寫 `bridge` 四項與 `bridge_bp`；變成角色時 `ext.bridge` 不是 null、身上有那一座橋、沉溺不低於下限 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
 | 4598 | 舊存檔補橋只補內建資料寫了橋、`ext.bridge` 是 null、身上沒有橋的人；玩家裝過的、玩家世界包寫的不動；活動或戰鬥進行中不補 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
 | 4599 | 車族開局擁有一台二手街車，列在總覽「身上已經有的」；沒寫 `start_vehicle` 的出身開局沒有車 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
+| 4600 | 意識在網內（潛入中、子網、牆外）時沒有指路那一行與出口框；登出後目的地還在，又會出現 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
+| 4601 | 人在自己的住處裡走路時，指路標的是大門，出不去的原因是引擎的 `home.exitBlock`；這一層沒有門口時不標街上的座標 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts`、`ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4602 | 指路那一行放不下時只縮超過 6 個字的地名，「走」「出口」不縮不拆，整句在 `title` | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
+| 4603 | 自己管長按的元件（地圖格子、要長按才生效的按鈕）生效後，放開補送的 `mousedown` 與 `click` 不落到任何東西上，剛彈出的小窗不會被關掉或按到 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/src/lib/pressTip.test.ts` |

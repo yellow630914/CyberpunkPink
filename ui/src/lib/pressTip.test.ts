@@ -1,6 +1,6 @@
 // 玩家回饋①：觸控長按看說明（lib/pressTip）。沒有 DOM：元素用最小的替身，事件送給 EventTarget。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PRESS_EVENT, PRESS_MS, installPressTip, pressTarget, tipPlace, type PressTip } from './pressTip'
+import { PRESS_EVENT, PRESS_MS, eatClick, installPressTip, pressTarget, tipPlace, type PressTip } from './pressTip'
 
 class El {
   tagName: string; children: El[] = []; parentElement: El | null = null; textContent = ''; got: Event[] = []
@@ -76,6 +76,26 @@ describe('installPressTip', () => {
   it('系統選單：手指按有說明的才擋；滑鼠右鍵與正文照舊', () => {
     const menu = (t: El, type: string): boolean => { root.dispatchEvent(ev('pointerdown', t, { pointerType: type })); const e = ev('contextmenu', t); root.dispatchEvent(e); return e.defaultPrevented }
     expect([menu(btn, 'touch'), menu(btn, 'mouse'), menu(new El('p'), 'touch')]).toEqual([true, false, false])
+  })
+  const hold = (t: El, type = 'touch'): boolean => {
+    root.dispatchEvent(ev('pointerdown', t, { pointerType: type })); vi.advanceTimersByTime(PRESS_MS); root.dispatchEvent(ev('pointerup', t))
+    const c = ev('click', t); root.dispatchEvent(c); return c.defaultPrevented
+  }
+  it('沒有說明的東西：長按放開什麼都不做，也不跳小窗；短按、滑鼠、打字的地方、自己管長按的照舊', () => {
+    const plain = new El('button'), own = new El('b')
+    new El('div', { 'data-press-own': '' }, own)
+    expect([hold(plain), hold(plain, 'mouse'), hold(new El('input')), hold(own)]).toEqual([true, false, false, false])
+    expect(shown).toEqual([])
+    root.dispatchEvent(ev('pointerdown', plain)); root.dispatchEvent(ev('pointerup', plain))
+    const c = ev('click', plain); root.dispatchEvent(c); expect(c.defaultPrevented).toBe(false)
+  })
+  it('自己管長按的呼叫 eatClick：放開的 click 不管落在誰身上都吃掉一次；下一次碰畫面或按鍵就不吃', () => {
+    const click = (): boolean => { const c = ev('click', btn); root.dispatchEvent(c); return c.defaultPrevented }
+    // 手指放開後瀏覽器補的 mousedown 也吃：按下就關的遮罩不會把剛彈出來的小窗關掉
+    const down = (): boolean => { const m = ev('mousedown', btn); root.dispatchEvent(m); return m.defaultPrevented }
+    eatClick(); expect([down(), click(), down(), click()]).toEqual([true, true, false, false])
+    eatClick(); root.dispatchEvent(ev('pointerdown', btn)); expect(click()).toBe(false)
+    eatClick(); root.dispatchEvent(new Event('keydown')); expect(click()).toBe(false)
   })
   it('data-press-hold 收到自己的事件，帶手指的位置', () => {
     const g = new El('g', { 'data-press-hold': '' })
