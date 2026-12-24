@@ -6159,3 +6159,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4682 | 寫正文的請求裡，這一步發生在內海（潛入、登出、委託選內海面）時，進不去的隊友（沒有橋、沒有甲板）不寫成「跟著你一起行動」，寫明留在外面與原因 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v015-Q3-net-team.test.ts` |
 | 4683 | 同一份回報裡現金與帳戶一減一加、金額相近時，只有同時有物品、素材、線索、名冊候選人、帳單、寬限或治療進出才放行 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
 | 4684 | 場景層裡同名的地點與世界書，逐字相同的整行只出現一次（留地點那一份），其他行不少 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v015-Q3-lore-dup.test.ts` |
+| 4685 | 內海敵人的最後一件攻擊構裝不破損，改成這一場傷害骰少 1 顆；我方、夥伴、館方借的比賽版照舊會壞 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4686 | 只剩干擾的構裝不算能還手：有傷害的那一件不壞 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4687 | `net.break` 指名敵人的最後一件攻擊構裝，一樣改成少 1 顆；指名沒裝著的不做 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4688 | 內海敵人的傷害骰最多少到最大那一把的一半（進位）；我方沒有這一條 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4689 | 帶著上一場重創開打的敵方單位，也照 4685 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |

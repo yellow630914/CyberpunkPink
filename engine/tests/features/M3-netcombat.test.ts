@@ -663,19 +663,19 @@ describe('干擾（CYBERSPACE 6.5 節）', () => {
 describe('破損（內海的重創；CYBERSPACE 6.5 節）', () => {
   const equipped = () => DECK([{ id: 'cs_rifle_3', class: 'weapon' }, { id: 'cs_guard_4', class: 'defense' }, { id: 'cs_cooler', class: 'tool' }])
 
-  it('自然 20 打精英：照武器、工具、防護的順序破損一件，那一件的行動灰掉；再中一次是第二件（重）', () => {
-    const a = arena(setup([ally(1)], [lace('elite', { weapons: [gun('cs_rifle_3')], ext: { net: NET(), deck: equipped() } })]))
+  it('自然 20 打我方：照武器、工具、防護的順序破損一件，那一件的行動灰掉；再中一次是第二件（重）', () => {
+    const a = arena(setup([ally(1, { weapons: [gun('cs_rifle_3')], ext: { net: NET(), deck: equipped() } })], [lace('elite')]))
     const run = a.run()
-    run.attack(a.a(1), a.f(1), { natural: 20, spend: 0 })
-    expect(a.f(1).ext.net).toMatchObject({ broken: ['cs_rifle_3'] })
-    expect(a.f(1).ext.net).not.toHaveProperty('heavy')
+    run.attack(a.f(1), a.a(1), { natural: 20, spend: 0 })
+    expect(a.a(1).ext.net).toMatchObject({ broken: ['cs_rifle_3'] })
+    expect(a.a(1).ext.net).not.toHaveProperty('heavy')
     expect(run.beats.some((b) => b.tag === 'break')).toBe(true)
     // 那一件的行動灰掉：武器構裝破損，攻擊做不了
-    expect(defOf(a, 'net_attack').blocks!(run, a.f(1)).join('')).toContain('破損')
-    run.attack(a.a(1), a.f(1), { natural: 20, spend: 0 })
-    expect(a.f(1).ext.net).toMatchObject({ broken: ['cs_rifle_3', 'cs_cooler'], heavy: true })
-    run.attack(a.a(1), a.f(1), { natural: 20, spend: 0 })
-    expect((a.f(1).ext.net as { broken: string[] }).broken).toEqual(['cs_rifle_3', 'cs_cooler', 'cs_guard_4'])
+    expect(defOf(a, 'net_attack').blocks!(run, a.a(1)).join('')).toContain('破損')
+    run.attack(a.f(1), a.a(1), { natural: 20, spend: 0 })
+    expect(a.a(1).ext.net).toMatchObject({ broken: ['cs_rifle_3', 'cs_cooler'], heavy: true })
+    run.attack(a.f(1), a.a(1), { natural: 20, spend: 0 })
+    expect((a.a(1).ext.net as { broken: string[] }).broken).toEqual(['cs_rifle_3', 'cs_cooler', 'cs_guard_4'])
   })
 
   it('破損的工具構裝的行動灰掉；破損的防護構裝不算防護；破損的武器換掉之後可以用別把', () => {
