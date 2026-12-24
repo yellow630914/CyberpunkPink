@@ -149,7 +149,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
         v-for="(a, i) in shown" :key="a.id" type="button" class="ab"
         :class="{ on: selected === a.id, 'is-unavailable': a.id === 'stop' ? (a.blocks.length > 0 && !locked) : (a.blocks.length > 0 || locked), stop: a.id === 'stop' }"
         :aria-disabled="eng.judgeWhy && a.id !== 'stop' ? 'true' : undefined" :title="a.id === 'stop' ? (locked ? '等 AI 的時候也可以停下：丟掉還在等的那一步，照規則結束。' : a.blocks.length ? reasonText(a.blocks) : undefined) : (eng.judgeWhy ?? (a.blocks.length ? reasonText(a.blocks) : undefined))" :data-act="a.id" :data-press-hold="a.id === 'stop' || eng.judgeWhy || a.blocks.length ? undefined : ''" @presshold="emit('select', a.id)" @click="press(a)"
-      ><span class="kn mono">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
+      ><span class="kn mono by-key">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
     </div>
 <div v-if="opts.inserted.length" class="ins" data-inserted>
       <span class="k">這一步多出來的選項<Hint>其他功能（例如妖精的吻）在這個時機插進來的選項。每一項所需的行動點，以及做不到的原因，都會顯示在選項上。</Hint></span>

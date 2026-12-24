@@ -11,6 +11,8 @@ export const BREAKPOINTS = {
   '--bp-map-narrow': '(max-width: 1180px)',
   /** 戰鬥的手機版面（敵上我下）：八格排成一列要到這個寬度以上，名字才看得到；成人場景收成一欄也用這個寬度 */
   '--bp-battle-phone': '(max-width: 1100px)',
+  /** 用手指點的畫面（和大小無關）：按鈕放大、不寫按鍵、先預覽再做 */
+  '--bp-touch': '(hover: none), (pointer: coarse)',
 } as const
 export type Breakpoint = keyof typeof BREAKPOINTS
 
@@ -22,3 +24,7 @@ export const bpMedia = { postcssPlugin: 'bp-media', AtRule: { media: (rule: { pa
 export const mediaOf = (name: Breakpoint): MediaQueryList | null => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(BREAKPOINTS[name]) : null)
 /** 現在是不是手機版面（沒有 matchMedia 的環境照桌機） */
 export const isPhone = (): boolean => !!mediaOf('--bp-phone')?.matches
+/** 現在是不是用手指點（沒有 matchMedia 的環境照滑鼠） */
+export const isTouch = (): boolean => !!mediaOf('--bp-touch')?.matches
+/** 說明後面的按鍵「（Esc）」：用手指點的畫面不寫 */
+export const withKey = (text: string, key: string): string => (isTouch() ? text : `${text}（${key}）`)

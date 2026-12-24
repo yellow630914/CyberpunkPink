@@ -8,6 +8,7 @@ import { gridTokens } from './peopleView'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { Point } from '../data/types'
+import { isTouch } from './breakpoints'
 
 /**
  * 家園在主畫面裡的狀態與動作（0az；UI.md 12 節）：家園不再是另開的全頁，和設施小地圖一樣放在主畫面的地圖區；
@@ -15,6 +16,7 @@ import type { Point } from '../data/types'
  * 畫面只編排：格子、位置、放不放得下、用途、舒適度、儲物、住戶、機率、能不能做與原因全是引擎 features/home 的（stores/engine 的 `home` 轉接）。
  * 走路時點地板或方向鍵走、E 做這一格；擺設時點家具選取、轉向（R）、移動、收起，從側欄擺新的；
  * 拿著家具時游標下的預覽每移一格問一次引擎的 placeCheck：綠的放得下，紅的直接寫出原因。人站哪一格是引擎給的（gridView().people，推導的）；畫面不挑格子、不用亂數。
+ * 用手指點沒有滑鼠停留：第一下只把預覽移到那一格，再點同一格才放（方向鈕移過去的，按中間那顆就放）。
  * `shown`：人在家裡面，或是從工具列「家園」（H）打開擺設（不在家裡也能擺設）；`ui.homeOpen` 是後者的旗標，出門或回街上時關掉。
  */
 export function useHomeBoard() {
@@ -155,14 +157,18 @@ function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   const r = e.world.walk(to)
   if (!r.ok) ui.toast(r.reason ?? '現在走不了。', 'warn')
 }
+/** 滑鼠移到哪一格；用手指點時瀏覽器會在點擊之前補一次，不能當成看過預覽 */
+function onHover(p: Point | null) { if (!isTouch()) hover.value = p }
 function onCell(p: Point) {
   if (mode.value === 'walk') { go([p.x, p.y]); return }
-  if (placing.value) { void putDown(p); return }
+  const again = hover.value?.x === p.x && hover.value.y === p.y
+  if (isTouch()) hover.value = p
+  if (placing.value) { if (again || !isTouch()) void putDown(p); return }
   selected.value = furnAt(p)?.uid ?? null
 }
 /**
  * 走路模式點家具（0hs W10）：走到它旁邊（四個邊上最近、走得到的那一格；用法只在家具的四鄰格列，引擎的 hereUses），
- * 到了就說右欄「這裡」能做什麼；不替玩家直接做（床是睡一覺，要選時數）。要搬動、轉向、收起它才需要切到擺設。
+ * 到了就說「這裡」能做什麼；不替玩家直接做（床是睡一覺，要選時數）。要搬動、轉向、收起它才需要切到擺設。
  */
 function toFurniture(f: { name: string; x: number; y: number; w: number; h: number; uid: string }) {
   if (!inside.value || !mePos.value) { ui.toast('你不在家裡面，先回家。', 'warn'); return }
@@ -185,7 +191,7 @@ function toFurniture(f: { name: string; x: number; y: number; w: number; h: numb
   if (!there) { ui.toast(reason ?? `走不到${f.name}旁邊。`, 'warn'); return }
   const n = hereOpts.value.filter((o) => !o.exit).length
   if (n > 0) arrived.value++
-  ui.toast(n > 0 ? `你在${f.name}旁邊。右欄「這裡」可以選要做什麼（按 E 做第一項）。` : `你在${f.name}旁邊，沒有什麼能用它做的。要搬動或轉向它，切到「擺設」。`)
+  ui.toast(n > 0 ? `你在${f.name}旁邊。「這裡」可以選要做什麼。` : `你在${f.name}旁邊，沒有什麼能用它做的。要搬動或轉向它，切到「擺設」。`)
 }
 function onObject(id: string) {
   if (mode.value === 'walk') { const f = furn.value.find((x) => x.uid === id); if (f) toFurniture(f); return }
@@ -292,7 +298,7 @@ watch(() => e.home.inside() !== null, (inside) => { if (inside) mode.value = 'wa
 watch(() => ui.homeKick, () => {
   if (!inside.value) return
   switchMode(mode.value === 'walk' ? 'build' : 'walk')
-  ui.toast(mode.value === 'build' ? '擺設：點家具選取，R 轉向，Esc 取消；再按 H 回到走路。' : '回到走路。')
+  ui.toast(mode.value === 'build' ? isTouch() ? '擺設：點家具選取。' : '擺設：點家具選取，R 轉向，Esc 取消；再按 H 回到走路。' : '回到走路。')
 })
 onMounted(() => window.addEventListener('keydown', onKey, true))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
@@ -303,6 +309,6 @@ return reactive({
   shown, mode, sideTab, selected, placing, hover, lastReason, stashOpen, arrived,
   inside, grid, bases, baseId, cur, layout, shopSheet, sheet, order, furn, mePos, sizeText, cellView, areas, objects, selFurn, ghostReason, tokens,
   hereOpts, hereName,
-  startPlace, startMove, rotate, putAway, onCell, onObject, onStep, onEnter, switchMode, enterHome, sleepInBed, tidy, closeBrowse,
+  startPlace, startMove, rotate, putAway, onCell, onHover, onObject, onStep, onEnter, switchMode, enterHome, sleepInBed, tidy, closeBrowse,
 })
 }

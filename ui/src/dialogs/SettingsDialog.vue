@@ -28,6 +28,7 @@ import { LOG_ORDERS, LOG_PAGE, LOG_PAGE_RANGE, normalizePage } from '../lib/logW
 import { LOG_TIERS } from '../lib/logTier'
 import { LOG_KEEP_DEFAULT, LOG_KEEP_MAX, LOG_KEEP_MIN, logKeepOf } from '@engine/src'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
+import { isTouch } from '../lib/breakpoints'
 
 /**
  * 設定（UI.md 第 15 節，樣稿 docs/mockups/settings.html 的七個分頁）。這是簡單版：每頁放幾列，說明都收進「?」。
@@ -288,10 +289,12 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         </div>
         </div>
         <div class="go"><button type="button" class="btn sm" @click="st.reset()">全部恢復預設</button></div>
+        <template v-if="!isTouch()">
         <p class="sgrp">快捷鍵<Hint>在主畫面、家園、子網、地點有用；打字時與對話框開著時，移動與字母鍵不作用（Esc 照樣關對話框）。這一版不能改鍵。</Hint></p>
         <div class="grid2 keys">
           <div v-for="k in SHORTCUTS" :key="k.name" class="krow"><span class="kk"><kbd v-for="x in k.keys" :key="x">{{ x }}</kbd></span><span>{{ k.name }}</span></div>
         </div>
+        </template>
       </template>
 
       <SoundTab v-else-if="tab === 'sound'" />

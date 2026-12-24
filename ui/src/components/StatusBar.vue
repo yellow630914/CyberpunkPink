@@ -14,6 +14,7 @@ import Logo from './Logo.vue'
 import Hint from './Hint.vue'
 import { QUICKSAVE_IN_COMBAT, inCombatNow } from '../lib/keys'
 import { useRoute } from 'vue-router'
+import { withKey } from '../lib/breakpoints'
 
 /**
  * 狀態列（UI.md 3.1 節）：時間、所在、錢、帳單倒數、敵對值最高的兩個、鈴鐺、選單。全頁共用。
@@ -122,10 +123,10 @@ function undoStep() {
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="讀檔" :title="eng.judgeWhy || '讀檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-load-btn @click="openSaves('slots')">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M12 18v-6m-3 3l3-3 3 3" fill="none" stroke="#F06AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(inCombat || eng.judgeWhy) }" aria-label="快速存檔" :title="inCombat ? QUICKSAVE_IN_COMBAT : eng.judgeWhy || '快速存檔（F5）：存進固定的快速存檔格'" :aria-disabled="inCombat || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(inCombat || eng.judgeWhy) }" aria-label="快速存檔" :title="inCombat ? QUICKSAVE_IN_COMBAT : eng.judgeWhy || `${withKey('快速存檔', 'F5')}：存進固定的快速存檔格`" :aria-disabled="inCombat || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><path d="M13 7l-4 6h3l-1 5 4-6h-3z" fill="#F06AA0"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || '快速讀檔（F9）：讀回快速存檔格'" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || `${withKey('快速讀檔', 'F9')}：讀回快速存檔格`" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M13 10l-4 5h3l-1 4 4-5h-3z" fill="#F06AA0"/></svg>
       </button>
     </div>
@@ -133,12 +134,12 @@ function undoStep() {
     <button type="button" class="ibtn cut-bg mute-btn" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
-    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${pendingCount} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
+    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${pendingCount} 件`" :title="withKey('待處理', 'N')" @click="ui.openRoot('pending')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
       <span v-if="pendingCount" class="badge-n" data-badge>{{ pendingCount }}</span>
     </button>
     <div ref="menuWrap" class="menu-wrap">
-      <button type="button" class="ibtn cut-bg" aria-label="選單" title="選單（Esc）" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">
+      <button type="button" class="ibtn cut-bg" aria-label="選單" :title="withKey('選單', 'Esc')" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="10.5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="16" width="10" height="3" rx="1.5" fill="#F06AA0" /></svg>
       </button>
       <div v-if="ui.menuOpen" class="menu panel" @click.self="ui.menuOpen = false">

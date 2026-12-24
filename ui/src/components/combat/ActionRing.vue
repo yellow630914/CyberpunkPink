@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { COMBAT_ICONS } from '../../data/combatIcons'
 import { ringLabel } from '../../lib/ringLabel'
+import { isTouch } from '../../lib/breakpoints'
 
 /**
  * 行動圓環（COMBAT_SYSTEM 第 10 節）：中心是技能、內環攻擊、中環補充與切換、外環戰術。
@@ -39,7 +40,7 @@ const segs = computed(() => {
 const box = ref<HTMLElement | null>(null)
 const hov = ref<string | null>(null)
 const tip = ref<{ x: number; y: number } | null>(null)
-const touch = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
+const touch = isTouch()
 const hovItem = computed(() => props.items.find(a => a.k === hov.value) ?? null)
 function move(e: { clientX: number; clientY: number }, k: string) {
   hov.value = k
@@ -135,5 +136,8 @@ text.kn { fill: var(--ink-3); font-size: 11px; font-weight: 800; }
 .tip kbd { float: right; }
 .tip p { margin: var(--space-2) 0 0; }
 .tip .no { color: var(--hp); font-weight: 800; white-space: pre-line; }
+/* 手機與用手指點的畫面：做不到的格子也要認得出是哪一格；數字鍵不寫 */
+@media (--bp-battle-phone), (--bp-touch) { g.dis text, g.dis .ic { opacity: .8; } }
+@media (--bp-touch) { text.kn { display: none; } }
 @media (--bp-battle-phone) { .ringbox { width: min(300px, calc(100vw - 48px)); height: min(300px, calc(100vw - 48px)); } }
 </style>

@@ -2,6 +2,7 @@
 import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUi } from '../stores/ui'
 import { announceUi } from '../lib/uiSound'
+import { withKey } from '../lib/breakpoints'
 
 /**
  * 對話框的外框（UI.md 第 16 節的 AppDialog）：斜切角；手機上是全螢幕頁、左上「← 返回」。
@@ -57,7 +58,7 @@ function close(ev?: MouseEvent) {
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>
         <div class="tt"><b>{{ title }}</b><small v-if="sub">{{ sub }}</small></div>
         <div class="extra"><slot name="header" /></div>
-        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" title="關閉（Esc）" @click="close()">✕</button>
+        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" :title="withKey('關閉', 'Esc')" @click="close()">✕</button>
       </header>
       <div class="body"><slot /></div>
       <footer v-if="$slots.footer" class="ft"><slot name="footer" /></footer>

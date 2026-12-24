@@ -119,7 +119,7 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
           <!-- 標籤看這一處是哪一種（0il ④）：渡口（牆邊）、無燈海（更深的地方）；以前沒有軸的都寫「牆邊的渡口」 -->
           <span v-else-if="colony.wall" class="tag hot" data-colony-wall>牆邊的渡口</span>
           <span v-else-if="colony.deep" class="tag hot" data-colony-deep>更深的地方</span>
-          <Hint title="群落">群落是手畫的地圖，流竄 AI 住在這裡，不戰鬥。點看得到或看過的格子會走過去；站在上面時，右欄會列出能做的事，按了才會做。</Hint>
+          <Hint title="群落">群落是手畫的地圖，流竄 AI 住在這裡，不戰鬥。點看得到或看過的格子會走過去；站在上面時，會列出能做的事，按了才會做。</Hint>
         </div>
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
       </section>

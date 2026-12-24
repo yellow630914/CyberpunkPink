@@ -29,7 +29,8 @@
 .bt-u.foc { box-shadow: inset 0 0 0 3px var(--ok), 0 0 0 3px var(--a); }
 .bt-u.e .bt-nm b { color: var(--hp); }
 .bt-nm { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); min-width: 0; }
-.bt-nm b { font-size: var(--fs-card); font-weight: var(--fw-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 名字放不下就折第二行：同名的敵人靠最後一個字分 */
+.bt-nm b { font-size: var(--fs-card); font-weight: var(--fw-title); min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .bt-nm small { color: var(--ink-3); font-size: var(--fs-fine); white-space: nowrap; }
 .bt-nm .hc { color: var(--ok); font: 900 var(--fs-xs) var(--mono); }
 .bt-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-2); min-width: 0; }
@@ -103,8 +104,7 @@
   .bt-mid { grid-column: 1 / -1; grid-row: 2; writing-mode: horizontal-tb; letter-spacing: 8px; border-top: 2px dashed var(--line); padding-top: var(--space-2); }
   .bt-u { padding: var(--space-2); gap: 3px; }
   .bt-nm { flex-direction: column; gap: 0; }
-  /* 名字放不下就折第二行：同名的敵人靠最後一個字分 */
-  .bt-nm b { font-size: var(--fs-sm); max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .bt-nm b { font-size: var(--fs-sm); max-width: 100%; line-height: 1.25; }
   .bt-row .num { display: none; }
   .bt-row .bt-i { width: 12px; height: 12px; }
   .bt-row.wpn { display: none; }

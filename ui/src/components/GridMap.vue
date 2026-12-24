@@ -4,7 +4,8 @@ import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'v
 import type { Point } from '../data/types'
 import Icon from './Icon.vue'
 import { useUi } from '../stores/ui'
-import { fitSpan } from '../lib/mapViewport'
+import { EDGE_SLACK, fitSpan, viewStart } from '../lib/mapViewport'
+import { isTouch, withKey } from '../lib/breakpoints'
 import { eatClick } from '../lib/pressTip'
 
 /**
@@ -61,7 +62,7 @@ const props = withDefaults(defineProps<{
   label: string
   /** 螢幕上的方向鈕（↑↓←→ 與 E）；預設顯示 */
   pad?: boolean
-  /** 方向鈕中間那顆的字（預設「E」） */
+  /** 方向鈕中間那顆的字（預設「E」；用手指點的畫面是「互動」） */
   padLabel?: string
   /**
    * 固定視窗（M7-ui-gridmap-viewport）：地圖比視窗大時只畫視窗裡的格子（多畫外面一圈，捲動時滑進來），視窗跟著 center 捲動，
@@ -70,13 +71,15 @@ const props = withDefaults(defineProps<{
    */
   viewport?: { w: number; h: number }
   center?: Point | null
+  /** 地圖比視窗大幾格以內就整邊都畫（lib/mapViewport）；格子不能再縮小的地圖（手機的家園）給 0 */
+  slack?: number
   /** 指路要標的那一格（lib/wayView）：在視窗裡畫粗框，在視窗外就在邊上畫一個箭頭指過去；還沒探索到就在離它最近的、看過的格子上畫箭頭，黑格上不畫 */
   way?: Point | null
   /** 登記成這一頁可以走的地圖（鍵盤）；對話框裡的第二張圖不登記（預設登記） */
   keys?: boolean
   /** 整張圖的高度上限（CSS 長度，例：「70dvh」）：寬度跟著縮，圖不會高過對話框 */
   fitHeight?: string
-}>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: 'E', keys: true })
+}>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: () => (isTouch() ? '互動' : 'E'), keys: true, slack: EDGE_SLACK })
 
 const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'hover', p: Point | null): void; (e: 'press', p: Point): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
 /**
@@ -88,10 +91,10 @@ const mover = { step: (d: Point) => emit('step', d), interact: () => emit('enter
 onMounted(() => { if (props.keys) ui.setMover(mover) })
 onBeforeUnmount(() => { if (ui.mover === mover) ui.setMover(null) })
 const PAD: Array<{ d: Point; t: string; a: string; c: string }> = [
-  { d: { x: 0, y: -1 }, t: '↑', a: '往上走一格（↑ 或 W）', c: 'u' },
-  { d: { x: -1, y: 0 }, t: '←', a: '往左走一格（← 或 A）', c: 'l' },
-  { d: { x: 1, y: 0 }, t: '→', a: '往右走一格（→ 或 D）', c: 'r' },
-  { d: { x: 0, y: 1 }, t: '↓', a: '往下走一格（↓ 或 S）', c: 'dn' },
+  { d: { x: 0, y: -1 }, t: '↑', a: withKey('往上走一格', '↑ 或 W'), c: 'u' },
+  { d: { x: -1, y: 0 }, t: '←', a: withKey('往左走一格', '← 或 A'), c: 'l' },
+  { d: { x: 1, y: 0 }, t: '→', a: withKey('往右走一格', '→ 或 D'), c: 'r' },
+  { d: { x: 0, y: 1 }, t: '↓', a: withKey('往下走一格', '↓ 或 S'), c: 'dn' },
 ]
 
 /** 視窗：vw × vh 格（小地圖是整張），原點 (ox, oy) 是左上那一格；沒給 viewport 就是整張、原點 0,0 */
@@ -99,9 +102,9 @@ const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi,
 const vp = computed(() => {
   const v = props.viewport
   if (!v) return { on: false, vw: props.w, vh: props.h, ox: 0, oy: 0 }
-  const vw = fitSpan(props.w, Math.max(1, Math.floor(v.w))), vh = fitSpan(props.h, Math.max(1, Math.floor(v.h)))
+  const vw = fitSpan(props.w, Math.max(1, Math.floor(v.w)), props.slack), vh = fitSpan(props.h, Math.max(1, Math.floor(v.h)), props.slack)
   const c = props.center ?? { x: Math.floor(props.w / 2), y: Math.floor(props.h / 2) }
-  return { on: true, vw, vh, ox: clampTo(c.x - Math.floor((vw - 1) / 2), 0, props.w - vw), oy: clampTo(c.y - Math.floor((vh - 1) / 2), 0, props.h - vh) }
+  return { on: true, vw, vh, ox: viewStart(c.x, props.w, vw), oy: viewStart(c.y, props.h, vh) }
 })
 /** 要畫的範圍：視窗外多一圈（捲動時滑進來） */
 const span = computed(() => {
@@ -124,6 +127,12 @@ const visObjects = computed(() => props.objects.filter(o => {
   for (let dy = 0; dy < o.h; dy++) for (let dx = 0; dx < o.w; dx++) if (fogAt(o.x + dx, o.y + dy) !== 'hidden') return true
   return false
 }))
+/** 房間名寫在左上角；那一角捲出視窗、房間還看得到的，貼著視窗的邊寫 */
+const areaTags = computed(() => {
+  const { on, ox, oy, vw, vh } = vp.value
+  if (!on) return props.areas.map((a) => ({ a, x: a.x, y: a.y }))
+  return props.areas.flatMap((a) => (a.x + (a.w ?? 1) <= ox || a.x >= ox + vw || a.y + (a.h ?? 1) <= oy || a.y >= oy + vh ? [] : [{ a, x: Math.max(ox, a.x), y: Math.max(oy, a.y) }]))
+})
 const visTokens = computed(() => props.tokens.filter(t => inSpan(t.x, t.y) && (t.kind === 'me' || fogAt(t.x, t.y) === 'visible')))
 const box = (x: number, y: number, w = 1, h = 1) => ({ left: `${((x - vp.value.ox) / vp.value.vw) * 100}%`, top: `${((y - vp.value.oy) / vp.value.vh) * 100}%`, width: `${(w / vp.value.vw) * 100}%`, height: `${(h / vp.value.vh) * 100}%` })
 /**
@@ -233,7 +242,7 @@ function over(e: MouseEvent) {
         <!-- 設施名字的第一個字：畫在棋子那一層的上面，有任務記號、有人站著都看得到（r48） -->
         <div v-for="c in glyphCells" :key="'gl-' + c.x + ',' + c.y" class="glb" :class="'f-' + c.f" :style="tokBox(c.x, c.y)" aria-hidden="true"><span class="gl" data-fac-glyph :data-gx="c.x" :data-gy="c.y">{{ c.v.glyph }}</span></div>
         <div v-for="a in areas.filter((x) => x.w && x.h)" :key="'box-' + a.id" class="area-box" data-area-box :style="{ ...box(a.x, a.y, a.w, a.h), '--ac': a.color }" />
-        <div v-for="a in areas" :key="a.id" class="area" :style="{ left: box(a.x, a.y).left, top: box(a.x, a.y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
+        <div v-for="{ a, x, y } in areaTags" :key="a.id" class="area" :style="{ left: box(x, y).left, top: box(x, y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
         <button v-for="o in visObjects" :key="o.id" type="button" class="obj" :class="[{ sel: o.selected }, o.ghost ? 'ghost-' + o.ghost : '', 'rot' + (o.rot ?? 0)]" :style="{ ...box(o.x, o.y, o.w, o.h), '--tone': o.tone }" :title="o.title ?? o.label" :aria-label="o.label" @click.stop="emit('object', o.id)">
           <Icon v-if="o.icon" :id="o.icon" size="min(70%, 26px)" fit />
           <span class="ol">{{ o.label }}</span>
@@ -245,7 +254,7 @@ function over(e: MouseEvent) {
     </div>
     <div v-if="pad" class="pad" role="group" aria-label="移動">
       <button v-for="b in PAD" :key="b.c" type="button" class="pb" :class="b.c" :aria-label="b.a" :title="b.a" @click="emit('step', b.d)">{{ b.t }}</button>
-      <button type="button" class="pb mid" :aria-label="`互動（E）`" title="和腳下的東西互動（E）" @click="emit('enter')">{{ padLabel }}</button>
+      <button type="button" class="pb mid" :aria-label="withKey('互動', 'E')" :title="withKey('和腳下的東西互動', 'E')" @click="emit('enter')">{{ padLabel }}</button>
       <slot name="pad-side" />
     </div>
   </div>
@@ -266,7 +275,7 @@ function over(e: MouseEvent) {
 /* 橫放的手機很矮：整張圖不高過畫面的一大半，方向鈕排在圖的右邊 */
 @media (--bp-phone-low) {
   .gm-wrap { --gm-fit: min(var(--gm-max), calc(62dvh * var(--gm-ratio))); max-width: var(--gm-fit); }
-  .gm-wrap:has(> .pad) { display: flex; align-items: center; gap: var(--space-5); max-width: calc(var(--gm-fit) + 3 * 52px + 2 * var(--space-2) + var(--space-5)); }
+  .gm-wrap:has(> .pad) { display: flex; align-items: center; gap: var(--space-5); max-width: calc(var(--gm-fit) + 3 * 52px + 2 * var(--space-2) + 3 * var(--space-5)); } /* 方向鈕（連 .pad 的左右內距）＋間距 */
   .gm-wrap > .gm { flex: 1; min-width: 0; }
   .gm-wrap > .pad { flex: none; margin-top: 0; }
 }
@@ -372,4 +381,10 @@ function over(e: MouseEvent) {
 .t-enemy span { background: var(--hp); color: #fff; }
 [data-skin="net"] .tok span { box-shadow: 0 0 0 2px var(--o); }
 [data-skin="net"] .tok.near span { box-shadow: 0 0 0 2px var(--o), 0 0 0 4px var(--a-hi); }
+/* 手機與用手指點的畫面：圖上的字至少 11px（隨設定的字級），格子裡的按鈕照格子的大小（不套觸控的最小高度） */
+@media (--bp-phone), (--bp-touch) {
+  .gl, .mk, .qn, .tn, .area, .area small, .obj .ol, .ly-arrow, .ly-lock, .ly-cam, .ly-guard b { font-size: var(--fs-tiny); }
+  .qm, .lm, .ly-entry, .ly-guard, .tok span { font-size: max(var(--fs-tiny), 1.2vw); }
+  .obj, .tok { min-height: 0; }
+}
 </style>

@@ -93,7 +93,7 @@ export function diveHere(v: DiveView, blockId: string | null | undefined, blockN
     ? {
         atBody,
         title: `內海・意識連線中（身體躺在${v.dive.name}）`,
-        text: '你的意識在內海，左邊的街區圖與右邊的出口是身體所在的現實街區，現在不能走。要去網內的地方，開「去處與登出」選；要回到街上，先登出。',
+        text: '你的意識在內海，街區圖與出口是身體所在的現實街區，現在不能走。要去網內的地方，開「去處與登出」選；要回到街上，先登出。',
       }
     : { atBody, title: `內海${blockName ? `・${blockName}` : ''}（身體躺在${v.dive.name}）`, text: '你在網內的街區裡。要換地方或回到現實，開「去處與登出」。' }
 }

@@ -200,7 +200,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
             <button v-for="s in (['l', 'r'] as const)" :key="s" type="button" :class="{ on: side === s }" :data-side-pick="s" @click="side = s">{{ SIDE_NAME[s] }}{{ picked.slot === 'arm' ? '臂' : '腿' }}</button>
           </div>
           <label v-if="picked?.kind === 'bridge'" class="chk"><input v-model="keepOld" type="checkbox" data-keep> 舊的那一座收回背包（二手）</label>
-          <p v-if="!picked" class="empty-note">從左邊選一件義體，這裡會寫出報價。</p>
+          <p v-if="!picked" class="empty-note">先選一件義體，這裡會寫出報價。</p>
           <QuoteCard v-if="picked" part="rows" :title="picked.kind === 'bridge' ? '換橋的報價' : '手術的報價'" :rows="installTable" :reason="installReason" action="動手術" />
           <ItemInfo v-if="picked" :id="picked.id" data-clinic-info />
         </div></template>

@@ -155,7 +155,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
           <ReasonButton data-sfx="confirm" pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
         </div>
         <p v-if="refusal" class="t-fine warn-t" data-accept-why>{{ refusal }}</p>
-        <p v-else-if="introOpen" class="t-fine" data-intro-note>右下的開場小窗還開著；接案沒有反應的話，先按它的「接下來」或「現在不管」。</p>
+        <p v-else-if="introOpen" class="t-fine" data-intro-note>開場小窗還開著；接案沒有反應的話，先按它的「接下來」或「現在不管」。</p>
       </template>
       <!-- 選的那一件不在清單上了（交涉大失敗、換了一天）：不替玩家改選，請他自己點；送出中那一下不畫 -->
       <template v-else-if="gone">
@@ -169,7 +169,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
           <p v-if="refusal" class="t-fine warn-t" data-accept-why>{{ refusal }}</p>
         </template>
       </template>
-      <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : `現在見不到${board.name}，原因寫在左邊。` }}</div>
+      <div v-else class="empty-note">{{ board.open ? '現在沒有可以看的簡報。' : `現在見不到${board.name}，原因寫在案子清單。` }}</div>
     </section>
 
     <aside class="stack">

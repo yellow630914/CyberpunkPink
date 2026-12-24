@@ -6140,3 +6140,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4663 | 窄畫面的分頁列放不下就折行；開場小窗停在底部分頁列上面 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
 | 4664 | 角色視窗排成一欄時，整張角色卡只在概要，其他分頁只留生命、感載、沉溺一列 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
 | 4665 | 建角的搜尋與篩選列在一欄版面黏在頂端；階段框的地圖有底色、不裁圖例 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4666 | 觸控畫面的按鈕、分頁、下拉、「?」與開關，可以點的範圍至少 40px 高；滑鼠畫面的大小不變 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4667 | 觸控時擺家具與機甲換裝，第一下只預覽，再點同一個才執行；瀏覽器在點擊前補的滑過與對焦不算預覽 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4668 | 手機與觸控的家園格子至少 32px，放不下就只畫一部分、跟著捲 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4669 | 手機與觸控的格子地圖，字至少 11px | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4670 | 觸控不顯示鍵帽與講按鍵的句子；判斷只用 `breakpoints.ts` 的 `--bp-touch` | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |

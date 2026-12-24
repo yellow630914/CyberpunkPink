@@ -24,6 +24,9 @@ import { combatKey, isTyping } from '../lib/keys'
 import { isStacked, showEl } from '../lib/revealDetail'
 import { CELL_NAME, activeOf, returnTo } from '../lib/opinionView'
 import type { Cell, MoveView } from '@engine/src/features/opinion'
+import { isTouch } from '../lib/breakpoints'
+/** 選格子時講按鍵的那半句：用手指點的畫面不寫 */
+const KEYS = isTouch() ? '' : 'Tab 換格子，Enter 確定，Esc 取消。'
 
 /**
  * 輿論戰（全頁，UI 6.1、OPINION 第 10 節）：接 features/opinion（stores/engine.ts 的 opinion）。畫面只決定「現在在選什麼」：
@@ -95,7 +98,7 @@ async function play(i: number): Promise<void> {
   if (h.pick && h.pick.length > 0) {
     mode.value = { kind: 'card', index: i, cells: h.pick }
     focus.value = 0
-    hint.value = `「${h.name}」：選你的一格（綠框）。Tab 換格子，Enter 確定，Esc 取消。`
+    hint.value = `「${h.name}」：選你的一格（綠框）。${KEYS}`
     showBoard()
     return
   }
@@ -111,7 +114,7 @@ async function useMove(m: MoveView): Promise<void> {
   if (m.pick || m.links) {
     mode.value = { kind: 'move', move: m, link: null }
     focus.value = 0
-    hint.value = m.links ? `「${m.name}」：先選一個前面階段拿到的連動。` : `「${m.name}」：選一格（綠框）。Tab 換格子，Enter 確定，Esc 取消。`
+    hint.value = m.links ? `「${m.name}」：先選一個前面階段拿到的連動。` : `「${m.name}」：選一格（綠框）。${KEYS}`
     showBoard()
     return
   }
@@ -166,7 +169,7 @@ async function onCell(id: Cell): Promise<void> {
 function toggleCapture(): void {
   mode.value = mode.value?.kind === 'capture' ? null : { kind: 'capture' }
   focus.value = 0
-  hint.value = mode.value ? '選一個相鄰、聲量夠的格子（綠框）。Tab 換格子，Enter 確定，Esc 取消。' : ''
+  hint.value = mode.value ? `選一個相鄰、聲量夠的格子（綠框）。${KEYS}` : ''
   if (mode.value) showBoard()
 }
 
@@ -255,7 +258,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
           <span class="t-fine" data-slot>{{ v.slot }}</span>
           <span class="grow" />
           <span v-if="v.mode === 'face'" class="tag hot" data-face-tag>副本{{ v.face?.decisive ? '・決定性的一步' : '' }}</span>
-          <Hint title="輿論戰">一場有幾個時段（回合）。每回合抽牌，用編輯點出牌或用技能來累積聲量與風向，然後佔領一格：只能佔和自己的格子相鄰的格子，聲量要夠那一格的防守。結算時，把你佔的格子的分數加起來，與對手的比較。鍵盤：1～5 出手牌，Tab 換格子、Enter 確定，空白鍵結束回合。</Hint>
+          <Hint title="輿論戰">一場有幾個時段（回合）。每回合抽牌，用編輯點出牌或用技能來累積聲量與風向，然後佔領一格：只能佔和自己的格子相鄰的格子，聲量要夠那一格的防守。結算時，把你佔的格子的分數加起來，與對手的比較。<span class="by-key">鍵盤：1～5 出手牌，Tab 換格子、Enter 確定，空白鍵結束回合。</span></Hint>
         </section>
         <section v-if="v.face && cv" class="panel cut pad stage" data-stage>
           <b data-stage-name>{{ stageText }}</b>

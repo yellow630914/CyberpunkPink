@@ -4,12 +4,13 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
+import { isTouch } from '../../lib/breakpoints'
 import type { GarageView, RefitSlot } from '@engine/src/features/mech'
 import { SLOT_NAME, gradeName, previewRows } from '../../lib/garageView'
 
 /**
  * 三種槽（武器掛點、板槽、輔助槽）：每格裝了什麼；點格子開選擇（背包裡放得進去的，放不進去的灰掉並寫引擎的原因），
- * 滑過一件看預覽（引擎的 garageView 套在一份複本上：耐久、持續、回灌、輔助效果）；選了就換，拆下來的回背包。
+ * 滑鼠移到一件上看預覽、點了就換；用手指點的第一下只看預覽，再點同一件才換（引擎的 garageView 套在一份複本上：耐久、持續、回灌、輔助效果）；拆下來的回背包。
  */
 const props = defineProps<{ view: GarageView }>()
 const e = useEngine()
@@ -17,6 +18,7 @@ const ui = useUi()
 const SLOTS: RefitSlot[] = ['weapons', 'plates', 'aux']
 const sel = ref<{ slot: RefitSlot; index: number } | null>(null)
 const hover = ref<string | null | undefined>(undefined)
+const touch = isTouch()
 
 type GarageSlot = GarageView['slots']['weapons'][number]
 const slotList = (s: RefitSlot): GarageSlot[] => props.view.slots[s]
@@ -36,6 +38,14 @@ const current = computed(() => (sel.value ? slotList(sel.value.slot)[sel.value.i
 const preview = computed(() => (sel.value && hover.value !== undefined ? e.garage.refitPreview(props.view.id, sel.value.slot, sel.value.index, hover.value) : null))
 const rows = computed(() => (preview.value ? previewRows(props.view, preview.value) : []))
 function pick(slot: RefitSlot, index: number) { sel.value = sel.value?.slot === slot && sel.value.index === index ? null : { slot, index }; hover.value = undefined }
+/** 滑鼠移過去、鍵盤對焦；用手指點時瀏覽器會在點擊之前補這兩個事件，不能當成看過預覽 */
+function look(item: string | null) { if (!isTouch()) hover.value = item }
+function tap(item: string | null, why: string | null) {
+  const first = isTouch() && hover.value !== item
+  if (first) hover.value = item
+  if (why) ui.toast(why, 'warn')
+  else if (!first) apply(item)
+}
 function apply(item: string | null) {
   if (!sel.value) return
   const r = e.garage.refit(props.view.id, sel.value.slot, sel.value.index, item)
@@ -59,14 +69,14 @@ const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id,
     <div v-if="sel" class="swap" data-swap>
       <p class="h">換成<span class="t-fine">（{{ SLOT_NAME[sel.slot] }} {{ sel.index + 1 }}{{ current?.name ? `：現在是${current.name}` : '：空的' }}）</span></p>
       <div class="row-list">
-        <button v-if="current?.item" type="button" class="lrow" :class="{ off: !!removeWhy }" data-swap-empty :title="removeWhy ?? undefined" @mouseenter="hover = null" @focus="hover = null" @click="removeWhy ? ui.toast(removeWhy, 'warn') : apply(null)">拆下（空著）</button>
+        <button v-if="current?.item" type="button" class="lrow" :class="{ off: !!removeWhy, on: touch && hover === null }" data-swap-empty :title="removeWhy ?? undefined" @mouseenter="look(null)" @focus="look(null)" @click="tap(null, removeWhy)">拆下（空著）</button>
         <p v-if="!choices.length" class="empty-note">背包裡沒有放得進這一格的東西。</p>
-        <button v-for="c in choices" :key="c.item" type="button" class="lrow" :class="{ off: !!c.block }" :data-swap-item="c.item" :title="c.block ?? undefined" @mouseenter="hover = c.item" @focus="hover = c.item" @click="c.block ? ui.toast(c.block, 'warn') : apply(c.item)">
+        <button v-for="c in choices" :key="c.item" type="button" class="lrow" :class="{ off: !!c.block, on: touch && hover === c.item }" :data-swap-item="c.item" :title="c.block ?? undefined" @mouseenter="look(c.item)" @focus="look(c.item)" @click="tap(c.item, c.block)">
           <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade ?? undefined) }}</b><small v-if="c.grade">{{ gradeName(c.grade) }} 級</small><small v-if="effects[c.item]" data-swap-effect>{{ effects[c.item] }}</small></span><span class="mono">×{{ c.qty }}</span><small v-if="c.block" class="warn-t why">{{ c.block }}</small>
         </button>
       </div>
       <div class="pv" data-preview>
-        <p v-if="hover === undefined" class="t-fine">滑過一件看預覽。</p>
+        <p v-if="hover === undefined" class="t-fine">還沒選要預覽的那一件。</p>
         <p v-else-if="!preview" class="t-fine">這一件現在換不上去，沒有預覽。</p>
         <template v-else>
           <p v-if="!rows.length" class="t-fine">數字沒有變。</p>
@@ -92,4 +102,6 @@ const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id,
 .grow small { margin-left: var(--space-3); }
 .row-list { display: grid; gap: var(--space-2); }
 .pv { margin-top: var(--space-3); }
+/* 用手指點要看著預覽再點一次：清單比畫面長時預覽黏在底下 */
+@media (--bp-touch) { .pv { position: sticky; bottom: 0; padding: var(--space-3) 0; background: var(--bg-1); } }
 </style>

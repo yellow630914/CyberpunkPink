@@ -22,4 +22,13 @@ export function mapViewport(screenWidth: number): { w: number; h: number } {
  * 捲到盡頭時視窗貼邊（原點最大是 地圖 − 視窗，最右、最下一格一定在裡面）。
  */
 export const EDGE_SLACK = 2
-export const fitSpan = (mapSize: number, view: number): number => (mapSize <= view + EDGE_SLACK ? mapSize : view)
+export const fitSpan = (mapSize: number, view: number, slack: number = EDGE_SLACK): number => (mapSize <= view + slack ? mapSize : view)
+
+/** 視窗這一邊從第幾格畫起：要看的那一格盡量在中間，靠邊貼邊 */
+export const viewStart = (center: number, mapSize: number, view: number): number => Math.max(0, Math.min(mapSize - view, center - Math.floor((view - 1) / 2)))
+
+/** 用手指點的家園格子至少這麼大（px）；格子之間另外有 2px 的縫 */
+export const HOME_MIN_CELL = 32
+const HOME_PITCH = HOME_MIN_CELL + 2
+/** 家園地圖的視窗：寬 width、高 height 的地方放得下幾格；整張放得下時 fitSpan 畫整張 */
+export const homeViewport = (width: number, height: number): { w: number; h: number } => ({ w: Math.max(3, Math.floor(width / HOME_PITCH)), h: Math.max(3, Math.floor(height / HOME_PITCH)) })

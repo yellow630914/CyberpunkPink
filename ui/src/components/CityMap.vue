@@ -85,6 +85,7 @@ function spotStyle(d: CityDistrictView) {
 .spot.here { background: var(--a); }
 .dists { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .dbtn { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; min-height: 36px; }
+@media (--bp-touch) { .dbtn { min-height: 40px; } }
 .dbtn:hover { background: var(--bg-3); }
 .dbtn.here { box-shadow: inset 0 0 0 2px var(--a); }
 .dbtn.on { background: var(--a); color: var(--on-a); }

@@ -74,7 +74,7 @@ const reason = computed(() => (preview.value ? preview.value.block : '先選要�
       <aside class="panel cut pad"><p class="h">成品</p><ProductList v-model="uid" /></aside>
       <section class="panel cut pad" data-swap-slots>
         <template v-if="detail">
-          <p class="h">{{ detail.info.bp.name }}的零件<Hint title="換零件">點一個位置，再從右邊選要換上去的零件。換下來的零件回背包（生體的換下來就死）；空的選配槽也可以裝一個。</Hint></p>
+          <p class="h">{{ detail.info.bp.name }}的零件<Hint title="換零件">點一個位置，再選要換上去的零件。換下來的零件回背包（生體的換下來就死）；空的選配槽也可以裝一個。</Hint></p>
           <button v-for="r in rows" :key="r.key" type="button" class="lrow sr" :class="{ on: r.key === rowKey }" :data-swap-row="r.key" @click="rowKey = r.key">
             <ItemSlot :item="r.part ? { id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.type) } : null" :slot-icon="partIcon(r.type)" size="sm" inert />
             <span class="grow"><b>{{ partTypeName(r.type) }}<template v-if="r.index > 0"> 第 {{ r.index + 1 }} 個</template></b><small>{{ r.part ? `${r.part.name}・${brandName(r.part.brand)}・${MATERIAL_NAME[r.part.material] ?? r.part.material}` : '空' }}</small></span>

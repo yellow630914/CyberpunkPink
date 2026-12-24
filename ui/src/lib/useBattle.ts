@@ -7,7 +7,7 @@ import { COMBAT_ICONS } from '../data/combatIcons'
 import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
 import { RING_KEYS, battleView, cooldownOf, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
 import { combatKey, isTyping } from './keys'
-import { mediaOf } from './breakpoints'
+import { isTouch, mediaOf } from './breakpoints'
 import { showEl } from './revealDetail'
 import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
@@ -72,7 +72,7 @@ export function useBattle(opts: BattleOpts) {
   const mobile = ref(!!mq?.matches)
   const onMq = (e: MediaQueryListEvent): void => { mobile.value = e.matches }
   /** 沒有滑鼠也沒有鍵盤可以按 Esc 的畫面：手機版面，或寬的觸控畫面 */
-  const noKeys = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches
+  const noKeys = isTouch()
   /** 戰鬥畫面的最外層（Board 掛上之後給）：手機版面把下一步要點的那一塊捲進畫面用 */
   const wrap = ref<HTMLElement | null>(null)
   const layout = computed(() => slotLayout(mobile.value ? 'mobile' : 'desktop'))
@@ -275,7 +275,7 @@ export function useBattle(opts: BattleOpts) {
     focus.value = 0
     if (a.target === 'none' && a.picks.length === 0) { submit({ action: a.id }); return }
     selId.value = id
-    hint.value = a.target !== 'none' ? '選一個目標（綠框）。Tab 換目標，Enter 確定，Esc 取消。' : flow.value?.ready ? '選一個選項，或再點一次行動照預設送出。' : '選一個選項。'
+    hint.value = a.target !== 'none' ? `選一個目標（綠框）。${noKeys ? '' : 'Tab 換目標，Enter 確定，Esc 取消。'}` : flow.value?.ready ? '選一個選項，或再點一次行動照預設送出。' : '選一個選項。'
     showField()
   }
   function activate(h: Hit | undefined): void {

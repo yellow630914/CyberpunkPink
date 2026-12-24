@@ -8,6 +8,7 @@ import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
 import Overlay from '../Overlay.vue'
+import { withKey } from '../../lib/breakpoints'
 
 /**
  * 一張圖的版本（立繪、紀錄的插圖共用；PROMPTS 10.6、UI 15.4）。照 ElondiaRPG：
@@ -199,7 +200,7 @@ const zoomed = ref(false)
   <Teleport to="body">
     <Overlay v-if="zoomed && url" class="iv-zoom" close-on="any" aria-label="放大看" data-zoom @close="zoomed = false">
       <img :src="url" :alt="label || '生成的圖'" data-zoom-image>
-      <button type="button" class="btn sm pri iv-zoom-close" data-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
+      <button type="button" class="btn sm pri iv-zoom-close" data-zoom-close @click.stop="zoomed = false">{{ withKey('關閉', 'Esc') }}</button>
     </Overlay>
   </Teleport>
 </div>

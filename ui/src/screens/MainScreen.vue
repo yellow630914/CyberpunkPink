@@ -65,6 +65,7 @@ import { mapCell, markLegend, runCellKind } from '../lib/commissionView'
 import { useHomeBoard } from '../lib/useHomeBoard'
 import ArtBackdrop from '../components/ArtBackdrop.vue'
 import { BRIDGE_BG, bgUrl, placeBg } from '../lib/defaultArt'
+import { withKey } from '../lib/breakpoints'
 
 /**
  * 主畫面（UI.md 第 3 節）：左欄現在這一塊的街區圖（城市地圖是對話框，工具列「城市」或 M）、小隊、委託條；中欄工具列、紀錄、行動列；右欄附近的人、地點、進行中。
@@ -541,7 +542,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p class="h">{{ runView?.name }}<template v-if="runGrid">・{{ runGrid.name }}</template></p>
             <span class="grow" />
             <button v-if="runView && (runView.step === 'face' || runView.step === 'branch') && !stageOpen" type="button" class="btn sm pri" data-stage-reopen @click="stageOpen = true">打開階段選擇</button>
-            <Hint title="副本地圖">點格子走過去。路上遇到事（被看到、走到守衛旁邊、碰到鎖著的門）時，你會停下來，日誌會寫出原因。淡紅色是守衛看得到的格子（強攻時顏色較深），虛線是巡邏路線與守衛的下一步，★ 是這一段的目標，「鎖」「開」是門，「監」是監視器。點守衛所在的那一格，會問你要不要先動手。鍵盤：方向鍵或 WASD 走一格，E 做腳下的事，空白鍵原地等一格。</Hint>
+            <Hint title="副本地圖">點格子走過去。路上遇到事（被看到、走到守衛旁邊、碰到鎖著的門）時，你會停下來，日誌會寫出原因。淡紅色是守衛看得到的格子（強攻時顏色較深），虛線是巡邏路線與守衛的下一步，★ 是這一段的目標，「鎖」「開」是門，「監」是監視器。點守衛所在的那一格，會問你要不要先動手。<span class="by-key">鍵盤：方向鍵或 WASD 走一格，E 做腳下的事，空白鍵原地等一格。</span></Hint>
           </div>
           <GridMap v-if="runGrid" :w="runGrid.size[0]" :h="runGrid.size[1]" :cell="runCell" :fog="runFog" :tokens="runTokens" :layer="runLayers" :max-cell="MAP_MAX_CELL" :label="`${runGrid.name}的地圖`" data-run-map @cell="onRunCell" @step="onRunStep" @enter="onRunEnter" />
           <div v-else class="empty-note" data-run-nomap><template v-if="runView?.step === 'play'">這一段的地圖已經離開了。<button type="button" class="btn sm" data-replay @click="e.commission.replay()">回到入口再來一次</button></template><template v-else>先在階段對話框選好面與路，出發之後這裡會打開這一段的地圖。</template></div>
@@ -565,8 +566,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <DistrictStateTags :rows="districtRows" :district="w.district?.id" />
             <CityEventTags :rows="cityEventRows" />
             <span class="grow" />
-            <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
-            <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。右欄「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後右欄「這裡」會列出能做的事，不會自動執行；黃框、帶 E 的是預設選項，按 E 就會做。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在右欄，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 會開啟選站畫面。區域地圖（M）可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</Hint>
+            <button type="button" class="btn sm" :title="withKey('區域地圖', 'M')" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
+            <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後「這裡」會列出能做的事，不會自動執行；黃框的是預設選項<span class="by-key">，按 E 就會做</span>。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在「這裡」，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去做預設選項會開啟選站畫面。區域地圖<span class="by-key">（M）</span>可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。<span class="by-key">鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</span></Hint>
           </div>
           <WayLine v-if="way" :way="way" :shut="destShut" @cancel="e.world.setDestination(null)" />
           <CustomsFold v-if="customs" :text="customs" />
@@ -636,8 +637,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <HomeSidePane v-if="homeOn && !ride" :b="hb" />
         <section v-else class="panel cut pad">
           <template v-if="ride">
-            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟的畫面：路線條與車廂格子圖（可以用方向鍵走動）。車廂裡的乘客列在「附近的人」。車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）列在左邊路線條底下；做不到的變灰，點了會說明原因。</Hint></p>
-            <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
+            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟的畫面：路線條與車廂格子圖。車廂裡的乘客列在「附近的人」。車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）列在路線條底下；做不到的變灰，點了會說明原因。</Hint></p>
+            <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在路線條底下做。</div>
           </template>
           <template v-else-if="netPlace">
             <p class="h">地點：{{ netPlace.district }}・{{ netPlace.block }}</p>
@@ -645,7 +646,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm pri" data-here-to-net @click="toNet">{{ netBackLabel }}</button>
           </template>
           <template v-else>
-            <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>走到這裡後，會列出能做的事，不會自動執行。黃框、帶 E 的是預設選項，按 E 就會做；點任何一個選項也可以。變灰的選項點了會說明原因。</Hint></p>
+            <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>走到這裡後，會列出能做的事，不會自動執行。黃框的是預設選項<span class="by-key">，按 E 就會做</span>；點任何一個選項也可以。變灰的選項點了會說明原因。</Hint></p>
             <!-- 站在出口上（封住的橋：付錢過、硬闖）沒有設施也有項目：有項目就列，沒有才寫這一句 -->
             <div v-if="!w.facility && !hereOpts.length" class="empty-note" data-here-empty>{{ roomNote ?? '在街區圖上點一個設施走過去。' }}</div>
             <template v-else>

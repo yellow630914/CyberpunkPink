@@ -470,7 +470,7 @@ function hintsOf(state: GameState, plan: Pick<WeekPlan, 'lines' | 'income' | 'pa
     if (l.pool === 'cred') {
       const what = either ? `「${l.name}」帳戶差 ${fmtC(short)}，換成現金付也不夠` : `「${l.name}」只收帳戶，帳戶差 ${fmtC(short)}`
       out.push(state.money.cash > 0
-        ? `${what}；你有現金晶片 ${fmtC(state.money.cash)}，要先洗錢換成帳戶（抽成一成到兩成，右邊「補上差額」列出洗錢的地方與現在能不能洗）。`
+        ? `${what}；你有現金晶片 ${fmtC(state.money.cash)}，要先洗錢換成帳戶（抽成一成到兩成，「補上差額」列出洗錢的地方與現在能不能洗）。`
         : `${what}；可以賣東西換錢，或把這一項設成不付。`)
     } else {
       out.push(either

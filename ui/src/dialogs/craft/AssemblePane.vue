@@ -137,7 +137,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
               <span class="req" :class="{ opt: !s.required }">{{ s.required ? '必要' : '選配' }}</span>
               <span class="sn">{{ s.name }}<template v-if="s.count > 1"> ×{{ s.count }}</template></span>
               <span class="mat">{{ MATERIAL_NAME[s.material] ?? s.material }}<template v-if="s.grade_min"> ≥{{ s.grade_min }}</template></span>
-              <span v-if="!s.picked.length" class="pn k">空・點這裡從右邊選</span>
+              <span v-if="!s.picked.length" class="pn k">空・點這裡選</span>
               <span v-else class="pn k">{{ s.picked.length }}／{{ s.count }}</span>
             </button>
             <div v-for="(p, i) in s.picked" :key="p.key + i" class="picked" :data-picked="p.key">
@@ -155,7 +155,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
           </div>
           <div class="go"><button type="button" class="btn sm" @click="clearAll">全部拿下來</button></div>
         </template>
-        <div v-else class="empty-note">先在左邊選一張設計圖。</div>
+        <div v-else class="empty-note">先選一張設計圖。</div>
       </section>
 
       <!-- 零件 -->

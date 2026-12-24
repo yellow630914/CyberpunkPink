@@ -133,7 +133,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
     <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
       <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="min(62dvh, var(--pv-fit, 62dvh))" />
       <p v-if="pvLegend.length" class="t-fine pvnote" data-pv-legend><span v-for="l in pvLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}　</span></p>
-      <p class="t-fine pvnote" data-pv-note>入口（{{ entryKinds }}）、★ 目標<template v-if="preview?.guards.length">、踩點看過的守衛</template>；滑過一條路會亮出它的入口。</p>
+      <p class="t-fine pvnote" data-pv-note>入口（{{ entryKinds }}）、★ 目標<template v-if="preview?.guards.length">、踩點看過的守衛</template>；選一條路會亮出它的入口。</p>
     </div>
     <section class="panel cut pad card" data-stage-card>
       <div class="hd">

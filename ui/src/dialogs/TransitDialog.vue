@@ -52,7 +52,7 @@ async function board(andRide: boolean) {
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="搭車" :sub="station ? `${station.name}站` : ''" size="md">
     <template #header><Hint title="搭車">大眾運輸不是瞬間傳送：要等車、上車、一站一站停。上車之後，你人在月台上，主畫面會換成這一趟的路線條；「上車並坐到目的地」會一站一站坐，路上觸發事件時，會停在那一站。用帳戶付費會留下乘客紀錄，付現金不會。</Hint></template>
-    <div v-if="!station" class="empty-note">你不在車站上。走到街區圖上的車站再按 E。</div>
+    <div v-if="!station" class="empty-note">你不在車站上。先走到街區圖上的車站。</div>
     <template v-else>
       <div class="filters"><button v-for="l in station.lines" :key="l.id" type="button" :class="{ on: l.id === line?.id, 'is-unavailable': !l.open }" :title="l.reason ?? undefined" @click="lineId = l.id">{{ l.name }}</button></div>
       <section v-if="line" class="panel cut pad">

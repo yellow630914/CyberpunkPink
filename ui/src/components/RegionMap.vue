@@ -62,7 +62,7 @@ watch(() => props.view.district.id, centerOnMe)
       <button v-for="d in view.districts" :key="d.id" type="button" class="dbtn" data-district :data-id="d.id" :class="{ on: d.id === view.district.id, here: d.here }" :aria-pressed="d.id === view.district.id" @click="emit('district', d.id)">{{ d.name }}<template v-if="d.here">（你在這）</template></button>
     </div>
     <div ref="box" class="box" data-region-box>
-      <svg class="svg" :style="{ minWidth }" :viewBox="`0 0 ${lay.width} ${lay.height}`" role="group" :aria-label="`${view.district.name}的區域地圖`">
+      <svg class="svg" :style="{ minWidth, '--natural': `${lay.width}px` }" :viewBox="`0 0 ${lay.width} ${lay.height}`" role="group" :aria-label="`${view.district.name}的區域地圖`">
         <g class="edges">
           <line v-for="e in lay.edges" :key="e.a + e.aMarker + e.b + e.bMarker" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" class="edge" :class="{ vertical: e.vertical, closed: !!e.closed }" data-edge />
         </g>
@@ -95,7 +95,7 @@ watch(() => props.view.district.id, centerOnMe)
     </div>
     <RegionQuestTip v-if="tip && tipNode && tipData" :name="tipNode.name" :data="tipData" :left="tip.left" :top="tip.top" :pinned="tip.pinned" />
     <p class="legend t-fine" data-region-legend>
-      <span><i class="k solid" />去過</span><span><i class="k dashed" />沒去過</span><span><i class="k bridge" />橋接區</span><span><i class="k vert" />上下層（樓梯、鐵蓋）</span><span v-if="eventLabel" data-event-legend><i class="k ev" />大事：{{ eventLabel }}（影響這一區的街區）</span><span v-if="props.quests && Object.keys(props.quests).length" class="q-lg" data-quest-legend><i class="qk" />任務：三角可開始、圓要回報、紅色期限緊（滑過或點一下看）</span><span class="site">◆ 要地入口（去過才數）</span><span v-if="props.leads && Object.keys(props.leads).length" class="lead-lg" data-lead-legend-region>街區上緣的橘色 ◆：有已知的線索（滑過去看名字）</span><span>箭頭：通往別區，點了切過去</span><span class="swipe">圖比畫面寬時左右滑</span>
+      <span><i class="k solid" />去過</span><span><i class="k dashed" />沒去過</span><span><i class="k bridge" />橋接區</span><span><i class="k vert" />上下層（樓梯、鐵蓋）</span><span v-if="eventLabel" data-event-legend><i class="k ev" />大事：{{ eventLabel }}（影響這一區的街區）</span><span v-if="props.quests && Object.keys(props.quests).length" class="q-lg" data-quest-legend><i class="qk" />任務：三角可開始、圓要回報、紅色期限緊（點一下看）</span><span class="site">◆ 要地入口（去過才數）</span><span v-if="props.leads && Object.keys(props.leads).length" class="lead-lg" data-lead-legend-region>街區上緣的橘色 ◆：有已知的線索<span class="by-key">（滑過去看名字）</span></span><span>箭頭：通往別區，點了切過去</span><span class="swipe">圖比畫面寬時左右滑</span>
     </p>
   </div>
 </template>
@@ -114,12 +114,14 @@ watch(() => props.view.district.id, centerOnMe)
 .qk { display: inline-block; width: 12px; height: 12px; background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .dists { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .dbtn { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; min-height: 36px; }
+@media (--bp-touch) { .dbtn { min-height: 40px; } }
 .dbtn:hover { background: var(--bg-3); }
 .dbtn.here { box-shadow: inset 0 0 0 2px var(--a); }
 .dbtn.on { background: var(--a); color: var(--on-a); }
 .box { background: var(--bg-term); border-radius: 6px; padding: var(--space-3); overflow-x: auto; }
 .svg { display: block; width: 100%; height: auto; }
 @media (min-width: 701px) { .svg { max-height: 70vh; } }
+@media (--bp-phone-low) { .svg { max-height: none; max-width: var(--natural); margin: 0 auto; } } /* 橫放的手機太矮：照原尺寸畫，字才讀得出來 */
 .evring { fill: none; stroke: var(--warn); stroke-width: 3; stroke-dasharray: 2 5; }
 .k.ev { box-shadow: inset 0 0 0 2px var(--warn); border-radius: 50%; }
 .edge { stroke: var(--line-2); stroke-width: 4; stroke-linecap: round; }

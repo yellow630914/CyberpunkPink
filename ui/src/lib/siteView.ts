@@ -25,7 +25,7 @@ export const SITE_KINDS: Record<string, SiteKindInfo> = {
   guard: { name: '守衛', icon: 'ic-dmg_physical', tint: 'var(--hp)', hint: '守著這一層的人。走到他身邊會開打。' },
   lurk: { name: '遭遇', icon: 'ic-dmg_physical', tint: 'var(--a)', hint: '走上去就開打。打贏了才算處理過。' },
   snare: { name: '陷阱', icon: 'ic-dmg_emp', tint: 'var(--warn)', hint: '踩上去先擲察覺；暗而沒有光時更難。' },
-  cache: { name: '藏貨', icon: 'ic-cargo', tint: 'var(--ap)', hint: '站上去後，在右欄選「翻找」。翻過一次就空了。' },
+  cache: { name: '藏貨', icon: 'ic-cargo', tint: 'var(--ap)', hint: '站上去後選「翻找」。翻過一次就空了。' },
   rest_spot: { name: '安全點', icon: 'ic-fac_hotel', tint: 'var(--ok)', hint: '可以短休；長休要回入口。' },
   door_locked: { name: '上鎖的門', mark: '鎖', hint: '需要滿足條件才過得去。' },
 }

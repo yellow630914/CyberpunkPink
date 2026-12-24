@@ -230,7 +230,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         <LiveBar class="lbar" />
         <div class="mh">
           <Tabs :model-value="String(view.layer.index)" :tabs="layerTabs" @blocked="ui.toast('換層只能從閘門往下一層。', 'warn')" />
-          <Hint title="子網地圖">點看得到或看過的格子，化身會照最短的路走過去；沒探索過的格子在迷霧裡。站上節點算一個探索回合。站上節點後，右欄「這裡」會列出能做的事，不會自動執行；黃框那一個按 E 就會做。遭遇站不上去，走到它旁邊再選要開戰還是潛行繞過。</Hint>
+          <Hint title="子網地圖">點看得到或看過的格子，化身會照最短的路走過去；沒探索過的格子在迷霧裡。站上節點算一個探索回合。站上節點後，「這裡」會列出能做的事，不會自動執行<span class="by-key">；黃框那一個按 E 就會做</span>。遭遇站不上去，走到它旁邊再選要開戰還是潛行繞過。</Hint>
           <LiveGo v-if="netHost" />
           <span class="rnd mono" data-round>探索回合 <b>{{ view.round }}</b></span>
         </div>

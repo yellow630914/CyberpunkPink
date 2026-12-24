@@ -101,7 +101,7 @@ const sinkNow = computed(() => eng.body.sink())
             <div class="src">{{ a.src ?? '—' }}</div>
           </div>
         </div>
-        <p class="h mt">基本功<Hint>共十八項，每項 0～6 級。每項右邊的數字是升一級要花的歷練點（滿級是「—」）；「＋」灰掉時，滑過去看原因；5 級與 6 級要有人教（金色細框）。基本功不佔橋的容量。</Hint></p>
+        <p class="h mt">基本功<Hint>共十八項，每項 0～6 級。每項右邊的數字是升一級要花的歷練點（滿級是「—」）；「＋」灰掉時，點了會說原因；5 級與 6 級要有人教（金色細框）。基本功不佔橋的容量。</Hint></p>
         <div class="basics">
           <div v-for="a in ATTRS" :key="a" class="bgrp">
             <div class="k">{{ a }}</div>

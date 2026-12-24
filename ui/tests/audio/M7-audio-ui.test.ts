@@ -199,7 +199,7 @@ describe('狀態列的靜音鍵', () => {
   it('在鈴鐺之前、切換 settings.muted、標出現在的狀態', () => {
     expect(statusSrc).toContain('data-mute-btn')
     expect(statusSrc).toContain('audio.settings.muted')
-    expect(statusSrc.indexOf('data-mute-btn')).toBeLessThan(statusSrc.indexOf('待處理（N）'))
+    expect(statusSrc.indexOf('data-mute-btn')).toBeLessThan(statusSrc.indexOf('aria-label="`待處理'))
     expect(statusSrc).toContain(':aria-pressed="audio.settings.muted"')
   })
 })
