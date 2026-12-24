@@ -9,7 +9,7 @@ import { statName } from '@engine/src'
 import { clipChars } from './displayName'
 import type { GameTime } from '@engine/src'
 import { endSentence, formatTime } from '@engine/src'
-import type { FavorsState } from '@engine/src/features/favors'
+import type { Favor, FavorsState } from '@engine/src/features/favors'
 import { SIZE_NAME } from '@engine/src/features/favors'
 import type { InteractionView, MessageView, Memory, NearbyPerson, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
 import { NEUTRAL_PRONOUN, PRONOUN_OF_GENDER } from '@engine/src/features/director'
@@ -216,8 +216,8 @@ export const favorLine = (r: Pick<PersonRow, 'owedToYou' | 'youOwe'>): string =>
 // ---- 人情 ----
 
 export interface FavorRow { id: string; who: string; whoName: string; size: string; note: string; dir: 'owed_to_pc' | 'owed_by_pc'; when: string }
-export function favorRows(favors: FavorsState, dir: 'owed_to_pc' | 'owed_by_pc', nameOf: (who: string) => string): FavorRow[] {
-  return favors[dir].map((f) => ({ id: f.id, who: f.who, whoName: nameOf(f.who), size: `${SIZE_NAME[f.size]}人情`, note: f.note ?? '', dir, when: formatTime(f.at as GameTime) }))
+export function favorRows(favors: FavorsState, dir: 'owed_to_pc' | 'owed_by_pc', nameOf: (who: string, f: Favor) => string): FavorRow[] {
+  return favors[dir].map((f) => ({ id: f.id, who: f.who, whoName: nameOf(f.who, f), size: `${SIZE_NAME[f.size]}人情`, note: f.note ?? '', dir, when: formatTime(f.at as GameTime) }))
 }
 /** 錢包旁的人情：欠你的幾筆、你欠的幾筆 */
 export const favorTotals = (favors: FavorsState): { owedToYou: number; youOwe: number } => ({ owedToYou: favors.owed_to_pc.length, youOwe: favors.owed_by_pc.length })

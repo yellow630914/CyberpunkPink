@@ -265,6 +265,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
             <b>{{ e.roll.skill }}</b> 1d20(<b>{{ e.roll.die }}</b>) {{ e.roll.mod < 0 ? '−' : '+' }} {{ Math.abs(e.roll.mod) }} = {{ e.roll.die + e.roll.mod }} 對 DC {{ e.roll.dc }}
             <span class="grade" :class="{ fail: e.roll.result.includes('失敗') }">{{ e.roll.result }}</span>
             <small class="margin" data-roll-margin>（{{ rollMargin(e.roll) }}）</small>
+            <small v-if="e.roll.hurt" class="margin" data-roll-hurt>{{ e.roll.hurt.join('、') }}</small>
             <span v-if="e.roll.rerolls" class="twist">重擲 ×{{ e.roll.rerolls }}</span>
             <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
           </div>

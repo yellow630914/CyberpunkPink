@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useEngine } from '../stores/engine'
-import { conditionRows } from '../lib/conditionRows'
+import { conditionRows, woundRow } from '../lib/conditionRows'
 
 /** 身上的暫時狀態（引擎的 conditionView）：名字、剩多久、說明；只對某個人有效的標「只對某某」。只編排，不判斷。 */
 const eng = useEngine()
-const rows = computed(() => conditionRows(eng.contract.conditions(), eng.contract.nameOf))
+const rows = computed(() => {
+  const wound = woundRow(eng.contract.wound())
+  return [...(wound ? [wound] : []), ...conditionRows(eng.contract.conditions(), eng.contract.nameOf)]
+})
 </script>
 
 <template>

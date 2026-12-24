@@ -18,6 +18,13 @@ export interface ConditionRow {
   used: boolean
 }
 
+/** 引擎檢定修正裡重傷那一項的名字（character/stats 的 addCheckModifier） */
+export const WOUND_LABEL = '重傷'
+/** 重傷那一列：value 是引擎的檢定修正（−2）；沒有重傷是 null */
+export function woundRow(value: number | null): ConditionRow | null {
+  return value === null ? null : { id: 'wounded', name: WOUND_LABEL, text: `檢定 −${Math.abs(value)}。`, when: '生命回到一半以上為止', vs: null, vsText: null, used: false }
+}
+
 export function conditionRows(list: readonly ConditionViewRow[], nameOf: (id: string) => string): ConditionRow[] {
   return list.map((r) => ({
     id: r.id, name: r.name, text: r.text,

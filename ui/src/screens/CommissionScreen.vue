@@ -8,7 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TakePanel from '../components/commission/TakePanel.vue'
 import ScoutTab from '../components/commission/ScoutTab.vue'
 import CallTab from '../components/commission/CallTab.vue'
-import { PAY_NAME } from '@engine/src/features/fixer'
+import { PAY_NAME, gradeOf } from '@engine/src/features/fixer'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { COMMISSION_TABS, latestSettle, tabRedirect } from '../lib/commissionFlow'
@@ -110,7 +110,7 @@ const typeName = computed(() => (shown.value ? e.contentName('commission_type', 
         <span class="grow" />
         <template v-if="shown">
           <span class="t-fine">委託：</span><b data-head-name>{{ shown.title }}</b>
-          <span v-if="typeName" class="tag">{{ typeName }}</span><span v-if="mainFace" class="tag hot">主面 {{ FACE_LABEL[mainFace] }}</span><span class="tag">{{ gradeRoman(Number(shown.commission.grade ?? 1)) }}</span>
+          <span v-if="typeName" class="tag">{{ typeName }}</span><span v-if="mainFace" class="tag hot">主面 {{ FACE_LABEL[mainFace] }}</span><span class="tag">{{ gradeRoman(gradeOf(shown.commission)) }}</span>
         </template>
       </div>
 

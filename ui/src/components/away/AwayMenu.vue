@@ -5,7 +5,7 @@ import MoneyTag from '../MoneyTag.vue'
 import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
-import { jobRowTexts, pctOf, termsText } from '../../lib/awayView'
+import { awayMoneyKind, jobRowTexts, pctOf, termsText } from '../../lib/awayView'
 import { heOf } from '../../lib/peopleView'
 
 /**
@@ -19,6 +19,7 @@ const ui = useUi()
 
 const row = computed(() => e.away.view().rows.find((r) => r.who === props.who) ?? null)
 const view = computed(() => e.away.view())
+const kind = computed(() => awayMoneyKind(e.away.pool()))
 /** 他／她／對方：照這個人的性別（heOf） */
 const he = computed(() => heOf(e.people.npc(props.who)))
 const pick = ref<{ job: string; grade: number } | null>(null)
@@ -48,7 +49,7 @@ async function send() {
   <div v-if="row" class="menu" :data-away-menu="who">
     <p class="h">派{{ he }}去<Hint title="派工">派出去的人在週一 06:00 結算：擲一次、算錢，可能帶回東西或出事；一個人一週只能派一件，叫回來之後，這一週不能再派。成功率、金額與 DC 由遊戲計算。</Hint></p>
     <p v-if="termsText(row, he)" class="note" data-terms>{{ termsText(row, he) }}</p>
-    <p v-else class="note" data-terms>出場費 <MoneyTag kind="cash" :amount="row.fee" :size="12" />（從結果的錢裡扣）</p>
+    <p v-else class="note" data-terms>出場費 <MoneyTag :kind="kind" :amount="row.fee" :size="12" />（從結果的錢裡扣）</p>
     <div v-if="!row.jobs.length" class="empty-note" data-no-jobs>這個人現在沒有可以派的事。</div>
     <div v-for="j in row.jobs" :key="j.id" class="job" :class="{ off: j.block }" :data-away-job="j.id">
       <div class="jh"><b>{{ j.name }}</b><span v-for="s in j.skills" :key="s" class="tag">{{ nm(s) }}</span><span v-if="j.free" class="tag">不收出場費</span></div>
@@ -57,13 +58,13 @@ async function send() {
       <div class="grades">
         <button v-for="t in jobRowTexts(j)" :key="t.grade" type="button" class="g" :class="{ on: pick?.job === j.id && pick?.grade === t.grade }" :aria-disabled="j.block ? 'true' : undefined" :title="j.block || undefined"
           :data-away-pick="`${j.id}:${t.grade}`" @click="j.block ? ui.toast(j.block, 'warn') : (pick = { job: j.id, grade: t.grade })">
-          <span v-if="t.label">{{ t.label }}・</span>成功率 <b class="mono" data-chance>{{ pctOf(t.chance) }}</b>・預估 <MoneyTag kind="cash" :amount="t.mineFull" :size="12" />
+          <span v-if="t.label">{{ t.label }}・</span>成功率 <b class="mono" data-chance>{{ pctOf(t.chance) }}</b>・預估 <MoneyTag :kind="kind" :amount="t.mineFull" :size="12" />
         </button>
       </div>
     </div>
     <div v-if="row.blocks.length" class="why" data-person-blocks><div v-for="b in row.blocks" :key="b">{{ b }}</div></div>
     <div v-if="picked" class="confirm" data-away-confirm>
-      <p>派{{ row.name }}去「{{ picked.job.name }}」<template v-if="picked.job.graded">（{{ picked.line.grade }} 級）</template>，週一回來。成功率 {{ pctOf(picked.line.chance) }}、帶回東西 {{ pctOf(picked.line.great) }}、出事 {{ pctOf(picked.line.mishap) }}（DC {{ picked.line.dc }}）；整件事 <MoneyTag kind="cash" :amount="picked.line.pay" :size="12" />。</p>
+      <p>派{{ row.name }}去「{{ picked.job.name }}」<template v-if="picked.job.graded">（{{ picked.line.grade }} 級）</template>，週一回來。成功率 {{ pctOf(picked.line.chance) }}、帶回東西 {{ pctOf(picked.line.great) }}、出事 {{ pctOf(picked.line.mishap) }}（DC {{ picked.line.dc }}）；整件事 <MoneyTag :kind="kind" :amount="picked.line.pay" :size="12" />。</p>
       <div v-for="b in blocks" :key="b" class="why">{{ b }}</div>
       <div class="go left">
         <button type="button" class="btn sm" @click="pick = null">再想想</button>

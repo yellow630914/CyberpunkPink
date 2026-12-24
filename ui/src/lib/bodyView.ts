@@ -79,9 +79,11 @@ export function statusText(p: ViewPiece): string {
 
 // ---- 被動效果 ----
 
-/** 戰鬥修正與衍生數值的名字：引擎給（core/rules/names.ts），這裡只轉出去讓元件沿用同一個 import 路徑。 */
-export { statName, modName } from '@engine/src'
-import { statName, modName } from '@engine/src'
+/** 戰鬥修正與衍生數值的名字：引擎給（core/rules/names.ts），這裡只轉出去讓元件沿用同一個 import 路徑；單一基本功的加值（skill_<id>）用 craftView 帶技能名的那一個。 */
+export { modName } from '@engine/src'
+export { statName } from './craftView'
+import { modName } from '@engine/src'
+import { statName } from './craftView'
 
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n))
 

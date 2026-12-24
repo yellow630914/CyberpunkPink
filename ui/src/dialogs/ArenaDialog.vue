@@ -6,6 +6,7 @@ import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { moneyKind } from '../lib/lifeView'
 
 /**
  * 感官擂台（LEWD_SYSTEM 第 6 節；EVENTS 4.7；M7-deferred-entry）：站在帶 arena 的設施上，右欄「這裡」的「感官擂台」打開這一頁。
@@ -24,6 +25,8 @@ const stake = ref(0)
 const gradeNow = computed(() => (grade.value !== null && grades.value.includes(grade.value) ? grade.value : undefined))
 const view = computed(() => e.arena.view({ stake: Number.isFinite(stake.value) ? stake.value : 0, ...(gradeNow.value !== undefined ? { grade: gradeNow.value } : {}) }))
 const rows = computed(() => (view.value?.rows ?? []).map((r) => ({ ...r, name: r.today?.name ?? r.quote?.foe.name ?? r.foe })))
+/** 報名費從哪裡付：引擎報價的 pay（先帳戶，不夠才現金）；還沒有報價寫帳戶 */
+const feeKind = computed(() => moneyKind(rows.value.find(r => r.quote?.pay)?.quote?.pay ?? 'cred'))
 const weaponName = computed(() => (opt.value ? e.contentName('weapon_class', opt.value.rules.weapon.class) ?? opt.value.rules.weapon.class : ''))
 const cash = computed(() => e.money.cash)
 /** 比誰先過載（感官擂台，預設）還是打到一方全員退場（化身對化身）；規則是引擎的，這裡只換說法 */
@@ -68,7 +71,7 @@ function enter(foe: string): void {
           <div><span class="k">比法</span><b data-rule>{{ ruleText }}・{{ venueText }}</b></div>
           <div v-if="!isKo"><span class="k">你的感載上限</span><b class="mono" data-cap>{{ opt.cap ?? '沒有橋' }}</b></div>
           <div v-if="!isKo"><span class="k">擂台發的武器</span><b data-weapon>{{ weaponName }}・{{ opt.rules.weapon.dice }} 顆骰</b></div>
-          <div><span class="k">報名費</span><b class="mono" data-fee><template v-if="opt.fee > 0"><MoneyTag kind="cash" :amount="opt.fee" /></template><template v-else>免費</template></b></div>
+          <div><span class="k">報名費</span><b class="mono" data-fee><template v-if="opt.fee > 0"><MoneyTag :kind="feeKind" :amount="opt.fee" /></template><template v-else>免費</template></b></div>
           <div data-field><span class="k">這一場的場地</span><b data-field-name>{{ field ? field.name : '空場' }}</b><small v-if="field" class="k" data-field-text>{{ field.text }}</small></div>
           <div v-if="opt.stake_max !== null"><span class="k">一場最多押</span><b class="mono" data-stake-max><MoneyTag kind="cash" :amount="opt.stake_max" /></b></div>
         </div>

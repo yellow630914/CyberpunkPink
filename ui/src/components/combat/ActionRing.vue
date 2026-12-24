@@ -41,7 +41,7 @@ const hov = ref<string | null>(null)
 const tip = ref<{ x: number; y: number } | null>(null)
 const touch = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
 const hovItem = computed(() => props.items.find(a => a.k === hov.value) ?? null)
-function move(e: MouseEvent, k: string) {
+function move(e: { clientX: number; clientY: number }, k: string) {
   hov.value = k
   const r = box.value!.getBoundingClientRect()
   tip.value = { x: e.clientX - r.left, y: e.clientY - r.top }
@@ -52,6 +52,8 @@ function focusIn(k: string, e: FocusEvent) {
   tip.value = { x: b.right - r.left, y: b.top - r.top }
 }
 function leave() { hov.value = null; tip.value = null }
+/** 觸控長按：只看泡泡，不算點擊（lib/pressTip 的 data-press-hold） */
+function hold(e: Event, k: string) { move((e as CustomEvent<{ clientX: number; clientY: number }>).detail, k) }
 function click(a: RingItem, e: MouseEvent) {
   if (touch && hov.value !== a.k) { move(e, a.k); return }
   if (props.off || a.reason) return
@@ -80,7 +82,7 @@ const tipStyle = computed(() => {
       <g v-for="a in segs" :key="a.k" :class="[`r-${a.g}`, { hov: hov === a.k, sel: selected === a.k, dis: off || !!a.reason }]" :data-a="a.k" role="button"
         :tabindex="off || a.reason ? -1 : 0" :aria-disabled="off || a.reason ? 'true' : undefined"
         :aria-label="`${a.key}. ${a.n}，${a.cost} 點行動點。${a.d}${a.reason ? `現在做不到：${sentence(a.reason)}` : ''}`" :aria-keyshortcuts="String(a.key)"
-        @mousemove="move($event, a.k)" @focus="focusIn(a.k, $event)" @blur="leave" @click="click(a, $event)" @keydown="key($event, a)">
+        data-press-hold @presshold="hold($event, a.k)" @mousemove="move($event, a.k)" @focus="focusIn(a.k, $event)" @blur="leave" @click="click(a, $event)" @keydown="key($event, a)">
         <path :d="a.d0" />
         <path class="ic" :transform="`translate(${a.ix} ${a.iy}) scale(.0488)`" :d="COMBAT_ICONS[a.icon] ?? COMBAT_ICONS.skill" />
         <text class="nm" :x="a.tx" :y="a.ty - 9.5" data-ring-name>{{ a.sn }}</text>
@@ -88,7 +90,7 @@ const tipStyle = computed(() => {
         <text class="kn" :x="a.kx" :y="a.ky">{{ a.key }}</text>
       </g>
       <g class="r-skl" :class="{ sel: skillOpen, hov: hov === 'skill' }" data-a="skill" role="button" tabindex="0" aria-label="技能清單"
-        @mousemove="move($event, 'skill')" @click="emit('skill')" @keydown.enter.prevent="emit('skill')">
+        data-press-hold @presshold="hold($event, 'skill')" @mousemove="move($event, 'skill')" @click="emit('skill')" @keydown.enter.prevent="emit('skill')">
         <circle class="bg" cx="174" cy="174" r="40" />
         <path class="ic" transform="translate(148 148) scale(.1016)" :d="COMBAT_ICONS.skill" />
       </g>

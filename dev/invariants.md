@@ -6042,3 +6042,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4565 | 沒有人、線索、標記停在擺設上；人站的候選格和擺設還擋路時逐格相同 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/data/fix-long-T8-street-walk.test.ts`、`engine/tests/core/fix-long-T8-scenery.test.ts` |
 | 4566 | `scenery` 不進預設圖例：沒寫圖例的 `o`、`O`（含玩家的世界包）照舊是擋路的掩體 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/core/fix-long-T8-scenery.test.ts` |
 | 4567 | 擺設的畫法不用擋路的樣式、說明不寫「過不去」，也和空街道不同 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `ui/tests/world/fix-long-T8-scenery.test.ts` |
+| 4568 | 委託的等級顯示前一律經過 `gradeOf`：羅馬數字與數字都不會變成 NaN | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4569 | 外派與競技場的金額圖示，跟引擎給的帳戶種類一致 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4570 | 直播標籤、線索的來源、連動、人情與人物的名稱不露代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4571 | 重傷時，骰面與角色頁都看得到扣多少 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4572 | 戰利品清單同一種東西併成一格，id 不重複 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4573 | 點地圖上的棋子等於點它站的那一格；自己那一顆不做事 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4574 | 觸控長按有 `title` 的東西會跳出說明，放開不算點擊；輸入框照系統的長按；滑鼠行為不變 | 使用者 2026-12-24（玩家回饋①） | `ui/src/lib/pressTip.test.ts` |
+| 4575 | 帳單結算後，頻道的收支讀剛結算的那一週 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/channel/M5-ui-channel.test.ts` |
+| 4576 | `defeat.view`（result 是 `defeat`）和 `defeat.pending` 同樣當成戰敗的開頭 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |

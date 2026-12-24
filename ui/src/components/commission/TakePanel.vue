@@ -19,6 +19,8 @@ const e = useEngine()
 const ui = useUi()
 
 const board = computed(() => e.fixer.board(props.fixerId))
+/** 他／她／對方：引擎的 pronoun */
+const he = computed(() => board.value.pronoun)
 const entry = computed(() => e.fixer.entry(props.fixerId))
 const sel = ref<string | null>(null)
 const row = computed(() => board.value.offers.find(o => o.id === sel.value) ?? board.value.offers[0] ?? null)
@@ -124,8 +126,8 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
         <ol v-if="gen" class="stage-lines" data-gen-stages>
           <li v-for="(st, i) in gen.stages" :key="i"><b>{{ st.name }}</b>：{{ st.line }}</li>
         </ol>
-        <p class="h">談判<Hint title="談判">接案前可以再談一輪（交涉）：談成了，報酬會多一點；大失敗的話，她今天不會再給你這一件。每件委託只能談一次。</Hint></p>
-        <div class="kv"><span>報酬（她抽成 {{ Math.round((entry?.cut ?? 0) * 100) }}%）</span><b><MoneyTag kind="cash" :amount="row.offer.reward" :size="14" /></b></div>
+        <p class="h">談判<Hint title="談判">接案前可以再談一輪（交涉）：談成了，報酬會多一點；大失敗的話，{{ he }}今天不會再給你這一件。每件委託只能談一次。</Hint></p>
+        <div class="kv"><span>報酬（{{ he }}抽成 {{ Math.round((entry?.cut ?? 0) * 100) }}%）</span><b><MoneyTag kind="cash" :amount="row.offer.reward" :size="14" /></b></div>
         <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還會給一樣東西。現金欄寫的已經是談出來的最終數字，交涉與三種付法都已算在這個數字上。東西會在做完、結算的時候給你。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
         <p v-if="row.haggled" class="t-fine" data-haggled>這件委託已經談過一輪了。</p>
         <p v-if="note.length" class="roll" data-note>{{ note.join(' ') }}</p>

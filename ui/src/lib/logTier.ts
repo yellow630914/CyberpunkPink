@@ -138,10 +138,11 @@ const WALK_TRIGGERED = /^(world\.(arrive|enter|leave|pay|force)|transit\.(board|
  *    但交易在 trade_text 關著、AI 開著時照預設（那是設定，不是壞了）；quiet／none（照設計不寫字）而預設是 3 的 → 2。
  * textInfo 是 null（封存的紀錄、查不到）時只看預設層；封存有正文的另由呼叫的人傳 written。
  */
-export function tierOf(r: { action?: string; chain?: string }, info: TierTextInfo | null, cfg: Pick<LogTierCfg, 'narrate' | 'tradeText'> = LOG_TIER_CFG_DEFAULT): LogTier {
+export function tierOf(r: { action?: string; chain?: string; outcome?: { result: string } }, info: TierTextInfo | null, cfg: Pick<LogTierCfg, 'narrate' | 'tradeText'> = LOG_TIER_CFG_DEFAULT): LogTier {
   const a = r.action
   if (a !== undefined && LOG_FIXED_TIER4.has(a)) return 4
-  let base = defaultTierOf(a).tier
+  // 戰敗的開頭改在選了要看的那一份（defeat.view、result 是 defeat）才寫時，和 defeat.pending 同一層
+  let base = a === 'defeat.view' && r.outcome?.result === 'defeat' ? defaultTierOf('defeat.pending').tier : defaultTierOf(a).tier
   const tradeOff = a !== undefined && a.startsWith('trade.') && a !== 'trade.deliver' && !cfg.tradeText
   if (tradeOff) base = 2
   else if (a !== undefined && WALK_TRIGGERED.test(a) && !r.chain) base = 1

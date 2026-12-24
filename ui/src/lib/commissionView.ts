@@ -1,5 +1,5 @@
 import type { GridView } from '@engine/src'
-import { BLOCKED_CELL } from './worldView'
+import { BLOCKED_CELL, SCENERY_CELL } from './worldView'
 import type { AuxResult, CommissionView, LinkRow, TrackNode } from '@engine/src/features/commission'
 
 /**
@@ -94,6 +94,7 @@ export function mapCell(kind: string | null | undefined): MapCell {
     case 'wall': return { kind: 'wall' }
     case 'floor': case 'ground': case 'spot': case 'vent': case 'crowd': return { kind: 'street' }
     case 'water': case 'window': case 'cover': case 'half_cover': case 'door_locked': case 'furniture': case 'post': return { ...BLOCKED_CELL[kind]! }
+    case 'scenery': return { ...SCENERY_CELL }
     case 'door': return { kind: 'door', title: '門' }
     case 'entry': return { kind: 'entrance', mark: 'E', title: MARK_NAME.entry }
     case 'guard': case 'camera': return { kind: 'trap', mark: MARK_CHAR[kind], title: MARK_NAME[kind] }

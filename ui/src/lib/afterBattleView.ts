@@ -42,20 +42,21 @@ export const DEFEAT_NAME: Record<string, string> = { lose: '戰敗', surrender: 
 
 /** 開頭的敘事：最後一份 defeat.pending 報告的正文（AI 寫的 narration.text，原樣）；沒有就是摘要（引擎放的是選到那一版的開頭）；都沒有是空字串 */
 export function defeatStory(reports: readonly Report[]): string {
-  for (let i = reports.length - 1; i >= 0; i--) {
-    const r = reports[i]!
-    if (r.action === 'defeat.pending' && !r.retracted) return r.narration?.text ? r.narration.text : r.outcome.summary
-  }
-  return ''
+  const r = openingReport(reports)
+  return r ? (r.narration?.text ? r.narration.text : r.outcome.summary) : ''
 }
-
-/** 同一份 defeat.pending 報告的 id（M7-live-text-ui-2：戰敗的開頭敘事寫作中時在面板裡串流）；沒有是 null */
-export function defeatStoryId(reports: readonly Report[]): string | null {
+/** 寫開頭的那一份：defeat.pending；還有別的路可以選時引擎把開頭留到選了要看的 defeat.view（result 是 defeat 的那一種） */
+function openingReport(reports: readonly Report[]): Report | null {
   for (let i = reports.length - 1; i >= 0; i--) {
     const r = reports[i]!
-    if (r.action === 'defeat.pending' && !r.retracted) return r.id
+    if (!r.retracted && (r.action === 'defeat.pending' || (r.action === 'defeat.view' && r.outcome.result === 'defeat'))) return r
   }
   return null
+}
+
+/** 同一份報告的 id（M7-live-text-ui-2：戰敗的開頭敘事寫作中時在面板裡串流）；沒有是 null */
+export function defeatStoryId(reports: readonly Report[]): string | null {
+  return openingReport(reports)?.id ?? null
 }
 
 /** 三選一與多出來的選項分成三組：先問（看或不看）、別的辦法（被贖回……）、最後的三個（接受、重來、回到階段）。順序照引擎給的 */
@@ -138,7 +139,12 @@ export function spoilsOf(reports: readonly Report[]): Spoils | null {
     const items: Spoils['items'] = []
     let cash = 0
     for (const c of r.changes as Array<{ op: string; id?: unknown; qty?: unknown; delta?: unknown }>) {
-      if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number' && c.qty > 0) items.push({ id: c.id, qty: c.qty })
+      if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number' && c.qty > 0) {
+        // 同一種東西掉兩件（各自一筆變更）併成一格，畫面用 id 當 key
+        const same = items.find((x) => x.id === c.id)
+        if (same) same.qty += c.qty
+        else items.push({ id: c.id, qty: c.qty })
+      }
       else if (c.op === 'cash' && typeof c.delta === 'number' && c.delta > 0) cash += c.delta
     }
     return { report: r.id, outcome: r.outcome.result, lines: [...(r.narration?.results ?? [])], items, cash }

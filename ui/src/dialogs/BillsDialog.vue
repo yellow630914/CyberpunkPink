@@ -9,14 +9,14 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { weeklyRows } from '../lib/channelView'
-import { POOL_NAME, billKindLabel, billKindOf, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
+import { POOL_NAME, billPayHint, billKindLabel, billKindOf, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
 
 /**
  * 每週帳單（UI.md 3.10 節、DOWNTIME 第 5 節）：下一次要付的每一項、帳戶與現金夠不夠、會停在哪一項、下坡路現在在哪一格。
  * 全部是引擎的 billPreview（和真的結算用同一個算法）；每一項可以改成用現金付、或這一項不付了，送引擎的 bill.set。
  * 引擎出了 bill.settle（跨過週一）時 App.vue 把這個視窗打開，並顯示那一份報告的每一項。
  */
-defineProps<{ entryId: number; stacked?: boolean; settled?: boolean }>()
+const props = defineProps<{ entryId: number; stacked?: boolean; settled?: boolean }>()
 const e = useEngine()
 const ui = useUi()
 
@@ -40,6 +40,8 @@ function goLaunder() {
 /** 頻道這一週（引擎的 channelView 與最近一份 channel.weekly）：沒有頻道不顯示 */
 const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null })
 const chWeekly = computed(() => e.channel.lastWeekly())
+/** 開了幾集、幾場：剛結算完打開的是結算的那一週（這一週的計數結算後歸零；引擎的 lastWeek），平常是這一週到現在 */
+const chCount = computed(() => (props.settled ? e.channel.lastWeek() : null) ?? ch.value?.week ?? { episodes: 0, lives: 0 })
 const chRows = computed(() => weeklyRows(chWeekly.value))
 
 async function set(row: BillRow, patch: { cash?: boolean; stopped?: boolean }) {
@@ -76,7 +78,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <span class="ord mono" :title="`帳單的優先順序 ${r.order}`">{{ i + 1 }}</span>
           <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
           <span class="from">
-            <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="r.cashOk ? '按一下換成另一種錢付' : '這一項不收現金'" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast('這一項不收現金，只能用原本的錢付。', 'warn')">
+            <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="billPayHint(r)" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast(`${billPayHint(r)}。`, 'warn')">
               <MoneyTag :kind="moneyKind(r.pool)" icon-only :size="14" />{{ POOL_NAME[r.pool] }}
             </button>
           </span>
@@ -99,8 +101,8 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <div class="kv"><span>欠繳</span><b>{{ p.overdue }} 週</b></div>
         </section>
         <section v-if="ch" class="panel cut pad" data-channel-week>
-          <p class="h">頻道這一週<Hint>頻道的預算不是你身上的錢，不走帳單：贊助撥款、編制的薪水、訂閱的流失與自然成長，每週一由頻道自己結算。</Hint></p>
-          <div class="kv"><span>「{{ ch.name }}」這一週</span><b data-channel-counts>開了 {{ ch.week.episodes }} 集節目、{{ ch.week.lives }} 場直播</b></div>
+          <p class="h">{{ settled ? '頻道剛結算的一週' : '頻道這一週' }}<Hint>頻道的預算不是你身上的錢，不走帳單：贊助撥款、編制的薪水、訂閱的流失與自然成長，每週一由頻道自己結算。</Hint></p>
+          <div class="kv"><span>「{{ ch.name }}」{{ settled ? '那一週' : '這一週' }}</span><b data-channel-counts>開了 {{ chCount.episodes }} 集節目、{{ chCount.lives }} 場直播</b></div>
           <div class="kv"><span>訂閱與公信力</span><b data-channel-now>{{ fmt(ch.subs) }}・{{ ch.credibility }}</b></div>
           <p v-if="!chRows.length" class="empty-note" data-channel-none>還沒有結算過。</p>
           <div v-for="(r, i) in chRows" :key="i" class="kv" :data-channel-row="r.tag"><span>{{ r.label }}</span><b>{{ r.text }}</b></div>

@@ -1,7 +1,7 @@
 import type { AwayJobView, AwayRow, LastRow, Outcome } from '@engine/src/features/away'
 import { OUTCOME_NAME as ENGINE_OUTCOME_NAME, TROUBLE_NAME } from '@engine/src/features/away'
 import { fromMinutes } from '@engine/src'
-import { timeText } from './lifeView'
+import { moneyKind, timeText } from './lifeView'
 import { pctOf } from './format'
 
 /**
@@ -45,5 +45,8 @@ export function lastText(r: LastRow): { head: string; roll: string; outcome: str
     trouble: r.trouble ? (TROUBLE_TEXT[r.trouble] ?? r.trouble) : null,
   }
 }
+
+/** 派工的錢用哪一種圖示：照引擎派工規則的 pool */
+export const awayMoneyKind = (pool: 'cred' | 'cash'): 'acc' | 'cash' => moneyKind(pool)
 
 export { pctOf }

@@ -9,8 +9,8 @@ import { useEngine } from '../../stores/engine'
  */
 const eng = useEngine()
 const log = computed(() => eng.leads.log())
-/** 得知的管道（引擎記的 from）的顯示字；沒列到的原樣顯示 */
-const FROM_NAME: Record<string, string> = { board: '牆報', fixer: '中間人', ask: '打聽', informant: '線人', bridge: '讀橋', rumor: '傳聞', shop: '店面', away: '外出' }
+/** 得知的管道（引擎記的 from）的顯示字；沒列到的不畫（不把代號露給玩家） */
+const FROM_NAME: Record<string, string> = { board: '牆報', fixer: '中間人', ask: '打聽', informant: '線人', bridge: '讀橋', rumor: '傳聞', shop: '店面', shop_lesson: '店面', shop_guest: '店面', shop_blueprint: '店面', away: '外出', event: '事件', 'idol.guard': '親衛隊' }
 const districtName = (id: string | null): string => (id ? (eng.contentName('district', id) ?? id) : '')
 const blockName = (id: string): string => (eng.contentName('block', id) ?? '')
 const sections = computed(() => [
@@ -32,7 +32,7 @@ const total = computed(() => log.value.known.length + log.value.done.length + lo
           <p class="meta">
             <span v-if="districtName(r.district)" class="tag">{{ districtName(r.district) }}</span>
             <span v-if="eng.leads.blockOf(r.id)" class="tag" data-lead-block>{{ blockName(eng.leads.blockOf(r.id)!) }}</span>
-            <span v-if="r.from" class="tag">{{ FROM_NAME[r.from] ?? r.from }}</span>
+            <span v-if="r.from && FROM_NAME[r.from]" class="tag" data-lead-from>{{ FROM_NAME[r.from] }}</span>
             <span v-if="r.series" class="tag">系列</span>
             <span v-if="r.days_left !== null" class="tag left" :class="{ soon: r.days_left <= 1 }" data-lead-left>{{ r.days_left <= 0 ? '今天過期' : `剩 ${r.days_left} 天` }}</span>
           </p>

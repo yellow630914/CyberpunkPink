@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import { useEngine } from '../../stores/engine'
-import { lastText } from '../../lib/awayView'
+import { awayMoneyKind, lastText } from '../../lib/awayView'
 import { heOf } from '../../lib/peopleView'
 
 /**
@@ -13,6 +13,7 @@ import { heOf } from '../../lib/peopleView'
 const e = useEngine()
 const last = computed(() => e.away.view().last)
 const open = ref(true)
+const kind = computed(() => awayMoneyKind(e.away.pool()))
 /** 他／她／對方：照那個人的性別（heOf） */
 const heId = (id: string): string => heOf(e.people.npc(id))
 </script>
@@ -28,7 +29,7 @@ const heId = (id: string): string => heOf(e.people.npc(id))
         <span class="grow"><b>{{ lastText(r).head }}</b></span>
         <span class="mono" data-last-roll>{{ lastText(r).roll }}</span>
         <b class="res" :class="r.outcome" data-last-outcome>{{ lastText(r).outcome }}</b>
-        <span class="mono"><MoneyTag kind="cash" :amount="r.money" :size="12" /><template v-if="r.fee > 0">（{{ heId(r.who) }}拿 {{ r.fee }}）</template></span>
+        <span class="mono"><MoneyTag :kind="kind" :amount="r.money" :size="12" /><template v-if="r.fee > 0">（{{ heId(r.who) }}拿 {{ r.fee }}）</template></span>
         <span v-if="lastText(r).brought" class="tag" data-last-brought>帶回：{{ lastText(r).brought }}</span>
         <span v-if="lastText(r).trouble" class="tag warn" data-last-trouble>出事：{{ lastText(r).trouble }}</span>
       </div>
