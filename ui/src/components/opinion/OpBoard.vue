@@ -58,7 +58,7 @@ const lit = (id: Cell, can: boolean): boolean => props.live && (props.pick ? pro
 .why { position: absolute; left: 6px; bottom: 6px; }
 @media (--bp-phone) {
   /* 手機：第一行只放圖標與分數，名字自己一行；「?」移到右下角，不壓「要 N 聲量」 */
-  .cell { min-height: 88px; padding: 30px var(--space-2) var(--space-2); }
+  .cell { min-height: 88px; padding: var(--space-7) var(--space-2) var(--space-2); }
   .top > :not(b) { position: absolute; left: 6px; top: 5px; }
   .why { left: auto; right: 4px; bottom: 4px; }
   .top b { font-size: var(--fs-sm); }
