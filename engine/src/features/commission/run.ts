@@ -351,12 +351,13 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
  * 導演篩事件用的 where：委託的類型、這一面、目標勢力、第幾階段與是不是最後一個（M7-engine-C，AUD-E9）、詞條（EVENTS 4.4 節）、
  * 委託的區（district）與這一段這一面的地圖（map：special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）。
  * stage 與 pressure 兩個觸發點、內海與輿論面的 setup.where 共用。
+ * sheet 是現實面現在站的圖頁（r53 甲 5：辦公大樓的大廳和辦公室樓層是同一張地圖，事件寫的地方要對得上人在的那一頁）；沒給就不帶。
  */
-export const stageWhere = (run: Run, face: Face): Record<string, unknown> => {
+export const stageWhere = (run: Run, face: Face, sheet?: string): Record<string, unknown> => {
   const map = run.def.stages[run.stage - 1]?.faces[face]?.map
   return {
     kind: run.def.kind, face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
-    ...(typeof run.def.district === 'string' ? { district: run.def.district } : {}), ...(typeof map === 'string' ? { map } : {}),
+    ...(typeof run.def.district === 'string' ? { district: run.def.district } : {}), ...(typeof map === 'string' ? { map } : {}), ...(sheet !== undefined ? { sheet } : {}),
   }
 }
 
@@ -414,8 +415,9 @@ export function pressureDraft(k: Kernel, state: GameState, run: Run): ReportDraf
   if (run.pressured || run.step !== 'play' || run.face !== 'meat' || !run.map || !state.maps.instances[run.map] || !k.meters.get('alert')) return undefined
   if (meterOf(k, state, 'alert', run.map) < commissionRules(k).pressure_at) return undefined
   const text = '警戒升高了，附近的氣氛不對勁。'
+  const at = state.maps.at
   return draft(state, 'commission.pressure', 'pressure', text, [runChange({ ...run, pressured: true })], {
-    triggers: [{ point: 'pressure', where: stageWhere(run, 'meat') }],
+    triggers: [{ point: 'pressure', where: stageWhere(run, 'meat', at?.map === run.map ? at.sheet : undefined) }],
   })
 }
 
@@ -451,6 +453,8 @@ const rollBeat = (k: Kernel, state: GameState, r: Rolled, text: string): ReportD
 interface MapPlan {
   changes: Change[]
   map: string
+  /** 人站的那一張圖頁（接著上一段走、代勞時不一定是這一面寫的 sheet） */
+  sheet: string
   start_alert: number
   /** 這一段開始時的警戒由哪幾筆組成（加總等於 start_alert） */
   alert_parts: AlertPart[]
@@ -592,7 +596,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const star = starOf(k, run, { taken: false })
   const goal_text = goalText(k, run, { star, hasGuards: (goal === undefined || goal.kind === 'fight') && Object.keys(guards).length > 0, taken: false })
   const alert_parts = resume !== undefined ? replayParts(run.alert_parts, run.start_alert ?? run.alert, start) : stageParts(k, run, n, extraAlert, start)
-  return { changes, map: opened.id, start_alert: start, alert_parts, frozen: fx.frozen, goal_text, notes, scene }
+  return { changes, map: opened.id, sheet: startSheet, start_alert: start, alert_parts, frozen: fx.frozen, goal_text, notes, scene }
 }
 
 /**
@@ -746,11 +750,13 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
   const launch: Launch[] = []
   let goalLine = ''
   let sceneLine = ''
+  let sheet: string | undefined
   const after: string[] = []
   if (run.face === 'meat') {
     const plan = planMeat(k, state, { ...run, route: next.route }, b, roll === 'fail' ? rules.stealth_fail_alert : 0)
     changes.push(...plan.changes)
     next.map = plan.map
+    sheet = plan.sheet
     next.start_alert = plan.start_alert
     next.alert_parts = plan.alert_parts
     delete next.alert_pre // 開地圖之前加減的已經算進起始警戒與起始明細（0h4）
@@ -775,7 +781,7 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
     timeline, narration: { results: lines, ...(after.length > 0 ? { next: after } : {}) },
     ...(launch.length ? { launch } : {}),
     // 0ip-M：這一段的 stage 觸發點在選好路、這一段開起來之後才放（以前在選面那一份；玩家還在選路，就跳出沒交代地點與人物的事件）
-    triggers: [{ point: 'stage', where: stageWhere(run, run.face!) }],
+    triggers: [{ point: 'stage', where: stageWhere(run, run.face!, sheet) }],
   })
   return out
 }

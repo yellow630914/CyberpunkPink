@@ -163,7 +163,7 @@ export function narrateNetOf(k: Kernel, state: GameState, o: { draft?: ReportDra
 
 /** 套過草稿變更的一份狀態（同一份草稿與狀態只算一次）；套不起來退回原本的狀態。 */
 const afterStates = new WeakMap<ReportDraft, { state: GameState; at: GameState }>()
-function afterStateOf(k: Kernel, state: GameState, draft: ReportDraft): GameState {
+export function afterStateOf(k: Kernel, state: GameState, draft: ReportDraft): GameState {
   if (draft.changes.length === 0) return state
   const hit = afterStates.get(draft)
   if (hit && hit.state === state) return hit.at

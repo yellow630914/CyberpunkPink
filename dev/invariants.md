@@ -6154,3 +6154,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4677 | 正式包沒有開墳場與標售的賣場：清單是空的，站在整備坑、標售日都沒有貨 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
 | 4678 | 引擎在整備坑列出的「領走」，主畫面按下去就是 `mech.take`，不落到「還沒有接上系統」 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `ui/tests/garage/fix-v014-M7.test.ts` |
 | 4679 | SITES 功能欄的 `mech_service` 原樣進設施種類 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `tools/import/tests/test_fix_v014_m7.py` |
+| 4680 | 委託副本的 `stage`、`pressure` 觸發點在現實面多帶 `sheet`，值是人站的那張圖頁；內海與輿論面不帶 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/features/fix-v015-Q3-sheet.test.ts` |
+| 4681 | 沒有限定地圖的現實面副本事件，開場與選項不指明只有某些地方才有的東西；寫死地點的事件用 `map`、`sheet` 限定 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/data/fix-v015-Q3-places.test.ts` |
+| 4682 | 寫正文的請求裡，這一步發生在內海（潛入、登出、委託選內海面）時，進不去的隊友（沒有橋、沒有甲板）不寫成「跟著你一起行動」，寫明留在外面與原因 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v015-Q3-net-team.test.ts` |
+| 4683 | 同一份回報裡現金與帳戶一減一加、金額相近時，只有同時有物品、素材、線索、名冊候選人、帳單、寬限或治療進出才放行 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
+| 4684 | 場景層裡同名的地點與世界書，逐字相同的整行只出現一次（留地點那一份），其他行不少 | r53 甲 5、6、8 與丁；dev/work/fix-v015.md Q3 | `engine/tests/shell/fix-v015-Q3-lore-dup.test.ts` |

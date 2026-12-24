@@ -338,8 +338,12 @@ export function dropFailedPayments(items: readonly unknown[], degree: string, pl
   return { items: kept, dropped: items.length - kept.length }
 }
 
-/** 不算「拿到或交出東西」的效果：和現金、帳戶一減一加放在一起，仍然只是換錢。 */
-const NOT_GOODS = ['time', 'flag', 'memory', 'affinity', 'relation_tag', 'move', 'meet', 'npc_known', 'rumor', 'alert', 'trace', 'hostility', 'xp']
+/**
+ * 真的有東西或服務進出的效果：物品、素材、線索、雇到的人、帳單的項目與寬限、治療（生命回復）。
+ * 只認這幾種（r53 甲 8）：用排除的清單時，多帶一個沒列到的（感載、餘韻、滿意……）就繞過去了；沒列到的一律還是換錢。
+ */
+const GOODS = ['item', 'footage', 'clue', 'roster_add', 'bill', 'grace']
+const isGoods = (e: Record<string, unknown>): boolean => GOODS.includes(String(e.kind)) || (e.kind === 'hp' && typeof e.amount === 'number' && e.amount > 0)
 /** 兩邊差不到兩成算相近（正規洗錢的抽成最多兩成）。 */
 const EXCHANGE_NEAR = 0.8
 
@@ -348,7 +352,7 @@ export const EXCHANGE_LINE = '錢沒有動：現金晶片和帳戶要互換，�
 
 /**
  * 現金晶片和帳戶直接互換不算數（長局 L7-⑲：對提款機說存錢，繞過洗錢的抽成與上限）：這一份裡現金與帳戶的合計一減一加、金額相同或相近，
- * 而且沒有拿到或交出別的東西（NOT_GOODS 以外的效果）時，錢的那幾筆全部拿掉、回報 blocked（呼叫的人寫一行 EXCHANGE_LINE）。
+ * 而且沒有拿到或交出東西、沒有服務（isGoods）時，錢的那幾筆全部拿掉、回報 blocked（呼叫的人寫一行 EXCHANGE_LINE）。
  * 付現金又另外收到匯款的（金額差很多、或有東西進出）照舊。回傳新的陣列（不改 items）。
  */
 export function dropExchange(items: readonly unknown[]): { items: unknown[]; blocked: boolean } {
@@ -359,7 +363,7 @@ export function dropExchange(items: readonly unknown[]): { items: unknown[]; blo
     if (e.kind === 'cash' || e.kind === 'cred') {
       if (typeof e.amount !== 'number') return same
       sum[e.kind] += e.amount
-    } else if (!NOT_GOODS.includes(String(e.kind))) return same
+    } else if (isGoods(e)) return same
   }
   if (!(sum.cash * sum.cred < 0)) return same
   const [a, b] = [Math.abs(sum.cash), Math.abs(sum.cred)]

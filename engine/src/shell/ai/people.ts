@@ -28,6 +28,7 @@ import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
 import { bareOf, gearFeature, gearOf, heldOf } from '../../features/gear'
 import { bridgeless, callNamesOf, mentionedIn, npcDescOf, npcOf, npcSame, npcView } from '../../features/npcs'
+import { readRun as readNetrun } from '../../features/netrun'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
@@ -51,9 +52,14 @@ export function avatarTextFor(state: GameState, id: ActorId): string | undefined
 /** 主角現在在內海嗎（進行中的活動是潛入、竄網或面對面的內海戰）：化身的描述只在這時候進輸入。 */
 export const inNetNow = (k: Pick<Kernel, 'activity'>, state: GameState): boolean => k.activity.active(state).some((a) => (NET_ACTIVITIES as readonly string[]).includes(a.kind))
 
-/** 主角在內海時，沒跟進來的隊友：沒有橋的人進不了內海，人在艙外。主角不在內海時是空的。 */
+/** 隊上進不了內海的人：沒有橋的；team 是這一趟限定進去的人（委託的內海面：有橋、有甲板的），有給時不在裡面的也算。 */
+export const staysOut = (state: GameState, team?: unknown): ActorId[] =>
+  state.party.filter((id) => id !== state.pc && (bridgeless(state, id) || (Array.isArray(team) && !team.includes(id))))
+/** 主角在內海時，沒跟進來的隊友：進不了內海的人，人在艙外。主角不在內海時是空的。 */
 export const leftOutside = (k: Pick<Kernel, 'activity'>, state: GameState): ActorId[] =>
-  (Array.isArray(state?.party) && inNetNow(k, state) ? state.party.filter((id) => id !== state.pc && bridgeless(state, id)) : [])
+  (Array.isArray(state?.party) && inNetNow(k, state) ? staysOut(state, readNetrun(state)?.setup?.party) : [])
+/** 留在內海外面的原因。 */
+export const outsideWhy = (state: GameState, id: ActorId): string => (bridgeless(state, id) ? '沒有橋' : '沒有甲板')
 
 /**
  * 話裡提到、人就在這裡的認識的人（exclude 是已經算進來的人；照話裡提到的順序）：問的是他時，他就是在場的人。
@@ -77,19 +83,22 @@ const STATUS_NAME: Readonly<Record<string, string>> = {
 }
 const STATUS_MAX = 4
 
-/** 一個人現在的狀況（待修 fix-long 12）：重傷（生命低於一半）、受傷、休養、身上的暫時狀態、主角在內海時人在艙外。沒有就是空的。 */
-export function statusOf(k: Kernel, state: GameState, id: ActorId): string[] {
+/**
+ * 一個人現在的狀況（待修 fix-long 12）：重傷（生命低於一半）、受傷、休養、身上的暫時狀態、主角在內海時人在艙外。沒有就是空的。
+ * outside 是這一份請求裡留在內海外面的隊友（PromptDataQuery.outside）；沒給就照狀態算。
+ */
+export function statusOf(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[]): string[] {
   try {
-    return readStatus(k, state, id)
+    return readStatus(k, state, id, outside)
   } catch {
     return [] // 預覽的範例狀態缺欄位
   }
 }
-function readStatus(k: Kernel, state: GameState, id: ActorId): string[] {
+function readStatus(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[]): string[] {
   const a = state?.actors?.[id]
   if (!a) return []
   const out: string[] = []
-  if (leftOutside(k, state).includes(id)) out.push('沒有橋，人在內海外面')
+  if ((outside ?? leftOutside(k, state)).includes(id)) out.push(`${outsideWhy(state, id)}，人在內海外面`)
   if (typeof a.hp === 'number' && k.stats.hasStat('max_hp') && a.hp * 2 < k.stats.stat(state, id, 'max_hp')) out.push('重傷')
   if (state.time) {
     for (const c of liveConditions(state, id, state.time)) if (STATUS_NAME[c.id]) out.push(STATUS_NAME[c.id]!)

@@ -44,6 +44,24 @@ describe('順便帶到的消息、敵對值不算拿到東西', () => {
   })
 })
 
+describe('r53 甲 8：多帶一個沒有東西進出的效果，不算繞過', () => {
+  it('感載、餘韻、滿意、體悟、豔名、人情、受傷、狀態……和互換放在一起：照樣擋，那幾筆留著', () => {
+    for (const other of [
+      { kind: 'load', amount: 3 }, { kind: 'load', amount: -3 }, { kind: 'sink', amount: 1 }, { kind: 'afterglow', amount: 1 }, { kind: 'satisfaction', amount: 1 }, { kind: 'insight', amount: 1 },
+      { kind: 'fame', amount: 1 }, { kind: 'favor', key: 'x', amount: 1 }, { kind: 'rep', amount: 1 }, { kind: 'neighborhood', amount: 1 }, { kind: 'owed', who: 'x', size: 'small' }, { kind: 'buzz', text: '有人在看。', pc: true },
+      { kind: 'hp', amount: -1 }, { kind: 'condition', id: 'x' }, { kind: '以後才加的效果' },
+    ]) {
+      expect(dropExchange([{ kind: 'cash', amount: -100 }, { kind: 'cred', amount: 100 }, other]), other.kind).toEqual({ items: [other], blocked: true })
+    }
+  })
+  it('真的有東西或服務（線索、雇人、帳單、寬限、治療）：金額一樣也不擋', () => {
+    for (const other of [{ kind: 'clue' }, { kind: 'roster_add', who: 'x' }, { kind: 'bill', item: 'x', amount: -100 }, { kind: 'grace', item: 'x', days: 1 }, { kind: 'hp', amount: 5 }]) {
+      const items = [{ kind: 'cash', amount: -100 }, { kind: 'cred', amount: 100 }, other]
+      expect(dropExchange(items), other.kind).toEqual({ items, blocked: false })
+    }
+  })
+})
+
 describe('成人場景收尾的算回報：同一條', () => {
   it('互換擋掉、寫著換到錢的記憶不收；單純收錢照收', () => {
     const { game: g } = makeGame({ patch: { money: { cred: 500, cash: 500 } as never } })

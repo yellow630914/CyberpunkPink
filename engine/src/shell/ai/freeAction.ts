@@ -332,6 +332,8 @@ export interface NarrateInput {
   written?: string
   /** 散文槽（文字槽寫了 narrate）：這一段最多幾個字；超過算驗證不過（會重試）。有才有這個鍵 */
   max?: number
+  /** 這一份寫的是內海時，沒跟進去、留在外面的隊友（actor id；narrated.ts 的 outsideOf）：只給注入資料的 here 與 cast，不進 <input>。有才有這個鍵 */
+  outside?: string[]
 }
 
 /**
@@ -773,6 +775,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       // 場景層的人（M7-context-core 第 8 項）：報告的對象、報告裡的人（people：主角、做的人、隊伍……）
       who: narrateWho(input),
       ...saidPart(input.report?.input, giftNoteOf(input.report)),
+      ...(input.outside ? { outside: input.outside } : {}),
     }),
     // 報告在網內：模型沒包 <net> 的由引擎補（0e3；regex.ts 的 wrapNet）
     netWrap: (input) => netWrapOf(input.report),
@@ -789,7 +792,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     build: (input) => {
       // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
-      const { bystanders: _drop, ...rest } = input
+      const { bystanders: _drop, outside: _out, ...rest } = input
       return {
         sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(inputJson(rest))]],
         chat: stChatOf(k, rest),
@@ -915,9 +918,9 @@ export function narrateWho(input: Pick<NarrateInput, 'report'>): string[] {
   return out
 }
 
-/** 寫正文的 <input>：已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次。 */
-function narrateInputJson(input: NarrateInput): Omit<NarrateInput, 'written'> {
-  const { written: _w, ...rest } = input
+/** 寫正文的 <input>：已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次；outside 只給注入資料。 */
+function narrateInputJson(input: NarrateInput): Omit<NarrateInput, 'written' | 'outside'> {
+  const { written: _w, outside: _o, ...rest } = input
   return rest
 }
 

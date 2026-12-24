@@ -55,6 +55,8 @@ export interface TaskPrompt {
   who?: string[]
   /** 玩家這一次打的原話（注入配方的共同記憶照它找話裡提到的人；不當成在場的人） */
   said?: string
+  /** 這一份寫的是內海時，沒跟進去、留在外面的隊友（注入配方的 here 與 cast 照它寫；沒給就照狀態算） */
+  outside?: string[]
   /** 這一次講的地方（M7-context-core；例：委託所在的區）：場景層的地點照它挑，不問 here。DescRef 是 { 描述的 kind, id } */
   where?: DescRef[]
   /** 這一次講的勢力（M7-context-core；例：對手）：場景層的勢力排在最前面（只給 id，照 rank 找第一個讀得到的 faction 描述） */
