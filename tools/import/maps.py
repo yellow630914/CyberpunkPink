@@ -27,6 +27,8 @@
 第二個入口 `convert_layouts()`（IMP-20）：讀 docs/content/LAYOUTS.md（DRAW-1 的正式版面；AU2），每一張圖重用同一個 `parse_sheet`。
   - 街區（`###` 標題帶 `b_` id）→ `map_<id>`，kind `block`；橋接區（`br_`）→ kind `bridge`；sheets 只有一張 `main`（AY6）。
   - 街區與橋接區版面上的 `%`（掃橋的閘門）寫 `legend: { '%': 'door' }`（0ff）：街上沒有鑰匙或控制面板，畫成上鎖的門整條路就斷了；「沒有憑證會被攔」是 enter_bridge 事件做的。
+  - 街區與橋接區版面上的 `o`、`O`（攤位、貨箱、花台……）寫 `legend: { 'o': 'scenery', 'O': 'scenery' }`（fix-long T8；玩家回饋②）：街上的擺設看得到、走得過去，街上的戰鬥遮蔽本來就不讀它。
+    只限這兩種：要地、任務區域、任務專用地圖、委託副本、設施的 `o`、`O` 是真的掩體與桌椅，照預設圖例擋路。圖例只寫這一張畫了的字元（`STREET_LEGEND`）。
   - 要地（`##` 標題帶 `st_` id）→ kind `site`、任務區域（`ar_`）→ kind `area`；每個帶 id 的 `###` 是一層（sheet id）。
   - 讀法容忍多出來的節：不是上面四種的 `##`／`###`（例：DRAW-2 的任務專用地圖）不轉，記進 `skipped`。
   - 街區與橋接區的入口表「通往」欄 → `exits`（`{ E 標記: { to, arrive } }`），以 LAYOUTS 為準（AY2）；通往還沒畫的街區（AY5）用佔位補對面的 `E`。
@@ -501,6 +503,8 @@ def convert(doc_path: str | None = None) -> dict:
 # ---- LAYOUTS（正式版面；IMP-20）----
 
 LAYOUTS = 'docs/content/LAYOUTS.md'
+# 街區與橋接區的圖例裡和預設不同的字元（引擎 core/grid/model.ts 的 CELL_TRAITS）。`%` 是掃橋的閘門（0ff），`o`、`O` 是街上的擺設：看得到、走得過去（fix-long T8）
+STREET_LEGEND = {'%': 'door', 'o': 'scenery', 'O': 'scenery'}
 PREFIX_KIND = (('br_', 'bridge'), ('b_', 'block'), ('st_', 'site'), ('ar_', 'area'))   # br_ 要比 b_ 先比
 _RULER = re.compile(r'^\s+(\d+)\s{3}(\d+)\s*$')
 KINDED_MARKS = ('M', 'P', 'L', 'F')   # 名字後面的「（`kind`）」要拆成標記的 kind（M／P／L 對區域資料的鍵；F 例：landmark）
@@ -692,8 +696,10 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
                 continue
             # 0ff：街區與橋接區的 `%`（掃橋的閘門）不是鎖。街上沒有鑰匙、控制面板可以開 door_locked，畫成鎖就是整條路斷掉（冠冕門・南的中間一排 `%` 把兩個出口隔開）。
             # 「沒有憑證會被攔」是橋接區的 enter_bridge 事件做的（DISTRICTS 1.3 節、LAYOUTS 第 6 節開頭），版面只畫閘門，所以這一張圖的 `%` 照門（door）走得過去。
-            if any('%' in row for row in s['layout']):
-                s['legend'] = {'%': 'door'}
+            # fix-long T8：同一張表把 `o`、`O` 指到街上的擺設（scenery）：大馬路中間的攤位、花台不再擋路。
+            drawn = {ch for row in s['layout'] for ch in row}
+            if (legend := {ch: kind_ for ch, kind_ in STREET_LEGEND.items() if ch in drawn}):
+                s['legend'] = legend
             entries.append({'id': mid, 'name': name, 'kind': kind, 'size': s['size'], 'sheets': [s]})
             if (bt := _battle_of(doc, h.line + 1, h.end, mid, unresolved)):
                 entries[-1]['battle'] = bt

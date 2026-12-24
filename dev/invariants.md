@@ -3816,7 +3816,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 2723 | **每一種 `walk:false` 的格子，每個地圖的畫法都有「擋住」的樣子**：引擎 `CELL_TRAITS` 裡走不過去的現實格子（牆、水、窗、掩體、半掩體、鎖著的門、家具）在街區、車廂、委託、要地、家園的畫法都不是地板、街、門、設施這類看起來走得過去的樣式（家具那一格底下是地板，由 objects 畫在上面）；網內走不過去的（遭遇、機關、單向鏈路）在子網與群落都不退回鏈路；每個擋住的樣式在 `GridMap` 都有樣式表；正式包每個街區圖裡的牆、水、掩體、半掩體、鎖著的門逐格查過，且這一包確實用到水、掩體、半掩體、鎖著的門（修之前它們都畫成街） | dev/待修清單 0h；`engine/src/core/grid/model.ts` 的 `CELL_TRAITS` | `ui/tests/fix/FIX-ui-3.test.ts` |
+| 2723 | **每一種 `walk:false` 的格子，每個地圖的畫法都有「擋住」的樣子**：引擎 `CELL_TRAITS` 裡走不過去的現實格子（牆、水、窗、掩體、半掩體、鎖著的門、家具）在街區、車廂、委託、要地、家園的畫法都不是地板、街、門、設施這類看起來走得過去的樣式（家具那一格底下是地板，由 objects 畫在上面）；網內走不過去的（遭遇、機關、單向鏈路）在子網與群落都不退回鏈路；每個擋住的樣式在 `GridMap` 都有樣式表；正式包每個街區圖裡的牆、水逐格查過（修之前它們都畫成街；街上的 `o`、`O` 改成走得過去的擺設，見第 4564 條） | dev/待修清單 0h；`engine/src/core/grid/model.ts` 的 `CELL_TRAITS` | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2724 | **建角服裝清單可排序與篩選**：排序（預設照引擎的順序、依部位照穿著格順序且沒有部位的排最後、依價格低到高、依曝露度高到低且沒寫的排最後）與篩選（部位、曝露度、只看買得到的，可疊用）都在 `lib/gearPickView`，元件只編排；引擎的目錄列多給 `exposure`（0～3 的整數，服裝與護甲寫了數字的才有）供排序篩選用，畫面不自己算 | dev/待修清單 0c；CHARACTER 5.4 節 | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2725 | **建角時同一格兩件衣服衝突，後選的換掉先選的，並且說出來**：未選的卡寫「選了會換下：…」（同類而且部位重疊的白給與已選的，來自引擎的 `owned`），已選但被後選的佔格的卡寫「會被後選的…換下」，按買的時候提示；換下的衣服留在背包（引擎提交時的穿法不變：ADR 0077） | dev/待修清單 0aa；ADR 0077 | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2726 | **開局穿上預設化身**：出身白給的第一套 SKIN（正式包七個出身都是 `skin_default_avatar`）在建角提交時寫進 `actor.ext.deck.skin`（保留 `slots`、`scripts`，已經穿著 SKIN 的不蓋掉）；`wornSkin` 讀得到、背包裡仍有那一疊；選的飾品不自動戴（維持現狀） | dev/待修清單 0aa；ADR 0077 後續 | `engine/tests/features/FIX-ui-3.test.ts` |
@@ -6038,3 +6038,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4561 | 家裡的人做不了事的原因寫中文，不露狀況代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts`、`engine/tests/features/M5-shop-manager.whitebox.test.ts` |
 | 4562 | 退掉請來的人時，查不到的人寫「對方」，不露 id | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-fixer-pay.test.ts` |
 | 4563 | 主角在內海時，沒有橋的隊友不拿一起出門的歷練（在名冊上的照留在家的成數） | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-abilities.test.ts` |
+| 4564 | 街區與橋接區地圖的 `o`、`O` 是擺設（`scenery`）：走得上去、看得穿；成一直線、沒被牆、水、窗或鎖著的門隔開的兩個出口，直走走得到。其他種類的地圖沒有 `scenery` | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/data/fix-long-T8-street-walk.test.ts` |
+| 4565 | 沒有人、線索、標記停在擺設上；人站的候選格和擺設還擋路時逐格相同 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/data/fix-long-T8-street-walk.test.ts`、`engine/tests/core/fix-long-T8-scenery.test.ts` |
+| 4566 | `scenery` 不進預設圖例：沒寫圖例的 `o`、`O`（含玩家的世界包）照舊是擋路的掩體 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/core/fix-long-T8-scenery.test.ts` |
+| 4567 | 擺設的畫法不用擋路的樣式、說明不寫「過不去」，也和空街道不同 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `ui/tests/world/fix-long-T8-scenery.test.ts` |

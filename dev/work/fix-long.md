@@ -28,6 +28,7 @@
 
 | T8 | cpp-architect | 玩家回饋②：街上的擺設可以走過去 | `core/grid/model.ts`、`tools/import/maps.py`、`ui/src/lib/worldView.ts`（和 T7 協調） |
 | T9 | cpp-ui | 玩家回饋③：城市地圖選地點，標出該走的出口 | `ui/src`，等 T7 交回 |
+| T10 | cpp-feature | 收尾：引擎裡還會露代號的提醒 | `features/npcs`、`roster`、`favors`、`core/rules/perkGrant.ts` |
 
 T1～T6 同時跑；有一張交回就開 T7。T8 等 T2 交回；T9 等 T7 交回。全部交回後總指揮重建內容包、編號、提交，再寫 r52 給測試 session。
 
@@ -103,3 +104,8 @@ T1～T6 同時跑；有一張交回就開 T7。T8 等 T2 交回；T9 等 T7 交�
 ### T9：只指路，不代走（玩家回饋③，使用者 2026-12-24）
 - 使用者 2026-12-17 拿掉「帶我去」（自動尋路不要）；這裡**不自動走路、不傳送**。
 - 城市地圖選一個街區或地點當目的地，主畫面的地圖就標出現在這張圖該走的出口，附一行「往 X：走 Y 出口」；到了就清掉，也可以自己取消。用引擎現成的 `routeToBlock`（`src/shell/whereabouts.ts`）；走不到就寫引擎給的原因。
+
+### T10：收尾（T6 往外查到、屬於 T4、T5 的檔）
+- `npcs/memory.ts` 約 626 行、`npcs/life.ts` 約 707、738 行、`roster/index.ts` 約 275 行的提醒會露出 id；`core/rules/perkGrant.ts:36,42` 會露效果代號。先確認玩家看不看得到，看得到才改。
+- `favors` 的 `favor.spend` 說明用的是花掉之後的狀態，同一個人、同大小還有別筆時可能寫錯人。
+- 同樣的寫法在別的功能還有就一起修；只在內容檢查時給作者看的錯誤訊息不用改。

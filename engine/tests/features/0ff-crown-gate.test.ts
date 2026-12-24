@@ -67,7 +67,7 @@ describe('0ff：正式包的街區、橋接區（資料）', () => {
       for (const sh of m.sheets as Rec[]) {
         const sheet = new Sheet(sh as never, {})
         for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) if (sheet.kindAt(x, y) === 'door_locked') locked.push(`${b.id} (${x},${y})`)
-        if ((sh.layout as string[]).some((row) => row.includes('%'))) { gates.push(b.id as string); expect(sh.legend, `${b.id} 的 %`).toEqual({ '%': 'door' }) }
+        if ((sh.layout as string[]).some((row) => row.includes('%'))) { gates.push(b.id as string); expect(sh.legend, `${b.id} 的 %`).toMatchObject({ '%': 'door' }) }
       }
     }
     expect(locked).toEqual([])

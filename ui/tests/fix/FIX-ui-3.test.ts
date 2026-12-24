@@ -82,7 +82,8 @@ describe('不變式 2723：每一種 walk:false 的格子，每個地圖的畫�
     // 這一包真的用到會被畫成街的那幾種（修之前它們都退成 street）。
     // door_locked 不在清單：0ff 起街區與橋接區的 % 用圖例當 door（不變式 2987），街區圖上本來就沒有鎖著的門；
     // 鎖著的門的畫法由上面「每一種 walk:false」的逐種測試與 BLOCKED_CELL 樣式表那條守著。
-    for (const k of ['wall', 'half_cover', 'cover', 'water']) expect(seen[k], `正式包有 ${k}`).toBeGreaterThan(0)
+    // cover、half_cover 也不在清單：fix-long T8 起街區與橋接區的 o、O 用圖例當 scenery（走得過去的擺設），畫法由 tests/world/fix-long-T8-scenery.test.ts 守著
+    for (const k of ['wall', 'water']) expect(seen[k], `正式包有 ${k}`).toBeGreaterThan(0)
     expect(seen.door_locked ?? 0, '街區圖沒有鎖著的門（2987）').toBe(0)
   })
   it('GridMap 畫出來：水與掩體的格子有自己的 class（k-water、k-cover），不是 k-street', async () => {

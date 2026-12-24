@@ -469,11 +469,11 @@ describe('格子的種類 furniture（家具：走不上去、看得穿、只出
     expect(CELL_TRAITS.furniture).toEqual({ walk: false, see: true })
   })
 
-  it('不進任何圖例：預設圖例與網內的圖例都沒有它；它是唯一一種沒有圖例字元的格子（現有的格子種類性質一個都沒動）', () => {
+  it('不進任何圖例：預設圖例與網內的圖例都沒有它；沒有預設字元的只有它與街上的擺設（scenery 由地圖自己的 legend 指過去；fix-long T8）（現有的格子種類性質一個都沒動）', () => {
     expect(Object.values(DEFAULT_LEGEND)).not.toContain('furniture')
     expect(Object.values(NET_LEGEND)).not.toContain('furniture')
     const drawable = new Set([...Object.values(DEFAULT_LEGEND), ...Object.values(NET_LEGEND)])
-    expect(Object.keys(CELL_TRAITS).filter((kind) => !drawable.has(kind))).toEqual(['furniture'])
+    expect(Object.keys(CELL_TRAITS).filter((kind) => !drawable.has(kind))).toEqual(['scenery', 'furniture'])
     // 抽幾種現有的確認沒變
     expect(CELL_TRAITS.wall).toEqual({ walk: false, see: false })
     expect(CELL_TRAITS.floor).toEqual({ walk: true, see: true })

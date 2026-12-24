@@ -30,7 +30,7 @@ class Gate(unittest.TestCase):
             for sh in m['sheets']:
                 if any('%' in row for row in sh['layout']):
                     gates.append(m['id'])
-                    self.assertEqual(sh.get('legend'), {'%': 'door'}, m['id'])
+                    self.assertEqual((sh.get('legend') or {}).get('%'), 'door', m['id'])   # 同一張圖例還有街上的擺設 o、O（fix-long T8）
         self.assertIn('map_br_crown_gate_south', gates)
 
     def test_crown_gate_exits_connected(self):
