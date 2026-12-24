@@ -163,6 +163,8 @@ export interface WorkRules {
   affinity_scale: number
   /** 每做 1 小時，依這一班的成功程度加雇主多少親密度（單位 1/affinity_scale 點；大失敗另看 fumble_affinity） */
   affinity_per_hour: Record<AffinityDegree, number>
+  /** 做到成人階段的一班，那一區的豔名加幾點（效果 fame_weekly，算進每區每週的上限；LEWD_SYSTEM 第 5 節） */
+  fame_adult: number
 }
 
 /** 打工會漲親密度的成功程度（大失敗是扣，看 fumble_affinity）。 */
@@ -176,6 +178,7 @@ export const DEFAULT_WORK_RULES: WorkRules = {
   partner_affinity: 40,
   affinity_scale: 3,
   affinity_per_hour: { critical: 3, success: 2, fail: 0 },
+  fame_adult: 1,
 }
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -196,6 +199,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.fumble_affinity !== undefined && !(isSafeInt(e.fumble_affinity) && e.fumble_affinity >= 0 && e.fumble_affinity <= 100)) p.push('fumble_affinity 要是 0～100 的整數')
   if (e.partner_affinity !== undefined && !(isSafeInt(e.partner_affinity) && e.partner_affinity >= -100 && e.partner_affinity <= 100)) p.push('partner_affinity 要是 −100～100 的整數（帶夥伴打工要的親密度）')
   if (e.affinity_scale !== undefined && !(isSafeInt(e.affinity_scale) && e.affinity_scale >= 1 && e.affinity_scale <= 60)) p.push('affinity_scale 要是 1～60 的整數（親密度零頭的分母）')
+  if (e.fame_adult !== undefined && !(isSafeInt(e.fame_adult) && e.fame_adult >= 0 && e.fame_adult <= 100)) p.push('fame_adult 要是 0～100 的整數')
   if (e.affinity_per_hour !== undefined) {
     if (!isRecord(e.affinity_per_hour)) p.push('affinity_per_hour 要是 { critical, success, fail }')
     else {
@@ -211,13 +215,14 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
 /** 現在生效的規則：資料 work_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
 export function workRules(k: Pick<Kernel, 'content'>): WorkRules {
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
-  const out: WorkRules = { hours: [...DEFAULT_WORK_RULES.hours], degree_mult: { ...DEFAULT_WORK_RULES.degree_mult }, fumble_affinity: DEFAULT_WORK_RULES.fumble_affinity, partner_affinity: DEFAULT_WORK_RULES.partner_affinity, affinity_scale: DEFAULT_WORK_RULES.affinity_scale, affinity_per_hour: { ...DEFAULT_WORK_RULES.affinity_per_hour } }
+  const out: WorkRules = { hours: [...DEFAULT_WORK_RULES.hours], degree_mult: { ...DEFAULT_WORK_RULES.degree_mult }, fumble_affinity: DEFAULT_WORK_RULES.fumble_affinity, partner_affinity: DEFAULT_WORK_RULES.partner_affinity, affinity_scale: DEFAULT_WORK_RULES.affinity_scale, affinity_per_hour: { ...DEFAULT_WORK_RULES.affinity_per_hour }, fame_adult: DEFAULT_WORK_RULES.fame_adult }
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   if (e.hours !== undefined && !bad.has('hours')) out.hours = [...(e.hours as number[])].sort((a, b) => a - b)
   if (e.fumble_affinity !== undefined && !bad.has('fumble_affinity')) out.fumble_affinity = e.fumble_affinity as number
   if (e.partner_affinity !== undefined && !bad.has('partner_affinity')) out.partner_affinity = e.partner_affinity as number
   if (e.affinity_scale !== undefined && !bad.has('affinity_scale')) out.affinity_scale = e.affinity_scale as number
+  if (e.fame_adult !== undefined && !bad.has('fame_adult')) out.fame_adult = e.fame_adult as number
   if (isRecord(e.affinity_per_hour)) {
     for (const d of AFFINITY_DEGREES) {
       const v = (e.affinity_per_hour as Record<string, unknown>)[d]

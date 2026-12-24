@@ -5,6 +5,7 @@ import type { Point } from '../data/types'
 import Icon from './Icon.vue'
 import { useUi } from '../stores/ui'
 import { fitSpan } from '../lib/mapViewport'
+import { eatClick } from '../lib/pressTip'
 
 /**
  * 共用的格子地圖（UI 規則 3、4）：街區、家園、子網、要地與任務區域都用它。
@@ -175,21 +176,17 @@ function pick(e: MouseEvent) {
   if (!t) return
   emit('cell', { x: Number(t.dataset.x), y: Number(t.dataset.y) })
 }
-/** 長按（手機沒有滑鼠停留）：停在同一格 450ms 發出 press，由畫面決定顯示什麼（任務圖示蓋住的東西在這裡看得到） */
+/** 長按（手機沒有滑鼠停留）：停在同一格 450ms 發出 press，由畫面決定顯示什麼（任務圖示蓋住的東西在這裡看得到）；放開不算點擊，也不會點到剛彈出來的說明 */
 /** 畫面自己接了 press（主畫面的地圖）：格子上的長按歸它，共用的說明小窗（lib/pressTip）不插手 */
 const ownPress = getCurrentInstance()?.vnode.props?.onPress ? '' : undefined
 let pressTimer: ReturnType<typeof setTimeout> | null = null
-let pressed = false
 function down(e: PointerEvent) {
   const t = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null
   if (!t) return
   const p = { x: Number(t.dataset.x), y: Number(t.dataset.y) }
-  pressed = false
-  pressTimer = setTimeout(() => { pressed = true; emit('press', p) }, 450)
+  pressTimer = setTimeout(() => { pressTimer = null; eatClick(); emit('press', p) }, 450)
 }
 function up() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null } }
-/** 長按之後放開不算點擊 */
-function pickOrSkip(e: MouseEvent) { if (pressed) { pressed = false; return } pick(e) }
 function over(e: MouseEvent) {
   const t = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null
   emit('hover', t ? { x: Number(t.dataset.x), y: Number(t.dataset.y) } : null)
@@ -198,7 +195,7 @@ function over(e: MouseEvent) {
 
 <template>
   <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
-    <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
+    <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pick" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
       <div class="pan" :class="{ flat: !vp.on }" :style="panStyle" :data-press-own="ownPress">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' || c.v.quest ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">

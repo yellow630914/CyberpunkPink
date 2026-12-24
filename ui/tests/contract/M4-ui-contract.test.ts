@@ -197,12 +197,12 @@ describe('契約人這一面：契約、佇列、照做與抗拒', () => {
     // 正式的指令事件沒有自己收尾（沒寫 order_done）：這一條由引擎的效果 order_done 收掉
     fx(e, [{ kind: 'order_done', order_kind: 'work' }])
     expect(e.contract.bound()!.queue.find((o) => o.id === work.id)!.state).toBe('done')
-    // 還有兩條沒了結：可以要一條，要來的是照做中、標「你要的」；佇列滿了（三條）就不能再要，原因是引擎的
+    // 還有兩條沒了結：可以要一條，要來的是照做中、標「你要的」；同一天不能再要，原因是引擎的
     expect(e.contract.askBlock('errand')).toBeNull()
     expect(e.contract.askOrder('errand')).toBeNull()
     expect(e.contract.bound()!.queue.some((o) => o.asked && o.state === 'doing')).toBe(true)
-    expect(e.contract.askBlock('errand')).toMatch(/還有指令沒做完/)
-    expect(e.contract.askOrder('errand')).toMatch(/還有指令沒做完/)
+    expect(e.contract.askBlock('errand')).toMatch(/今天已經向.*要過一條/)
+    expect(e.contract.askOrder('errand')).toMatch(/今天已經向.*要過一條/)
   })
 
   it('還清：價錢與談價的資格是引擎的；錢不夠的原因逐字用引擎的；付清之後契約沒了', async () => {

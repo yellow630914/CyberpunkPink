@@ -8,6 +8,7 @@ import {
   DOCILITY_STAT, ORDER_KINDS, ORDER_NAME, ORDER_STATE_NAME, RELATION_NAME, TYPE_NAME, activeCount, dailyChance, extOf, forceable, isActive, meterNow, nowOf, pcOf, placeMatches, placeName, scopeData,
 } from './model'
 import { payoffQuote } from './play'
+import { orderMinutes } from './plans'
 import type { PayoffQuote } from './play'
 import { overdueOptions } from './time'
 
@@ -34,6 +35,8 @@ export interface OrderView {
    */
   goto?: { district?: string; block?: string; facility?: string; name: string; here: boolean }
   arrived: boolean
+  /** 按「做完了」要花幾分鐘（只有照做中與強制的） */
+  minutes?: number
   /** 逾期會怎樣（只有還沒了結的）：強制的列現在抽得到的處置，送達與照做中的是作廢 */
   on_overdue?: string[]
   /** 抗拒的 DC 與成功率（只有 sent 的） */
@@ -82,7 +85,7 @@ export function boundView(k: Kernel, state: GameState): BoundView | null {
       id: o.id, kind: o.kind, name: ORDER_NAME[o.kind], state: o.state, state_name: ORDER_STATE_NAME[o.state], asked: o.asked === true, issued: o.issued, deadline: o.deadline,
       minutes_left: live ? o.deadline - now : null, ...(o.closed !== undefined ? { closed: o.closed } : {}), ...(o.outcome ? { outcome: { ...o.outcome } } : {}), ...(o.place ? { place: o.place, place_name: placeName(k, o.place) } : {}),
       ...(o.place && live && o.arrived !== true ? { goto: { ...(o.place.district ? { district: o.place.district } : {}), ...(o.place.block ? { block: o.place.block } : {}), ...(o.place.facility ? { facility: o.place.facility } : {}), name: placeName(k, o.place), here: placeMatches(k, state, o.place) } } : {}),
-      arrived: o.arrived === true,
+      arrived: o.arrived === true, ...(o.state === 'doing' || o.state === 'forced' ? { minutes: orderMinutes(k, o) } : {}),
       ...(live ? { on_overdue: o.state === 'forced' ? (options.length > 0 ? options : ['滿意下降']) : ['作廢，滿意下降'] } : {}),
       ...(plan ? { resist: { dc: plan.dc, breakdown: plan.breakdown, chance: plan.chance, forceable: forceable(o.kind, unwilling) } } : {}),
     }

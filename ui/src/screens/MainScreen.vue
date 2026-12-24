@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import RetreatPanel from '../components/body/RetreatPanel.vue'
 import GridMap from '../components/GridMap.vue'
+import WayLine from '../components/WayLine.vue'
 import RidePanel from '../components/RidePanel.vue'
 import LogView from '../components/LogView.vue'
 import ChainBar from '../components/ChainBar.vue'
@@ -39,11 +40,11 @@ import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
 import CustomsFold from '../components/CustomsFold.vue'
-import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
+import { atCounter, customsOf, entryOf, exitList, hereItems, placeTitle } from '../lib/worldView'
 import { hintShown, hoursShown } from '../lib/hoursShown'
 import NetBanner from '../components/NetBanner.vue'
-import { diveExitLock, diveHere } from '../lib/diveView'
-import { wayArrived, wayView } from '../lib/wayView'
+import { diveExitLock } from '../lib/diveView'
+import { wayArrived, wayView, type WayInside } from '../lib/wayView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
 import { HERE_USE, favorTotals, heOf, passerLine, useLabel } from '../lib/peopleView'
@@ -204,7 +205,7 @@ function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
 /** 一格的說明（長按，或同一格好幾條線時點一下）：任務標記的清單與被圖示蓋住的設施、出口 */
 const popCell = ref<Point | null>(null)
 const popGroup = computed(() => (popCell.value ? qLayout.value.cells[`${popCell.value.x},${popCell.value.y}`] ?? null : null))
-const popCovered = computed(() => (popCell.value ? (baseCell(popCell.value.x, popCell.value.y).title ?? '').split('\n').filter(l => l && !l.startsWith('人：')) : []))
+const popCovered = computed(() => (popCell.value ? (baseCell(popCell.value.x, popCell.value.y).title ?? '').split('\n').filter(l => l && !(l.startsWith('人：') && popPeople.value.length)) : []))
 /** 這一格的人（點名字等於在「附近的人」點他：近的有談與格子動作，遠的有原因與走過去；人的資料取自引擎的 nearbyPeople） */
 const popPeople = computed(() => {
   const c = popCell.value ? pAt.value[`${popCell.value.x},${popCell.value.y}`] : null
@@ -379,12 +380,7 @@ const hereOpts = computed<HereOption[]>(() => {
  * 站得夠近就叫玩家去點他，太遠就用引擎的 counter.reason（要站到某某旁邊才行）。不在店裡是 null，照原本的說法。
  */
 /** 人在店裡時門口那一格（引擎的格子種類 entry）：站到店員旁邊之後「回到街上」只在門口那一格，這裡給一顆走過去的鈕（0i7） */
-const roomDoor = computed<[number, number] | null>(() => {
-  const g = e.world.grid()
-  if (!w.value.room || !g) return null
-  for (let y = 0; y < g.cells.length; y++) for (let x = 0; x < (g.cells[y]?.length ?? 0); x++) if (g.cells[y]![x] === 'entry') return [x, y]
-  return null
-})
+const roomDoor = computed<[number, number] | null>(() => (w.value.room ? entryOf(e.world.grid()) : null))
 const roomNote = computed<string | null>(() => {
   if (!w.value.room) return null
   const c = e.people.counter()
@@ -420,11 +416,15 @@ function onEnter() {
 /** 開場小窗還開著時，出口走不出去（引擎擋）：灰掉並寫原因，文字照 HereOptions 的寫法（0ju-B） */
 const introWhy = computed(() => { const i = e.quest.intro(); return i ? `${i.title}正在進行，先把這一步做完。（開場小窗還開著：先按它的「接下來」或「現在不管」。）` : null })
 const exits = computed(() => exitList(w.value, diveExitLock(e.dive.view(), w.value.block?.id, e.blockOf('grid.move'))))
-/** 指路（玩家回饋③）：區域地圖選的目的地，現在這張圖該走哪個出口；到了就清掉。人在網內時不畫（那裡的出口不通現實的街區） */
+/** 指路（玩家回饋③）：區域地圖選的目的地，現在這張圖該走哪個出口；到了就清掉。意識在網內時整個不畫（身體動不了；登出後再出現） */
 const dest = computed(() => e.world.destination())
 const destRoute = computed(() => (dest.value ? e.world.routeTo(dest.value.block) : null))
-const inNet = computed(() => { const h = diveHere(e.dive.view(), w.value.block?.id); return !!netPlace.value || (!!h && !h.atBody) })
-const way = computed(() => (dest.value && w.value.block && !inNet.value ? wayView(dest.value, destRoute.value, w.value, exits.value, roomDoor.value) : null))
+const inNet = computed(() => !!netPlace.value || netOn.value || diving.value)
+/** 人在室內時先走到門口：店裡的門口，或自己住處的大門（出不去的原因是引擎的 home.exitBlock） */
+const wayInside = computed<WayInside | null>(() => (w.value.room ? { door: roomDoor.value } : hb.inside ? { door: entryOf(e.home.grid()), why: e.home.exitBlock() } : null))
+const way = computed(() => (dest.value && w.value.block && !inNet.value ? wayView(dest.value, destRoute.value, w.value, exits.value, wayInside.value) : null))
+/** 住處裡的指路：在家裡走路時才畫；擺設時、在街上打開擺設時不畫 */
+const homeWay = computed(() => (hb.inside && !homeBuild.value ? way.value : null))
 const wayAt = computed(() => (way.value?.at ? { x: way.value.at[0], y: way.value.at[1] } : null))
 watch(() => !!dest.value && wayArrived(dest.value, destRoute.value, w.value), on => { if (on) e.world.setDestination(null) }, { immediate: true })
 /** 手機：選好目的地就切到地圖分頁，看得到標的出口 */
@@ -549,7 +549,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section v-else-if="homeOn" class="panel cut map pad" data-home-board>
           <span class="tick" />
           <div class="maphd"><p class="h">家園<template v-if="hb.cur">：{{ hb.cur.name }}</template></p></div>
-          <HomeMapPane :b="hb" />
+          <WayLine v-if="homeWay" :way="homeWay" @cancel="e.world.setDestination(null)" />
+          <HomeMapPane :b="hb" :way="homeWay ? wayAt : null" />
         </section>
         <section v-else class="panel cut map pad" data-fx="map">
           <span class="tick" />
@@ -565,7 +566,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。右欄「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後右欄「這裡」會列出能做的事，不會自動執行；黃框、帶 E 的是預設選項，按 E 就會做。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在右欄，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 會開啟選站畫面。區域地圖（M）可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</Hint>
           </div>
-          <div v-if="way" class="wayline" role="status" data-way><span><b>{{ way.text }}</b><small v-if="way.why" data-way-why>{{ way.why }}</small></span><button type="button" class="btn sm" data-way-cancel title="取消指路" @click="e.world.setDestination(null)">取消</button></div>
+          <WayLine v-if="way" :way="way" @cancel="e.world.setDestination(null)" />
           <CustomsFold v-if="customs" :text="customs" />
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />
@@ -703,9 +704,6 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }
-.wayline { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-2); border-left: 3px solid var(--a); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.wayline small { display: block; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
-.wayline .btn { flex: none; }
 .maphd .hours { font-size: var(--fs-fine); color: var(--ink-3); }
 .legend .lgd { color: var(--warn); margin-right: var(--space-1); }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }

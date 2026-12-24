@@ -57,7 +57,7 @@ import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitB
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
 import { CALL_MAX, GIFT_NOTE_MAX, nearBlock as npcNearBlock, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, callExamples, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
 import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, PasserView, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
-import { call as favorCall, favorWho, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
+import { call as favorCall, callBlock as favorCallBlock, callMinutes as favorCallMinutes, favorWho, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { Favor, FavorsState } from '@engine/src/features/favors'
 import { WOUND_LABEL } from '../lib/conditionRows'
 import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo, wornSkin } from '@engine/src/features/deck'
@@ -3040,7 +3040,10 @@ export const useEngine = defineStore('engine', () => {
     },
     favorUseBlock: (id: string): string | null => { void state.value; return favorSpendBlock(game.k, game.state, { id }) },
     favorUse: (id: string) => commitDrafts(() => favorSpend(game.k, game.state, { id }), '用掉人情'),
-    /** 被討：答應（do）或回絕（refuse） */
+    /** 答應還這一筆：現在不行的原因、要花幾分鐘（都是引擎的） */
+    favorAnswerBlock: (id: string): string | null => { void state.value; return favorCallBlock(game.k, game.state, id) },
+    favorAnswerMinutes: (f: Pick<Favor, 'size'>): number => favorCallMinutes(game.k, f.size),
+    /** 答應（do：花一段時間、清掉）或回絕（refuse） */
     favorAnswer: (id: string, answer: 'do' | 'refuse') => commitDrafts(() => favorCall(game.k, game.state, id, answer), answer === 'do' ? '答應' : '回絕'),
   }
 

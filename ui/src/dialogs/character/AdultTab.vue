@@ -129,7 +129,7 @@ const nightLearned = computed(() => (eng.night.list()?.branches ?? []).reduce((n
         </div>
       </div>
       <div class="panel cut pad">
-        <p class="h">豔名<Hint>每一區各自記錄，範圍 0～100：表示這一區有多少人看過你、認得你的身體。它和街頭信譽分開計算。誘惑與表演會增加這個數值；數值越高，被認出來的機率也越高。</Hint></p>
+        <p class="h">豔名<Hint>每一區各自記錄，範圍 0～100：表示這一區有多少人看過你、認得你的身體。它和街頭信譽分開計算。有人看或上鏡的成人場景、成人階段的打工與直播會增加這個數值；數值越高，被認出來的機率也越高。</Hint></p>
         <div class="fame">
           <span v-for="d in fame" :key="d.id" class="pill fc" :class="{ here: d.here }" :data-fame="d.id">{{ d.name }} <b class="mono">{{ d.value }}</b></span>
         </div>

@@ -43,13 +43,13 @@ describe('存檔的打包與讀回', () => {
 })
 
 describe('回退（SERIES 第 6 節）', () => {
-  it('換回快照，但紀錄、性經歷記錄與共同記憶留著', () => {
+  it('換回快照，但紀錄與性經歷記錄留著；共同記憶跟著回去', () => {
     const snap = { money: 100, log: ['舊'], sexRecord: { count: 1 }, npcs: { a: { memories: ['舊的記憶'], affinity: 10 } } }
     const now = { money: 5, log: ['新', '舊'], sexRecord: { count: 2 }, npcs: { a: { memories: ['新的記憶', '舊的記憶'], affinity: 30 } } }
     const out = rollbackKeeping(now, snap, '被收回了')
     expect(out.money).toBe(100)
     expect(out.npcs.a.affinity).toBe(10)
-    expect(out.npcs.a.memories).toEqual(['新的記憶', '舊的記憶'])
+    expect(out.npcs.a.memories).toEqual(['舊的記憶'])
     expect(out.sexRecord).toEqual({ count: 2 })
     expect(out.log).toEqual(['被收回了', '新', '舊'])
   })

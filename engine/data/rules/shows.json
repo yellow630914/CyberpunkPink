@@ -112,11 +112,11 @@
     ],
     "slots": 1,
     "cost": {
-      "basement": 200,
-      "livehouse": 600,
-      "theater": 1500,
-      "festival": 3000,
-      "dome": 3000
+      "basement": 100,
+      "livehouse": 300,
+      "theater": 800,
+      "festival": 1800,
+      "dome": 1800
     },
     "accepts": [
       "daily",

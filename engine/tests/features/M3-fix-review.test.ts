@@ -154,7 +154,7 @@ describe('必修 2：迷宮館報名要在潛入中、每個隊員都有橋', ()
     expect(readDive(g.state)).toBeNull()
   })
 
-  it('潛入中、主角有橋：報得了名；隊上有人沒有橋就擋下，原因寫出是誰', () => {
+  it('潛入中、主角有橋：報得了名；隊上有人沒有橋也報得了，那個人留在艙外（fix-long T6）', () => {
     const { game: g } = makeDiveGame()
     refitForRookie(g)
     diveIn(g)
@@ -164,9 +164,8 @@ describe('必修 2：迷宮館報名要在潛入中、每個隊員都有橋', ()
       { op: 'actor.add', actor: makeActor({ id: 'mate_nb', name: '沒橋的人', role: 'companion' }) } as never,
       { op: 'party', id: 'mate_nb' },
     ]))
-    const blocks = enterBlocks(g.k, g.state, 'rookie')
-    expect(blocks.join('')).toMatch(/沒橋的人沒有橋/)
-    expect(() => mazeSignUp(g, 'rookie', 11)).toThrow(/沒有橋/)
+    expect(enterBlocks(g.k, g.state, 'rookie')).toEqual([])
+    expect(() => mazeSignUp(g, 'rookie', 11)).not.toThrow()
   })
 
   it('租甲板的人身上沒有任何構裝：潛入中報不了名，原因說要有能用的武器構裝', () => {

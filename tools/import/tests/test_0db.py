@@ -280,7 +280,7 @@ class RevealFlags(unittest.TestCase):
             g = json.load(f)['gates']
         self.assertEqual(len(g), 81)
         self.assertEqual(sum(1 for v in g.values() if not v['flags']), 0)   # 0dp6a：嵐接上了旗標
-        v = g['NPCS:965']   # 0mg：NPCS.md 刪了幾列，行號往前移（reref.json：966→965）
+        v = g['NPCS:982']   # D2：NPCS.md 加了「潛網者的橋」表，行號往後移 17（reref.json）
         self.assertEqual((v['flags'], v['basis'], v['tentative'], v['quest']), (['fc_hizakura_pick_tested'], 'line', True, 'fc_hizakura'))
 
 

@@ -1,0 +1,36 @@
+{
+  "of": "effect",
+  "kind": "fame_weekly",
+  "label": "豔名（算進每週上限）",
+  "help": "這一區的豔名，算進每區每週的上限（規則表的「每週豔名上限」）：有人看的成人場景與成人階段的打工用。AI 與玩家要的不能用。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/fix-decisions.md（D3）；欄位照 engine/src/features/lewd/fame.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "區",
+        "ref": "district",
+        "help": "沒寫是主角所在的那一區。"
+      }
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "加幾點",
+        "help": "1 以上的整數；照量表的修正之後再比每週的上限。"
+      }
+    }
+  },
+  "required": [
+    "amount"
+  ],
+  "examples": [
+    {
+      "kind": "fame_weekly",
+      "amount": 2
+    }
+  ]
+}

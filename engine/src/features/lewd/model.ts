@@ -100,11 +100,13 @@ export interface LewdRules {
   /** 豔名每這麼多點，帶 infiltrate 標籤的檢定 −penalty（ADR G10：25） */
   fame_step: number
   fame_penalty: number
+  /** 效果 fame_weekly（有人看的成人場景、成人階段的打工）合計每一區每週最多加幾點豔名（LEWD_SYSTEM 第 5 節；使用者 2026-12-24：10） */
+  fame_week_cap: number
 }
 
 export const DEFAULT_LEWD_RULES: LewdRules = {
   default_bridge: 30, tolerance_per_layer: 40, craving_threshold: 60, craving_divisor: 4,
-  band_size: 20, gear_cap: 100, over_scale: 80, axis_max: 5, axis_threshold: 10, fame_step: 25, fame_penalty: 1,
+  band_size: 20, gear_cap: 100, over_scale: 80, axis_max: 5, axis_threshold: 10, fame_step: 25, fame_penalty: 1, fame_week_cap: 10,
 }
 
 const int = (v: unknown, min: number): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= min
@@ -114,7 +116,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   const need: Array<[keyof LewdRules, number, string]> = [
     ['default_bridge', 0, '0～100 的整數'], ['tolerance_per_layer', 1, '1 以上的整數'], ['craving_threshold', 0, '0 以上的整數'], ['craving_divisor', 1, '1 以上的整數'],
     ['band_size', 1, '1 以上的整數'], ['gear_cap', 0, '0 以上的整數'], ['over_scale', 0, '0 以上的整數'], ['axis_max', 1, '1 以上的整數'],
-    ['axis_threshold', 1, '1 以上的整數'], ['fame_step', 1, '1 以上的整數'], ['fame_penalty', 0, '0 以上的整數'],
+    ['axis_threshold', 1, '1 以上的整數'], ['fame_step', 1, '1 以上的整數'], ['fame_penalty', 0, '0 以上的整數'], ['fame_week_cap', 0, '0 以上的整數'],
   ]
   for (const [key, min, what] of need) if (e[key] !== undefined && !int(e[key], min)) p.push(`${key} 要是${what}`)
   if (int(e.default_bridge, 0) && e.default_bridge > 100) p.push('default_bridge 要是 0～100 的整數')

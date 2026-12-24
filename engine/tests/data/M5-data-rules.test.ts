@@ -211,7 +211,7 @@ describe('M5-data-rules：抽查設計書的數字', () => {
     })
     expect(rawOf(g, 'channel_rule')).toMatchObject({ start_subs: 100, churn: { active: 2, idle: 5 }, level_at: [1000, 10000], tip_rate: 0.02, ad: { unit: 0.1, cred_div: 50 } })
     expect(g.k.content.list('show').map((e) => e.id)).toEqual(['live_news', 'feature', 'gossip', 'talk', 'concert', 'scoop'])
-    expect((g.k.content.get('show', 'concert') as unknown as { cost: Rec }).cost).toMatchObject({ basement: 200, livehouse: 600, theater: 1500, festival: 3000 })
+    expect((g.k.content.get('show', 'concert') as unknown as { cost: Rec }).cost).toMatchObject({ basement: 100, livehouse: 300, theater: 800, festival: 1800 })
     expect((g.k.content.get('show', 'scoop') as unknown as { cost: number }).cost).toBe(500)
   })
 

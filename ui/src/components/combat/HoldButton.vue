@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { eatClick } from '../../lib/pressTip'
 
 /**
  * 要長按才生效的按鈕（COMBAT_SYSTEM 第 10 節：脫離、投降、拔線）：按住約 0.6 秒，按鈕上跑一條進度，放開就取消。
@@ -9,15 +10,13 @@ const props = defineProps<{ reason?: string | null; ms?: number; /** 引擎給�
 const emit = defineEmits<{ (e: 'fire'): void; (e: 'hint', text: string): void }>()
 const on = ref(false)
 let t: ReturnType<typeof setTimeout> | null = null
-let fired = false
 function go() {
   if (props.reason) return
   on.value = true
-  t = setTimeout(() => { t = null; fired = true; on.value = false; emit('fire') }, props.ms ?? 600)
+  t = setTimeout(() => { t = null; eatClick(); on.value = false; emit('fire') }, props.ms ?? 600)
 }
 function stop() { if (t) { clearTimeout(t); t = null } on.value = false }
 function click() {
-  if (fired) { fired = false; return }
   emit('hint', props.reason ? `現在做不到：${props.reason}。` : props.desc || '這個要長按，免得誤觸。')
 }
 function kd(e: KeyboardEvent) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go() } }

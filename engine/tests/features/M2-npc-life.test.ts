@@ -1,4 +1,4 @@
-// 驗收測試：dev/work/M2-npc-life.md（cpp-feature）。規格：NPC_SYSTEM 3.2 節、第 8 節（8.1～8.3）、第 9 節；SERIES 第 6 節（回退時保留記憶）；dev/adr/0016 第六節（time.passed 的順序）。
+// 驗收測試：dev/work/M2-npc-life.md（cpp-feature）。規格：NPC_SYSTEM 3.2 節、第 8 節（8.1～8.3）、第 9 節；SERIES 第 6 節（回到快照時記憶跟著回去）；dev/adr/0016 第六節（time.passed 的順序）。
 // 內容一律用測試自帶的最小假資料：兩個區（d_a、d_b）、兩個勢力（f_x 的對頭是 f_y）、幾位固定 NPC（行者安、窮的鮑勃、卡爾、一位職員）與每區名單的規則。
 // 區、路數是別的功能的內容種類，測試用替身（STUBS）定義；敵對值是 security 的量表，測試用 testkit 的 meterFeature 替身。
 // 機率一律用內容 npc_life_rule 蓋掉成 0 或 1，這樣「擲了幾次」「出了什麼事」不靠運氣；其餘用固定種子。
@@ -403,8 +403,8 @@ describe('合併：超過 200 筆時（8.3 節）', () => {
 
 // ---- 回到快照 ----
 
-describe('回到快照：記憶留著、其餘的回去（SERIES 第 6 節）', () => {
-  it('撤退之後記憶還在（包括撤退前記下的、玩家手動加的、釘選的），錢、時間與別的狀態回到快照那一刻', () => {
+describe('回到快照：記憶跟著狀態一起回去（SERIES 第 6 節；使用者 2026-12-24）', () => {
+  it('撤退之後，副本裡記下的（自動記的、玩家手動加的、釘選的）都沒有了，進去之前的還在；紀錄留著；編號接著走', () => {
     const g = make({ patch: { money: { cred: 0, cash: 500 } } })
     g.commit(remember(g.k, g.state, { text: '進去之前記的。' }))
     const entryAt = clone(g.state.time)
@@ -416,15 +416,13 @@ describe('回到快照：記憶留著、其餘的回去（SERIES 第 6 節）', 
     // 其餘的回去了
     expect(g.state.money.cash).toBe(500)
     expect(g.state.time).toEqual(entryAt)
-    // 記憶留著（也有收尾那一份報告的）
-    const texts = memories(g).map((m) => m.text)
-    expect(texts).toEqual(expect.arrayContaining(['進去之前記的。', '在副本裡撬了鎖。', '副本裡手動記的。']))
-    expect(memories(g).find((m) => m.text === '副本裡手動記的。')).toMatchObject({ pinned: true })
-    expect(g.state.reports.some((r) => r.retracted)).toBe(true)
+    // 記憶只剩進去之前的（收尾那一份報告的也不算），紀錄留著
+    expect(memories(g).map((m) => m.text)).toEqual(['進去之前記的。'])
+    expect(g.state.reports.some((r) => r.retracted && r.outcome.summary === '在副本裡撬了鎖。')).toBe(true)
     // 之後新記的流水號接著走，不重複
     g.commit(remember(g.k, g.state, { text: '回來之後。' }))
-    const ids = memories(g).map((m) => m.id)
-    expect(new Set(ids).size).toBe(ids.length)
+    expect(memories(g).map((m) => m.text)).toEqual(['進去之前記的。', '回來之後。'])
+    expect(Number(memories(g)[1]!.id.slice(1))).toBeGreaterThan(3)
   })
 
   it('沒有記憶變動時回到快照不多一筆變更（記憶本來就一樣）', () => {

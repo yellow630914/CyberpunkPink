@@ -339,8 +339,8 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     })
     : []
 
-  // 每一班的附帶效果：工作的加上模式的、這個階段的、模式的 every
-  const perks = [...(job.perks ?? []), ...(mode?.[1].perks ?? []), ...(stage.perks ?? []), ...every]
+  // 每一班的附帶效果：工作的加上模式的、這個階段的、模式的 every；成人階段的一班多這一區的豔名（效果 fame_weekly 是 lewd 的，沒有人註冊就沒有）
+  const perks = [...(job.perks ?? []), ...(mode?.[1].perks ?? []), ...(stage.perks ?? []), ...every, ...(stage.adult === true && rules.fame_adult > 0 && k.effects.has('fame_weekly') ? [{ kind: 'fame_weekly', amount: rules.fame_adult }] : [])]
   if (perks.length > 0) {
     const res = k.effects.resolve(perks, effectCtx(k, state, { source: 'builtin', tail: clone(changes) }))
     if (res.errors.length > 0) throw new ActionBlocked(`${job.name}這一班的附帶效果現在結算不了：${res.errors.join('；')}。`)

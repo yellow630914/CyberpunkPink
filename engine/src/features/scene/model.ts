@@ -336,6 +336,8 @@ export interface SceneRules {
    * 委託副本裡的場景（帶走那一段、階段目標的場景）不另外加：副本的時間由階段自己算（ENEMIES 6.1 節）。
    */
   time: { round_minutes: number; min_minutes: number }
+  /** 有人看或上鏡的一場，結束時主角所在的區豔名加幾點（效果 fame_weekly，算進每區每週的上限；LEWD_SYSTEM 第 5 節）。私下的不加 */
+  fame_watched: number
 }
 
 
@@ -409,6 +411,7 @@ export const DEFAULT_SCENE_RULES: SceneRules = {
   skip: { base: 35, per_tag: 15, sens_div: 2, spread: 21 },
   skip_goal: { base: 20, cap: 70 },
   time: { round_minutes: 5, min_minutes: 15 },
+  fame_watched: 2,
 }
 
 /** 評價表：每一段要有 min、id、name、affinity、insight、bridge，而且有一段從 0 起。 */
@@ -1377,6 +1380,10 @@ export interface SceneRaw {
   pace?: number
   max_rounds?: number
   audience?: boolean
+  /** 這一場走到現在有過人看或鏡頭開著（結束時加豔名看它；舊存檔沒有就看結束那一刻） */
+  watched?: true
+  /** 開這一場的那份報告已經加過豔名了（事件的選項、戰敗事件……）：結束時不再加 */
+  fame_given?: true
   /** 內海的夢（流竄 AI 的夢，M4-scene-net）：沒有接入點、沒有甲板也開得起來；網內的行程結束時不跟著被打斷 */
   dream?: true
   /** 記憶被抹掉的場景（SceneSetup.amnesia）：結束時不寫性經歷、不長傾向、不加沉溺累計，報告的 outcome 多 amnesia: true */

@@ -141,7 +141,12 @@ function mineDrafts(k: Kernel, sim: GameState, emit: (d: ReportDraft) => void, p
   // 活動裡不計時：期限往後挪經過的時間
   if (paused && span > 0 && extOf(sim).mine!.queue.some(isActive)) {
     const ext = extOf(sim)
-    for (const o of ext.mine!.queue) if (isActive(o)) o.deadline += span
+    for (const o of ext.mine!.queue) {
+      if (!isActive(o)) continue
+      o.deadline += span
+      // 走到之後一路在活動裡過掉的時間（指令的事件、它帶出的戰鬥與場景）：記在這一條上，做完時不再多算；中間在活動外過了時間就接不上，不再記
+      if (o.arrived_at !== undefined && toMinutes(from) === o.arrived_at + (o.spent ?? 0)) o.spent = (o.spent ?? 0) + span
+    }
     emit(draftOf(sim, 'system', PAUSE_ACTION, [extChange(ext)], [], 'paused'))
   }
 

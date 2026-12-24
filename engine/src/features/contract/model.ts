@@ -176,6 +176,9 @@ export interface Order {
   asked?: true
   /** 已經走到指定的地方（arriveDraft 記的） */
   arrived?: true
+  /** 走到的時間（總分鐘）與從那一刻起接連在活動裡（事件、它帶出的戰鬥與場景）過掉的分鐘：做完時從 order_minutes 扣掉，同一件事不算兩次時間 */
+  arrived_at?: number
+  spent?: number
   /** 了結的時間（done、resisted、overdue 才有） */
   closed?: number
   /** sent、doing 過期作廢（不是被強制之後逾期） */
@@ -212,6 +215,8 @@ export interface Contract {
   signed: number
   /** 牆外的誓約（M6；現在只留位置） */
   oath?: unknown
+  /** 上一次主動要指令是哪一天（dayOf）：同一份契約一天一次 */
+  asked_day?: number
   /** 上一次談判的時間（總分鐘；M7-engine-H BN16） */
   talked?: number
 }
@@ -303,6 +308,8 @@ export interface ContractRules {
   keep_records: number
   /** 指令種類要去哪裡做（每一條照種子挑一個；侍奉與回報是持約人那裡，寫了不看）。沒排的種類不指定地點 */
   order_places: Partial<Record<OrderKind, Place[]>>
+  /** 按「做完了」一條指令花幾分鐘（走到之後由事件演掉的時間從這裡扣） */
+  order_minutes: number
   /** 主角是持約人：他對主角的親密度低於 resist_below 才擲抗拒；抗命成功時主角的親密度 +refuse_affinity、他的忠誠 +refuse_loyalty（負數）；
    *  主僕關係要親密度 relation_min 以上才能選名實相符以外的，≤ relation_revert 時每天 08:00 退回；ntr 關掉時親密度 ntr_affinity 以上的人不借；default_split 分帳預設 */
   holder: { resist_below: number; refuse_affinity: number; refuse_loyalty: number; relation_min: number; relation_revert: number; ntr_affinity: number; default_split: number }
@@ -336,6 +343,7 @@ export const DEFAULT_CONTRACT_RULES: ContractRules = {
   crossed_out_mult: 0.5,
   keep_records: 10,
   order_places: {},
+  order_minutes: 60,
   holder: { resist_below: 20, refuse_affinity: -2, refuse_loyalty: -5, relation_min: 60, relation_revert: 40, ntr_affinity: 60, default_split: 0.1 },
 }
 
@@ -385,7 +393,7 @@ const numbersIn = (v: unknown, at: string, fields: Record<string, [number, numbe
   return p
 }
 
-const RULE_FIELDS = ['kind_weights', 'person_weights', 'deadline_hours', 'resist', 'satisfaction', 'docility_every', 'overdue', 'income_keep', 'debt_monthly', 'buyout', 'crossed_out_mult', 'keep_records', 'order_places', 'holder'] as const
+const RULE_FIELDS = ['kind_weights', 'person_weights', 'deadline_hours', 'resist', 'satisfaction', 'docility_every', 'overdue', 'income_keep', 'debt_monthly', 'buyout', 'crossed_out_mult', 'keep_records', 'order_places', 'order_minutes', 'holder'] as const
 
 /** 規則表 contract_rule 的格式（缺的欄位用預設；寫了就要合格）。 */
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -427,6 +435,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.buyout !== undefined) p.push(...numbersIn(e.buyout, 'buyout', { mult: [0, 100], talk_at: [0, 100], talk_dc: [1, 40], talk_mult: [0, 100] }))
   if (e.crossed_out_mult !== undefined && !(isNum(e.crossed_out_mult) && e.crossed_out_mult >= 0 && e.crossed_out_mult <= 1)) p.push('crossed_out_mult 要是 0～1 的數字')
   if (e.keep_records !== undefined && !(isSafeInt(e.keep_records) && e.keep_records >= 0 && e.keep_records <= 1000)) p.push('keep_records 要是 0 以上的整數')
+  if (e.order_minutes !== undefined && !(isSafeInt(e.order_minutes) && e.order_minutes >= 0 && e.order_minutes <= 1440)) p.push('order_minutes 要是 0～1440 的整數（分鐘）')
   if (e.order_places !== undefined) {
     if (!isRecord(e.order_places)) p.push('order_places 要是 { 指令種類: [地點] }')
     else for (const [kind, list] of Object.entries(e.order_places)) {
@@ -534,6 +543,8 @@ function readOrder(v: unknown): Order | undefined {
   if (place) out.place = place
   if (v.asked === true) out.asked = true
   if (v.arrived === true) out.arrived = true
+  if (isSafeInt(v.arrived_at)) out.arrived_at = v.arrived_at
+  if (isSafeInt(v.spent) && v.spent > 0) out.spent = v.spent
   if (isSafeInt(v.closed)) out.closed = v.closed
   if (v.lapsed === true) out.lapsed = true
   if (isRecord(v.outcome) && isText(v.outcome.result) && isText(v.outcome.text)) out.outcome = { result: v.outcome.result, text: v.outcome.text }
@@ -571,6 +582,7 @@ export function readContract(v: unknown): Contract | null {
   if (isSafeInt(v.interest_at)) out.interest_at = v.interest_at
   if (v.oath !== undefined) out.oath = clone(v.oath)
   if (isSafeInt(v.talked)) out.talked = v.talked
+  if (isSafeInt(v.asked_day)) out.asked_day = v.asked_day
   return out
 }
 

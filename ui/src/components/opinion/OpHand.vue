@@ -17,7 +17,7 @@ const brought = (id: string): string | null => (id.startsWith('bring:') ? props.
   <div class="hand" data-hand>
     <button
       v-for="h in v.hand" :key="h.index + h.id" type="button" class="card" :class="[`k-${h.kind}`, { sel: selected === h.index, 'is-unavailable': !live || !h.can }]"
-      :aria-disabled="!live || !h.can || undefined" :data-card="h.index" :data-kind="h.kind" :data-can="h.can ? '1' : '0'" :title="eng.judgeWhy ?? h.reason ?? undefined" @click="emit('play', h.index)"
+      :aria-disabled="!live || !h.can || undefined" :data-card="h.index" :data-kind="h.kind" :data-can="h.can ? '1' : '0'" :title="eng.judgeWhy ?? h.reason ?? h.text" @click="emit('play', h.index)"
     >
       <span class="kn"><kbd>{{ h.index + 1 }}</kbd>{{ KIND_NAME[h.kind] }}<span v-if="h.fake" class="fake" data-fake title="假料：只有你看得到這個記號">假</span></span>
       <b>{{ h.name }}</b>

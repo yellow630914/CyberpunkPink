@@ -34,8 +34,9 @@ const TABLE: Array<[string, string, string, string, number, number, number, numb
   ['vh_cloudshuttle_2', '雲梭 II', 'hover', 'orihime', 2, 108000, 8, 6, 40, 4],
   ['vh_cloudshuttle_3', '雲梭 III', 'hover', 'orihime', 3, 216000, 8, 6, 45, 4],
 ]
-/** 二手版（暫定算法）：同款 II 的 [級 1、價 ×0.6 捨入 10、trip +2、cover −5、cargo 同]。 */
+/** 二手版（暫定算法）：同款 II（街車只有 I）的 [級 1、價 ×0.6 捨入 10、trip +2、cover −5、cargo 同]。 */
 const USED: Array<[string, string, string]> = [
+  ['vh_street_used', '二手街車', 'vh_street_1'],
   ['vh_yozakura_used', '二手夜櫻', 'vh_yozakura_2'],
   ['vh_howl_used', '二手咆哮', 'vh_howl_2'],
   ['vh_mule_used', '二手騾子', 'vh_mule_2'],

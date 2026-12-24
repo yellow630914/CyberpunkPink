@@ -84,6 +84,11 @@
         "critical": 6
       },
       "hour_heat": 1,
+      "hour_tips": [
+        1,
+        1.5,
+        2
+      ],
       "cap": 12,
       "pop_div": 20,
       "digits_base": 3,

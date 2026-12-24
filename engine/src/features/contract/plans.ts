@@ -2,7 +2,7 @@
 // 效果（effects.ts）與主動的入口（play.ts）、隨時間發生的事（time.ts）共用；每一個都是純函式，回傳要套的變更與給玩家看的句子。
 
 import type { ActorId, Change, Effect, GameState, Kernel } from '../../core'
-import { MINUTES_PER_DAY, clone, deriveRng, effectCtx, toMinutes } from '../../core'
+import { MINUTES_PER_DAY, clone, deriveRng, effectCtx, formatDuration, toMinutes } from '../../core'
 import { dressRules } from './dress'
 import type { Contract, ContractExt, ContractRule, ContractType, Holder, Order, OrderKind, OrderState, Place, Relation } from './model'
 import {
@@ -152,20 +152,23 @@ export function pushOrderPlan(k: Kernel, state: GameState, o: MakeOrder): { chan
 
 // ---- 做完 ----
 
-/** 做完一條指令（doing 或 forced 的）：done、滿意加、照做次數 +1、每 docility_every 次馴化 +1、紀錄只留最近幾條。找不到或還沒開始是 null。 */
-export function completePlan(k: Kernel, state: GameState, actor: ActorId, orderId: string, base?: ContractExt): { changes: Change[]; lines: string[]; order: Order; docility: boolean } | null {
+/** 按「做完了」還要花幾分鐘：規則的 order_minutes 扣掉走到之後事件已經花掉的。 */
+export const orderMinutes = (k: Pick<Kernel, 'content'>, o: Pick<Order, 'spent'>): number => Math.max(0, contractRules(k).order_minutes - (o.spent ?? 0))
+
+/** 做完一條指令（doing 或 forced 的）：done、滿意加、照做次數 +1、每 docility_every 次馴化 +1、紀錄只留最近幾條。找不到或還沒開始是 null。minutes：這一次另外花的時間（寫進句子與了結的時間；時間的變更由呼叫的人加）。 */
+export function completePlan(k: Kernel, state: GameState, actor: ActorId, orderId: string, base?: ContractExt, minutes = 0): { changes: Change[]; lines: string[]; order: Order; docility: boolean } | null {
   const ext = base ?? extOf(state)
   const c = ext.mine
   const o = c?.queue.find((x) => x.id === orderId)
   if (!c || !o || !(o.state === 'doing' || o.state === 'forced')) return null
   const rules = contractRules(k)
   o.state = 'done'
-  o.closed = nowOf(state)
+  o.closed = nowOf(state) + minutes
   c.complied += 1
   trimRecords(c, rules.keep_records)
   const delta = o.asked ? rules.satisfaction.asked : rules.satisfaction.comply
   const changes: Change[] = [extChange(ext), { op: 'meter', kind: SATISFACTION, key: METER_KEY, delta }]
-  const lines = [`你做完了${c.holder.name}交代的${ORDER_NAME[o.kind]}，${c.holder.name}的滿意往上了一點。`]
+  const lines = [`你${minutes > 0 ? `花了 ${formatDuration(minutes)}` : ''}做完了${c.holder.name}交代的${ORDER_NAME[o.kind]}，${c.holder.name}的滿意往上了一點。`]
   let docility = false
   if (c.complied % rules.docility_every === 0) {
     const fx = builtinFx(k, state, actor, [{ kind: 'bridge', param: 'docility', amount: 1 }])

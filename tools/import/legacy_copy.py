@@ -5,7 +5,7 @@
 ability、path、origin、arena_foe、deep_sea、maze_table、net_site、npc_life。**不改任何值、不補沒有的欄**。
 - encounter 不搬（AUDIT 題 U1，等使用者決定）。
 - origin 先照 engine/data 搬，再從 CHARACTER 2.2 節的兩張表補 kit_free、suggested（IMP-41，題 U2 選 (b)；engine/data 不動，ui 的 withDemoOrigins 之後可以拿掉）；
-  2.3 節的表補 residence（開局的住處 id；M7-small-16，dev/adr/0072）與 start_furniture（開局擺在家裡的家具；FIX-start-bed，dev/adr/0083）；
+  2.3 節的表補 residence（開局的住處 id；M7-small-16，dev/adr/0072）與 start_furniture（開局擺在家裡的家具；FIX-start-bed，dev/adr/0083）與 start_vehicle（開局的車；fix-decisions D2）；
   dict/origin_fame.json 補歡場、櫻町的固定豔名 fame（0kq-XB；只進正式包，因為 CORE_PACK 沒有街區）。
 - deep_sea 的 sediment、habit 是暫定值（題 U3；CYBERSPACE 8.6 已寫上現值並標暫定），照搬。
 - 讀 engine/data 底下的 JSON 原檔；BASE_PACK 的組法見 engine/data/index.ts（pick(true)）。
@@ -44,7 +44,7 @@ SOURCES: dict[str, tuple[str, str]] = {
 KINDS = list(SOURCES)
 
 CHARACTER_DOC = 'docs/systems/CHARACTER.md'
-KIT_SECTION = 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）；residence、start_furniture 取自 2.3 節（M7-small-16、FIX-start-bed）'
+KIT_SECTION = 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）；residence、start_furniture、start_vehicle 取自 2.3 節（M7-small-16、FIX-start-bed、fix-decisions D2）'
 _ID = re.compile(r'`([a-z][a-z0-9_]*)`(?:\s*×\s*(\d+))?(?:（([^（）]*)）)?')
 # 0hu-2：白給的後面可以接（性別、性別）：只給這幾個性別（kit_free[].gender；CHARACTER 2.2 節）。名字照 CHARACTER 第 2 節的五個性別
 GENDER_NAMES = {'男': 'male', '女': 'female', '男娘': 'femboy', '偽娘': 'femboy', '跨女': 'trans_f', 'TS': 'trans_f', '扶他': 'futa'}
@@ -153,6 +153,34 @@ def parse_start_furniture(doc_path: str | None = None) -> dict[str, dict]:
     return out
 
 
+def parse_start_vehicles(doc_path: str | None = None) -> dict[str, dict]:
+    """fix-decisions D2：CHARACTER 2.3 節「開局的車」那張表（| 出身 | `start_vehicle` | 依據 |）→ {出身名: {start_vehicle: 載具 id, line}}；只讀表頭第二欄是 start_vehicle 的那一張。"""
+    path = doc_path or os.path.join(ROOT, CHARACTER_DOC)
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().split('\n')
+    start = next((i for i, l in enumerate(lines) if l.startswith('### 2.3 ')), None)
+    if start is None:
+        return {}
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('## ') or lines[i].startswith('### ')), len(lines))
+    out: dict[str, dict] = {}
+    on = False
+    for i in range(start, end):
+        l = lines[i]
+        if not l.startswith('|'):
+            on = False
+            continue
+        cells = [c.strip() for c in l.strip().strip('|').split('|')]
+        if cells[0] == '出身':
+            on = len(cells) > 1 and 'start_vehicle' in cells[1]
+            continue
+        if set(cells[0]) <= set('-: ') or not on:
+            continue
+        ids = _ids(cells[1]) if len(cells) > 1 else []
+        if ids:
+            out[cells[0]] = {'start_vehicle': ids[0]['id'], 'line': i + 1}
+    return out
+
+
 LEWD_DOC = 'docs/systems/LEWD_SYSTEM.md'
 VENUES_SECTION = 'LEWD_SYSTEM 6.3「現在的名單」下的 venues 表（0cs-5C）'
 
@@ -213,6 +241,14 @@ def apply_start_furniture(origins: list[dict], furn: dict[str, dict]) -> None:
             o['start_furniture'] = f['start_furniture']
 
 
+def apply_start_vehicles(origins: list[dict], cars: dict[str, dict]) -> None:
+    """把 start_vehicle（開局就有的那一台車）補到表上有的出身（原地改，接在 start_furniture 後面）；表上沒有的出身不寫。"""
+    for o in origins:
+        c = cars.get(o['name'])
+        if c:
+            o['start_vehicle'] = c['start_vehicle']
+
+
 def apply_fame(origins: list[dict]) -> None:
     """0kq-XB：歡場、櫻町的固定豔名（dict/origin_fame.json 的 fame：出身 id → { 區的 id: 豔名 }），補到出身上（原地改，接在 start_furniture 後面）。
     只進正式包：engine/data 的出身不寫 fame（CORE_PACK 沒有街區，lewd 的載入檢查要求區查得到）。"""
@@ -248,6 +284,7 @@ def convert(data_dir: str | None = None) -> dict[str, tuple[list[dict], dict]]:
             srcs.update(apply_kits(entries, parse_kits()))
             apply_residences(entries, parse_residences())   # M7-small-16：開局的住處（CHARACTER 2.3 節）
             apply_start_furniture(entries, parse_start_furniture())   # FIX-start-bed：開局擺在家裡的家具（CHARACTER 2.3 節「開局的家具」）
+            apply_start_vehicles(entries, parse_start_vehicles())   # fix-decisions D2：車族開局有一台二手街車（CHARACTER 2.3 節「開局的車」）
             apply_fame(entries)   # 0kq-XB：歡場、櫻町的固定豔名（只進正式包，見 apply_fame）
         if kind == 'arena_foe':
             srcs.update(apply_arena_venues(entries, parse_arena_venues()))   # 0cs-5C：現實的感官擂台（LEWD_SYSTEM 6.3 的 venues 表）；只進總包、不寫回 engine/data

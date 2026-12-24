@@ -243,7 +243,7 @@ export const SOURCES: Record<string, string> = {
   lewd_rule: 'CORE_RULES 4.2 節（耐受每 40 點）、LEWD_SYSTEM 第 1 節（慾求 60）；dev/adr/0016 G10、G14（暫定）；band_size、gear_cap、over_scale、axis_* 取自 ElondiaRPG 的做法與 M2-lewd 工單（暫定）',
   npc_interact_rule: 'NPC_SYSTEM 6.1 節（選單）、6.2 節（基準 DC 與修正）、6.3 節（送禮與偷竊）、6.4 節（讀橋：防護階街坊 0、行者 1、職員 2、帶旗標 manager 或 guard 的企業主管與保全 3）；設計書沒寫的數字（財富倍率中間的值、偷到的錢、大成功的親密度）暫定',
   roster_rule: 'NPC_SYSTEM 10.0（隊伍 4、同行 2）、10.2 節（招募 DC 16）、10.3 節（信任旗標 trust：親密度 20＋一起做完委託，13 位夥伴的旗標照 QUESTS「夥伴線」；0iq-B）、10.4 節（忠誠）、10.5 節（出場費）、10.7 節（起始忠誠）；FIXER 第 6 節（名冊容量）',
-  favor_rule: 'TRADE 4.4 節（小 300、中 1,500）、FIXER 第 8 節（拒絕被討：信譽大跌，數字沒寫：暫定 −3）',
+  favor_rule: 'TRADE 4.4 節（小 300、中 1,500）、FIXER 第 8 節（拒絕被討：信譽大跌，數字沒寫：暫定 −3）；答應還人情的時間：使用者 2026-12-24',
   npc_rule: 'NPC_SYSTEM 第 3、4 節（名單與生成）；數字沒寫的暫定',
   npc_life_rule: 'NPC_SYSTEM 3.2 節（每 3 天 25%）、第 8、9 節（共同記憶、NPC 自己的日子）；數字沒寫的暫定',
   npc_street_rule: 'NPC_SYSTEM 5.2 節（走路時人不動、走動）、5.3 節（活動小字）；dev/adr/0023；dev/work/M7-npc-gaps.md（路人的樣式、字句、時段人數、走動的數字全是暫定示意）',
@@ -574,7 +574,7 @@ export const SOURCES_M7_DISTRICT: Record<string, string> = {
  * M7 載具、世界書、崑崙骨架（dev/work/M7-data-rules.md）。每一批的出處與暫定的格子；規格沒寫的值在工單「規格沒寫或對不上的」列出，由使用者裁決。
  */
 export const SOURCES_M7_RULES: Record<string, string> = {
-  vehicle: 'ITEMS 14.3（型號表：七款、II～III 各一筆；價格公式「載具基準 × 牌子係數」；牌子 id 照 ITEMS 1.2）；DATA 7.6；M7-vehicles。二手三筆（vh_*_used）的數字表上沒有，暫定算法見 PROVISIONAL_M7_RULES',
+  vehicle: 'ITEMS 14.3（型號表：七款、II～III 各一筆；價格公式「載具基準 × 牌子係數」；牌子 id 照 ITEMS 1.2）；DATA 7.6；M7-vehicles。二手四筆（vh_*_used）的數字表上沒有，暫定算法見 PROVISIONAL_M7_RULES',
   vehicle_mod: '欄位表 schemas/vehicle_mod.json 的四個例子；ITEMS 14.3 只定機制（詞綴、每台最多 3 個、三種效果），沒有清單，所以名字與價錢暫定；DATA 7.6',
   vehicle_shop: 'DATA 7.6（vehicle_shop 的 id 就是設施種類的 id）；SITES 薔薇驛一列（加油站、修車廠、載具改裝）與 16.1 節；哪一款在哪一家賣的分法 ITEMS 沒寫，暫定',
   vehicle_rule: 'DATA 7.6 與 M7-vehicles 的預設（DEFAULT_VEHICLE_RULE）；mod_discounts 的折扣：QUESTS「到哪算哪」結局表「走一趟」（rg_roam_end_ride）與野薔薇「一家人」（fc_rose_end_family），STORY_QUESTS 野薔薇一列，改裝費 ×0.8（暫定）；district_mult 與 no_drive 規格只有例子，不寫',
@@ -585,7 +585,7 @@ export const SOURCES_M7_RULES: Record<string, string> = {
 }
 
 export const PROVISIONAL_M7_RULES: Record<string, string[]> = {
-  vehicle: ['vh_yozakura_used', 'vh_howl_used', 'vh_mule_used（級 1、價 ×0.6 捨入到 10、trip_min +2、cover_hp −5，表上沒有二手的數字）'],
+  vehicle: ['vh_street_used（同款是街車 I：3,040 → 1,820）', 'vh_yozakura_used', 'vh_howl_used', 'vh_mule_used（級 1、價 ×0.6 捨入到 10、trip_min +2、cover_hp −5，表上沒有二手的數字）'],
   vehicle_mod: ['vm_turbo', 'vm_rack_big', 'vm_trunk', 'vm_plate（名字、價錢與效果都是欄位表例子）'],
   vehicle_shop: ['gas_garage（賣的 10 筆新車的分法）', 'used_car_lot', 'vehicle_mod_shop'],
   vehicle_rule: ['mod_discounts（兩個旗標任一個成立、×0.8）'],

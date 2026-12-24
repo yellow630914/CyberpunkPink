@@ -204,6 +204,23 @@
     ]
   },
   {
+    "id": "vh_street_used",
+    "name": "二手街車",
+    "class": "motorcycle",
+    "brand": "generic",
+    "grade": 1,
+    "price": 1820,
+    "trip_min": 18,
+    "cargo": 2,
+    "cover_hp": 25,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "二手車行賣的同款，比新的便宜、跑得慢、車身較舊"
+      }
+    ]
+  },
+  {
     "id": "vh_yozakura_used",
     "name": "二手夜櫻",
     "class": "motorcycle",

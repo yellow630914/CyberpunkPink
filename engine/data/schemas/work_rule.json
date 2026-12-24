@@ -153,6 +153,16 @@
         "help": "每做 1 小時依這一班的成功程度加雇主的親密度，單位 1/affinity_scale 點（預設 3、2、0 即 +1、+2/3、0 每小時；DOWNTIME 4.2a）。大失敗看 fumble_affinity",
         "readonly": true
       }
+    },
+    "fame_adult": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "成人階段的豔名",
+        "help": "打工做到成人階段的一班，那一區的豔名加幾點；和有人看的成人場景合計每區每週有上限（lewd_rule.fame_week_cap）",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -186,7 +196,8 @@
         "critical": 3,
         "success": 2,
         "fail": 0
-      }
+      },
+      "fame_adult": 1
     }
   ]
 }

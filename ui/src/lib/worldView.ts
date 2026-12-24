@@ -111,6 +111,12 @@ export function exitList(world: WorldView, lock: string | null = null): WorldVie
   return [...world.exits].map((x) => (lock ? { ...x, blocked: lock } : x)).sort((a, b) => (a.at?.[1] ?? 99) - (b.at?.[1] ?? 99) || (a.at?.[0] ?? 99) - (b.at?.[0] ?? 99))
 }
 
+/** 一張室內的圖（店、住處）的門口那一格（引擎的格子種類 entry）；這一層沒有是 null */
+export function entryOf(grid: Pick<GridView, 'cells'> | null): [number, number] | null {
+  for (const [y, row] of (grid?.cells ?? []).entries()) { const x = row.indexOf('entry'); if (x >= 0) return [x, y] }
+  return null
+}
+
 /** 設施的圖標（0du）：設施自己寫的 `icon`（block 資料的 facilities[標記].icon）蓋過種類的圖示（lib/facilityIcon）；種類也沒有圖示就不畫。 */
 export function facilityIcons(block: { facilities?: Record<string, { icon?: string; type?: string }> } | undefined): Record<string, string> {
   const out: Record<string, string> = {}

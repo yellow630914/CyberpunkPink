@@ -276,6 +276,7 @@ describe('4 時段直播', () => {
       const row = after(h, `data-result="${r}"`, 400)
       expect(text(row)).toContain(`${pv.chance![r]}%`)
       expect(text(row)).toContain(String(pv.heat![r]))
+      expect(text(after(row, 'data-slot-tips', 40))).toContain(pv.tips![r].toLocaleString('en-US'))
     }
     expect(text(after(h, 'data-roll-bonus', 160))).toContain(`對難度 ${pv.roll!.dc}`)
     expect(count(h, /data-roll-part/g)).toBe(pv.roll!.parts.length)

@@ -6,6 +6,7 @@
 //   slot.dc          [{ subs, dc }]  難度四段，由小到大，第一筆的 subs 是 0（訂閱不到 1,000 是 10、1,000 起 13、一萬起 16、十萬起 19）
 //   slot.gain        { fumble, fail, success, critical }  檢定的結果換幾點熱度（0、1、3、6）
 //   slot.hour_heat   每多一小時加幾點（1）；slot.cap 熱度的上限（12）
+//   slot.hour_tips   播 1、2、3 小時的打賞各乘幾倍（1、1.5、2）；熱度不受影響
 //   slot.pop_div     人氣 ÷ 這個數捨去是人氣級（20）；slot.digits_base 訂閱的位數加成 = 訂閱的十進位次方 − 這個數（3；一千 0、一萬 1、十萬 2），最少 0
 //   slot.gear_cap    設備（衍生數值 stream_gear_bonus）最多算幾點（3）
 //   slot.custom      自訂的修正上限：最多 ±check 檢定、±heat 熱度（2、1）
@@ -50,6 +51,8 @@ export interface SlotRules {
   dc: Array<{ subs: number; dc: number }>
   gain: Record<SlotResult, number>
   hour_heat: number
+  /** 時數的打賞倍率，照 SLOT_HOURS 的順序（1、2、3 小時） */
+  hour_tips: number[]
   cap: number
   pop_div: number
   digits_base: number
@@ -71,7 +74,7 @@ export const DEFAULT_SLOT: SlotRules = {
   },
   dc: [{ subs: 0, dc: 10 }, { subs: 1000, dc: 13 }, { subs: 10000, dc: 16 }, { subs: 100000, dc: 19 }],
   gain: { fumble: 0, fail: 1, success: 3, critical: 6 },
-  hour_heat: 1, cap: 12, pop_div: 20, digits_base: 3, gear_cap: 3,
+  hour_heat: 1, hour_tips: [1, 1.5, 2], cap: 12, pop_div: 20, digits_base: 3, gear_cap: 3,
   custom: { check: 2, heat: 1 },
   steady: { check: 1, cap: 6 },
   bold: { check: -1, success_heat: 1 },
@@ -101,6 +104,13 @@ const dcOk = (v: unknown): v is Array<{ subs: number; dc: number }> =>
   Array.isArray(v) && v.length >= 1 && v.length <= 12
   && v.every((r, i) => isRecord(r) && isSafeInt(r.subs) && r.subs >= 0 && isSafeInt(r.dc) && r.dc >= 1 && r.dc <= 40 && (i === 0 ? r.subs === 0 : r.subs > (v[i - 1] as { subs: number }).subs))
 
+const hourTipsOk = (v: unknown): v is number[] => Array.isArray(v) && v.length === SLOT_HOURS.length && v.every((x) => finite(x) && x >= 0 && x <= 10)
+
+/** 播這個時數的打賞乘幾倍；清單外的時數（活動直播沒有時數）是 1。 */
+export function hourTips(slot: Pick<SlotRules, 'hour_tips'>, hours: number | undefined | null): number {
+  return slot.hour_tips[(SLOT_HOURS as readonly number[]).indexOf(hours ?? 0)] ?? 1
+}
+
 function kindProblems(id: string, v: unknown): string[] {
   if (!isRecord(v)) return [`kinds.${id} 要是 { skills, start, street, tags }`]
   const p: string[] = []
@@ -120,6 +130,7 @@ export function slotProblems(v: unknown): string[] {
     if (x !== undefined && !numOk(x, spec)) p.push(`slot.${spec[0]} 要是 ${spec[1]}～${spec[2]} 的${spec[3] ? '整數' : '數字'}`)
   }
   if (v.dc !== undefined && !dcOk(v.dc)) p.push('slot.dc 要是 [{ subs, dc }]：由小到大，第一筆的 subs 是 0，dc 是 1～40 的整數')
+  if (v.hour_tips !== undefined && !hourTipsOk(v.hour_tips)) p.push(`slot.hour_tips 要是 ${SLOT_HOURS.length} 個 0～10 的數字（播 ${SLOT_HOURS.join('、')} 小時的打賞倍率）`)
   if (v.kinds !== undefined) {
     if (!isRecord(v.kinds)) p.push('slot.kinds 要是 { chat, talent, stroll, adult }')
     else {
@@ -144,6 +155,7 @@ export function readSlot(v: unknown): SlotRules {
     else ((out as unknown as Record<string, Record<string, number>>)[keys[0]!]!)[keys[1]!] = x
   }
   if (dcOk(v.dc)) out.dc = v.dc.map((r) => ({ subs: r.subs, dc: r.dc }))
+  if (hourTipsOk(v.hour_tips)) out.hour_tips = [...v.hour_tips]
   if (isRecord(v.kinds)) {
     for (const id of SLOT_KINDS) {
       const k = own(v.kinds, id) ? v.kinds[id] : undefined

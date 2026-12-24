@@ -12,6 +12,7 @@
     "axis_max": 5,
     "axis_threshold": 10,
     "fame_step": 25,
-    "fame_penalty": 1
+    "fame_penalty": 1,
+    "fame_week_cap": 10
   }
 ]

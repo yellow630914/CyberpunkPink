@@ -4,6 +4,7 @@
  */
 import type { BoundView, ContractRule, HolderAdjustItem, HolderContractView, HolderEvent, OrderView, PayoffQuote } from '@engine/src/features/contract'
 import type { PersonView } from '@engine/src/features/security'
+import { formatDuration } from '@engine/src'
 
 /** 規矩的種類（引擎的 zone、curfew、dress）的名字。 */
 export const RULE_NAME: Record<ContractRule['kind'], string> = { zone: '禁區', curfew: '宵禁', dress: '指定服裝' }
@@ -42,6 +43,8 @@ export interface OrderRow {
   arrived: boolean
   /** 還沒回應：可以選照做或抗拒 */
   sent: boolean
+  /** 「做完了」的字：要花時間的寫出多久 */
+  doneText: string
   /** 抗拒的 DC 與成功率（只有 sent 的） */
   resistText: string
   resistTitle: string
@@ -55,7 +58,7 @@ export function orderRows(view: BoundView): OrderRow[] {
     const live = o.state === 'sent' || o.state === 'doing' || o.state === 'forced'
     return {
       id: o.id, name: o.name, stateName: o.state_name, live, overdue: o.state === 'overdue' || (live && o.minutes_left !== null && o.minutes_left < 0), left: live ? leftText(o.minutes_left) : '',
-      penalty: o.state === 'overdue' || o.outcome ? o.outcome?.text ?? '' : (o.on_overdue ?? []).join('、'), place: o.place_name ?? '', goto: o.goto ? { name: o.goto.name, here: o.goto.here, ...(o.goto.block ? { block: o.goto.block } : {}) } : null, asked: o.asked, arrived: o.arrived, sent: o.state === 'sent',
+      penalty: o.state === 'overdue' || o.outcome ? o.outcome?.text ?? '' : (o.on_overdue ?? []).join('、'), place: o.place_name ?? '', goto: o.goto ? { name: o.goto.name, here: o.goto.here, ...(o.goto.block ? { block: o.goto.block } : {}) } : null, asked: o.asked, arrived: o.arrived, sent: o.state === 'sent', doneText: o.minutes ? `做完了（${formatDuration(o.minutes)}）` : '做完了',
       resistText: o.resist ? `DC ${o.resist.dc}・成功率 ${pct(o.resist.chance)}` : '',
       resistTitle: o.resist ? o.resist.breakdown.map((b) => `${b.label} ${b.value >= 0 ? '+' : ''}${b.value}`).join('；') : '', forceable: o.resist?.forceable ?? true,
     }

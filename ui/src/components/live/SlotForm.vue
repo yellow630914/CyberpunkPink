@@ -145,12 +145,12 @@ async function start(): Promise<void> {
         <ul class="parts"><li v-for="(p, i) in pv.start.parts" :key="i"><span>{{ p.label }}</span><b class="mono">{{ p.value }}</b></li></ul>
       </template>
       <table v-if="pv.chance && pv.heat" class="res" data-slot-results>
-        <thead><tr><th>結果</th><th>機率</th><th>檢定換的熱度</th><th>總熱度（上限 {{ pv.cap }}）</th></tr></thead>
+        <thead><tr><th>結果</th><th>機率</th><th>檢定換的熱度</th><th>總熱度（上限 {{ pv.cap }}）</th><th>打賞</th></tr></thead>
         <tbody>
-          <tr v-for="r in SLOT_RESULTS" :key="r" :data-result="r"><td>{{ SLOT_RESULT_NAME[r] }}</td><td class="mono" data-chance>{{ pv.chance![r] }}%</td><td class="mono">+{{ pv.gain[r] }}</td><td class="mono" data-heat>{{ pv.heat![r] }}</td></tr>
+          <tr v-for="r in SLOT_RESULTS" :key="r" :data-result="r"><td>{{ SLOT_RESULT_NAME[r] }}</td><td class="mono" data-chance>{{ pv.chance![r] }}%</td><td class="mono">+{{ pv.gain[r] }}</td><td class="mono" data-heat>{{ pv.heat![r] }}</td><td class="mono" data-slot-tips>{{ (pv.tips?.[r] ?? 0).toLocaleString('en-US') }}</td></tr>
         </tbody>
       </table>
-      <p v-if="pv.scene" class="t-fine" data-slot-scene>單人場景（最多 {{ pv.scene_rounds }} 個回合）<Hint>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</Hint></p>
+      <p v-if="pv.scene" class="t-fine" data-slot-scene>單人場景（最多 {{ pv.scene_rounds }} 個回合）・打賞 ×{{ pv.tips_mult ?? 1 }}<Hint>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</Hint></p>
       <p v-if="pv.minutes" class="t-fine" data-slot-minutes>開播花 {{ pv.minutes.start }} 分鐘、收播再花 {{ pv.minutes.end }} 分鐘。</p>
       <p v-if="why" class="warn" data-slot-block>{{ why }}</p>
     </section>

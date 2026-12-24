@@ -1,7 +1,7 @@
 // L6 功能 npcs：共同記憶（NPC_SYSTEM 第 8 節；dev/work/M2-npc-life.md）。程式照規則記、檢索與合併，不經過 AI。
 //
 // 記：每一份報告提交前（report.before 掛鉤）照 8.1 節那張表決定記不記與重要程度，記成這份報告最後一筆變更（npcs.memory.add），
-//     所以不多出一份報告，時間用套用時的（也就是這份報告做完之後的）。被收回的報告（retracted）不另外記；回到快照時記憶留著（rewind.keep）。
+//     所以不多出一份報告，時間用套用時的（也就是這份報告做完之後的）。被收回的報告（retracted）不另外記；回到快照時記憶與等摘要的佇列跟著狀態回去，只有流水號接著走（rewind.keep）。
 //     事件自己用 memory 效果指定的照指定，不再另外自動記一筆。
 // 檢索：recall（8.2 節的分數）。合併：超過 limit 筆時照 8.3 節（先同一天、再十天；最近 50 筆、重要以上、釘選的不動），在加入的那一刻做。
 // 合併的摘要（M7-log-memory；dev/adr/0034 第五節）：合併照舊是程式做的、字先用程式的「合併 N 筆：……等」；合併出來的那一筆排進 merges，
@@ -473,7 +473,6 @@ export function forgetMemory(_k: Kernel, state: GameState, id: string): ReportDr
 // ---- 變更、效果、掛鉤 ----
 
 const sortedUnique = (ids: unknown): string[] => [...new Set((Array.isArray(ids) ? ids : []).filter(isText))].sort()
-const isMerge = (q: unknown): q is MemoryMerge => isRecord(q) && isText(q.id) && Array.isArray(q.texts) && q.texts.every((t) => typeof t === 'string') && Array.isArray(q.who) && q.who.every(isText)
 /** 換掉等摘要的佇列（空的就拿掉這個欄位）。 */
 function setMerges(s: { merges?: MemoryMerge[] }, list: MemoryMerge[]): void {
   if (list.length > 0) s.merges = list
@@ -592,21 +591,14 @@ export function registerMemory(k: Kernel): void {
     },
   })
 
-  // 回到快照之後把回去之前的記憶整份放回來（rewind.keep）；等摘要的佇列一起（M7-log-memory；沒寫 merges 的舊寫法當空的）
-  k.changes.register<Change & { memories: Memory[]; seq: number; merges?: MemoryMerge[] }>({
+  // 回到快照（rewind.keep）：記憶與等摘要的佇列跟著狀態回去，只有流水號接著往下走（和報告的流水號一樣）——
+  // 編號重複的話，還在等 AI 的合併摘要回來時會寫到回去之後另一筆同編號的合併上
+  k.changes.register<Change & { seq: number }>({
     op: 'npcs.memory.keep', owner: OWNER,
-    validate: (_s, c) => [
-      ...(Array.isArray(c.memories) && c.memories.every((m) => isRecord(m) && isText(m.id) && isText(m.text) && isWeight(m.weight) && isValidTime(m.at) && Array.isArray(m.who)) ? [] : ['memories 要是記憶的陣列']),
-      ...(isSafeInt(c.seq) && c.seq >= 0 ? [] : ['seq 要是 0 以上的整數']),
-      ...(c.merges === undefined || (Array.isArray(c.merges) && c.merges.every(isMerge)) ? [] : ['merges 要是 { id, texts, who } 的陣列']),
-    ],
+    validate: (_s, c) => (isSafeInt(c.seq) && c.seq > 0 ? [] : ['seq 要是 1 以上的整數']),
     apply(state, c) {
       const s = ensureNpcs(state)
-      if (c.memories.length > 0) s.memories = clone(c.memories)
-      else delete s.memories
-      if (c.seq > 0) s.memSeq = c.seq
-      else delete s.memSeq
-      setMerges(s, clone(c.merges ?? []))
+      s.memSeq = Math.max(s.memSeq ?? 0, c.seq)
     },
   })
 
@@ -645,10 +637,7 @@ export function registerMemory(k: Kernel): void {
   })
 
   k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => {
-    const cur = readNpcs(current)
-    const was = readNpcs(restored)
-    if (JSON.stringify(cur.memories ?? []) === JSON.stringify(was.memories ?? []) && (cur.memSeq ?? 0) === (was.memSeq ?? 0)
-      && JSON.stringify(cur.merges ?? []) === JSON.stringify(was.merges ?? [])) return undefined
-    return [{ op: 'npcs.memory.keep', memories: clone(cur.memories ?? []), seq: cur.memSeq ?? 0, ...(cur.merges?.length ? { merges: clone(cur.merges) } : {}) }]
+    const seq = readNpcs(current).memSeq ?? 0
+    return seq > (readNpcs(restored).memSeq ?? 0) ? [{ op: 'npcs.memory.keep', seq }] : undefined
   })
 }

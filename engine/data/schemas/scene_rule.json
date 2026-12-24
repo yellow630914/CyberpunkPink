@@ -1220,6 +1220,16 @@
         "label": "場景花的時間",
         "help": "場景結束時一次加上：分鐘 = max(最少分鐘, 回合數 × 每回合分鐘)；略過也算；委託副本裡的場景不另外加"
       }
+    },
+    "fame_watched": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "有人看的豔名",
+        "help": "成人場景有人看或上鏡，主角所在的區豔名加幾點；和成人階段的打工合計每區每週有上限（lewd_rule.fame_week_cap）；私下的場景不加",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -1467,7 +1477,8 @@
       "time": {
         "round_minutes": 5,
         "min_minutes": 15
-      }
+      },
+      "fame_watched": 2
     }
   ]
 }

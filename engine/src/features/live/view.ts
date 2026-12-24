@@ -8,7 +8,8 @@ import { riskLines } from './open'
 import { isAdultSession } from './camera'
 import type { SessionCamera } from './model'
 import type { SlotDirection, SlotKind, SlotResult } from './slotrules'
-import { SLOT_DIRECTION_NAME, SLOT_KIND_NAME } from './slotrules'
+import { SLOT_DIRECTION_NAME, SLOT_KIND_NAME, hourTips } from './slotrules'
+import { tipsOf } from './settle'
 import { meterOf } from '../../core'
 import type { GameState } from '../../core'
 
@@ -94,12 +95,12 @@ export function liveView(k: Kernel, state: GameState): LiveView {
       id: s.id, mode: s.mode, template: { id: s.template, name: s.mode === 'slot' && s.kind ? `${SLOT_KIND_NAME[s.kind]}時段直播` : (tpl?.name ?? s.template) },
       host: s.host ? { ...s.host, name: HOST_NAME[s.host.kind] } : null,
       heat: s.heat, viewers: { count: v.viewers, base: v.base, mult: v.mult, tier: v.tier, tier_name: VIEWER_TIER_NAME[v.tier] },
-      tips: s.tips, goals, highlights: s.highlights.map((h) => ({ ...h, name: h.event === 'highlight' ? '亮點' : (EVENT_NAME[h.event as keyof typeof EVENT_NAME] ?? h.event) })), counts: { ...s.counts }, chat: [...(s.chat ?? [])],
+      tips: s.mode === 'slot' ? Math.floor(s.tips * hourTips(rules.slot, s.hours) + 1e-9) : s.tips, goals, highlights: s.highlights.map((h) => ({ ...h, name: h.event === 'highlight' ? '亮點' : (EVENT_NAME[h.event as keyof typeof EVENT_NAME] ?? h.event) })), counts: { ...s.counts }, chat: [...(s.chat ?? [])],
       secret: s.secret === true, risk: tpl ? riskLines(tpl, s.secret === true) : [],
       house: s.house ? { ...s.house, halved_views: s.house.viewers_mult < 1, gives_tips: s.house.tips_mult > 0 } : null, camera: s.camera ? { ...s.camera, pov: { ...s.camera.pov } } : null, first_person: s.camera?.first_person === true,
       projection: {
         heat, subs: toChannel && k.meters.has('subs') ? Math.floor(subsOfHeat(rules, heat, pv.viewers) * (s.camera?.first_person === true && !isAdultSession(s) ? rules.first_person.subs_mult : 1) + 1e-9) : 0,
-        tips: Math.floor((heat * rules.heat_tips + done.reduce((n, g) => n + g.tip, 0)) * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) + 1e-9),
+        tips: tipsOf(k, state, s, heat, done.reduce((n, g) => n + g.tip, 0)),
       },
       slot: s.mode === 'slot' && s.kind
         ? {

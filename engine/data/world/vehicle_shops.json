@@ -19,6 +19,7 @@
     "id": "used_car_lot",
     "name": "二手車行",
     "sells": [
+      "vh_street_used",
       "vh_yozakura_used",
       "vh_howl_used",
       "vh_mule_used"

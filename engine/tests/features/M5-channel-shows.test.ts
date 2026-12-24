@@ -215,7 +215,7 @@ describe('節目與規則的資料（預設六筆、資料蓋掉）', () => {
     const byId = Object.fromEntries(DEFAULT_SHOWS.map((s) => [s.id, s]))
     expect([byId.live_news!.slots, byId.feature!.slots, byId.gossip!.slots, byId.talk!.slots]).toEqual([1, 2, 1, 1])
     expect([byId.live_news!.cost, byId.feature!.cost, byId.gossip!.cost, byId.talk!.cost, byId.scoop!.cost]).toEqual([300, 800, 200, 100, 500])
-    expect(byId.concert!.cost).toEqual({ basement: 200, livehouse: 600, theater: 1500, festival: 3000, dome: 3000 })
+    expect(byId.concert!.cost).toEqual({ basement: 100, livehouse: 300, theater: 800, festival: 1800, dome: 1800 })
     expect(byId.concert!.materials).toEqual([0, 3])
     expect(byId.scoop!.materials).toEqual([1, 1])
     expect(byId.scoop!.min_quality).toBe(3)
@@ -787,7 +787,7 @@ describe('業配、金主與假料', () => {
 
 // ===================================================================================================================
 describe('公演（MEDIA 4.3a）', () => {
-  it('不站在舞台上被擋；站上舞台才知道製作費（地下室 200、live house 600）；酒吧不是舞台', () => {
+  it('不站在舞台上被擋；站上舞台才知道製作費（地下室 100、live house 300）；酒吧不是舞台', () => {
     const g = make({ media: false })
     const input: EpisodeInput = { show: 'concert', host: 'bud', materials: [] }
     expect(episodePreview(g.k, g.state, input).blocks).toContain('「公演」要站在舞台上（地下室、live house、劇場……），你現在不在舞台上。')
@@ -796,13 +796,13 @@ describe('公演（MEDIA 4.3a）', () => {
     setToy(g, { facility: 'fac_basement' })
     const pv = episodePreview(g.k, g.state, input)
     expect(pv.blocks).toEqual([])
-    expect(pv.cost).toBe(200)
+    expect(pv.cost).toBe(100)
     expect(pv.where.stage).toMatchObject({ type: 'fac_basement', size: 'basement' })
     setToy(g, { facility: 'fac_livehouse' })
-    expect(episodePreview(g.k, g.state, input).cost).toBe(600)
+    expect(episodePreview(g.k, g.state, input).cost).toBe(300)
     const own = ch(g).budget.own.cred
     air(g, input, 'flop') // 觀看 200 → 廣告 20
-    expect(ch(g).budget.own.cred).toBe(own - 600 + 20)
+    expect(ch(g).budget.own.cred).toBe(own - 300 + 20)
   })
 
   it('檔期：劇場要門路（stage.requires 不成立被擋、寫出原因）；成人檔只在地下室與 live house', () => {
@@ -812,7 +812,7 @@ describe('公演（MEDIA 4.3a）', () => {
     give(g, [{ op: 'flag', key: 'theater_ok', value: true }])
     const pv = episodePreview(g.k, g.state, input)
     expect(pv.blocks).toEqual([])
-    expect(pv.cost).toBe(1500)
+    expect(pv.cost).toBe(800)
     expect(episodePreview(g.k, g.state, { ...input, tier: 'edgy' }).blocks.join()).toContain('「公演」的擦邊檔只開得出來在這幾種舞台：basement、livehouse')
     setToy(g, { facility: 'fac_basement' })
     expect(episodePreview(g.k, g.state, { ...input, tier: 'adult' }).blocks).toEqual([])

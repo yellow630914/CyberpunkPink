@@ -133,6 +133,7 @@ const stepText = (p: Play): string => p.beats.filter((b) => b.tag !== 'round' &&
 /** 沒有結束的一步（scene.act、scene.next）：場景狀態整份換掉，加感載與餘韻的差。 */
 export function stepDraft(p: Play, action: 'scene.act' | 'scene.next'): ReportDraft {
   p.s.step += 1
+  if (!p.s.watched && watchedNow(p.k, p.state, p.s)) p.s.watched = true
   const changes: Change[] = [{ op: 'ext', key: EXT, value: clone(p.s) }, ...trackChanges(p, false)]
   changes.push(...consumeChanges(p), ...mountChanges(p, false))
   const d = sceneDraft(p.state, p, action, p.beats, changes, action === 'scene.act' ? 'act' : 'next', stepText(p))
@@ -168,6 +169,18 @@ export function afterFx(k: Kernel, p: Pick<Play, 's' | 'state'>): { changes: Cha
     }
   }
   return out
+}
+
+/**
+ * 有人看或上鏡的一場：主角所在的區豔名 +fame_watched（效果 fame_weekly，lewd 的；沒有人註冊就沒有）。不加的：私下的、內海的夢、牆外沒有訊號的地方（地圖的 ext.no_live），
+ * 開場的那份報告已經加過的（fame_given）、時段直播開的（origin.by 是 live：收播時那一場直播自己加）。
+ */
+function fameFx(k: Kernel, p: Pick<Play, 's' | 'state' | 'rules'>): { changes: Change[]; lines: string[]; clamps: ClampNote[] } {
+  const { s, state, rules } = p
+  const at = state.maps?.at
+  const dark = s.dream === true || (!!at && state.maps.instances[at.map]?.ext?.no_live === true)
+  if (rules.fame_watched <= 0 || dark || s.fame_given || s.origin.by === 'live' || !(s.watched || watchedNow(k, state, s))) return { changes: [], lines: [], clamps: [] }
+  return settleEffects(k, state, s.pc, [{ kind: 'fame_weekly', amount: rules.fame_watched }])
 }
 
 /** 場景的一整場紀錄（結束的報告帶它，AI 寫整場的正文讀它）。主角說話的那一句 data 帶 said（原文；FIX-scene-said），字照舊。 */
@@ -249,7 +262,8 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
   const brd = settleEffects(k, state, s.pc, growth.bridge)
   const bridgeGain = brd.changes.length > 0 ? growth.bridge_gain : undefined
   const aft = afterFx(k, p)
-  const fx = { changes: [...rel.changes, ...tend.changes, ...brd.changes, ...aft.changes], lines: [...rel.lines, ...tend.lines, ...brd.lines, ...aft.lines], clamps: [...rel.clamps, ...tend.clamps, ...brd.clamps, ...aft.clamps] }
+  const fame = fameFx(k, p)
+  const fx = { changes: [...rel.changes, ...tend.changes, ...brd.changes, ...aft.changes, ...fame.changes], lines: [...rel.lines, ...tend.lines, ...brd.lines, ...aft.lines, ...fame.lines], clamps: [...rel.clamps, ...tend.clamps, ...brd.clamps, ...aft.clamps, ...fame.clamps] }
 
   // 沉溺（P43）：收尾給的或照退路，加上全檔過載累積的那一份，合計夾在 −4～+4，往下走 sink 效果（下限會擋）；別的座位只有過載累積的那一份
   const sink = planSink(k, p, pairIds, closing, notes)
@@ -408,7 +422,8 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const brd = settleEffects(k, state, s.pc, growth.bridge)
   const bridgeGain = brd.changes.length > 0 ? growth.bridge_gain : undefined
   const aft = afterFx(k, p)
-  const fx = { changes: [...tend.changes, ...brd.changes, ...aft.changes], lines: [...tend.lines, ...brd.lines, ...aft.lines], clamps: [...tend.clamps, ...brd.clamps, ...aft.clamps] }
+  const fame = fameFx(k, p)
+  const fx = { changes: [...tend.changes, ...brd.changes, ...aft.changes, ...fame.changes], lines: [...tend.lines, ...brd.lines, ...aft.lines, ...fame.lines], clamps: [...tend.clamps, ...brd.clamps, ...aft.clamps, ...fame.clamps] }
 
   // 性經歷：只加單人的次數、用過的姿勢與碰過的標籤
   const record: Change | null = amnesia ? null : { op: 'actor.ext', id: s.pc, key: 'sex_record', value: recordSolo(rec, { poses: used, tags: touched }) }

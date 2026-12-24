@@ -808,8 +808,8 @@ describe('成人時段直播：三步（開播 → 表演 → 收播）', () => 
     expect(r!.action).toBe('live.end')
     const e = live(g).log[0]!
     expect(e).toMatchObject({ mode: 'slot', heat: heatBefore, record: true })
-    // 熱度換打賞與訂閱：時段直播的式子（每點熱度 8 塊、6 個訂閱、觀看數 ÷ 400）
-    expect(e.tips).toBe(heatBefore * 8)
+    // 熱度換打賞與訂閱：時段直播的式子（每點熱度 8 塊、2 小時 ×1.5、6 個訂閱、觀看數 ÷ 400）
+    expect(e.tips).toBe(heatBefore * 8 * 1.5)
     expect(e.subs).toBe(heatBefore * 6 + Math.floor((e.viewers ?? 0) / 400))
     expect(live(g).session).toBeNull()
   })

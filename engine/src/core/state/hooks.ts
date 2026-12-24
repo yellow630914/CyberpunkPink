@@ -225,7 +225,7 @@ export interface HookMap {
   'turn.launched': [{ state: GameState; report: Report; reports: readonly Report[] }, ReportDraft[] | void]
   /**
    * 回到快照（委託副本的撤退、戰敗後的回退；SERIES 第 6 節）：current 是回去之前的狀態，restored 是快照那一刻的狀態。
-   * 紀錄由核心保留；功能要保留自己那一塊（性經歷、共同記憶……）就回傳變更，套在 restored 上。
+   * 紀錄由核心保留；功能要保留自己那一塊（例：性經歷）就回傳變更，套在 restored 上。
    */
   'rewind.keep': [{ current: GameState; restored: GameState; reason?: ReportRewind['reason'] }, Change[] | void]
   /**

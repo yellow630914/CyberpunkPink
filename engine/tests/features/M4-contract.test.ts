@@ -757,7 +757,11 @@ describe('走到了與做完', () => {
     expect(reports(g, 'contract.order')[0]!.outcome.result).toBe('asked')
     g.commit(completeDraft(g.k, g.state, { order: O(1) }))
     expect(sat(g)).toBe(58)
-    for (let i = 0; i < 3; i++) g.commit(askOrderDraft(g.k, g.state, { kind: 'errand' }))
+    // 一天一次：隔天再要；佇列滿了擋的是另一句
+    toTime(g, 4, 9)
+    g.commit(askOrderDraft(g.k, g.state, { kind: 'errand' }))
+    toTime(g, 5, 0)
+    while (mine(g).queue.filter((o) => o.state === 'sent' || o.state === 'doing').length < 3) order(g, 'errand')
     expect(askOrderBlock(g.k, g.state, { kind: 'errand' })).toMatch(/沒做完/)
     expect(reasonOf(() => askOrderDraft(g.k, g.state, { kind: 'errand' }))).toMatch(/沒做完/)
     const g2 = make({ rules: { contentOff: ['contract_dom'] } })

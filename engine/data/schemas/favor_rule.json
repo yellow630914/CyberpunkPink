@@ -60,6 +60,41 @@
         "label": "拒絕被討時的信譽變化",
         "readonly": true
       }
+    },
+    "minutes": {
+      "type": "object",
+      "properties": {
+        "small": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "small",
+            "readonly": true
+          }
+        },
+        "mid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "mid",
+            "readonly": true
+          }
+        },
+        "big": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "big",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "答應還人情要花幾分鐘"
+      }
     }
   },
   "required": [
@@ -78,7 +113,12 @@
         "small": 300,
         "mid": 1500
       },
-      "refuse_rep": -3
+      "refuse_rep": -3,
+      "minutes": {
+        "small": 60,
+        "mid": 180,
+        "big": 480
+      }
     }
   ]
 }
