@@ -1829,7 +1829,7 @@
   3. 拿自己的珠子去換別人的（交涉 10，`need: has_item { id: acc_beads }`）。成功：`roster_add { who: $a }`（換珠子的人留下了聯絡方式）；失敗：沒事。
   4. 只看，不掀（不擲）：感載 −5。
 - **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；V-C3 C3-001：覆蓋原本的 `$a`，整件事件都換；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa], faction: lonestar } }`；yuri：覆蓋 `$a: { gen: { gender: female, faction: lonestar } }`。
-- **篩選**：選項 1 帶 `tendency:暴露`。串珠夜的兩天東側的曝露度容忍 +1（[LIFE](../world/LIFE.md) 8.2 節），所以掀上衣這一下不會觸發「穿出門」那一組的事件。「孤星連或野薔薇」的好感暫定寫孤星連（BP8）。
+- **篩選**：選項 1 帶 `tendency:暴露`。串珠夜那一天東側的曝露度容忍 +1（[LIFE](../world/LIFE.md) 8.2 節），所以掀上衣這一下不會觸發「穿出門」那一組的事件。「孤星連或野薔薇」的好感暫定寫孤星連（BP8）。
 
 **十二、任務帶出的事件**
 

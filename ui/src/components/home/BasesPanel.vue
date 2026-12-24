@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -22,7 +22,10 @@ const preview = computed(() => e.bills.preview())
 /** 週租實際付哪一種（帳單那一項）；b.pool 是押金付的那一種 */
 const rentKind = (b: { id: string; home: boolean; pool: 'cred' | 'cash' }) => moneyKind(rentPoolOf(preview.value, b.home ? 'rent' : `rent:${b.id}`, b.pool))
 const safes = computed(() => bases.value.filter((b) => !b.home))
+/** 花大錢的（買斷、加裝）先問一次：正在問的是哪一列；做了別的事就收起來 */
+const asking = ref<string | null>(null)
 async function run(p: Promise<ActOutcome>, fallback: string) {
+  asking.value = null
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
@@ -48,7 +51,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
         <button v-if="!b.home" type="button" class="btn sm" :data-goto="b.id" @click="goThere(b)">去那裡</button>
         <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id)" :data-set-main="b.id" @go="run(e.home.setMain(b.id), '現在搬不了。')">設成家（自己搬）</ReasonButton>
         <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id, true)" :data-set-main-hire="b.id" @go="run(e.home.setMain(b.id, true), '現在搬不了。')">請人搬<template v-if="b.move_count > 0">（{{ b.move_count }} 件，每件 {{ b.move_each }}，共 {{ b.move_total }}）</template></ReasonButton>
-        <template v-if="b.buy_price !== null && !b.owned"><ReasonButton sm :reason="e.home.buyBlock(b.id)" :data-buy="b.id" @go="run(e.home.buy(b.id), '現在買不了。')">買斷 <MoneyTag kind="acc" :amount="b.buy_price" :size="11" /></ReasonButton></template>
+        <template v-if="b.buy_price !== null && !b.owned"><template v-if="asking === `buy:${b.id}`"><span class="warn-t" data-buy-ask>買下來要花 {{ fmt(b.buy_price) }}。確定嗎？</span><button type="button" class="btn sm pri" data-buy-confirm @click="run(e.home.buy(b.id), '現在買不了。')">確定</button><button type="button" class="btn sm" @click="asking = null">取消</button></template><ReasonButton v-else sm :reason="e.home.buyBlock(b.id)" :data-buy="b.id" @go="asking = `buy:${b.id}`">買斷 <MoneyTag kind="acc" :amount="b.buy_price" :size="11" /></ReasonButton></template>
         <ReasonButton v-if="b.owned" sm :reason="e.home.sellBlock(b.id)" :data-sell="b.id" @go="run(e.home.sell(b.id), '現在賣不了。')">賣回</ReasonButton>
         <ReasonButton sm :reason="e.home.leaveBlock(b.id)" :data-leave="b.id" @go="run(e.home.leave(b.id), '現在退不了租。')">退租</ReasonButton>
       </div>
@@ -58,7 +61,8 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
           <b>{{ m.name }}</b>
           <small><MoneyTag kind="acc" :amount="m.cost" :size="11" />・{{ m.days }} 天</small>
           <span v-if="b.mods.some((x) => x.id === m.id)" class="tag" data-mod-done>已經有了</span>
-          <ReasonButton v-else sm :reason="e.home.addModBlock(b.id, m.id)" :data-add-mod="m.id" @go="run(e.home.addMod(b.id, m.id), '現在改裝不了。')">加裝</ReasonButton>
+          <template v-else-if="asking === `mod:${b.id}:${m.id}`"><span class="warn-t" data-mod-ask>要花 {{ fmt(m.cost) }}，工期 {{ m.days }} 天。確定嗎？</span><button type="button" class="btn sm pri" data-mod-confirm @click="run(e.home.addMod(b.id, m.id), '現在改裝不了。')">確定</button><button type="button" class="btn sm" @click="asking = null">取消</button></template>
+          <ReasonButton v-else sm :reason="e.home.addModBlock(b.id, m.id)" :data-add-mod="m.id" @go="asking = `mod:${b.id}:${m.id}`">加裝</ReasonButton>
         </div>
       </div>
     </div>

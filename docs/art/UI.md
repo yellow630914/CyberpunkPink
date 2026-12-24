@@ -242,7 +242,7 @@
 
 ### 3.3 待處理事件
 
-指令到期、討債上門、名冊上的人出事、戰敗事件、人情被討、頻道的事件等要玩家回應的事。**推算在引擎**：核心的掛點 `pending.list`，每個功能回答自己那一塊；`Game.pendingList()` 回排好的清單，每一列是 `{ id, kind, title, body?, blocking, due, ref?, who?, owner }`，擋路的在前、期限早的在前（M7-engine-followups 第二輪；dev/adr/0030 第二節）。`who` 是這一件是誰的事：中間人的兩種（等入帳的、指名找你的）帶中間人的 id，介面直接開那位中間人的店（M7-engine-followups-3；dev/adr/0033 第八節）。導演排隊的擋住型事件（`director:deferred:…`，`ref` 是事件 id）可以按「叫出來」：引擎 `callEventBlock(k, state, 事件)` 說現在能不能（不能是原因），`callEvent` 回要提交的報告草稿，照導演自己放行的同一套開事件視窗、記一次放行（城裡與範圍每天的上限不管）。元件只管顯示與「稍後」：「稍後」只記在介面，不寫存檔。示意頁：[背包與日常](../mockups/daily.html) 的「待處理」分頁。
+指令到期、討債上門、名冊上的人出事、戰敗事件、頻道的事件等要玩家回應的事。**推算在引擎**：核心的掛點 `pending.list`，每個功能回答自己那一塊；`Game.pendingList()` 回排好的清單，每一列是 `{ id, kind, title, body?, blocking, due, ref?, who?, owner }`，擋路的在前、期限早的在前（M7-engine-followups 第二輪；dev/adr/0030 第二節）。`who` 是這一件是誰的事：中間人的兩種（等入帳的、指名找你的）帶中間人的 id，介面直接開那位中間人的店（M7-engine-followups-3；dev/adr/0033 第八節）。導演排隊的擋住型事件（`director:deferred:…`，`ref` 是事件 id）可以按「叫出來」：引擎 `callEventBlock(k, state, 事件)` 說現在能不能（不能是原因），`callEvent` 回要提交的報告草稿，照導演自己放行的同一套開事件視窗、記一次放行（城裡與範圍每天的上限不管）。元件只管顯示與「稍後」：「稍後」只記在介面，不寫存檔。示意頁：[背包與日常](../mockups/daily.html) 的「待處理」分頁。
 
 - 引擎已有回答（M7-engine-followups-feature；暫定）：
   - **defeat**：等著選的戰敗一列（`defeat:<戰鬥>`，kind defeat，擋路，ref 是那一場戰鬥）。
@@ -250,7 +250,7 @@
   - **roster**：名冊上的人受傷或被抓，一人一列（`roster:<人>`，kind roster，ref 是那個人）；忙著、躲風頭不算。
   - **fixer**：做完等入帳的委託（`fixer:end:<委託>`）、還沒過期的指名委託（`fixer:pushed:<中間人>:<offer>`，期限是 until）；kind commission。
   - **contract**：狀態是 sent 或 doing 的指令（`contract:<指令>`，期限是 deadline）；kind contract。
-  - **director**：開著的事件視窗（擋路）、排隊的擋住型事件（期限是 until）；事件的範圍是 channel 時 kind 是 channel，其餘是 event。人情被討與頻道的事件都是導演的事件，由這兩列處理，favors 與 channel 不另外回答；導演排隊的通知不列（介面另外顯示件數）；債不列。
+  - **director**：開著的事件視窗（擋路）、排隊的擋住型事件（期限是 until）；事件的範圍是 channel 時 kind 是 channel，其餘是 event。頻道的事件是導演的事件，由這兩列處理，favors 與 channel 不另外回答；導演排隊的通知不列（介面另外顯示件數）；債不列。
   - 畫面改讀 `pendingList()` 在介面細單 M7-engine-followups-ui 第 2 項。
 
 - 每件一列：種類的色塊（帳單、人情、名冊、頻道、委託……；引擎的 kind 是 bill、favor、roster、channel、commission、defeat、contract、event）、一句標題、一兩句說明、期限（橘字）、處理或稍後。「處理」照 owner 與 ref 開那個功能的畫面。

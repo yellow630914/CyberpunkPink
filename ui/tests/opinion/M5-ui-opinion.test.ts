@@ -216,6 +216,8 @@ describe('1 開戰前的準備', () => {
     expect(want.length).toBe(3)
     const pick = { desk: [], bring: [], outsource: null }
     const h = await render(pinia, PrepPanel, { prep, pick })
+    // 回合數旁邊寫整場要多久（v0.1.4 C1）；委託副本裡時間不走，不寫
+    expect(text(after(h, 'data-whole-time', 60))).toContain(`打完約 ${prep.rounds * DEFAULT_OPINION_RULES.round_minutes / 60} 小時`)
     for (const o of want) {
       const row = after(h, `data-bring="${o.ref}"`, 900)
       expect(row).toContain(o.title)
@@ -744,6 +746,7 @@ describe('6 委託副本的輿論面', () => {
     for (const it of items) expect(text(h)).toContain(it.line)
     expect(h).toContain('data-open-item data-got="0"')
     expect(h).toContain('data-prep-outsource')
+    expect(h).not.toContain('data-whole-time')
     expect(h).not.toContain('data-decisive')
     // 副本畫面（0ew-6 起是 StageDialog）：選了分支之後準備就畫在進入這一段上面
     const tab = await render(pinia, RunTab, {}, '/commission')

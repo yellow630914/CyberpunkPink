@@ -6121,3 +6121,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4644 | 整頁的那件事不在了（戰鬥收掉、讀檔、直接打開），那一頁照引擎現在開著的事換頁，都沒有就回主畫面 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
 | 4645 | 狀態列放不下時照固定順序整項收掉，不切字、不折行；會折行的手機版面除外 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
 | 4646 | 帳單頁把頻道本週的計數和上一次結算的結果分開標示 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4647 | 事件、任務、戰敗事件開的場景沒到目的，結算與給 AI 的摘要都不寫「沒有達成」；達成照寫；玩家開的與委託的兩種都寫 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M2-scene.test.ts` |
+| 4648 | 近況句子裡的 `$self` 換成那個人的名字，畫面與報告看不到代號 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M6-npc-life.test.ts`、`engine/tests/data/M6-fix-data.test.ts` |
+| 4649 | 任務開頭有 `requires.hours` 而沒有別的提示時，標記帶「只在 H1 點到 H2 點」 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M6-quest-start.test.ts` |
+| 4650 | 家園升級、買斷、加裝先問一次，按確定才扣錢；同居、帶回來坐坐不能按時不寫成功率 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `ui/tests/home/M5-ui-home.test.ts` |
+| 4651 | 檢定加成的條件要寫出來，不出現「檢定檢定」 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `ui/tests/fix/0ih-batch7.test.ts`、`ui/tests/whitebox/S5b-craft.test.ts` |

@@ -124,6 +124,14 @@ describe('其他畫面的結構', () => {
     expect(mainSrc).toContain('leaveShop')
     expect(mainSrc).toContain('placedRows')
   })
+  it('只在某種情況有效的檢定加成寫出條件，不寫成「檢定檢定」（v0.1.4 C1：機械工具組）', () => {
+    const names = { attr: (i: string) => i, skill: (i: string) => i }
+    const t = (check: object) => effectText({ check, amount: 1 } as never, names)
+    expect(t({ tags: ['off_bench'] })).toBe('不在工作台時的機械檢定 +1')
+    expect(t({ tags: ['mech_lock'] })).toBe('開機械鎖檢定 +1')
+    expect(t({ tags: ['zz_unknown'] })).toBe('檢定 +1')
+    expect(t({ skills: ['negotiate'], at: ['hive'], vs: ['nora'] })).toBe('negotiate檢定 +1（只在特定的區）（只對特定的人）')
+  })
   it("檢定標籤 first_aid、crack、inspect 有中文", () => {
     const names = { attr: (i: string) => i, skill: (i: string) => i }
     for (const [tag, zh] of [['first_aid', '急救'], ['crack', '解鎖類'], ['inspect', '鑑定']] as const) {

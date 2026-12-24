@@ -94,6 +94,7 @@ describe('0ll-C r45：任務列的提示不寫「在小麥。」', () => {
     expect(markerToast({ role: 'start', where: where('npc', '小麥') })).toBe('找小麥可以開始。')
     expect(markerToast({ role: 'report', where: where('block', '天井市場', '營業 19:00～07:00') })).toBe('在天井市場。（營業 19:00～07:00）')
     expect(markerToast({ role: 'start', where: where('block', '天井市場') })).toBe('在天井市場可以開始。')
+    expect(markerToast({ role: 'start', where: where('board', '中城段・北') })).toBe('到中城段・北的牆報板，按「看牆報」就能接。')
   })
   it('沒有名字（空地點）：只說提示；連提示都沒有說「還沒有固定的地方」；不會出現「在。」', () => {
     expect(markerToast({ role: 'report', where: where('npc', '', '平常：19:00～03:00 在半夢') })).toBe('平常：19:00～03:00 在半夢。')

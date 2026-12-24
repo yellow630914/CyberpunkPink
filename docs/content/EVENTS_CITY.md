@@ -492,7 +492,7 @@
 ### 掃橋閘門（`ev_st_crown_scan_gate`）
 
 - **在哪、條件**：街頭；冠冕區中央廣場；白天；`enter_block`、`walk`、`lead`。
-- **類型**：麻煩；權重 3；`weight_mods: [{ if: city_event { event: council, phase: on }, mult: 3 }]`（理事會年會進行中 ×3，戒嚴；年會的旗標預告時也立，所以用條件 `city_event` 分階段）。
+- **類型**：麻煩；權重 3；`weight_mods: [{ if: city_event { event: council, phase: on }, mult: 3 }]`（理事會年會進行中 ×3，臨檢；年會的旗標預告時也立，所以用條件 `city_event` 分階段）。
 - **開場**：中央廣場的掃橋閘門前排著穿西裝的隊伍，閘門上方的綠燈一格一格亮過去，輪到你的時候變成黃燈。保全從崗亭裡走出來，手放在腰上的神經手槍旁邊。
 - **選項**：
   - 配合：`start { activity: scan, setup: { point: crown_scan_gate, name: 掃橋閘門, strength: 3 } }`（照藏匿與掃描結算，EQUIPMENT 第 6 節；強度是暫定值，待平衡；AUDIT-events E32：`event_rule.startable` 要加 `scan`）。
@@ -2631,7 +2631,7 @@
 - **開場**：一個化身拉開大衣，內襯上掛滿了發光的小方塊：憑證、假的橋 ID、別人的帳號。他說今天有一張企業環礁管理區的，只有一張。
 - **選項**：
   - 買下那張管理區的憑證（`need: money { wallet: cred, min: 1200 }`）：帳戶 −C$1200、`item { id: acc_pass_ring, qty: 1 }`（管理區憑證，一次）。
-  - 驗貨（街頭直覺 DC 13，`need: money { wallet: cred, min: 1200 }`）：成功：發現是假的，他給你打五折賣別的；失敗：買到假貨，帳戶 −C$1200、`memory { text: '你沒看出那張管理區憑證是假的，花了錢只拿到一張廢的。' }`。
+  - 先驗貨，看得出是真的就買下（街頭直覺 DC 13，`need: money { wallet: cred, min: 1200 }`）：成功：帳戶 −C$1200、`item { id: acc_pass_ring, qty: 1 }`（管理區憑證，一次）；失敗：`memory { text: '你看不出那張管理區憑證是真是假，沒有買，也沒有花錢。' }`。
   - 跟他打聽誰最近在收貨（交涉 DC 13）：成功：一則情報；失敗：他不理你。
 
 ### 貞網局的掃蕩（`nt_reef_sweep`）

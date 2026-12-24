@@ -1069,11 +1069,11 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 4,
-    "effect": "感載上限 +4。"
+    "effect": "戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 5,
-    "effect": "生命上限 +5。"
+    "effect": "戰鬥裡，生命上限 +5。"
    }
   ],
   "skills": [
@@ -1591,7 +1591,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 4,
-    "effect": "感載上限 +4。"
+    "effect": "戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 5,
@@ -2105,7 +2105,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 2,
-    "effect": "感載上限 +4。"
+    "effect": "戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 3,
@@ -3675,7 +3675,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 3,
-    "effect": "感載上限 +4。"
+    "effect": "內海戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 4,

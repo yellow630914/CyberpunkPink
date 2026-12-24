@@ -116,8 +116,8 @@ const VISIT_ROWS = computed(() => {
       </div>
       <div v-if="who" class="rows" data-who-rows>
         <div class="line"><span>留宿（名冊上的人）</span><small>不用擲</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'lodger')" data-invite-lodger @go="run(e.home.invite(who, 'lodger'), '現在請不進來。')">請{{ heId(who) }}留宿</ReasonButton></div>
-        <div class="line"><span>同居</span><small data-odds-cohabit>{{ odds(e.home.inviteChance(who)) }}</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'cohabit')" data-invite-cohabit @go="run(e.home.invite(who, 'cohabit'), '現在請不進來。')">請{{ heId(who) }}同居</ReasonButton></div>
-        <div class="line"><span>帶回來坐坐</span><small data-odds-bring>{{ odds(e.home.bringChance(who)) }}</small><ReasonButton sm :reason="e.home.bringBlock(who)" data-bring @go="run(e.home.bringHome(who), '現在帶不回來。')">帶{{ heId(who) }}回來</ReasonButton></div>
+        <div class="line"><span>同居</span><small data-odds-cohabit>{{ e.home.inviteBlock(who, 'cohabit') === null ? odds(e.home.inviteChance(who)) : '現在還不行' }}</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'cohabit')" data-invite-cohabit @go="run(e.home.invite(who, 'cohabit'), '現在請不進來。')">請{{ heId(who) }}同居</ReasonButton></div>
+        <div class="line"><span>帶回來坐坐</span><small data-odds-bring>{{ e.home.bringBlock(who) === null ? odds(e.home.bringChance(who)) : '現在還不行' }}</small><ReasonButton sm :reason="e.home.bringBlock(who)" data-bring @go="run(e.home.bringHome(who), '現在帶不回來。')">帶{{ heId(who) }}回來</ReasonButton></div>
       </div>
       <div v-if="jobs.length" class="rows" data-hire>
         <div class="pick">

@@ -153,7 +153,7 @@ describe('M6-fix-data 3：nl_relation（裁決 10，暫定）', () => {
   }
 
   it(`門檻（${DEFAULT_INTIMATE_AT}）以下的 NPC 照擲、會發生；到了門檻一列都不擲`, () => {
-    expect(newsOf(rig(DEFAULT_INTIMATE_AT - 1).state, 'npc_nana').map((n) => n.text)).toContain(String((CORE_PACK.content.npc_life as Rec[]).find((r) => r.id === 'nl_relation')!.result && ((CORE_PACK.content.npc_life as Rec[]).find((r) => r.id === 'nl_relation')!.result as Rec).news))
+    expect(newsOf(rig(DEFAULT_INTIMATE_AT - 1).state, 'npc_nana').map((n) => n.text)).toContain(String(((CORE_PACK.content.npc_life as Rec[]).find((r) => r.id === 'nl_relation')!.result as Rec).news).replaceAll('$self', '奈奈'))
     expect(newsOf(rig(DEFAULT_INTIMATE_AT).state, 'npc_nana')).toEqual([])
   })
 })

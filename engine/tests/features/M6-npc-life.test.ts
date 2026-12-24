@@ -442,6 +442,15 @@ describe('擲的規則：誰、who、p 的式子、requires、旗標', () => {
     expect(hits(12)).not.toEqual(a)
   })
 
+  it('近況的句子裡的 $self 換成那個人的名字（v0.1.4 C1）', () => {
+    const g = make({ rows: [row('nl_a', { result: { news: '$self最近身邊多了一個人。' } })] })
+    watch(g, 'npc_bob')
+    settings(g, { npcLifeEvery: 1 })
+    days(g, 1)
+    expect(texts(g, 'npc_bob')).toEqual([`${g.state.actors.npc_bob!.name}最近身邊多了一個人。`])
+    expect(lifeReports(g).map((r) => JSON.stringify(r)).join('')).not.toContain('$self最近')
+  })
+
   it('requires 裡的 $self 換成那個人（兩個人各看各的親密度）；flag 條件讀 state.flags', () => {
     const g = make({ rows: [row('nl_a', { requires: [{ kind: 'affinity', key: '$self', min: 10 }] })] })
     watch(g, 'npc_bob')

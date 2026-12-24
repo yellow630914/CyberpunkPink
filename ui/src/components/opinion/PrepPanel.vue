@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Hint from '../Hint.vue'
 import { useUi } from '../../stores/ui'
 import { useEngine } from '../../stores/engine'
+import { spanText } from '../../lib/bodyView'
 import { CELLS, CELL_NAME, KIND_NAME, ROW_LABEL, signed, faceTotalLines } from '../../lib/opinionView'
 import type { Cell, FaceSetup, FaceStartPreview } from '@engine/src/features/opinion'
 
@@ -25,6 +26,8 @@ const bringList = computed(() => (props.prep.topic ? e.opinion.bring(props.prep.
 const outsourceList = computed(() => (props.face?.setup ? e.opinion.outsourceList(props.face.setup) : []))
 /** 開場預覽的對手那邊合計（引擎 faceStartPreview 的 total；沒有加減的不列） */
 const totalLines = computed(() => (props.face?.preview ? faceTotalLines(props.face.preview.total, e.opinion.actionName) : []))
+/** 整場打完要多久：每回合的分鐘照規則表；委託副本裡時間不走（引擎的 roundMinutes），不寫 */
+const wholeTime = computed(() => { const m = props.prep.rounds * e.opinion.rules().round_minutes; return props.face || m <= 0 ? '' : `打完約 ${spanText(m)}` })
 const REL: Record<string, string> = { full: '全額', half: '減半', none: '只能當燃料' }
 
 const emit = defineEmits<{ (e: 'update:pick', v: Pick): void }>()
@@ -58,7 +61,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       <div class="two">
         <div class="panel cut pad" data-prep-topic>
           <p class="h">議題<Hint title="議題">九格的分數是這一場每一格值多少；結算時，把你佔的格子的分數加起來，與對手的比較。類型決定開場站在哪裡、風向從哪裡開始。</Hint></p>
-          <div><b data-topic-name>{{ prep.topic.name }}</b> <span class="tag">{{ prep.topic.kind_name }}</span> <span class="tag">{{ prep.topic.side === 'defend' ? '守' : '攻' }}</span> <span class="tag" data-rounds>{{ prep.rounds }} 回合</span></div>
+          <div><b data-topic-name>{{ prep.topic.name }}</b> <span class="tag">{{ prep.topic.kind_name }}</span> <span class="tag">{{ prep.topic.side === 'defend' ? '守' : '攻' }}</span> <span class="tag" data-rounds>{{ prep.rounds }} 回合</span> <span v-if="wholeTime" class="tag" data-whole-time>{{ wholeTime }}</span></div>
           <p v-if="prep.topic.preset" class="t-fine" data-preset>這一場的分數開戰時從預設的幾列裡抽一列。</p>
           <div v-else class="mini" data-prep-scores>
             <span v-for="c in CELLS" :key="c" class="mc" :data-cell-score="c" :class="{ target: prep.topic.target_cell === c }"><small>{{ CELL_NAME[c] }}</small><b>{{ cellScore(c) }}</b></span>

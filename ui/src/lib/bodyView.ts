@@ -98,7 +98,7 @@ function amountText(e: { amount?: number; per?: { track: string; every: number; 
 }
 
 /** 檢定標籤的中文（引擎的標籤原字不給玩家看；0i7：沒有對照又長得像代號的不寫） */
-const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑', resist_control: '抵抗控制', resist_lace: '抵抗粉蕾絲', resist_contract: '抗拒契約', watched: '有人在看', carry: '借槽', mech: '開機甲', first_aid: '急救', crack: '解鎖類', inspect: '鑑定' }
+const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑', resist_control: '抵抗控制', resist_lace: '抵抗粉蕾絲', resist_contract: '抗拒契約', watched: '有人在看', carry: '借槽', mech: '開機甲', first_aid: '急救', crack: '解鎖類', inspect: '鑑定', off_bench: '不在工作台時的機械', mech_lock: '開機械鎖', infiltrate: '潛入時的', drone_command: '指揮無人機', subdue: '制伏', flee: '逃跑', trade: '交易', net: '內海裡的', 'resist:suppressed': '抵抗壓制', 'audience:1': '有不少人在看時的', 'audience:2': '有很多人在看時的' }
 const checkTagName = (t: string): string => CHECK_TAG_NAME[t] ?? (/^[a-z][a-z0-9_:]*$/.test(t) ? '' : t)
 /** 感知類檢定在引擎裡是兩個技能加一個標籤（PERCEPTION_CHECK）；畫面合成一個「感知類」 */
 const PERCEPTION_SKILLS = ['investigate', 'streetwise']
@@ -122,7 +122,9 @@ export function effectText(e: PassiveEffect, names: EffectNames): string {
     const perception = tags.includes('perception')
     const skills = (e.check.skills ?? []).filter((s) => !(perception && PERCEPTION_SKILLS.includes(s)))
     const what = [...skills.map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...tags.map(checkTagName).filter((t) => t !== '')]
-    text = `${what.join('、') || '檢定'}檢定 ${amountText(e)}`
+    // 只在哪幾區、只對誰（check.at、check.vs）：名字在物品的說明裡，這裡先寫有這個限制
+    const only = `${e.check.at ? '（只在特定的區）' : ''}${e.check.vs ? '（只對特定的人）' : ''}`
+    text = `${what.join('、')}檢定 ${amountText(e)}${only}`
   } else if ('mod' in e) text = `${modName(e.mod)} ${amountText(e)}${e.layer ? `（${e.layer === 'meat' ? '現實' : '內海'}）` : ''}`
   else if ('affinity' in e) text = `${AFFINITY_TEXT[e.affinity] ?? e.affinity}親和 ${amountText(e)}`
   // 開打時掛的戰鬥狀態（0km-W1 G10）：只有 id，名字要查內容；這裡不列（戰鬥裡看得到狀態）
