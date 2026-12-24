@@ -287,7 +287,7 @@ export function endChanges(state: GameState, d: DeepState, how: EndHow): Change[
 
 const END_LINE: Record<EndHow, string> = {
   surface: '你們上浮了：這一趟潛水結束，東西都帶出來了。',
-  logout: '你們登出了：這一趟潛水結束。',
+  logout: '你們離開了深海：這一趟潛水結束。',
   defeat: '你們倒在深海裡：這一趟潛水到這裡為止。',
   colony: '你們回到了渡口：這一趟潛水到這裡收尾，東西都帶在身上，人沒有登出。',
 }

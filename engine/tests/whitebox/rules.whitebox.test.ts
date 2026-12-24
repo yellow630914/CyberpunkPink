@@ -167,9 +167,9 @@ describe('白箱 L4 效果的登錄表（EVENTS 2.4 封閉清單；AI_TASKS 2.5�
     const rich = makeState({ patch: { money: { cred: 1000, cash: 1000 } } })
     const lose = k.effects.resolve([{ kind: 'cash', amount: -500 }], effCtx(k, rich))
     expect(lose.effects).toEqual([{ kind: 'cash', amount: -120 }])
-    expect(lose.clamps).toEqual([{ path: 'effects[0]', from: -500, to: -120, limit: -120, notice: '這一區一次拿不走這麼多，實際少了 120 元。' }])
+    expect(lose.clamps).toEqual([{ path: 'effects[0]', from: -500, to: -120, limit: -120, notice: '一次最多付出 120 元。' }])
     const gain = k.effects.resolve([{ kind: 'cred', amount: 500 }], effCtx(k, rich))
-    expect(gain.clamps).toEqual([{ path: 'effects[0]', from: 500, to: 120, limit: 120, notice: '你要的比這一區給得起的多，實際拿到 120 元。' }])
+    expect(gain.clamps).toEqual([{ path: 'effects[0]', from: 500, to: 120, limit: 120, notice: '一次最多拿到 120 元。' }])
   })
 
   it('錢：扣的錢不超過手上有的，定案的結果寫實際扣的數字（W010）；扣不到的不能拿來抵拿到的', () => {
@@ -181,8 +181,8 @@ describe('白箱 L4 效果的登錄表（EVENTS 2.4 封閉清單；AI_TASKS 2.5�
     expect(r.changes).toEqual([{ op: 'cash', delta: -50 }, { op: 'cash', delta: 170 }])
     expect(r.lines).toEqual(['失去：現金 50', '拿到：現金 170'])
     expect(r.clamps.map((c) => [c.path, c.from, c.to, c.notice])).toEqual([
-      ['effects[0]', -500, -50, '你身上的現金只有 50 元，實際少了 50 元。'],
-      ['effects[1]', 500, 170, '你要的比這一區給得起的多，實際拿到 170 元。'],
+      ['effects[0]', -500, -50, '你身上的現金只有 50 元，這一筆只付了 50 元。'],
+      ['effects[1]', 500, 170, '一次最多拿到 120 元；連同這次其他的進出，這一筆算 170 元。'],
     ])
     // 帳戶與現金分開夾（2026-11-22 定案）：現金扣不到不影響帳戶，帳戶照自己的上限 120 夾
     const two = k.effects.resolve([{ kind: 'cash', amount: -500 }, { kind: 'cred', amount: 500 }], effCtx(k, s))

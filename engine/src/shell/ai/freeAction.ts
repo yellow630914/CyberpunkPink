@@ -33,7 +33,7 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
-import { dropFailedPayments, goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
+import { EXCHANGE_LINE, dropExchange, dropFailedPayments, goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
 import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags, cleanStrayTail } from './proseTags'
@@ -168,9 +168,11 @@ export interface RewardInput {
  * 自由行動的算回報定案的結果（0ed；dev/adr/0106）：效果驗證、夾值後的那一份，加上 unreached——算回報交了、但現在去不了的「前往」的街區名字
  * （splitStuckMoves 換成一行「沒去成」的那幾筆；0ds）。沒有就沒有這個鍵。有的時候判定與算回報都是照「到得了」寫的：
  * 算回報交的記憶不收（這一步的記憶改由報告的摘要記），報告的摘要與 timeline 不帶判定的轉折（settledJudgment）。
+ * exchange：現金與帳戶直接互換被擋下（dropExchange），一樣處理（判定寫的是「存進去了」）。
  */
 export interface RewardResult extends ResolvedEffects {
   unreached?: string[]
+  exchange?: true
 }
 /** 算關係（relate）收到的：在場有具名的人，與這一次結算的摘要。 */
 export interface RelateInput {
@@ -715,14 +717,16 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         else if (!quoteFound(from.quote, haystack, k.textFold)) errors.push(`${at}.from.quote：H14 依據的那段字（${typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'}）沒有出現在${from.source === 'judgment' ? ' <judgment> ' : ' <player> '}裡。照抄裡面的一段字，或改成 { "source": "degree" }（不寫 quote）`)
       })
       if (errors.length) return { ok: false, errors }
+      // 現金與帳戶直接互換不算數：要去洗錢（長局 L7-⑲）
+      const { items: settled, blocked: exchange } = dropExchange(effects)
       // 去不了的移動（街區在，但現在進不去：內海要從潛入進、只有自己的甲板進得去……）不整批退回重試：那一筆拿掉，換成一行「沒去成」的結果（0ds）
-      const { kept, stuck, unreached } = splitStuckMoves(k, withoutRefusedMeters(k, input.state, effects), effectCtx(input, ctx.settings.clamp_asked, 'player'))
+      const { kept, stuck, unreached } = splitStuckMoves(k, withoutRefusedMeters(k, input.state, settled), effectCtx(input, ctx.settings.clamp_asked, 'player'))
       // 前往被擋下時，判定與這一批都是照「到得了」寫的（轉折「抵達鯨落時……」）：交的記憶不收，這一步的記憶改由報告的摘要記（摘要不帶轉折；0ed）
-      const resolved = k.effects.resolve(unreached.length ? withoutMemories(kept) : kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
+      const resolved = k.effects.resolve(unreached.length || exchange ? withoutMemories(kept) : kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
       if (resolved.errors.length) return { ok: false, errors: resolved.errors }
       // 沒買成的那一行放在結果最前面，正文照它寫（錢沒有動）
-      const notBought = dropped > 0 ? [NOT_BOUGHT_LINE] : []
-      return { ok: true, value: stuck.length || notBought.length ? { ...resolved, lines: [...notBought, ...stuck, ...resolved.lines], ...(stuck.length ? { unreached } : {}) } : resolved, clamps: resolved.clamps }
+      const unpaid = [...(dropped > 0 ? [NOT_BOUGHT_LINE] : []), ...(exchange ? [EXCHANGE_LINE] : [])]
+      return { ok: true, value: stuck.length || unpaid.length ? { ...resolved, lines: [...unpaid, ...stuck, ...resolved.lines], ...(stuck.length ? { unreached } : {}), ...(exchange ? { exchange } : {}) } : resolved, clamps: resolved.clamps }
     },
     // 退路：行動種類自己給的（ActionKindDef.fallback：規則表，照內建的來源驗，不受 AI 的上限管）；沒有就照參考範圍的一半，物品給模板的標準品（當成 AI 的來源夾）。
     // 參考範圍與規則表都是資料與程式寫的，照理一定合格；萬一套不上去（例：付不出來），退成什麼都不給
@@ -1129,11 +1133,11 @@ export function withoutMemories(effects: readonly unknown[]): unknown[] {
 }
 
 /**
- * 這一次定案的判定（0ed；dev/adr/0106）：算回報交的前往被擋下（unreached）時，判定是照「到得了」寫的，轉折不當成發生過——
+ * 這一次定案的判定（0ed；dev/adr/0106）：算回報交的前往被擋下（unreached）、現金與帳戶互換被擋下（exchange）時，判定是照「做成了」寫的，轉折不當成發生過——
  * 報告的摘要與 timeline 不帶它（摘要會被記成這一步的記憶，npcs 的 memoryChanges）。其餘照原樣；寫正文照舊拿得到轉折（stay 與「沒去成」那一行守住「沒到」）。
  */
-export function settledJudgment(judgment: Judgment, reward: Pick<RewardResult, 'unreached'> | undefined): Judgment {
-  return reward?.unreached?.length && judgment.twist ? { ...judgment, twist: '' } : judgment
+export function settledJudgment(judgment: Judgment, reward: Pick<RewardResult, 'unreached' | 'exchange'> | undefined): Judgment {
+  return (reward?.unreached?.length || reward?.exchange) && judgment.twist ? { ...judgment, twist: '' } : judgment
 }
 
 /**

@@ -324,6 +324,8 @@ function stageChanged(state: GameState, draft: ReportDraft): boolean {
 const RESULTS_NOT_FINAL = ['step']
 /** 戰鬥的收尾是 battle.end；最後一個行動那一份（battle.step，結果已經是勝敗）不另記，不然一場記兩筆。 */
 const BATTLE_MID = ['battle.start', 'battle.step']
+/** 成人場景的開場與每一步：收尾（scene.end）那一份才記，不然一場記好幾筆（長局 L4-①）。 */
+const SCENE_MID = ['scene.start', 'scene.act', 'scene.next']
 /** 只是打開、先放著、選要不要看：還沒有發生什麼事，不記（做完的那一份會記）。defeat.view 帶著戰敗事件的開頭時（result 是 defeat）照記。 */
 const JUST_OPENED = ['quest.open', 'quest.leave', 'quest.skip', 'defeat.skip']
 
@@ -339,7 +341,7 @@ function bigQuest(rules: MemoryRules, state: GameState, draft: ReportDraft): boo
 
 /**
  * 8.1 節那張表：這份報告記不記、重要程度幾（0 是不記）。
- * gig 接案 1、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、主角倒下 2，隊友倒下 3）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2）；
+ * gig 接案 1、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、主角倒下 2，隊友倒下 3）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2；成人場景的開場與中間步驟不記，除非關係階段改變）；
  * action 有檢定才記 1（關係階段改變 2；大成功、大失敗不另外加：問一句話也會擲出來）；event 的結果 1（只是打開、先放著的不記；任務點做完、招募、關係階段改變 2；任務線的大場面 3）；
  * broadcast 直播與節目收尾 1、輿論戰 2，其餘（發影片）有隊外認識的人才記 2；deal 談判才記 1；downtime 夥伴變動、帳單出事 2。
  */
@@ -361,6 +363,7 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
     case 'netrun':
       return rules.netrun_bad.includes(result) || tags.some((t) => rules.netrun_bad.includes(t)) ? 2 : 1
     case 'social':
+      if (action !== undefined && SCENE_MID.includes(action) && !stageChanged(state, draft)) return 0
       return matches(action, rules.social_up) || draft.changes.some((c) => c.op === 'roster.join' || c.op === 'roster.leave') || stageChanged(state, draft) ? 2 : 1
     case 'action': {
       if (!draft.timeline.some((b) => b.roll)) return 0

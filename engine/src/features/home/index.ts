@@ -16,7 +16,7 @@
 //         report.after（建角提交之後接一份進門：開局人在家裡面、站在大門，不帶觸發點 home；start.ts creationEnterDraft，0cg）
 //   內容  出身（origin）多讀選填的 residence（開局的住處 id；ready 擋查不到的）
 //   格子  usesOf：人站在自己住處的設施上（每個住處每一級都有版面：自己的或內建的）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」；peopleOn：家的地圖上回答住戶、家務、訪客站的格子（presence.ts；位置由 people.ts 的 personSpot 推導，不存檔）
-//   掛點  report.after（人在家裡面卻被事件的 move 帶到街上：關掉家的實例、清掉 inside，報告 home.left；B125）
+//   掛點  report.before（人在家裡面被車、事件帶走：離開住處併進那一份報告）、report.after（沒併到的：關掉家的實例、清掉 inside，報告 home.left；B125）
 //   狀態  state.ext.home：{ bases: Record<id, Base>, main, seq, inside }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
 //
 // M5-home-furnish 多的（DOWNTIME 7.4～7.7、第 8 節；UI 第 12 節；dev/adr/0020 第十節、V47～V49、V59）：
@@ -45,7 +45,7 @@ import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepC
 import { ContentError, isHomeMapKind, isRecord, isSafeInt, toMinutes } from '../../core'
 import { bedsOf, comfortOf } from './comfort'
 import { clerkLine, clerkSettled, guardSettled } from './crew'
-import { enterBlock, exitBlock, insideOf, leftHome, swapChanges } from './enter'
+import { enterBlock, exitBlock, insideOf, leaveWith, leftHome, swapChanges } from './enter'
 import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
 import type { Base, ResidenceEntry } from './model'
@@ -322,7 +322,8 @@ export const homeFeature: Feature = {
     // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金）；建角提交時照出身的 residence 換家、放到那一處的街區（start.ts；M7-small-16） ----
     installStart(k)
 
-    // ---- 人在家裡面卻被帶到了街上（事件、內容的 move 不關家的實例）：當成出了門，報告 home.left（B125） ----
+    // ---- 人在家裡面被帶走（開車、計程車、事件與內容的 move 不關家的實例）：當成出了門，併進那一份報告（排在最後：看得到別的掛鉤加的變更）；沒併到的接一份 home.left（B125） ----
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => leaveWith(k, state, draft), 1000)
     k.hooks.on('report.after', OWNER, ({ state }) => {
       const d = leftHome(k, state)
       return d ? [d] : undefined

@@ -242,7 +242,7 @@ describe('W5c-10 netrun 的掛點與收尾只管這一趟（CYBERSPACE 8.9「打
     const bell = onActivityEnd(k, stateWith({ seq: 1, run: { ...RUN, leaving: 'bell' } }), 'netrun', mine, 'done')!
     expect(bell.lines).toEqual(['出口鈴響了：你們出來了，東西都帶著。'])
     expect(((bell.changes![0] as unknown as { value: Rec }).value.last as Rec).sink).toEqual([])
-    expect(onActivityEnd(k, s, 'netrun', mine, 'unplug')!.lines).toEqual(['你們登出了：這一趟永晝園到這裡為止。'])
+    expect(onActivityEnd(k, s, 'netrun', mine, 'unplug')!.lines).toEqual(['你們離開了園子：這一趟永晝園到這裡為止。'])
   })
 
   it('戰敗：沒接受、不是這一趟開的那一場不理；接受了每人沉溺 +骰＋倒下的（已經倒下的不重複）、層主的標籤是中文名字時找同名的傾向標籤、沒有就用流竄 AI；記 last defeat', () => {

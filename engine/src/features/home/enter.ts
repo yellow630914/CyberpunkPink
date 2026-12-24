@@ -4,8 +4,8 @@
 // 升級完工時人在裡面：把實例換成新一級的版面，位置不動（swapChanges）；看過的格子與家具的補丁（map.sheet 的 furniture 格）跟著帶過去。
 // 進門時把這一處所有家具的格子一次補上（M5-home-furnish）。
 
-import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, SpecialMapEntry } from '../../core'
-import { ActionBlocked, closeMap, gridHere, openMap } from '../../core'
+import type { Change, GameState, Kernel, ReportBeforeAnswer, ReportDraft, ReportTrigger, SpecialMapEntry } from '../../core'
+import { ActionBlocked, clone, closeMap, gridHere, openMap } from '../../core'
 import { furnitureCells } from './furn'
 import type { Base, HomeState } from './model'
 import { basesHere, homeLayout, layoutDef, nowOf, readHome, residenceEntry, standingAt, writeHome } from './model'
@@ -108,19 +108,25 @@ export function exitBlock(k: Kernel, state: GameState): string | null {
   return here.sheet.markerAt(here.at.x, here.at.y)?.mark === 'E' ? null : '要走到大門才能出去。'
 }
 
-/** 出門：關掉家的實例、站回街區地圖上原本的那一格。 */
-export function exitDraft(k: Kernel, state: GameState): ReportDraft {
-  const block = exitBlock(k, state)
-  if (block) throw new ActionBlocked(block)
-  const h = readHome(state)
+/** 站回街上：關掉家的實例、回到街區地圖上原本的那一格、清掉 inside。 */
+function stepOut(state: GameState, h: HomeState): Change[] {
   const inside = h.inside!
-  const b = h.bases[inside.base]
   const changes: Change[] = []
   if (state.maps.instances[inside.map]) changes.push(...closeMap(state, inside.map))
   if (inside.back && state.maps.instances[inside.back.map]) changes.push({ op: 'map.at', to: { ...inside.back } })
   h.inside = null
   changes.push(writeHome(h))
-  return draftOf(state, 'home.exit', changes, 'exited', `你出了${b ? nameOf(k, b) : '家'}的門。`, { data: { base: inside.base } })
+  return changes
+}
+
+/** 出門：關掉家的實例、站回街區地圖上原本的那一格。 */
+export function exitDraft(k: Kernel, state: GameState): ReportDraft {
+  const block = exitBlock(k, state)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const base = h.inside!.base
+  const b = h.bases[base]
+  return draftOf(state, 'home.exit', stepOut(state, h), 'exited', `你出了${b ? nameOf(k, b) : '家'}的門。`, { data: { base } })
 }
 
 /** world 開的街區與店的實例（owner 是 world、world:room）：home 不 import world，照名字認。 */
@@ -131,6 +137,7 @@ const isWorldMap = (owner: unknown): boolean => owner === 'world' || owner === '
  * 不處理的話 insideOf 還說在屋裡：進門擋「你已經在家裡了」、出門擋「你不在家的地圖上」、AI 與玩家的前往擋「你人在自己家裡」，三邊都走不了，
  * 箱子、保險箱、寄放處也照「在屋裡」放行。關掉家的實例、inside 清掉；人留在他被帶到的地方（不站回 back）。
  * 只在人站在 world 開的街區或店的實例上、沒有戰鬥、沒有活動在進行時處理（別的功能開的地圖、副本兩段之間都不動）。回傳 null 是不用處理。
+ * 平常由 leaveWith 併進帶走人的那一份；另外一份 home.left 只剩沒併到時的保險。
  */
 export function leftHome(k: Kernel, state: GameState): ReportDraft | null {
   const h = readHome(state)
@@ -142,6 +149,38 @@ export function leftHome(k: Kernel, state: GameState): ReportDraft | null {
   const b = h.bases[inside.base]
   h.inside = null
   return draftOf(state, 'home.left', [...closeMap(state, inside.map), writeHome(h)], 'left', `你離開了${b ? nameOf(k, b) : '家'}。`, { data: { base: inside.base } })
+}
+
+/** 這份報告是坐車離開（開車、計程車的出發）：觸發點的 where.phase 是 depart。照格式認，不 import vehicles、transit。 */
+const departs = (draft: ReportDraft): boolean => (draft.triggers ?? []).some((t) => (t.where as { phase?: unknown } | undefined)?.phase === 'depart')
+
+/**
+ * 把離開住處併進帶走人的那一份報告（掛點 report.before；長局 L7-⑯：原本人到了之後才另外補一份 home.left，紀錄順序反了）：
+ *   - 坐車出發：先出門（站回街上那一格），摘要最前面寫一句「你離開了X。」；路上的事件與抵達就都不在屋裡。
+ *   - 這一份直接把人帶到街上（事件、內容的 move）：同一份關掉家的實例，條件和 leftHome 一樣（照套用之後的狀態問：還在戰鬥、還有活動的先不動，等做完的那一份）。
+ *     不多寫一句：那一份自己寫了去哪。
+ */
+export function leaveWith(k: Kernel, state: GameState, draft: ReportDraft): ReportBeforeAnswer | undefined {
+  const inside = insideOf(state)
+  if (!inside || state.battle || draft.rewind) return undefined
+  const here = !state.maps.at || state.maps.at.map === inside.map
+  if (here && departs(draft)) {
+    const h = readHome(state)
+    const b = h.bases[inside.base]
+    return { changes: stepOut(state, h), lead: [`你離開了${b ? nameOf(k, b) : '家'}。`] }
+  }
+  // 這一份做完人站在哪張地圖：沒離開家的、站在別的功能開的地圖上的（副本、子網）不用試套
+  const at = draft.changes.filter((c) => c.op === 'map.at').at(-1)?.to as { map?: string } | null | undefined
+  const map = at === undefined ? state.maps.at?.map : at?.map
+  if (!map || map === inside.map || (state.maps.instances[map] && !isWorldMap(state.maps.instances[map]!.owner))) return undefined
+  const after = clone(state)
+  try {
+    k.changes.applyAll(after, clone(draft.changes))
+  } catch {
+    return undefined
+  }
+  const left = leftHome(k, after)
+  return left ? { changes: left.changes } : undefined
 }
 
 // ---- 升級完工時人在裡面 ----

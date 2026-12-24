@@ -5592,7 +5592,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4115 | 白箱第3批：**交通的退路**：沒有這一站、終點站、路不通、不進計程車的區都只回一句；乘客與 `ride_uses` 的回答形狀不對就略過；人數超過時挑選固定 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T1～T6 |
 | 4116 | 白箱第3批：**交易的退路**：洗錢與兌換照營業時間（含跨午夜）、每週上限、帳戶的錢擋下並寫出差多少；戰鬥中不能洗錢、不能談；購物車的格式錯誤都擋 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-trade.whitebox.test.ts` |
 | 4117 | 白箱第3批：**讀檔（或換包）時這一趟的線查不到，這一趟結束、不卡死**（B124）：線拿掉了、或停的站超出這條線，讀進來之後 `trip` 是 null、車廂的實例關掉、活動不擋、人站回上車的街區；線和站都在時讀檔不動這一趟；狀態裡停的站超出這條線時下車丟 `ActionBlocked`、不丟 TypeError | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T7 |
-| 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：同一次提交接一份 `home.left`，家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |
+| 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：離開住處併進同一份報告（還有活動開著、併不進去時才另外接一份 `home.left`），家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |
 | 4119 | 白箱第5a批：**`bodywork_rule` 的每一種壞寫法都列出；整備設施與勢力查不到時 ready 擋下**（DATA 第 8 節末；CHARACTER 1.4） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-1 |
 | 4120 | 白箱第5a批：**改身體付錢：沒指定時先帳戶、不夠再現金；指定的那一種不夠時擋下，句子寫要多少、付不起；價錢 0 不出錢的變更**（CHARACTER 1.4「一次付清」；Q31） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-2 |
 | 4121 | 白箱第5a批：**讀存檔時 `ext.bodywork` 壞掉的部分當成沒有、不丟錯**（DATA 第 8 節末） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-3 |
@@ -6095,3 +6095,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4618 | 設定「遊戲」頁的每一項存檔規則都有對應的引擎規則；瀏覽器裡已退役的欄位（報酬倍率、額外飾品格、帳單檔位）讀到就丟掉 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |
 | 4619 | `npc.kit` 裡的構裝與快駭程式在進名冊的同一份報告裡放進背包，他的槽是空的就裝上，每人一次（`deck_kit:<id>`）；讀檔時剛補了甲板、而且在名冊上的一起給 | 使用者 2026-12-24；dev/work/fix-r52.md E4 | `engine/tests/features/fix-r52-E4.test.ts` |
 | 4620 | `deck_bp` 查不到、不是有原廠組合的甲板，或沒寫 `bridge_bp`，都擋載入 | 使用者 2026-12-24；dev/work/fix-r52.md E4 | `engine/tests/features/fix-r52-E4.test.ts` |
+| 4621 | 潛入中離開子網（手動、事件拔線、委託撤退）不寫「登出」；不在潛入時照舊；迷宮館用館方的句子 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4622 | 在家開車、叫計程車：出發那一份以「你離開了＜住處＞。」開頭並關掉家，抵達那一份不提，沒有另外的 `home.left` | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4623 | 寫正文的地點資料，只有人真的站在家的地圖上才寫「在家裡」（抵達的請求也是）；從家裡潛入不關家 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4624 | 算回報（自由行動、場景收尾）裡現金與帳戶直接互換不算數，兩邊都不動，結果寫去洗錢；有東西進出、金額差超過兩成、只有一邊的不擋 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
+| 4625 | 錢的上限提示寫「一次最多付出／拿到 N 元」；付不出來寫「只有 X 元，這一筆只付了 X 元」 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
+| 4626 | 成人場景只在 `scene.end` 記一筆共同記憶，`scene.start`、`scene.act`、`scene.next` 不記，關係階段改變的照記（2） | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |

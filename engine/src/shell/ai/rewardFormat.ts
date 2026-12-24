@@ -338,6 +338,35 @@ export function dropFailedPayments(items: readonly unknown[], degree: string, pl
   return { items: kept, dropped: items.length - kept.length }
 }
 
+/** 不算「拿到或交出東西」的效果：和現金、帳戶一減一加放在一起，仍然只是換錢。 */
+const NOT_GOODS = ['time', 'flag', 'memory', 'affinity', 'relation_tag', 'move', 'meet', 'npc_known', 'rumor', 'alert', 'trace', 'hostility', 'xp']
+/** 兩邊差不到兩成算相近（正規洗錢的抽成最多兩成）。 */
+const EXCHANGE_NEAR = 0.8
+
+/** 想把現金晶片和帳戶直接互換時結果裡的那一行：地方的名稱照帳單視窗的「補上差額」。 */
+export const EXCHANGE_LINE = '錢沒有動：現金晶片和帳戶要互換，得去洗錢（每週帳單的「補上差額」列出地方與現在能不能洗）。'
+
+/**
+ * 現金晶片和帳戶直接互換不算數（長局 L7-⑲：對提款機說存錢，繞過洗錢的抽成與上限）：這一份裡現金與帳戶的合計一減一加、金額相同或相近，
+ * 而且沒有拿到或交出別的東西（NOT_GOODS 以外的效果）時，錢的那幾筆全部拿掉、回報 blocked（呼叫的人寫一行 EXCHANGE_LINE）。
+ * 付現金又另外收到匯款的（金額差很多、或有東西進出）照舊。回傳新的陣列（不改 items）。
+ */
+export function dropExchange(items: readonly unknown[]): { items: unknown[]; blocked: boolean } {
+  const same = { items: [...items], blocked: false }
+  const sum = { cash: 0, cred: 0 }
+  for (const e of items) {
+    if (!isRecord(e)) return same
+    if (e.kind === 'cash' || e.kind === 'cred') {
+      if (typeof e.amount !== 'number') return same
+      sum[e.kind] += e.amount
+    } else if (!NOT_GOODS.includes(String(e.kind))) return same
+  }
+  if (!(sum.cash * sum.cred < 0)) return same
+  const [a, b] = [Math.abs(sum.cash), Math.abs(sum.cred)]
+  if (Math.min(a, b) < Math.max(a, b) * EXCHANGE_NEAR) return same
+  return { items: items.filter((e) => !(isRecord(e) && (e.kind === 'cash' || e.kind === 'cred'))), blocked: true }
+}
+
 /** 正規化收到的：這一次的依據去哪裡找、可以寫到的人與勢力。 */
 export interface RewardNormalizeCtx {
   form: RewardForm

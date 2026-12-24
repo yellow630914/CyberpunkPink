@@ -320,7 +320,7 @@ const intOr = (v: unknown, fallback: number): number => (typeof v === 'number' &
 export function netEnd(k: Kernel, state: GameState, run: Run, outcome: string, result: Record<string, unknown>): ActivityEndReturn {
   if (outcome === 'retreat') {
     const end = retreatEnd(k, state, run)
-    return { changes: end.changes, lines: ['你們登出了：委託的這一段撤退。', ...end.lines], rewind: RETREAT_REWIND }
+    return { changes: end.changes, lines: ['委託的這一段撤退了。', ...end.lines], rewind: RETREAT_REWIND }
   }
   if (outcome === 'located') return failReturn(k, run, { located: true, net: true, ...(typeof result.trace === 'number' ? { trace: result.trace } : {}) }, true)
   if (outcome !== 'done') return { changes: [runChange({ ...run, done: false })], lines: ['這一段沒有完成，可以再來一次。'] }

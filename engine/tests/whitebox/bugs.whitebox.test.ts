@@ -151,6 +151,6 @@ describe('白箱找到的問題（已修好的回歸測試）', () => {
     expect(r.lines).toEqual(['失去：現金 30'])
     expect(r.effects).toEqual([{ kind: 'cash', amount: -30 }])
     // 付不出來的那一段留一則提醒
-    expect(r.clamps).toEqual([{ path: 'effects[0]', from: -100, to: -30, limit: 30, notice: '你身上的現金只有 30 元，實際少了 30 元。' }])
+    expect(r.clamps).toEqual([{ path: 'effects[0]', from: -100, to: -30, limit: 30, notice: '你身上的現金只有 30 元，這一筆只付了 30 元。' }])
   })
 })

@@ -314,7 +314,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" :data-mtab-btn="t.id" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
     <Dialog v-if="confirm && view" :entry-id="0" title="要登出嗎？" label="登出確認" alert size="sm" no-backdrop-close data-confirm @close="flow.cancel">
-      <p class="confirm-note" data-confirm-note>{{ view.logout.note ?? '離開這座子網，回到現實。' }}</p>
+      <p class="confirm-note" data-confirm-note>{{ view.logout.note ?? (diving ? '離開這座子網，回到內海。' : '離開這座子網，回到現實。') }}</p>
       <template #footer>
         <button type="button" class="btn sm" data-cancel @click="flow.cancel">取消</button>
         <button type="button" class="btn sm pri" data-ok @click="doLogout">登出</button>

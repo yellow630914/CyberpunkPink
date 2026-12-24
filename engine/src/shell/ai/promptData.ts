@@ -54,7 +54,9 @@ export function hereTimeRow(s: GameState): string | undefined {
  */
 export const HERE_HOME_ROW = '在家裡：人在自己住處的室內，不在街上；下面的區與街區是這間屋子所在的外頭。走出大門是玩家自己在家的畫面上做的事，這一步結束時人還在屋裡：玩家說要出門，寫到準備好、站在門前為止'
 export function hereHomeRow(k: Kernel, s: GameState): string | undefined {
-  return k.features.includes('home') && insideOf(s) ? HERE_HOME_ROW : undefined
+  // 要真的站在家的地圖上：人已經被帶到別的地方、家還沒關的時候不算（事件把人帶走的那一份、抵達的那一份）
+  const inside = k.features.includes('home') ? insideOf(s) : null
+  return inside && (!s.maps.at || s.maps.at.map === inside.map) ? HERE_HOME_ROW : undefined
 }
 
 /**
