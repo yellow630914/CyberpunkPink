@@ -32,6 +32,13 @@ export const DIFFICULTY_ENEMY_COEF: Record<Exclude<SaveRules['difficulty'], 'cus
 }
 /** 自訂難度每一格係數的範圍（BALANCE 7.3 節；tools/balance/sim.py 的 CUSTOM_COEF）。 */
 export const CUSTOM_COEF_RANGE = [0.25, 5] as const
+/** 每週帳單的倍率與歷練倍率的範圍（BALANCE 7.4 節）；0 就是不結算。 */
+export const BILL_MULT_RANGE = [0, 2] as const
+export const XP_MULT_RANGE = [0.5, 2] as const
+
+/** 一份歷練點乘上存檔規則的歷練倍率（四捨五入）：給歷練點的地方都算這一個，歷練點的效果 xp 發的時候乘，要先給玩家看數字的（委託的預估）也用它。 */
+export const scaledXp = (rules: Pick<SaveRules, 'xpMult'>, amount: number): number => Math.round(amount * rules.xpMult)
+
 /** 敵人的等級在哪一段：低（I～II）0、中（III）1、高（IV～V）2。 */
 export const COEF_BAND_OF_GRADE: readonly number[] = [0, 0, 1, 2, 2]
 
@@ -93,7 +100,7 @@ export function sanitizeRules(raw: unknown): SaveRules {
     // 公關點的偏移（M7-gaps-core）：和 DC 偏移同一個做法：選了預設難度跟著難度走，自訂的取整數、夾在 −3～+3，壞的值是 0
     prOffset: difficulty === 'custom' ? clamp(int(r.prOffset, 0), CUSTOM_PR_OFFSET_RANGE[0], CUSTOM_PR_OFFSET_RANGE[1]) : DIFFICULTY_PR_OFFSET[difficulty],
     fastTravel: bool(r.fastTravel, d.fastTravel),
-    billMult: clamp(num(r.billMult, d.billMult), 0, 2),
+    billMult: clamp(num(r.billMult, d.billMult), BILL_MULT_RANGE[0], BILL_MULT_RANGE[1]),
     defeatView: oneOf(r.defeatView, ['always', 'skippable', 'never'] as const, d.defeatView),
     defeatTakeGear: bool(r.defeatTakeGear, d.defeatTakeGear),
     enemyCoef: difficulty === 'custom' ? sanitizeCoefTable(r.enemyCoef) : clone(DIFFICULTY_ENEMY_COEF[difficulty]),
@@ -102,7 +109,7 @@ export function sanitizeRules(raw: unknown): SaveRules {
     defeatMoneyCap: Number.isNaN(num(r.defeatMoneyCap, Number.NaN)) ? d.defeatMoneyCap : Math.max(0, Math.round(num(r.defeatMoneyCap))),
     heavyWounds: bool(r.heavyWounds, d.heavyWounds),
     rosterDeath: bool(r.rosterDeath, d.rosterDeath),
-    xpMult: clamp(num(r.xpMult, d.xpMult), 0.5, 2),
+    xpMult: clamp(num(r.xpMult, d.xpMult), XP_MULT_RANGE[0], XP_MULT_RANGE[1]),
     startXp: Math.max(0, int(r.startXp, d.startXp)),
     startSkillPoints: Math.max(0, int(r.startSkillPoints, d.startSkillPoints)),
     startSkillMax: clamp(int(r.startSkillMax, d.startSkillMax), 0, 6),

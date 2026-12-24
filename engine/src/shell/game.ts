@@ -2610,6 +2610,8 @@ export class Game {
       // 這一局記的世界包跟著現在的走（0jh）：回到快照不換 kernel，記錄也不退回快照那一刻（快照之後換過包時才會不同）
       if (current.packs) next.packs = clone(current.packs)
       else delete next.packs
+      // 存檔規則是玩家的設定，不是這一局的經歷：回到快照不把後來改的難度、倍率、內容篩選改回去
+      next.rules = clone(current.rules)
       if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor) + 1 }
       // 快照跟著現在的走：沒有指定就留著現在的每一份（rewindTo 會只留比那一份早的），
       // 但「戰鬥開打前」的那一種不留：回到更早的時間點之後，那一場已經不存在，留著只會變成一個隨時能用的回退

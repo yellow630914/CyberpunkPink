@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Effect, Feature, GameState, Report } from '../../src'
-import { attachActivityEnd, endActivity, meterOf, toMinutes } from '../../src'
+import { attachActivityEnd, endActivity, meterOf, scaledXp, toMinutes } from '../../src'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
 import { enemiesFeature } from '../../src/features/enemies'
 import { contactAct, contactView, exploreFeature } from '../../src/features/explore'
@@ -155,7 +155,7 @@ const XP: Feature = {
     k.effects.register<Effect & { amount: number }>({
       kind: XP_EFFECT, owner: 'xp_stub',
       validate: (raw) => (Number.isSafeInteger(raw.amount) ? [] : ['amount 要是整數']),
-      toChanges: (e) => [{ op: 'counter', key: 'xp', delta: e.amount }],
+      toChanges: (e, ctx) => [{ op: 'counter', key: 'xp', delta: scaledXp(ctx.state.rules, e.amount) }],
       describe: (e) => `歷練點 +${e.amount}`,
     })
   },

@@ -145,7 +145,7 @@ describe('0ll-C 「?」說明改成玩家看得懂、和畫面對得上的話', 
   })
   it('每週帳單：不再寫「下坡的節奏」', () => {
     lacks('components/RuleFields.vue', '下坡的節奏')
-    has('components/RuleFields.vue', '付不出來之後後果加重的快慢')
+    lacks('components/RuleFields.vue', '後果加重的快慢')
   })
   it('區域地圖與城市地圖：只講兩個分頁，怎麼過去交給「怎麼移動」', () => {
     const s = src('dialogs/CityDialog.vue')

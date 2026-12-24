@@ -6088,3 +6088,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4611 | 打工大失敗的那一班不問升階，也不算問過；下一班條件還成立就問 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
 | 4612 | 同一句直播的閒話還有人在傳時，不再放一則，結果也不寫傳開了 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
 | 4613 | 只是打開任務點、先放著、答現在不管、選戰敗事件看或不看，不記共同記憶；戰敗事件的開頭寫在選看那一份時照記 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4614 | 歷練倍率 `xpMult` 只在效果 `xp` 乘一次：`amount` 是乘之前的一份，委託、任務、事件、AI 給的都乘，委託的預估用同一個 `scaledXp`、數字和實得相同；AI 的 10 點上限管乘之前的量 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
+| 4615 | 報告 `rules.set` 在每一種活動裡都放行，只有 `battle`、`defeat`、`defeat.entry`、`opinion`、`face.opinion` 不放行，原因用那個活動自己的句子 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
+| 4616 | 回到快照（撤退、失敗、重來）時，存檔規則沿用現在的，不退回快照那一刻；一般的回退照舊整份還原 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
+| 4617 | 一局進行中，設定「遊戲」頁讀寫這個存檔的 `state.rules`，不動開新局的預設值；標題與建角一律改預設值；不能改時整組灰掉並寫引擎的原因 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |
+| 4618 | 設定「遊戲」頁的每一項存檔規則都有對應的引擎規則；瀏覽器裡已退役的欄位（報酬倍率、額外飾品格、帳單檔位）讀到就丟掉 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |

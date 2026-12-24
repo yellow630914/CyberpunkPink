@@ -53,7 +53,7 @@ npm run preview   # 在本機看建置結果
 
 **第三版的樣式規則**：做不到的一律 `.is-unavailable`（灰掉）；清單用 `.grid2`（寬的一列兩個）；字級用 `tokens.css` 的階層（`--fs-page`／`--fs-section`／`--fs-card`／`--fs-body`／`--fs-label`／`--fs-fine`）。
 
-**和設定共用的值**：AI 工坊與設定讀寫同一個 `settings` store（PROMPTS 2.14 節）；建角第 10 步、設定的「遊戲」分頁用同一個 `RuleFields`（建角的起始數字不在裡面：各步驟就地調，`components/creation/KnobRow.vue`，範圍與對應的存檔規則鍵在 `lib/creationKnobs.ts`，第 10 步只唯讀摘要）；讀檔與存檔對話框和設定的「存檔」分頁用同一組格子。
+**和設定共用的值**：AI 工坊與設定讀寫同一個 `settings` store（PROMPTS 2.14 節）；建角第 10 步、設定的「遊戲」分頁用同一個 `RuleFields`（建角與標題改的是設定的預設值；一局進行中加 `run`，讀寫這個存檔的規則：store 的 `saveRules`；建角的起始數字不在裡面：各步驟就地調，`components/creation/KnobRow.vue`，範圍與對應的存檔規則鍵在 `lib/creationKnobs.ts`，第 10 步只唯讀摘要）；讀檔與存檔對話框和設定的「存檔」分頁用同一組格子。
 
 **做完寫了日誌就關**（0be）：對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面；規則表在 `src/lib/closeOnLog.ts`（每個 `DialogName` 一列：close／keep／只有幾種報告不關），`components/DialogHost.vue` 看引擎的 `feed` 統一關（`stores/ui.ts` 的 `closeOnLog`），失敗不關。測試 `tests/fix/0be-close-on-log.test.ts`。
 

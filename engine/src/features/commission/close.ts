@@ -15,7 +15,7 @@
 // 沒有 fails_commission：不回退。人留在這個階段，地圖關掉、回到選分支之前（遭遇下次選分支時重新放），警戒與拿到的連動留著。
 
 import type { ActivityEndMerged, ActivityEndReturn, Change, ContentEntry, Effect, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
-import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf } from '../../core'
+import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf, scaledXp } from '../../core'
 import type { OpinionRecord, RouteEntry, Run } from './model'
 import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, faceOf, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
@@ -142,11 +142,12 @@ export function aftermathEffects(k: Kernel, _state: GameState, info: { district:
 
 // ---- 歷練點 ----
 
-/** 歷練點：照規模固定給（小 20、中 35、大 60），不看評價；乘存檔規則的歷練倍率（四捨五入）。 */
+/** 乘歷練倍率之前的一份：照規模固定給（小 20、中 35、大 60），不看評價。交給歷練點的效果，倍率由效果乘。 */
+const baseXp = (rules: CommissionRules, scale: string): number => (Object.hasOwn(SCALE_STAGES, scale) ? rules[`xp_${scale}` as 'xp_small'] : 0)
+
+/** 玩家拿到的歷練點：照規模的一份乘存檔規則的歷練倍率（四捨五入；和效果同一個算法）。預估與結果用。 */
 export function xpFor(state: Pick<GameState, 'rules'>, rules: CommissionRules, scale: string): number {
-  if (!Object.hasOwn(SCALE_STAGES, scale)) return 0
-  const base = rules[`xp_${scale}` as 'xp_small']
-  return Math.round(base * state.rules.xpMult)
+  return scaledXp(state.rules, baseXp(rules, scale))
 }
 
 // ---- 給畫面的預估 ----
@@ -210,7 +211,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
     }
   }
   if (xp > 0 && k.effects.has(XP_EFFECT)) {
-    const res = k.effects.resolve([{ kind: XP_EFFECT, amount: xp }], ctx)
+    const res = k.effects.resolve([{ kind: XP_EFFECT, amount: baseXp(rules, run.def.scale) }], ctx)
     if (res.errors.length === 0) {
       changes.push(...res.changes)
       lines.push(...res.lines)

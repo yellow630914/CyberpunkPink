@@ -1,7 +1,7 @@
 import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from '@engine/src'
-import type { ContentTag, GenderId } from '@engine/src'
-import { NET_BEAT_MARK, CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest, THEMES, themeOffTags } from '@engine/src'
-import { enemyCoefOf, type DiffTable } from './difficulty'
+import type { ContentTag, GenderId, SaveRules } from '@engine/src'
+import { NET_BEAT_MARK, CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, RULES_ACTION, foldDigest, THEMES, themeOffTags } from '@engine/src'
+import { diffTableOf, enemyCoefOf, type DiffTable } from './difficulty'
 import { placeShort, tidyTitle } from './displayName'
 
 /**
@@ -131,14 +131,14 @@ export interface EngineLogEntry {
 export const HOME_STAY_ACTION = 'home.stay'
 
 /**
- * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南、在家待滿 3 小時、設定頁改 NPC 日子的規則）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
+ * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南、在家待滿 3 小時、設定頁改 NPC 日子的規則與存檔規則）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
  * 只是畫面的過濾，不是遊戲規則；這幾種報告照樣在引擎裡。
  */
 /** 設定頁改 NPC 日子的規則（含誘惑的門檻）那一份報告：設定頁自己已經標出改過的值，日誌不再每改一次多一行（0i8；0i3 B） */
 export const LIFE_RULES_ACTION = 'npc.life_rules'
 
 /** quest.seen（開備忘錄時「你翻過〇〇的日誌」）不進正文（0jv-10） */
-export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip', LIFE_RULES_ACTION, 'quest.seen'])
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip', LIFE_RULES_ACTION, RULES_ACTION, 'quest.seen'])
 
 /** 走路報告摘要裡「走了 N 格。」那一句（核心的 gridWalk 寫的） */
 const WALK_HEAD = /^走了 \d+ 格。/
@@ -407,7 +407,6 @@ export function uiFromAiSettings(raw: unknown): Partial<UiAiFields> {
   return out
 }
 
-/** 設定頁的存檔規則轉成引擎的存檔規則（難度、建角的起始數字（特質點、基本功點數與單項上限、義體點數、歷練點、錢）、自訂難度的 DC 偏移、關掉的內容標籤、快速移動、名冊 NPC 會死；其他用預設）。 */
 /**
  * 內容篩選裡的題材（設定的欄位 → 存檔規則 contentOff 的標籤）。引擎的封閉清單是 CONTENT_TAGS（core/rules/versions）；
  * 另外四項（拘束、公開、契約）是內容自己的標籤，引擎只做「帶這個標籤的條目不出現」，所以說明只寫這件事。
@@ -466,8 +465,13 @@ export function contentOffWith(contentOff: readonly string[], k: FilterKey, on: 
   return [...new Set(on ? rest : [...rest, ...tags])].sort()
 }
 
-export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; startSkillPoints?: number; startSkillMax?: number; startCyberPoints?: number; startXp?: number; startMoney?: number; customDiff?: DiffTable; fastTravel?: boolean; rosterDeath?: boolean } & UiFilterFlags): Record<string, unknown> {
-  const D: Record<string, string> = { 故事: 'story', 簡單: 'easy', 普通: 'normal', 困難: 'hard', 傳奇: 'legend', 自訂: 'custom' }
+/** 難度、戰敗事件要不要看：設定頁的字 → 引擎的值 */
+const DIFFICULTY_ID = { 故事: 'story', 簡單: 'easy', 普通: 'normal', 困難: 'hard', 傳奇: 'legend', 自訂: 'custom' } as const satisfies Record<string, SaveRules['difficulty']>
+const DEFEAT_VIEW_ID = { 一律看: 'always', 可以跳過: 'skippable', 不看: 'never' } as const satisfies Record<string, SaveRules['defeatView']>
+
+/** 設定頁的存檔規則轉成引擎的存檔規則（難度與自訂的係數、歷練與帳單的倍率、戰敗的設定、快速移動、名冊 NPC 會死、建角的起始數字、關掉的內容標籤）。沒給的不寫；夾值是引擎的。 */
+export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; startSkillPoints?: number; startSkillMax?: number; startCyberPoints?: number; startXp?: number; startMoney?: number; customDiff?: DiffTable; fastTravel?: boolean; rosterDeath?: boolean; xpMult?: number; billMult?: number; defeatView?: string; defeatTakeGear?: boolean } & UiFilterFlags): Record<string, unknown> {
+  const D: Record<string, string> = DIFFICULTY_ID
   const out: Record<string, unknown> = {}
   if (s.difficulty && D[s.difficulty]) out.difficulty = D[s.difficulty]
   if (s.traitPoints !== undefined) out.startPerkPoints = s.traitPoints
@@ -484,7 +488,32 @@ export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; star
   if (off.length) out.contentOff = off
   if (s.fastTravel !== undefined) out.fastTravel = s.fastTravel
   if (s.rosterDeath !== undefined) out.rosterDeath = s.rosterDeath
+  if (s.xpMult !== undefined) out.xpMult = s.xpMult
+  if (s.billMult !== undefined) out.billMult = s.billMult
+  const view = (DEFEAT_VIEW_ID as Record<string, string>)[s.defeatView ?? '']
+  if (view) out.defeatView = view
+  if (s.defeatTakeGear !== undefined) out.defeatTakeGear = s.defeatTakeGear
   return out
+}
+
+/** 設定的「遊戲」頁看得到、一局進行中也能改的存檔規則（設定 store 的同名欄位；建角的起始數字與內容篩選不在這裡） */
+export interface UiRules {
+  difficulty: keyof typeof DIFFICULTY_ID
+  customDiff: DiffTable
+  xpMult: number
+  billMult: number
+  defeatView: keyof typeof DEFEAT_VIEW_ID
+  defeatTakeGear: boolean
+  rosterDeath: boolean
+  fastTravel: boolean
+}
+const nameOf = <K extends string>(m: Record<K, string>, id: string): K => (Object.keys(m) as K[]).find((k) => m[k] === id)!
+/** 這一局的存檔規則 → 設定頁畫的值（rulesFromUi 的反方向）；customDiff 是現在這個難度實際用的係數 */
+export function uiFromRules(r: SaveRules): UiRules {
+  return {
+    difficulty: nameOf(DIFFICULTY_ID, r.difficulty), customDiff: diffTableOf(r), xpMult: r.xpMult, billMult: r.billMult,
+    defeatView: nameOf(DEFEAT_VIEW_ID, r.defeatView), defeatTakeGear: r.defeatTakeGear, rosterDeath: r.rosterDeath, fastTravel: r.fastTravel,
+  }
 }
 
 /** 建角畫面的性別選項（DATA 第 1 節的五個值；id 就是引擎的值，順序照引擎）。TS 只有男跨女一種（trans_f）。名字是介面定的。 */
