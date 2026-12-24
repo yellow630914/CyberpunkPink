@@ -343,11 +343,10 @@ interface RecutPlan {
   angle: AngleEntry | null
 }
 
-/** 這支片現在能不能重剪（還沒選角度之前的條件）：活動、片在不在、用完沒有、重剪過沒有、有沒有製作。 */
-export function recutReady(k: Kernel, state: GameState, ref: string): string | null {
+/** 這支片現在能不能重剪（還沒選角度之前的條件）：活動、片在不在、用完沒有、重剪過沒有、有沒有製作。clip 是同一份狀態已經讀好的那一支，沒給就現讀。 */
+export function recutReady(k: Kernel, state: GameState, ref: string, clip: Clip | undefined = readMedia(state).clips[ref]): string | null {
   const act = k.activity.blockOf(state, `commit:${RECUT_ACTION}`)
   if (act) return act
-  const clip = readMedia(state).clips[ref]
   if (!clip) return '素材庫裡沒有這支片。'
   if (clip.uses <= 0) return `「${clip.title}」已經用完了，只能留著當紀念。`
   if (clip.recut) return `「${clip.title}」已經重剪過了：每支片最多重剪一次。`

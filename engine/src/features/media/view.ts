@@ -7,10 +7,10 @@ import { camRows } from './cams'
 import type { CamRow } from './cams'
 import { lensInfos } from './lens'
 import type { LensInfo } from './model'
-import { TYPE_NAME, materialOfClip, materialOfFootage, mediaRules, qualityParts, readMedia, recorderOf } from './model'
+import { TYPE_NAME, materialOfClip, materialOfFootage, mediaRules, qualityParts, readMedia, recorderOf, teamQuality } from './model'
 import { angleOf } from './angles'
 import { recutReady } from './cut'
-import type { Footage, Material, Mark, MediaType, RecordEntry } from './model'
+import type { Footage, Material, Mark, MediaRules, MediaType, RecordEntry, TeamQuality } from './model'
 import { convertBlock } from './chain'
 import { isRecording } from './record'
 
@@ -90,9 +90,10 @@ export interface MediaView {
 
 const seqOf = (id: string): number => Number(id.replace(/^\D+/, '')) || 0
 
-function rowOf(k: Kernel, state: GameState, r: RecordEntry): RecordRow {
-  const why = convertBlock(k, state, r.id)
-  const q = why === null ? qualityParts(k, state, r) : null
+/** r 是讀好的那一則（不為每一則重讀全部紀錄）；team 是隊伍的那幾項（每一則都一樣，只算一次；P6）。 */
+function rowOf(k: Kernel, state: GameState, r: RecordEntry, rules: MediaRules, team: () => TeamQuality): RecordRow {
+  const why = convertBlock(k, state, r.id, r)
+  const q = why === null ? qualityParts(k, state, r, rules, team()) : null
   return {
     id: r.id, at: r.at, label: r.label, type: r.type, type_name: TYPE_NAME[r.type], marks: [...r.marks], by: r.by, by_name: r.by ? state.actors[r.by]?.name ?? r.by : null, grade: r.grade,
     pov: { ...r.pov }, pov_text: povText(state, r.pov), event: r.event, exclusive: r.exclusive, retracted: r.retracted === true, made: r.made ?? null, source: { kind: r.source.kind, ref: r.source.ref ?? null }, can: why === null, why, quality: q?.value ?? null, cap: q?.cap ?? null,
@@ -112,14 +113,17 @@ function buildMediaView(k: Kernel, state: GameState): MediaView {
   const m = readMedia(state)
   const rules = mediaRules(k)
   const who = recorderOf(k, state)
+  // 有一則轉得了才算，算了就整份清單共用
+  let team: TeamQuality | undefined
+  const teamOf = (): TeamQuality => (team ??= teamQuality(k, state, rules))
   return {
     lenses: lensInfos(k, state, true), cams: camRows(k, state), rec: m.rec, recording: isRecording(k, state), recorder: who ? { id: who.id, name: state.actors[who.id]?.name ?? who.id, grade: who.grade } : null,
-    records: Object.values(m.records).sort((a, b) => b.at - a.at || seqOf(b.id) - seqOf(a.id)).map((r) => rowOf(k, state, r)),
+    records: Object.values(m.records).sort((a, b) => b.at - a.at || seqOf(b.id) - seqOf(a.id)).map((r) => rowOf(k, state, r, rules, teamOf)),
     footage: Object.values(m.footage).sort((a, b) => b.made_at - a.made_at || seqOf(b.id) - seqOf(a.id)).map((f) => ({
       ...materialOfFootage(k, state, f, rules), spent: f.uses <= 0, made_at: f.made_at, origin: f.origin, authentic: f.authentic, from_record: f.from_record ?? null,
     })),
     clips: Object.values(m.clips).sort((a, b) => b.made_at - a.made_at || seqOf(b.id) - seqOf(a.id)).map((c) => {
-      const why = recutReady(k, state, c.id)
+      const why = recutReady(k, state, c.id, c)
       return {
         ...materialOfClip(k, state, c, rules), spent: c.uses <= 0, made_at: c.made_at, from: [...c.from], angle_name: angleOf(k, c.angle)?.name ?? c.angle, titled: c.titled === true,
         recut: c.recut === true, can_recut: why === null, recut_why: why, blame: c.blame ?? null,

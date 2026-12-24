@@ -6145,3 +6145,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4668 | 手機與觸控的家園格子至少 32px，放不下就只畫一部分、跟著捲 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
 | 4669 | 手機與觸控的格子地圖，字至少 11px | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
 | 4670 | 觸控不顯示鍵帽與講按鍵的句子；判斷只用 `breakpoints.ts` 的 `--bp-touch` | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4671 | `textInfo`、`textMissing` 的索引只以狀態的 `reports`、`chains` 陣列為鍵，每一刻、每一則都等於從頭找一遍；同一份狀態不論問幾則，報告只走訪一次 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
+| 4672 | `mediaView` 的每一列等於單獨問 `convertBlock`、`qualityParts`、`recutReady`；讀紀錄與算檢定修正的次數不隨則數變多 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
+| 4673 | 報告裡沒有 `roster.join` 時，`kitAfterJoin` 不讀也不複製狀態 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |

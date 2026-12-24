@@ -37,6 +37,8 @@ const taken = (state: GameState, uid: string): boolean => state.inventory.some((
 
 /** 這份報告裡加入名冊的人的起始裝備（沒有要給的回 undefined）。 */
 export function kitAfterJoin(k: Kernel, state: GameState, changes: readonly Change[]): ReportDraft[] | void {
+  // 每一份報告都會問到這裡（走一步也是）：沒有人加入就不複製整份狀態
+  if (!changes.some((c) => c.op === 'roster.join')) return
   const out: Change[] = []
   const timeline: TimelineBeat[] = []
   const sim = clone(state)
