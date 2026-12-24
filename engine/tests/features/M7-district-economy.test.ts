@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { ContentPack, Effect, GameState, Kernel, ReportDraft } from '../../src'
 import { districtStateView, effectCtx, toMinutes } from '../../src'
 import { arrive } from '../../src/features/world'
-import { buyBlock, quote, shopBlock, shopView } from '../../src/features/trade'
+import { buyBlock, facilityShut, quote, shopBlock, shopView } from '../../src/features/trade'
 import { hourlyWage } from '../../src/features/work'
 import { cyberRules, usedMalwareChance } from '../../src/features/cyberware'
 import { cleanQuote } from '../../src/features/malware'
@@ -126,6 +126,18 @@ describe('M7-district-economy：店關門與店的畫面（1504）', () => {
     expect(shopBlock(g.k, g.state, 's_tw_stall')).toBe(SHUT)
     expect(buyBlock(g.k, g.state, 's_tw_stall', 'i_tw_pistol', 1)).toBe(SHUT)
     expect(shopView(g.k, g.state, 's_tw_stall').closed).toBe(SHUT)
+  })
+
+  it('districtShut、facilityShut 只說區域狀態那一句：打烊、被趕出來、沒有店的設施都不算（v0.1.4 L2 指路）', () => {
+    const g = mk()
+    const stall = g.k.content.get('shop', 's_tw_stall') as never as { block: string; facility: string }
+    const where = () => facilityShut(g.k, g.state, stall.block, stall.facility)
+    g.k.changes.applyAll(g.state, [{ op: 'meter', kind: 'hostility', key: 'f_corp', set: 90 }])
+    expect(shopBlock(g.k, g.state, 's_tw_stall')).not.toBeNull()
+    expect(where()).toBeNull()
+    put(g, 't_shut', 'tw_hive')
+    expect(where()).toBe(SHUT)
+    expect(facilityShut(g.k, g.state, stall.block, '沒有這個')).toBeNull()
   })
 
   it('types 只關那一種設施的店（黑市）：市場的商行（fac_shop）照開', () => {

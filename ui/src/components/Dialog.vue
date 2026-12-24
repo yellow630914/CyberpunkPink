@@ -2,6 +2,7 @@
 import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUi } from '../stores/ui'
 import { announceUi } from '../lib/uiSound'
+import { withKey } from '../lib/breakpoints'
 
 /**
  * 對話框的外框（UI.md 第 16 節的 AppDialog）：斜切角；手機上是全螢幕頁、左上「← 返回」。
@@ -57,7 +58,7 @@ function close(ev?: MouseEvent) {
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>
         <div class="tt"><b>{{ title }}</b><small v-if="sub">{{ sub }}</small></div>
         <div class="extra"><slot name="header" /></div>
-        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" title="關閉（Esc）" @click="close()">✕</button>
+        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" :title="withKey('關閉', 'Esc')" @click="close()">✕</button>
       </header>
       <div class="body"><slot /></div>
       <footer v-if="$slots.footer" class="ft"><slot name="footer" /></footer>
@@ -95,9 +96,12 @@ function close(ev?: MouseEvent) {
 .x:hover, .back:hover { background: var(--a); color: var(--on-a); }
 .body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
 .ft { border-top: 2px solid var(--line); padding: var(--space-4) var(--space-5); display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .overlay, .overlay.stacked { padding: 0; place-items: stretch; }
-  .overlay.free { place-items: end stretch; }
+  .overlay.locked { padding: 0; }
+  .overlay.locked .dlg { max-height: none; }
+  /* 開場小窗停在底部分頁列的上面，不蓋住它（DialogHost 不在主畫面底下，--mtabs-h 取不到時用同一個高度） */
+  .overlay.free { --mtabs: var(--mtabs-h, 64px); place-items: end stretch; padding-bottom: calc(var(--mtabs) + env(safe-area-inset-bottom, 0px)); }
   .free .dlg, .free .dlg.md { height: auto; max-height: 48dvh; }
   .dlg, .dlg.md, .dlg.xl { width: 100%; max-height: none; height: 100dvh; clip-path: none; }
   .back { display: inline-flex; }
@@ -106,9 +110,22 @@ function close(ev?: MouseEvent) {
   .short .dlg.sm { height: auto; max-height: calc(100dvh - 32px); }
   .short .back { display: none; }
   .short .x { display: inline-flex; margin-left: auto; }
-  .hd { padding: var(--space-4) var(--space-4); flex-wrap: wrap; }
-  .extra { flex-basis: 100%; justify-content: flex-start; order: 3; }
+  /* 抬頭盡量矮：附件（一顆「?」、一兩個鈕）放得下就和標題同一排，放不下（分頁）才自己一排 */
+  .hd { padding: var(--space-3) var(--space-4); gap: var(--space-3) var(--space-4); flex-wrap: wrap; }
+  .tt { flex: 999 1 150px; }
+  .extra { flex: 1 1 auto; justify-content: flex-start; order: 3; }
   .extra:empty { display: none; }
+  /* 分頁折行時，後面那一顆「?」跟在同一排的右邊，不自己掉一排 */
+  .extra :deep(> .tabs) { flex: 1 1 200px; }
   .body { padding: var(--space-4); }
+}
+/* 橫放的手機很矮：抬頭只佔一排 */
+@media (--bp-phone-low) {
+  .overlay.free { --mtabs: var(--mtabs-h, 46px); }
+  .hd { padding: var(--space-2) var(--space-4); flex-wrap: nowrap; }
+  .tt { flex: 0 1 auto; }
+  .extra { flex: 1; order: 0; justify-content: flex-end; }
+  .extra :deep(> .tabs) { justify-content: flex-end; }
+  .ft { padding: var(--space-2) var(--space-4); }
 }
 </style>

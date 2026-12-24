@@ -19,7 +19,7 @@ import type { BattleState, BattleUnit, RulesKernel } from '../../core'
 import { districtMods, openVersions, pickVersion, resolveFiltered } from '../../core'
 import type { GameState, VersionId } from '../../core'
 import type { DefeatEventEntry, PickTier } from './model'
-import { KIND } from './model'
+import { KIND, notFaction } from './model'
 
 export interface PickOpts {
   /** 贏的那一方的勢力 */
@@ -211,12 +211,16 @@ export interface Winners {
   machines: boolean
 }
 
+/** 場地的勢力（origin.faction）；none 與館方的標籤不是勢力，當作沒寫。 */
+export const placeFaction = (k: Pick<RulesKernel, 'content'>, battle: Pick<BattleState, 'origin'>): string | undefined =>
+  battle.origin.faction !== undefined && !notFaction(k, battle.origin.faction) ? battle.origin.faction : undefined
+
 /**
  * 戰鬥打輸之後，贏的那一方（敵方還站著的人；沒有人站著就看所有敵方）：
  * - 個別敵人寫的戰敗事件（敵人資料的 defeat）；
  * - 帶 lace:white 標籤的單位不算贏的人（不列；只剩牠們站著時，只用場地的勢力）；
  * - 勢力：贏的全是非人形的機器（無人機、砲塔、機械獵犬這類不進成人場景的）用它所屬的勢力，沒有就用場地的 origin.faction；
- *   其餘用場地的 origin.faction（原本的做法），沒有再用站著的人裡第一個有勢力的。
+ *   其餘用場地的 origin.faction（原本的做法），沒有再用站著的人裡第一個有勢力的。none 與館方的標籤不是勢力，當作沒寫。
  */
 export function winnersOf(k: Pick<RulesKernel, 'content'>, battle: BattleState): Winners {
   const allFoes: BattleUnit[] = Object.values(battle.units).filter((u) => u.side === 'foe')
@@ -243,12 +247,12 @@ export function winnersOf(k: Pick<RulesKernel, 'content'>, battle: BattleState):
   collect(side)
   // 照同場的主人：贏的人只寫了 inherit 時，看同場其他（倒下的也算）不是 inherit、none 的敵人寫的
   if (enemies.length === 0 && dc === undefined && side.some((u) => spec(u)?.kind === 'inherit')) collect(foes.filter((u) => spec(u)?.kind !== 'inherit'))
-  const factionOf = (e: Record<string, unknown> | undefined) => (typeof e?.faction === 'string' ? e.faction : undefined)
+  const factionOf = (e: Record<string, unknown> | undefined) => (typeof e?.faction === 'string' && !notFaction(k, e.faction) ? e.faction : undefined)
   const machines = side.length > 0 && side.every((u) => {
     const e = u.enemy ? k.content.get('enemy', u.enemy) : undefined
     return !!e && MACHINE_KINDS.includes(String(e.kind)) && e.humanoid !== true
   })
-  const place = battle.origin.faction
+  const place = placeFaction(k, battle)
   const faction = machines
     ? (factionOf(entries[0]) ?? place)
     : (place ?? entries.map(factionOf).find((f) => f !== undefined))

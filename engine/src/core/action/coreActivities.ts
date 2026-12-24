@@ -56,8 +56,14 @@ const defeatActivity: ActivityDef = {
   reason: () => '先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。',
 }
 
+/** 玩家在設定頁改這一局的存檔規則（難度、倍率、戰敗的設定……）的報告。它不是遊戲裡做的事，委託、事件、成人場景進行中也能改。 */
+export const RULES_ACTION = 'rules.set'
+/** 不能改規則的活動：正在打（戰鬥、輿論戰），或戰敗還在等選擇（那一場已經照開打時的規則算好了）。功能還沒裝的那幾種寫了也沒關係。 */
+const RULES_LOCKED: readonly string[] = ['battle', 'defeat', 'defeat.entry', 'opinion', 'face.opinion']
+
 /** createKernel 呼叫：登記核心自己的兩種活動。 */
 export function registerCoreActivities(reg: ActivityRegistry): void {
   reg.define(battleActivity)
   reg.define(defeatActivity)
+  reg.allowEverywhere(`commit:${RULES_ACTION}`, 'core', RULES_LOCKED)
 }

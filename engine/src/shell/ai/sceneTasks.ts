@@ -28,7 +28,7 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
-import { REWARD_PEOPLE_MAX, normalizeReward, peopleLines, quoteFound, rewardOutput } from './rewardFormat'
+import { EXCHANGE_LINE, REWARD_PEOPLE_MAX, dropExchange, normalizeReward, peopleLines, quoteFound, rewardOutput } from './rewardFormat'
 
 const json = (v: unknown): string => JSON.stringify(v, null, 1)
 
@@ -793,8 +793,11 @@ export function sceneRewardCheck(k: Kernel, raw: unknown, input: SceneRewardInpu
   })
   if (errors.length > 0) return fail(errors)
   const pc = input.state.pc ?? 'pc'
-  const resolved = k.effects.resolve(effects, makeEffectCtx(k, input.state, { source: 'ai', clampAsked, actor: pc, action: { minutes: 0, maxMinutes: 0 } }), 'reward.items')
-  return resolved.errors.length > 0 ? fail(resolved.errors) : { ok: true, value: resolved, clamps: resolved.clamps }
+  // 現金與帳戶直接互換不算數，寫著換到錢的記憶也不收（長局 L7-⑲；和自由行動同一條）
+  const { items, blocked } = dropExchange(effects)
+  const kept = blocked ? items.filter((e) => !(isRecord(e) && e.kind === 'memory')) : items
+  const resolved = k.effects.resolve(kept, makeEffectCtx(k, input.state, { source: 'ai', clampAsked, actor: pc, action: { minutes: 0, maxMinutes: 0 } }), 'reward.items')
+  return resolved.errors.length > 0 ? fail(resolved.errors) : { ok: true, value: blocked ? { ...resolved, lines: [EXCHANGE_LINE, ...resolved.lines] } : resolved, clamps: resolved.clamps }
 }
 
 /** 收尾的算回報的退路：什麼都不給（場景現在沒有規則表給的報酬；AI 關著時行為不變）。 */

@@ -141,7 +141,7 @@ describe('0iu-A 不變式 4：沒有進行中的局（標題畫面）時，設�
   it('設定頁的點擊在沒有局時改設定、有局時走 contentFilter（原始碼）', async () => {
     const src = (await import('../../src/dialogs/SettingsDialog.vue?raw')).default as string
     expect(src).toContain('eng.contentFilter.set(k')
-    expect(src).toContain("if (!eng.hasCharacter) { s[k] = !s[k]; return }")
+    expect(src).toContain("if (!inRun.value) { s[k] = !s[k]; return }")
     expect(src).toContain('@click="toggleFilter(r.k)"')
   })
 })

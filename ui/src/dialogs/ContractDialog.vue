@@ -7,6 +7,7 @@ import BoundPanel from '../components/contract/BoundPanel.vue'
 import HolderPanel from '../components/contract/HolderPanel.vue'
 import { useEngine } from '../stores/engine'
 import { useGuides } from '../lib/useGuides'
+import { usePick } from '../lib/usePick'
 
 /**
  * 契約面板（UI 第 11 節，規則 LEWD_SYSTEM 7.4～7.6 節、LIFE 3.4 節；全部讀引擎的 features/contract）。
@@ -23,9 +24,10 @@ const sides = computed(() => [
   ...(bound.value ? [{ id: 'bound', label: '契約' }] : []),
   ...(held.value.length ? [{ id: 'held', label: '持約' }] : []),
 ])
-const npc = ref<string | null>(props.npcId ?? null)
-const current = computed(() => (npc.value && held.value.some((h) => h.id === npc.value) ? npc.value : held.value[0]?.id ?? null))
-const sub = computed(() => (side.value === 'held' && current.value ? `你是持約人・${eng.contract.nameOf(current.value)}` : bound.value ? '你身上的契約' : '沒有契約'))
+/** 解約之後那一位不在了就是沒選，不換成下一位（lib/usePick.ts） */
+const { id: npc, item: person } = usePick(() => held.value, (h) => h.id, props.npcId)
+const current = computed(() => person.value?.id ?? null)
+const sub = computed(() => (side.value === 'held' && held.value.length ? `你是持約人${current.value ? `・${eng.contract.nameOf(current.value)}` : ''}` : bound.value ? '你身上的契約' : '沒有契約'))
 </script>
 
 <template>
@@ -39,7 +41,7 @@ const sub = computed(() => (side.value === 'held' && current.value ? `你是持�
       </section>
     </template>
     <template v-else-if="side === 'held' && held.length">
-      <div v-if="held.length > 1" class="segs people" data-people>
+      <div v-if="held.length > 1 || !current" class="segs people" data-people>
         <button v-for="h in held" :key="h.id" type="button" :class="{ on: h.id === current }" :data-person="h.id" @click="npc = h.id">{{ eng.contract.nameOf(h.id) }}</button>
       </div>
       <HolderPanel v-if="current" :key="current" :npc="current" :page="page === 'paper' ? 'paper' : 'events'" />

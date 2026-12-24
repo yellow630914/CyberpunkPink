@@ -1227,6 +1227,19 @@ describe('結束與結算', () => {
     expect(rs[0]!.narration!.results!.join('')).toMatch(/目的「讓對方聽話」：達成了/) // 20 + 45 = 65 ≥ 60 → 70 封頂
   })
 
+  it('事件、任務、戰敗事件開的場景：沒到目的不寫「沒有達成」、達成照寫；玩家與委託開的兩種都寫（v0.1.4 C1）', () => {
+    const line = (by: string, tags: Record<string, string>): string => {
+      const g = game({ pcExt: { ...seen, tendency: { axes: {}, points: {}, tags } }, annExt: { tendency: { axes: {}, points: {}, tags } } })
+      begin(g, { ...SETUP, goal: 'obey' }, { by })
+      return g.commit(sceneSkip(g.k, g.state, { dice: dice(0) }))[0]!.narration!.results!.join('')
+    }
+    for (const by of ['director', 'quest', 'defeat']) {
+      expect(line(by, {}), by).not.toContain('目的「')
+      expect(line(by, { tg_dom: 'has', tg_kiss: 'has' }), by).toContain('目的「讓對方聽話」：達成了')
+    }
+    for (const by of ['test', 'commission']) expect(line(by, {}), by).toContain('目的「讓對方聽話」：沒有達成')
+  })
+
   it('被外面打斷：留一個入口，照現在的樣子結算（interrupted）', () => {
     const g = game({ pcExt: seen })
     begin(g)

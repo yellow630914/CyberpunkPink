@@ -21,12 +21,14 @@ import SoundTab from '../components/audio/SoundTab.vue'
 import WorldPackSwap from '../components/WorldPackSwap.vue'
 import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import ImageSourceEditor from '../components/ImageSourceEditor.vue'
+import { settingsOfRun } from '../lib/entry'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS, type FilterKey } from '../lib/engineView'
 import { LOG_ORDERS, LOG_PAGE, LOG_PAGE_RANGE, normalizePage } from '../lib/logWindow'
 import { LOG_TIERS } from '../lib/logTier'
 import { LOG_KEEP_DEFAULT, LOG_KEEP_MAX, LOG_KEEP_MIN, logKeepOf } from '@engine/src'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
+import { isTouch } from '../lib/breakpoints'
 
 /**
  * 設定（UI.md 第 15 節，樣稿 docs/mockups/settings.html 的七個分頁）。這是簡單版：每頁放幾列，說明都收進「?」。
@@ -51,6 +53,8 @@ const st = useSettings()
 const s = st.s
 const g = useGame()
 const ui = useUi()
+/** 這一頁改的是目前這一局的存檔（存檔規則、內容篩選）；在標題與建角是開新局的預設值 */
+const inRun = computed(() => settingsOfRun(router.currentRoute.value.path, eng.hasCharacter))
 const tab = ref(props.tab ?? 'game')
 const TABS = [
   { id: 'src', label: 'AI 來源' }, { id: 'img', label: '生圖來源' }, { id: 'ai', label: 'AI 開關' }, { id: 'prompt', label: '提示詞' }, { id: 'filter', label: '內容篩選' },
@@ -70,9 +74,9 @@ const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string; soon?: boolean }>
 ]
 const FILTER_LIST: ReadonlyArray<{ k: FilterKey; name: string; hint: string }> = FILTER_ROWS
 /** 一局進行中：這一頁讀寫這一局存檔的內容篩選（引擎的 rules 變更），不動設定裡的預設；沒有局時（標題畫面）改的是下一局建角的預設 */
-const filterOn = (k: FilterKey): boolean => eng.contentFilter.isOn(k) ?? s[k]
+const filterOn = (k: FilterKey): boolean => (inRun.value ? eng.contentFilter.isOn(k) : null) ?? s[k]
 function toggleFilter(k: FilterKey) {
-  if (!eng.hasCharacter) { s[k] = !s[k]; return }
+  if (!inRun.value) { s[k] = !s[k]; return }
   const why = eng.contentFilter.set(k, !filterOn(k))
   if (why) ui.toast(why, 'warn')
 }
@@ -179,8 +183,8 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
       <template v-else-if="tab === 'filter'">
         <div class="lock"><span class="lk">LOCK</span><b>所有角色皆為成年人。</b><Hint>這一條不能關。生成的人年齡下限是 18；建角、匯入與世界編輯器都會擋下低於 18 的年齡。</Hint></div>
         <div class="lock"><span class="lk">RULE</span><b>這是世界的固定規則，寫在 AI 工坊的任務提示詞裡，預設帶著，可以在 AI 工坊改。</b><Hint>只有年齡是底線：所有角色都是成年人。</Hint></div>
-        <p class="sgrp">題材<Hint>{{ eng.hasCharacter ? '這一頁改的是目前這一局的內容篩選，存在這一局的存檔裡，改了馬上生效（戰鬥中改不了）；不會動到下一局建角時的預設。' : '現在沒有進行中的局，這一頁改的是下一局建角時內容篩選的預設；進了一局之後，這一頁改的是那一局自己的篩選。' }}關掉一項時，相關的事件不觸發，戰敗事件改走不含那個題材的分支。感載與橋參數同時是戰鬥與竄網的規則，不受篩選影響。</Hint></p>
-        <p class="t-fine" data-filter-scope>{{ eng.hasCharacter ? '目前這一局的篩選（只影響這一局）' : '下一局建角的預設（還沒有進行中的局）' }}</p>
+        <p class="sgrp">題材<Hint>{{ inRun ? '這一頁改的是目前這一局的內容篩選，存在這一局的存檔裡，改了馬上生效（戰鬥中改不了）；不會動到下一局建角時的預設。' : '現在沒有進行中的局，這一頁改的是下一局建角時內容篩選的預設；進了一局之後，這一頁改的是那一局自己的篩選。' }}關掉一項時，相關的事件不觸發，戰敗事件改走不含那個題材的分支。感載與橋參數同時是戰鬥與竄網的規則，不受篩選影響。</Hint></p>
+        <p class="t-fine" data-filter-scope>{{ inRun ? '目前這一局的篩選（只影響這一局）' : '下一局建角的預設（還沒有進行中的局）' }}</p>
         <div class="grid2">
         <div v-for="r in FILTER_LIST" :key="r.k" class="srow" :class="{ chg: !filterOn(r.k) }">
           <span class="nm2">{{ r.name }}<Hint :text="r.hint" /></span>
@@ -191,7 +195,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
       </template>
 
       <template v-else-if="tab === 'game'">
-        <RuleFields />
+        <RuleFields :run="inRun" />
         <WorldPackSwap v-if="life" />
         <p class="sgrp">NPC 的日子與穿著鎖<Hint>NPC 在你不看的時候也會過日子（搬家、換工作、談戀愛）。這幾個數字存在這一局裡：幾天擲一次（關掉就整個停住、不補擲）、你離開很久時一次最多補擲幾次、專情的門檻（對你的親密度到了這個數字，他的日子就不會再有別的戀情）。</Hint></p>
         <div v-if="!life" class="empty-note" data-life-none>開始一局之後才能調。</div>
@@ -285,10 +289,12 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         </div>
         </div>
         <div class="go"><button type="button" class="btn sm" @click="st.reset()">全部恢復預設</button></div>
+        <template v-if="!isTouch()">
         <p class="sgrp">快捷鍵<Hint>在主畫面、家園、子網、地點有用；打字時與對話框開著時，移動與字母鍵不作用（Esc 照樣關對話框）。這一版不能改鍵。</Hint></p>
         <div class="grid2 keys">
           <div v-for="k in SHORTCUTS" :key="k.name" class="krow"><span class="kk"><kbd v-for="x in k.keys" :key="x">{{ x }}</kbd></span><span>{{ k.name }}</span></div>
         </div>
+        </template>
       </template>
 
       <SoundTab v-else-if="tab === 'sound'" />

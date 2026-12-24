@@ -12,6 +12,9 @@ export function entryRedirect(to: { path: string; query: Record<string, unknown>
   return '/title'
 }
 
+/** 設定頁現在改的是這一局的存檔，還是開新局的預設值：人在標題與建角時一律是預設值（後面還留著一局也一樣） */
+export const settingsOfRun = (path: string | undefined, hasGame: boolean): boolean => hasGame && path !== '/title' && path !== '/newgame'
+
 /** 讀檔成功之後要去哪：人在標題畫面（還沒有在局裡的頁面）就導到主遊戲畫面；在遊戲中讀檔維持原處（null）。待修清單 0l */
 export function afterLoadTarget(path: string): string | null {
   return path === '/title' ? '/' : null

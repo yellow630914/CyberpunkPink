@@ -1648,11 +1648,11 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `pay` | `{ grade_min: 3, chance: 0.5, ratio: 0.5, grade_cap: 3, by: {} }` | 以機代酬（M7-economy-gaps，暫定）：`by` 是 { 委託人的勢力 id: 骨架 id }（預設空）；委託等級 ≥ `grade_min`、現金報酬 ≥ 標售價 × `ratio`、擲過 `chance` 才回答 `fixer.reward`；給的機體級 ＝ 委託等級 − 1，最高 `grade_cap`，連核心、已大修、落在整備坑 |
 | `exclude` | `[]` | 不能綁通用機體的機師 id（固定夥伴喬、真白） |
 
-`pool`、`guarantors`、`exclude` 預設**全空**：內容還沒有骨架 id 與 npc id 可以填，墳場與標售在內容補上之前開不出貨（ITEMS 14.2 節的「⚠ 待補」）。
+`pool`、`guarantors`、`exclude`、`by` 預設**全空**：骨架 id 與 npc id 是內容，由世界包蓋掉這一列；正式包還沒有填，候選在 ITEMS 14.2 節「備援路線的清單」。
 
 - **零件**（內容種類 `part`，7.2 節）：整備用到五種 `type`：`plate`（板材）、`actuator`（致動器）、`power`（電源）、`neuron`（機械神經元）、`sensor`（感測器）；輔助槽只收後四種。零件一件一疊，背包裡的物品 id 就是零件的 id。
 - **機甲殘件**（物品，`kind: 'mech_scrap'`）：帶 `frame`（骨架 id）、`grade`（沒寫看骨架）；id 慣例 `mech_scrap_<骨架 id>`，敵人的 `loot` 掉的就是它（ENEMIES 11.4 節）。大修時一件抵兩件零件。
-- **設施種類**多一個欄位 `mech_service`：`rack`、`shop`、`yard`、`factory` 四選一（自己的整備架、修車廠、整備坑、原廠整備庫）。`shop`、`yard`、`factory` 寫在設施種類上；站在那種設施上才算在那一種地方。`rack` 不是設施：它要人在自己的住處，而且那一處有一間房現在的用途是車庫（條件 `at_home { use: 'garage' }`，擺了整備架的房間）。車庫入口（`mech.garage`）另外要有自己的車庫（`home_use { use: 'garage' }`）、人在主屋；沒有家園的功能，整備架與車庫入口就沒有，灰掉原因「要有自己的車庫。」，其餘照常。
+- **設施種類**多一個欄位 `mech_service`：`rack`、`shop`、`yard`、`factory` 四選一（自己的整備架、修車廠、整備坑、原廠整備庫）。`shop`、`yard`、`factory` 寫在設施種類上；站在那種設施上才算在那一種地方。正式包：`gas_garage` 是 `shop`、`mech_yard` 是 `yard`，沒有 `factory`。`rack` 不是設施：它要人在自己的住處，而且那一處有一間房現在的用途是車庫（條件 `at_home { use: 'garage' }`，擺了整備架的房間）。車庫入口（`mech.garage`）另外要有自己的車庫（`home_use { use: 'garage' }`）、人在主屋；沒有家園的功能，整備架與車庫入口就沒有，灰掉原因「要有自己的車庫。」，其餘照常。
 - **`overspec` 招牌**：骨架的 `traits` 裡有 `{ "id": "overspec" }`（id 是 `overspec_trait`）才能裝高一級的零件，不必檢定；拼裝機的「過頭」、試作零號的「超規」都用它。
 - **效果 `mech_auction { frame, grade }`**：開一筆黑市出價（有效 `routes.auction.days` 天、同時最多 `max_open` 筆），給事件用；`ai: false`（不給 AI 與玩家）。
 - **存檔**：`MechUnit` 多 `registered`（登記在案，退役標售給的，原廠整備庫只修它）、`retry { reframe?, reboot? }`（失敗那一天是遊戲的第幾天，當天不能再試）、`patched`（這一次休息已經緊急處理過，休息結束清掉）。`state.ext.mech.offers` 記路線的狀態：`yard { week, sold }`（這一週買走了墳場的哪幾個位置）、`retire { day }`（買過的那一天，一次標售一台）、`auctions [{ id, frame, grade, until }]`（開著的黑市出價，`until` 是截止的總分鐘）、`seq`（出價的流水號）；變更 `mech.offers` 整筆寫入。
@@ -1860,8 +1860,9 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | 加 `look.private` | 私處的外觀：`{ "penis"?: { "size"?, "shape"? }, "vulva"?: { "size"?, "shape"? }, "detail"?, "text"? }`（M6-private-fields；哪幾組依性別、值與原因句照 [CHARACTER](CHARACTER.md) 1.2 節「私處的欄位」）；`text` 上限 60 字、超過截斷並提醒。**舊格式** `{ "options": [...], "text": ... }` 讀成新格式：在新清單裡的第一個詞條成為 `detail`，其餘詞條用「、」接在 `text` 前面（不截斷、不丟字）；不做存檔自動改寫（核心沒有遷移掛點）。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁。**M7 已做（第 41 張）**：多一個選填的 `"organs"`：`["penis"]`、`["vulva"]` 或 `["penis", "vulva"]`（非空、不重複；不合格的讀檔時略過）。有寫時私處有哪幾組照它，沒寫照性別（舊存檔、建角都不寫）；只有手術（[CHARACTER](CHARACTER.md) 1.4 節）寫它，玩家改私處時不能寫，改私處也不會把它弄丟。「身體的私密描寫」關掉時手術照樣寫 `organs`，只是不寫大小與類型 |
 | 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `refuse_tags` | 選填，字串陣列。擋掉帶有這些標籤的打工：這個人不陪那一種打工（[DOWNTIME](DOWNTIME.md) 4.1d 節，原因句「（名）不想做這份工作。」）。比對的是那份工作那一班主角所在階段的 `tags`。生成的人沒有內容，當作沒寫；內容格式現在不認得也不擋，只在欄位出現時才驗 |
-| 加 `kit` | 選填，固定 NPC 才有（0dc）。夥伴進名冊時帶著的起始裝備：`[{ id, qty? }]`，格式同出身的 `kit_free`（`id` 是物品或武器、護甲設計圖的 id，`qty` 是 1 以上的整數，沒寫是 1）。夥伴進名冊（`roster.join`）時給一次（旗標 `kit_given:<npc>`；離開再回來不再給）：設計圖的成品放進背包、武器帶在攜帶格，格子已經有東西的不蓋掉；穿得上的衣物（服裝物品、襪）放進背包後穿在她身上，有穿的立旗標 `kit_wear:<npc>`（0g1，暫定）。報告 `gear.kit`。十二位夥伴的對照表在 [NPCS](../world/NPCS.md) 第 4 節「夥伴的起始裝備」。舊存檔載入（`save.loaded`）時，給過 kit（有 `kit_given`）、沒有 `kit_wear`、而且身上沒穿任何東西的夥伴補穿一次衣物（0g1）；武器等其他東西沒有遷移，夥伴要重新進名冊才拿得到 |
+| 加 `kit` | 選填，固定 NPC 才有（0dc）。夥伴進名冊時帶著的起始裝備：`[{ id, qty? }]`，格式同出身的 `kit_free`（`id` 是物品或武器、護甲設計圖的 id，`qty` 是 1 以上的整數，沒寫是 1）。夥伴進名冊（`roster.join`）時給一次（旗標 `kit_given:<npc>`；離開再回來不再給）：設計圖的成品放進背包、武器帶在攜帶格，格子已經有東西的不蓋掉；穿得上的衣物（服裝物品、襪）放進背包後穿在她身上，有穿的立旗標 `kit_wear:<npc>`（0g1，暫定）。報告 `gear.kit`。十二位夥伴的對照表在 [NPCS](../world/NPCS.md) 第 4 節「夥伴的起始裝備」。舊存檔載入（`save.loaded`）時，給過 kit（有 `kit_given`）、沒有 `kit_wear`、而且身上沒穿任何東西的夥伴補穿一次衣物（0g1）；武器等其他東西沒有遷移，夥伴要重新進名冊才拿得到。`kit` 裡的構裝與快駭程式由 deck 給（fix-r52 E4）：在進名冊的同一份報告裡放進背包、裝進她的槽（槽裡已經有東西的只進背包），每位一次（旗標 `deck_kit:<npc>`）；讀檔時剛補了甲板、人在名冊上的一起給 |
 | 加 `bridge_bp` | 選填，固定 NPC 才有，要和 `bridge` 四項一起寫（fix-decisions D2）。他身上那一座橋的設計圖 id（`slot: bridge`、有原廠組合）；查不到、不是橋擋載入。這個人變成角色（`actor.add`）時，cyberware 在同一份報告裡把它裝在橋的位置（原廠零件、不休養），沉溺補到下限。舊存檔（`save.loaded`）：內建資料的這幾位已經是角色、`actor.ext.bridge` 是 null、身上沒有橋時補上四項參數與那一座橋；已經有橋的、玩家的世界包寫的那一筆不動，有活動或戰鬥在進行時不補（下次讀檔再補）。七位潛網者的對照表在 [NPCS](../world/NPCS.md) 第 4 節「潛網者的橋」 |
+| 加 `deck_bp` | 選填，固定 NPC 才有，要和 `bridge_bp` 一起寫（fix-r52 E4）。他腦裡那一副甲板的設計圖 id（`slot: brain`、有 `deck` 欄位與原廠組合）；查不到、不是甲板擋載入。和橋在同一份報告裡裝上（原廠零件、不休養），沉溺照兩件的合計補到下限，立旗標 `npc_deck:<npc>`。舊存檔（`save.loaded`）：內建資料的這幾位已經是角色、沒有這個旗標、有橋（或這次一起補）、腦裡沒有甲板（被鎖、壞了、休養中的算有）而且腦的槽放得下時補上；其餘條件同 `bridge_bp`。對照表同上 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
 | 加描述欄位（M7-context-design，⚠ 待實作） | 選填。`appearance`、`outfit`、`personality`、`background`、`work`、`wants`、`fears`、`leanings`、`hook`、`lines`、`pitch`、`adult_notes`、`secret`，與結構欄位 `knows`；短、清楚、乾淨的事實，格式、字數與送法見 1.4 節。`note` 不送給 AI |
 | 加 `stream_ok` | 選填布林。**願意上鏡**（暫定（使用者 2026-12-04；dev/adr/0026 6.4 節））：`true` 的人不在意你把有他的帶子發出去，發文與上架不算擅自發布（[NPC_SYSTEM](NPC_SYSTEM.md) 7.3 節）；直播的同意也讀這一欄。存檔裡的角色寫在 `ext.stream_ok`。核心的 `willingOnCamera` 讀這兩處 |
@@ -2302,8 +2303,8 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 | 欄位 | 內容 |
 |---|---|
-| `encounter_name` | 選填字串：這一組守衛的名字（「欠租人找來的兩個打手」）。遭遇卡、守衛卡、日誌與戰鬥的 origin 用它。沒寫是「<目標勢力的名字>的人」 |
-| `encounter_why` | 選填字串：一句交代，為什麼他們在這裡（「欠租的人找了街上的打手看門」）。沒寫是「<目標勢力的名字>派來看守這裡的人。」 |
+| `encounter_name` | 選填字串：這一組守衛的名字（「欠租人找來的兩個打手」）。遭遇卡、守衛卡、日誌與戰鬥的 origin 用它。沒寫是「<目標勢力的名字>的人」，目標是 `none` 時是「看守的人」 |
+| `encounter_why` | 選填字串：一句交代，為什麼他們在這裡（「欠租的人找了街上的打手看門」）。沒寫是「<目標勢力的名字>派來看守這裡的人。」，目標是 `none` 時是「守在這裡的人。」 |
 
 - 只有現實面讀；內海、輿論面寫了不讀（不是錯誤）。生成的委託不寫（用預設）；任務線內嵌的委託由轉換器（`tools/import/lib/q_embed.py`）從任務線的文件抽，抽不到不寫。
 - **目標是 `check` 的最後一段不放 `encounter`**（COMMISSIONS 2.3 節）：資料寫了照收、執行時不放，載入時列一句警告（「<委託>第 N 段的目標是動手的檢定，寫了的遭遇不會放」）。詞條的 `extra_encounter` 與事件加的人照放。
@@ -3580,8 +3581,8 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ### 18.4 樣本
 
 ```json
-{ "id": "sandstorm", "name": "沙暴", "text": "鏽帶與荒地的能見度降低，外環公路時常封閉。", "days": [1, 3], "districts": ["rustbelt"], "states": [{ "state": "sandstorm" }], "opinion_card": "city_blackout", "cooldown_days": 30, "start": { "chance": 0.02 } }
-{ "id": "council", "name": "理事會年會", "text": "冠冕區戒嚴，各企業的髒活集中在會前。", "days": 2, "districts": ["crown"], "states": [{ "state": "checkpoint" }], "opinion_card": "city_scandal", "soon_flags": ["city_event:council"], "start": { "every_days": 60 } }
+{ "id": "sandstorm", "name": "沙暴", "text": "沙暴封了鏽帶的外環公路：不能開車，也叫不到車，走路和搭車都要多花一倍的時間。", "days": [1, 3], "districts": ["rustbelt"], "states": [{ "state": "sandstorm" }], "opinion_card": "city_blackout", "cooldown_days": 30, "start": { "chance": 0.02 } }
+{ "id": "council", "name": "理事會年會", "text": "冠冕區的路口設了臨檢，掃描變嚴。", "days": 2, "districts": ["crown"], "states": [{ "state": "checkpoint" }], "opinion_card": "city_scandal", "soon_flags": ["city_event:council"], "start": { "every_days": 60 } }
 ```
 
 ## 19. 線索（`lead`、`lead_rule`）

@@ -5,7 +5,7 @@ import type { GameState, GridKernel, MarkerDef, SheetDef, SpecialMapEntry } from
 import { Sheet, checkPassChance, gridHere, guardDark, guardSight, isHomeMapKind, isNetMapKind, isRideMapKind, sees, sightCells } from '../../core'
 import type { Ext } from './ext'
 import { CONTACT_PENDING, contactOf, extOf, groupsOf, hasKey, isControlled, isRec, strList } from './ext'
-import { groupName, moverOf, sheetOfPost } from './guards'
+import { factionShown, groupName, moverOf, sheetOfPost } from './guards'
 import { patrolOf, patrolPlan } from './sight'
 import type { Pt } from './sight'
 import { OPEN_ALERT, doorRoll, seizeRoll, unlockBlock } from './uses'
@@ -89,7 +89,7 @@ export function guardView(k: GridKernel, state: GameState): GroupView[] {
     }
     if (!members.length) continue
     out.push({
-      id: group.id, name: groupName(group, first), why: group.why ?? null, faction: group.faction ?? null,
+      id: group.id, name: groupName(group, first), why: group.why ?? null, faction: factionShown(group),
       beaten: members.every((m) => m.gone), slipped: slipped.includes(group.id), members,
     })
   }

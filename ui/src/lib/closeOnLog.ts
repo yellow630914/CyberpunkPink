@@ -18,11 +18,13 @@ export const AMBIENT = /^(bill\.(settle|notice)|event\.|director\.|later\.|npc\.
 
 export const CLOSE_RULES: Record<DialogName, CloseRule> = {
   // 做完一件事就走的：結果在日誌
-  board: 'close', bodyrepair: 'close', repair: 'close', city: 'close', clinic: 'close', dive: 'close', dye: 'close', fixer: 'close',
+  board: 'close', bodyrepair: 'close', repair: 'close', city: 'close', clinic: 'close', dive: 'close', dye: 'close',
   lesson: 'close', partorder: 'close', pending: 'close', reef: 'close', social: 'close', transit: 'close', work: 'close', arena: 'close',
   // 有一兩種步驟視窗自己顯示結果或只是調整：這幾種不關
   bag: { keep: /^gear\./ },
   shop: { keep: /^(bargain|trade\.(long|launder))$/ },
+  // 交涉的結果寫在接案那一欄，談完接著決定接不接（v0.1.4 L2）
+  fixer: { keep: /^fixer\.haggle$/ },
   rest: { keep: /^rest\.(sleep|breath)$/ },
   contract: { keep: /^contract\.(trigger|refuse)$/ },
   garage: { keep: /^vehicle\.(stash|pick)/ },

@@ -29,7 +29,7 @@ async function render(pinia: ReturnType<typeof createPinia>, comp: Component): P
 const text = (h: string) => h.replace(/<[^>]+>/g, '')
 
 describe('0lk-E 移動教學：只有一份「怎麼移動」的「?」', () => {
-  const frags = ['按 E 選這條線的一站', '走到出口那一格', '到「區域」頁選一塊街區', '車資只收帳戶，不收現金晶片']
+  const frags = ['車站，選這條線的一站', '走到出口那一格', '到「區域」頁選一塊街區', '車資只收帳戶，不收現金晶片']
   it('MoveHint 裡四種移動方式都在 Hint 內', () => {
     const t = template('components/MoveHint.vue')
     expect(t).toContain('title="怎麼移動"')
@@ -39,7 +39,7 @@ describe('0lk-E 移動教學：只有一份「怎麼移動」的「?」', () => 
     for (const p of ['components/CityTransit.vue', 'components/BlockPanel.vue']) {
       const t = template(p)
       expect(t, p).toContain('<MoveHint />')
-      for (const f of ['走到出口那一格', '按 E 選這條線的一站', '不付錢，時間看車', '車資只收帳戶，不收現金晶片']) expect(t, `${p} ${f}`).not.toContain(f)
+      for (const f of ['走到出口那一格', '車站，選這條線的一站', '不付錢，時間看車', '車資只收帳戶，不收現金晶片']) expect(t, `${p} ${f}`).not.toContain(f)
     }
     expect(template('components/BlockPanel.vue')).not.toContain('data-walk-note')
   })

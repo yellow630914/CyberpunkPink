@@ -6,10 +6,11 @@
 // - 一起出門：核心的 party（不含主角自己）裡的人；名冊的同行（條件 in_tagalong，名冊註冊了才算；還沒有就沒有同行的人）。
 // - 主角在內海時（檢定標籤 net，潛網與 dive 發的），沒有橋的人（actor.ext.bridge 明寫 null）留在艙外，不算一起出門：在名冊上就照留在家的拿，不在名冊上沒有。
 // - 留在家：條件 in_roster 成立（名冊上的人）、又不在上面的人。沒有人註冊 in_roster 就沒有留在家的夥伴。
-// AI 給的一件事最多 10 點（CORE_RULES 7.1 節：事件 0～10）。
+// 存檔規則的歷練倍率（xpMult）在這裡乘：效果的 amount 是乘之前的一份，委託、任務、事件與 AI 給的都經過這裡，所以都乘。
+// AI 給的一件事最多 10 點（CORE_RULES 7.1 節：事件 0～10）；上限管的是乘倍率之前的量。
 
 import type { ActorId, Change, Effect, GameState, Kernel } from '../../core'
-import { NET_TAG, isSafeInt } from '../../core'
+import { NET_TAG, isSafeInt, scaledXp } from '../../core'
 import { abilitiesOf } from './learn'
 import { abilityRules } from './loadout'
 import { OWNER } from './types'
@@ -31,8 +32,9 @@ type XpKernel = Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules'>
 const leftOutside = (k: Pick<Kernel, 'stats'>, state: GameState, who: ActorId, id: ActorId): boolean =>
   id !== who && state.actors[id]?.ext.bridge === null && k.stats.checkTags(state, who, { attr: 'resolve', tags: [] }).includes(NET_TAG)
 
-/** 這一筆歷練點每個人拿多少：主角與一起出門的夥伴各 amount，留在家的（與留在艙外的）夥伴 round(amount × xp_home_share)。 */
-export function xpShares(k: XpKernel, state: GameState, who: ActorId, amount: number): XpShare[] {
+/** 這一筆歷練點每個人拿多少：amount 先乘歷練倍率；主角與一起出門的夥伴各拿一份，留在家的（與留在艙外的）夥伴拿那一份的 xp_home_share（四捨五入）。 */
+export function xpShares(k: XpKernel, state: GameState, who: ActorId, base: number): XpShare[] {
+  const amount = scaledXp(state.rules, base)
   const out: XpShare[] = [{ id: who, share: amount, who: 'self' }]
   const kinds = new Set(k.conditions.kinds())
   const ctx = (actor: ActorId) => ({ state, actor, stats: k.stats, timeRules: k.timeRules })
@@ -67,7 +69,7 @@ export function registerXp(k: Kernel): void {
       const name = (id: ActorId): string => ctx.state.actors[id]?.name ?? id
       const rest = xpShares(k, ctx.state, ctx.actor, e.amount).filter((s) => s.who !== 'self' && s.share > 0 && ctx.state.actors[s.id])
       const tail = rest.map((s) => `${name(s.id)}${s.who !== 'home' ? '' : leftOutside(k, ctx.state, ctx.actor, s.id) && ctx.state.party.includes(s.id) ? '（留在艙外）' : '（留在家）'} +${s.share}`)
-      return `歷練點 +${e.amount}${tail.length ? `；${tail.join('、')}` : ''}`
+      return `歷練點 +${scaledXp(ctx.state.rules, e.amount)}${tail.length ? `；${tail.join('、')}` : ''}`
     },
   })
 }

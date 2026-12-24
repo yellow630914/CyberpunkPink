@@ -8,6 +8,7 @@ import ImageVersions from './ImageVersions.vue'
 import Overlay from '../Overlay.vue'
 import PortraitSilhouette from './PortraitSilhouette.vue'
 import { portraitSrc } from '../../lib/defaultArt'
+import { withKey } from '../../lib/breakpoints'
 
 /**
  * 立繪框（主角的角色卡、人物的關係詳情與談話框；PROMPTS 10.8、UI 15.4）。
@@ -77,7 +78,7 @@ function generate(opts: { current?: boolean } = {}): void {
   <Teleport to="body">
     <Overlay v-if="zoomed && defaultUrl" class="pf-zoom" close-on="any" aria-label="放大看" data-portrait-zoom @close="zoomed = false">
       <img :src="defaultUrl" :alt="name ?? ''" data-portrait-zoom-image>
-      <button type="button" class="btn sm pri" data-portrait-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
+      <button type="button" class="btn sm pri" data-portrait-zoom-close @click.stop="zoomed = false">{{ withKey('關閉', 'Esc') }}</button>
     </Overlay>
   </Teleport>
 

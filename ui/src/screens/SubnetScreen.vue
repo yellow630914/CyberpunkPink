@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import LogView from '../components/LogView.vue'
@@ -27,7 +27,9 @@ import { useEngine } from '../stores/engine'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { latestLogLine } from '../lib/logStrip'
+import { MOBILE_TABS, useMobileTabs, type LogHandle } from '../lib/useMobileTabs'
 import { showRunHeadOnNet } from '../lib/subnetRun'
+import { activityOf, activityPage } from '../lib/landingPage'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
@@ -64,7 +66,10 @@ const runHead = computed(() => showRunHeadOnNet(view.value?.kind, e.commission.v
 // 自己潛進去的一趟（自己去挖、迷宮館）離開時先停在結算：列帶走的東西、敵對值、迷宮館的評價與獎金，按鈕才離開（M3-ui-dive）
 const ended = computed(() => e.dive.lastEnd())
 const diving = computed(() => e.dive.view().diving)
-watchRunEnd(view, path => { if (!ended.value) void router.replace(e.outside.where() ? '/outside' : path) }, () => { if (!ended.value) ui.toast(endLineOf(e.state.reports.slice(-3)) ?? e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
+// 讀檔換了一局：這一趟不是「結束」，不拿新存檔的最後一則報告當結果提示
+let atLoad = e.loadSeq
+watch(() => e.loadSeq, (n) => { atLoad = n }, { flush: 'post' })
+watchRunEnd(view, path => { if (!ended.value) { const to = activityPage(activityOf(e)); void router.replace(to === '/' ? path : to) } }, () => { if (!ended.value && e.loadSeq === atLoad) ui.toast(endLineOf(e.state.reports.slice(-3)) ?? e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
 /** 離開結算：還在潛入中就回到去處的清單，否則回主畫面 */
 function leaveEnd() {
   return leaveSettlement({ clear: () => e.dive.clearEnd(), go: p => router.replace(p), diving: diving.value, openDive: () => ui.openRoot('dive') })
@@ -104,15 +109,16 @@ const tokens = computed<MapToken[]>(() => (view.value && grid.value ? gridTokens
 
 /** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
-  if (confirm.value) return
+  if (confirm.value) return false
   const r = e.net.walk(to)
   if (!r.ok) ui.toast(r.reason ?? '現在走不了。', 'warn')
+  return r.ok
 }
 function onCell(p: Point) {
   // 網內的無名路人：點了說一句他在做什麼（引擎的 passersHere），不是沒反應（0io）
   const line = passerLine(pAt.value[`${p.x},${p.y}`]?.members ?? [], e.people.passers())
   if (line) { ui.toast(line); return }
-  go([p.x, p.y])
+  if (go([p.x, p.y]) && opts.value.length) mobileTab.value = 'here'
 }
 const onStep = (d: Point) => go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
 
@@ -139,6 +145,8 @@ async function doCurtain(id: string, at?: string) {
 }
 const curtain = computed(() => (view.value ? e.curtain.view() : null))
 const fall = computed(() => e.curtain.fall())
+// 一打開就已經沒有這一趟、也沒有結算要看（內海戰鬥打輸後回到這一頁）：換到現在該在的那一頁，不停在空的一頁
+onMounted(() => { if (!view.value && !ended.value && !fall.value) void router.replace(activityPage(activityOf(e))) })
 /** 牆外的格子動作（穿過接縫、走回程、從浮點上浮）：引擎的 gridView.here.uses 裡 wreck.、deep. 開頭的，netrun 沒有列 */
 async function doOutside(id: string) {
   const r = id.startsWith('wreck.') ? await e.wreck.use(id) : await e.deep.use(id)
@@ -180,14 +188,12 @@ const stages = computed(() => (view.value ? traceStages(view.value.trace.marks) 
 const traceColor = computed(() => (view.value?.trace.stage === 'located' || view.value?.trace.stage === 'alert' ? 'var(--hp)' : view.value?.trace.stage === 'suspect' ? 'var(--warn)' : 'var(--ram)'))
 /** 日誌（0ew-7）：和主畫面同一份 g.log，中欄用 LogView；手機的地圖分頁底下固定最新的一行 */
 const stripLine = computed(() => latestLogLine(g.log))
-const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
-const logView = ref<{ revealLatest: () => void } | null>(null)
-watch(mobileTab, async (t) => {
-  if (t !== 'log') return
-  await nextTick()
-  logView.value?.revealLatest()
-  requestAnimationFrame(() => logView.value?.revealLatest())
-})
+const subEl = ref<HTMLElement | null>(null)
+const logView = ref<LogHandle | null>(null)
+/** 手機的四個分頁（lib/useMobileTabs）：進子網先看地圖；走到遭遇旁邊、點過去停在有事可做的節點上，換到「這裡」 */
+const { tab: mobileTab, pick: pickTab, latest: showLatest } = useMobileTabs('map', subEl, logView)
+watch(() => view.value?.near.map(n => n.id).join() ?? '', near => { if (near) mobileTab.value = 'here' })
+watch(() => !!view.value, on => { if (on) mobileTab.value = 'map' })
 const hereName = computed(() => view.value?.here.marker?.name ?? null)
 /** 固定子網的標頭（M6-net-maps）：名字、第幾張／共幾張，在路線上寫路上還剩幾層 */
 const fixed = computed(() => fixedHeadOf(view.value?.fixed ?? null))
@@ -218,13 +224,13 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
       <button type="button" class="btn pri" @click="router.push('/')">回主畫面</button>
     </div>
     <RunHeader v-if="view && runHead" class="runhd" data-subnet-runhead />
-    <div v-if="view" class="sub" data-subnet :data-mtab="mobileTab">
+    <div v-if="view" ref="subEl" class="sub" data-subnet :data-mtab="mobileTab">
       <div class="col left">
       <section class="panel cut pad mapp">
         <LiveBar class="lbar" />
         <div class="mh">
           <Tabs :model-value="String(view.layer.index)" :tabs="layerTabs" @blocked="ui.toast('換層只能從閘門往下一層。', 'warn')" />
-          <Hint title="子網地圖">點看得到或看過的格子，化身會照最短的路走過去；沒探索過的格子在迷霧裡。站上節點算一個探索回合。站上節點後，右欄「這裡」會列出能做的事，不會自動執行；黃框那一個按 E 就會做。遭遇站不上去，走到它旁邊再選要開戰還是潛行繞過。</Hint>
+          <Hint title="子網地圖">點看得到或看過的格子，化身會照最短的路走過去；沒探索過的格子在迷霧裡。站上節點算一個探索回合。站上節點後，「這裡」會列出能做的事，不會自動執行<span class="by-key">；黃框那一個按 E 就會做</span>。遭遇站不上去，走到它旁邊再選要開戰還是潛行繞過。</Hint>
           <LiveGo v-if="netHost" />
           <span class="rnd mono" data-round>探索回合 <b>{{ view.round }}</b></span>
         </div>
@@ -309,12 +315,12 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         </section>
       </aside>
     </div>
-    <button v-if="view && mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="mobileTab = 'log'"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
+    <button v-if="view && mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="showLatest"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
     <nav v-if="view" class="mtabs" aria-label="子網的分頁" data-subnet-tabs>
-      <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" :data-mtab-btn="t.id" @click="mobileTab = t.id">{{ t.n }}</button>
+      <button v-for="t in MOBILE_TABS" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" :data-mtab-btn="t.id" @click="pickTab(t.id)">{{ t.n }}</button>
     </nav>
     <Dialog v-if="confirm && view" :entry-id="0" title="要登出嗎？" label="登出確認" alert size="sm" no-backdrop-close data-confirm @close="flow.cancel">
-      <p class="confirm-note" data-confirm-note>{{ view.logout.note ?? '離開這座子網，回到現實。' }}</p>
+      <p class="confirm-note" data-confirm-note>{{ view.logout.note ?? (diving ? '離開這座子網，回到內海。' : '離開這座子網，回到現實。') }}</p>
       <template #footer>
         <button type="button" class="btn sm" data-cancel @click="flow.cancel">取消</button>
         <button type="button" class="btn sm pri" data-ok @click="doLogout">登出</button>
@@ -363,14 +369,14 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .go.left { justify-content: flex-start; }
 .confirm-note { margin: 0; color: var(--ink-2); line-height: 1.7; }
 @media (max-width: 1380px) { .sub { grid-template-columns: minmax(320px, 1fr) minmax(0, 1fr) 300px; } }
-@media (max-width: 1180px) and (min-width: 721px) {
+@media (--bp-map-narrow) {
   .sub { grid-template-columns: minmax(300px, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .left { grid-row: 1 / span 2; }
   .right { grid-column: 2; grid-row: 2; max-height: 40vh; }
 }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .sub { display: block; padding: var(--space-3); overflow: auto; }
-  .col { display: none; overflow: visible; }
+  .col { display: none; overflow: visible; max-height: none; }
   .sub[data-mtab="map"] .left, .sub[data-mtab="log"] .center, .sub[data-mtab="here"] .right, .sub[data-mtab="tools"] .right { display: flex; }
   .sub[data-mtab="here"] .tool-sec { display: none; }
   .sub[data-mtab="tools"] .right > :not(.tool-sec) { display: none; }
@@ -384,5 +390,10 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
   .mtab { min-height: 44px; display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
   .mtab.on { color: var(--a); }
   .mtab.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--a); border-radius: 0 0 3px 3px; }
+}
+/* 橫放的手機很矮：分頁列矮一點，高度留給內容 */
+@media (--bp-phone-low) {
+  .screen { --mtabs-h: 46px; }
+  .mtab { padding: var(--space-2) 0; }
 }
 </style>

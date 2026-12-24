@@ -51,9 +51,9 @@ describe('0dy-2 切回紀錄分頁帶到最新', () => {
     expect(revealShift('newBottom', view, 500)).toBe(0)
   })
   it('接線：LogView 公開 revealLatest，主畫面切到 log 分頁時呼叫', () => {
-    expect(logSrc).toMatch(/defineExpose\(\{ revealLatest \}\)/)
+    expect(logSrc).toMatch(/defineExpose\(\{ revealLatest\b/)
     expect(logSrc).toContain('revealShift(order.value')
-    expect(mainSrc).toMatch(/watch\(mobileTab, async \(t\) => \{\s*if \(t !== 'log'\) return\s*await nextTick\(\)\s*logView\.value\?\.revealLatest\(\)/)
+    expect(mainSrc).toContain('useMobileTabs(') // 切分頁、回到離開時的位置在 lib/useMobileTabs（fix-v014-P1 的測試）
     expect(mainSrc).toContain('archive ref="logView"')
   })
 })

@@ -56,7 +56,7 @@ const EXACT: Readonly<Record<string, LogTier>> = {
   'creation.commit': 4, 'event.open': 4, 'defeat.pending': 4, 'ui.legacy': 4,
   'quest.intro': 4, 'quest.open': 4, 'quest.node': 4, 'quest.start': 4, 'quest.talk_node': 4,
   // 2 不重要（單獨列：它們的前綴底下有別層的）
-  'game.new': 2, 'quest.seen': 2, 'npc.life_rules': 2,
+  'game.new': 2, 'quest.seen': 2, 'npc.life_rules': 2, 'rules.set': 2,
   'transit.dest': 2, 'transit.legacy': 2, 'transit.left': 2,
   'arena.enter': 2, 'arena.round': 2, 'arena.prize': 2,
   'commission.enter': 2, 'commission.start': 2, 'commission.milestone': 2, 'commission.pressure': 2, 'commission.breathe': 2,

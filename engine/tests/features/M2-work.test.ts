@@ -431,10 +431,13 @@ describe('升階：做滿班數、雇主親密度到了、額外條件成立，�
     expect(shift(enough.k, enough.state, 'j_bar', 8).launch).toHaveLength(1)
   })
 
-  it('做完這一班才到條件也算：這一班大失敗扣了親密度、剛好掉到條件以下就不問', () => {
-    const g = forDegree('fumble', { setup: (x) => { setJob(x, 'j_porter', { shifts: 4 }); setAffinity(x, 20) } })
+  it('做完這一班才到條件也算；大失敗的那一班條件到了也不問、也不算問過，普通的失敗照問（r52 第 7 號）', () => {
+    const setup = (x: G) => { setJob(x, 'j_porter', { shifts: 4 }); setAffinity(x, 60) }
+    const g = forDegree('fumble', { setup })
     expect(shift(g.k, g.state, 'j_porter', 8).launch).toBeUndefined()
-    const h = forDegree('fumble', { setup: (x) => { setJob(x, 'j_porter', { shifts: 4 }); setAffinity(x, 23) } })
+    work(g, 'j_porter')
+    expect(jobStateOf(g.state, 'j_porter')).toMatchObject({ shifts: 5, asked: false })
+    const h = forDegree('fail', { setup })
     expect(shift(h.k, h.state, 'j_porter', 8).launch).toHaveLength(1)
   })
 
@@ -473,7 +476,9 @@ describe('升階：做滿班數、雇主親密度到了、額外條件成立，�
     expect(openEventOf(g.state)).toBeNull()
     // 把標籤打開，條件還在，就問了
     g.state.rules.contentOff = []
-    expect(shift(g.k, g.state, 'j_bar', 8).launch).toHaveLength(1)
+    let next = shift(g.k, g.state, 'j_bar', 8)
+    for (let i = 0; i < 5 && next.outcome.result === 'fumble'; i++) { g.commit(next); next = shift(g.k, g.state, 'j_bar', 8) } // 大失敗的那一班不問
+    expect(next.launch).toHaveLength(1)
   })
 
   it('第二階段的標籤被關掉：第二、第三階段都不出現，這份工作就停在第一階段（班數與親密度再多也不問）', () => {

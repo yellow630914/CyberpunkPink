@@ -26,6 +26,8 @@ const slope = computed(() => slopeCells(p.value))
 const lock = computed(() => e.bills.lock())
 const last = computed(() => e.bills.lastSettle())
 const lastRows = computed(() => settledRows(last.value))
+/** 那一份結算是第幾週（引擎寫在報告開頭；在副本裡先記著、出來才結的也對） */
+const lastWeekNo = computed(() => { const m = /^第 \d+ 週/.exec(last.value?.outcome.summary ?? ''); return m ? `（${m[0]}）` : '' })
 const POOLS: Pool[] = ['cred', 'cash']
 /** 洗錢據點的現況（引擎的 launderRows：抽成、上限、在哪、營業時間、現在洗不洗得了與原因）；沒有任何一間店設成據點、也不是自己的店面的不列（玩家去不了） */
 const launders = computed(() => e.trade.launderRows().filter((r) => r.places.length > 0 || r.ownShop).sort((a, b) => Number(b.places.length > 0) - Number(a.places.length > 0)))
@@ -42,7 +44,8 @@ const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null
 const chWeekly = computed(() => e.channel.lastWeekly())
 /** 開了幾集、幾場：剛結算完打開的是結算的那一週（這一週的計數結算後歸零；引擎的 lastWeek），平常是這一週到現在 */
 const chCount = computed(() => (props.settled ? e.channel.lastWeek() : null) ?? ch.value?.week ?? { episodes: 0, lives: 0 })
-const chRows = computed(() => weeklyRows(chWeekly.value))
+/** 流失、成長、薪水都是結算那一週的結果：報告寫的「這一週」指的是那一週，擺在現在這一週底下會看成還沒結算的 */
+const chRows = computed(() => weeklyRows(chWeekly.value).map((r) => ({ ...r, text: r.text.replace('這一週', '那一週') })))
 
 async function set(row: BillRow, patch: { cash?: boolean; stopped?: boolean }) {
   const r = await e.bills.set(row.id, patch)
@@ -64,7 +67,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     <div v-else-if="p.stopsAt" class="blocking" data-stops>會停在「{{ rows.dues.find((r) => r.id === p.stopsAt)?.name ?? p.stopsAt }}」：之後的項目這一週都付不成。</div>
     <div v-for="h in p.hints" :key="h" class="blocking hintline" data-hint>{{ h }}</div>
     <section v-if="lastRows.length" class="panel cut pad last" data-last>
-      <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>記錄每一項付了多少，以及沒付成的欠了多少。</Hint></p>
+      <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}{{ lastWeekNo }}<Hint>記錄每一項付了多少，以及沒付成的欠了多少。</Hint></p>
       <div v-for="r in lastRows" :key="r.id" class="bill sm" :class="{ short: r.unpaid > 0, skipped: r.skipped, inc: r.kind === 'income' }" :data-settled="r.id">
         <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span></span>
         <span class="mono">{{ r.skipped ? '停掉' : r.kind === 'income' ? `+${fmt(r.paid)}` : `付 ${fmt(r.paid)}` }}</span>
@@ -73,7 +76,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     </section>
     <SplitView class="bl" bare-side>
         <p class="h">支出・照結算的順序</p>
-        <div v-if="!rows.dues.length" class="empty-note">這一週沒有要付的項目。</div>
+        <div v-if="!rows.dues.length" class="empty-note">第 {{ p.week }} 週沒有要付的項目。</div>
         <div v-for="(r, i) in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
           <span class="ord mono" :title="`帳單的優先順序 ${r.order}`">{{ i + 1 }}</span>
           <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
@@ -87,7 +90,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <ReasonButton sm :reason="lock" class="skip" :data-stop="r.id" @go="set(r, { stopped: r.state !== 'skipped' })">{{ r.state === 'skipped' ? '要付' : '這一項不付了' }}</ReasonButton>
         </div>
         <p class="h mt">收入・先入帳</p>
-        <div v-if="!rows.incomes.length" class="empty-note">這一週沒有收入。</div>
+        <div v-if="!rows.incomes.length" class="empty-note">第 {{ p.week }} 週沒有收入。</div>
         <div v-for="r in rows.incomes" :key="r.id" class="bill inc" :data-income="r.id"><span class="ord mono">＋</span><span class="grow"><b>{{ r.name }}</b><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint></span><MoneyTag :kind="moneyKind(r.pool)" :amount="r.amount" /></div>
       <template #detail>
         <section class="panel cut pad" data-totals>
@@ -105,6 +108,8 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <div class="kv"><span>「{{ ch.name }}」{{ settled ? '那一週' : '這一週' }}</span><b data-channel-counts>開了 {{ chCount.episodes }} 集節目、{{ chCount.lives }} 場直播</b></div>
           <div class="kv"><span>訂閱與公信力</span><b data-channel-now>{{ fmt(ch.subs) }}・{{ ch.credibility }}</b></div>
           <p v-if="!chRows.length" class="empty-note" data-channel-none>還沒有結算過。</p>
+          <!-- 結算前，下面這幾列還是上一次結算的結果（這一週的流失要到週一才擲） -->
+          <p v-if="!settled && chRows.length" class="h mt" data-channel-last>上一次結算</p>
           <div v-for="(r, i) in chRows" :key="i" class="kv" :data-channel-row="r.tag"><span>{{ r.label }}</span><b>{{ r.text }}</b></div>
         </section>
         <section class="panel cut pad">

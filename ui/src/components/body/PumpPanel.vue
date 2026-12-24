@@ -21,6 +21,7 @@ function reasonLoad(uid: string): string | null {
   return item ? eng.body.pumpBlock({ uid, item }) : '背包裡沒有可以放進藥泵的藥。'
 }
 function load(uid: string, name: string): void {
+  pick.value[uid] = chosen(uid) // 裝完這一種就用完的話，不換成別種藥
   const why = eng.body.pumpLoad({ uid, item: chosen(uid) })
   ui.toast(why ?? `${name}裝好藥了。`, why ? 'warn' : 'info')
 }

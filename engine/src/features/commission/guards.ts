@@ -9,6 +9,7 @@
 // ① 的崗位被佔掉時換到版面上下一個空的 G（pickPost），一個空的都沒有就這一段不放主遭遇；②、詞條那一組也跳過這些崗位。
 
 import type { GameState, Kernel, MarkerDef, UnitRef } from '../../core'
+import { clone } from '../../core'
 import type { Sheet } from '../../core'
 import type { CommissionEntry, FaceDef, Rank, Run } from './model'
 import { effectsFor, encounterAfter, encounterPoints, isLast, scaleEncounter } from './model'
@@ -47,14 +48,21 @@ export const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Ran
   ...(attached && attached.length > 0 ? { attached: attached.map((a) => ({ ...(a as object) })) } : {}),
 })
 
+/**
+ * 一組守衛不能全部都不攻擊（護盾無人機、小天使、狗仔：誰也打不了誰；fix-v014 L3，和子網的 E5 同一個做法）：
+ * 第一個帶著同組其他人的 UnitRef（mates），挑兵種時發現整組都不攻擊就把他換成會攻擊的。遭遇卡與開戰用同一份 UnitRef，看到的和打的是同一個。
+ */
+const sureAttacker = (foes: UnitRef[]): UnitRef[] => foes.map((f, i) => (i === 0 ? { ...f, mates: clone(foes.slice(1)) } : f))
+
 /** 勢力的名字（查不到用 id）。 */
 export function factionNameOf(k: NameKernel, id: string): string {
   const name = (k.content.get('faction', id) as { name?: unknown } | undefined)?.name
   return isText(name) ? name : id
 }
 
-/** 沒寫名字與交代時的預設說法（DATA 9.5 節）：「<勢力的名字>的人」「<名字>派來看守這裡的人。」 */
+/** 沒寫名字與交代時的預設說法（DATA 9.5 節）：「<勢力的名字>的人」「<名字>派來看守這裡的人。」；目標不是勢力（none）時不寫代號。 */
 export function defaultGuardText(k: NameKernel, faction: string): { name: string; why: string } {
+  if (faction === 'none') return { name: '看守的人', why: '守在這裡的人。' }
   const name = factionNameOf(k, faction)
   return { name: `${name}的人`, why: `${name}派來看守這裡的人。` }
 }
@@ -190,7 +198,7 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
     // 第二個人去另一個有巡邏路線的 G（詞條那一組佔掉的不算），其餘站崗位
     const other = refs.length >= 2 ? cells.find((c) => c.mark === 'G' && c.id !== post.id && c.id !== second?.id && !blocked.has(c.id) && patrolsAt(sheet, c.id)) : undefined
     guards.main = {
-      foes: refs, faction: def.target_faction, ...text,
+      foes: sureAttacker(refs), faction: def.target_faction, ...text,
       members: other ? [{ post: post.id, count: refs.length - 1 }, { post: other.id, count: 1 }] : [{ post: post.id, count: refs.length }],
     }
   }
@@ -200,7 +208,7 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
     const extra = scaleEncounter(fx.extra.ranks.map((rank) => ({ rank })), encounterPoints(fx.extra.ranks), squad)
     extraCut = fx.extra.ranks.length - extra.foes.length
     guards.extra = {
-      foes: extra.foes.map((f, i) => foeRef(def, n, grade, f.rank, `x${i + 1}`, undefined, faction)), faction, ...defaultGuardText(k, faction),
+      foes: sureAttacker(extra.foes.map((f, i) => foeRef(def, n, grade, f.rank, `x${i + 1}`, undefined, faction))), faction, ...defaultGuardText(k, faction),
       members: [{ post: second.id, count: extra.foes.length }],
     }
   }

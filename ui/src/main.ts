@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
-import { router } from './router'
+import { backGuard, router } from './router'
 import { installEntryGuard } from './lib/entry'
 import { useEngine } from './stores/engine'
 import './styles/tokens.css'
@@ -13,4 +13,4 @@ const pinia = createPinia()
 const app = createApp(App).use(pinia)
 // 打開遊戲先到標題畫面：沒有進行中的局（主角還不存在）時，遊戲裡的頁面一律導回 #/title（router.ts 的 entryRedirect）
 installEntryGuard(router, () => useEngine().hasCharacter)
-app.use(router).mount('#app')
+app.provide('backGuard', backGuard).use(router).mount('#app')

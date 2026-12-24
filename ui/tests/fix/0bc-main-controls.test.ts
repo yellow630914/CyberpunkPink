@@ -28,7 +28,7 @@ describe('0bc-1 存讀檔按鈕在右上角', () => {
     expect(h.indexOf('data-save-bar')).toBeLessThan(h.indexOf('menu-wrap'))
   })
   it('手機版面：存讀檔那一排換行成自己一列，不撐出橫向捲動', () => {
-    expect(statusSrc).toMatch(/max-width: 720px\).*flex-wrap: wrap/)
+    expect(statusSrc).toMatch(/--bp-phone\).*flex-wrap: wrap/)
     expect(statusSrc).toMatch(/\.qs \{ order: 9; flex: 1 1 100%/)
   })
   it('快速存檔進快速格（0cf：不再是自動格）、快速讀檔讀回來；沒有快速格時說原因', async () => {

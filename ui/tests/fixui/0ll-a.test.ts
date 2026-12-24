@@ -42,11 +42,11 @@ describe('0ll-a 1：日誌新內容進來、版面變動之後停在最新那一
 })
 
 describe('0ll-a 4：家園說明與「家園的地圖」灰掉的原因', () => {
-  it('說明和規則一致：擺設只能在家裡，家具在右欄「家具」分頁（沒有背包）', () => {
+  it('說明和規則一致：擺設只能在家裡，家具在「家具」分頁（沒有背包）', () => {
     expect(homePaneSrc).not.toContain('擺設不用站在家裡')
     expect(homePaneSrc).toContain('擺設只能在家裡')
     expect(homePaneSrc).not.toContain('右欄背包')
-    expect(homePaneSrc).toContain('右欄「家具」分頁')
+    expect(homePaneSrc).toContain('「家具」分頁')
   })
   it('休息與住處：「家園的地圖」灰掉時，原因（引擎的 enterBlock）直接寫在畫面上', () => {
     expect(restSrc).toContain('data-home-why')

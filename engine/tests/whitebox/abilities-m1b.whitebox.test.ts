@@ -494,11 +494,12 @@ describe('白箱 保釋與被贖回（SKILL_TREES 掮客：保釋；features/abi
     expect(ch).toEqual([{ op: 'ext', key: 'ransom', value: { battle: 'b9', cost: 300, by: '隊員2' } }])
   })
 
-  it('沒輸（贏了或投降）：之前留下的贖金記錄清掉；沒有記錄就不產生變更', () => {
+  it('沒輸（贏了、逃了）：之前留下的贖金記錄清掉；沒有記錄就不產生變更。投降算輸，照樣記', () => {
     const s = makeState()
     expect(ransomChanges(k, s, team([['sk_bail']]), 'win')).toEqual([])
     s.ext.ransom = { battle: 'old', cost: 1, by: 'x' }
-    expect(ransomChanges(k, s, team([['sk_bail']]), 'surrender')).toEqual([{ op: 'ext', key: 'ransom', value: null }])
+    expect(ransomChanges(k, s, team([['sk_bail']]), 'flee')).toEqual([{ op: 'ext', key: 'ransom', value: null }])
+    expect(ransomChanges(k, s, { ...team([['sk_bail']]), mode: 'net' } as BattleState, 'surrender')).toMatchObject([{ op: 'ext', key: 'ransom', value: { battle: 'b9' } }])
   })
 
   it('被贖回的選項：贖金 0 不扣現金；記錄沒寫是誰叫的人用「隊上的人」；委託還在的說法', () => {

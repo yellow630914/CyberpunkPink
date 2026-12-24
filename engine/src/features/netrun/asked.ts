@@ -12,7 +12,7 @@
 
 import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone } from '../../core'
-import { draft } from './common'
+import { diving, draft } from './common'
 import type { NetRun } from './model'
 import { EXT, OWNER, readRun, runChange } from './model'
 import { logout, unplugPlan } from './unplug'
@@ -61,7 +61,9 @@ export function registerAsked(k: Kernel): void {
       },
       describe(_e, ctx) {
         const why = askBlock(k, ctx.state, what)
-        return why === null ? done : `${failed}（${why}）`
+        // 潛入中拔線只離開這座子網（外層的潛入還在），不寫「登出」
+        const did = what === 'logout' && readRun(ctx.state) && diving(k, ctx.state) ? '拔線離開子網' : done
+        return why === null ? did : `${failed}（${why}）`
       },
     })
   }

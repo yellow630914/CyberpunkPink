@@ -76,7 +76,7 @@ describe('W5b-14 戰役效果的一句說明（dev/adr/0022；M6 收尾修正批
 })
 
 describe('W5b-15 被動修正與反應的一句說明（dev/adr/0022；M6 收尾修正批庚 2）', () => {
-  const m = (o: Record<string, unknown>) => modText(o as unknown as OpMod)
+  const m = (o: Record<string, unknown>) => modText(k, o as unknown as OpMod)
 
   it('每一種修正的句子', () => {
     const cases: Array<[Record<string, unknown>, string]> = [
@@ -96,7 +96,7 @@ describe('W5b-15 被動修正與反應的一句說明（dev/adr/0022；M6 收尾
       [{ kind: 'def_cell', cell: 'nope', amount: 1 }, '指定的那一格防守 +1'],
       [{ kind: 'draw_extra', amount: 1 }, '每回合多抽 1 張牌'],
       [{ kind: 'foe_release', amount: -2 }, '對手發稿的聲量 −2'],
-      [{ kind: 'shield', what: ['deny', 'mute'], n: 2 }, '抵銷對手的deny、mute 2 次'],
+      [{ kind: 'shield', what: ['deny', 'mute'], n: 2 }, '抵銷對手的否認、降流 2 次'],
       [{ kind: 'shield' }, '抵銷對手的行動 1 次'],
       [{ kind: 'forged_ok' }, '假料可以帶進牌庫'],
       [{ kind: 'free_army' }, '這一場第一張水軍不花編輯點'],

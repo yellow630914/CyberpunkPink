@@ -80,7 +80,7 @@ async function doCut(): Promise<void> {
 .tag.tier { background: var(--tier); color: var(--on-a); }
 .tier-cold .tag.tier { color: var(--ink); }
 .hl { color: var(--ap); }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .lb { padding: var(--space-2) var(--space-3); }
   .row { gap: var(--space-2) var(--space-3); }
   .nm { display: none; }

@@ -105,7 +105,7 @@ async function callTaxi(key: string) {
             <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
             <span v-else class="noic" />
             <span class="pn"><button type="button" class="lnk" data-way-place :title="dest?.block === target.block && dest.marker === pl.marker ? '取消指路' : '指路到這裡'" :aria-pressed="dest?.block === target.block && dest.marker === pl.marker" @click="setWay(pl.name, pl.marker)">{{ pl.name }}</button><small class="t-fine">{{ pl.typeName }}</small></span>
-            <b class="hrs" :class="{ shut: !pl.open, long: pl.hours.length > 8 }">{{ pl.hours }}<template v-if="!pl.open">・休息</template></b>
+            <b class="hrs" :class="{ shut: !!pl.reason, long: pl.hours.length > 8 }" :title="pl.reason ?? undefined">{{ pl.hours }}<template v-if="pl.reason">・休息</template></b>
           </li>
         </ul>
         <details v-if="placesRest.length" class="prest" data-places-more>
@@ -115,7 +115,7 @@ async function callTaxi(key: string) {
               <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
               <span v-else class="noic" />
               <span class="pn"><button type="button" class="lnk" data-way-place :title="dest?.block === target.block && dest.marker === pl.marker ? '取消指路' : '指路到這裡'" :aria-pressed="dest?.block === target.block && dest.marker === pl.marker" @click="setWay(pl.name, pl.marker)">{{ pl.name }}</button><small class="t-fine">{{ pl.typeName }}</small></span>
-              <b class="hrs" :class="{ shut: !pl.open, long: pl.hours.length > 8 }">{{ pl.hours }}<template v-if="!pl.open">・休息</template></b>
+              <b class="hrs" :class="{ shut: !!pl.reason, long: pl.hours.length > 8 }" :title="pl.reason ?? undefined">{{ pl.hours }}<template v-if="pl.reason">・休息</template></b>
             </li>
           </ul>
         </details>

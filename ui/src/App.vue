@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
@@ -22,7 +22,10 @@ import { pendingTarget } from './lib/pendingView'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
-import { landingPage } from './lib/landingPage'
+import { watchRun } from './lib/watchRun'
+import { latestSettle } from './lib/commissionFlow'
+import { OUT_OF_GAME, activityOf, landingPage } from './lib/landingPage'
+import { anyOpen, type BackGuard, type BackView } from './lib/backGuard'
 import { GUIDE_PAGES, useGuides } from './lib/useGuides'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
@@ -114,13 +117,11 @@ watch(() => eng.opinion.view().active, (on) => {
 }, { immediate: true })
 
 // ---- 委託副本的開始與結束（0ew-5）：現實面的副本在主畫面玩（副本模式）；從召集頁出發就換到 /；做完或失敗換到結算分頁，撤退留在主畫面 ----
-// 換頁的判斷在 lib/runMode（routeOnRunStart、routeOnRunEnd）；這裡只監看委託 id 的變化。
+// 換頁的判斷在 lib/runMode（routeOnRunStart、routeOnRunEnd）；這裡只監看委託 id 的變化；讀檔、回退「出發」讓副本不見了，不是結算（lib/watchRun）。
 const runRouter = useRouter()
-watch(() => eng.commission.view()?.id ?? null, (id, was) => {
-  const start = routeOnRunStart(was, id, route.fullPath)
-  if (start) { void runRouter.push(start); return }
-  const end = routeOnRunEnd(was, id, lastCommissionAction(eng.state.reports), was ? eng.fixer.settledJob(was)?.id ?? null : null)
-  if (end) void runRouter.push(end)
+watchRun(() => ({ id: eng.commission.view()?.id ?? null, load: eng.loadSeq, settle: latestSettle(eng.state.reports)?.id ?? null }), {
+  start: (id) => { const to = routeOnRunStart(null, id, route.fullPath); if (to) void runRouter.push(to) },
+  settled: (was) => { const to = routeOnRunEnd(was, null, lastCommissionAction(eng.state.reports), eng.fixer.settledJob(was)?.id ?? null); if (to) void runRouter.push(to) },
 })
 
 // ---- 簾後館落幕之後（M4-ui-curtain）：引擎有等著處理的一筆（補演的確認、三條路）就把簾後館的對話框打開；戰鬥、場景、標題那幾頁自己管（回到主畫面時再開） ----
@@ -145,7 +146,7 @@ sceneRouter.beforeEach((to, from) => {
 
 // ---- 從標題讀檔（或「繼續」）回到遊戲：人在網內、牆外或地點裡就直接落在那一頁，不是主畫面（0il ①；規則在 lib/landingPage） ----
 sceneRouter.beforeEach((to, from) => {
-  const p = landingPage(to.path, from.path, { net: eng.net.view() !== null, outside: eng.outside.where() !== null, site: !!(eng.sites.site() || eng.sites.area()) })
+  const p = landingPage(to.path, from.path, activityOf(eng))
   return p ? { path: p } : true
 })
 
@@ -196,6 +197,16 @@ onMounted(() => {
   void useEditor().warm()
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+// ---- 瀏覽器的返回鍵（lib/backGuard）：有視窗或選單開著時只關最上面那個（和 Esc 同一條路），沒有就留在遊戲 ----
+const back = inject<BackGuard | null>('backGuard', null)
+const backView = computed<BackView>(() => ({ asking: !!askingHere.value, layers: ui.layers, menuOpen: ui.menuOpen, top: ui.top?.name ?? null, path: route.path, inGame: !OUT_OF_GAME.has(route.path) }))
+// 第一次換頁做完才接：還沒做完時不知道人在標題還是遊戲裡
+onMounted(() => void router.isReady().then(() => back?.connect({
+  view: () => backView.value,
+  run: (step) => { if (step === 'home') void router.replace('/'); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) },
+})))
+watch(() => anyOpen(backView.value), () => back?.changed())
 
 // ---- 判定中（M7-live-text-ui-2）：會送出行動的按鈕在判定中灰掉、點了說原因（原因是引擎的 judgeWhy；lib/judgeLock 只管畫面） ----
 // 自己知道是行動的元件（ReasonButton、HereOptions、各視窗的選項、戰鬥與成人場景的行動）照 judgeWhy 自己灰；其餘零散的按鈕由這一層掃。

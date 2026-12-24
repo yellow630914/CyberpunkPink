@@ -75,10 +75,10 @@ function scoreOf(rules: MemoryRules, now: number, m: Memory, who: ReadonlySet<st
     + (m.weight === 3 ? s.lasting : m.weight === 2 ? s.important : s.daily) + (age <= 3 ? s.within3 : age <= 10 ? s.within10 : 0)
 }
 
-/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。只是字串比對，不猜意圖。 */
+/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。照話裡先提到的在前。只是字串比對，不猜意圖。 */
 export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: string | undefined): string[] {
   if (!text) return []
-  const out: string[] = []
+  const out: Array<{ id: string; at: number }> = []
   for (const [id, r] of Object.entries(readNpcs(state).rel ?? {})) {
     if (id === state.pc || !knows(state, id)) continue
     const npc = npcOf(k, state, id) as { name?: string; nick?: unknown; occupation?: unknown } | undefined
@@ -88,9 +88,10 @@ export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: 
     const called = typeof npc?.occupation === 'string' ? /名叫([^，。、；（]{2,6})/.exec(npc.occupation)?.[1] : undefined
     const chars = [...name]
     const words = [name, npc?.nick, r.call_them, called, ...(chars.length >= 3 ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
-    if (words.some((w) => typeof w === 'string' && w.trim() !== '' && text.includes(w))) out.push(id)
+    const at = words.flatMap((w) => (typeof w === 'string' && w.trim() !== '' && text.includes(w) ? [text.indexOf(w)] : []))
+    if (at.length > 0) out.push({ id, at: Math.min(...at) })
   }
-  return out
+  return out.sort((a, b) => a.at - b.at).map((x) => x.id)
 }
 
 const CN_DIGIT: Record<string, number> = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
@@ -251,11 +252,14 @@ const withParty = (draft: ReportDraft): boolean =>
   draft.kind === 'combat' || draft.kind === 'netrun' || draft.kind === 'broadcast' || (draft.kind === 'gig' && draft.action !== undefined && !draft.action.startsWith('fixer.'))
 
 /** 網內的事（潛入、竄網、內海的戰鬥、人在內海時做的別的事）：看報告自己與進行中的活動。 */
-const NET_ACTS = ['dive', 'netrun']
+const NET_ACTS = ['dive', 'netrun', 'face.net']
+const inNetNow = (k: Pick<Kernel, 'activity'> | undefined, state: GameState): boolean => k?.activity.active(state).some((a) => NET_ACTS.includes(a.kind)) ?? false
 const netDraft = (k: Pick<Kernel, 'activity'> | undefined, state: GameState, draft: ReportDraft): boolean =>
-  draft.kind === 'netrun' || draft.location.subnet !== undefined || draft.timeline.some((b) => b.layer === 'net') || (k?.activity.active(state).some((a) => NET_ACTS.includes(a.kind)) ?? false)
+  draft.kind === 'netrun' || draft.location.subnet !== undefined || draft.timeline.some((b) => b.layer === 'net') || inNetNow(k, state)
 /** 沒有橋的人進不了內海（actor.ext.bridge 明寫 null；沒寫的當有）。 */
 export const bridgeless = (state: Pick<GameState, 'actors'>, id: string): boolean => state.actors[id]?.ext.bridge === null
+/** 隊友留在艙外：主角在內海，他沒有橋。 */
+export const mateOutside = (k: Pick<Kernel, 'activity'>, state: GameState, id: string): boolean => state.party.includes(id) && bridgeless(state, id) && inNetNow(k, state)
 
 /** 變更裡帶著對方是誰（npc）的：認識一個人、接案與入帳的中間人。 */
 const NPC_OPS = ['npcs.meet', 'fixer.take', 'fixer.settle']
@@ -320,6 +324,10 @@ function stageChanged(state: GameState, draft: ReportDraft): boolean {
 const RESULTS_NOT_FINAL = ['step']
 /** 戰鬥的收尾是 battle.end；最後一個行動那一份（battle.step，結果已經是勝敗）不另記，不然一場記兩筆。 */
 const BATTLE_MID = ['battle.start', 'battle.step']
+/** 成人場景的開場與每一步：收尾（scene.end）那一份才記，不然一場記好幾筆（長局 L4-①）。 */
+const SCENE_MID = ['scene.start', 'scene.act', 'scene.next']
+/** 只是打開、先放著、選要不要看：還沒有發生什麼事，不記（做完的那一份會記）。defeat.view 帶著戰敗事件的開頭時（result 是 defeat）照記。 */
+const JUST_OPENED = ['quest.open', 'quest.leave', 'quest.skip', 'defeat.skip']
 
 /** 任務線的大場面：走到結局、規則列的任務點（big_nodes，例：第一場公演）、親密度一次變很多的任務點。 */
 function bigQuest(rules: MemoryRules, state: GameState, draft: ReportDraft): boolean {
@@ -333,8 +341,8 @@ function bigQuest(rules: MemoryRules, state: GameState, draft: ReportDraft): boo
 
 /**
  * 8.1 節那張表：這份報告記不記、重要程度幾（0 是不記）。
- * gig 接案 1、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、主角倒下 2，隊友倒下 3）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2）；
- * action 有檢定才記 1（關係階段改變 2；大成功、大失敗不另外加：問一句話也會擲出來）；event 的結果 1（任務點做完、招募、關係階段改變 2；任務線的大場面 3）；
+ * gig 接案 1、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、主角倒下 2，隊友倒下 3）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2；成人場景的開場與中間步驟不記，除非關係階段改變）；
+ * action 有檢定才記 1（關係階段改變 2；大成功、大失敗不另外加：問一句話也會擲出來）；event 的結果 1（只是打開、先放著的不記；任務點做完、招募、關係階段改變 2；任務線的大場面 3）；
  * broadcast 直播與節目收尾 1、輿論戰 2，其餘（發影片）有隊外認識的人才記 2；deal 談判才記 1；downtime 夥伴變動、帳單出事 2。
  */
 export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft: ReportDraft, participants: string[]): 0 | 1 | 2 | 3 {
@@ -355,6 +363,7 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
     case 'netrun':
       return rules.netrun_bad.includes(result) || tags.some((t) => rules.netrun_bad.includes(t)) ? 2 : 1
     case 'social':
+      if (action !== undefined && SCENE_MID.includes(action) && !stageChanged(state, draft)) return 0
       return matches(action, rules.social_up) || draft.changes.some((c) => c.op === 'roster.join' || c.op === 'roster.leave') || stageChanged(state, draft) ? 2 : 1
     case 'action': {
       if (!draft.timeline.some((b) => b.roll)) return 0
@@ -362,6 +371,7 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
     }
     case 'event':
       if (action === 'event.open' || action === 'event.choose') return 0
+      if ((action !== undefined && JUST_OPENED.includes(action)) || (action === 'defeat.view' && result === 'view')) return 0
       if (bigQuest(rules, state, draft)) return 3
       return tags.includes('quest.node') || draft.changes.some((c) => c.op === 'roster.join' || c.op === 'roster.leave') || stageChanged(state, draft) ? 2 : 1
     case 'broadcast':

@@ -502,6 +502,15 @@
         "ref": "blueprint"
       }
     },
+    "deck_bp": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "腦裡的甲板",
+        "help": "甲板的設計圖的 id，例 cyb_starter_deck_100；選填，要和身上的橋一起寫。這個人變成角色時裝在腦裡。查不到、不是甲板擋載入。",
+        "ref": "blueprint"
+      }
+    },
     "kit": {
       "type": "array",
       "items": {
@@ -512,7 +521,7 @@
             "pattern": "\\S",
             "x-cpp": {
               "label": "東西",
-              "help": "物品或武器、護甲設計圖的 id。",
+              "help": "物品、構裝、快駭程式，或武器、護甲設計圖的 id。",
               "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
             }
           },
@@ -1004,6 +1013,7 @@
         "firearms": 2
       },
       "bridge_bp": "cyb_hive_generic_100",
+      "deck_bp": "cyb_starter_deck_100",
       "kit": [
         {
           "id": "wpn_demo_pistol",

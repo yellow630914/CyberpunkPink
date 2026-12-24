@@ -174,7 +174,7 @@ describe('⑩ 畫面雜項', () => {
     const badge = q.split('\n').find((l) => l.startsWith('.qbadge {'))!
     expect(badge).toContain('left: 50%')
     expect(badge).not.toMatch(/right: var\(--space-5\)/)
-    expect(q).toMatch(/@media \(max-width: 45rem\) \{ \.qbadge \{[^}]*transform: none/)
+    expect(q).toMatch(/@media \(--bp-phone\) \{ \.qbadge \{[^}]*transform: none/)
   })
   it('帳單倒數看引擎說的下一次結算：週一 06:00 之前是 0 天（今天），結過之後才是 7 天', () => {
     setActivePinia(createPinia())

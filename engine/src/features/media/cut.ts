@@ -16,7 +16,7 @@ import { draftOf, spend } from './chain'
 import type { CardInfo, Clip, Footage, Involves, MediaRules, MediaType } from './model'
 import {
   CLIP_INTRO_MAX, CLIP_TITLE_MAX, CUT_ACTION, CUT_PICK_STAT, FORGE_ACTION, FORGE_BONUS_STAT, FORGE_QUALITY_STAT, RECUT_ACTION, RETITLE_ACTION, TYPES, TYPE_NAME,
-  factionGrade, fameLevel, mediaRules, minutesNow, partyMax, readMedia,
+  factionGrade, fameLevel, mediaRules, minutesNow, partyMax, readMedia, realFactions,
 } from './model'
 import type { ClipInit } from './ops'
 import type { Pov } from './pov'
@@ -254,7 +254,7 @@ function planCut(k: Kernel, state: GameState, o: CutInput): CutPlan {
   let structural: string | null = got.why
   if (!structural && !angle) structural = '沒有這種角度。'
   if (!structural && angle) structural = fitReason(angle, got.footage.map((f) => ({ title: f.title, type: f.type })))
-  const involves: Involves = { factions: unionOf(got.footage.map((f) => f.involves.factions)), people: unionOf(got.footage.map((f) => f.involves.people)) }
+  const involves: Involves = { factions: realFactions(k, unionOf(got.footage.map((f) => f.involves.factions))), people: unionOf(got.footage.map((f) => f.involves.people)) }
   if (!structural && angle) structural = blameProblem(k, angle, involves.factions, o.blame)
   if (structural || !angle) return { block: env ?? structural, detail: null, footage: got.footage, init: null }
 
@@ -343,11 +343,10 @@ interface RecutPlan {
   angle: AngleEntry | null
 }
 
-/** 這支片現在能不能重剪（還沒選角度之前的條件）：活動、片在不在、用完沒有、重剪過沒有、有沒有製作。 */
-export function recutReady(k: Kernel, state: GameState, ref: string): string | null {
+/** 這支片現在能不能重剪（還沒選角度之前的條件）：活動、片在不在、用完沒有、重剪過沒有、有沒有製作。clip 是同一份狀態已經讀好的那一支，沒給就現讀。 */
+export function recutReady(k: Kernel, state: GameState, ref: string, clip: Clip | undefined = readMedia(state).clips[ref]): string | null {
   const act = k.activity.blockOf(state, `commit:${RECUT_ACTION}`)
   if (act) return act
-  const clip = readMedia(state).clips[ref]
   if (!clip) return '素材庫裡沒有這支片。'
   if (clip.uses <= 0) return `「${clip.title}」已經用完了，只能留著當紀念。`
   if (clip.recut) return `「${clip.title}」已經重剪過了：每支片最多重剪一次。`
@@ -371,7 +370,7 @@ function planRecut(k: Kernel, state: GameState, o: RecutInput): RecutPlan {
   if (bp) return none(bp)
   const sourceForged = sources.length > 0 ? sources.some((f) => f.authentic === 'forged') : clip.forged && clip.angle !== 'smear'
   const forged = sourceForged || angle.id === 'smear'
-  const nums = clipNumbers(k, state, { quality: clip.quality, angle, types: clip.types, factions: clip.involves.factions, celebrity: clip.celebrity, forged, pick: clip.pick ?? null, pov: clip.pov_parts ?? { draw: [], trust: [] } })
+  const nums = clipNumbers(k, state, { quality: clip.quality, angle, types: clip.types, factions: realFactions(k, clip.involves.factions), celebrity: clip.celebrity, forged, pick: clip.pick ?? null, pov: clip.pov_parts ?? { draw: [], trust: [] } })
   return { block: null, patch: { angle: angle.id, draw: nums.draw, trust: nums.trust, risk: nums.risk, card: nums.card, forged, blame: angle.id === 'smear' ? (o.blame as string) : null }, clip, angle }
 }
 

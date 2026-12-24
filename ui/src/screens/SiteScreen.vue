@@ -10,8 +10,10 @@ import HereOptions from '../components/HereOptions.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { pressE, type HereOption } from '../lib/here'
+import { useMedia } from '../lib/useMedia'
 import { hereItems } from '../lib/worldView'
 import { SITE_KINDS, alarmText, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
+import { activityOf, activityPage } from '../lib/landingPage'
 import ArtBackdrop from '../components/ArtBackdrop.vue'
 import { bgUrl, siteBg } from '../lib/defaultArt'
 import type { Point } from '../data/types'
@@ -42,8 +44,8 @@ const grid = computed(() => (head.value ? e.sites.grid() : null))
 const sheet = computed(() => (head.value ? e.sites.sheet() : null))
 
 // ---- 離開或被丟出來：回到街上（主畫面） ----
-watch(head, h => { if (!h) void router.replace('/') })
-onMounted(() => { if (!head.value) void router.replace('/') })
+watch(head, h => { if (!h) void router.replace(activityPage(activityOf(e))) })
+onMounted(() => { if (!head.value) void router.replace(activityPage(activityOf(e))) })
 
 // ---- 地圖 ----
 const quest = computed(() => (head.value && sheet.value ? siteMarkerLayout(e.sites.markers(), e.world.mapKey()) : { cells: {}, unplaced: [] as QuestMarker[] }))
@@ -110,6 +112,8 @@ const facts = computed(() => (area.value ? areaFacts(area.value, id => e.content
 const alarm = computed(() => alarmText(e.sites.alarmLeft()))
 const entries = computed(() => site.value?.entries ?? [])
 const legend = computed(() => kindsOn(grid.value))
+/** 收成一欄時「這裡」緊接在方向鈕下面，圖例排到側欄最後 */
+const narrow = useMedia('--bp-map-narrow')
 const log = computed(() => siteLog(e.state.reports))
 const questRows = computed<QuestMarker[]>(() => [...Object.values(quest.value.cells).flatMap(g => g.items), ...quest.value.unplaced])
 const GRADE = ['', 'I', 'II', 'III', 'IV', 'V']
@@ -133,7 +137,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
             <span class="tag hot" data-site-floor>第 {{ head.floor.index }} 層／共 {{ head.floor.count }} 層</span>
             <span class="fn" data-floor-name>{{ head.floor.name }}</span>
           </div>
-          <Hint title="地點地圖">點看得到或看過的格子，化身會照最短的路走過去；沒看過的格子在迷霧裡。走上樓梯或電梯那一格會換層。站上有記號的格子時，右欄「這裡」會列出能做的事，不會自動執行；黃框的那一個按 E 就會做。遭遇與陷阱是走上去才會發生的，守衛走到旁邊才會開打。</Hint>
+          <Hint title="地點地圖">點看得到或看過的格子，化身會照最短的路走過去；沒看過的格子在迷霧裡。走上樓梯或電梯那一格會換層。站上有記號的格子時，「這裡」會列出能做的事，不會自動執行<span class="by-key">；黃框的那一個按 E 就會做</span>。遭遇與陷阱是走上去才會發生的，守衛走到旁邊才會開打。</Hint>
         </div>
         <Tabs v-if="tabs.length > 1" :model-value="String(head.floor.index)" :tabs="tabs" @blocked="ui.toast('換層要走樓梯或電梯。', 'warn')" />
         <p v-if="alarm" class="tag warn" data-alarm>{{ alarm }}</p>
@@ -141,11 +145,13 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
           <span v-for="f in facts" :key="f.id" class="tag" :class="f.tone" :data-fact="f.id">{{ f.label }}：{{ f.text }}</span>
         </div>
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${head.name}・${head.floor.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
+        <Teleport defer to="[data-legend-slot]" :disabled="!narrow">
         <div class="legend" data-legend>
           <span v-for="k in legend" :key="k"><Icon v-if="SITE_KINDS[k]!.icon" :id="SITE_KINDS[k]!.icon!" :size="14" fit />{{ SITE_KINDS[k]!.name }}<Hint :text="SITE_KINDS[k]!.hint" /></span>
           <span><b class="lk">✓</b>處理過了</span>
           <span v-if="questRows.length"><b class="lk q">!</b>任務</span>
         </div>
+        </Teleport>
       </section>
       <aside class="side">
         <section class="panel cut pad" data-here>
@@ -172,6 +178,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
         <section class="panel cut pad tools">
           <button v-for="t in TOOLS" :key="t.id" type="button" class="btn sm" @click="ui.openRoot(t.id)">{{ t.name }}</button>
         </section>
+        <div data-legend-slot />
       </aside>
     </div>
   </div>
@@ -196,6 +203,8 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
 .roll { display: block; color: var(--ink-3); }
 .note, .empty-note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .tools { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+@media (--bp-map-narrow) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (--bp-phone) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+/* 橫放的手機：圖在左、「這裡」在右 */
+@media (--bp-phone-low) { .sub { grid-template-columns: minmax(0, 1fr) 280px; } }
 </style>

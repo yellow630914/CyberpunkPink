@@ -38,6 +38,7 @@ function content(kind: 'old' | 'new', extra: (c: Record<string, Rec[]>) => void 
   for (const n of c.npc!) {
     delete n.bridge
     delete n.bridge_bp
+    delete n.deck_bp // 甲板在 fix-r52-E4.test.ts
     if (kind === 'new' && BRIDGES[n.id]) Object.assign(n, { bridge: { ...PARAMS }, bridge_bp: BRIDGES[n.id] })
   }
   if (kind === 'new' && !c.vehicle!.some((v) => v.id === USED.id)) c.vehicle!.push({ ...USED })

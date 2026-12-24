@@ -1,22 +1,35 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, reactive, ref, toRaw } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
+import ReasonButton from '../components/ReasonButton.vue'
+import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import { DIFF_GROUPS, DIFF_PRESETS, COEF_RANGE, PR_RANGE, DC_RANGE, copyPreset, clampCoef, clampInt, type PresetName, type Coef } from '../lib/difficulty'
 
 /**
- * 自訂難度的係數表（對話框，BALANCE 7.3 節）：從設定的「遊戲」分頁與建角第 10 步的「自訂」打開，兩邊改的是同一份（settings.customDiff）。
+ * 自訂難度的係數表（對話框，BALANCE 7.3 節）：從設定的「遊戲」分頁與建角第 10 步的「自訂」打開。
+ * 開新局的預設值改的是 settings.customDiff；一局進行中（run）先照這個存檔現在的係數抄一份來改，按「用這張表」才整張送進引擎。
  * 先從一個預設的難度複製，再逐格改：首領、雜兵與精英分三段等級，各有生命、傷害、感載上限；輿論戰對手的公關點；DC 的偏移。
  */
-defineProps<{ entryId: number; stacked?: boolean }>()
+const props = defineProps<{ entryId: number; stacked?: boolean; run?: boolean }>()
 const st = useSettings()
 const ui = useUi()
-const t = st.s.customDiff
+const eng = useEngine()
+const now = props.run ? eng.saveRules.view() : null
+const t = now ? reactive(now.customDiff) : st.s.customDiff
+const lock = computed(() => (now ? eng.saveRules.lock() : null))
+/** 一局進行中：整張表與「自訂」一起送引擎，送成了就關；預設值：表已經存著，只選上「自訂」 */
+function use() {
+  if (!now) { st.s.difficulty = '自訂'; ui.toast('難度：自訂。'); return }
+  const why = eng.saveRules.set({ difficulty: '自訂', customDiff: structuredClone(toRaw(t)) })
+  ui.toast(why ?? '難度：自訂。', why ? 'warn' : 'info')
+  if (!why) ui.close(props.entryId)
+}
 const from = ref<PresetName>('普通')
 const COLS: Array<{ k: keyof Coef; n: string }> = [{ k: 'hp', n: '生命' }, { k: 'dmg', n: '傷害' }, { k: 'load', n: '感載上限' }]
-function copy() { Object.assign(st.s.customDiff, copyPreset(from.value)); ui.toast(`從「${from.value}」複製了全部的數字。`) }
+function copy() { Object.assign(t, copyPreset(from.value)); ui.toast(`從「${from.value}」複製了全部的數字。`) }
 function setCoef(g: 'boss' | 'low12' | 'low3' | 'low45', k: keyof Coef, v: number) { t[g][k] = clampCoef(v) }
 function bump(g: 'boss' | 'low12' | 'low3' | 'low45', k: keyof Coef, d: number) { setCoef(g, k, t[g][k] + d) }
 const isDefault = (g: 'boss' | 'low12' | 'low3' | 'low45', k: keyof Coef) => t[g][k] === DIFF_PRESETS[from.value][g][k]
@@ -47,7 +60,7 @@ const isDefault = (g: 'boss' | 'low12' | 'low3' | 'low45', k: keyof Coef) => t[g
       <div class="setrow"><span class="nm">輿論戰的對手<Hint>每回合的公關點加減（強度 × 2 ＋ 這一格），最少 1 點。</Hint></span><span class="stepper"><button type="button" aria-label="公關點減少" @click="t.pr = clampInt(t.pr - 1, PR_RANGE)">−</button><b>{{ t.pr >= 0 ? '+' : '' }}{{ t.pr }}</b><button type="button" aria-label="公關點增加" @click="t.pr = clampInt(t.pr + 1, PR_RANGE)">＋</button></span><span class="df">−3～+3</span></div>
       <div class="setrow"><span class="nm">檢定的 DC 偏移<Hint>先依等級在階梯上取檔，再加偏移；用公式算出來的 DC 不加。</Hint></span><span class="stepper"><button type="button" aria-label="DC 偏移減少" @click="t.dc = clampInt(t.dc - 1, DC_RANGE)">−</button><b data-dc>{{ t.dc >= 0 ? '+' : '' }}{{ t.dc }}</b><button type="button" aria-label="DC 偏移增加" @click="t.dc = clampInt(t.dc + 1, DC_RANGE)">＋</button></span><span class="df">−4～+4</span></div>
     </div>
-    <template #footer><button type="button" class="btn pri" @click="st.s.difficulty = '自訂'; ui.toast('難度：自訂。')">用這張表</button></template>
+    <template #footer><ReasonButton pri free :reason="lock" @go="use">用這張表</ReasonButton></template>
   </Dialog>
 </template>
 

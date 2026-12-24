@@ -199,7 +199,7 @@ export const cyberwareFeature: Feature = {
     // 甲板是腦部的義體（M4-cyber-deck）：回答腦裡那一件的數字；有人掛這個掛點，features/deck 就不再看背包裡的甲板
     on('deck.source', OWNER, (({ state, actor }: { state: GameState; actor: string }) => deckSourceOf(k, state, actor)) as never)
     // 建角的第 6 步（橋與義體）與第 9 步的甲板（M4-creation-body）：features/creation 宣告掛點，這裡只認名字
-    // 固定 NPC 身上的橋（npc.bridge_bp；npcBridge.ts）：變成角色時裝上；舊存檔補上
+    // 固定 NPC 身上的橋與甲板（npc.bridge_bp、deck_bp；npcBridge.ts）：變成角色時裝上；舊存檔補上
     k.hooks.on('report.before', OWNER, ({ state, draft }) => bridgeOnAdd(k, state, draft))
     k.hooks.on('save.loaded', OWNER, ({ state }) => repairNpcBridges(k, state))
     on('creation.step', OWNER, ((p: Parameters<typeof answerCreation>[1]) => answerCreation(k, p)) as never)

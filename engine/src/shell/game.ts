@@ -395,6 +395,49 @@ const FILL_WHY: Record<string, string> = {
   blocked: '現在不能寫回去。', gone: '那一段已經不在了。', empty: '沒有東西要寫。', numbers: '寫回去會動到數字，丟掉了。', rejected: '寫不回去。', bad_apply: '寫不回去。', bad_ops: '寫不回去。',
 }
 
+/** 報告的索引：id → 那一份（同一個 id 取前面那一份，和 find 一樣）；被併進開場白的 id → 列了它、沒被收回的錨（照紀錄的順序）。 */
+interface ReportIndex { n: number; byId: Map<string, Report>; covering: Map<string, Report[]> }
+/** 任務鏈的索引：id → 第一筆的位置；樓層 → 這一樓第一筆的位置。 */
+interface ChainIndex { n: number; at: Map<string, number>; floor: Map<number, number> }
+
+/**
+ * 日誌一次會替每一則各問一遍 textInfo（P6）：索引一份狀態只建一次，每一則不再各自從頭找。
+ * 鍵是陣列本身，不是 state（state 是同一個物件、內容整份換）：提交、正文寫回、重寫、續寫、收進封存、回退、重做、讀檔、開新局都是在複本上改完再整份換進去
+ * （commitAtomic、replaceInPlace），陣列一定是新的，舊的索引自然用不到。則數對不上（有人原地加減）也重建。
+ * 只記狀態裡的東西：即時正文（live）會原地變，語言與設定也不在狀態裡，問的時候才看。
+ */
+const REPORT_INDEX = new WeakMap<readonly Report[], ReportIndex>()
+const CHAIN_INDEX = new WeakMap<GameState['chains'], ChainIndex>()
+
+function reportIndexOf(reports: readonly Report[]): ReportIndex {
+  const had = REPORT_INDEX.get(reports)
+  if (had?.n === reports.length) return had
+  const x: ReportIndex = { n: reports.length, byId: new Map(), covering: new Map() }
+  for (const r of reports) {
+    if (!x.byId.has(r.id)) x.byId.set(r.id, r)
+    if (r.retracted) continue
+    for (const id of new Set(r.narration?.covers?.reports)) {
+      const list = x.covering.get(id)
+      if (list) list.push(r)
+      else x.covering.set(id, [r])
+    }
+  }
+  REPORT_INDEX.set(reports, x)
+  return x
+}
+
+function chainIndexOf(chains: GameState['chains']): ChainIndex {
+  const had = CHAIN_INDEX.get(chains)
+  if (had?.n === chains.length) return had
+  const x: ChainIndex = { n: chains.length, at: new Map(), floor: new Map() }
+  chains.forEach((c, i) => {
+    if (!x.at.has(c.id)) x.at.set(c.id, i)
+    if (!x.floor.has(c.floor)) x.floor.set(c.floor, i)
+  })
+  CHAIN_INDEX.set(chains, x)
+  return x
+}
+
 export class Game {
   /** 核心物件。換世界包（setPacks）時會換成新的：外面不要一直拿著舊的，每次從 game.k 讀 */
   get k(): Kernel {
@@ -1572,14 +1615,14 @@ export class Game {
    * 或任務鏈的細節裡寫正文那一段（narrate、polish）停在沒寫完（等待、進行中、失敗：寫到一半存的檔讀回來就是這樣）。已經有正文是 false。
    */
   textMissing(key: string): boolean {
-    const report = this.state.reports.find((r) => r.id === key)
+    const report = reportIndexOf(this.state.reports).byId.get(key)
     if (!report || report.retracted || report.narration?.text) return false
     const live = this.live.get(key)
     if (live && live.view.status !== 'done') return true
     // 開場白的錨（0cw）：記了 covers 就是本來要寫（寫失敗、被停掉、寫到一半存的檔讀回來）
     if (report.narration?.covers) return true
     if (!report.chain) return false
-    const slot = this.state.chains.find((c) => c.id === report.chain)
+    const slot = this.state.chains[chainIndexOf(this.state.chains).at.get(report.chain) ?? -1]
     const steps = (slot?.detail as { steps?: StepRecord[] } | undefined)?.steps ?? []
     return steps.some((st) => st.kind === 'ai' && TEXT_PHASE_TASKS.includes(st.task ?? '') && (st.status === 'waiting' || st.status === 'running' || st.status === 'failed'))
   }
@@ -1595,16 +1638,17 @@ export class Game {
    * - coveredBy：這一份併進了開場白，錨有正文或正在寫（0cw）；status 照這一份自己的。
    */
   textInfo(reportId: string): TextInfo | null {
-    const report = this.state.reports.find((r) => r.id === reportId)
+    const report = reportIndexOf(this.state.reports).byId.get(reportId)
     if (!report) return null
-    const at = report.chain ? this.state.chains.findIndex((c) => c.id === report.chain) : -1
+    const chains = chainIndexOf(this.state.chains)
+    const at = report.chain ? (chains.at.get(report.chain) ?? -1) : -1
     const slot = at >= 0 ? this.state.chains[at] : undefined
     // 自己的一段正文：寫好了、正在寫、本來要寫而沒寫成（下面 written、writing、missing 三種）
     const written = !!report.narration?.text
     const writing = !written && this.live.get(reportId)?.view.status === 'writing'
     const missing = !written && !writing && this.textMissing(reportId)
     // 自己有（或本來要有）一段正文的那一份是獨立的一段，不算併進上一條（0dr：開場白的錨、帶固定正文的系統紀錄）；其餘照任務鏈的樓層
-    const merged = !(written || writing || missing) && (!slot || this.state.chains.slice(0, at).some((c) => c.floor === slot.floor))
+    const merged = !(written || writing || missing) && (!slot || chains.floor.get(slot.floor)! < at)
     const detailChain = (slot?.detail as { chain?: unknown } | undefined)?.chain
     // 舊存檔的細節記的是改名前的 id（rest_short → daily；dev/adr/0033 第一節）：照新的名字查
     const chainId = typeof detailChain === 'string' ? (RENAMED_CHAINS[detailChain] ?? detailChain) : report.chain && report.action ? (this.k.chainRoutes.of(report.action)?.chain ?? null) : null
@@ -1623,9 +1667,8 @@ export class Game {
 
   /** 併進開場白的那一份的錨（narration.covers 列了它、錨沒收回、有正文或正在寫）；沒有是 null（0cw）。 */
   private coveredBy(id: string): string | null {
-    for (const r of this.state.reports) {
-      if (r.retracted || !r.narration?.covers?.reports.includes(id)) continue
-      if (r.narration.text || this.live.get(r.id)?.view.status === 'writing') return r.id
+    for (const r of reportIndexOf(this.state.reports).covering.get(id) ?? []) {
+      if (r.narration?.text || this.live.get(r.id)?.view.status === 'writing') return r.id
     }
     return null
   }
@@ -2610,6 +2653,8 @@ export class Game {
       // 這一局記的世界包跟著現在的走（0jh）：回到快照不換 kernel，記錄也不退回快照那一刻（快照之後換過包時才會不同）
       if (current.packs) next.packs = clone(current.packs)
       else delete next.packs
+      // 存檔規則是玩家的設定，不是這一局的經歷：回到快照不把後來改的難度、倍率、內容篩選改回去
+      next.rules = clone(current.rules)
       if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor) + 1 }
       // 快照跟著現在的走：沒有指定就留著現在的每一份（rewindTo 會只留比那一份早的），
       // 但「戰鬥開打前」的那一種不留：回到更早的時間點之後，那一場已經不存在，留著只會變成一個隨時能用的回退

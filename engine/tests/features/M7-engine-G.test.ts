@@ -235,7 +235,9 @@ describe('不變式 2187：簡寫的戰鬥指示（沒寫 foes）：等級、位
     const s = defaultFoes(game.k, game.state, 'ev_x', { kind: 'fight' }, base())
     const g = areaGrade(game.k, game.state)
     expect(s.grade).toBe(g)
-    expect(s.foes).toEqual(DEFAULT_FIGHT_RANKS.map((rank, i) => ({ from: 'enemy_pick', faction: 'none', grade: g, rank, seed: `event/ev_x/r${game.state.seq.report + 1}/${i + 1}` })))
+    const refs = DEFAULT_FIGHT_RANKS.map((rank, i) => ({ from: 'enemy_pick', faction: 'none', grade: g, rank, seed: `event/ev_x/r${game.state.seq.report + 1}/${i + 1}` }))
+    // 第一個帶著同場其他人（整場都不攻擊時換掉他；fix-v014 L3）
+    expect(s.foes).toEqual([{ ...refs[0], mates: refs.slice(1) }, ...refs.slice(1)])
   })
   it('指示寫的優先；director.fight 回答的 grade 次之；再來是 director.grade 的最高；挑不到這個勢力退成 none', () => {
     const { game } = full()

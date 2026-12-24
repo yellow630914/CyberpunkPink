@@ -19,7 +19,7 @@ import type { BattleState } from '../../core'
 import { CLIFFHANGER_SLOT } from './ai'
 import { inlineEvent, playSkipped, possibleTakes, rewriteEffects } from './body'
 import type { Rewrite } from './body'
-import { angelBillOf, locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
+import { angelBillOf, locatedEventOf, locatedOf, originEventOf, pick, placeFaction, winnersOf } from './choose'
 import type { DefeatEventEntry, DefeatOption, DefeatStage, PendingDefeat, PlayedResult } from './model'
 import { DISCONNECT_EVENT, ENTRY_ACTIVITY, EVENT_ACTIVITY, EXT, KIND, OWNER, STAGE_KIND, commissionNote, defeatOf, moneyLimit, stageOf } from './model'
 
@@ -131,7 +131,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
   const located = net && locatedOf(battle)
   const tethered = net && tetheredOf(state, battle, outcome)
   // 被定位：用目標勢力（場地的 origin.faction）的現實預設；沒寫就看贏的那一方
-  const faction = located ? (battle.origin.faction ?? w.faction) : w.faction
+  const faction = located ? (placeFaction(k, battle) ?? w.faction) : w.faction
   const event = originEventOf(battle)
   const locatedEvent = located ? locatedEventOf(battle) : undefined
   // 斷線（M7-engine-followups-5 U11）：贏的人寫的全是斷線、副本沒有自訂事件、不是被定位：不選事件，接受時照斷線結算

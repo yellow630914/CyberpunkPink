@@ -25,6 +25,10 @@ import assembleSrc from '../../src/dialogs/craft/AssemblePane.vue?raw'
 import { useUi } from '../../src/stores/ui'
 import { useHomeBoard } from '../../src/lib/useHomeBoard'
 import { mountHeadless } from '../helpers/headlessMount'
+import HomeHead from '../../src/components/home/HomeHead.vue'
+import homeHeadSrc from '../../src/components/home/HomeHead.vue?raw'
+import basesSrc from '../../src/components/home/BasesPanel.vue?raw'
+import peopleSrc from '../../src/components/home/PeoplePanel.vue?raw'
 import statsSrc from '../../src/components/home/HomeStats.vue?raw'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -405,6 +409,30 @@ describe('抬頭、升級、住處', () => {
     const btn2 = h2.slice(h2.lastIndexOf('<button', h2.indexOf('data-upgrade')), h2.indexOf('</button>', h2.indexOf('data-upgrade')))
     expect(btn2).toContain('aria-disabled="true"')
     expect(btn2).toContain(why!.replace(/"/g, '&quot;'))
+  })
+
+  it('升級、買斷、加裝：按下去先問一次，按了確定才扣錢（v0.1.4 C1）', async () => {
+    const { pinia, e } = await setup({ inside: true })
+    const r = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
+    const base = e.home.bases()[0]!
+    const money = e.money.cred + e.money.cash
+    const m = mountHeadless(HomeHead, { base, size: null }, [pinia, r])
+    expect(homeHeadSrc).toContain('data-upgrade @go="asking = true"')
+    m.setup().asking = true
+    await nextTick()
+    expect(e.money.cred + e.money.cash).toBe(money)
+    await m.setup().upgrade()
+    expect(m.setup().asking).toBe(false)
+    expect(e.money.cred + e.money.cash).toBeLessThan(money)
+    expect(e.home.bases()[0]!.construction).not.toBeNull()
+    m.unmount()
+    expect(basesSrc).toContain('@go="asking = `buy:${b.id}`"')
+    expect(basesSrc).toContain('@go="asking = `mod:${b.id}:${m.id}`"')
+  })
+
+  it('同居、帶回來坐坐現在不行時不寫成功率（v0.1.4 C1）', () => {
+    expect(peopleSrc).toContain("e.home.inviteBlock(who, 'cohabit') === null ? odds(")
+    expect(peopleSrc).toContain('e.home.bringBlock(who) === null ? odds(')
   })
 
   it('升級：工期內等級還是舊的、抬頭顯示施工中還剩幾天', async () => {

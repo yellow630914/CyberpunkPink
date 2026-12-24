@@ -41,11 +41,10 @@ const defaults = {
   difficulty: '普通' as '故事' | '簡單' | '普通' | '困難' | '傳奇' | '自訂',
   /** 自訂難度的係數表（BALANCE 7.3 節）；選自訂時從一個預設複製 */
   customDiff: copyPreset('普通') as DiffTable,
-  billRule: '標準' as '關閉' | '寬鬆' | '標準' | '嚴苛',
-  /** 帳單倍率 ×0～2（FIXER 第 4 節）；選快捷檔位時一起設好 */
+  /** 帳單倍率 ×0～2（FIXER 第 4 節；0 是不結算）；畫面上的四個檔位只是它的快捷（lib/bills.ts） */
   billMult: 1,
+  /** 歷練倍率 ×0.5～2（CORE_RULES 7.1 節） */
   xpMult: 1,
-  moneyMult: 1,
   /** 建角各步驟就地調的起始數字（M7-ui-creation-knobs；預設讀引擎的 DEFAULT_RULES，範圍在 lib/creationKnobs.ts）：特質點沿用舊名，其餘跟引擎的鍵同名 */
   traitPoints: KNOBS.traitPoints.def,
   startSkillPoints: KNOBS.startSkillPoints.def,
@@ -55,7 +54,6 @@ const defaults = {
   startMoney: KNOBS.startMoney.def,
   defeatView: '一律看' as '一律看' | '可以跳過' | '不看',
   defeatTakeGear: true,
-  extraAccessory: false,
   rosterDeath: false,
   fastTravel: true,
   /** 成人場景的操作（LEWD_SYSTEM 3.5 節第八點）：精簡版由引擎自動接線、不顯示部位與連接；完整版自己選部位。下一場生效 */
@@ -103,12 +101,15 @@ const defaults = {
   promptSet: '預設組',
 }
 export type Settings = typeof defaults
+/** 以前存過、現在沒有的欄位：引擎沒有對應的規則（報酬倍率、額外飾品格），或改由別的欄位推出來（帳單檔位看 billMult）；讀到就丟掉 */
+const RETIRED = ['moneyMult', 'extraAccessory', 'billRule']
 
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const v = { ...structuredClone(defaults), ...JSON.parse(raw) } as Settings
+      for (const k of RETIRED) delete (v as Record<string, unknown>)[k]
       // 第四版：難度照 BALANCE 的名字（原本「輕鬆」「殘酷」）
       const OLD: Record<string, Settings['difficulty']> = { 輕鬆: '簡單', 殘酷: '傳奇' }
       if (OLD[v.difficulty as string]) v.difficulty = OLD[v.difficulty as string]

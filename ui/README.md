@@ -53,7 +53,7 @@ npm run preview   # 在本機看建置結果
 
 **第三版的樣式規則**：做不到的一律 `.is-unavailable`（灰掉）；清單用 `.grid2`（寬的一列兩個）；字級用 `tokens.css` 的階層（`--fs-page`／`--fs-section`／`--fs-card`／`--fs-body`／`--fs-label`／`--fs-fine`）。
 
-**和設定共用的值**：AI 工坊與設定讀寫同一個 `settings` store（PROMPTS 2.14 節）；建角第 10 步、設定的「遊戲」分頁用同一個 `RuleFields`（建角的起始數字不在裡面：各步驟就地調，`components/creation/KnobRow.vue`，範圍與對應的存檔規則鍵在 `lib/creationKnobs.ts`，第 10 步只唯讀摘要）；讀檔與存檔對話框和設定的「存檔」分頁用同一組格子。
+**和設定共用的值**：AI 工坊與設定讀寫同一個 `settings` store（PROMPTS 2.14 節）；建角第 10 步、設定的「遊戲」分頁用同一個 `RuleFields`（建角與標題改的是設定的預設值；一局進行中加 `run`，讀寫這個存檔的規則：store 的 `saveRules`；建角的起始數字不在裡面：各步驟就地調，`components/creation/KnobRow.vue`，範圍與對應的存檔規則鍵在 `lib/creationKnobs.ts`，第 10 步只唯讀摘要）；讀檔與存檔對話框和設定的「存檔」分頁用同一組格子。
 
 **做完寫了日誌就關**（0be）：對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面；規則表在 `src/lib/closeOnLog.ts`（每個 `DialogName` 一列：close／keep／只有幾種報告不關），`components/DialogHost.vue` 看引擎的 `feed` 統一關（`stores/ui.ts` 的 `closeOnLog`），失敗不關。測試 `tests/fix/0be-close-on-log.test.ts`。
 
@@ -327,3 +327,11 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 - **長按看說明**（玩家回饋①；`lib/pressTip.ts`、`PressTip.vue`）：觸控按住約半秒，任何帶 `title` 的東西跳出自己的說明，放開不算點擊（沒有說明的也一樣，放開什麼都不做）；元件只要寫 `title`。自己管長按的標 `data-press-own`，長按生效時呼叫 `eatClick`；說明不在 `title` 的標 `data-press-hold` 並接 `presshold`。哪些東西長按不選字在 `styles/base.css`。
 - **手機**（U24）：頂列帳戶與現金都顯示（≤400px 收靜音鈕，≤340px 再收 Logo）；分頁列疊在日誌條之上、每格至少 44px 高；地區的「規矩」預設收起、點了展開（桌面一直展開）。
 - 測試：`tests/flow/0ap-ui-flow.test.ts`。
+
+## 換頁與狀態列（fix-r52 E3，2026-12-24）
+
+- **那件事沒有了就換到該在的那一頁**：牆外、子網、地點、成人場景、戰鬥這幾頁離開時（做完、打輸收掉、讀進另一份存檔）都用 `lib/landingPage.ts` 的 `activityPage(activityOf(engine))`，不直接寫回 `/`；牆外、子網、地點三頁一打開就沒有事可看時自己離開。
+- **副本不見了不一定是結算**：撤退、回退「出發」、讀檔都會讓委託 id 變成沒有。要在「結算之後」做事走 `lib/watchRun.ts`。
+- **手機版面與返回鍵**（fix-v014 P1）：斷點只在 `lib/breakpoints.ts`，樣式寫 `@media (--bp-phone)`；底部分頁用 `lib/useMobileTabs.ts`；清單與詳情上下排時用 `SplitView` 的 `data-reveal`（或 `lib/revealDetail.ts`）把詳情捲進畫面。蓋住畫面的新浮層要用 `ui.addLayer` 登記，Esc 與瀏覽器的返回鍵（`lib/backGuard.ts`）才關得到它。
+- **清單裡選的那一樣**（fix-v014 P3）：用 `lib/usePick.ts`，不要寫「找不到就用第一樣」。它不在清單上了就是沒選；換篩選時呼叫 `reset()`。
+- **狀態列放不下時**（`StatusBar`、`lib/tighten.ts`）：量了再一級一級收（`data-tight`，順序寫在樣式裡），不切字、不折行；手機寬度照舊折行。整頁的 scoped 樣式不要用 `.back`、`.status`：會套到狀態列的外框。

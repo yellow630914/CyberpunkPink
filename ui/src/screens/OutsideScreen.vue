@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import GridMap, { type CellView, type FogState, type MapToken } from '../components/GridMap.vue'
@@ -14,6 +14,7 @@ import SinkStrip from '../components/outside/SinkStrip.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fogOf } from '../lib/netrunView'
+import { activityOf, activityPage } from '../lib/landingPage'
 import { pressE } from '../lib/here'
 import { gridTokens, personCells } from '../lib/peopleView'
 import { colonyCell, colonyOptions, deepSinkBars } from '../lib/outsideView'
@@ -32,8 +33,10 @@ const ui = useUi()
 const router = useRouter()
 
 const where = computed(() => e.outside.where())
-// 沒有牆外的事了（上浮、拔線、過礁走完開了子網）就離開：網內的一趟由 App.vue 換到子網頁，其餘回主畫面
-watch(where, (w, old) => { if (!w && old && !e.net.view()) void router.replace('/') })
+// 沒有牆外的事了（上浮、拔線、過礁走完開了子網）就離開：換到現在該在的那一頁（網內的一趟是子網頁，都沒有就回主畫面）
+watch(where, (w, old) => { if (!w && old) void router.replace(activityPage(activityOf(e))) })
+// 一打開就已經沒有牆外的事（內海戰鬥打輸，接受戰敗或被贖回之後回到這一頁）：換到現在該在的那一頁，不停在空的一頁
+onMounted(() => { if (!where.value) void router.replace(activityPage(activityOf(e))) })
 
 const deep = computed(() => e.deep.view())
 const bars = computed(() => deepSinkBars(deep.value))
@@ -116,7 +119,7 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
           <!-- 標籤看這一處是哪一種（0il ④）：渡口（牆邊）、無燈海（更深的地方）；以前沒有軸的都寫「牆邊的渡口」 -->
           <span v-else-if="colony.wall" class="tag hot" data-colony-wall>牆邊的渡口</span>
           <span v-else-if="colony.deep" class="tag hot" data-colony-deep>更深的地方</span>
-          <Hint title="群落">群落是手畫的地圖，流竄 AI 住在這裡，不戰鬥。點看得到或看過的格子會走過去；站在上面時，右欄會列出能做的事，按了才會做。</Hint>
+          <Hint title="群落">群落是手畫的地圖，流竄 AI 住在這裡，不戰鬥。點看得到或看過的格子會走過去；站在上面時，會列出能做的事，按了才會做。</Hint>
         </div>
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
       </section>
@@ -174,6 +177,8 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
 .why { display: block; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
 .res { display: grid; gap: var(--space-1); justify-items: start; margin-bottom: var(--space-2); }
 .door { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
-@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .sub, .one { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+@media (--bp-map-narrow) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (--bp-phone) { .sub, .one { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+/* 橫放的手機：圖在左、「這裡」在右 */
+@media (--bp-phone-low) { .sub { grid-template-columns: minmax(0, 1fr) 280px; } }
 </style>

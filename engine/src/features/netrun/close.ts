@@ -6,7 +6,7 @@
 
 import type { ActivityEndReturn, Change, GameState, Kernel, Origin, Report, ReportDraft } from '../../core'
 import { attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand, sinkUpChanges } from '../../core'
-import { draft, isRouteSheet, layerName, runRegion, withFaction } from './common'
+import { diving, draft, isRouteSheet, layerName, runRegion, withFaction } from './common'
 import { digLeave } from './dig'
 import { askedDraft } from './asked'
 import type { CloseOutcome, HackedAnswer, LootEntry, NetExt, NetRun, Patrol } from './model'
@@ -28,6 +28,12 @@ const SUMMARY: Record<Ending, string> = {
   located: '被定位了：現實的增援趕到接入點，全隊被強制斷線。',
   // 熔斷的場地（迷宮館）只擋沉溺 +2、扣線與丟東西（CYBERSPACE 8.2）；倒下的人身體照樣要歇（net_burn：一個小時內不能再潛入）、構裝的重創照樣帶回現實（0lf-B）
   defeat: '館方的熔斷保護：沒有加沉溺、沒有人被扣線。倒下的人身體還是要歇，暫時不能再潛入。',
+}
+
+/** 潛入中（人在公開的內海）登出、拔線：只離開這座子網，外層的潛入還在，不寫「登出」（長局 L5-⑮）。 */
+const SUMMARY_DIVING: Partial<Record<Ending, string>> = {
+  left: '你離開了子網，回到內海：東西都帶走了。',
+  retreat: '你們離開了子網：委託的這一段撤退，回到進去之前。',
 }
 
 /** 這一趟現在的追蹤度（這一區沒有追蹤度是 0）。 */
@@ -90,7 +96,7 @@ export function closeDraft(k: Kernel, state: GameState, run: NetRun, outcome: En
   const back: Change[] = run.from && state.maps.instances[run.from.map] ? [{ op: 'map.at', to: { ...run.from } }] : []
   const changes: Change[] = [...closed.changes, ...(loss?.changes ?? []), ...(kept?.changes ?? []), ...end.changes, runChange(null), ...(kept ? [] : closeMap(state, run.map)), ...back]
   // 委託的內海段只是整件委託的一段（0i8）：通過寫「這一段」，不寫「這一趟做完了」（還有別的階段，玩家會以為整件做完）
-  const head = closed.head ?? (outcome === 'done' && run.kind === ACT_FACE ? '穿過了最後的閘門。' : SUMMARY[outcome])
+  const head = closed.head ?? (outcome === 'done' && run.kind === ACT_FACE ? '穿過了最後的閘門。' : ((diving(k, state) ? SUMMARY_DIVING[outcome] : undefined) ?? SUMMARY[outcome]))
   const d = draft(state, run, action, outcome, `${head}${lines.join('')}`, changes, lines.length ? { narration: { results: lines } } : {})
   return attachActivityEnd(d, end)
 }

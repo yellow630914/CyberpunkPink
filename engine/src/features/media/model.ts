@@ -75,6 +75,15 @@ export const MISSES = ['off', 'none', 'banned'] as const
 export type Miss = (typeof MISSES)[number]
 
 export const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/**
+ * 這個 id 不是勢力（fix-v014 L3）：none 是「沒有勢力」；館方的標籤（迷宮館的 maze：查不到這個勢力，敵人的 culture 寫它）只拿來挑敵人。
+ * 其餘照寫的（世界包自己加的勢力、別人寫的名字都認）。
+ */
+export const notFaction = (k: Pick<Kernel, 'content'>, id: string): boolean => id === 'none'
+  || (k.content.hasKind('faction') && k.content.get('faction', id) === undefined && k.content.hasKind('enemy') && k.content.list<{ id: string; culture?: unknown }>('enemy').some((e) => e.culture === id))
+/** 涉及的勢力裡真的是勢力的（舊存檔的素材可能記過 none、maze）。 */
+export const realFactions = (k: Pick<Kernel, 'content'>, ids: readonly string[]): string[] => ids.filter((id) => !notFaction(k, id))
 const isMark = (v: unknown): v is Mark => (MARKS as readonly unknown[]).includes(v)
 export const isType = (v: unknown): v is MediaType => (TYPES as readonly unknown[]).includes(v)
 export const isOrigin = (v: unknown): v is Origin => (ORIGINS as readonly unknown[]).includes(v)
@@ -683,24 +692,32 @@ function footageBonus(k: Kernel, state: GameState, actor: string, skill: string)
   return k.stats.checkModifiers(state, actor, { attr, skill, tags: [FOOTAGE_TAG] }).reduce((n, p) => n + p.value, 0)
 }
 
-/** 一則紀錄現在轉成素材的品質與每一項（V5；上限看那個鏡頭的等級，MEDIA 2.2 節）。 */
-export function qualityParts(k: Kernel, state: GameState, rec: RecordEntry, rules: MediaRules = mediaRules(k)): { value: number; cap: number; parts: Array<{ label: string; value: number }> } {
+/** 品質裡和是哪一則紀錄無關、只看隊伍的那幾項：基本功的最高值、剪輯的功夫、上限的加成。 */
+export interface TeamQuality { skill: number; edit: number; cap: number }
+
+/** 隊伍的那幾項（同一份狀態每一則都一樣：一次問很多則的先算一份，傳給 qualityParts；P6）。 */
+export function teamQuality(k: Kernel, state: GameState, rules: MediaRules = mediaRules(k)): TeamQuality {
+  // 基本功：隊上每個人每一項的「等級 ＋ 檢定修正（標籤 footage）」取最高（好眼光這類「挑素材與剪片時」的特質吃得到；M7-perk-stats，AUDIT-skills S1）
+  const skill = partyOf(state).reduce((m, id) => (state.actors[id] ? Math.max(m, ...rules.quality.skills.map((s) => (state.actors[id]!.skills[s] ?? 0) + footageBonus(k, state, id, s))) : m), 0)
+  return { skill, edit: partyMax(k, state, QUALITY_STAT), cap: partyMax(k, state, CAP_STAT) }
+}
+
+/** 一則紀錄現在轉成素材的品質與每一項（V5；上限看那個鏡頭的等級，MEDIA 2.2 節）。team 是同一份狀態算好的隊伍那幾項，沒給就現算。 */
+export function qualityParts(k: Kernel, state: GameState, rec: RecordEntry, rules: MediaRules = mediaRules(k), team: TeamQuality = teamQuality(k, state, rules)): { value: number; cap: number; parts: Array<{ label: string; value: number }> } {
   const q = rules.quality
   const parts: Array<{ label: string; value: number }> = [{ label: '基本', value: q.base }]
   const add = (label: string, value: number): void => { if (value !== 0) parts.push({ label, value }) }
   add(LENS_NAME[rec.pov.kind], stepBonus(q.rec_steps, rec.grade))
   if (rec.marks.some((m) => m === 'crit' || m === 'boss' || m === 'celebrity')) add('有亮點', q.highlight)
-  // 基本功：隊上每個人每一項的「等級 ＋ 檢定修正（標籤 footage）」取最高（好眼光這類「挑素材與剪片時」的特質吃得到；M7-perk-stats，AUDIT-skills S1）
-  const skill = partyOf(state).reduce((m, id) => (state.actors[id] ? Math.max(m, ...q.skills.map((s) => (state.actors[id]!.skills[s] ?? 0) + footageBonus(k, state, id, s))) : m), 0)
-  add('基本功', stepBonus(q.skill_steps, skill))
+  add('基本功', stepBonus(q.skill_steps, team.skill))
   if (rec.marks.includes('hq')) add('高品質', q.hq)
-  add('剪輯的功夫', partyMax(k, state, QUALITY_STAT))
+  add('剪輯的功夫', team.edit)
   if (minutesNow(state) - rec.at > rules.old_days * DAY) add('紀錄放太久', q.old)
   if (rec.marks.includes('lost')) add('戰敗的畫面', q.lost)
   if (rec.retreat) add('撤退收回的', q.retreat)
   if (rec.bonus) add('收音的功夫', clamp(rec.bonus, 0, RECORD_BONUS_MAX))
   // 品質最高等於鏡頭的等級（I 級最高 1、V 級最高 5）；聚光燈（footage_cap）讓沒有主播的隊伍最高 3 的那個上限再往上
-  const base = clamp(q.cap_base + partyMax(k, state, CAP_STAT), 1, q.cap_max)
+  const base = clamp(q.cap_base + team.cap, 1, q.cap_max)
   const cap = rec.legacy === true ? base : Math.min(base, clamp(rec.grade, 1, 5))
   return { value: clamp(sum(parts), 1, cap), cap, parts }
 }
@@ -756,7 +773,7 @@ export function materialOfFootage(k: Kernel, state: GameState, f: Footage, rules
     ref: f.id, kind: 'footage', title: f.title, types: [f.type], quality: f.quality, draw,
     trust: clamp(f.quality * rules.trust.mult - (forged ? rules.trust.forged : 0) + sum(pp.trust), 0, rules.trust.max), risk: rules.risk.base + (forged ? rules.risk.forged : 0),
     uses: f.uses, fresh: freshOf(f.made_at, minutesNow(state), rules), exclusive: f.exclusive, forged, celebrity: f.celebrity, self: f.self, adult: f.adult,
-    involves: { factions: [...f.involves.factions], people: [...f.involves.people] }, card: { kind: 'fuel', value: draw }, tags: [...(f.tags ?? [])],
+    involves: { factions: realFactions(k, f.involves.factions), people: [...f.involves.people] }, card: { kind: 'fuel', value: draw }, tags: [...(f.tags ?? [])],
     povs: [{ ...f.pov }], pov_text: povText(state, f.pov), unconsented: [...(f.unconsented ?? [])],
   }
 }
@@ -766,7 +783,7 @@ export function materialOfClip(k: Kernel, state: GameState, c: Clip, rules: Medi
   return {
     ref: c.id, kind: 'clip', title: c.title, types: [...c.types], quality: c.quality, draw: c.draw, trust: c.trust, risk: c.risk, angle: c.angle,
     uses: c.uses, fresh: freshOf(c.made_at, minutesNow(state), rules), exclusive: c.exclusive, forged: c.forged, celebrity: c.celebrity, self: c.self, adult: c.adult,
-    involves: { factions: [...c.involves.factions], people: [...c.involves.people] }, card: c.card ? { ...c.card } : null, tags: [...(c.tags ?? [])], intro: c.intro,
+    involves: { factions: realFactions(k, c.involves.factions), people: [...c.involves.people] }, card: c.card ? { ...c.card } : null, tags: [...(c.tags ?? [])], intro: c.intro,
     povs: (c.povs ?? []).map((p) => ({ ...p })), pov_text: [...new Set((c.povs ?? []).map((p) => povText(state, p)))].join('、'),
     unconsented: [...(c.unconsented ?? [])], ...(c.blame ? { blame: c.blame } : {}),
   }

@@ -11,6 +11,7 @@ import CallTab from '../components/commission/CallTab.vue'
 import { PAY_NAME, gradeOf } from '@engine/src/features/fixer'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { watchRun } from '../lib/watchRun'
 import { COMMISSION_TABS, latestSettle, tabRedirect } from '../lib/commissionFlow'
 import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, ratingPartRows, repChangeText, repGainText, scaleName } from '../lib/commissionView'
 import type { FaceId } from '../lib/commissionView'
@@ -68,15 +69,13 @@ function redirectOld(t: unknown): boolean {
 }
 redirectOld(route.query.tab)
 // 副本做完了還停在這一頁（例如開著委託頁時引擎結算）：做完或失敗有入帳就把結算擺出來
-watch(() => view.value?.id ?? null, (now, was) => {
-  if (!now && was) {
-    const j = e.fixer.settledJob(was)
-    settledId.value = j?.id ?? null
-    if (j || lastSettle.value) tab.value = 'settle'
-  }
+watchRun(() => ({ id: view.value?.id ?? null, load: e.loadSeq, settle: lastSettle.value?.id ?? null }), {
+  settled: (was) => { settledId.value = e.fixer.settledJob(was)?.id ?? null; tab.value = 'settle' },
 })
 // 網址換了分頁（例如從中間人的店「進行中的委託」連過來）：跟著換
 watch(() => route.query.tab, t => { if (typeof t === 'string' && !redirectOld(t) && COMMISSION_TABS.some(x => x.id === t)) tab.value = t })
+// 換一拍（分頁）從頭看：這一頁整頁捲
+watch(tab, () => window.scrollTo(0, 0))
 watch(() => route.query.settled, t => { if (typeof t === 'string') settledId.value = t })
 // 讀檔（快速讀檔也是）：上一局留在這一頁的結算、分頁、放棄確認都清掉，回到這個存檔該看到的第一頁（0lc-D：新委託的頁面還顯示上一件的失敗結算）
 watch(() => e.loadSeq, () => { settledId.value = null; confirmDrop.value = false; tab.value = first() === 'settle' ? 'take' : first() })
@@ -118,7 +117,7 @@ const typeName = computed(() => (shown.value ? e.contentName('commission_type', 
 
       <template v-else>
         <!-- 副本進行中：回到主畫面的副本模式（這一頁不玩副本） -->
-        <button v-if="view" type="button" class="panel cut pad back" data-back-to-run @click="router.push('/')">
+        <button v-if="view" type="button" class="panel cut pad torun" data-back-to-run @click="router.push('/')">
           <b>回到副本</b><span>「{{ view.name }}」第 {{ Math.min(view.stage, view.stages) }}／{{ view.stages }} 段・{{ view.stageName }}</span><span class="go-arrow" aria-hidden="true">▸</span>
         </button>
         <!-- 結算：副本做完或失敗之後（撤退沒有）；實際的信譽變化是引擎入帳時記的（PayoutRecord.rep），不在這裡算 -->
@@ -187,8 +186,9 @@ const typeName = computed(() => (shown.value ? e.contentName('commission_type', 
 .arrows :deep(.tab) { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%); padding: var(--space-3) var(--space-6); }
 .says { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); }
 .go.left { justify-content: flex-start; }
-.back { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; border: 0; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; box-shadow: inset 3px 0 0 var(--a); }
-.back span:nth-of-type(1) { flex: 1; color: var(--ink-2); font-size: var(--fs-sm); }
+/* 不叫 back：狀態列的外框也叫 back，這一頁的樣式會套到它身上（折成兩行、左邊多一條） */
+.torun { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; border: 0; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; box-shadow: inset 3px 0 0 var(--a); }
+.torun span:nth-of-type(1) { flex: 1; color: var(--ink-2); font-size: var(--fs-sm); }
 .go-arrow { color: var(--a); font-weight: 900; }
 @media (max-width: 720px) { .wrap { padding: var(--space-3); } }
 </style>

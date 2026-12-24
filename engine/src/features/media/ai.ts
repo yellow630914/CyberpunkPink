@@ -11,7 +11,7 @@ import type { Change, GameState, Kernel } from '../../core'
 import { angleOptions } from './cut'
 import { MARK_TEXT } from './chain'
 import type { Clip, Footage } from './model'
-import { CLIP_INTRO_MAX, CLIP_TITLE_MAX, EXT, OWNER, TYPE_NAME, isText, mediaValue, readMedia } from './model'
+import { CLIP_INTRO_MAX, CLIP_TITLE_MAX, EXT, OWNER, TYPE_NAME, isText, mediaValue, readMedia, realFactions } from './model'
 import { angleOf } from './angles'
 
 export const ANGLE_INTENT = 'cut_angle'
@@ -42,7 +42,7 @@ function nameOfFaction(k: Kernel, id: string): string {
 
 /** 涉及的人與勢力的名字（給 AI 看的 names；畫面裡有主角時加上主角的名字）。 */
 function involvedNames(k: Kernel, state: GameState, inv: { factions: string[]; people: string[] }, self: boolean): string[] {
-  const out = [...inv.people.map((p) => nameOfPerson(k, state, p)), ...inv.factions.map((f) => nameOfFaction(k, f))]
+  const out = [...inv.people.map((p) => nameOfPerson(k, state, p)), ...realFactions(k, inv.factions).map((f) => nameOfFaction(k, f))]
   if (self && state.pc && state.actors[state.pc]) out.push(state.actors[state.pc]!.name)
   return [...new Set(out.filter((n) => n !== ''))]
 }

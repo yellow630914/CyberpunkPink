@@ -82,6 +82,7 @@ export function markerToast(m: Pick<QuestMarker, 'role' | 'where'>, hint: (h: st
   const tail = m.where.hint ? hint(m.where.hint) : ''
   const start = m.role === 'start'
   if (name === '') return tail !== '' ? `${start ? '可以開始：' : ''}${tail}。` : '這一步還沒有固定的地方。'
+  if (m.where.kind === 'board') return `到${name}的牆報板，按「看牆報」就能接。`
   const head = m.where.kind === 'npc' ? (start ? `找${name}可以開始。` : `找${name}。`) : (start ? `在${name}可以開始。` : `在${name}。`)
   return `${head}${tail !== '' ? `（${tail}）` : ''}`
 }

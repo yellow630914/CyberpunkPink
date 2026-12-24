@@ -8,6 +8,7 @@ import { CAT_COLOR, CATEGORY_NAME, DOMAIN_NAME, KIND_NAME, LAYER_NAME, cardOf, g
 import type { AbilitySource } from '../lib/skillView'
 import NightClassPanel from './scene/NightClassPanel.vue'
 import { NIGHT_TREE } from '../lib/nightView'
+import { revealDetail } from '../lib/revealDetail'
 
 /**
  * 技能樹的本體（UI.md 8.4 節）：讀引擎的內容與狀態（stores/engine.ts 的 skills）。
@@ -50,6 +51,13 @@ const catColor = (c: keyof typeof CAT_COLOR) => CAT_COLOR[c]
 
 function pickLearned() {
   treeId.value = LEARNED
+}
+const mainEl = ref<HTMLElement | null>(null)
+const detEl = ref<HTMLElement | null>(null)
+/** 點一格：右欄換成它；上下排時把詳情捲進畫面 */
+function pick(id: string) {
+  selId.value = id
+  void revealDetail(mainEl.value, () => detEl.value)
 }
 function jumpTo(path: string, id: string) {
   treeId.value = path
@@ -98,7 +106,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </div>
     </section>
 
-    <section v-else-if="tree && grid" class="main">
+    <section v-else-if="tree && grid" ref="mainEl" class="main">
       <header class="panel cut pad hd">
         <div class="ht">
           <b class="tname">{{ tree.name }}・{{ tree.tree }}</b>
@@ -113,13 +121,13 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </header>
 
       <div class="panel cut pad treebox">
-        <div class="sigrow"><button v-if="grid.signature" type="button" class="card sig" :class="cardFor(grid.signature).state" :data-skill="grid.signature.id" :data-state="cardFor(grid.signature).state" :aria-pressed="sel?.id === grid.signature.id" @click="selId = grid.signature.id"><span class="ks">{{ cardFor(grid.signature).kindShort }}</span><em v-if="cardFor(grid.signature).state === 'learned'" class="cost mark-ok" data-learned-mark aria-label="已學會">✓</em><b>{{ grid.signature.name }}</b><small>招牌・{{ cardFor(grid.signature).kind }}・容量 {{ grid.signature.cap }}</small></button></div>
+        <div class="sigrow"><button v-if="grid.signature" type="button" class="card sig" :class="cardFor(grid.signature).state" :data-skill="grid.signature.id" :data-state="cardFor(grid.signature).state" :aria-pressed="sel?.id === grid.signature.id" @click="pick(grid.signature.id)"><span class="ks">{{ cardFor(grid.signature).kindShort }}</span><em v-if="cardFor(grid.signature).state === 'learned'" class="cost mark-ok" data-learned-mark aria-label="已學會">✓</em><b>{{ grid.signature.name }}</b><small>招牌・{{ cardFor(grid.signature).kind }}・容量 {{ grid.signature.cap }}</small></button></div>
         <div v-for="t in grid.tiers" :key="t.tier" class="tier" :class="{ closed: t.tier > open }" :data-tier="t.tier" :data-open="t.tier > open ? 'false' : 'true'">
           <div class="tl"><b>{{ t.tier }} 階</b><small class="mono">{{ src.treeXp[t.tier - 1] }}</small></div>
           <div class="rows">
             <div v-for="r in t.rows" :key="r.layer" class="row" :class="r.layer" :style="{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))` }">
               <div v-for="(cell, ci) in r.cells" :key="ci" class="cell">
-                <button v-for="ab in cell" :key="ab.id" type="button" class="card" :class="cardFor(ab).state" :data-skill="ab.id" :data-state="cardFor(ab).state" :aria-pressed="sel?.id === ab.id" @click="selId = ab.id">
+                <button v-for="ab in cell" :key="ab.id" type="button" class="card" :class="cardFor(ab).state" :data-skill="ab.id" :data-state="cardFor(ab).state" :aria-pressed="sel?.id === ab.id" @click="pick(ab.id)">
                   <span class="ks">{{ cardFor(ab).kindShort }}</span><b>{{ ab.name }}</b><small>{{ cardFor(ab).kind }}・容量 {{ ab.cap }}</small>
                   <em v-if="cardFor(ab).state === 'can'" class="cost mono">{{ ab.xp }}</em>
                   <em v-if="cardFor(ab).state === 'learned'" class="cost mark-ok" data-learned-mark aria-label="已學會">✓</em>
@@ -138,7 +146,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </div>
     </section>
 
-    <aside v-if="!showLearned && !showNight && sel && selCard" class="panel cut pad det" data-detail>
+    <aside v-if="!showLearned && !showNight && sel && selCard" ref="detEl" class="panel cut pad det" data-detail>
       <p class="k">{{ tree?.name }}・{{ sel.tier }} 階・{{ LAYER_NAME[sel.layer] }}</p>
       <h3>{{ sel.name }}</h3>
       <p class="chips"><span class="tag">{{ KIND_NAME[sel.kind] }}</span><span class="tag" :style="{ color: catColor(sel.category) }">{{ CATEGORY_NAME[sel.category] }}　容量 {{ sel.cap }}</span><span class="tag" :data-state-tag="selCard.state">{{ stateName[selCard.state] }}</span></p>

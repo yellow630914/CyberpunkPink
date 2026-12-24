@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "name": "enemy_culture",
+    "purpose": "敵人的 culture（出身的標籤）：勢力寫 none、但只屬於某一個館或某一片海的敵人。挑敵人時（features/enemies/pick.ts）用館的名字挑得到他們、在那一區也挑得到，別處挑沒有勢力的敵人時不會挑到。名冊的表沒有這一欄，所以用字典對照，轉換時寫入 enemy.culture。",
+    "origin": "fix-r52 E5；ENEMY_ROSTER「迷宮館」一節。fix-v014 L3：「深海的生物」一節。",
+    "note": "值要和館的規則表寫的一樣（maze_rule.faction 是 maze）。深海的生物寫網內區域的 id（deep_rule.region.id 是 deep）。maze 不是玩家看得到的勢力，所以 faction 照名冊寫 none。"
+  },
+  "entries": {
+    "en_game_grunt": { "culture": "maze", "src": "ENEMY_ROSTER.md 關卡小兵（en_game_grunt）" },
+    "en_game_turret": { "culture": "maze", "src": "ENEMY_ROSTER.md 砲台小兵（en_game_turret）" },
+    "en_game_mimic": { "culture": "maze", "src": "ENEMY_ROSTER.md 寶箱怪（en_game_mimic）" },
+    "en_game_midboss": { "culture": "maze", "src": "ENEMY_ROSTER.md 中頭目（en_game_midboss）" },
+    "en_game_master": { "culture": "maze", "src": "ENEMY_ROSTER.md 館主（en_game_master）" },
+    "en_deep_drift": { "culture": "deep", "src": "ENEMY_ROSTER.md 浮游的殘夢（en_deep_drift）" },
+    "en_deep_stayer": { "culture": "deep", "src": "ENEMY_ROSTER.md 不登出的人（en_deep_stayer）" },
+    "en_deep_tether": { "culture": "deep", "src": "ENEMY_ROSTER.md 繫線水母（en_deep_tether）" },
+    "en_deep_caller": { "culture": "deep", "src": "ENEMY_ROSTER.md 呼名者（en_deep_caller）" },
+    "en_deep_warmth": { "culture": "deep", "src": "ENEMY_ROSTER.md 暖流（en_deep_warmth）" },
+    "en_deep_hush": { "culture": "deep", "src": "ENEMY_ROSTER.md 靜默（en_deep_hush）" },
+    "en_deep_coral": { "culture": "deep", "src": "ENEMY_ROSTER.md 珊瑚的擁抱（en_deep_coral）" },
+    "en_deep_bud": { "culture": "deep", "src": "ENEMY_ROSTER.md 花苞（en_deep_bud）" },
+    "en_deep_garment": { "culture": "deep", "src": "ENEMY_ROSTER.md 空衣（en_deep_garment）" },
+    "en_deep_reflection": { "culture": "deep", "src": "ENEMY_ROSTER.md 倒影（en_deep_reflection）" },
+    "en_deep_reflection_v": { "culture": "deep", "src": "ENEMY_ROSTER.md 倒影・V 級（en_deep_reflection_v）" },
+    "en_deep_vortex": { "culture": "deep", "src": "ENEMY_ROSTER.md 漩渦之心（en_deep_vortex）" },
+    "en_deep_whalefall": { "culture": "deep", "src": "ENEMY_ROSTER.md 鯨落（en_deep_whalefall）" }
+  }
+}

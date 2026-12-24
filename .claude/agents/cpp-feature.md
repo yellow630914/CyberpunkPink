@@ -1,7 +1,7 @@
 ---
 name: cpp-feature
 description: 照 dev/work/ 的工單實作 CyberpunkPink 的 L6 功能與測試。只用於 CyberpunkPink 專案。
-model: sonnet
+model: opus
 effort: high
 hooks:
   PreToolUse:

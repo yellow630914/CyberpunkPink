@@ -10,13 +10,14 @@
 //         favor_spend：{ dir?, size, who? } 用掉一筆人情（內建的結算用，不給 AI；輿論戰裡掮客的招「花人情」在結算時走它；沒有這一筆就整筆拿掉）
 //   條件  has_favor：{ who?, size?, dir }（dir 是 owed_to_pc 或 owed_by_pc；size 要剛好是那一種大小）
 //   衍生  favor_small、favor_mid、favor_big：主角名下「欠你的」各有幾個（不是主角、或沒有主角時是 0）
+//   掛點  save.loaded、rewind.keep：舊存檔裡沒有名字的人情，從留著的紀錄補回名字
 //   內容  favor_rule（id: default）：作價、拒絕被討的信譽、答應還人情的時間，蓋掉內建的預設
 // 報告：favor.use（spend）、favor.called（call）。
 
 import type { Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
 import { isSafeInt } from '../../core'
 import type { Favor, FavorDir, FavorSize } from './model'
-import { DIRS, EXT, FAVOR_RULE_KIND, OWNER, SIZES, SIZE_NAME, favorCount, favorRuleProblems, favorWho, favorsOf, isDir, isSize, nameOf, whoProblem, isCastRef } from './model'
+import { DIRS, EXT, FAVOR_RULE_KIND, OWNER, SIZES, SIZE_NAME, favorCount, favorRuleProblems, favorWho, favorsOf, isDir, isSize, nameOf, repairFavorNames, whoProblem, isCastRef } from './model'
 
 export { DEFAULT_FAVOR_RULES, call, callBlock, callMinutes, favorCount, favorPrice, favorRules, favorWho, favorsOf, spend, spendBlock, SIZES, SIZE_NAME, DIRS } from './model'
 export type { Favor, FavorDir, FavorRules, FavorSize, FavorsState, SpendQuery } from './model'
@@ -97,6 +98,9 @@ export const favorsFeature: Feature = {
       const name = nameOf(k, state, who)
       return name === who ? '對方' : name
     }
+    // 舊存檔：臨時人物的人情沒有記名字，讀檔時從紀錄補回來；回到補名字之前存的快照時也補
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairFavorNames(k, state))
+    k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => repairFavorNames(k, restored, [current]))
     k.content.defineKind({ kind: FAVOR_RULE_KIND, owner: OWNER, overridable: true, validate: favorRuleProblems })
 
     k.changes.register<AddChange>({

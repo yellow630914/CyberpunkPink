@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { reducedMotion } from '../lib/motion'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import LogView from '../components/LogView.vue'
@@ -174,6 +175,14 @@ async function sendRead() {
   if (!category.value) return
   await send('npc_read_bridge', { category: category.value })
 }
+const convEl = ref<HTMLElement | null>(null)
+const freeEl = ref<HTMLElement | null>(null)
+/** 輸入列黏在視窗底的版面（排成一兩欄）：打字、有新的一句時把對話帶回畫面；三欄的不動 */
+function showConv() {
+  if (!freeEl.value || !convEl.value || getComputedStyle(freeEl.value).position !== 'sticky') return
+  convEl.value.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+}
+watch(() => log.value[0]?.id, () => { void nextTick(showConv) })
 async function freeSay() {
   if (e.busy) return
   const t = free.value.trim()
@@ -233,7 +242,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 
       <section class="panel cut talkp">
         <div class="hd"><b>交談・{{ npc.name }}</b></div>
-        <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和對方互動過。</div></div>
+        <div ref="convEl" class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和對方互動過。</div></div>
         <div class="dock">
           <div v-if="pane === 'talk'" class="menu" data-menu>
             <div v-for="r in rows" :key="r.topic ?? r.kind" class="irow" :data-kind="r.kind" :data-topic="r.topic ?? undefined">
@@ -292,10 +301,10 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <ReasonButton sm pri :reason="readRow?.reason ?? (category ? null : '先選一個類別。')" data-do="read-send" @go="sendRead">讀</ReasonButton>
             </div>
           </div>
-          <form class="free" @submit.prevent="freeSay">
+          <form ref="freeEl" class="free" @submit.prevent="freeSay">
             <span class="die" aria-hidden="true" />
             <label class="sr-only" :for="`free-${entryId}`">我要做別的</label>
-            <input :id="`free-${entryId}`" v-model="free" placeholder="我要做別的……" autocomplete="off" :disabled="e.busy">
+            <input :id="`free-${entryId}`" v-model="free" placeholder="我要做別的……" autocomplete="off" :disabled="e.busy" @focus="showConv">
             <button type="submit" class="btn sm pri" :aria-disabled="e.busy ? 'true' : undefined">說</button>
           </form>
         </div>
@@ -372,6 +381,6 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 .memo { padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); line-height: 1.65; }
 .memo small { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; font: 700 var(--fs-tiny) var(--mono); color: var(--ink-3); }
 .imp { display: inline-flex; gap: var(--space-1); } .imp i { width: 6px; height: 6px; border-radius: 50%; background: #45375A; } .imp i.on { background: var(--a); }
-@media (max-width: 1100px) { .talk-grid { grid-template-columns: 250px minmax(0, 1fr); } .mem { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .talk-grid { grid-template-columns: 250px minmax(0, 1fr); } .mem { grid-column: 1 / -1; } .free { position: sticky; bottom: calc(-1 * var(--space-4)); z-index: 2; } }
 @media (max-width: 720px) { .talk-grid { grid-template-columns: 1fr; min-height: 0; } .talkp { order: -1; } .conv { max-height: 34vh; } .por { width: min(100%, 160px); } .irow { grid-template-columns: minmax(0, 1fr) auto auto; } .irow .dc { display: none; } }
 </style>

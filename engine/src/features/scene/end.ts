@@ -84,6 +84,14 @@ function openingBeats(state: GameState, p: Play): TimelineBeat[] {
   return foldBeats(state, sceneFoldKey(p), { only: (r) => r.action === 'scene.start' })
 }
 
+/**
+ * 目的那一句：場景是事件、任務線或戰敗事件開的，成敗在它們那邊已經定了，沒到門檻也不寫「沒有達成」（會和「成功」對不上；長局 L4-⑮）；達成了照寫。
+ * 其餘（玩家自己開的、委託的目標、直播）兩種都寫：委託照 goal_done 算成敗。
+ */
+const GOAL_DECIDED = ['director', 'quest', 'defeat']
+const goalLines = (s: { goal: Play['s']['goal']; origin: { by: string } }, done: boolean): string[] =>
+  !s.goal || (!done && GOAL_DECIDED.includes(s.origin.by)) ? [] : [`目的「${GOAL_NAME[s.goal]}」：${done ? '達成了' : '沒有達成'}。`]
+
 /** 感載與餘韻跟著人走：差多少就加減多少（actor.track）。結束時感載歸零。 */
 export function trackChanges(p: Play, over: boolean): Change[] {
   const out: Change[] = []
@@ -359,7 +367,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     ...(pairIds.length > 1 ? pairIds.map((id) => `和${state.actors[id]?.name ?? id}：契合 ${pairResult[id]!.fit}，${pairResult[id]!.rating}。`) : []),
     ...circlesResult.filter((c) => c.people.length > 1).map((c) => `${c.people.map((id) => state.actors[id]?.name ?? id).join('、')}那一邊：契合 ${c.fit}，${c.rating}。`),
     `體悟 +${insight}${insightNotes.length > 0 ? `（${insightNotes.join('、')}）` : ''}。`, ...fx.lines, ...sinkLines,
-    ...(s.goal ? [`目的「${GOAL_NAME[s.goal]}」：${goalDone ? '達成了' : '沒有達成'}。`] : []),
+    ...goalLines(s, goalDone),
     `餘韻：${glowText}。`, ...(minutes > 0 ? [`這一場過了 ${minutes} 分鐘。`] : []), ...end.lines,
   ]
   const finalBeat = beat(s.pc, `場景結束：${END_NAME[reason]}。契合 ${fit}，${band.name}。`, 'scene.end', { reason, fit, rating: band.id, insight, max_gear: maxGear, ...(multi ? { pairs: pairResult } : {}) })
@@ -461,7 +469,7 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const glowText = s.seats.map((x) => `你 ${p.glow[x.id]}／${p.glowMax[x.id]} 層`).join('、')
   const results = amnesia ? [`${END_NAME[reason]}。`, AMNESIA_RESIDUE, ...end.lines] : [
     `${END_NAME[reason]}。`, `節奏 ${pace}：${band.name}。`, `體悟 +${insight}（${insightNotes.join('、')}）。`, ...fx.lines, ...sinkLines,
-    ...(s.goal ? [`目的「${GOAL_NAME[s.goal]}」：${goalDone ? '達成了' : '沒有達成'}。`] : []),
+    ...goalLines(s, goalDone),
     `餘韻：${glowText}。`, ...(minutes > 0 ? [`這一場過了 ${minutes} 分鐘。`] : []), ...end.lines,
   ]
   const finalBeat = beat(s.pc, `場景結束：${END_NAME[reason]}。節奏 ${pace}，${band.name}。`, 'scene.end', { reason, solo: true, pace, rating: band.id, insight, max_gear: maxGear })

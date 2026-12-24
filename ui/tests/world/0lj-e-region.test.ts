@@ -113,7 +113,7 @@ describe('0lj-E 真引擎：有任務的街區有標記，說明卡列出任務�
 })
 
 describe('0lj-E 右欄：任務與店與設施（不變式 4360）', () => {
-  const places = Array.from({ length: 8 }, (_, i) => ({ marker: `P${i}`, name: `店${i}`, type: 'clinic', typeName: '診所', hours: i === 0 ? '全天' : '19:00～隔天 3:00', open: i !== 1 }))
+  const places = Array.from({ length: 8 }, (_, i) => ({ marker: `P${i}`, name: `店${i}`, type: 'clinic', typeName: '診所', hours: i === 0 ? '全天' : '19:00～隔天 3:00', open: i !== 1, reason: i === 1 ? '店1現在沒有開。' : null }))
   it('任務標籤同一份資料也在右欄；店與設施一行一間，只先列前 4 間，其餘收在 details，資訊不刪', async () => {
     const { e, pinia } = start()
     expect((await e.world.arrive(LANE_BLOCK, MARK_OFFICE)).status).toBe('applied')

@@ -1,4 +1,4 @@
-// 保釋（SKILL_TREES 掮客：人面）的「被贖回」：裝著保釋（meat.ransom）的人在隊上，全隊倒下（輸，不是投降）時，戰敗事件多一個選項：
+// 保釋（SKILL_TREES 掮客：人面）的「被贖回」：裝著保釋（meat.ransom）的人在隊上，打輸（全隊倒下或投降，現實與內海都一樣）時，戰敗事件多一個選項：
 // 付 meat.ransom.cash（等級×1,000 C$）、跳過事件的內容。戰敗的功能（features/defeat）開了一個掛點 defeat.options；這裡掛上去，兩邊不互相 import。
 // 贖金在戰鬥結束時就算好（那時候才有這一場的等級與隊伍的資料），記在 state.ext.ransom；選項出現時看這一筆（要是同一場戰鬥）。
 
@@ -21,10 +21,13 @@ interface RansomState {
   by: string
 }
 
+/** 打輸了：全隊倒下或投降，都會走戰敗。 */
+const isLost = (outcome: string): boolean => outcome === 'lose' || outcome === 'surrender'
+
 /** 戰鬥結束時：輸了而且隊上有人裝著保釋，記下贖金；其他情況把舊的記錄清掉。 */
 export function ransomChanges(k: Pick<Kernel, 'content'>, state: GameState, battle: BattleState, outcome: string): Change[] {
   let best: RansomState | undefined
-  if (outcome === 'lose') {
+  if (isLost(outcome)) {
     for (const u of Object.values(battle.units)) {
       if (u.side !== 'ally' || !u.actor) continue
       for (const ab of equippedOf({ k }, u)) {
@@ -44,7 +47,7 @@ export function registerRansom(k: Kernel): void {
   // 戰敗在等玩家選的時候：多一個「被贖回」
   k.hooks.on('defeat.options', OWNER, ({ state, pending }) => {
     const r = state.ext[EXT]
-    if (pending.outcome !== 'lose' || !isRec(r) || r.battle !== pending.battle || typeof r.cost !== 'number') return
+    if (!isLost(pending.outcome) || !isRec(r) || r.battle !== pending.battle || typeof r.cost !== 'number') return
     const cost = r.cost
     const by = typeof r.by === 'string' ? r.by : '隊上的人'
     const cash = state.money.cash

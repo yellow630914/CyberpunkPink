@@ -38,8 +38,8 @@ export const ITEM_MAX_PER_EVENT = ITEM_MAX_PER_KIND
 type MoneyEffect = Effect & { amount: number }
 /** 付不出來時的提醒：兩種錢各有說法（held 是手上有的） */
 const SHORT_NOTICE: Record<'cred' | 'cash', (held: number) => string> = {
-  cash: (held) => (held === 0 ? '你身上沒有現金，這一筆沒有扣。' : `你身上的現金只有 ${formatAmount(held)} 元，實際少了 ${formatAmount(held)} 元。`),
-  cred: (held) => (held === 0 ? '你的帳戶裡沒有錢，這一筆沒有扣。' : `你的帳戶裡只有 ${formatAmount(held)} 元，實際少了 ${formatAmount(held)} 元。`),
+  cash: (held) => (held === 0 ? '你身上沒有現金，這一筆沒有扣。' : `你身上的現金只有 ${formatAmount(held)} 元，這一筆只付了 ${formatAmount(held)} 元。`),
+  cred: (held) => (held === 0 ? '你的帳戶裡沒有錢，這一筆沒有扣。' : `你的帳戶裡只有 ${formatAmount(held)} 元，這一筆只付了 ${formatAmount(held)} 元。`),
 }
 
 const moneyEffect = (kind: 'cred' | 'cash', name: string): EffectDef<MoneyEffect> => ({
@@ -53,10 +53,12 @@ const moneyEffect = (kind: 'cred' | 'cash', name: string): EffectDef<MoneyEffect
       // 帳戶與現金各自一組：分開夾
       group: kind, amount: e.amount, max: cap, min: -cap,
       resize: (amount) => ({ ...e, amount }),
-      notice: (to) =>
-        e.amount > 0
-          ? (to === 0 ? '你要的比這一區給得起的多，這一筆沒有拿到。' : `你要的比這一區給得起的多，實際拿到 ${formatAmount(to)} 元。`)
-          : (to === 0 ? '這一區一次拿不走這麼多，這一筆沒有扣。' : `這一區一次拿不走這麼多，實際少了 ${formatAmount(-to)} 元。`),
+      // 上限跟街頭信譽走，不是跟這一區走（長局 L7-⑲）：只說一次最多多少；同一份裡還有同一種錢的進出、合計才夾的，再說這一筆算了多少
+      notice: (to) => {
+        const verb = e.amount > 0 ? '拿到' : '付出'
+        const got = Math.abs(to)
+        return `一次最多${verb} ${formatAmount(cap)} 元${got === cap ? '' : got === 0 ? '，這一筆沒有算' : `；連同這次其他的進出，這一筆算 ${formatAmount(got)} 元`}。`
+      },
     }
   },
   // 扣的錢不會超過手上有的：定案的結果寫實際扣的數字（付不出來的部分由發起的功能另外處理，例如變成債）

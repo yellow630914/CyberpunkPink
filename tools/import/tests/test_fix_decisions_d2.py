@@ -1,4 +1,4 @@
-"""fix-decisions D2：潛網者的橋（NPCS 第 4 節 → npc.bridge、bridge_bp）、二手街車與開局的車（CHARACTER 2.3 節 → origin.start_vehicle）。"""
+"""fix-decisions D2：潛網者的橋與甲板、構裝（NPCS 第 4 節 → npc.bridge、bridge_bp、deck_bp、kit；fix-r52 E4）、二手街車與開局的車（CHARACTER 2.3 節 → origin.start_vehicle）。"""
 import os
 import sys
 import tempfile
@@ -24,7 +24,7 @@ class Bridges(unittest.TestCase):
     def test_table(self):
         doc = load_doc('NPCS')
         got, line = world_people._bridges(doc, md.headings(doc))
-        self.assertEqual(got, {k: (v, P30) for k, v in BRIDGES.items()})
+        self.assertEqual(got, {k: (v, P30, 'cyb_starter_deck_100') for k, v in BRIDGES.items()})
         self.assertEqual(set(line), set(BRIDGES))
 
     def test_convert_only_netrunners(self):
@@ -32,7 +32,10 @@ class Bridges(unittest.TestCase):
         for e in r['entries']:
             net = any(p['path'] == 'netrunner' for p in e.get('paths', []))
             self.assertEqual(net, e['id'] in BRIDGES, e['id'])
+            self.assertEqual('夥伴的起始裝備' in str(r['src'][e['id']]), any(k['id'].startswith('wpn_') for k in e.get('kit', [])), e['id'])
             self.assertEqual(e.get('bridge_bp'), BRIDGES.get(e['id']), e['id'])
+            self.assertEqual(e.get('deck_bp'), 'cyb_starter_deck_100' if net else None, e['id'])
+            self.assertEqual([k for k in e.get('kit', []) if k['id'].startswith('cs_')], [{'id': 'cs_starter_pistol_1'}] if net else [], e['id'])
             self.assertEqual(e.get('bridge'), P30 if net else None, e['id'])
             self.assertEqual('潛網者的橋' in str(r['src'][e['id']]), net, e['id'])
 

@@ -52,7 +52,7 @@ describe('L4 效果：封閉清單、驗證、夾值', () => {
   it('被夾值的提醒是白話，不出現欄位名稱', () => {
     const { k, ctx } = setup()
     const note = k.effects.resolve([{ kind: 'cash', amount: 5000 }], ctx).clamps[0]!.notice
-    expect(note).toBe('你要的比這一區給得起的多，實際拿到 120 元。')
+    expect(note).toBe('一次最多拿到 120 元。')
     expect(note).not.toMatch(/amount|cash|effects/)
   })
 

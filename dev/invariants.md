@@ -2555,7 +2555,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1900 | **直播收播的帶子記下拍到了誰**：場景宿主取開場那一拍（`scene.start`）與場景結束的 result（`with`、`pairs`）裡的人，戰鬥宿主取敵方單位的 `actor`，委託與網內的行程不帶；主角不算、單人場景沒有人；紀錄的 `involves.people` 有這些人，偷播（對象親密度不到 60）時 `unconsented` 有他們、非偷播是空的；提早收播（`live.cut`）算法相同；沒有人因此變成「沒錄到」 | MEDIA 2.3、13.1；dev/work/M7-media-followups.md 一（H）；ADR 0026 第六節 | `engine/tests/features/M7-media-followups.test.ts`「H：直播的帶子記下拍到了誰」 |
 | 1901 | **偷播的帶子發出去會被扣擅自發布**：偷播那捲帶子轉成素材後，發文、上架、節目三種發布都列出沒有同意的人，賣斷不算；60 以上原諒、算過了的不重複；實扣是親密度 −6 | MEDIA 13.1；dev/work/M7-media-followups.md 一（H） | `engine/tests/features/M7-media-followups.test.ts`「H：偷播的帶子發出去會被扣擅自發布」 |
 | 1902 | **節目（`how: episode`）算發布**：`media_rule.consent.hows` 預設與資料檔、欄位表範例都含 `episode`；開一集用沒有同意的料，名單上的人被扣、記 `media.charge`，報告那一拍的 `data.consent` 與一句不帶數字的話；60 以上原諒；沒有同意問題的料，報告的 `data` 沒有 `consent` 這一欄；同一件料之後再上架不重複扣；規則表把 `episode` 拿掉就不扣 | MEDIA 13.1；dev/work/M7-media-followups.md 二（CP） | `engine/tests/features/M7-media-followups.test.ts`「CP：節目（how episode）算發布」 |
-| 1903 | **直播收播放一則關於主角的閒話**：只有進頻道的直播；熱放熱度 1、爆放熱度 2、冷清不放（照 `live_rule.buzz`）；關於主角、來源 `live`、產生在開播的區、成人的帶 `adult`；`Settled.buzz` 記下放的內容、收播那一句多「直播的事在城裡傳開了。」；提早收播相同；回到快照補回直播的結果時閒話一起補回；沒有註冊 `buzz` 效果就不放、不擋收播；區查不到時去掉區再放 | MEDIA 13.3；dev/work/M7-media-followups.md 四（CR）；ADR 0026 7.3 | `engine/tests/features/M7-media-followups.test.ts`「CR：直播收播放一則關於主角的閒話」 |
+| 1903 | **直播收播放一則關於主角的閒話**：只有進頻道的直播；熱放熱度 1、爆放熱度 2、冷清不放（照 `live_rule.buzz`）；關於主角、來源 `live`、產生在開播的區、成人的帶 `adult`；`Settled.buzz` 記下放的內容、收播那一句多「直播的事在城裡傳開了。」；提早收播相同；回到快照補回直播的結果時閒話一起補回；沒有註冊 `buzz` 效果就不放、不擋收播；區查不到時去掉區再放；同一句還在傳時不放（4612） | MEDIA 13.3；dev/work/M7-media-followups.md 四（CR）；ADR 0026 7.3 | `engine/tests/features/M7-media-followups.test.ts`「CR：直播收播放一則關於主角的閒話」 |
 | 1904 | **`live_rule.buzz`**：`{ cold, hot, blast }` 各 0～3 的整數，預設 `{ 0, 1, 2 }`；`ruleProblems` 擋壞的格式且內容載入時就擋下；資料檔 `live_rules.json` 與欄位表 `live_rule.json`（含範例）與預設一致；規則表蓋掉的熱度照用、全部 0 就沒有閒話 | DATA 第 11 節；dev/work/M7-media-followups.md 四（CR） | `engine/tests/features/M7-media-followups.test.ts`「CR：live_rule.buzz 的格式、預設、資料檔」 |
 | 1905 | **回到這個階段開始也退素材次數**：`opinion.back` 回到階段（不論有沒有階段快照），media 問 `media.refund` 時 opinion 答開戰時帶進牌庫的料，各退 1 次、不超過回去之後的次數；`data.refund` 列出退的料，沒帶料時 `data` 逐位元組只有 `kind`；只有 `opinion.back` 的 stage 回退才退，別的報告回到 stage 快照、被收回的不退；重來照舊；再開再回不越退越多 | OPINION 第 3 節；dev/work/M7-media-followups.md 五（CV）；M7-media-gaps 的 1803～1805 | `engine/tests/features/M7-media-followups.test.ts`「CV：回到這個階段開始也退素材次數」 |
 | 1906 | **找上門被帶走收掉戰役**：`opinion.visit` 收掉戰役而且沒有 `defeat.entry` 的 launch → `pr_end`；帶戰敗入口（戰敗那段會寫正文）、沒收掉戰役（擋住、牽制）→ `pr_round`；`relate.cast` 在收掉戰役時回對手（對手是狀態裡的角色）、其餘不回答；對手只是內容的一筆不回答 | AI_TASKS 3.11；dev/work/M7-media-followups.md 六（DG） | `engine/tests/features/M7-media-followups.test.ts`「DG：找上門被帶走收掉戰役」 |
@@ -4099,7 +4099,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | # | 不變式 | 出處 | 測試 |
 |---|---|---|---|
-| 2847 | **對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面**：每個 `DialogName` 在 `lib/closeOnLog.ts` 有一列規則（close／keep／只有幾種報告不關），由 `DialogHost` 看引擎的 feed 統一關；失敗（沒有提交報告）不關；時間流逝順帶的報告與隱藏的報告不算；只關這一步之前就開著的視窗 | UI 1.1 節 | `0be-close-on-log.test.ts` |
+| 2847 | **對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面**：每個 `DialogName` 在 `lib/closeOnLog.ts` 有一列規則（close／keep／只有幾種報告不關），由 `DialogHost` 看引擎的 feed 統一關；失敗（沒有提交報告）不關；時間流逝順帶的報告與隱藏的報告不算；只關這一步之前就開著的視窗；中間人的店交涉不關（4630） | UI 1.1 節 | `0be-close-on-log.test.ts` |
 
 ## 0bf（成人場景過載到餘韻疊滿之後不卡住；dev/work/0bf-overload-stuck.md；不變式 2848）
 
@@ -5592,7 +5592,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4115 | 白箱第3批：**交通的退路**：沒有這一站、終點站、路不通、不進計程車的區都只回一句；乘客與 `ride_uses` 的回答形狀不對就略過；人數超過時挑選固定 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T1～T6 |
 | 4116 | 白箱第3批：**交易的退路**：洗錢與兌換照營業時間（含跨午夜）、每週上限、帳戶的錢擋下並寫出差多少；戰鬥中不能洗錢、不能談；購物車的格式錯誤都擋 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-trade.whitebox.test.ts` |
 | 4117 | 白箱第3批：**讀檔（或換包）時這一趟的線查不到，這一趟結束、不卡死**（B124）：線拿掉了、或停的站超出這條線，讀進來之後 `trip` 是 null、車廂的實例關掉、活動不擋、人站回上車的街區；線和站都在時讀檔不動這一趟；狀態裡停的站超出這條線時下車丟 `ActionBlocked`、不丟 TypeError | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T7 |
-| 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：同一次提交接一份 `home.left`，家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |
+| 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：離開住處併進同一份報告（還有活動開著、併不進去時才另外接一份 `home.left`），家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |
 | 4119 | 白箱第5a批：**`bodywork_rule` 的每一種壞寫法都列出；整備設施與勢力查不到時 ready 擋下**（DATA 第 8 節末；CHARACTER 1.4） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-1 |
 | 4120 | 白箱第5a批：**改身體付錢：沒指定時先帳戶、不夠再現金；指定的那一種不夠時擋下，句子寫要多少、付不起；價錢 0 不出錢的變更**（CHARACTER 1.4「一次付清」；Q31） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-2 |
 | 4121 | 白箱第5a批：**讀存檔時 `ext.bodywork` 壞掉的部分當成沒有、不丟錯**（DATA 第 8 節末） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-3 |
@@ -5981,7 +5981,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4504 | 自由行動沒選對象時，話裡提到的認識的人（全名、稱呼、名字後兩個字、身分裡的本名）的記憶照樣拿得到；他不因此算成在場 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
 | 4505 | 難忘的舊事排在最近的重要的事前面；最近的事不會佔滿；同一刻同一群人的第二筆排最後 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
 | 4506 | 委託收尾與失敗、直播、節目、輿論戰的收尾記在隊友身上，入帳記在中間人身上；接案、殺價、教學不掛隊友；一場戰鬥只記一筆 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
-| 4507 | 重要程度：一般事件 1、任務點做完 2，走到結局、第一場公演、隊友倒下 3；AI 算關係寫的由程式定、事件指定的不動；算關係寫了就不收算回報的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
+| 4507 | 重要程度：一般事件 1（只是打開、先放著的不記，見 4613）、任務點做完 2，走到結局、第一場公演、隊友倒下 3；AI 算關係寫的由程式定、事件指定的不動；算關係寫了就不收算回報的 | 使用者 2026-12-23（長局 L2 長期記憶）；dev/adr/0138 | `engine/tests/features/0mm-memory-recall.test.ts` |
 | 4508 | 家具只進 `catalog` 寫了 `furniture` 的店；收 `misc` 的店抽不到 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
 | 4509 | 設計圖 `no_shelf: true` 的成品不進商品池；`creation: false` 的不在建角目錄、也不能選 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
 | 4510 | 只寫了年齡的 id 表人物不要求 `kind`，年齡照樣要滿 18；寫了別的欄位就要 `kind` | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
@@ -6016,7 +6016,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4539 | 送禮的物品名與附言原樣進判定、算關係、正文；不是送禮的請求沒有 `gift` | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
 | 4540 | 在場的人的狀況（重傷、受傷、休養……）寫進請求；沒有狀況時請求不變 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
 | 4541 | 給 AI 的別人的人情註明對話的人不知情；一起在場的人（記憶的 `with`）不寫成沒參與 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
-| 4542 | 臨時人物的人情與記憶帶著名字；人情的結果行不露代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts` |
+| 4542 | 臨時人物的人情與記憶帶著名字；人情的結果行不露代號（舊存檔補名字見 4610） | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts` |
 | 4543 | 世界書的英文與數字關鍵字要整個字才算中，中文照子字串 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
 | 4544 | 名稱是常用詞、或和地方人物同名的商品，玩家的話加了引號才算提到 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
 | 4545 | 網內的隊伍只算有橋的人（`ext.bridge` 明寫 null 才算沒有）：過礁、沉船帶、深海、永晝園、群落、子網、迷宮館都不帶、不擲、不上場；舊存檔已開打的網戰，下一輪開頭請沒有橋的我方離場 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-net-party.test.ts` |
@@ -6071,10 +6071,86 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4594 | 做到成人階段的一班，那一區豔名 +`work_rule.fame_adult`（1），和成敗無關 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
 | 4595 | 場景與打工走效果 `fame_weekly`：合計每區每週實際加的點數不超過 `lewd_rule.fame_week_cap`（10），換週重算，別的來源不計入；AI 不能用 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
 | 4596 | 時段直播的打賞乘 `live_rule.slot.hour_tips`（1、2、3 小時：1、1.5、2），熱度與訂閱不乘；預覽、進行中與收播是同一個算式 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
-| 4597 | 路數有潛網者的固定 NPC 都寫 `bridge` 四項與 `bridge_bp`；變成角色時 `ext.bridge` 不是 null、身上有那一座橋、沉溺不低於下限 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
-| 4598 | 舊存檔補橋只補內建資料寫了橋、`ext.bridge` 是 null、身上沒有橋的人；玩家裝過的、玩家世界包寫的不動；活動或戰鬥進行中不補 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
+| 4597 | 路數有潛網者的固定 NPC 都寫 `bridge` 四項、`bridge_bp`、`deck_bp`；變成角色時 `ext.bridge` 不是 null、身上有那一座橋與那一副甲板、沉溺不低於兩件合計 | 使用者 2026-12-24；dev/work/fix-decisions.md D2、dev/work/fix-r52.md E4 | `engine/tests/features/fix-decisions-D2.test.ts`、`engine/tests/features/fix-r52-E4.test.ts` |
+| 4598 | 舊存檔補橋只補內建資料寫了橋、`ext.bridge` 是 null、身上沒有橋的人；玩家裝過的、玩家世界包寫的不動；甲板只補有橋（或這次一起補）、腦裡沒有甲板、腦的槽放得下、沒給過（`npc_deck:<id>`）的人；活動或戰鬥進行中不補 | 使用者 2026-12-24；dev/work/fix-decisions.md D2、dev/work/fix-r52.md E4 | `engine/tests/features/fix-decisions-D2.test.ts`、`engine/tests/features/fix-r52-E4.test.ts` |
 | 4599 | 車族開局擁有一台二手街車，列在總覽「身上已經有的」；沒寫 `start_vehicle` 的出身開局沒有車 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
 | 4600 | 意識在網內（潛入中、子網、牆外）時沒有指路那一行與出口框；登出後目的地還在，又會出現 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
 | 4601 | 人在自己的住處裡走路時，指路標的是大門，出不去的原因是引擎的 `home.exitBlock`；這一層沒有門口時不標街上的座標 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts`、`ui/tests/fixui/fix-long-T9-way.test.ts` |
 | 4602 | 指路那一行放不下時只縮超過 6 個字的地名，「走」「出口」不縮不拆，整句在 `title` | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
 | 4603 | 自己管長按的元件（地圖格子、要長按才生效的按鈕）生效後，放開補送的 `mousedown` 與 `click` 不落到任何東西上，剛彈出的小窗不會被關掉或按到 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/src/lib/pressTip.test.ts` |
+| 4604 | 指路要標的那一格還沒探索時，記號是箭頭，畫在視窗裡離它最近、看過的格子上；沒探索的格子上不畫任何指路記號，探索到了才畫框 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
+| 4605 | 指路的目的地是現在打烊的店時照樣指路，另寫引擎的「沒有開、營業時間」那一句，前面帶店名；店開著或目的地只是街區時不寫 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
+| 4606 | 話裡提到的隊友算在場，判定、算關係、正文的名單一致而且不重複；主角在內海、留在艙外的隊友不算在場，關係那一行寫不在場 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/shell/fix-r52-E2-requests.test.ts` |
+| 4607 | 話裡提到的人照話裡出現的順序；沒指定對象時，先提到的在場的人是對話對象 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/shell/fix-r52-E2-requests.test.ts` |
+| 4608 | 投降和全隊倒下一樣可以被贖回（隊上有人裝著保釋、錢夠），現實與內海相同 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4609 | 輿論戰被動的說明用行動、量表、效果的名字，不印 id | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4610 | 讀檔與回到快照時，沒有名字的臨時人物人情從留著的紀錄補回名字；同一刻有兩個不同的人、分不出是誰就不補，顯示白話，不露代號 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4611 | 打工大失敗的那一班不問升階，也不算問過；下一班條件還成立就問 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4612 | 同一句直播的閒話還有人在傳時，不再放一則，結果也不寫傳開了 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4613 | 只是打開任務點、先放著、答現在不管、選戰敗事件看或不看，不記共同記憶；戰敗事件的開頭寫在選看那一份時照記 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E2 | `engine/tests/features/fix-r52-E2.test.ts` |
+| 4614 | 歷練倍率 `xpMult` 只在效果 `xp` 乘一次：`amount` 是乘之前的一份，委託、任務、事件、AI 給的都乘，委託的預估用同一個 `scaledXp`、數字和實得相同；AI 的 10 點上限管乘之前的量 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
+| 4615 | 報告 `rules.set` 在每一種活動裡都放行，只有 `battle`、`defeat`、`defeat.entry`、`opinion`、`face.opinion` 不放行，原因用那個活動自己的句子 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
+| 4616 | 回到快照（撤退、失敗、重來）時，存檔規則沿用現在的，不退回快照那一刻；一般的回退照舊整份還原 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
+| 4617 | 一局進行中，設定「遊戲」頁讀寫這個存檔的 `state.rules`，不動開新局的預設值；標題與建角一律改預設值；不能改時整組灰掉並寫引擎的原因 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |
+| 4618 | 設定「遊戲」頁的每一項存檔規則都有對應的引擎規則；瀏覽器裡已退役的欄位（報酬倍率、額外飾品格、帳單檔位）讀到就丟掉 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |
+| 4619 | `npc.kit` 裡的構裝與快駭程式在進名冊的同一份報告裡放進背包，他的槽是空的就裝上，每人一次（`deck_kit:<id>`）；讀檔時剛補了甲板、而且在名冊上的一起給 | 使用者 2026-12-24；dev/work/fix-r52.md E4 | `engine/tests/features/fix-r52-E4.test.ts` |
+| 4620 | `deck_bp` 查不到、不是有原廠組合的甲板，或沒寫 `bridge_bp`，都擋載入 | 使用者 2026-12-24；dev/work/fix-r52.md E4 | `engine/tests/features/fix-r52-E4.test.ts` |
+| 4621 | 潛入中離開子網（手動、事件拔線、委託撤退）不寫「登出」；不在潛入時照舊；迷宮館用館方的句子 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4622 | 在家開車、叫計程車：出發那一份以「你離開了＜住處＞。」開頭並關掉家，抵達那一份不提，沒有另外的 `home.left` | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4623 | 寫正文的地點資料，只有人真的站在家的地圖上才寫「在家裡」（抵達的請求也是）；從家裡潛入不關家 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4624 | 算回報（自由行動、場景收尾）裡現金與帳戶直接互換不算數，兩邊都不動，結果寫去洗錢；有東西進出、金額差超過兩成、只有一邊的不擋 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
+| 4625 | 錢的上限提示寫「一次最多付出／拿到 N 元」；付不出來寫「只有 X 元，這一筆只付了 X 元」 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
+| 4626 | 成人場景只在 `scene.end` 記一筆共同記憶，`scene.start`、`scene.act`、`scene.next` 不記，關係階段改變的照記（2） | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4627 | 剛寫回報告的正文（第一次、重寫、續寫、`text.fill`）不等節流，立刻存最近一局；一般動作、串流中的字、讀檔進來的正文照舊節流 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4628 | 存檔的 IndexedDB 交易送出動作後立刻收尾（`tx.commit`），離開頁面不作廢 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/src/lib/saveStore.ts`（瀏覽器重測，沒有單元測試） |
+| 4629 | 接案：沒選過預設第一列；選過或談過的那一件不在清單上就不改選，留下交涉結果，「接案」灰掉並寫原因 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4630 | 中間人的店：交涉不關視窗，接案才關 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4631 | `districtShut`、`facilityShut` 只回區域狀態關門那一句，整個設施的店都關了才算；`blockPlaces.reason` 先區域狀態、後打烊，指路與城市地圖讀同一份 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `engine/tests/features/M7-district-economy.test.ts`、`ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4632 | 監視的 AI 分數：每個目標命中率都低於 35%，而且至少一個對手站在有遮蔽的格子才是 1.5；全部站在暴露格時不列（現實與內海同一條） | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4633 | 迷宮館任何位階、任何等級都只抽得到 `culture` 是 `maze` 的敵人；別處挑沒有勢力的敵人時挑不到他們 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4634 | 網內遭遇與巡邏開戰時，抽出來的敵人不會整場都不攻擊（明寫顏色的除外）；換掉一個時人數、位階不變，同種子結果相同，本來就有人攻擊的一場不變 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4635 | 內建的人類敵人只要有武器，就至少有一把打得傷沒有橋的人；備用近戰只有一把、排最後、不掉落，非人類沒有；玩家匯入的敵人不補 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4636 | 有橋的對手還站著時不換備用近戰；換上之後有橋的人回到場上，就換回原本的武器 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4637 | 「是不是手機版面」只由 `lib/breakpoints.ts` 決定；樣式用到的斷點名字都換得成條件；戰場樣式與 `useBattle` 用同一個斷點 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4638 | 瀏覽器返回一次只關最上面那個視窗；鎖住的視窗與指南留在原地；沒有視窗時留在遊戲 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4639 | 標題等遊戲外的頁，視窗關掉後歷史不留空的一層 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4640 | 開新局、繼續、讀檔的換頁用 replace | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4641 | 手機換分頁回頂端；「紀錄」落在最新，往回翻離開的回到原處 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4642 | 清單與詳情上下排時點一項才捲到詳情，左右排時不動 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4643 | 副本從有變成沒有，只有日誌多了一份這一趟開始之後的結算報告才算做完；讀檔、回退、撤退不換到結算頁 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4644 | 整頁的那件事不在了（戰鬥收掉、讀檔、直接打開），那一頁照引擎現在開著的事換頁，都沒有就回主畫面 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4645 | 狀態列放不下時照固定順序整項收掉，不切字、不折行；會折行的手機版面除外 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4646 | 帳單頁把頻道本週的計數和上一次結算的結果分開標示 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4647 | 事件、任務、戰敗事件開的場景沒到目的，結算與給 AI 的摘要都不寫「沒有達成」；達成照寫；玩家開的與委託的兩種都寫 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M2-scene.test.ts` |
+| 4648 | 近況句子裡的 `$self` 換成那個人的名字，畫面與報告看不到代號 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M6-npc-life.test.ts`、`engine/tests/data/M6-fix-data.test.ts` |
+| 4649 | 任務開頭有 `requires.hours` 而沒有別的提示時，標記帶「只在 H1 點到 H2 點」 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M6-quest-start.test.ts` |
+| 4650 | 家園升級、買斷、加裝先問一次，按確定才扣錢；同居、帶回來坐坐不能按時不寫成功率 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `ui/tests/home/M5-ui-home.test.ts` |
+| 4651 | 檢定加成的條件要寫出來，不出現「檢定檢定」 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `ui/tests/fix/0ih-batch7.test.ts`、`ui/tests/whitebox/S5b-craft.test.ts` |
+| 4652 | `none` 與館方標籤（maze）不是勢力：不進素材涉及的勢力、直播場次的勢力、戰敗贏方的勢力；世界包自己加的勢力照認 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4653 | 事件的 `$faction` 不是勢力時，那一筆效果略過，選項照樣做得成；戰鬥指示仍照原代號挑敵人 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4654 | 目標沒有勢力的委託，遭遇卡的名字、交代、勢力都不出現代號 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4655 | 沒寫敵人的事件戰、委託的每一組守衛，至少一個會攻擊（附屬單位也算）；人數與位階不變，遭遇卡與開戰是同一個人；明寫的敵人不動 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4656 | 深海生物（`culture: deep`）只在深海抽得到 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4657 | 手機的戰鬥：選了要點目標的行動捲到戰場，取消或出手後捲回圓環，打完捲到「結算」；已經看得到就不捲，桌機不捲 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4658 | 會丟掉這一場的按鈕（重新開始、重來這場戰鬥、回到這個階段開始時）要長按；結束回合點一下就做 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4659 | 成人場景長按做得到的一招只換預估、不執行；「停下」不掛長按，點一下就停 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4660 | 戰鬥與成人場景進行中，特效層在視窗底下；其他時候在最上面 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4661 | 清單裡選的那一樣不在了就是沒選，不自動換成別樣；換篩選才重新帶第一樣（共用 `lib/usePick.ts`） | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4662 | 派工、倉庫的下拉顯示的就是按下去會用的那一個，不會空白卻能按 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4663 | 窄畫面的分頁列放不下就折行；開場小窗停在底部分頁列上面 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4664 | 角色視窗排成一欄時，整張角色卡只在概要，其他分頁只留生命、感載、沉溺一列 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4665 | 建角的搜尋與篩選列在一欄版面黏在頂端；階段框的地圖有底色、不裁圖例 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4666 | 觸控畫面的按鈕、分頁、下拉、「?」與開關，可以點的範圍至少 40px 高；滑鼠畫面的大小不變 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4667 | 觸控時擺家具與機甲換裝，第一下只預覽，再點同一個才執行；瀏覽器在點擊前補的滑過與對焦不算預覽 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4668 | 手機與觸控的家園格子至少 32px，放不下就只畫一部分、跟著捲 | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4669 | 手機與觸控的格子地圖，字至少 11px | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4670 | 觸控不顯示鍵帽與講按鍵的句子；判斷只用 `breakpoints.ts` 的 `--bp-touch` | 使用者 2026-12-24；dev/work/fix-v014.md P4 | `ui/tests/fixui/fix-v014-P4.test.ts` |
+| 4671 | `textInfo`、`textMissing` 的索引只以狀態的 `reports`、`chains` 陣列為鍵，每一刻、每一則都等於從頭找一遍；同一份狀態不論問幾則，報告只走訪一次 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
+| 4672 | `mediaView` 的每一列等於單獨問 `convertBlock`、`qualityParts`、`recutReady`；讀紀錄與算檢定修正的次數不隨則數變多 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
+| 4673 | 報告裡沒有 `roster.join` 時，`kitAfterJoin` 不讀也不複製狀態 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
+| 4674 | 正式包至少有一處走得到的整備坑與一處修車廠；每一間 `gas_garage` 都是修車廠 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4675 | 每一種來源停在 `yard` 的機甲，走到機甲墳場的整備坑就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4676 | 沒有整備坑的舊正式包存的檔，不改存檔、讀進來走到墳場就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4677 | 正式包沒有開墳場與標售的賣場：清單是空的，站在整備坑、標售日都沒有貨 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4678 | 引擎在整備坑列出的「領走」，主畫面按下去就是 `mech.take`，不落到「還沒有接上系統」 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `ui/tests/garage/fix-v014-M7.test.ts` |
+| 4679 | SITES 功能欄的 `mech_service` 原樣進設施種類 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `tools/import/tests/test_fix_v014_m7.py` |

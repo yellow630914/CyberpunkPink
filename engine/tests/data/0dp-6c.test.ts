@@ -274,9 +274,9 @@ describe('0dp-6c：任務點照規格', () => {
 describe('0dp-6c：世界書與秘密', () => {
   const gates = (): Rec => JSON.parse(repoFile('tools/import/lore/reveal_gates.json')).gates as Rec
 
-  it('不變式 3581～3602：這一單沒有掛任何秘密：黑爾（NPCS:2453）仍掛黛比的 bq_debbie_3（已掛在別的線，不重掛），沒有條目指到 end_tape；嵐的秘密照使用者的決定接緋夜祭任務一，不在這一條線', () => {
+  it('不變式 3581～3602：這一單沒有掛任何秘密：黑爾（NPCS:2470）仍掛黛比的 bq_debbie_3（已掛在別的線，不重掛），沒有條目指到 end_tape；嵐的秘密照使用者的決定接緋夜祭任務一，不在這一條線', () => {
     const gt = gates()
-    expect(gt['NPCS:2453']).toMatchObject({ flags: ['bq_debbie_3'], basis: 'near', quest: 'bq_debbie' })
+    expect(gt['NPCS:2470']).toMatchObject({ flags: ['bq_debbie_3'], basis: 'near', quest: 'bq_debbie' })
     expect(Object.values(gt).filter((v) => (v as Rec).quest === 'end_tape')).toEqual([])
     for (const e of FORMAL.content.lore_entry!) {
       const flags: string[] = e.extensions?.cpp?.gate?.flags ?? []
@@ -288,7 +288,7 @@ describe('0dp-6c：世界書與秘密', () => {
     const lines = repoFile('docs/content/QUESTS.md').split('\n')
     const legend = lines.findIndex((l) => l.startsWith('## 傳奇的線')) + 1
     const rows = Object.entries(gates()).filter(([, v]) => (v as Rec).flag_source?.doc === 'docs/content/QUESTS.md' && (v as Rec).basis === 'line' && (v as Rec).flag_source.line > legend)
-    expect(rows.map(([k]) => k)).toEqual(expect.arrayContaining(['NPCS:2477', 'NPCS:2524', 'NPCS:363', 'new:blast_2046']))
+    expect(rows.map(([k]) => k)).toEqual(expect.arrayContaining(['NPCS:2494', 'NPCS:2541', 'NPCS:363', 'new:blast_2046']))
     for (const [key, v] of rows as [string, Rec][]) {
       const flag = v.flags[v.flags.length - 1]
       expect(lines[v.flag_source.line - 1], key).toContain(`設 \`${flag}\``)

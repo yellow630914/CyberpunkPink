@@ -23,6 +23,7 @@ import type { BagFilterId } from '../lib/gearView'
 import { wearerNames } from '../lib/wearers'
 import { partStatRows, partTags, quirkLine } from '../lib/partsView'
 import { constructLines } from '../lib/deckView'
+import { usePick } from '../lib/usePick'
 
 /**
  * 背包（UI.md 3.7 節）：篩選、物品格（等級色＋圖標）、右邊是詳情與操作。內容全部來自引擎的 state.inventory。
@@ -35,7 +36,6 @@ const ui = useUi()
 const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.program)
 
 const filter = ref<BagFilterId>('all')
-const selKey = ref<string | null>(props.select ?? null)
 
 const inventory = computed(() => eng.gear.inventory())
 const lock = computed(() => eng.gear.lock())
@@ -65,10 +65,9 @@ const rows = computed<{ mine: BagRow[]; theirs: BagRow[] }>(() => {
 })
 const mine = computed(() => rows.value.mine)
 const theirs = computed(() => rows.value.theirs)
-const sel = computed(() => {
-  const all = [...rows.value.mine, ...rows.value.theirs]
-  return all.find((e) => e.rowId === selKey.value) ?? all.find((e) => e.key === selKey.value) ?? rows.value.mine[0] ?? rows.value.theirs[0] ?? null
-})
+/** 用完、拆掉、賣掉就是沒選，不換成別樣（lib/usePick.ts）；換到夥伴身上（或換回來）還是同一疊 */
+const { id: selKey, item: sel, reset: resetSel } = usePick<BagRow>(() => [...mine.value, ...theirs.value], (e) => e.rowId, props.select,
+  (l, id) => l.find((e) => e.rowId === id) ?? l.find((e) => e.key === id.replace(/@p$/, '')))
 const weapon = computed(() => (sel.value?.category === 'weapon' && sel.value.what ? eng.gear.weapon(sel.value.what) : null))
 /** 組好的成品：設計圖、每個槽的零件、品質、怪癖、狀態、數值與目錄價（引擎的 productOf 與 productPrice） */
 const product = computed(() => (sel.value?.crafted ? eng.craft.detail(sel.value.stack) : null))
@@ -159,16 +158,16 @@ function doQuick() {
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
     <SplitView :no-detail="!sel">
         <div class="filters" role="toolbar" aria-label="篩選">
-          <button v-for="f in BAG_FILTERS" :key="f.id" type="button" :class="{ on: filter === f.id }" :data-filter="f.id" @click="filter = f.id; selKey = null">{{ f.name }}</button>
+          <button v-for="f in BAG_FILTERS" :key="f.id" type="button" :class="{ on: filter === f.id }" :data-filter="f.id" @click="filter = f.id; resetSel()">{{ f.name }}</button>
         </div>
         <div v-if="!list.length" class="empty-note" data-empty>{{ emptyNote }}</div>
         <div class="items">
-          <ItemSlot v-for="e in mine" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.rowId" />
+          <ItemSlot v-for="e in mine" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" data-reveal :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.rowId" />
         </div>
         <template v-if="theirs.length">
           <p class="by-h" data-partner-items>夥伴身上的<Hint title="夥伴身上的">名冊上的人穿著、帶著的東西，也記在你的背包裡。要換掉或拿回來，到名冊請她們脫下；點一件可以看是誰穿著。</Hint></p>
           <div class="items" data-partner-list>
-            <ItemSlot v-for="e in theirs" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.rowId" />
+            <ItemSlot v-for="e in theirs" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" data-reveal :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.rowId" />
           </div>
         </template>
         <div class="legendg">

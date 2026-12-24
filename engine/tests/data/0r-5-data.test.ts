@@ -47,7 +47,7 @@ const LANDMARK_TEMPLATES: Array<[string, boolean]> = [['map_fac_landmark_in', tr
 /** 先用內建的通用小房間（map: true） */
 const BUILTIN: Record<string, string> = { doll_house: '調酒師', maid_cafe: '女僕長' }
 /** 不寫 map 的種類（clam_stall 是 0cr 決定 3A 新加的網內攤子，SITES 17.5 節列在這一行） */
-const NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall', 'construct_store', 'skin_shop'] // construct_store：0gw 補進 SITES 16.1（暫定），版面還沒畫；skin_shop：0ct 網內的皮店（SITES 17.5 節）
+const NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall', 'construct_store', 'skin_shop', 'mech_yard'] // mech_yard：fix-v014 M7，墳場拾荒者營地的整備坑，站在格子上就算到了；construct_store：0gw 補進 SITES 16.1（暫定），版面還沒畫；skin_shop：0ct 網內的皮店（SITES 17.5 節）
 
 // ---- SITES 16.6 節：第一張表 ----
 
@@ -64,7 +64,7 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
 }
 /** 第一張表沒列的種類（不寫 hours，就是全天）；clam_stall 是 0cr 新加的網內攤子，網內的店不打烊（SITES 16.1 節） */
 // 0if：adult_shop（成人用品店）設計書沒寫營業時段，不寫 hours（全天）
-const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'clinic_unlicensed', 'clinic_black', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall', 'adult_shop', 'skin_shop']
+const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'mech_yard', 'tuning_clinic', 'clinic', 'clinic_unlicensed', 'clinic_black', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall', 'adult_shop', 'skin_shop']
 
 // ---- SITES 16.6 節：第二張表 ----
 
@@ -154,7 +154,7 @@ describe('不變式 2778：範本', () => {
 })
 
 describe('不變式 2778：每一種的 map 與 staff', () => {
-  it('表裡的種類正式包都有（50 種，一種不漏；0ct 多 skin_shop，0ll-B 多 clinic_unlicensed、clinic_black）', () => {
+  it('表裡的種類正式包都有（一種不漏；0ct 多 skin_shop，0ll-B 多 clinic_unlicensed、clinic_black，fix-v014 M7 多 mech_yard）', () => {
     const listed = [...TEMPLATES.flatMap(([, , , t]) => Object.keys(t)), ...Object.keys(BUILTIN), ...NO_MAP]
     expect(new Set(listed).size).toBe(listed.length)
     expect([...listed].sort()).toEqual([...types.keys()].sort())
@@ -173,7 +173,7 @@ describe('不變式 2778：每一種的 map 與 staff', () => {
       expect(types.get(t)!.staff).toBe(staff)
     })
   }
-  it('不寫 map 的八種沒有 map', () => {
+  it('不寫 map 的種類沒有 map', () => {
     for (const t of NO_MAP) expect(types.get(t)!.map, t).toBeUndefined()
   })
 })

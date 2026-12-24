@@ -269,6 +269,24 @@
         "help": "站在這一種設施上才能改化身的樣子（性別、外觀詞條、加裝；CYBERSPACE 4.3 節，網內街區的 SKIN 店）。外觀的描述隨時都能改，不用這一欄。"
       }
     },
+    "mech_service": {
+      "type": "string",
+      "enum": [
+        "shop",
+        "yard",
+        "factory"
+      ],
+      "x-cpp": {
+        "label": "機甲整備",
+        "help": "站在這一種設施上能整備機甲：shop 修車廠、yard 整備坑（取得的機甲停在這裡，要在這裡領走；也賣墳場的殘骸）、factory 原廠的整備庫（只修登記在案的）。",
+        "labels": {
+          "shop": "修車廠",
+          "yard": "整備坑",
+          "factory": "原廠"
+        },
+        "lenient": "機甲的 validate 不查這一欄（engine/src/features/mech/carry.ts 只比字串）：寫了清單外的值等於沒有這項服務。"
+      }
+    },
     "desc": {
       "type": "string",
       "maxLength": 4000,
@@ -355,6 +373,7 @@
           3
         ]
       },
+      "mech_service": "shop",
       "construct_shop": true,
       "construct_factory": [
         "nightingale"

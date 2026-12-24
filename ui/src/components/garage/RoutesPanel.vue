@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -7,6 +7,7 @@ import GradeBadge from '../GradeBadge.vue'
 import { withoutGradeMark } from '../../lib/gearView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
+import { usePick } from '../../lib/usePick'
 import type { RouteId, RouteOffer, RouteOffers } from '@engine/src/features/mech'
 
 /**
@@ -16,8 +17,8 @@ import type { RouteId, RouteOffer, RouteOffers } from '@engine/src/features/mech
 const e = useEngine()
 const ui = useUi()
 const r = computed(() => e.garage.routes())
-const pilot = ref<string | undefined>(undefined)
-watch(() => r.value?.pilots.map((p) => p.id).join(','), () => { if (!r.value?.pilots.some((p) => p.id === pilot.value)) pilot.value = r.value?.pilots[0]?.id }, { immediate: true })
+/** 接了機甲的那一位不在名單上了就是沒選，不換成下一位（lib/usePick.ts） */
+const { id: pilot, item: chosen } = usePick(() => r.value?.pilots ?? [], (p) => p.id)
 const haggle = ref(true)
 const ROUTES: Array<{ id: RouteId; name: string; hint: string }> = [
   { id: 'yard', name: '墳場修殘骸', hint: '站在機甲墳場的整備坑才看得到：這一週固定的三具殘骸，買的是沒大修、核心還有殘響的骨架。' },
@@ -26,7 +27,8 @@ const ROUTES: Array<{ id: RouteId; name: string; hint: string }> = [
 ]
 const view = (id: RouteId): RouteOffers['yard'] | null => r.value?.[id] ?? null
 const blockOf = (o: RouteOffer): string | null => {
-  const base = { route: o.route, key: o.key, pilot: pilot.value, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) }
+  if (!chosen.value && r.value?.pilots.length) return '先選機師。'
+  const base = { route: o.route, key: o.key, pilot: chosen.value?.id, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) }
   return e.garage.buyBlock(base)
 }
 /** 黑市拍賣喊價（M7-economy-gaps）：一階一階加，對手當場回應；next_bid 是下一次的價，bid 是現況（誰領先、第幾輪）。不付錢，領先之後按「買」 */
@@ -35,7 +37,8 @@ function bid(o: RouteOffer) {
   if (res.why) ui.toast(res.why, 'warn'); else ui.toast(res.lines[0] ?? res.result ?? '喊價了。')
 }
 function buy(o: RouteOffer) {
-  const res = e.garage.buy({ route: o.route, key: o.key, pilot: pilot.value, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) })
+  if (blockOf(o)) return
+  const res = e.garage.buy({ route: o.route, key: o.key, pilot: chosen.value?.id, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) })
   if (res.why) ui.toast(res.why, 'warn'); else ui.toast(res.lines[0] ?? '買下了。')
 }
 </script>

@@ -19,7 +19,7 @@ import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
 import { dropIdleSeams, fillNames, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import type { Tokens } from './tokens'
-import { settleTokens, tokenNames, tokensOf } from './tokens'
+import { effectTokens, settleTokens, tokenNames, tokensOf } from './tokens'
 import { isDirective, substitute } from './body'
 
 /** 一次走導演：這一批觸發點，在這一刻。 */
@@ -321,7 +321,7 @@ function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   const e = c.event
   // 不擋的事件：效果當場結算（內建的，照寫的算）。feed、later（DATA 第 4 節）接在後面，沒有人註冊那個效果就略過
   // 觸發點帶來的代號（$faction 等，見 tokens.ts）：換得到的換掉，換不到的效果整筆略過
-  const ids: Record<string, string> = { ...(c.tokens ?? {}), pc: state.pc ?? 'pc' }
+  const ids: Record<string, string> = { ...effectTokens(k, c.tokens), pc: state.pc ?? 'pc' }
   const names: Record<string, string> = { ...tokenNames(k, c.tokens, state), pc: state.actors[ids.pc!]?.name ?? ids.pc! }
   const written = settleTokens(dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? inheritTags(fillSeam(x, ids, names), e.tags) : substitute(x, ids))), isDirective, isSeam)
   const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names, e.tags)], effectCtx(k, sim, { source: 'builtin' }))

@@ -241,6 +241,8 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
     const drawnJob = entry && entry.occupations.length > 0 ? occupationRowOf(rng.weighted(entry.occupations, (x) => occupationRowOf(x).weight)).name : undefined
     occupation = opts.occupation ?? drawnJob
   }
+  // 指定了 none（沒有勢力的俘虜、目標不是勢力的委託）：就是沒有勢力，不抽、也不把 none 記成他的勢力（fix-v014 L3）
+  if (faction === 'none') faction = undefined
   // 3 性別（這一區的比例；內容篩選關掉的對象性別不生成；事件指定的幾種只從裡面抽）、體型、年齡
   const weights = genderWeights(rules, state, opts.genders, entry)
   if (weights.every((w) => w <= 0)) return null

@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import { eatClick } from '../../lib/pressTip'
 
 /**
- * 要長按才生效的按鈕（COMBAT_SYSTEM 第 10 節：脫離、投降、拔線）：按住約 0.6 秒，按鈕上跑一條進度，放開就取消。
+ * 要長按才生效的按鈕（COMBAT_SYSTEM 第 10 節：脫離、投降、拔線；戰鬥的重新開始、重來、回到階段開始）：按住約 0.6 秒，按鈕上跑一條進度，放開就取消。
  * 點一下不生效，提示「要長按」。做不到時 reason 有值：灰掉（.is-unavailable），點了說原因。
  */
 const props = defineProps<{ reason?: string | null; ms?: number; /** 引擎給的行動說明（拔線在沉溺區要擲意志，說明在這裡）；有的話滑過與點一下都顯示它 */ desc?: string }>()
@@ -17,7 +17,7 @@ function go() {
 }
 function stop() { if (t) { clearTimeout(t); t = null } on.value = false }
 function click() {
-  emit('hint', props.reason ? `現在做不到：${props.reason}。` : props.desc || '這個要長按，免得誤觸。')
+  emit('hint', props.reason ? `現在做不到：${props.reason.replace(/。$/, '')}。` : props.desc || '這個要長按，免得誤觸。')
 }
 function kd(e: KeyboardEvent) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go() } }
 function ku(e: KeyboardEvent) { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); stop() } }

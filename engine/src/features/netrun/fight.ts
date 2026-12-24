@@ -23,8 +23,8 @@ export function reinforceOf(k: Kernel, state: GameState, run: NetRun): Record<st
   if (!source) return {}
   const faction = run.faction ?? 'none'
   const refs: Record<string, UnitRef> = {
-    t30: { from: 'enemy_pick', faction, grade: run.grade, rank: 'minion', color: 'white', seed: `${run.id}/t30` },
-    t60: { from: 'enemy_pick', faction, grade: run.grade, rank: 'elite', seed: `${run.id}/t60` },
+    t30: { from: 'enemy_pick', faction, grade: run.grade, rank: 'minion', color: 'white', seed: `${run.id}/t30`, region: run.region },
+    t60: { from: 'enemy_pick', faction, grade: run.grade, rank: 'elite', seed: `${run.id}/t60`, region: run.region },
   }
   const out: Record<string, UnitRef> = {}
   for (const [key, ref] of Object.entries(refs)) {
@@ -64,6 +64,18 @@ export interface FightTarget {
 /** 遭遇節點開戰的對象。 */
 const targetOf = (node: FoeNode, marker: Pick<MarkerDef, 'id' | 'name'>): FightTarget => ({ id: marker.id, name: marker.name, foes: node.foes, ...(node.faction ? { faction: node.faction } : {}) })
 
+/** 抽來的（enemy_pick）帶著這一趟的區：只在某一區出現的兵種（深海的生物）在自己的區才挑得到（fix-v014 L3）。 */
+const inRegion = (region: string, foes: UnitRef[]): UnitRef[] => foes.map((f) => (f.from === 'enemy_pick' && f.region === undefined ? { ...f, region } : f))
+
+/**
+ * 一場不能抽到全部都不攻擊（企業子網的機位程式、印章程式與白蕾絲，誰也打不了誰；fix-r52 E5）：第一個抽來的（enemy_pick、沒有指定顏色）帶著同場其他人的 UnitRef（mates），
+ * 開戰挑兵種時整場都不攻擊，他就換成同位階會攻擊的（挑法在單位來源那一邊）。人數與位階不變。指定了顏色的（全是白蕾絲那種）是出題的人要的，不動。
+ */
+export function sureAttacker(foes: UnitRef[]): UnitRef[] {
+  const at = foes.findIndex((f) => f.from === 'enemy_pick' && f.color === undefined)
+  return foes.map((f, i) => (i === at ? { ...clone(f), mates: clone(foes.filter((_, j) => j !== at)) } : clone(f)))
+}
+
 /**
  * 開戰：回傳一份要接著開的戰鬥（Launch）。我方是隊上的人、敵方是這個節點放的人、遮蔽照區的規則；
  * origin.ext 帶發起這一趟的人給的 commission、stage、face、defeat_event、employer，加 net（這個功能與戰鬥約定的鍵：netcombat 讀 dc、reinforce、locate_rounds）。
@@ -100,7 +112,7 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
   if (region.safe) field.safe = true
   const setup: BattleSetup = {
     mode: NET_MODE, grade: run.grade as never, cover: clone(region.cover), field,
-    allies: partyOf(state).map((id) => ({ from: 'actor', id })), foes: clone(target.foes),
+    allies: partyOf(state).map((id) => ({ from: 'actor', id })), foes: sureAttacker(inRegion(run.region, target.foes)),
     ...(edge ? { edge } : ambush ? { edge: 'ally' as const } : {}),
     origin: { escapable: true, place: `${layerLabel(setupOf(run).layers[run.layer], run.layer)}・${target.name}`, ...(target.faction ? { faction: target.faction } : {}) },
   }

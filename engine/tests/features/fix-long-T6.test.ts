@@ -27,7 +27,7 @@ const FORMAL = JSON.parse(readFileSync(new URL('../../packs/base/pack.json', imp
 
 describe('第 8 條：這一場用掉的人情，結算有一行', () => {
   it('逐筆寫是誰欠的；同大小還有別筆時不會寫錯人；沒用掉就沒有', () => {
-    const { game: g } = makeGame({ features: [favorsFeature] })
+    const { game: g } = makeGame({ features: [npcsFeature, favorsFeature], content: [{ id: 'f8', content: { npc: [{ id: 'npc_a', name: '甲姐', kind: 'citizen' }, { id: 'npc_b', name: '乙哥', kind: 'citizen' }] } }] as never })
     give(g, [{ op: 'favor.add', dir: 'owed_to_pc', who: 'npc_a', size: 'small' }, { op: 'favor.add', dir: 'owed_to_pc', who: 'npc_b', size: 'small' }] as never)
     const ids = (g.state.ext.favors as Rec).owed_to_pc.map((f: Rec) => f.id) as string[]
     const spend = ids.map((id) => ({ op: 'favor.spend', dir: 'owed_to_pc', id }) as unknown as Change)

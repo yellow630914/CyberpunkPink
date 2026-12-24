@@ -118,13 +118,13 @@ function setCoat(coat: 'open' | 'closed') {
         <p class="h">{{ grp.title }}・{{ grp.cells.length }} 格</p>
         <div class="eqgrid" :data-group="grp.id">
           <ItemSlot v-for="c in grp.cells" :key="c.slot" :item="c.item" :slot-icon="c.icon" :label="c.label" show-name :covered="c.covered" :locked="!!slotDress(c.slot)?.locked" :title="lockTitle(c.slot)" :note="slotDress(c.slot)?.locked ? '被鎖住' : c.covered ? '被外套蓋住' : undefined"
-            :selected="sel?.kind === 'slot' && sel.group === c.group && sel.slot === c.slot" :data-slot="c.slot" @select="pickCell(c)" />
+            :selected="sel?.kind === 'slot' && sel.group === c.group && sel.slot === c.slot" :data-slot="c.slot" data-reveal @select="pickCell(c)" />
         </div>
       </template>
       <DressPanel v-if="dress && (dress.locks.length || dress.stash.length)" class="mt" />
       <p class="h">快取格 <span data-quick-count>{{ quickUsed }}／{{ cap }}</span><Hint title="快取格">戰鬥中只能使用這裡的道具（每次用 1 點行動點）。一格放一件小東西；快取格只是記下要帶哪些，東西本身仍在背包裡。</Hint></p>
       <div class="eqgrid" data-group="quick">
-        <ItemSlot v-for="q in quick" :key="q.index" :item="q.item" slot-icon="ic-consumable" label="快取" show-name size="sm" :selected="sel?.kind === 'quick' && sel.index === q.index" :data-quick="q.index" @select="sel = { kind: 'quick', index: q.index }" />
+        <ItemSlot v-for="q in quick" :key="q.index" :item="q.item" slot-icon="ic-consumable" label="快取" show-name size="sm" :selected="sel?.kind === 'quick' && sel.index === q.index" :data-quick="q.index" data-reveal @select="sel = { kind: 'quick', index: q.index }" />
       </div>
 
     <template #detail>

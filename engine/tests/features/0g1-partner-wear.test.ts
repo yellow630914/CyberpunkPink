@@ -55,7 +55,7 @@ describe('資料：十二位夥伴的 kit 除了槍，還有一套基本衣物',
     for (const id of Object.keys(CLOTHES)) {
       const n = C.npc!.find((x) => x.id === id)!
       const kit = (n.kit ?? []) as Array<{ id: string }>
-      const clothes = kit.filter((e) => !bp.has(e.id))
+      const clothes = kit.filter((e) => !bp.has(e.id) && !e.id.startsWith('cs_')) // cs_ 是潛網者的構裝（fix-r52 E4）
       expect(clothes.length, id).toBeGreaterThanOrEqual(2)
       const covered = new Set<string>()
       for (const e of clothes) {

@@ -38,5 +38,5 @@ watch(() => props.bump?.n, () => {
 .delta.up { color: var(--hp); }
 .delta.down { color: var(--ok); }
 .delta { font-weight: 900; font-size: var(--fs-sm); }
-@media (max-width: 720px) { .trace { flex-basis: 100%; max-width: none; } }
+@media (--bp-battle-phone) { .trace { flex-basis: 100%; max-width: none; } }
 </style>

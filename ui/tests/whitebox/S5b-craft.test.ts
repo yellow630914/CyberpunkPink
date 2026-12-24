@@ -40,7 +40,7 @@ describe('身體與診所（CYBERWARE；M4-ui-body）', () => {
   it('效果的每一種寫法：代號不外露、感知類合成一個、條件與同類最高有標', () => {
     expect([t({ attr: 'body', amount: 2 }), t({ attr: 'body', amount: -1, best: 'x' }), t({ attr: 'body', amount: 1, best: 'x' }), t({ affinity: 'net', amount: 0 }), t({ affinity: 'zz', amount: 1 }), t({ battle_status: 'x' }), t({ unit_tag: 'zz_top' }), t({ unit_tag: '會飛' }), t({ attr: 'a', amount: 1, if: [{}] })])
       .toEqual(['<body> +2', '<body> -1', '<body> +1（同類只算最高的一件）', '內海親和 0', 'zz親和 +1', '', '', '會飛', '<a> +1（有條件）'])
-    expect([t({ check: { tags: ['perception'], skills: ['investigate', 'streetwise', 'hack'] }, amount: 1 }), t({ check: {}, amount: 1 }), t({ check: { tags: ['zz_code'], attrs: ['body'] }, amount: 1 }), t({ attr: 'a', per: { track: 'hp', every: 10, amount: -1 } }), t({ attr: 'a', per: { track: 'zz', every: 1, amount: 1 } })]).toEqual(['[hack]、感知類檢定 +1', '檢定檢定 +1', '<body>檢定 +1', '<a> 每 10 點生命 -1', '<a> 每 1 點zz +1'])
+    expect([t({ check: { tags: ['perception'], skills: ['investigate', 'streetwise', 'hack'] }, amount: 1 }), t({ check: {}, amount: 1 }), t({ check: { tags: ['zz_code'], attrs: ['body'] }, amount: 1 }), t({ attr: 'a', per: { track: 'hp', every: 10, amount: -1 } }), t({ attr: 'a', per: { track: 'zz', every: 1, amount: 1 } })]).toEqual(['[hack]、感知類檢定 +1', '檢定 +1', '<body>檢定 +1', '<a> 每 10 點生命 -1', '<a> 每 1 點zz +1'])
     expect([t({ mod: 'attack', amount: 1, layer: 'meat' }).endsWith('（現實）'), t({ mod: 'attack', amount: 1, layer: 'net' }).endsWith('（內海）')]).toEqual([true, true])
   })
   it('被動分組：空的效果不留空列、沉溺下限不列、只留要的來源、兩件一樣的標件數', () => {

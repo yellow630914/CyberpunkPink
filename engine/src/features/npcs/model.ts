@@ -727,7 +727,7 @@ export function genProblems(e: Record<string, unknown>): string[] {
 }
 
 /** 固定 NPC 才有的新欄位；一個都沒有的是舊的 id 表（只有 id 與名字），照舊收。 */
-const NEW_FIELDS = ['kind', 'nick', 'age', 'gender', 'body', 'faction', 'occupation', 'guard', 'wealth', 'home', 'haunts', 'persona', 'tendencies', 'bridge', 'sink', 'paths', 'flags', 'attrs', 'skills', 'kit', 'bridge_bp'] as const
+const NEW_FIELDS = ['kind', 'nick', 'age', 'gender', 'body', 'faction', 'occupation', 'guard', 'wealth', 'home', 'haunts', 'persona', 'tendencies', 'bridge', 'sink', 'paths', 'flags', 'attrs', 'skills', 'kit', 'bridge_bp', 'deck_bp'] as const
 
 /** 一筆固定 NPC 的格式（載入之後 ready 跑）。 */
 export function npcEntryProblems(e: Record<string, unknown>): string[] {
@@ -763,8 +763,9 @@ export function npcEntryProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.bridge !== undefined && e.bridge !== null && !(isRecord(e.bridge) && BRIDGE_PARAMS.every((b) => isSafeInt((e.bridge as Record<string, unknown>)[b]) && (e.bridge as Record<string, number>)[b]! >= 0 && (e.bridge as Record<string, number>)[b]! <= 100))) p.push('bridge 要是 null（沒有橋）或四項橋參數（各 0～100 的整數）')
-  // 那一座橋（fix-decisions D2）：查不查得到由 cyberware 的 ready 看
+  // 那一座橋與甲板（fix-decisions D2、fix-r52 E4）：查不查得到由 cyberware 的 ready 看
   if (e.bridge_bp !== undefined && !isText(e.bridge_bp)) p.push('bridge_bp 要是橋的設計圖的 id')
+  if (e.deck_bp !== undefined && !isText(e.deck_bp)) p.push('deck_bp 要是甲板的設計圖的 id')
   if (e.sink !== undefined && !isNat(e.sink)) p.push('sink 要是 0 以上的整數')
   if (e.flags !== undefined && !(Array.isArray(e.flags) && e.flags.every(isText))) p.push('flags 要是字串的陣列（例：no_steal）')
   if (e.attrs !== undefined && !(isRecord(e.attrs) && Object.entries(e.attrs).every(([a, v]) => (ATTR_IDS as readonly string[]).includes(a) && isSafeInt(v) && v >= 1))) p.push(`attrs 要是 { ${ATTR_IDS.join('、')}: 整數 }`)

@@ -229,7 +229,7 @@ describe('W3-H8 人在家裡面被事件的 move 帶到街上（DOWNTIME 7.4 節
     expect(res.errors).toEqual([])
     commit(g, res.changes)
   }
-  it('被帶到別塊街區：同一次提交接一份 home.left，家的實例關掉、inside 清掉；之後進得了門的檢查照「不在住處」、AI 的前往不再被擋', () => {
+  it('被帶到別塊街區：併進同一份報告（不另外接 home.left），家的實例關掉、inside 清掉；之後進得了門的檢查照「不在住處」、AI 的前往不再被擋', () => {
     const { game: g } = homeBase()
     const home = g.state.location.block!
     g.commit(enterDraft(g.k, g.state))
@@ -237,7 +237,7 @@ describe('W3-H8 人在家裡面被事件的 move 帶到街上（DOWNTIME 7.4 節
     const other = g.k.content.list<{ id: string }>('block').map((b) => b.id).find((b) => b !== home)!
     const before = g.state.reports.length
     carry(g, other)
-    expect(g.state.reports.slice(before).map((r) => r.action)).toEqual(['test.setup', 'home.left'])
+    expect(g.state.reports.slice(before).map((r) => r.action)).toEqual(['test.setup'])
     expect(readHome(g.state).inside).toBeNull()
     expect(insideOf(g.state)).toBeNull()
     expect(g.state.maps.instances[map]).toBeUndefined()
@@ -246,7 +246,7 @@ describe('W3-H8 人在家裡面被事件的 move 帶到街上（DOWNTIME 7.4 節
     expect(enterBlock(g.k, g.state)).toBe('你不在自己的住處。')
     const asked = g.k.hooks.run('world.enter_block' as never, { state: g.state, block: home, by: 'ai' } as never) as Array<{ owner: string; result: unknown }>
     expect(asked.filter((x) => x.owner === 'home' && x.result !== undefined)).toEqual([])
-    // 之後的提交不再多一份 home.left
+    // 之後的提交不會多一份 home.left
     const n = g.state.reports.length
     commit(g, [])
     expect(g.state.reports.slice(n).map((r) => r.action)).toEqual(['test.setup'])
@@ -257,7 +257,7 @@ describe('W3-H8 人在家裡面被事件的 move 帶到街上（DOWNTIME 7.4 節
     g.commit(enterDraft(g.k, g.state))
     carry(g, home)
     expect(insideOf(g.state)).toBeNull()
-    expect(g.state.reports.at(-1)!.action).toBe('home.left')
+    expect(g.state.reports.at(-1)!.action).toBe('test.setup')
   })
   it('在家裡面的提交（走動、不換圖）不接 home.left', () => {
     const { game: g } = homeBase()

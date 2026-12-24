@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import { PICK_SORTS, isFiltered, type PickFilter, type PickSort } from '../../lib/gearPickView'
 
 /**
@@ -19,10 +20,20 @@ const emit = defineEmits<{ (e: 'update:sort', v: PickSort): void; (e: 'update:fi
 const set = (patch: Partial<PickFilter>) => emit('update:filter', { ...props.filter, ...patch })
 const sortOpts = () => PICK_SORTS.filter((o) => !props.sorts || props.sorts.includes(o.id))
 const val = (e: Event) => (e.target as HTMLSelectElement).value
+const root = ref<HTMLElement | null>(null)
+/** 黏在頂端時改了條件：從清單的第一樣看起（不然停在原本捲到的中段） */
+watch(() => [props.sort, props.filter], async () => {
+  await nextTick()
+  const el = root.value
+  if (!el || el.getBoundingClientRect().top > 1 || getComputedStyle(el).position !== 'sticky') return
+  el.style.position = 'static'
+  el.scrollIntoView({ block: 'start' })
+  el.style.position = ''
+})
 </script>
 
 <template>
-  <div class="pickbar" data-pickbar role="group" aria-label="排序與篩選">
+  <div ref="root" class="pickbar" data-pickbar role="group" aria-label="排序與篩選">
     <label class="q">搜尋<input type="search" class="inp" :value="filter.query ?? ''" placeholder="名字、說明、牌子" data-pick-query @input="set({ query: ($event.target as HTMLInputElement).value })"></label>
     <label v-if="categoryOpts && categoryOpts.length > 1">分類<select class="inp" :value="filter.category ?? ''" data-pick-category @change="set({ category: val($event) })"><option value="">全部</option><option v-for="o in categoryOpts" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
     <label>{{ slotLabel ?? '部位' }}<select class="inp" :value="filter.slot" data-pick-slot @change="set({ slot: val($event) })"><option value="">全部</option><option v-for="o in slotOpts" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
@@ -39,5 +50,8 @@ const val = (e: Event) => (e.target as HTMLSelectElement).value
 .inp { min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 600 var(--fs-sm) var(--font); }
 .pickbar .chk { color: var(--ink-2); }
 .pickbar .q .inp { min-width: 0; width: 180px; }
+/* 排成一欄的畫面清單很長：黏在頂端，捲到哪裡都能搜尋、篩選 */
+@media (max-width: 960px) { .pickbar { position: sticky; top: 0; z-index: 4; padding: var(--space-3) 0; background: var(--bg-1); box-shadow: 0 2px 0 var(--line); } }
 @media (max-width: 640px) { .pickbar { gap: var(--space-2); } .pickbar .q { flex: 1 1 100%; } .pickbar .q .inp { flex: 1; width: auto; } }
+@media (--bp-phone-low) { .pickbar { flex-wrap: nowrap; overflow-x: auto; } .pickbar > * { flex: none; } }
 </style>

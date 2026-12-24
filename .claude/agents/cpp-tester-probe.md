@@ -1,7 +1,7 @@
 ---
 name: cpp-tester-probe
 description: CyberpunkPink 探針測試：用探針介面追蹤某個系統在執行時的行為（report 與 changes、掛鉤呼叫、登錄表內容、任務鏈每一步），輸出追蹤紀錄。追查行為或確認接線時使用。只用於 CyberpunkPink 專案。
-model: sonnet
+model: opus
 effort: medium
 hooks:
   PreToolUse:

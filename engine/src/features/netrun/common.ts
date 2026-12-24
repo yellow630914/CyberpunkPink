@@ -57,6 +57,9 @@ export function draft(state: GameState, run: NetRun | null, action: string, resu
   }
 }
 
+/** 現在在潛入裡嗎（子網外面那一層，公開的內海）：只看活動的名字，不 import dive。 */
+export const diving = (k: Pick<Kernel, 'activity'>, state: GameState): boolean => k.activity.active(state).some((a) => a.kind === 'dive')
+
 /** 固定子網前面接的生成路線上的一層（圖的 id 以 route_ 開頭）。 */
 export const isRouteSheet = (sheet: string | undefined): boolean => typeof sheet === 'string' && sheet.startsWith(ROUTE_PREFIX)
 

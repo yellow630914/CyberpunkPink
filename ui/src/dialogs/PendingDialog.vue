@@ -51,7 +51,7 @@ function later(p: PendingItem) {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="待處理" :sub="`${list.length} 件`" size="lg">
-    <template #header><Hint title="待處理">指令到期、討債上門、名冊上的人出事、人情被討、頻道的事件，都會列在這裡。會擋住行動的事（帳單付不出來、戰敗事件）觸發時會直接打開，其餘的進鈴鐺。有期限的事過期時，照事件寫的後果處理。</Hint></template>
+    <template #header><Hint title="待處理">指令到期、討債上門、名冊上的人出事、頻道的事件，都會列在這裡。會擋住行動的事（帳單付不出來、戰敗事件）觸發時會直接打開，其餘的進鈴鐺。有期限的事過期時，照事件寫的後果處理。</Hint></template>
     <p v-if="director.deferred || director.notices" class="dir" data-director>事件導演排著：延後的事件 {{ director.deferred }} 件、排隊的通知 {{ director.notices }} 則。時候到了會自己跳出來。</p>
     <div v-if="!list.length" class="empty-note">沒有要處理的事。</div>
     <div class="grid2">

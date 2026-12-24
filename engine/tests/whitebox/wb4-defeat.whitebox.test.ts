@@ -220,7 +220,7 @@ describe('不變式 4078 不演版的走法（playSkipped；COMBAT_SYSTEM 8.3 �
 })
 
 describe('不變式 4079 敵人的戰敗欄（winnersOf、defeatRefsOf；M7-engine-followups-5 U11；ENEMIES 第 6、9 節）', () => {
-  const k = (enemies: Record<string, Rec>) => ({ content: { get: (_kind: string, id: string) => enemies[id] } })
+  const k = (enemies: Record<string, Rec>) => ({ content: { hasKind: (kind: string) => kind === 'enemy', get: (_kind: string, id: string) => enemies[id] } })
   const unit = (id: string, enemy: string, over: Rec = {}) => ({ id, side: 'foe', enemy, tags: [], out: null, ...over })
   const battle = (units: Rec[], faction?: string) => ({ units: Object.fromEntries(units.map((u) => [u.id, u])), origin: { by: 'test', ...(faction ? { faction } : {}) }, field: {} })
 

@@ -46,6 +46,8 @@ export const useFx = defineStore('fx', () => {
     let cues: FxCue[] = []
     try { cues = engine.fx.cues(reports) } catch { cues = [] }
     lastCues = cues
+    // 戰鬥與場景的特效畫在頁面上：這時開著的設定、讀檔等視窗要蓋住它。買東西、檢定這些在視窗裡做的照舊畫在最上面
+    stage?.under?.(engine.inBattle || engine.scene.active())
     if (cues.length > 0) using?.play(cues)
     return cues
   }

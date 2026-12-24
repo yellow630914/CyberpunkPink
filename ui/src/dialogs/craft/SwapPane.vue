@@ -16,6 +16,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { DEGREE_LABEL, MATERIAL_NAME, POOL_NAME, gradeOf, minutesText, partIcon, pct, signed, statDiff, weightText } from '../../lib/craftView'
 import { legalName } from '../../lib/gearView'
+import { usePick } from '../../lib/usePick'
 import type { SwapOpts } from '@engine/src/features/craft'
 
 /**
@@ -26,9 +27,7 @@ const props = defineProps<{ uid?: string }>()
 const eng = useEngine()
 const ui = useUi()
 
-const uid = ref(props.uid ?? eng.craft.products()[0]?.data?.uid as string ?? '')
-const stack = computed(() => eng.craft.products().find((s) => s.data?.uid === uid.value) ?? null)
-watch(() => eng.craft.products().map((s) => s.data?.uid), (u) => { if (!u.includes(uid.value)) uid.value = (u[0] as string | undefined) ?? '' })
+const { id: uid, item: stack } = usePick(() => eng.craft.products(), (s) => String(s.data?.uid ?? ''), props.uid)
 const detail = computed(() => (stack.value ? eng.craft.detail(stack.value) : null))
 
 /** 這件成品的每一個位置：每個槽的每一格（有零件的列出零件，空的選配槽也列） */
@@ -75,7 +74,7 @@ const reason = computed(() => (preview.value ? preview.value.block : '先選要�
       <aside class="panel cut pad"><p class="h">成品</p><ProductList v-model="uid" /></aside>
       <section class="panel cut pad" data-swap-slots>
         <template v-if="detail">
-          <p class="h">{{ detail.info.bp.name }}的零件<Hint title="換零件">點一個位置，再從右邊選要換上去的零件。換下來的零件回背包（生體的換下來就死）；空的選配槽也可以裝一個。</Hint></p>
+          <p class="h">{{ detail.info.bp.name }}的零件<Hint title="換零件">點一個位置，再選要換上去的零件。換下來的零件回背包（生體的換下來就死）；空的選配槽也可以裝一個。</Hint></p>
           <button v-for="r in rows" :key="r.key" type="button" class="lrow sr" :class="{ on: r.key === rowKey }" :data-swap-row="r.key" @click="rowKey = r.key">
             <ItemSlot :item="r.part ? { id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.type) } : null" :slot-icon="partIcon(r.type)" size="sm" inert />
             <span class="grow"><b>{{ partTypeName(r.type) }}<template v-if="r.index > 0"> 第 {{ r.index + 1 }} 個</template></b><small>{{ r.part ? `${r.part.name}・${brandName(r.part.brand)}・${MATERIAL_NAME[r.part.material] ?? r.part.material}` : '空' }}</small></span>

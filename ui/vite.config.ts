@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { bpMedia } from './src/lib/breakpoints'
 
 // base './'：建出來的 dist/ 放在任何路徑底下都能用（路由用 hash，不需要伺服器改寫）。
 export default defineConfig({
@@ -14,6 +15,8 @@ export default defineConfig({
   // imported module），測試連線一毫秒就失敗、被說成「連不到這個服務」（0kh，使用者 2026-12-17）。
   optimizeDeps: { include: ['openai', '@anthropic-ai/sdk', '@google/genai'] },
   plugins: [vue()],
+  // 樣式的斷點名字（`@media (--bp-phone)`）換成 lib/breakpoints 的條件
+  css: { postcss: { plugins: [bpMedia] } },
   resolve: { alias: { '@engine': fileURLToPath(new URL('../engine', import.meta.url)) } },
   // 開發伺服器固定 5317（使用者 2026-12-04：預設的 5173 跟 Elondia 撞）；strictPort：被佔用就直接報錯，不默默換埠。
   server: { port: 5317, strictPort: true, fs: { allow: ['..'] } },

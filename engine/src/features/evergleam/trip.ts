@@ -392,7 +392,7 @@ function sinkRows(state: GameState, run: Pick<EvRun, 'sink0'>): EvLast['sink'] {
 const END_LINE: Record<EndHow, string> = {
   bell: '出口鈴響了：你們出來了，東西都帶著。',
   clear: '接待員為你們散場：出口自動打開，東西都帶著。',
-  logout: '你們登出了：這一趟永晝園到這裡為止。',
+  logout: '你們離開了園子：這一趟永晝園到這裡為止。',
   defeat: '你們倒在園裡：這一趟永晝園到這裡為止。',
 }
 

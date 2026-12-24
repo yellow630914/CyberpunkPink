@@ -636,6 +636,13 @@ describe('地圖標記的開啟點（W32、W33；DATA 14.11）', () => {
     expect(questMarkers(g.k, g.state, { district: 'd_old', block: 'blk_home', facility: 'shop' }).every((m) => m.role === 'start' && m.status === 'available' && m.priority === 'quest')).toBe(true)
   })
 
+  it('開頭只在幾點到幾點成立的，標記寫出時間；沒有時段的不寫（v0.1.4 C1）', () => {
+    const where = { where: 'block', block: 'blk_home' }
+    const g = rig({ quests: [mk('fx_h', { kind: 'npc', npc: 'npc_lian', where, requires: { hours: [0, 23] } }), mk('fx_n', { kind: 'npc', npc: 'npc_lian', where })] })
+    const hint = Object.fromEntries(questMarkers(g.k, g.state, { block: 'blk_home' }).map((m) => [m.quest, m.where.hint]))
+    expect(hint).toEqual({ fx_h: '只在 0 點到 23 點', fx_n: undefined })
+  })
+
   it('跟著 npc 的 npc 線（沒寫 where）標在那個人所在的格子：要有人（npc_here）在這裡', () => {
     const g = rig({ quests: [mk('fx_n', { kind: 'npc', npc: 'npc_lian' })] })
     expect(questMarkers(g.k, g.state, { block: 'blk_home' })).toEqual([])

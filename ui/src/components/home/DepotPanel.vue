@@ -45,7 +45,7 @@ const takeReq = (s: { item: string; key: string }, to: string) => ({ item: s.ite
           <ReasonButton sm :reason="e.home.depotTakeBlock(takeReq(s, 'bag'))" data-depot-bag @go="run(e.home.depotTake(takeReq(s, 'bag')))">取到背包</ReasonButton>
           <ReasonButton v-if="target" sm :reason="e.home.depotTakeBlock(takeReq(s, target))" data-depot-box @go="run(e.home.depotTake(takeReq(s, target)))">放進箱子</ReasonButton>
         </div>
-        <label v-if="into === undefined && boxes.length > 1" class="pickbox">放進哪個箱子 <select v-model="pick" class="sel" data-depot-target><option v-for="b in boxes" :key="b.id" :value="b.id">{{ b.name }}</option></select></label>
+        <label v-if="into === undefined && boxes.length > 1" class="pickbox">放進哪個箱子 <select :value="target" class="sel" data-depot-target @change="pick = ($event.target as HTMLSelectElement).value"><option v-for="b in boxes" :key="b.id" :value="b.id">{{ b.name }}</option></select></label>
       </div>
       <div v-if="view.cash > 0" class="grp" data-depot-cash>
         <span class="k">現金 <MoneyTag kind="cash" :amount="view.cash" :size="12" /></span>

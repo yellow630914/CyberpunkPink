@@ -369,6 +369,17 @@ const firstBlocked = computed(() => {
   list.sort((x, y) => x[0] - y[0])
   return list[0] ?? null
 })
+/** 步驟列放不下時，把目前這一步捲到中間（只捲那一列） */
+const stepsEl = ref<HTMLElement | null>(null)
+function showStep() {
+  const nav = stepsEl.value
+  const on = nav?.querySelector<HTMLElement>('.st.on')
+  if (!nav || !on) return
+  const a = nav.getBoundingClientRect(), b = on.getBoundingClientRect()
+  nav.scrollLeft += b.left - a.left - (a.width - b.width) / 2
+}
+onMounted(showStep)
+watch(stepIdx, showStep, { flush: 'post' })
 function next() { if (stepIdx.value < STEPS.length - 1) stepIdx.value++ }
 /** 「下一步」被擋時，在按鈕旁邊直接寫缺什麼（0ap U2）：這一步的原因是引擎的 blocks；世界與內容篩選沒有擋 */
 const nextWhy = computed<string | null>(() => (stepIdx.value < STEPS.length - 1 ? block.value : firstBlocked.value ? firstBlocked.value[1] : null))
@@ -413,7 +424,7 @@ function start() {
   ui.toast('角色建好了。')
   draftClosed = true
   clearDraft()
-  router.push('/')
+  router.replace('/')
 }
 const bridgeName = computed(() => bridge.value === null ? '沒有橋' : typeof bridge.value === 'string' ? e.creation.blueprint(bridge.value)?.name ?? bridge.value : '（還沒選）')
 /** 生命軌跡每一條會變成什麼（引擎的 lifepathResults） */
@@ -431,7 +442,7 @@ const startRows = computed(() => {
 <template>
   <div class="ng">
     <StatusBar back bare title="開新局與建角" />
-    <nav class="steps" aria-label="步驟">
+    <nav ref="stepsEl" class="steps" aria-label="步驟">
       <button v-for="(s, i) in STEPS" :key="String(s.id)" type="button" class="st" :class="{ on: i === stepIdx, done: i < stepIdx }" @click="go(i)">
         <span class="mono">{{ typeof s.id === 'number' ? s.id : i === 0 ? '世' : '篩' }}</span>{{ s.name }}
       </button>

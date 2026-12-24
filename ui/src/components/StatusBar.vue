@@ -6,13 +6,15 @@ import { useEngine } from '../stores/engine'
 import { useAudio } from '../stores/audio'
 import { favorTotals } from '../lib/peopleView'
 import { unfinished } from '../lib/imageQueueView'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { tighten } from '../lib/tighten'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
 import { QUICKSAVE_IN_COMBAT, inCombatNow } from '../lib/keys'
 import { useRoute } from 'vue-router'
+import { withKey } from '../lib/breakpoints'
 
 /**
  * 狀態列（UI.md 3.1 節）：時間、所在、錢、帳單倒數、敵對值最高的兩個、鈴鐺、選單。全頁共用。
@@ -37,6 +39,27 @@ const router = useRouter()
 const route = useRoute()
 /** 戰鬥畫面裡快速存檔鈕與 F5／Ctrl+S 同一句提示、不存檔（0in） */
 const inCombat = computed(() => inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active))
+const eventTitle = (c: (typeof cityEvents.value)[number]): string => `${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`
+/** 放不下就照順序收（每一級收什麼在下面的樣式）：不切字、不掉到第二行。會折行的版面（直放的手機）不收 */
+const TIGHT_LEVELS = 9
+const bar = ref<HTMLElement | null>(null)
+function fit(): void {
+  const el = bar.value
+  if (!el) return
+  const parts = [...el.querySelectorAll<HTMLElement>('.ttl, .info')]
+  tighten(el, () => parts.some((x) => x.scrollWidth > x.clientWidth + 1), getComputedStyle(el).flexWrap === 'wrap' ? 0 : TIGHT_LEVELS)
+}
+let seen: ResizeObserver | null = null
+onMounted(() => {
+  fit()
+  void document.fonts?.ready.then(fit)
+  if (typeof ResizeObserver === 'undefined' || !bar.value) return
+  let w = 0
+  seen = new ResizeObserver(() => { const now = bar.value?.clientWidth ?? 0; if (now !== w) { w = now; fit() } })
+  seen.observe(bar.value)
+})
+onUpdated(fit)
+onBeforeUnmount(() => seen?.disconnect())
 /** 點選單外面就關（0i7；原本只有再按 ≡ 或 Esc 才關） */
 const menuWrap = ref<HTMLElement | null>(null)
 function onOutside(ev: Event) {
@@ -70,20 +93,23 @@ function undoStep() {
 </script>
 
 <template>
-  <header class="status" :class="{ back }" data-judge-free data-status-bar>
+  <header class="status" :class="{ back }" data-judge-free data-status-bar ref="bar">
     <button v-if="back" type="button" class="btn sm" @click="router.push(inGame ? '/' : '/title')">{{ inGame ? '← 主畫面' : '← 標題' }}</button>
-    <div v-else class="logo"><Logo /><span class="hide-m">CYBERPUNK PINK</span></div>
+    <div v-else class="logo"><Logo /><span class="hide-m brand">CYBERPUNK PINK</span></div>
     <b v-if="title" class="ttl">{{ title }}</b>
     <div v-if="inGame" class="info" data-status-info>
       <div class="sep hide-m" />
-      <div class="st fixed"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
+      <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m wk">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
       <div class="sep hide-m" />
-      <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span>{{ g.blockName }}</div>
+      <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span><span class="blk">{{ g.blockName }}</span></div>
       <div class="sep hide-t" />
-      <div class="st fixed money-st" data-fx="money"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
-      <div class="st hide-m">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日，會結算房租、義體訂閱、債務利息與薪水。付不起的項目，會依順序走下坡路。</Hint></div>
-      <div v-if="cityEvents.length" class="st ce-top" data-status-city-events><span v-for="c in cityEvents" :key="c.id" class="tag" :class="c.phase === 'on' ? 'warn' : ''" :title="`${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`" data-status-city-event>{{ c.phase === 'on' ? '進行中' : '預告' }}・{{ c.name }}（{{ c.leftText }}）</span></div>
-      <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
+      <div class="st money-st" data-fx="money"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
+      <div class="st hide-m bill-st">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日，會結算房租、義體訂閱、債務利息與薪水。付不起的項目，會依順序走下坡路。</Hint></div>
+      <div v-if="cityEvents.length" class="st ce-top" data-status-city-events>
+        <span v-for="c in cityEvents" :key="c.id" class="tag ce" :class="c.phase === 'on' ? 'warn' : ''" :title="eventTitle(c)" data-status-city-event>{{ c.phase === 'on' ? '進行中' : '預告' }}・{{ c.name }}<span class="ce-left">（{{ c.leftText }}）</span></span>
+        <span class="tag ce-n" :title="cityEvents.map((c) => `${c.name}（${c.leftText}）`).join('、')" aria-hidden="true">大事 {{ cityEvents.length }}</span>
+      </div>
+      <div class="st hide-t hos-st">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
     </div>
     <div class="grow" />
     <button v-if="eng.images.jobs().length > 0" type="button" class="ibtn cut-bg" :aria-label="`生圖佇列 ${imageActive} 張進行中`" title="生圖佇列" data-image-queue-btn @click="ui.openRoot('imagequeue')">
@@ -97,10 +123,10 @@ function undoStep() {
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="讀檔" :title="eng.judgeWhy || '讀檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-load-btn @click="openSaves('slots')">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M12 18v-6m-3 3l3-3 3 3" fill="none" stroke="#F06AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(inCombat || eng.judgeWhy) }" aria-label="快速存檔" :title="inCombat ? QUICKSAVE_IN_COMBAT : eng.judgeWhy || '快速存檔（F5）：存進固定的快速存檔格'" :aria-disabled="inCombat || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(inCombat || eng.judgeWhy) }" aria-label="快速存檔" :title="inCombat ? QUICKSAVE_IN_COMBAT : eng.judgeWhy || `${withKey('快速存檔', 'F5')}：存進固定的快速存檔格`" :aria-disabled="inCombat || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><path d="M13 7l-4 6h3l-1 5 4-6h-3z" fill="#F06AA0"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || '快速讀檔（F9）：讀回快速存檔格'" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || `${withKey('快速讀檔', 'F9')}：讀回快速存檔格`" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M13 10l-4 5h3l-1 4 4-5h-3z" fill="#F06AA0"/></svg>
       </button>
     </div>
@@ -108,12 +134,12 @@ function undoStep() {
     <button type="button" class="ibtn cut-bg mute-btn" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
-    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${pendingCount} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
+    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${pendingCount} 件`" :title="withKey('待處理', 'N')" @click="ui.openRoot('pending')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
       <span v-if="pendingCount" class="badge-n" data-badge>{{ pendingCount }}</span>
     </button>
     <div ref="menuWrap" class="menu-wrap">
-      <button type="button" class="ibtn cut-bg" aria-label="選單" title="選單（Esc）" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">
+      <button type="button" class="ibtn cut-bg" aria-label="選單" :title="withKey('選單', 'Esc')" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="10.5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="16" width="10" height="3" rx="1.5" fill="#F06AA0" /></svg>
       </button>
       <div v-if="ui.menuOpen" class="menu panel" @click.self="ui.menuOpen = false">
@@ -130,15 +156,15 @@ function undoStep() {
 
 <style scoped>
 .status { flex: none; height: 52px; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-5); background: var(--bg-term); border-bottom: 2px solid var(--line); position: relative; z-index: var(--z-sheet); min-width: 0; max-width: 100%; overflow-x: clip; }
-/* 中間的資訊群可以收縮（次要的 .st 被切掉，不撐寬整條）；右邊的鈴鐺與選單群固定在右邊（0ke-C） */
+/* 中間的資訊群可以收縮，不撐寬整條；放不下時照 data-tight 一級一級收（lib/tighten）。右邊的鈴鐺與選單群固定在右邊（0ke-C） */
 .info { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .right { display: flex; align-items: center; gap: var(--space-4); flex: none; margin-left: auto; }
 .logo { display: flex; align-items: center; gap: var(--space-3); font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
 .ttl { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.st.fixed { flex: none; overflow: visible; }
+.st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; min-width: 0; }
 .st b { color: var(--ink); font-weight: 800; }
-.ce-top { gap: var(--space-2); min-width: 7em; flex: 0 1 auto; overflow: hidden; }
+.ce-top { gap: var(--space-2); }
+.ce-top .tag.ce-n { display: none; }
 /* .tag 是 inline-flex，text-overflow 對它不生效（0ju-B：標籤被切掉沒有「…」）：這裡換成 block；title 有全文 */
 .ce-top .tag { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22em; }
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
@@ -157,7 +183,14 @@ function undoStep() {
 [data-skin="net"] .status { background: var(--bg-1); border-bottom: 3px solid var(--o); }
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
-@media (max-width: 720px) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
+/* 放不下時收東西的順序：遊戲名 → 大事剩幾天 → 星期與直線 → 第二個敵對的勢力 → 大事併成一個數字 → 街區名（留區） → 敵對值 → 帳單 → 大事 */
+.status[data-tight~="1"] .brand, .status[data-tight~="2"] .ce-left, .status[data-tight~="3"] :is(.wk, .sep), .status[data-tight~="4"] .hos + .hos,
+.status[data-tight~="5"] .ce, .status[data-tight~="6"] .blk, .status[data-tight~="7"] .hos-st, .status[data-tight~="8"] .bill-st, .status[data-tight~="9"] .ce-top { display: none; }
+.status[data-tight~="3"] .info { gap: var(--space-3); }
+.status[data-tight~="5"] .ce-n { display: block; }
+@media (--bp-phone) { .hide-m { display: none; } .ce-top { min-width: 7em; flex: 0 1 auto; overflow: hidden; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
+/* 橫放的手機很矮：只佔一排，快速存讀檔不另起一列 */
+@media (--bp-phone-low) { .status { flex-wrap: nowrap; } .qs { order: 0; flex: none; } }
 /* 手機：帳戶與現金都要看得到（0ap U24）；窄到放不下時先收靜音鈕（設定裡還有），再收 Logo */
 @media (max-width: 400px) { .status { gap: var(--space-2); padding: 0 var(--space-3); } .st { gap: var(--space-2); } .mute-btn { display: none; } }
 @media (max-width: 340px) { .logo { display: none; } }

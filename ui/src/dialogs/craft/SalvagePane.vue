@@ -10,6 +10,7 @@ import { partTypeName } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { minutesText, pct } from '../../lib/craftView'
+import { usePick } from '../../lib/usePick'
 
 /**
  * 拆解（CRAFTING 第 10.4 節）：背包裡的一件成品拆成零件。先顯示每個零件完好拆下來的機率（引擎的 salvagePreview）；
@@ -18,11 +19,11 @@ import { minutesText, pct } from '../../lib/craftView'
 const props = defineProps<{ uid?: string }>()
 const eng = useEngine()
 const ui = useUi()
-const uid = ref(props.uid ?? (eng.craft.products()[0]?.data?.uid as string | undefined) ?? '')
-watch(() => eng.craft.products().map((s) => s.data?.uid), (u) => { if (!u.includes(uid.value)) uid.value = (u[0] as string | undefined) ?? '' })
+/** 拆掉的那一件不在了就是沒選，不換成下一件（lib/usePick.ts）；結果留到點別件為止 */
+const { id: uid, item: stack } = usePick(() => eng.craft.products(), (s) => String(s.data?.uid ?? ''), props.uid)
 const byId = ref('')
 const byArg = computed(() => (byId.value ? { by: byId.value } : {}))
-const preview = computed(() => (uid.value ? eng.craft.salvagePreview({ uid: uid.value, ...byArg.value }) : null))
+const preview = computed(() => (stack.value ? eng.craft.salvagePreview({ uid: uid.value, ...byArg.value }) : null))
 const done = ref<{ result: string; lines: string[] } | null>(null)
 watch(uid, () => { done.value = null })
 function salvage() {

@@ -537,6 +537,9 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         if (typeof s.rogue === 'string' && place.rogue_doors?.includes(s.rogue) && place.block !== undefined) where = { kind: 'rogue', id: s.rogue, name: nameOf(k, 'rogue_ai', s.rogue) }
         break
     }
+    // 開頭只在幾點到幾點成立（requires.hours）：標記寫出時間，免得過了就不見、看不出為什麼（長局 L8-④）
+    const hours = isRecord(s.requires) ? s.requires.hours : undefined
+    if (where && where.hint === undefined && Array.isArray(hours) && hours.length === 2) where = { ...where, hint: `只在 ${hours[0]} 點到 ${hours[1]} 點` }
     if (where) {
       const at = markerAt(k, place, where, s.kind === 'npc' ? s.where : s.kind === 'block' ? { where: 'block', block: s.block, ...(typeof s.facility === 'string' ? { facility: s.facility } : {}) } : undefined)
       out.push({ quest: e.id, role: 'start', where, status: 'available', priority: 'quest', title: titleOf(e), ...(at ? { at } : {}) })

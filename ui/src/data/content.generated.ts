@@ -1069,11 +1069,11 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 4,
-    "effect": "感載上限 +4。"
+    "effect": "戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 5,
-    "effect": "生命上限 +5。"
+    "effect": "戰鬥裡，生命上限 +5。"
    }
   ],
   "skills": [
@@ -1591,7 +1591,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 4,
-    "effect": "感載上限 +4。"
+    "effect": "戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 5,
@@ -2105,7 +2105,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 2,
-    "effect": "感載上限 +4。"
+    "effect": "戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 3,
@@ -2889,7 +2889,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "擋",
     "cost": "1 個中人情；每場 1",
     "weight": "7 格",
-    "real": "一名隊友被制伏時觸發：叫來的人剪斷束帶，制伏解除，他留在原來那一格。全隊倒下時，戰敗事件多一個選項「被贖回」：付等級×1,000 C$，跳過事件的內容，委託照戰敗處理。",
+    "real": "一名隊友被制伏時觸發：叫來的人剪斷束帶，制伏解除，他留在原來那一格。打輸（全隊倒下或投降）時，戰敗事件多一個選項「被贖回」：付等級×1,000 C$，跳過事件的內容，委託照戰敗處理。",
     "net": "一名隊友被釘住時觸發：釘子拆掉，他回到戰鬥。",
     "opinion": "—",
     "icon": "sk_broker_6d0a29",
@@ -3675,7 +3675,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
    },
    {
     "tier": 3,
-    "effect": "感載上限 +4。"
+    "effect": "內海戰鬥裡，感載上限 +4。"
    },
    {
     "tier": 4,

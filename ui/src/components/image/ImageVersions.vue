@@ -8,6 +8,7 @@ import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
 import Overlay from '../Overlay.vue'
+import { withKey } from '../../lib/breakpoints'
 
 /**
  * 一張圖的版本（立繪、紀錄的插圖共用；PROMPTS 10.6、UI 15.4）。照 ElondiaRPG：
@@ -199,7 +200,7 @@ const zoomed = ref(false)
   <Teleport to="body">
     <Overlay v-if="zoomed && url" class="iv-zoom" close-on="any" aria-label="放大看" data-zoom @close="zoomed = false">
       <img :src="url" :alt="label || '生成的圖'" data-zoom-image>
-      <button type="button" class="btn sm pri iv-zoom-close" data-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
+      <button type="button" class="btn sm pri iv-zoom-close" data-zoom-close @click.stop="zoomed = false">{{ withKey('關閉', 'Esc') }}</button>
     </Overlay>
   </Teleport>
 </div>
@@ -229,7 +230,7 @@ const zoomed = ref(false)
 .iv-bar-p { height: 6px; background: var(--bg-term); position: relative; }
 .iv-bar-p i { position: absolute; inset: 0 auto 0 0; background: var(--a); }
 .iv-st-ov { z-index: calc(var(--z-dialog) + 2); padding: var(--space-4); }
-@media (max-width: 720px) { .iv-st-ov { padding: 0; } }
+@media (--bp-phone) { .iv-st-ov { padding: 0; } }
 .iv-zoom { z-index: calc(var(--z-toast) + 10); align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
 .iv-zoom img { position: static; max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
 .iv-zoom-close { cursor: pointer; }

@@ -48,7 +48,7 @@ const newest = computed(() => {
 const canContinue = computed(() => playing.value || newest.value !== null)
 /** 繼續：有進行中的局就回主畫面；沒有就讀最新的存檔（讀不進來顯示引擎的原因） */
 async function goOn() {
-  if (playing.value) { router.push('/'); return }
+  if (playing.value) { router.replace('/'); return }
   await sv.whenReady // 存檔還在讀（含舊版的搬家）時，繼續要等它
   const n = newest.value
   if (!n) return
@@ -57,7 +57,7 @@ async function goOn() {
   const err = n.list === 'quick' ? sv.quickLoad() : sv.loadFrom(n.list, n.i)
   if (err) { ui.toast(err, 'warn'); return }
   // 0ji：換頁時 App 會 closeAll，世界包對不上的載入報告要等換頁完成再打開才留得住
-  await router.push('/')
+  await router.replace('/')
   await nextTick()
   sv.reopenPackReport()
 }

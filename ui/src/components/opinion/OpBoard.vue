@@ -56,8 +56,11 @@ const lit = (id: Cell, can: boolean): boolean => props.live && (props.pick ? pro
 .ow, .df { font-size: var(--fs-fine); color: var(--ink-2); }
 .shield { position: absolute; right: 6px; bottom: 6px; font-size: var(--fs-md); }
 .why { position: absolute; left: 6px; bottom: 6px; }
-@media (max-width: 720px) {
-  .cell { min-height: 88px; padding: var(--space-2); }
+@media (--bp-phone) {
+  /* 手機：第一行只放圖標與分數，名字自己一行；「?」移到右下角，不壓「要 N 聲量」 */
+  .cell { min-height: 88px; padding: 30px var(--space-2) var(--space-2); }
+  .top > :not(b) { position: absolute; left: 6px; top: 5px; }
+  .why { left: auto; right: 4px; bottom: 4px; }
   .top b { font-size: var(--fs-sm); }
   .pt { font-size: var(--fs-md); }
 }

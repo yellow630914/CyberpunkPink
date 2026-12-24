@@ -17,7 +17,7 @@ const emit = defineEmits<{ (e: 'pick', m: QuestMarker): void }>()
     <li v-for="(m, i) in items" :key="`${m.role}:${m.quest}:${m.node ?? ''}:${i}`">
       <button type="button" class="qrow" :class="{ urgent: m.status === 'urgent' }" data-quest-row :data-quest-role="m.role" @click="emit('pick', m)">
         <span class="qi" :class="['q-' + m.role, { urgent: m.status === 'urgent' }]" aria-hidden="true">{{ m.role === 'start' ? '!' : '?' }}</span>
-        <span class="qt">{{ markerText(m, tidyTitle) }}<small v-if="m.where.kind !== 'board' && m.where.name">{{ m.where.name }}</small><small v-if="m.where.hint" data-quest-where-hint>{{ hintShown(m.where.hint) }}</small></span>
+        <span class="qt">{{ markerText(m, tidyTitle) }}<small v-if="m.where.kind === 'board'" data-quest-board>在牆報板接</small><small v-else-if="m.where.name">{{ m.where.name }}</small><small v-if="m.where.hint" data-quest-where-hint>{{ hintShown(m.where.hint) }}</small></span>
       </button>
     </li>
   </ul>

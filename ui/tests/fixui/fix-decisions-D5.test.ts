@@ -7,6 +7,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEngine } from '../../src/stores/engine'
 import { entryOf } from '../../src/lib/worldView'
 import WayLine from '../../src/components/WayLine.vue'
+import GridMap from '../../src/components/GridMap.vue'
+import { wayShut } from '../../src/lib/wayView'
 import OpHand from '../../src/components/opinion/OpHand.vue'
 import MainScreen from '../../src/screens/MainScreen.vue'
 
@@ -70,6 +72,39 @@ describe('D5 指路', () => {
     expect(html).toMatch(/class="nm"[^>]*data-way-to/)
     expect(html).toMatch(/class="cut nm"[^>]*data-way-via|class="nm cut"[^>]*data-way-via/)
     expect(html).toMatch(/<i[^>]*>\u00a0出口<\/i>/)
+  })
+})
+
+describe('指路剩下的兩處', () => {
+  const seen = (cells: string[]) => (x: number, y: number) => (cells.includes(`${x},${y}`) ? 'visible' as const : 'hidden' as const)
+  const at = async (way: { x: number; y: number }, fog?: (x: number, y: number) => 'visible' | 'hidden') => {
+    const h = await render(GridMap, { w: 30, h: 30, cell: () => ({ kind: 'street' }), label: '圖', viewport: { w: 11, h: 9 }, center: { x: 15, y: 15 }, way, fog })
+    const m = h.match(/data-way-mark[^>]*><i[^>]*>([^<]*)<\/i>/)
+    const pos = h.match(/translate\((-?[\d.]+)%, ?(-?[\d.]+)%\);" data-way-mark/)
+    const v = h.match(/data-viewport="(\d+),(\d+)/)!
+    return m && pos ? [Number(pos[1]) / 100 + Number(v[1]), Number(pos[2]) / 100 + Number(v[2]), m[1]] : null
+  }
+  it('該走的那一格還沒探索：箭頭畫在離它最近的看過的格子上，黑格上沒有框；探索到了就框它', async () => {
+    const known = ['15,15', '16,15', '17,15', '15,14']
+    expect(await at({ x: 19, y: 15 }, seen(known))).toEqual([17, 15, '→'])
+    expect(await at({ x: 15, y: 11 }, seen(known))).toEqual([15, 14, '↑'])
+    // 目標在視窗外又沒探索：也不畫在邊上的黑格
+    expect(await at({ x: 29, y: 15 }, seen(known))).toEqual([17, 15, '→'])
+    expect(await at({ x: 19, y: 15 }, seen([...known, '19,15']))).toEqual([19, 15, ''])
+  })
+  it('目的地的店沒開：寫引擎的那一句（帶店名），指路照舊；開著、只指到街區就不寫', async () => {
+    const e = start()
+    const all = e.world.graph().blocks.flatMap((b) => e.world.blockPlaces(b.id).map((p) => ({ ...p, block: b.id })))
+    const shut = all.find((p) => !p.open)!, open = all.find((p) => p.open)!
+    const dest = (p: typeof shut) => ({ block: p.block, marker: p.marker, name: p.name })
+    const text = `${shut.name}現在沒有開。營業時間：${shut.hours}。`
+    expect(wayShut(dest(shut), e.world.blockPlaces(shut.block))).toBe(text)
+    expect(wayShut(dest(open), e.world.blockPlaces(open.block))).toBeNull()
+    expect(wayShut({ block: shut.block, name: '那一塊' }, e.world.blockPlaces(shut.block))).toBeNull()
+    e.world.setDestination(dest(shut))
+    const html = await render(MainScreen)
+    expect(html).toContain(text)
+    expect(html).toContain('data-way-mark')
   })
 })
 

@@ -115,7 +115,7 @@ const done = () => ui.close(props.entryId)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
-    <template #header><Hint title="區域地圖與城市地圖">「區域」：你所在這一區的街區與橋接區，點街區看那一塊，點箭頭換到通往的那一區。「城市」：上半部是全城圖（所在的區、住處、進行中任務的目標、已知線索，點一個區切過去），下半部是交通路網，可查路線與各線的站、車資。怎麼過去，看旁邊「怎麼移動」的「?」。快捷鍵 M。</Hint></template>
+    <template #header><Hint title="區域地圖與城市地圖">「區域」：你所在這一區的街區與橋接區，點街區看那一塊，點箭頭換到通往的那一區。「城市」：上半部是全城圖（所在的區、住處、進行中任務的目標、已知線索，點一個區切過去），下半部是交通路網，可查路線與各線的站、車資。怎麼過去，看旁邊「怎麼移動」的「?」。<span class="by-key">快捷鍵 M。</span></Hint></template>
     <!-- 城市的大事（預告中、進行中；引擎的 cityEventsView） -->
     <CityEventTags class="events" :rows="e.world.cityEvents()" />
     <Tabs v-model="tab" :tabs="tabs" class="tabs" />

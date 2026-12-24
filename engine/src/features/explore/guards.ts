@@ -94,6 +94,8 @@ export function sheetOfPost(map: SpecialMapEntry, state: GameState, mapId: strin
   return undefined
 }
 
+/** 給畫面看的勢力：沒有勢力（none）是 null。戰鬥的 origin.faction 照原本寫（none 是明說沒有勢力，和沒寫不一樣）。 */
+export const factionShown = (g: Group): string | null => (g.faction === undefined || g.faction === 'none' ? null : g.faction)
 /** 一組的名字：寫了用它，沒寫用成員站的崗位的名字。 */
 export const groupName = (g: Group, marker?: MarkerDef): string => g.name ?? marker?.name ?? g.id
 

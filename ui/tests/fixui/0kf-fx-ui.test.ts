@@ -274,6 +274,6 @@ describe('0kf 不變式 3788：彈幕只走一條半透明的窄帶，不蓋卡�
   })
   it('戰場面板底下預留那一條（padding-bottom），彈幕不壓在卡片上', () => {
     const css = readFileSync(join(__dirname, '../../src/styles/battle.css'), 'utf8')
-    expect(css).toMatch(/\.bt-fieldp \{[^}]*padding-bottom: calc\(/)
+    expect(css).toMatch(/\.bt-fieldp \{[^}]*--band: calc\([^;]*;[^}]*padding-bottom: var\(--band\)/)
   })
 })

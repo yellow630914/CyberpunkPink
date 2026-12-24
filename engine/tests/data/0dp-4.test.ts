@@ -235,7 +235,7 @@ describe('0dp-4：宵與諾瓦的秘密（世界書）', () => {
   it('reveal_gates.json 兩條 basis 是 line、暫定、指到 end_wall，flag_source.line 指到立旗標的那一行', () => {
     const gates = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/import/lore/reveal_gates.json', import.meta.url)), 'utf8')).gates as Rec
     const lines = readFileSync(fileURLToPath(new URL('../../../docs/content/QUESTS.md', import.meta.url)), 'utf8').split('\n')
-    for (const [key, flag] of [['NPCS:2477', 'end_wall_yoi_secret'], ['NPCS:2524', 'end_wall_nova_secret']] as const) {
+    for (const [key, flag] of [['NPCS:2494', 'end_wall_yoi_secret'], ['NPCS:2541', 'end_wall_nova_secret']] as const) {
       const gt = gates[key]
       expect(gt.basis, key).toBe('line')
       expect(gt.tentative, key).toBe(true)

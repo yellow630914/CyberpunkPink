@@ -10,7 +10,7 @@ import type { CameraChoice } from './camera'
 import { cameraPlan } from './camera'
 import type { GoalRow, HostKind, House, LiveRules, Session, TemplateEntry } from './model'
 import {
-  GOAL_EXTRA_STAT, GOAL_KIND, GO_ACTION, HOST_NAME, SCOPE_OF_HOST, fameLevel, isText, liveRules, liveSession, partyMax, readGoal, readHouse, readLive, templateById, templateFor,
+  GOAL_EXTRA_STAT, GOAL_KIND, GO_ACTION, HOST_NAME, SCOPE_OF_HOST, fameLevel, isText, liveRules, liveSession, notFaction, partyMax, readGoal, readHouse, readLive, templateById, templateFor,
 } from './model'
 
 /** 宿主：進行中的戰鬥、成人場景、委託副本或一趟網內的行程（同時有副本與戰鬥時是副本，V22；一趟網內的行程裡的戰鬥與場景自己是宿主，除非直播已經開著、算同一場）。 */
@@ -318,7 +318,7 @@ export function goLive(k: Kernel, state: GameState, input: GoInput = {}): Report
   if (dropped.some((id) => !rows.some((r) => r.id === id))) throw new ActionBlocked('挑掉的目標不在這一場抽到的清單裡。')
   const goals = rows.filter((r) => !dropped.includes(r.id))
   const host = preview.host
-  const faction = host.kind === 'commission' ? commissionEnter(state).faction : host.kind === 'battle' && isText(state.battle?.origin.faction) ? (state.battle!.origin.faction as string) : undefined
+  const faction = host.kind === 'commission' ? commissionEnter(state).faction : host.kind === 'battle' && isText(state.battle?.origin.faction) && !notFaction(k, state.battle!.origin.faction) ? state.battle!.origin.faction : undefined
   const session: Session = {
     id: `lv${readLive(state).seq + 1}`, mode: 'activity', template: tpl.id, host: { kind: host.kind, id: host.id }, by: state.pc, where: clone(state.location),
     heat: preview.start_heat, goals, highlights: [], counts: {}, from: {}, tips: preview.start_heat * rules.heat_tips,

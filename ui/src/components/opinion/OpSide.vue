@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
+import { isPhone } from '../../lib/breakpoints'
 import { pips, signed, windPos } from '../../lib/opinionView'
 import type { ActiveView } from '../../lib/opinionView'
 import type { MoveView } from '@engine/src/features/opinion'
@@ -24,8 +25,7 @@ const NOT_NOW_DEFAULT = '現在不是你可以動的時候。'
 /** 不能動的原因：引擎有給（已分出勝負、等著回應）就用它的，沒有才是對手的回合（0jd） */
 const NOT_NOW = computed(() => props.v.end_turn ?? NOT_NOW_DEFAULT)
 /** 手機版：技能收進一個可以展開的區塊（UI 6.1 最後一條；沒有 matchMedia 的環境照桌機展開） */
-const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches
-const sheet = ref(!mobile)
+const sheet = ref(!isPhone())
 </script>
 
 <template>
@@ -115,7 +115,11 @@ const sheet = ref(!mobile)
 .rv { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .settle { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .settle p { margin: 0; }
-@media (max-width: 720px) {
+@media (--bp-phone) {
+  /* 技能摺著時看得出能展開 */
+  .sheet > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-3); background: var(--bg-2); }
+  .sheet > summary::after { content: '▾'; margin-left: auto; color: var(--ink-2); }
+  .sheet[open] > summary::after { content: '▴'; }
   .m { grid-template-columns: 76px minmax(0, 1fr) 48px; }
 }
 </style>

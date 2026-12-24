@@ -219,7 +219,8 @@ export function settledOf(k: Kernel, state: GameState, scene: SceneRaw, d: Repor
   return {
     ended: true, reason: data.reason, reason_name: data.reason ? END_NAME[data.reason as keyof typeof END_NAME] : undefined,
     nature: scene.nature, nature_name: NATURE_NAME[scene.nature], ...(scene.place ? { place: scene.place } : {}),
-    goal: scene.goal ? { id: scene.goal, name: GOAL_NAME[scene.goal], done: !!goalLine && goalLine.includes('達成了') && !goalLine.includes('沒有達成') } : null,
+    // 結算沒有寫目的那一句（事件、任務已經定了成敗；失憶的場景）：不給 AI「沒有達成」
+    goal: scene.goal && goalLine ? { id: scene.goal, name: GOAL_NAME[scene.goal], done: goalLine.includes('達成了') && !goalLine.includes('沒有達成') } : null,
     rating: band.name, fit, pairs, present: present.map((id) => ({ id, name: nameOf(state, id) })),
     touched: touchedList(k, state, skip ? scene.tags : [...scene.tags, ...touched]),
     firsts: {

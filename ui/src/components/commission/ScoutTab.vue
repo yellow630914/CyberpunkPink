@@ -8,6 +8,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { FACE_LABEL, hoursOf } from '../../lib/commissionView'
+import { usePick } from '../../lib/usePick'
 import type { FaceId } from '../../lib/commissionView'
 
 /**
@@ -26,10 +27,10 @@ const method = computed(() => sv.value.methods.find(m => m.id === means.value) ?
 const methodName = (id: string): string => sv.value.methods.find(m => m.id === id)?.name ?? id
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
 const working = ref(false)
-const buyTarget = ref('')
 const buyWith = ref<IntelWith>('cash')
 const hidden = computed(() => sv.value.unknowns.filter(u => !u.revealed))
-watch(hidden, h => { if (!h.some(u => u.id === buyTarget.value)) buyTarget.value = h[0]?.id ?? '' }, { immediate: true })
+/** 買到的那一項揭開了就是沒選，不換成下一項（lib/usePick.ts） */
+const { id: buyTarget, item: target } = usePick(() => hidden.value, u => u.id)
 const fresh = computed(() => new Set(sv.value.last?.revealed ?? []))
 const DEGREE: Record<string, string> = { critical: '大成功', success: '成功', fail: '失敗', fumble: '大失敗' }
 
@@ -38,7 +39,7 @@ const scoutReason = computed(() => gate.value ?? method.value?.block ?? null)
 const intel = computed(() => sv.value.intel.find(i => i.id === buyWith.value) ?? null)
 /** 買情報灰掉的原因（0hw，0fy K13）：引擎擋住的原因先寫；沒有可買的、沒選付法、選的付法不能用（引擎寫了原因）；都沒有就是能買（null）。以前選的付法沒有擋時也退回一句「現在不能用」，鈕永遠是灰的。 */
 const buyReason = computed(() => e.blockOf('commit:fixer.buy_intel')
-  ?? (hidden.value.length === 0 ? '未知清單都揭開了。' : !intel.value ? '先選一種付法。' : intel.value.block))
+  ?? (hidden.value.length === 0 ? '未知清單都揭開了。' : !target.value ? '先選要買哪一項。' : !intel.value ? '先選一種付法。' : intel.value.block))
 /** 一個時段「從幾點到幾點」：只是把引擎給的分鐘數接在現在的時間後面 */
 const span = computed(() => {
   const [h, m] = e.timeLabel.split(':').map(Number)
@@ -54,9 +55,9 @@ async function scout() {
   if (r.status === 'refused') ui.toast(r.reason ?? '現在踩不了點。', 'warn')
 }
 async function buy() {
-  if (!buyTarget.value || working.value) return
+  if (!target.value || working.value) return
   working.value = true
-  const r = await e.fixer.buyIntel(props.jobId, buyTarget.value, buyWith.value)
+  const r = await e.fixer.buyIntel(props.jobId, target.value.id, buyWith.value)
   working.value = false
   if (r.status === 'refused') ui.toast(r.reason ?? '買不了。', 'warn')
 }
@@ -78,7 +79,7 @@ async function buy() {
       <p v-if="sv.alert_start > 0 || sv.trace_start > 0" class="t-fine warn-t" data-alarm>驚動了目標：進去的時候{{ sv.alert_start > 0 ? `警戒起始 +${sv.alert_start}` : '' }}{{ sv.trace_start > 0 ? `　追蹤度起始 +${sv.trace_start}` : '' }}。</p>
     </section>
 
-    <section class="panel cut pad stack">
+    <section class="panel cut pad stack go-sec">
       <p class="h">副本預覽</p>
       <div class="track"><span v-for="s in sv.brief.rows" :key="s.n" class="node" :class="{ key: s.last }">{{ s.last ? '★ ' : '' }}第 {{ s.n }} 階段：<template v-if="s.known && s.faces">{{ s.faces.map(f => FACE_LABEL[f as FaceId] ?? f).join('、') }}</template><template v-else>？</template></span></div>
       <div v-if="sv.last" class="roll mono" data-last>
@@ -91,8 +92,8 @@ async function buy() {
       <div class="go"><button type="button" class="btn" @click="emit('next')">不踩了，去召集</button><ReasonButton pri :reason="scoutReason" data-scout @go="scout">去踩點</ReasonButton></div>
     </section>
 
-    <aside class="stack">
-      <section class="panel cut pad">
+    <aside class="stack side">
+      <section class="panel cut pad means">
         <p class="h">手段・對 {{ sv.next_dc }}</p>
         <div class="row-list">
           <button v-for="m in sv.methods" :key="m.id" type="button" class="lrow" :class="{ on: means === m.id, 'is-unavailable': !!m.block }" :aria-disabled="!!m.block || undefined" :data-method="m.id" @click="m.block ? ui.toast(m.block, 'warn') : (means = m.id)">
@@ -138,4 +139,11 @@ async function buy() {
 .buy { display: flex; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
 .buy select { font: 800 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; padding: var(--space-2); max-width: 100%; }
 .lrow .grow { display: grid; }
+/* 排不下三欄時：先看手段再按「去踩點」 */
+@media (max-width: 1100px) {
+  .side { display: contents; }
+  .means { order: 1; }
+  .go-sec { order: 2; grid-column: 1 / -1; }
+  .means ~ section { order: 3; }
+}
 </style>

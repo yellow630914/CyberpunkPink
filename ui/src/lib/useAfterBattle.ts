@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { spoilsOf, type Spoils } from './afterBattleView'
 
@@ -18,6 +18,8 @@ export function useAfterBattle() {
     return true
   }
   function dismiss(): void { spoils.value = null }
+  // 讀進另一份存檔：這一場的戰利品不留在畫面上
+  watch(() => engine.loadSeq, dismiss)
   /** 現在還不能離開的原因（引擎的事件還開著、成人場景還沒結束）；可以離開是 null */
   const holdReason = computed<string | null>(() => {
     if (engine.event.view() !== null) return '眼前的事還沒處理完。'

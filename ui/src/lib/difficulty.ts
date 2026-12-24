@@ -5,6 +5,7 @@
  * 設定裡的難度名稱照 BALANCE 第 7 節：故事、簡單、普通、困難、傳奇，另加自訂（第四版起；原本第二版叫「輕鬆」「殘酷」）。
  */
 import { CUSTOM_COEF_RANGE, CUSTOM_DC_OFFSET_RANGE, CUSTOM_PR_OFFSET_RANGE, DIFFICULTY_DC_OFFSET, DIFFICULTY_ENEMY_COEF, DIFFICULTY_PR_OFFSET } from '@engine/src'
+import type { SaveRules } from '@engine/src'
 
 export interface Coef { hp: number; dmg: number; load: number }
 /** 編輯用的表：首領一組、雜兵與精英三段（I～II、III、IV～V）、公關點偏移、DC 偏移（引擎的 enemyCoef 是 { boss, minions: [低, 中, 高] }） */
@@ -30,5 +31,9 @@ export const DC_RANGE = { lo: CUSTOM_DC_OFFSET_RANGE[0], hi: CUSTOM_DC_OFFSET_RA
 export const copyPreset = (p: PresetName): DiffTable => structuredClone(DIFF_PRESETS[p])
 export function clampCoef(v: number) { return Math.round(Math.max(COEF_RANGE.lo, Math.min(COEF_RANGE.hi, v)) * 100) / 100 }
 export function clampInt(v: number, r: { lo: number; hi: number }) { return Math.max(r.lo, Math.min(r.hi, Math.round(v))) }
+/** 引擎的存檔規則 → 編輯用的表（這一局現在用的係數） */
+export const diffTableOf = (r: Pick<SaveRules, 'enemyCoef' | 'prOffset' | 'dcOffset'>): DiffTable => ({
+  boss: { ...r.enemyCoef.boss }, low12: { ...r.enemyCoef.minions[0] }, low3: { ...r.enemyCoef.minions[1] }, low45: { ...r.enemyCoef.minions[2] }, pr: r.prOffset, dc: r.dcOffset,
+})
 /** 編輯用的表 → 引擎存檔規則的 enemyCoef 形狀（只換形狀；夾值是引擎的 sanitizeRules） */
 export const enemyCoefOf = (t: DiffTable) => ({ boss: { ...t.boss }, minions: [{ ...t.low12 }, { ...t.low3 }, { ...t.low45 }] })

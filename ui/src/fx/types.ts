@@ -53,6 +53,9 @@ export interface Stage {
   /** 逐格自己畫（k 是 0～1 的進度；view 是視窗） */
   draw(life: number, fn: (c: CanvasRenderingContext2D, k: number, view: Box) => void): void
 
+  /** 整層畫在視窗（設定、背包……）底下還是上面：戰鬥與場景的特效屬於頁面，畫在底下。可省略 */
+  under?(on: boolean): void
+
   // ---- 疊在上面的 DOM（pointer-events: none；都不用 filter） ----
   /** dir：up（預設，往上飄）、down（往下飄；貼著畫面上緣的東西，例如狀態列的錢，往上會被切掉） */
   float(at: Box, text: string, col: string, size?: number, dir?: 'up' | 'down'): void

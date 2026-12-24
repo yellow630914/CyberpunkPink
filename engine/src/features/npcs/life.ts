@@ -509,8 +509,9 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
 
           // 生效：近況、再接結果的效果、旗標；冷卻與專情的記錄
           const h = hit as { what: string; text: string } | null
-          const news = r.news ?? h?.text
-          if (news !== undefined) note(h?.what ?? row.id, news, r.news !== undefined ? r.news : `${s.name}${h!.text}`)
+          // 近況的句子可以寫 $self（這個人的名字）：句子沒有主詞時用（r52 長局 L7-㉖）
+          const news = r.news?.split('$self').join(s.name) ?? h?.text
+          if (news !== undefined) note(h?.what ?? row.id, news, r.news !== undefined ? news : `${s.name}${h!.text}`)
           const fx: Effect[] = []
           if (k.effects.has('feed')) for (const f of r.feed ?? []) fx.push({ kind: 'feed', ...(withSelf(f, s.id) as Record<string, unknown>) })
           if (r.state) fx.push({ kind: 'npc_state', npc: s.id, name: r.state.name, hours: r.state.hours })

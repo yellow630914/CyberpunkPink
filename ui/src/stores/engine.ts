@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { useUi } from './ui'
-import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, mapDef, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
+import { RULES_ACTION, REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, mapDef, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult, QuestDesign, DesignerRunOpts, WorldContext } from '@engine/src'
@@ -100,7 +100,7 @@ import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
 import { regionView as worldRegion, worldOf as worldStateOf } from '@engine/src/features/world'
 import { networkView as transitNetwork, routeBetween as transitRoute } from '@engine/src/features/transit'
-import { arrive as worldArrive, goExit, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
+import { arrive as worldArrive, closedReason, goExit, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, FacilityDef, WorldView } from '@engine/src/features/world'
@@ -117,7 +117,7 @@ import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
 import { reportLabelOf } from '@engine/src'
-import { programItem as tradeProgramItem } from '@engine/src/features/trade'
+import { facilityShut, programItem as tradeProgramItem } from '@engine/src/features/trade'
 import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
@@ -170,7 +170,7 @@ import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
 import { hoursShown } from '../lib/hoursShown'
 import { setSkillNames } from '../lib/craftView'
-import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
+import { logHidden, contentOffWith, filterIsOn, rulesFromUi, uiFromRules, type UiRules, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { LOG_TIER_CFG_DEFAULT, archiveShown, logShown, type LogTierCfg } from '../lib/logTier'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import { textKey } from '../i18n/script'
@@ -1964,17 +1964,20 @@ export const useEngine = defineStore('engine', () => {
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
     grid: gridNow,
-    /** 一塊街區裡的店與設施（城市地圖右欄用；0go-3）：名字、種類名、營業時間的字（帶鐘點）、現在開不開。純讀引擎的 facilityHours／facilityOpen／hoursText；沒有這塊街區或沒有設施是 [] */
-    blockPlaces: (blockId: string): Array<{ marker: string; name: string; type: string; typeName: string; hours: string; open: boolean }> => {
+    /** 一塊街區裡的店與設施（城市地圖右欄用；0go-3）：名字、種類名、營業時間的字（帶鐘點）、現在開不開（open：只看營業時間）、沒開的原因（reason：區域狀態那一句，其次打烊那一句，都是引擎的；開著是 null）。純讀引擎的 facilityHours／facilityOpen／hoursText／facilityShut；沒有這塊街區或沒有設施是 [] */
+    blockPlaces: (blockId: string): Array<{ marker: string; name: string; type: string; typeName: string; hours: string; open: boolean; reason: string | null }> => {
       void state.value
       const b = game.k.content.get<{ id: string; facilities?: Record<string, FacilityDef> }>('block', blockId)
       const list = b && typeof b.facilities === 'object' && b.facilities !== null ? b.facilities : {}
-      return Object.entries(list).map(([marker, f]) => ({
-        marker, name: f.name, type: f.type,
-        typeName: game.k.content.get<{ id: string; name?: string }>('facility_type', f.type)?.name ?? f.type,
-        hours: hoursShown(hoursText(facilityHours(game.k, f), game.k.timeRules)),
-        open: facilityOpen(game.k, game.state, f),
-      }))
+      return Object.entries(list).map(([marker, f]) => {
+        const hours = hoursShown(hoursText(facilityHours(game.k, f), game.k.timeRules))
+        const open = facilityOpen(game.k, game.state, f)
+        return {
+          marker, name: f.name, type: f.type,
+          typeName: game.k.content.get<{ id: string; name?: string }>('facility_type', f.type)?.name ?? f.type,
+          hours, open, reason: facilityShut(game.k, game.state, blockId, marker) ?? (open ? null : `${f.name}${closedReason(hours)}`),
+        }
+      })
     },
     /** 現在站的這一張圖的地圖定義 id 與層（任務標記的 at 用的是地圖定義的 id，gridView.map 是這一局的實例 id，不能直接比）；不在格子上是 null */
     mapKey: (): { map: string; sheet: string } | null => {
@@ -2547,6 +2550,34 @@ export const useEngine = defineStore('engine', () => {
           kind: 'system', action: 'rules.content_off', location: structuredClone(game.state.location), party: [], timeline: [],
           changes: [{ op: 'rules', patch: { contentOff: next } }], outcome: { result: 'ok', summary: on ? '內容篩選：打開了一項題材。' : '內容篩選：關掉了一項題材。' },
         }, { label: '改內容篩選', turn: false })
+        return null
+      } catch (e) {
+        const why = reasonOf(e)
+        if (why === null) throw e
+        return why
+      }
+    },
+  }
+
+  // ---- 這一局的存檔規則（難度、倍率、戰敗、快速移動、名冊會死）：設定的「遊戲」頁在一局進行中讀寫的就是這裡，不是設定 store 的預設值 ----
+  const RULES_LABEL = '改存檔規則'
+  const saveRules = {
+    /** 這一局現在的規則，換成設定頁的字；沒有局時回 null */
+    view: (): UiRules | null => { void state.value; return game.state.pc === null ? null : uiFromRules(game.state.rules) },
+    /** 現在不能改的原因（引擎的：戰鬥中、戰敗還在等選擇、判定中）；可以改是 null */
+    lock: (): string | null => { void state.value; return game.state.pc === null ? NO_PC : judgeWhy.value ?? game.blockOf(`commit:${RULES_ACTION}`) },
+    /**
+     * 改幾項：提交引擎的 rules 變更，馬上生效；被擋下回傳原因，成功回傳 null。
+     * 連著改好幾項（倍率一格一格按）算同一步回退：回退只留五步，不能被調設定擠光。
+     */
+    set: (patch: Partial<UiRules>): string | null => {
+      if (game.state.pc === null) return NO_PC
+      const again = game.state.reports.at(-1)?.action === RULES_ACTION && game.undo.labels().at(-1) === RULES_LABEL
+      try {
+        game.commit({
+          kind: 'system', action: RULES_ACTION, location: structuredClone(game.state.location), party: [], timeline: [],
+          changes: [{ op: 'rules', patch: rulesFromUi(patch) }], outcome: { result: 'ok', summary: '改了這一局的存檔規則。' },
+        }, { label: RULES_LABEL, turn: false, ...(again ? { attach: true } : {}) })
         return null
       } catch (e) {
         const why = reasonOf(e)
@@ -4682,5 +4713,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, saveRules, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

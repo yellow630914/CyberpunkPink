@@ -157,8 +157,21 @@ kbd, .kbd { display: inline-grid; place-items: center; min-width: 1.6em; padding
 
 /* ---- 觸控的長按（玩家回饋①；lib/pressTip） ----
    按鈕、卡片、地圖、戰場、有說明（title）的東西長按不跳系統選字；正文、日誌、輸入框照舊能選字複製。桌機不變。 */
-@media (hover: none), (pointer: coarse) {
+@media (--bp-touch) {
   button, [role="button"], [role="tab"], summary, label, [title], [data-press-hold], .btn, .tag, .pill, .lrow,
   .gm-wrap, .region, .mapbox, .board[role="grid"], .bt-top, .bt-fieldp, .bt-actp { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea, select, [contenteditable], .prose, .story, .bt-log, [data-live-prose] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}
+
+/* ---- 觸控的大小（v0.1.4 P4） ----
+   按鈕、分頁、下拉至少 40px 高；只有一個元素的權重，元件自己寫的 min-height 照舊。外觀不能變大的（「?」、開關、城市地圖的圓點）只放大點得到的範圍。
+   鍵帽與說明裡講按鍵的那幾句（.by-key）是給鍵盤看的，不顯示。滑鼠的畫面不變。 */
+@media (--bp-touch) {
+  button, select, summary, input.inp { min-height: 40px; }
+  summary { align-content: center; }
+  .hint, button.switch, button.sw, .snd-sw, .spot { min-height: 0; }
+  .swatch { min-width: 40px; }
+  .hint { position: relative; }
+  .hint::before, button.switch::before, button.sw::before, .snd-sw::before, .spot::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: 40px; transform: translate(-50%, -50%); }
+  kbd, .kbd, .by-key { display: none !important; }
 }

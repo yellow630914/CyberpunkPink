@@ -76,7 +76,7 @@ describe('L7 任務鏈：自由行動', () => {
     expect(sectionOf(fake!.requestsFor('narrate')[0]!, 'results')).toBe('1. 拿到：現金 120')
     expect(JSON.stringify(fake!.requestsFor('narrate')[0])).not.toContain('50000')
     expect(game.state.money.cash).toBe(120)
-    expect(reports[0]!.clamps![0]!.notice).toBe('你要的比這一區給得起的多，實際拿到 120 元。')
+    expect(reports[0]!.clamps![0]!.notice).toBe('一次最多拿到 120 元。')
   })
 
   it('「玩家要求的結果也夾值」關著：附 asked 而且對得上的不夾；對不上的照夾', async () => {

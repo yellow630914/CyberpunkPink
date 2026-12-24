@@ -4,6 +4,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { COVER_TEXT } from '../../lib/runMode'
+import { withKey } from '../../lib/breakpoints'
 
 /**
  * 地圖下面的狀態列（UI 7.4.2 節）：目標（點了讓地圖上的 ★ 閃一下）、走法、守衛還剩幾個、光線（暫寫「看 N 格」）、帶著的東西（憑證、帶走的人；0h8）；「等一格」（空白鍵）。
@@ -36,7 +37,7 @@ async function wait() {
     <span v-if="sight !== null" class="chip" data-run-light title="目前看得到幾格遠（系統的視野）">光線：看 {{ sight }} 格</span>
     <span v-for="(c, i) in carried" :key="i" class="chip carry" data-run-carry>{{ c }}</span>
     <span class="grow" />
-    <ReasonButton sm :reason="null" data-run-wait title="原地等一格（空白鍵）" @go="wait">等一格<kbd>空白</kbd></ReasonButton>
+    <ReasonButton sm :reason="null" data-run-wait :title="withKey('原地等一格', '空白鍵')" @go="wait">等一格<kbd>空白</kbd></ReasonButton>
   </div>
 </template>
 

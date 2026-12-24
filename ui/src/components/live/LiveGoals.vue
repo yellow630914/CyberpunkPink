@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
+import { isPhone } from '../../lib/breakpoints'
 import { signed } from '../../lib/liveView'
 import { clampWindow, sameRect } from '../../lib/liveWindow'
 
@@ -17,7 +18,7 @@ const s = computed(() => {
 })
 const doneN = computed(() => s.value?.goals.filter((g) => g.met).length ?? 0)
 
-const mobile = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 760px)').matches
+const mobile = isPhone()
 const min = ref(mobile)
 // 手機上：每一場開播之後自動縮成一條
 watch(() => s.value?.id, (id) => { if (id && mobile) min.value = true })
@@ -66,7 +67,7 @@ const style = computed(() => ({
       <button type="button" class="ic" :aria-label="min ? '展開直播目標' : '縮小直播目標'" :aria-expanded="!min" data-min @click="min = !min">{{ min ? '▢' : '—' }}</button>
     </header>
     <div v-if="!min" class="body">
-      <p class="h">直播目標<Hint title="直播目標">每達成一條，熱度加上它寫的點數，並另外拿一筆打賞；沒達成不扣。「最多幾次」的目標要打完才算。小窗可以縮成一條、拖標題列移動、拉右下角改大小。</Hint></p>
+      <p class="h">直播目標<Hint title="直播目標">每達成一條，熱度加上它寫的點數，並另外拿一筆打賞；沒達成不扣。「最多幾次」的目標要打完才算。小窗可以縮成一條<span class="by-key">、拖標題列移動、拉右下角改大小</span>。</Hint></p>
       <p v-if="s.goals.length === 0" class="empty-note" data-no-goals>這一場沒有直播目標。</p>
       <div v-for="(g, i) in s.goals" :key="i" class="goal" :class="{ done: g.met }" data-goal>
         <span class="mk" aria-hidden="true">{{ g.met ? '✓' : '○' }}</span>
@@ -97,7 +98,7 @@ const style = computed(() => ({
 .goal small { color: var(--ink-3); font: 800 var(--fs-fine) var(--mono); white-space: nowrap; }
 .goal.done { box-shadow: inset 3px 0 0 var(--ok); color: var(--ok); }
 .proj { font-size: var(--fs-fine); color: var(--ink-3); }
-@media (max-width: 760px) {
+@media (--bp-phone) {
   /* 主畫面手機版底下有一排分頁：浮窗（縮成一條時也是）要在它上面，不能蓋住分頁（0ap U24；--mtabs-h 由主畫面設） */
   .lw { left: 12px; right: 12px; bottom: calc(12px + var(--mtabs-h, 0px)); width: auto; max-width: none; resize: none; max-height: 50vh; }
   .lw.min { left: auto; }

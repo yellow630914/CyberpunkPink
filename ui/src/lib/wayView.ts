@@ -11,6 +11,11 @@ export interface Destination { block: string; marker?: string; name: string }
 /** text：整句；to、via：句子裡的兩個地名（via 沒有是 null；畫面放不下時縮它們）；tail：地名後面的字；at：要標的那一格（沒有是 null）；why：現在走不了的原因（引擎的句子） */
 export interface WayView { text: string; to: string; via: string | null; tail: string; at: [number, number] | null; why: string | null }
 
+/** 目的地是一間現在沒開的店：引擎的那一句（打烊，或火拼、抗議、掃蕩讓它關門）；開著、不是設施是 null。places 是目的地那一塊的設施（store 的 blockPlaces） */
+export function wayShut(d: Destination, places: ReadonlyArray<{ marker: string; reason: string | null }>): string | null {
+  return places.find(x => x.marker === d.marker)?.reason ?? null
+}
+
 /** 到了：街區站上去就算；設施要站在它的格子上或在它裡面 */
 export function wayArrived(d: Destination, route: RouteView | null, w: Pick<WorldView, 'facility' | 'room'>): boolean {
   if (!route?.here) return false
