@@ -61,7 +61,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
           <b>{{ m.name }}</b>
           <small><MoneyTag kind="acc" :amount="m.cost" :size="11" />・{{ m.days }} 天</small>
           <span v-if="b.mods.some((x) => x.id === m.id)" class="tag" data-mod-done>已經有了</span>
-          <template v-else-if="asking === `mod:${b.id}:${m.id}`"><span class="warn-t" data-mod-ask>要花 {{ fmt(m.cost) }}，工期 {{ m.days }} 天。確定嗎？</span><button type="button" class="btn sm pri" data-mod-confirm @click="run(e.home.addMod(b.id, m.id), '現在改裝不了。')">確定</button><button type="button" class="btn sm" @click="asking = null">取消</button></template>
+          <div v-else-if="asking === `mod:${b.id}:${m.id}`" class="ask-row"><span class="warn-t" data-mod-ask>要花 {{ fmt(m.cost) }}，工期 {{ m.days }} 天。確定嗎？</span><button type="button" class="btn sm pri" data-mod-confirm @click="run(e.home.addMod(b.id, m.id), '現在改裝不了。')">確定</button><button type="button" class="btn sm" @click="asking = null">取消</button></div>
           <ReasonButton v-else sm :reason="e.home.addModBlock(b.id, m.id)" :data-add-mod="m.id" @go="asking = `mod:${b.id}:${m.id}`">加裝</ReasonButton>
         </div>
       </div>
@@ -89,6 +89,8 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
 .warn-t { color: var(--warn); font-size: var(--fs-sm); }
 .mods { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .mod { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); background: var(--bg-1); font-size: var(--fs-sm); }
+/* 就地詢問自己占一整列：一句話加兩顆鈕塞不進三欄，按鈕會疊在一起（r53 B7） */
+.ask-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-3); }
 .mod small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: var(--space-2); align-items: center; }
-@media (max-width: 560px) { .mod { grid-template-columns: 1fr auto; } .mod small { grid-column: 1 / -1; order: 3; } }
+@media (max-width: 560px) { .mod { grid-template-columns: 1fr auto; } .mod small { grid-column: 1 / -1; order: 3; } .ask-row { order: 4; } }
 </style>
