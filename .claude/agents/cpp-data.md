@@ -1,7 +1,7 @@
 ---
 name: cpp-data
 description: 把 CyberpunkPink 設計書裡的表格與內容轉成 data/ 的 JSON（規則數值、世界內容、世界書條目）並通過 schema 驗證。只用於 CyberpunkPink 專案。
-model: sonnet
+model: opus
 effort: medium
 hooks:
   PreToolUse:

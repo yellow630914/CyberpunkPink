@@ -1,7 +1,7 @@
 ---
 name: cpp-ui
 description: 把 CyberpunkPink 的 ui/（Vue 3 互動介面）從假資料換成引擎：Pinia store 包住引擎，元件只做編排。只用於 CyberpunkPink 專案。
-model: sonnet
+model: opus
 effort: medium
 hooks:
   PreToolUse:
