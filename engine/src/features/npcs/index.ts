@@ -760,6 +760,15 @@ export const npcsFeature: Feature = {
       return change ? [change] : undefined
     })
 
+    // ---- 事件與任務裡親密度加了的人就是認識的人：還沒有條目的補上，人脈與關係才有他（fix-long T5 第 9 條）。臨時角色不算：留不留由事件自己寫 meet ----
+    k.hooks.on('report.before', OWNER, ({ state, draft: d }) => {
+      if (d.kind !== 'event') return
+      const ids = new Set(d.changes.filter((c) => c.op === 'meter' && c.kind === AFFINITY && typeof c.key === 'string' && typeof c.delta === 'number' && c.delta > 0).map((c) => c.key as string))
+      const out = [...ids].filter((id) => !knows(state, id) && !isTemp(state, id) && npcOf(k, state, id) !== undefined && cannotMeet(k, state, id) === null
+        && !d.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)).flatMap((id) => meetChanges(k, state, id))
+      return out.length > 0 ? out : undefined
+    })
+
     // ---- 事件結束：臨時角色有條目的升格、沒有的清掉。要等這一份報告的變更都套上去才知道有沒有條目（結局的效果可能正好 meet），所以是一筆照套用時的狀態整理的變更 ----
     // 這件事接著開了別的活動（把俘虜帶走：成人場景；劫囚：戰鬥）時先不清：臨時的登場角色就是那段活動的對象，
     // 等場景做完（kind scene）或下一件事件結束再清（M2-closeout 第 9 項：不然場景開不起來，「找不到對象」）

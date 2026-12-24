@@ -436,6 +436,9 @@ describe('M7-economy-gaps 二：帶夥伴一起顧店（1664、1665）', () => {
     // 正在忙別的
     g.commit(draft([{ op: 'actor.condition', id: 'n_amy', condition: 'busy', until: nowMin(g) + 60, by: 'work', note: '上班' } as never]))
     expect(shopPartnerBlocks(g.k, g.state, 'n_amy')).toEqual(['艾咪已經在上班忙了。'])
+    // 受傷、被抓的（fix-long T5）
+    g.state.actors.n_amy!.conditions = [{ id: 'injured' }, { id: 'arrested', until: nowMin(g) + 60 }, { id: 'lying_low', until: nowMin(g) }]
+    expect(shopPartnerBlocks(g.k, g.state, 'n_amy')).toEqual(['艾咪受傷了，現在沒空。', '艾咪被抓了，現在沒空。'])
   })
 
   it('沒有人登記名冊：所有人都帶不了（原因是不在名冊上）、畫面列不出夥伴，也不會炸', () => {

@@ -3,7 +3,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿；不成立丟 ActionBlocked，原因是給玩家看的完整句子、一條一個條件。
 
 import type { Change, ContentEntry, Effect, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, BUSY_NOTE_MAX, busyBy, clone, repGrade, toMinutes, weeklyRule } from '../../core'
+import { ActionBlocked, BUSY_NOTE_MAX, busyBy, clone, isRecord, meterOf, repGrade, tagsAllowed, toMinutes, weeklyRule } from '../../core'
 import type { AwayJobAnswer, AwayRules, AwayTermsAnswer, Face, OutEntry, PayKind } from './model'
 import {
   ASSIGN_ACTION, FACES, RECALL_ACTION, VENUE_BLOCK, actorName, awayJobs, awayRules, conditionHolds, conditionWhy, hasCondition, isText, readAway,
@@ -78,13 +78,52 @@ interface JobContent extends ContentEntry {
   wage_formula?: unknown
   modes?: unknown
   check?: { skill?: string }
+  cut?: unknown
   requires?: unknown
 }
 
-/** 這份打工的錢（時薪 × 8 × 5 的一半）與說明：公式型與沒有時薪的當 0。 */
-function workPayOf(rules: AwayRules, job: JobContent): { pay: number; note?: string } {
-  if (isNum(job.wage) && job.wage >= 0) return { pay: Math.floor(job.wage * rules.work.hours * rules.work.shifts * rules.work.share) }
-  return { pay: 0, note: '這份工作的時薪不是固定的數字（公式型或分模式），派工這一版當 0。' }
+/** 一種做法：分模式的工作一種做法一項（名字、時薪、它自己的檢定），其餘的工作只有一項 */
+interface WorkWay {
+  id?: string
+  name?: string
+  wage: number
+  check: { skill?: string } | undefined
+}
+
+/** 公式型的時薪（和自己上班同一個算法：底數加上每一項除以 div，查不到的當 0，最後去掉小數）；數值看派去的那個人，量表是主角這邊的。 */
+function formulaWageOf(k: Kernel, state: GameState, who: string, f: Record<string, unknown>): number {
+  let total = isNum(f.base) ? f.base : 0
+  for (const a of Array.isArray(f.add) ? f.add : []) {
+    if (!isRecord(a) || !isNum(a.div) || a.div === 0) continue
+    let v = 0
+    try {
+      if (isText(a.stat)) v = k.stats.hasStat(a.stat) && Object.hasOwn(state.actors, who) ? k.stats.stat(state, who, a.stat) : 0
+      else if (isText(a.meter)) v = k.meters.get(a.meter) ? meterOf(k, state, a.meter) : 0
+    } catch {
+      v = 0
+    }
+    if (Number.isFinite(v)) total += v / a.div
+  }
+  return Math.max(0, Math.floor(total))
+}
+
+/** 這份打工有哪些做法、時薪多少：分模式的列出內容篩選沒關掉的每一種，其次公式，其次固定的時薪（順序和自己上班一樣）。 */
+function workWays(k: Kernel, state: GameState, who: string, job: JobContent): WorkWay[] {
+  const modes = isRecord(job.modes) ? Object.entries(job.modes) : []
+  if (modes.length > 0) {
+    return modes.flatMap(([id, m]) => (isRecord(m) && tagsAllowed(state.rules, Array.isArray(m.tags) ? m.tags.filter(isText) : [])
+      ? [{ id, name: isText(m.name) ? m.name : id, wage: isNum(m.wage) ? m.wage : 0, check: isRecord(m.check) ? m.check : m.check === false ? undefined : job.check }]
+      : []))
+  }
+  const wage = isRecord(job.wage_formula) ? formulaWageOf(k, state, who, job.wage_formula) : isNum(job.wage) ? job.wage : 0
+  return [{ wage, check: job.check }]
+}
+
+/** 這份打工的錢：時薪 × 8（有分帳的每一班先扣店家的成數與租金）× 5 的一半。 */
+function workPayOf(rules: AwayRules, wage: number, cut: unknown): number {
+  const gross = Math.max(0, wage) * rules.work.hours
+  const shift = isRecord(cut) ? Math.max(0, gross * (1 - (isNum(cut.house) ? cut.house : 0)) - (isNum(cut.rent) ? cut.rent : 0)) : gross
+  return Math.floor(shift * rules.work.shifts * rules.work.share)
 }
 
 function builtinOptions(k: Kernel, state: GameState, who: string, rules: AwayRules, cap: number): AwayOption[] {
@@ -103,13 +142,15 @@ function builtinOptions(k: Kernel, state: GameState, who: string, rules: AwayRul
       // 打工要指定一份 job：job 這種內容沒有人定義時這一項不列；那份工作的 requires 對那個人不成立時灰掉
       if (!k.content.hasKind('job')) continue
       for (const job of k.content.list<JobContent>('job')) {
-        const wp = workPayOf(rules, job)
         const reqWhy = !block && job.requires && !conditionHolds(k, state, job.requires as never, who) ? (conditionWhy(k, state, job.requires as never, who) ?? '這份工作的條件對方還不符合') : null
         const why = block ?? (reqWhy === null ? null : `${reqWhy}${reqWhy.endsWith('。') ? '' : '。'}`)
-        const skills = isText(job.check?.skill) && !e.skills.includes(job.check!.skill!) ? [...e.skills, job.check!.skill!] : [...e.skills]
-        out.push(base(`${e.id}:${job.id}`, `${e.name}：${job.name ?? job.id}`, {
-          pays: [wp.pay], skills, work: job.id, block: why, ...(wp.note ? { note: wp.note } : {}),
-        }))
+        for (const way of workWays(k, state, who, job)) {
+          const skill = way.check?.skill
+          const skills = isText(skill) && !e.skills.includes(skill) ? [...e.skills, skill] : [...e.skills]
+          out.push(base(`${e.id}:${job.id}${way.id !== undefined ? `:${way.id}` : ''}`, `${e.name}：${job.name ?? job.id}${way.name !== undefined ? `（${way.name}）` : ''}`, {
+            pays: [workPayOf(rules, way.wage, job.cut)], skills, work: job.id, block: why,
+          }))
+        }
       }
       continue
     }

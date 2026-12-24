@@ -47,8 +47,8 @@ export const relTagOf = (state: Pick<GameState, 'ext'>, npc: string): string | n
   return r && typeof r.rel === 'string' ? r.rel : null
 }
 
-/** 等玩家確認的標籤提議（複製）。 */
-export const relPending = (state: Pick<GameState, 'ext'>): RelPending[] => clone(readNpcs(state).rel_pending ?? [])
+/** 等玩家確認的標籤提議（複製）。和現在的標籤一樣的不列（舊存檔裡掛著的）；確認、不要的第幾筆照這一份算。 */
+export const relPending = (state: Pick<GameState, 'ext'>): RelPending[] => clone((readNpcs(state).rel_pending ?? []).filter((p) => relTagOf(state, p.npc) !== p.tag))
 
 const nameOf = (k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors' | 'ext'>, id: string): string => state.actors[id]?.name ?? npcOf(k, state, id)?.name ?? id
 
@@ -93,7 +93,7 @@ export function setRel(k: Kernel, state: GameState, npc: string, tag: string | n
 }
 
 function pendingAt(state: GameState, index: number): RelPending {
-  const p = readNpcs(state).rel_pending?.[index]
+  const p = relPending(state)[index]
   if (!p) throw new ActionBlocked('這筆提議已經不在了。')
   return p
 }
@@ -171,9 +171,12 @@ export function installRel(k: Kernel): void {
       ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),
       ...(raw.tag === null || (isText(raw.tag) && (relTags({ content: ctx.content }).some((t) => t.id === raw.tag))) ? [] : [`tag 要是 ${relTags({ content: ctx.content }).map((t) => t.id).join('、')} 其中一個，或 null（清除）`]),
     ],
-    clamp: (e, ctx) => (knows(ctx.state, e.npc)
-      ? { effect: e }
-      : { effect: null, note: { from: e.npc, to: null, limit: 'relation_tag', notice: '你還不認識這個人，關係標籤沒有記下來。' } }),
+    clamp(e, ctx) {
+      if (!knows(ctx.state, e.npc)) return { effect: null, note: { from: e.npc, to: null, limit: 'relation_tag', notice: '你還不認識這個人，關係標籤沒有記下來。' } }
+      // 提議的和現在的關係一樣、或同樣的提議已經在等確認：不提，也不提醒
+      if (ctx.source !== 'builtin' && (relTagOf(ctx.state, e.npc) === e.tag || relPending(ctx.state).some((p) => p.npc === e.npc && p.tag === e.tag))) return { effect: null }
+      return { effect: e }
+    },
     toChanges(e, ctx): Change[] {
       if (ctx.source === 'builtin') return [{ op: 'npcs.rel', npc: e.npc, tag: e.tag }]
       return [{ op: 'npcs.rel_pending', npc: e.npc, tag: e.tag, from: ctx.source, at: clone(ctx.state.time) }]

@@ -482,7 +482,7 @@ describe('打贏之後誰擲、誰不擲', () => {
     const cap = stateOf(r.game)
     expect(cap).toMatchObject({ battle: 'b1', step: 'treat', picked: 'f1', offered: true })
     expect(cap.candidates.map((c) => [c.unit, c.enemy, c.rank, c.faction])).toEqual([['f1', 'en_c_mook', 'minion', 'starbelle']])
-    expect(r.end.launch).toEqual([expect.objectContaining({ kind: 'event', origin: { by: 'enemies', ref: 'b1', ext: { step: 'treat' } } })])
+    expect(r.end.launch).toEqual([expect.objectContaining({ kind: 'event', origin: { by: 'enemies', ref: 'b1', ext: { step: 'treat', setup: { name: '處置俘虜' } } } })])
     expect(r.actions.slice(0, 2)).toEqual(['battle.end', 'capture.offer'])
     expect(r.actions).toContain('event.open')
     // 兩個同名的 en_c_mook：戰鬥裡的名字帶編號，俘虜的句子照戰鬥裡的名字（0ky-B）
@@ -586,7 +586,7 @@ describe('多個人都擲中：全列出來，只能挑一個（ENEMIES 6.1 節�
     expect(r.launched?.event.id).toBe('capture_pick')
     expect(optionIds(r.launched)).toEqual(['pick:f1', 'pick:f2'])
     expect((r.launched!.event.options as Rec[]).map((o) => o.text).join('')).toContain('測試en_c_mook2')
-    expect(r.end.launch).toEqual([expect.objectContaining({ origin: { by: 'enemies', ref: 'b1', ext: { step: 'pick' } } })])
+    expect(r.end.launch).toEqual([expect.objectContaining({ origin: { by: 'enemies', ref: 'b1', ext: { step: 'pick', setup: { name: '處置俘虜' } } } })])
   })
 
   it('挑了一個：接著開那一個人的處置，另一個不再出現；做完之後狀態清掉', async () => {
@@ -600,7 +600,7 @@ describe('多個人都擲中：全列出來，只能挑一個（ENEMIES 6.1 節�
     expect(ev.event.text).toContain('測試en_c_mook2')
     expect(ev.event.text).not.toContain('測試en_c_mook被')
     expect(JSON.stringify(ev.event.cast)).toContain('測試en_c_mook2')
-    expect(ev.origin).toEqual({ by: 'enemies', ref: 'b1', ext: { step: 'treat' } })
+    expect(ev.origin).toEqual({ by: 'enemies', ref: 'b1', ext: { step: 'treat', setup: { name: '處置俘虜' } } })
     closeEvent(r.game, 'release')
     expect(captureOf(r.game.state)).toBeNull()
   })

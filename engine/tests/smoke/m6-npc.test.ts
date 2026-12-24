@@ -8,6 +8,7 @@ import type { Report } from '../../src'
 import { effectCtx } from '../../src'
 import { bodyOf } from '../../src/features/creation'
 import { descState, isLover, lifeSettings, meetNpc, newsOf, relPending, relTagOf, setLifeSettings } from '../../src/features/npcs'
+import { muster } from '../../src/features/roster'
 import type { Game } from '../../src/shell/game'
 import { M6_ACTION_PREFIXES, M6_HEBO, M6_PILOTS, M6_SETUPS, applyEffects, m6World, observed, passTime, prefixProblems, roundTrip } from '../../src/testkit'
 
@@ -65,6 +66,8 @@ describe('冒煙 M6：NPC 日子的三個數字', () => {
 
   it('預設每 3 天一次；改成每天一次、專情的門檻、關掉（0）、補擲上限，擲的次數跟著變；存讀之後設定還在', () => {
     const g = make()
+    // 喬留在家：在隊伍裡的人不擲 intimate 的列（fix-long T5）
+    g.commit(muster(g.k, g.state, { party: [] }))
     expect(lifeSettings(g.state, g.k)).toMatchObject({ npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60 })
     // 每 3 天：三天過去擲一次（兩列都中：親密度 50 還沒到專情的門檻 60）
     let reps = passTime(g, 3 * DAY)

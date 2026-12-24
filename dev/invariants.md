@@ -6005,3 +6005,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4528 | 任務的 `item` 寫了設計圖的 id 時照組好的成品給；換不了的（例如拿走成品）載入時報錯，不留到玩到那一步 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
 | 4529 | 任務的 `item` 效果的 id、數量、風格在載入時驗；背包夠不夠不驗 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
 | 4530 | 敵人掉落寫設計圖的 id 時，每一件都帶原廠零件與自己的編號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T1 | `engine/tests/features/fix-long-T1-gear-give.test.ts` |
+| 4531 | 跟著主角、走不開（派工、躲風頭、休養）或被關著的人，城市生活不擲離開主角才做得到的列；抽數不變，其他人的結果不變，一步走完與分段走完人物狀態相同 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts`、`engine/tests/features/M2-npc-life.test.ts` |
+| 4532 | 被抓的人不留在隊伍裡（沒有活動進行時，時間往前走就離隊），也不算同行 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4533 | 上過班的雇主（那一班在店裡）有關係條目；事件與任務讓親密度增加的固定 NPC 也有 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4534 | 和現在相同的關係標籤、已在等確認的同一個提議：不再提，也不列在待確認 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4535 | 派工打工的時薪支援固定、公式、分做法、分帳，算法和自己上班一樣，數值看派去的人 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/M5-away.test.ts` |
+| 4536 | 升階事件有名字、台詞不含工作名；選留下時「留在」只出現一次 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |

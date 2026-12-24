@@ -11,7 +11,7 @@ import {
   blankJob, daysBlock, effectiveStage, facilityHere, facilityLabel, hasModes, jobAtFacility, jobEntry, jobStateOf, openModes, readWork, stageHidden, workRules,
 } from './model'
 import { partnerBlocks, partnerShift } from './partner'
-import { employerFor, employerLabel, employerOf } from './employer'
+import { employerFor, employerLabel, employerOf, meetEmployer } from './employer'
 import { issueDress, uniformBlock } from './uniform'
 
 /** 事件視窗做完時，origin.ext 帶的東西。 */
@@ -228,7 +228,8 @@ export function promoteEvent(k: Kernel, job: JobEntry, from: number, to: number,
   const boss = who ?? (job.employer ? k.content.get<{ id: string; name?: string }>('npc', job.employer)?.name ?? '雇主' : '雇主')
   return {
     id: `work_promote_${job.id}_${to + 1}`,
-    text: `${boss}把你叫到一旁：「${job.name}你做得不錯，要不要換個更重要的位置？」`,
+    name: `${job.name}：升階`,
+    text: `${boss}把你叫到一旁：「你做得不錯，要不要換個更重要的位置？」`,
     options: [
       { id: OPTION_PROMOTE, text: `升到「${stage.name}」（時薪 ×${stage.mult}）。`, outcomes: { any: [] } },
       { id: OPTION_STAY, text: `留在「${here.name}」。`, outcomes: { any: [] } },
@@ -269,6 +270,11 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   const boss = employerFor(k, state, job, js)
   const bossState = boss?.spawned ? (() => { const s = clone(state); k.changes.applyAll(s, boss.changes); return s })() : state
   const bornId = job.employer === undefined ? (boss?.id ?? js.employer) : undefined
+  // 雇主不在店裡（D8；DOWNTIME 4.2a）：在設施的小地圖裡、雇主是固定的具名 NPC、npc_here 不成立 → 這一班不動親密度（大失敗也不扣）、不動零頭
+  const away = job.employer !== undefined && inFacilityRoom(k, state) && k.conditions.kinds().includes('npc_here')
+    && !k.conditions.test({ kind: 'npc_here', npc: job.employer }, condCtx(k, state))
+  // 上了他的班就認識他（雇主不在店裡的那一班不算）
+  const met = boss && !away ? meetEmployer(k, bossState, boss.id) : { changes: [], lines: [] }
 
   // 擲一次（沒有 check 的當成功）
   let roll: CheckRoll | null = null
@@ -289,7 +295,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     amountOf: (d) => wageOf(rules, job, stage, hours, d, { ...payOpts, income: incomeMult(k.stats, state, withId, workIncomeKeys(k, state, job)) }),
   })
   const partnerDress = withId === undefined ? { changes: [] as Change[], lines: [] as string[] } : issueDress(k, state, job, withId)
-  const changes: Change[] = [...(boss?.changes ?? []), ...dressed.changes, ...partnerDress.changes, { op: 'time', minutes }]
+  const changes: Change[] = [...(boss?.changes ?? []), ...met.changes, ...dressed.changes, ...partnerDress.changes, { op: 'time', minutes }]
   if (amount > 0) changes.push({ op: job.pay, delta: amount })
   if (partner) changes.push(...partner.changes)
   const lines: string[] = [...dressed.lines, ...partnerDress.lines]
@@ -297,14 +303,11 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   if (boss && job.employer === undefined && !amnesia) {
     const label = employerLabel(k, bossState, job, boss.id)
     lines.push(boss.spawned ? `你在這裡認識了${label}，往後這份工是對方派給你的。` : `這份工的雇主是${label}。`)
-  }
+  } else if (!amnesia) lines.push(...met.lines)
 
   // 雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過；DOWNTIME 4.2a）：
   //   大失敗整班扣 fumble_affinity；其餘每做 1 小時依成功程度加 affinity_per_hour / affinity_scale 點，不滿一點的零頭記在工作狀態的 aff，下一班接著湊
   //   （新生的雇主親密度從 0 起，舊雇主的零頭不帶過去）。這一班的結果先算進 bossState 再判升階。
-  // 雇主不在店裡（D8；DOWNTIME 4.2a）：在設施的小地圖裡、雇主是固定的具名 NPC、npc_here 不成立 → 這一班不動親密度（大失敗也不扣）、不動零頭
-  const away = job.employer !== undefined && inFacilityRoom(k, state) && k.conditions.kinds().includes('npc_here')
-    && !k.conditions.test({ kind: 'npc_here', npc: job.employer }, condCtx(k, state))
   let affCarry = boss?.spawned ? 0 : (js.aff ?? 0)
   let affDelta = 0
   if (boss && !away && k.effects.has('affinity')) {
@@ -357,8 +360,10 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     k.changes.applyAll(sim, changes)
     if (promotionDue(k, sim, job, done)) {
       done.asked = true
-      const origin: Origin = { by: OWNER, ref: job.id, ext: { job: job.id, from: at, to: at + 1 } satisfies PromoteOrigin as unknown as Record<string, unknown> }
-      launch = [{ kind: EVENT_ACTIVITY, setup: { inline: promoteEvent(k, job, at, at + 1, employerLabel(k, sim, job, boss?.id)) }, origin }]
+      const inline = promoteEvent(k, job, at, at + 1, employerLabel(k, sim, job, boss?.id))
+      // setup.name：現場組出來的事件的名字，素材的紀錄用它當標題（和掃橋同一個寫法）
+      const origin: Origin = { by: OWNER, ref: job.id, ext: { ...({ job: job.id, from: at, to: at + 1 } satisfies PromoteOrigin), setup: { name: inline.name } } }
+      launch = [{ kind: EVENT_ACTIVITY, setup: { inline }, origin }]
     }
   }
   done.last = { hours, degree: roll ? degree : null, amount, pay: job.pay, stage: at + 1, at: toMinutes(addMinutes(state.time, minutes)), ...(mode ? { mode: mode[0] } : {}) } satisfies LastShift
@@ -418,6 +423,8 @@ export function onPromoteEnd(k: Kernel, state: GameState, origin: Origin, result
   if (!o) return
   const job = jobEntry(k, o.job)
   if (!job || !job.stages[o.to]) return
+  // 選了留下：選項的字已經寫了「留在…」，不再說一次；改做別的事（自由行動）才補這一句
+  if (result.option === OPTION_STAY) return
   if (result.option !== OPTION_PROMOTE) return { lines: [`你留在「${job.stages[o.from]?.name ?? job.name}」。`] }
   const js = jobStateOf(state, job.id)
   // 兩次問的中間狀態變了（例如階段已經不是當初問的那一階）：不升

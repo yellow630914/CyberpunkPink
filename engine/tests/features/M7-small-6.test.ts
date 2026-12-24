@@ -259,7 +259,7 @@ describe('不變式 2647：事件的 { trigger: employer } 是同一位', () => 
     const g = make()
     const ans = employerCast(g.k, g.state, { trigger: 'employer' }, { job: 'j_s6_shop' })!
     expect(ans.actor.startsWith(EMPLOYER_PREFIX)).toBe(true)
-    expect(ans.changes!.map((c) => c.op)).toEqual(['uid', 'npcs.gen', 'actor.add', 'npcs.promote', 'ext'])
+    expect(ans.changes!.map((c) => c.op)).toEqual(['uid', 'npcs.gen', 'actor.add', 'npcs.promote', 'npcs.meet', 'ext'])
     g.commit({ kind: 'action', action: 'test.cast', location: { district: 'tw_hive' }, party: [], timeline: [], changes: ans.changes!, outcome: { result: 'ok', summary: '測試' } })
     expect(bossOf(g)).toBe(ans.actor)
     expect(employerCast(g.k, g.state, { trigger: 'employer' }, { job: 'j_s6_shop' })).toEqual({ actor: ans.actor })

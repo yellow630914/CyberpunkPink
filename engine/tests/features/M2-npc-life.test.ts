@@ -340,7 +340,7 @@ describe('合併：超過 200 筆時（8.3 節）', () => {
     g.commit(draft(Array.from({ length: n }, (_, i) => ({ op: 'npcs.memory.add', where: { district: 'd_a' }, who: [`p${i % 3}`], weight: 1, text: `日常${i}`, at: T(dayOf(i)), ...extra(i) })) as never, 'test.fill', { kind: 'system' }))
   const countOf = (list: Memory[]): number => list.reduce((n, m) => n + (m.merged ?? 1), 0)
 
-  it('塞 260 筆日常（每天兩筆）：不超過 200；最近 50 筆、重要以上與釘選的原樣還在；合併的標著筆數、參與人取聯集；總筆數守恆', () => {
+  it('塞 260 筆日常（每天兩筆）：不超過 200；最近 50 筆、重要以上與釘選的原樣還在；合併的標著筆數、參與的人不同就不併在一起；總筆數守恆', () => {
     const g = make()
     fill(g, 260, (i) => 1 + Math.floor(i / 2), (i) => (i === 3 ? { pinned: true } : i === 7 ? { weight: 2 as const } : {}))
     const list = memories(g)
@@ -363,14 +363,13 @@ describe('合併：超過 200 筆時（8.3 節）', () => {
       expect(m.pinned).toBeUndefined()
       expect(m.who).toEqual([...m.who].sort())
     }
-    expect(merged[0]!.who).toEqual(['p0', 'p1'])
-    // 同一天的先合併：每筆合併是同一天的兩筆
-    expect(merged.every((m) => m.merged === 2)).toBe(true)
+    // 一天兩筆是兩個不同的人：不併，改併同一個人前後幾天的（fix-long T4）
+    expect(merged.every((m) => m.who.length === 1)).toBe(true)
   })
 
-  it('同一天合併之後還太多，就依十天合併：每天只有一筆的 260 筆', () => {
+  it('同一天合併之後還太多，就依十天合併：每天只有一筆、都是同一個人的 260 筆', () => {
     const g = make()
-    fill(g, 260, (i) => 1 + i)
+    fill(g, 260, (i) => 1 + i, () => ({ who: ['p0'] }))
     const list = memories(g)
     expect(list.length).toBeLessThanOrEqual(200)
     expect(countOf(list)).toBe(260)
@@ -526,8 +525,10 @@ describe('自己的日子：對象與次數', () => {
 
   it('同一個種子結果一樣；一步走完與分幾步走完一樣；中途存檔讀檔也一樣', () => {
     const wild = { life: { job: { chance: 0.5, promote_chance: 0.3 }, injured: { chance: 0.3 }, arrest: { base: 0.1 }, debt: { chance: 0.3 }, sink: { chance: 0.5 }, implant: { chance: 0.3 } }, roster: { chance: 0.6 } }
-    const run = (steps: number[], save = false) => {
-      const g = make({ seed: 31, rule: wild })
+    // 被捕另外看（跨過分段的地方時近況的寫法本來就不同：一口氣走完是「被抓走過一陣子」，分段是「被抓走了」再「放出來了」）
+    const free = { ...wild, life: { ...wild.life, arrest: { base: 0, per: 0 } } }
+    const run = (steps: number[], save = false, rule: typeof wild = free as typeof wild) => {
+      const g = make({ seed: 31, rule })
       go(g, 'd_a')
       go(g, 'd_b')
       watch(g, 'npc_ann')
@@ -537,7 +538,7 @@ describe('自己的日子：對象與次數', () => {
         days(cur, n)
         if (save && i === 0) {
           const raw = cur.save()
-          const other = make({ seed: 31, rule: wild })
+          const other = make({ seed: 31, rule })
           expect(other.load(raw)).toBeNull()
           cur = other
         }
@@ -552,6 +553,8 @@ describe('自己的日子：對象與次數', () => {
     const saved = run([9, 18], true)
     expect(saved.ext).toBe(a.ext)
     expect(saved.actors).toBe(a.actors)
+    // 會被抓的時候：關著的那幾天不擲，人最後的樣子一步走完與分幾步走完還是一樣
+    expect(run([9, 9, 9], false, wild).actors).toBe(run([27], false, wild).actors)
     // 換一個種子，結果不同
     const g = make({ seed: 32, rule: wild })
     go(g, 'd_a')
@@ -681,8 +684,8 @@ describe('自己的日子：擲的項目', () => {
     own.commit(draft([{ op: 'meter', kind: 'hostility', key: 'f_x', set: 100 }], 'test.hostile'))
     days(own, 30)
     expect(cond(own, 'npc_ann', 'arrested')).toBeUndefined()
-    // 被捕的人沒有再被捕一次（只有一則）
-    days(g, 30)
+    // 被捕的人關著的時候沒有再被捕一次（只有一則；關滿 14 天放出來之後可能再被抓）
+    days(g, 10)
     expect(newsOf(g.state, 'npc_ann').filter((n) => n.what === 'arrested')).toHaveLength(1)
   })
 

@@ -13,7 +13,7 @@
 //   條件  in_roster { who }、roster_fixed { who }（固定夥伴）、in_party { who }、in_tagalong { who }（這一趟召集時排的同行：abilities 的歷練點分得出同行與留家的）
 //   掛點  bill.collect（回 weeklyPay 的每一筆：order 8、付現金）、bill.settled（沒付成的週薪：那個人忠誠 −8）：宣告在 features/bills，這裡只掛處理函式；
 //         defeat.companions（同行的人：這一趟召集時排的同行，跟著主角一起被處置）：宣告在 features/defeat
-//   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3；委託做完時隊上與同行的人親密度夠、trust.flags 有列的立 story:<信任旗標>，0iq-B、0iw-A）、
+//   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開；隊伍裡被抓的人離隊）、activity.end（戰鬥裡倒下的成員忠誠 −3；委託做完時隊上與同行的人親密度夠、trust.flags 有列的立 story:<信任旗標>，0iq-B、0iw-A）、
 //         rest.done（睡一覺之後「再想想」的人可以再問）、
 //         report.before（招募成功進名冊、差一點的「再想想」）、report.after（建角：出身的名冊 pc.ext.origin.roster 進名冊，originRosterDrafts）、
 //         narrate.opening（開場白：合成的報告裡進了名冊的人列進 people，joinedIn；0cw）
@@ -31,10 +31,10 @@
 import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel, Report } from '../../core'
 import { ContentError, actionKindToDef, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
 import { pendingAnswer } from './pending'
-import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
+import { arrestedDraft, joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
-  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, trustDue, trustRefProblems, weeklyPay, writeRoster,
+  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, tagalongOf, trustDue, trustRefProblems, weeklyPay, writeRoster,
 } from './model'
 
 export { DEFAULT_ROSTER_RULES, SOURCES, TRUST_FLAG_PREFIX, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, capOf, rosterCap, rosterRules, rosterSize, trustDue, weeklyPay } from './model'
@@ -83,15 +83,16 @@ export interface RosterRow {
 /** 名冊的列表（成員、容量、候選人、同行）。成員的角色不在了（被拿掉）的略過。 */
 export function rosterView(k: Pick<Kernel, 'content' | 'stats' | 'meters'>, state: GameState): { cap: number; size: number; members: RosterRow[]; candidates: Candidate[]; tagalong: string[] } {
   const r = readRoster(state)
+  const along = tagalongOf(state)
   const members = Object.keys(r.members).filter((id) => own(state.actors, id)).map((id): RosterRow => {
     const m = r.members[id]!
     return {
       id, name: state.actors[id]!.name, main_tier: mainTier(state, id), pay: m.pay, fee: feeOf(k, state, id), weekly: m.weekly ?? null,
       loyalty: meterOf(k, state, 'loyalty', id), reliability: m.reliability, fixed: m.fixed === true, busy: busyReasons(state, id),
-      in_party: state.party.includes(id), tagalong: r.tagalong.includes(id),
+      in_party: state.party.includes(id), tagalong: along.includes(id),
     }
   })
-  return { cap: capOf(k, state), size: Object.keys(r.members).length, members, candidates: r.candidates, tagalong: r.tagalong }
+  return { cap: capOf(k, state), size: Object.keys(r.members).length, members, candidates: r.candidates, tagalong: along }
 }
 
 /** 名冊上（不含主角）帶 paths 其中一條路數（階數 1 以上；沒寫 paths 是任何人）的人有沒有 min 個（條件 roster_has）。 */
@@ -300,7 +301,7 @@ export const rosterFeature: Feature = {
     k.conditions.register<Condition & { who: string }>({
       kind: 'in_tagalong', owner: OWNER,
       validate: (raw) => (isText(raw.who) ? [] : ['who 要是角色的 id']),
-      test: (c, ctx) => isMember(ctx.state, c.who) && readRoster(ctx.state).tagalong.includes(c.who),
+      test: (c, ctx) => isMember(ctx.state, c.who) && tagalongOf(ctx.state).includes(c.who),
     })
     // 名冊上有某種人（M7-skill-keys K10：掮客增援、總攻令的輿論欄）：名冊上（不含主角）帶 paths 其中一條路數（階數 1 以上）的人至少 min 個（預設 1）；沒寫 paths 是任何人
     k.conditions.register<Condition & { paths?: string[]; min?: number }>({
@@ -360,6 +361,9 @@ export const rosterFeature: Feature = {
       const last = state.reports[state.reports.length - 1]
       if (!last || last.rewind) return
       const drafts = weeklyDrafts(k, state, from, to)
+      // 戰鬥、委託、事件進行中先不動隊伍，做完之後時間再往前走時才離隊
+      const taken = k.activity.active(state).length === 0 ? arrestedDraft(state) : null
+      if (taken) drafts.unshift(taken)
       return drafts.length > 0 ? drafts : undefined
     }, 14)
 
@@ -414,7 +418,7 @@ export const rosterFeature: Feature = {
     // ---- 同行的人在戰敗時跟著主角一起被處置（NPC_SYSTEM 10.0）：這一趟召集時排的同行，還在名冊上、角色還在的 ----
     k.hooks.on('defeat.companions', OWNER, ({ state }) => {
       const r = readRoster(state)
-      const ids = r.tagalong.filter((id) => own(r.members, id) && own(state.actors, id))
+      const ids = tagalongOf(state).filter((id) => own(r.members, id) && own(state.actors, id))
       return ids.length > 0 ? ids : undefined
     })
 
@@ -428,7 +432,7 @@ export const rosterFeature: Feature = {
         const name = state.actors[id]!.name
         const blocks = busyReasons(state, id)
         if (!isRunner(state, id)) blocks.push(`${name}不是行者，不能上場。`)
-        if (r.tagalong.includes(id)) blocks.push(`${name}這趟是同行的，不會上場。`)
+        if (tagalongOf(state).includes(id)) blocks.push(`${name}這趟是同行的，不會上場。`)
         out.push({ id, ref: { from: 'actor' as const, id }, name, blocks })
       }
       return out

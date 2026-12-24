@@ -193,7 +193,7 @@ export function treatEvent(k: Pick<Kernel, 'effects' | 'activity' | 'stats'>, st
   options.push({ id: 'handover', text: `把${c.name}交出去。`, outcomes: { any: [...host(2), ...meter(k, 'favor', ctx.employer, 1)] } })
   options.push({ id: 'release', text: `放${c.name}走。`, outcomes: { any: [] } })
   return {
-    id: 'capture_treat', scope: 'capture',
+    id: 'capture_treat', name: '處置俘虜', scope: 'capture',
     text: `${c.name}被你制伏了，人還醒著，不能動。你要怎麼處置？`,
     cast: [{ role: 'a', gen: { kind: 'captive', name: c.base ?? c.name, enemy: c.enemy, faction: c.faction } }],
     options,
@@ -203,7 +203,7 @@ export function treatEvent(k: Pick<Kernel, 'effects' | 'activity' | 'stats'>, st
 /** 成功的不只一個時，讓玩家挑處置哪一個的內嵌事件：選項的 id 是 pick:<單位 id>。 */
 export function pickEvent(cands: CaptureCandidate[]): Record<string, unknown> {
   return {
-    id: 'capture_pick', scope: 'capture',
+    id: 'capture_pick', name: '處置俘虜', scope: 'capture',
     text: `${cands.map((c) => c.name).join('、')}都被制伏了，人還醒著。只能帶走一個，要先處置哪一個？`,
     options: cands.map((c) => ({ id: `pick:${c.unit}`, text: `處置${c.name}（${RANK_NAME[c.rank] ?? c.rank}）。`, outcomes: { any: [] } })),
   }
@@ -211,7 +211,7 @@ export function pickEvent(cands: CaptureCandidate[]): Record<string, unknown> {
 
 type EndPayload = HookMap['activity.end'][0]
 
-const launchOf = (setup: Record<string, unknown>, battle: string, step: CaptureState['step']): Launch => ({ kind: 'event', setup: { inline: setup }, origin: { by: 'enemies', ref: battle, ext: { step } } })
+const launchOf = (setup: Record<string, unknown>, battle: string, step: CaptureState['step']): Launch => ({ kind: 'event', setup: { inline: setup }, origin: { by: 'enemies', ref: battle, ext: { step, setup: { name: setup.name } } } })
 
 // ---- 掛上去 ----
 

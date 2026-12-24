@@ -33,13 +33,13 @@
 // 不在這裡（DOWNTIME 第 4 節）：4.1b 自己的店面、4.3 派別人去打工（M5）、契約人的收入歸屬（M4）、區域狀態的修正（這一步是 1）、小費與玩家寫做法的主動行動（AI_TASKS 3.13 第 2、5、6 步）。
 
 import type { Change, Condition, ConditionCtx, ContentEntry, Feature, GameState, GridCtx, GridUse, Kernel } from '../../core'
-import { ContentError, formatCtx } from '../../core'
+import { ContentError, clone, formatCtx } from '../../core'
 import type { JobEntry } from './model'
 import {
   BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobIsFacility, jobProblems, jobStateOf, jobsAt, onShiftJob, ruleProblems,
 } from './model'
 import { installChains } from './chains'
-import { employerFor, recordEmployer } from './employer'
+import { employerFor, meetEmployer, recordEmployer } from './employer'
 import { announceDraft, jobBlock, onPromoteEnd } from './shift'
 import { shiftEndMarker, uniformOff, uniformReady } from './uniform'
 
@@ -212,15 +212,25 @@ export const workFeature: Feature = {
  * 掛點 director.cast 的回答（BO1）：cast 寫 { trigger: 'employer' } 的那一位，是這次觸發點 work 帶的 where.job 那份工作的雇主。
  * 固定的（job.employer）要在 state.actors 裡；寫 employer_role 的是生成的那一位（M7-small-6）：記著而且還在就是他，
  * 還沒有（或不在了）就經 npc.spawn 生一位，回答帶生人的變更與記在工作狀態上的那一筆（導演接在開事件的報告上）。
- * 工作兩個都沒寫、生不出來、不是從打工來的（沒有 job 代號）都不回（導演照臨時角色）。
+ * 還不認識他的（上班那一次雇主不在店裡、舊存檔）跟著記成認識。工作兩個都沒寫、生不出來、不是從打工來的（沒有 job 代號）都不回（導演照臨時角色）。
  */
 export function employerCast(k: Kernel, state: GameState, spec: Record<string, unknown>, tokens: Record<string, string> | undefined): { actor: string; changes?: Change[] } | undefined {
   if (spec.trigger !== 'employer' || !tokens?.job) return undefined
   const job = k.content.get<JobEntry>(JOB_KIND, tokens.job)
   if (!job) return undefined
-  if (job.employer !== undefined) return state.actors[job.employer] ? { actor: job.employer } : undefined
+  if (job.employer !== undefined) {
+    if (!state.actors[job.employer]) return undefined
+    const met = meetEmployer(k, state, job.employer).changes
+    return { actor: job.employer, ...(met.length > 0 ? { changes: met } : {}) }
+  }
   if (!job.employer_role) return undefined
   const boss = employerFor(k, state, job)
   if (!boss) return undefined
-  return boss.spawned ? { actor: boss.id, changes: [...boss.changes, recordEmployer(state, job.id, boss.id)] } : { actor: boss.id }
+  let after = state
+  if (boss.spawned) {
+    after = clone(state)
+    k.changes.applyAll(after, boss.changes)
+  }
+  const changes = [...boss.changes, ...meetEmployer(k, after, boss.id).changes, ...(boss.spawned ? [recordEmployer(state, job.id, boss.id)] : [])]
+  return { actor: boss.id, ...(changes.length > 0 ? { changes } : {}) }
 }

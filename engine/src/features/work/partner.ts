@@ -92,6 +92,14 @@ function refuseTags(k: Pick<Kernel, 'content'>, id: ActorId): string[] {
   return e && Array.isArray(e.refuse_tags) ? e.refuse_tags.filter((t): t is string => typeof t === 'string') : []
 }
 
+/** 有這些狀況的人帶不了（句子照名冊的寫法） */
+const UNFIT: ReadonlyArray<readonly [string, (name: string) => string]> = [
+  ['injured', (n) => `${n}受傷了，現在沒空。`],
+  ['lying_low', (n) => `${n}正在躲風頭，現在沒空。`],
+  ['arrested', (n) => `${n}被抓了，現在沒空。`],
+  ['recovering', (n) => `${n}剛動完手術在休養，現在沒空。`],
+]
+
 /**
  * 這份工作（這一階段）現在能不能帶他：一條一個原因（完整的句子），空的就是能帶。順序：名冊、同處、忙、同意、題材、制服。
  * stage 是這一班主角在的階段（階段的 tags 看它）。
@@ -107,6 +115,7 @@ export function partnerBlocks(k: Kernel, state: GameState, job: JobEntry, partne
   if (!near) out.push(`${name}不在你身邊，帶不了。`)
   const busy = busyBy(state, partner, toMinutes(state.time))
   if (busy) out.push(busy.note ? `${name}已經在${busy.note}忙了。` : `${name}正在忙別的事，現在沒空。`)
+  for (const [id, why] of UNFIT) if (state.actors[partner]!.conditions.some((c) => c.id === id && (c.until === undefined || c.until > toMinutes(state.time)))) out.push(why(name))
   const rules = workRules(k)
   if (meterOf(k, state, 'affinity', partner) < rules.partner_affinity) out.push(`${name}不想去。`)
   const refused = refuseTags(k, partner)
