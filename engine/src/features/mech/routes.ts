@@ -1,29 +1,29 @@
 // L6 功能 mech：通用備援路線與重啟核心（ITEMS 14.6「通用備援路線一、二」；dev/adr/0021 W17～W19；工單 M6-mech-garage）。
 //
 //   一、墳場修殘骸（yard）：站在設施種類 mech_service: 'yard' 的地方，這一週的三具（週一換；固定亂數「存檔種子＋週」從 mech_rule.routes.yard.pool 抽，最高 max_grade 級）；
-//        要街頭信譽 rep_min 階以上（量表 rep 有人定義才問）；價 ＝ 骨架價 × price_mult；給的是 overhauled: false、echo: true、損毀的殘骸，落在整備坑。
+//        要街頭信譽 rep_min 階以上（量表 rep 有人定義才問）；價 ＝ 骨架價 × price_mult；給的是 overhauled: false、echo: true、損毀的殘骸，掛著骨架原本的武器（stock，沒有壞），落在整備坑。
 //   二、退役標售（retire）：每季（quarter_days 天）第一個週五那一天才列；擔保：信譽 rep_min 階以上、而且任一位中間人（guarantors）親密度 affinity_min 以上（量表有人定義才問；
 //        沒寫中間人只看信譽）；價 ＝ 骨架價 × price_mult；給的是 overhauled: true、去武裝、registered: true。一次標售只買得了一台。
 //        黑市拍賣：效果 mech_auction { frame, grade }（ai: false；事件給）開一筆有效 days 天的出價（W19）；起標價 ＝ 骨架價 × start_mult；交涉（主角，skill、dc）成功最多壓 max_discount；
-//        買下 → 骨架的牌子對到的勢力敵對值 +hostility；給的是 overhauled: false、echo: true。
+//        買下 → 骨架的牌子對到的勢力敵對值 +hostility；給的是 overhauled: false、echo: true、武器全空。
 //        多次出價（M7-economy-gaps）：一筆出價可以先「加價」再買。起手價 ＝ 起標價 × (1 − max_discount)（一階 bid_step × 起標價）；主角每加一階，固定亂數（mech.bid/<id>/<第幾輪>）擲對手的回應：
 //        對手的預算 ＝ 起標價 × [rival_cap_min, rival_cap_max] 裡的一個固定值（存檔種子、出價 id；不給畫面）。主角的價再加一階就超過預算、這一輪擲不中 rival_chance、或已到 max_rounds → 對手退出，主角領先；否則對手追一階。
 //        出過價之後：對手領先時買不了（要先加價）；主角領先時照目前的價成交（不再交涉）。沒出過價照舊：一口價起標價、可以交涉。
 //   四、以機代酬（M7-economy-gaps；ITEMS 14.6 三）：回答 fixer 宣告的掛點 fixer.reward（phase offer；pay.ts）。
-//   共同：機師買的時候指定；已經有一具接著核心的、或在 routes.exclude 裡的不能選；全隊沒有可以選的人 → 路線不開（「沒有還沒有機甲的機師。」）。
+//   共同：機師買的時候指定；主角不受限，隊友要有機師路數（loadout.ts 的 pilotTier，和編隊同一個判斷）；已經有一具接著核心的、或在 routes.exclude 裡的不能選；全隊沒有可以選的人 → 路線不開（「沒有還沒有機甲的機師。」）。
 //   重啟核心 mech.reboot：echo 還在的那一具，同步檢定 DC 10 ＋ 級 × 2；成功拿掉 echo，失敗當天不能再試（retry.reboot）。
 // 報告（kind action）：mech.buy、mech.reboot。狀態只經由變更 mech.put、mech.patch、mech.offers。
 
-import type { ActorId, Change, Effect, EffectCtx, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
+import type { ActorId, Change, ContentEntry, Effect, EffectCtx, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, REP_TIERS, REP_TIER_NAME, clone, deriveRng, formatAmount, formatDuration, meterOf, repTierOf, toMinutes, weekdayOf, entryWho } from '../../core'
 import type { Pool } from './garage_common'
 import { checkDc, frameName, moneyBlock, nameOf, passed, payPool, rollOnce, rollSync, servicesHere, weekOf } from './garage_common'
-import { pilotSync } from './loadout'
+import { pilotSync, pilotTier } from './loadout'
 import type { MechFrame } from './model'
 import { FRAME_KIND, OWNER, frameOf, mechRules } from './model'
 import type { MechOffers, MechUnit } from './own'
 import { CLEAR, mechOf, pilotMech, readMech, seizedText, stateFor } from './own'
-import { framePrice } from './parts'
+import { framePrice, stockWeapons, weaponName } from './parts'
 import type { PayAsk } from './pay'
 import { answerPay } from './pay'
 
@@ -40,11 +40,14 @@ const MINUTES_PER_DAY = 1440
 
 // ---- 誰能當機師、信譽與親密度 ----
 
-/** 可以選的機師：主角與隊上的人，還沒有接著核心的機甲、不在 routes.exclude。 */
+/** 開得了機甲的人：主角不受限（路數之後再學），其他人要有機師路數（mech_rule.pilot_path）。只管買的時候能選誰，任務寫好的機師與已經有的機甲不看。 */
+const canPilot = (k: Kernel, state: GameState, id: ActorId): boolean => id === state.pc || pilotTier(k, state, id) > 0
+
+/** 可以選的機師：主角與隊上有機師路數的人，還沒有接著核心的機甲、不在 routes.exclude。 */
 export function routePilots(k: Kernel, state: GameState): Array<{ id: ActorId; name: string }> {
   const ex = mechRules(k).routes.exclude
   const ids = [...(state.pc ? [state.pc] : []), ...state.party]
-  return [...new Set(ids)].filter((id) => state.actors[id] && !ex.includes(id) && !pilotMech(state, id)).map((id) => ({ id, name: nameOf(state, id) }))
+  return [...new Set(ids)].filter((id) => state.actors[id] && !ex.includes(id) && !pilotMech(state, id) && canPilot(k, state, id)).map((id) => ({ id, name: nameOf(state, id) }))
 }
 
 /** 街頭信譽的階（0～5）；量表沒有人定義是 null（不問）。 */
@@ -65,6 +68,8 @@ export interface RouteOffer {
   frame: string
   name: string
   grade: number
+  /** 買到的時候掛著的武器：墳場的殘骸是骨架原本的；標售與拍賣的不帶武器，是空的 */
+  weapons: Array<{ id: string; name: string }>
   /** 開價（拍賣是起標價，交涉成功會壓低） */
   price: number
   /** 拍賣：截止的總分鐘 */
@@ -91,6 +96,7 @@ export interface RouteOffers {
 }
 
 const NO_PILOT = '沒有還沒有機甲的機師。'
+const armed = (k: Kernel, f: MechFrame): RouteOffer['weapons'] => stockWeapons(f).map((id) => ({ id, name: weaponName(k, id) }))
 
 function yardPool(k: Kernel): MechFrame[] {
   const r = mechRules(k).routes.yard
@@ -131,7 +137,7 @@ function yardView(k: Kernel, state: GameState, pilots: number): RouteView {
   const rep = repBlock(k, state, r.rep_min, '墳場的人')
   const offers = yardWeek(k, state, week).map((f, i): RouteOffer => {
     const price = round(framePrice(f) * r.price_mult)
-    return { route: 'yard', key: String(i), frame: f.id, name: f.name, grade: f.grade, price, block: sold.includes(i) ? '這一具這一週已經賣掉了。' : null }
+    return { route: 'yard', key: String(i), frame: f.id, name: f.name, grade: f.grade, weapons: armed(k, f), price, block: sold.includes(i) ? '這一具這一週已經賣掉了。' : null }
   })
   return { block: pilots === 0 ? NO_PILOT : rep, offers }
 }
@@ -155,7 +161,7 @@ function retireView(k: Kernel, state: GameState, pilots: number): RouteView {
   const bought = offersOf(state).retire?.day === day
   const guarantee = guaranteeBlock(k, state)
   const offers = r.pool.map((id) => frameOf(k, id)).filter((f): f is MechFrame => !!f && f.grade <= r.max_grade).map((f): RouteOffer => ({
-    route: 'retire', key: f.id, frame: f.id, name: f.name, grade: f.grade, price: round(framePrice(f) * r.price_mult),
+    route: 'retire', key: f.id, frame: f.id, name: f.name, grade: f.grade, weapons: [], price: round(framePrice(f) * r.price_mult),
     block: bought ? '這一次標售已經標下一台了。' : guarantee,
   }))
   return { block: pilots === 0 ? NO_PILOT : null, offers }
@@ -183,7 +189,7 @@ function auctionView(k: Kernel, state: GameState, pilots: number): RouteView {
     const p = auctionPrices(k, a.frame)
     const bid = a.bid
     return {
-      route: 'auction', key: a.id, frame: a.frame, name: f?.name ?? a.frame, grade: a.grade, price: p.start, until: a.until, block: f ? null : '這筆出價的骨架查不到。',
+      route: 'auction', key: a.id, frame: a.frame, name: f?.name ?? a.frame, grade: a.grade, weapons: [], price: p.start, until: a.until, block: f ? null : '這筆出價的骨架查不到。',
       ...(bid ? { bid: { price: bid.price, top: bid.top, rounds: bid.rounds, rounds_left: Math.max(0, r.max_rounds - bid.rounds), out: bid.out === true } } : {}),
       next_bid: bid ? (bid.top === 'pc' ? null : bid.price + p.step) : p.floor,
     }
@@ -209,6 +215,17 @@ export interface BuyOpts {
   haggle?: boolean
 }
 
+/** 這個人不在可以選的機師裡的原因。 */
+function pilotWhy(k: Kernel, state: GameState, pilot: ActorId): string {
+  const who = entryWho(state, pilot)
+  const { pilot_path: path, routes } = mechRules(k)
+  if (routes.exclude.includes(pilot)) return `${who}只開自己的機甲。`
+  if (pilotMech(state, pilot)) return `${who}已經有一具機甲了。`
+  if (canPilot(k, state, pilot)) return `${who}不在隊上。`
+  const name = k.content.hasKind('path') ? k.content.get<ContentEntry & { name?: string }>('path', path)?.name : undefined
+  return `${who}沒有${name ?? '機師'}路數，開不了機甲。`
+}
+
 interface BuyPlan { offer: RouteOffer; frame: MechFrame; pilot: ActorId }
 
 function planBuy(k: Kernel, state: GameState, o: BuyOpts): BuyPlan | { why: string } {
@@ -225,7 +242,7 @@ function planBuy(k: Kernel, state: GameState, o: BuyOpts): BuyPlan | { why: stri
   if (offer.block) return { why: offer.block }
   const pilot = o.pilot ?? (pilots.find((p) => p.id === state.pc) ?? pilots[0]!).id
   if (!state.actors[pilot]) return { why: `查不到 ${pilot} 這個人。` }
-  if (!pilots.some((p) => p.id === pilot)) return { why: mechRules(k).routes.exclude.includes(pilot) ? `${entryWho(state, pilot)}只開自己的機甲。` : `${entryWho(state, pilot)}已經有一具機甲了。` }
+  if (!pilots.some((p) => p.id === pilot)) return { why: pilotWhy(k, state, pilot) }
   const frame = frameOf(k, offer.frame)
   if (!frame) return { why: `查不到機甲骨架「${offer.frame}」。` }
   if (o.route === 'auction' && !state.pc) return { why: '還沒有主角。' }
@@ -247,14 +264,14 @@ export function buyBlock(k: Kernel, state: GameState, o: BuyOpts): string | null
   return 'why' in p ? p.why : null
 }
 
-function newUnit(state: GameState, frame: MechFrame, pilot: ActorId, seq: number, mode: 'wreck' | 'retired'): MechUnit {
-  const hardpoints = frame.hardpoints
-  const empty = (n: number): Array<string | null> => Array.from({ length: n }, () => null)
+function newUnit(state: GameState, frame: MechFrame, pilot: ActorId, seq: number, mode: 'wreck' | 'retired', weapons: string[]): MechUnit {
+  const slots = (n: number, list: string[] = []): Array<string | null> => Array.from({ length: n }, (_, i) => list[i] ?? null)
+  const mounts = { weapons: slots(frame.hardpoints[0], weapons), plates: slots(frame.hardpoints[1]), aux: slots(frame.hardpoints[2]) }
   const base = { id: `m${seq}`, frame: frame.id, grade: frame.grade, core: `core_${seq}`, pilot, where: 'yard' as const, broken: [], upkeep_owed: 0, since: toMinutes(state.time) }
   if (mode === 'retired') {
-    return { ...base, overhauled: true, durability_now: frame.durability, state: stateFor(frame.durability, frame.durability), mounts: { weapons: empty(hardpoints[0]), plates: empty(hardpoints[1]), aux: empty(hardpoints[2]) }, registered: true }
+    return { ...base, overhauled: true, durability_now: frame.durability, state: stateFor(frame.durability, frame.durability), mounts, registered: true }
   }
-  return { ...base, overhauled: false, durability_now: 0, state: 'wrecked', mounts: { weapons: empty(hardpoints[0]), plates: empty(hardpoints[1]), aux: empty(hardpoints[2]) }, echo: true }
+  return { ...base, overhauled: false, durability_now: 0, state: 'wrecked', mounts, echo: true }
 }
 
 /** 買一台。不成立丟 ActionBlocked。報告 mech.buy；拍賣的交涉擲一次（purpose mech.bid/<id>）。 */
@@ -298,12 +315,12 @@ export function buyDraft(k: Kernel, state: GameState, o: BuyOpts): ReportDraft {
     if (w) throw new ActionBlocked(w)
     if (a.hostility !== 0 && frame.brand && k.meters.has('hostility')) changes.push({ op: 'meter', kind: 'hostility', key: frame.brand, delta: a.hostility })
   }
-  const unit = newUnit(state, frame, pilot, seq, o.route === 'retire' ? 'retired' : 'wreck')
+  const unit = newUnit(state, frame, pilot, seq, o.route === 'retire' ? 'retired' : 'wreck', offer.weapons.map((w) => w.id))
   changes.push({ op: 'mech.put', unit, seq }, { op: 'mech.offers', offers })
   if (price > 0) changes.push({ op: payPool(state.money, price, o.pay)!, delta: -price })
-  const head = o.route === 'yard' ? `${who}在墳場花 C$${formatAmount(price)} 買下一具${frame.name}殘骸（${frame.grade} 級），要重啟核心、大修才開得動。`
-    : o.route === 'retire' ? `${who}在退役標售標下一台${frame.name}（${frame.grade} 級）：C$${formatAmount(price)}，登記在案、去了武裝，整台給你。`
-      : `${who}在黑市拍下一具${frame.name}（${frame.grade} 級）：C$${formatAmount(price)}，核心殘響還在，要重啟、大修。`
+  const head = o.route === 'yard' ? `${who}在墳場花 C$${formatAmount(price)} 買下一具${frame.name}殘骸（${frame.grade} 級），${offer.weapons.length ? `掛著${offer.weapons.map((w) => w.name).join('、')}` : '沒有武器'}，要重啟核心、大修才開得動。`
+    : o.route === 'retire' ? `${who}在退役標售標下一台${frame.name}（${frame.grade} 級）：C$${formatAmount(price)}，登記在案，沒有武器，整台給你。`
+      : `${who}在黑市拍下一具${frame.name}（${frame.grade} 級）：C$${formatAmount(price)}，核心殘響還在，沒有武器，要重啟、大修。`
   lines.unshift(head)
   beats.unshift({ layer: 'meat', actor: pilot, text: head, tag: BUY_ACTION, data: { route: o.route, key: offer.key, frame: frame.id, pilot, price, id: unit.id } })
   return { kind: 'action', action: BUY_ACTION, location: clone(state.location), actor: state.pc ?? pilot, party: [], timeline: beats, changes, outcome: { result: 'bought', summary: lines.join('') }, narration: { results: lines } }

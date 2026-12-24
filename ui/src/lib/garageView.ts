@@ -1,7 +1,7 @@
 // 機甲整備的整理（M6-ui-garage）：只排字與排版，沒有修理費、耐久上限、回合數、成功率的算式（那些全是引擎的 garageView、repairQuote 等）。
 import { formatTime, fromMinutes } from '@engine/src'
 import { fmt } from './price'
-import type { GarageView, MechWhere, OwnMechView, SpiritSubView, StartCheck } from '@engine/src/features/mech'
+import type { GarageView, MechWhere, OwnMechView, RouteOffer, SpiritSubView, StartCheck } from '@engine/src/features/mech'
 
 export const WHERE_NAME: Record<MechWhere, string> = { carried: '背在身上', vehicle: '在車上', garage: '在車庫', yard: '在整備坑', seized: '被扣押' }
 export const CHECK_NAME: Record<StartCheck, string> = { own: '機甲狀況', formation: '編隊技能', sync: '同步', carried: '帶在身上', battle: '這一場' }
@@ -30,6 +30,9 @@ export const frameMark = (h: GarageView['hull']): number => (Math.min(h.frame, M
 
 /** 一列機庫的短句：級、牌子、機師、在哪 */
 export const listSub = (r: OwnMechView, brand: string | null): string => [brand, `${gradeName(r.grade)} 級`, r.pilot.name, WHERE_NAME[r.where]].filter(Boolean).join('・')
+
+/** 備援路線一列的武器：買到的時候掛著什麼（引擎的 weapons；空的是不帶武器） */
+export const offerWeapons = (o: Pick<RouteOffer, 'weapons'>): string => (o.weapons.length ? `武器：${o.weapons.map((w) => w.name).join('、')}` : '不帶武器')
 
 /** 一欄估價的「成功率」字：只有自己修才有；成功率是引擎的 chance（0～1） */
 export const chanceText = (c: { dc: number; chance: number } | null): string => (c ? `機械 DC ${c.dc}・${Math.round(c.chance * 100)}%` : '不用擲')

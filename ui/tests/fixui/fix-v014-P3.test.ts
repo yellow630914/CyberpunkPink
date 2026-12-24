@@ -84,7 +84,7 @@ describe('用掉、派走、買到之後接著按，不會做到別樣', () => {
     const { pinia, e } = setup()
     const pilots = ref([{ id: 'npc_a', name: '甲' }, { id: 'npc_b', name: '乙' }])
     const bought: Any[] = []
-    const offer = { route: 'yard', key: 'k1', name: '骨架', grade: 2, price: 1, block: null }
+    const offer = { route: 'yard', key: 'k1', name: '骨架', grade: 2, weapons: [], price: 1, block: null }
     put(e.garage, {
       routes: () => ({ pilots: pilots.value, yard: { block: null, offers: [offer] }, retire: { block: null, offers: [] }, auction: { block: null, offers: [] } }),
       buyBlock: () => null,
