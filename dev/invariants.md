@@ -6173,3 +6173,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4696 | 大事的預告與開始在動態牆各只有一則 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
 | 4697 | 只領一半的那一班問升階時，不說「做得不錯」 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
 | 4698 | 量表條件的說明句，對象是主角時寫「你」，不寫 id | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4699 | 內海拿著近戰構裝、對方第 1 格有人時，自動行動越靠近第 1 格位置分越高：槍壞了、只剩近戰的敵人幾個回合內走上前打到人；拿著槍時照舊留在後排 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |

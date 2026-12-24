@@ -4,10 +4,11 @@
 //   ③ net.break 指名敵人的最後一件，一樣改成少 1 顆
 //   ④ 敵人的傷害骰最多少到一半，之後的破損不再少（不能換一種方式打不出傷害）
 //   ⑤ 敵方單位帶著上一場的重創開打也照這條
-// 不變式：4685～4689。CYBERSPACE 6.5 節。
+//   ⑥ 只剩近戰的敵人往第 1 格走，走到就打
+// 不變式：4685～4689、4699。CYBERSPACE 6.5 節。
 import { describe, expect, it } from 'vitest'
 import type { BattleSetup, BattleUnit, ContentPack } from '../../src'
-import { BattleRun, clone, createKernel, readyFeatures, setupBattle } from '../../src'
+import { BattleRun, battleAuto, clone, createKernel, positionScore, readyFeatures, setupBattle, startBattle } from '../../src'
 import { combatFeature } from '../../src/features/combat'
 import { deckFeature } from '../../src/features/deck'
 import { breakOne, netcombatFeature } from '../../src/features/netcombat'
@@ -89,5 +90,36 @@ describe('Q4：敵人的最後一件攻擊構裝不壞', () => {
     const w = [gun('c1')]
     const { f } = rig(ally([gun('g')]), foe(w, { actor: 'npc_x' }), {}, [makeActor({ id: 'npc_x', name: '某人', role: 'npc', conditions: [{ id: 'net_broken' }], ext: { net_broken: ['c1'] } } as never)])
     expect(net(f)).toMatchObject({ broken: [], dice_loss: 1 })
+  })
+})
+
+describe('Q4：只剩近戰的敵人走上來', () => {
+  it('偏好第 3、4 格、槍已經壞了的敵人：越靠近第 1 格位置分越高；拿著槍時照舊留在後排', () => {
+    const w = [gun('c1'), blade('c2')]
+    const { run, f } = rig(ally([gun('g')]), foe(w, { ai: { focus: 1, floor: 1, mode: 'neural', fleeBelow: 0, prefer_slots: [3, 4], coverUse: 0.5 } }), { cover: { ally: [0, 0, 0, 0], foe: [1, 1, 2, 2] } as never })
+    const at = (s: number) => positionScore(run, f, s)
+    expect(at(3)).toBeGreaterThan(at(1))
+    f.wield = 1
+    expect(at(1)).toBeGreaterThan(at(2))
+    expect(at(2)).toBeGreaterThan(at(3))
+  })
+
+  it('開打時槍已經壞了、站在第 3 格：幾個回合內走到第 1 格，用近戰打到人', () => {
+    const w = [gun('c1'), blade('c2')]
+    const ext = gearOf(w)
+    ext.net.broken = ['c1']
+    const f = foe(w, { ext, ai: { focus: 1, floor: 1, mode: 'neural', fleeBelow: 0, prefer_slots: [3, 4], coverUse: 0.5 } })
+    const { k, state } = rig(ally([gun('g')]), f)
+    state.battle = null as never
+    const setup = { mode: 'net', grade: 1, cover: { ally: [0, 0, 0, 0], foe: [1, 1, 2, 2] }, allies: [{ from: 'unit', unit: ally([]) }], foes: [{ from: 'unit', unit: f, slot: 3 }] } as unknown as BattleSetup
+    const texts: string[] = []
+    const put = (d: ReturnType<typeof startBattle>) => {
+      state.battle = (d.changes.find((c) => c.op === 'battle') as unknown as { state: typeof state.battle }).state
+      texts.push(...d.timeline.map((b) => b.text ?? ''))
+    }
+    put(startBattle(k, state, setup))
+    const now = () => state.battle as unknown as { result?: unknown; round: number }
+    for (let i = 0; i < 80 && !now().result && now().round <= 5; i++) put(battleAuto(k, state, { anyone: true }))
+    expect(texts.some((t) => t.includes('刀c2'))).toBe(true)
   })
 })
