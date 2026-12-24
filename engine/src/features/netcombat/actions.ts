@@ -439,7 +439,8 @@ const watch: BattleActionDef = {
   aiScore: (view, u) => {
     if (!wielded(u)) return null
     const foes = unitsOf(view.battle, otherSide(u.side))
-    return foes.length > 0 && foes.every((t) => view.hitChance(u, t) < 35) ? 1.5 : null
+    // 對面全部都已經站在暴露格時等不到人「站上」暴露格（fix-r52 E5；和現實的監視同一條）
+    return foes.length > 0 && foes.some((t) => view.coverOf(t) > 0) && foes.every((t) => view.hitChance(u, t) < 35) ? 1.5 : null
   },
 }
 

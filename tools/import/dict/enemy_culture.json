@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "name": "enemy_culture",
+    "purpose": "敵人的 culture（出身的標籤）：勢力寫 none、但只屬於某一個館的敵人。挑敵人時（features/enemies/pick.ts）用館的名字挑得到他們，別處挑沒有勢力的敵人時不會挑到。名冊的表沒有這一欄，所以用字典對照，轉換時寫入 enemy.culture。",
+    "origin": "fix-r52 E5；ENEMY_ROSTER「迷宮館」一節。",
+    "note": "值要和館的規則表寫的一樣（maze_rule.faction 是 maze）。maze 不是玩家看得到的勢力，所以 faction 照名冊寫 none。"
+  },
+  "entries": {
+    "en_game_grunt": { "culture": "maze", "src": "ENEMY_ROSTER.md 關卡小兵（en_game_grunt）" },
+    "en_game_turret": { "culture": "maze", "src": "ENEMY_ROSTER.md 砲台小兵（en_game_turret）" },
+    "en_game_mimic": { "culture": "maze", "src": "ENEMY_ROSTER.md 寶箱怪（en_game_mimic）" },
+    "en_game_midboss": { "culture": "maze", "src": "ENEMY_ROSTER.md 中頭目（en_game_midboss）" },
+    "en_game_master": { "culture": "maze", "src": "ENEMY_ROSTER.md 館主（en_game_master）" }
+  }
+}

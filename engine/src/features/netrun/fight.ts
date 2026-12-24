@@ -65,6 +65,15 @@ export interface FightTarget {
 const targetOf = (node: FoeNode, marker: Pick<MarkerDef, 'id' | 'name'>): FightTarget => ({ id: marker.id, name: marker.name, foes: node.foes, ...(node.faction ? { faction: node.faction } : {}) })
 
 /**
+ * 一場不能抽到全部都不攻擊（企業子網的機位程式、印章程式與白蕾絲，誰也打不了誰；fix-r52 E5）：第一個抽來的（enemy_pick、沒有指定顏色）帶著同場其他人的 UnitRef（mates），
+ * 開戰挑兵種時整場都不攻擊，他就換成同位階會攻擊的（挑法在單位來源那一邊）。人數與位階不變。指定了顏色的（全是白蕾絲那種）是出題的人要的，不動。
+ */
+export function sureAttacker(foes: UnitRef[]): UnitRef[] {
+  const at = foes.findIndex((f) => f.from === 'enemy_pick' && f.color === undefined)
+  return foes.map((f, i) => (i === at ? { ...clone(f), mates: clone(foes.filter((_, j) => j !== at)) } : clone(f)))
+}
+
+/**
  * 開戰：回傳一份要接著開的戰鬥（Launch）。我方是隊上的人、敵方是這個節點放的人、遮蔽照區的規則；
  * origin.ext 帶發起這一趟的人給的 commission、stage、face、defeat_event、employer，加 net（這個功能與戰鬥約定的鍵：netcombat 讀 dc、reinforce、locate_rounds）。
  * edge 是 'foe'：潛行沒過，對方有先攻的優勢。
@@ -100,7 +109,7 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
   if (region.safe) field.safe = true
   const setup: BattleSetup = {
     mode: NET_MODE, grade: run.grade as never, cover: clone(region.cover), field,
-    allies: partyOf(state).map((id) => ({ from: 'actor', id })), foes: clone(target.foes),
+    allies: partyOf(state).map((id) => ({ from: 'actor', id })), foes: sureAttacker(target.foes),
     ...(edge ? { edge } : ambush ? { edge: 'ally' as const } : {}),
     origin: { escapable: true, place: `${layerLabel(setupOf(run).layers[run.layer], run.layer)}・${target.name}`, ...(target.faction ? { faction: target.faction } : {}) },
   }

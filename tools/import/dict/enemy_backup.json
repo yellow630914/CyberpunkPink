@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "name": "enemy_backup",
+    "purpose": "備用近戰（fix-r52 E5）：武器全部打不傷沒有橋的人的人類敵人，最後面補一把物理近戰。誰要補由 enemy_backup.py 照規則算；這裡只列哪幾個拿警棍（警備、保全類），其餘是空手。",
+    "origin": "使用者 2026-12-24「三件都修」；ENEMY_ROSTER 開頭「備用近戰」。",
+    "note": "traits 的 backup 是記號：引擎用它知道這一把是備用的（場上又有打得傷的人時換回原本的）。base 指向這些兵種、自己沒寫 weapons 的具名敵人會沿用。"
+  },
+  "default": { "class": "melee", "name": "空手", "traits": ["backup"] },
+  "baton": { "class": "melee", "name": "警棍", "traits": ["backup"] },
+  "baton_ids": [
+    "en_hz_patrol",
+    "en_hz_riot",
+    "en_nc_orderly",
+    "en_ng_silencer",
+    "en_kd_studio_guard",
+    "en_kd_double",
+    "en_ed_contract_guard",
+    "en_sweetheart_warehouse"
+  ]
+}

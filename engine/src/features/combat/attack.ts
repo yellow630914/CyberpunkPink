@@ -2,7 +2,7 @@
 // 只用核心的基本動作與唯讀的 BattleView；不碰 GameState。
 
 import type { BattleActionDef, BattlePick, BattleTarget, BattleUnit, BattleView, BattleWeapon } from '../../core'
-import { AI_SWAP_SCORE, BATTLE_SLOTS, BattleBlocked, aiCoverPlan, aiSwapTo, areaPick, areaSlots, distance, hostileSide, hostiles, hullWeaponBlock, otherSide, unitAt, unitTag, unitsOf, weaponFxOf, wielded } from '../../core'
+import { AI_SWAP_SCORE, BATTLE_SLOTS, BattleBlocked, aiCoverPlan, aiSwapTo, areaPick, areaSlots, distance, hostileSide, hostiles, hullWeaponBlock, otherSide, unitAt, unitTag, unitsOf, weaponFxOf, weaponHarms, wielded } from '../../core'
 import type { AmmoItem } from './fx'
 import { clearJam, isJammed } from './fx'
 
@@ -268,12 +268,27 @@ const reload: BattleActionDef = {
   },
 }
 
+/** 備用的武器（武器特性；fix-r52 E5）：內建的人類敵人只有打不傷無橋的人的武器時，資料在最後面補的那一把近戰。 */
+const BACKUP_TRAIT = 'backup'
+
+/**
+ * AI 換上哪一把：核心的 aiSwapTo（手上這一把對每個人都打不出傷害）；另外，手上是備用的、原本的又有人打得傷了（有橋的人被救起來），換回原本的（fix-r52 E5）。
+ */
+function swapTo(view: BattleView, u: BattleUnit): number | null {
+  if (wielded(u)?.traits.includes(BACKUP_TRAIT)) {
+    const foes = hostiles(view.battle, u)
+    const own = u.weapons.findIndex((w) => !w.traits.includes(BACKUP_TRAIT) && !hullWeaponBlock(u, w) && foes.some((t) => weaponHarms(view, w, t)))
+    if (own >= 0) return own
+  }
+  return aiSwapTo(view, u)
+}
+
 const swap: BattleActionDef = {
   id: 'swap', owner: OWNER, name: '換武器', desc: '把手上的武器換成另一把；不指定的話換到下一把。',
-  // AI（ENEMIES 4.3 節；0dd）：手上這一把對場上每個人都打不出傷害、身上另一把打得出時，換上那一把（核心的 aiSwapTo）
-  aiScore: (view, u) => (aiSwapTo(view, u) === null ? null : AI_SWAP_SCORE),
+  // AI（ENEMIES 4.3 節；0dd）：手上這一把對場上每個人都打不出傷害、身上另一把打得出時，換上那一把（swapTo）
+  aiScore: (view, u) => (swapTo(view, u) === null ? null : AI_SWAP_SCORE),
   aiPick: (view, u) => {
-    const to = aiSwapTo(view, u)
+    const to = swapTo(view, u)
     return to === null ? null : { weapon: to }
   },
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
@@ -293,7 +308,8 @@ const swap: BattleActionDef = {
       to = want
     }
     u.wield = to
-    run.say(`${unitTag(u)} 換上${u.weapons[to]!.name}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
+    const name = u.weapons[to]!.name
+    run.say(`${unitTag(u)} ${name === '空手' ? '改用' : '換上'}${name}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
   },
 }
 
@@ -362,7 +378,8 @@ const watch: BattleActionDef = {
   aiScore: (view, u) => {
     if (!wielded(u)) return null
     const foes = unitsOf(view.battle, otherSide(u.side))
-    return foes.length > 0 && foes.every((t) => view.hitChance(u, t) < 35) ? 1.5 : null
+    // 監視等的是「有人站上暴露的格子」：對面全部都已經站在暴露格時等不到（fix-r52 E5），至少要有一個人現在有遮蔽才列入選項
+    return foes.length > 0 && foes.some((t) => view.coverOf(t) > 0) && foes.every((t) => view.hitChance(u, t) < 35) ? 1.5 : null
   },
 }
 

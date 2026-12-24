@@ -98,7 +98,7 @@ export interface MazeRules {
   rest_load: number
   /** 一隊最多幾個人 */
   max_party: number
-  /** 遊戲敵人的勢力（enemy_pick 用） */
+  /** 遊戲敵人的出身（enemy_pick 用）：不是勢力，對的是敵人資料的 culture（挑法在 features/enemies/pick.ts） */
   faction: string
   solve: SolveOption[]
   /**

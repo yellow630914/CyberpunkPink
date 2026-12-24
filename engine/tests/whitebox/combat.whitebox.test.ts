@@ -121,7 +121,7 @@ describe('白箱 監視的自動版本與 AI 分數（COMBAT_SYSTEM 1.3 節；EN
     expect(melee.auto!(a.run(), me, a.foe(1))).toBe(false)
   })
 
-  it('監視宣告：拿近戰武器是 melee、其餘是 shoot；已經在監視就灰掉；沒有武器的 AI 不列分數；所有目標命中率都低於 35% 才 1.5 分', () => {
+  it('監視宣告：拿近戰武器是 melee、其餘是 shoot；已經在監視就灰掉；沒有武器的 AI 不列分數；所有目標命中率都低於 35%、而且有人站在有遮蔽的格子才 1.5 分（fix-r52 E5）', () => {
     const a = field([one({ weapon: 'knife' })])
     const watch = act(a, 'watch')
     watch.run(a.run(), a.ally(1), null, { action: 'watch' })
@@ -130,6 +130,8 @@ describe('白箱 監視的自動版本與 AI 分數（COMBAT_SYSTEM 1.3 節；EN
     const b = field([one({ weapon: 'pistol' })], [foe('minion', { evade: 99 })])
     watch.run(b.run(), b.ally(1), null, { action: 'watch' })
     expect(b.ally(1).watch).toEqual({ action: 'shoot' })
+    expect(watch.aiScore!(b.run(), b.ally(1), null)).toBeNull()
+    b.battle.cover.foe[0]!.level = 1
     expect(watch.aiScore!(b.run(), b.ally(1), null)).toBe(1.5)
     const c = field([one({ weapon: 'pistol' })], [foe('minion', { evade: -9 })])
     expect(watch.aiScore!(c.run(), c.ally(1), null)).toBeNull()

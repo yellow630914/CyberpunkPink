@@ -6106,3 +6106,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4629 | 接案：沒選過預設第一列；選過或談過的那一件不在清單上就不改選，留下交涉結果，「接案」灰掉並寫原因 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
 | 4630 | 中間人的店：交涉不關視窗，接案才關 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
 | 4631 | `districtShut`、`facilityShut` 只回區域狀態關門那一句，整個設施的店都關了才算；`blockPlaces.reason` 先區域狀態、後打烊，指路與城市地圖讀同一份 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `engine/tests/features/M7-district-economy.test.ts`、`ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4632 | 監視的 AI 分數：每個目標命中率都低於 35%，而且至少一個對手站在有遮蔽的格子才是 1.5；全部站在暴露格時不列（現實與內海同一條） | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4633 | 迷宮館任何位階、任何等級都只抽得到 `culture` 是 `maze` 的敵人；別處挑沒有勢力的敵人時挑不到他們 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4634 | 網內遭遇與巡邏開戰時，抽出來的敵人不會整場都不攻擊（明寫顏色的除外）；換掉一個時人數、位階不變，同種子結果相同，本來就有人攻擊的一場不變 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4635 | 內建的人類敵人只要有武器，就至少有一把打得傷沒有橋的人；備用近戰只有一把、排最後、不掉落，非人類沒有；玩家匯入的敵人不補 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4636 | 有橋的對手還站著時不換備用近戰；換上之後有橋的人回到場上，就換回原本的武器 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
