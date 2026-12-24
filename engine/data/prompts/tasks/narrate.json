@@ -54,6 +54,7 @@
     { "kind": "faction_desc", "count": [3, 0, 5], "chars": 750, "each": 250, "fields": { "faction": ["look", "voice"] } },
     { "kind": "person_desc", "count": [6, 2, 10], "chars": 3600, "each": 600, "fields": { "pc": ["look", "wear", "hold"], "npc": ["appearance", "outfit", "personality", "leanings", "lines", "knows", "secret", "adult_notes"] } },
     { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
+    { "kind": "gender", "count": [12, 1, 20], "chars": 400 },
     { "kind": "cast", "count": [8, 2, 12], "chars": 1600 },
     { "kind": "relations", "count": [6, 0, 10], "chars": 2000 },
     { "kind": "memories", "count": [6, 0, 10], "chars": 1500 },

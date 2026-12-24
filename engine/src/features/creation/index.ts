@@ -20,6 +20,8 @@ import { installOrigin, originFixerProblems, originFixerWarnings, originMarks } 
 import type { OriginWithFixer } from './origin'
 import { SHEET_OWNER, creationPatch, creationSheet } from './sheet'
 import { SUBJECT_FROM, answerSubject } from './subject'
+export { SUBJECT_SEX, lookGenderOf } from './subject'
+export type { LookGender } from './subject'
 import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody } from './model'
 
 export type { CreationBlock, CreationDraft, CreationLimits, CreationLook, CreationStep, LifepathTable, LookBody, LookBodyField, LookPrivate, LookPrivateGroup, LookPrivateLegacy } from './model'

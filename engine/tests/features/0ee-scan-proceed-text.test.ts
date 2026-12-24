@@ -122,3 +122,15 @@ describe('0ee 閘門掃描「照常過」的選項字', () => {
     expect(g.state.meters.hostility?.f_alpha).toBe(10)
   })
 })
+
+describe('事件的字寫明每一樣東西的判定（r53 0033、0035；長局 L10 0202）', () => {
+  const carry = (id: string, name: string, legal: string): Feature => ({ id: `carry_${id}`, install: (k) => k.hooks.on('scan.carried', `carry_${id}`, () => [{ item: id, name, legal }]) })
+  it('登記類寫放行、許可類沒執照與違禁的寫會被沒收，和掃橋的框同一句', () => {
+    const g = make({ features: [carry('it_a', '通用手槍', 'register'), carry('it_b', '軍用步槍', 'permit'), carryingGun] })
+    const opened = scan(g)
+    const text = eventView(g.k, g.state)!.text
+    expect(text).toContain('通用手槍（登記類，放行）、軍用步槍（許可類，你沒有執照，會被沒收）、改裝手槍（違禁，會被沒收）有反應。')
+    // 給 AI 的開場也是這一段
+    expect(JSON.stringify(opened)).toContain('通用手槍（登記類，放行）')
+  })
+})

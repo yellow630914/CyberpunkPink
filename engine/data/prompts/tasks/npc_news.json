@@ -23,6 +23,7 @@
   "post": "",
   "recipe": [
     { "kind": "person_desc", "count": [4, 1, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "lines", "knows"] } },
+    { "kind": "gender", "count": [12, 1, 20], "chars": 400 },
     { "kind": "cast", "count": [6, 1, 10], "chars": 800 },
     { "kind": "relations", "count": [6, 1, 10], "chars": 1200 },
     { "kind": "memories", "count": [4, 0, 6], "chars": 500 }

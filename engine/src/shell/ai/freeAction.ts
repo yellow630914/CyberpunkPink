@@ -795,6 +795,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const { bystanders: _drop, outside: _out, ...rest } = input
       return {
         sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(inputJson(rest))]],
+        who: narrateWho(rest),
         chat: stChatOf(k, rest),
       }
     },

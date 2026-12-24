@@ -21,6 +21,7 @@
   "post": "",
   "scene": { "cache": true },
   "recipe": [
-    { "kind": "person_desc", "count": [2, 1, 4], "chars": 500, "each": 250, "fields": { "npc": ["personality", "leanings"] } }
+    { "kind": "person_desc", "count": [2, 1, 4], "chars": 500, "each": 250, "fields": { "npc": ["personality", "leanings"] } },
+    { "kind": "gender", "count": [12, 1, 20], "chars": 400 }
   ]
 }

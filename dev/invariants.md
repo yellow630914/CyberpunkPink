@@ -6174,3 +6174,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4697 | 只領一半的那一班問升階時，不說「做得不錯」 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
 | 4698 | 量表條件的說明句，對象是主角時寫「你」，不寫 id | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
 | 4699 | 內海拿著近戰構裝、對方第 1 格有人時，自動行動越靠近第 1 格位置分越高：槍壞了、只剩近戰的敵人幾個回合內走上前打到人；拿著槍時照舊留在後排 | 使用者 2026-12-24；dev/work/fix-v015.md Q4 | `engine/tests/features/fix-v015-Q4.test.ts` |
+| 4700 | 會寫到主角的 15 個任務，請求的 `<data>` 都有 `gender`，第一行是主角（資料有性別時） | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4701 | 一般路由的 `gender` 只有外觀性別；五種性別的細節只在成人路由而且「身體的私密描寫」開著時出現 | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4702 | 隊友、請求裡提到名字的人、這一步才生出來的人，資料有性別就列進 `gender`；同名分不出是誰、或資料沒有性別的不列 | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4703 | 性別不放進 `<person>`：外觀塞滿時「現在穿著」「隨身武器」仍在 | 使用者 2026-12-24；dev/work/fix-v015.md Q7 | `engine/tests/shell/fix-v015-Q7-gender.test.ts` |
+| 4704 | 掃橋的事件文字在每一樣掃到的東西後面寫判定（放行、會被沒收），和掃橋的框同一句 | r53 0033、0035；長局 L10 0202 | `engine/tests/features/0ee-scan-proceed-text.test.ts` |

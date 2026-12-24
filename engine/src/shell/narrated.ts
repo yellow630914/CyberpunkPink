@@ -23,7 +23,7 @@ import { NET_ACTIVITIES } from '../features/scene'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
-import { applyGate, castStateOf, eventGateInput } from './ai/eventGate'
+import { applyGate, castStateOf, eventGateInput, newcomerState } from './ai/eventGate'
 
 /** 這條鏈的 id。 */
 export const NARRATED_CHAIN = 'narrated'
@@ -167,7 +167,10 @@ export function narratedChain(withGate = false): ChainDef {
     // 草稿帶 adult：寫正文走成人路由（請求帶 adult 記號）；其餘規則不因它而不同
     adult: (ctx) => !!(ctx.input as NarratedInput).draft.adult,
     // 走進新的地方的那一份：寫正文讀的所在地是去處（和 draftChains 同一條；例 潛入裡走到另一個街區、登出回到身體）
-    promptState: (step, ctx, state) => (step.task === 'narrate' || step.task === 'polish' ? arrivalState(ctx.k, state, (ctx.input as NarratedInput).draft) : null),
+    promptState: (step, ctx, state) => {
+      const { draft } = ctx.input as NarratedInput
+      return (step.task === 'narrate' || step.task === 'polish' ? arrivalState(ctx.k, state, draft) : null) ?? newcomerState(ctx.k, state, draft)
+    },
     aiInput: (step, ctx) => {
       const { mode, draft } = ctx.input as NarratedInput
       if (step.task === 'scene_gate') return eventGateInput(ctx.k, ctx.state, draft)

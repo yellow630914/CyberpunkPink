@@ -19,7 +19,7 @@ import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { formatAmount } from '../../core/util/money'
 import { rewardStaples } from './rewardFormat'
-import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, outsideWhy, peopleFor, profileFor, statusOf } from './people'
+import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, genderRows, genderWho, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, outsideWhy, peopleFor, profileFor, statusOf } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
@@ -140,6 +140,7 @@ function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly
  * 外殼內建的資料種類（Game.prepareKernel 呼叫；PROMPTS 3.2 節的表）：
  *   actor       主角摘要：名字、出身的中間人（有才有；0e5，people.ts 的 originFixerName）、六屬性、基本功（外觀在場景層的 pc 描述）
  *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
+ *   gender      主角、這一次涉及的人、隊伍、請求的字裡提到的人的性別與代稱，一人一行（Q7；people.ts 的 genderTextFor）：一般路由只有外觀性別，成人路由才有細節
  *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）；
  *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
  *               副本進行中時另有「委託進度：」一行（0la-B）：共幾段與段名、現在第幾段與目標、做完與後面還剩的段名
@@ -169,6 +170,10 @@ export function registerBuiltinData(k: Kernel): void {
     rows: (s, q) => q.who.filter((id) => id !== s.pc).flatMap((id) => { const l = personLine(k, s, id, q.outside); return l ? [l] : [] }),
   })
   define({
+    id: 'gender', owner: 'shell', name: '性別與代稱',
+    rows: (s, q) => genderRows(k, s, q),
+  })
+  define({
     id: 'here', owner: 'shell', name: '所在地與身邊的人',
     rows: (s, q) => {
       // 主角在網內（掛點 ai.net 回了地點；0cv）：先寫網內的地點（外到內）；有地點帶 ref（網內的區、深海、群落）時不寫區與街區（那是身體躺著、或潛入時走進來的地方，和場景層同一個規矩）
@@ -176,7 +181,7 @@ export function registerBuiltinData(k: Kernel): void {
       const l = loc(s)
       const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const names = where !== '' ? placeNames(k, l) : ''
-      const near = nearbyRows(k, s)
+      const near = nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q) })
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
       const home = net.places.length > 0 ? undefined : hereHomeRow(k, s)

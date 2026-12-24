@@ -75,7 +75,7 @@ engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_D
 - 種類只用 PROMPTS 3.2 節那張表的 id。各任務的筆數照 PROMPTS 第 5 節各任務「注入配方」那一列；沒寫筆數的必要類別，行數多的（例如 `actor`）寫成剛好夠，一行的寫 `[1, 1, 1]`。
 - 下限大於 0 的是必要的類別，玩家關不掉；下限是 0 的是選用的。
 - 玩家怎麼調：提示詞組的 `recipe: { <種類>: { count?, off? } }`。筆數夾在下限與上限之間；`off: true` 只對選用的有效，必要的關不掉。
-- 沒有人登記的種類不送（寫了也沒有作用，之後有功能登記就會送）。現在有人登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags`；favors 的 `favors`；fixer 的 `commission`。
+- 沒有人登記的種類不送（寫了也沒有作用，之後有功能登記就會送）。現在有人登記的：外殼內建 `actor`、`gender`（性別與代稱；會寫到主角的任務都有）、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags`；favors 的 `favors`；fixer 的 `commission`。
 - 沒有 `recipe` 的任務沒有 `<data>`。
 
 ### 場景層、世界書、黏著、每次不同的變數（M7-context-data）
