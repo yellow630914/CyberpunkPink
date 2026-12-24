@@ -1,6 +1,6 @@
 # v0.1.4 的修正：手機版六組、長局六件
 
-**範圍（使用者 2026-12-24「這輪長局收尾完先準備一版」）**：v0.1.4 收 P1、L1、L2、C1；P2～P5 排到下一版。
+**範圍（使用者 2026-12-24「這輪長局收尾完先準備一版」）**：v0.1.4 收 P1～P4、L1、L2、C1（手機版「沒有的話可以一起」）；P5 只量測，不擋這一版。
 
 使用者 2026-12-24「兩批都照建議修」。問題與原因：`dev/work/mobile-triage.md`、`dev/work/long6-triage.md`；手機版每條的位置與重現在 `origin/claude/0s-real-ai` 的 `dev/reports/whitebox/mobile.md`（`git show` 讀）。
 
