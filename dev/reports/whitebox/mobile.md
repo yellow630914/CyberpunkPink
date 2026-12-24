@@ -27,6 +27,122 @@
 - **截圖**：在測試 session 的暫存區；嚴重的才放進 repo。
 
 
+## w1 白箱：主畫面、只靠滑鼠或鍵盤的功能、順暢度
+
+版本 5c0ee04d0。存檔 L8-D10、L6-D10、L3-D10。尺寸 390×844、360×800、430×932、844×390、768×1024。AI 關閉。
+行號指 wt-31 的檔案（ui/src/…）。
+
+### 擋住（1 條）
+
+#### B1 橫式手機的日誌只剩 16px，看不到紀錄
+- 畫面與尺寸：主畫面，844×390。
+- 重現：任一存檔讀進來，手機橫拿。
+- 看到：走的是 721–1180px 的兩欄版面。中欄高 169px、內容 225px，日誌面板 .logp 量到高 16px（內容 6211px），畫面上只剩一條邊；右欄上限 34vh＝133px，內容 646px，要在很小的框裡捲。「休息、潛入、直播、輿論戰」要在中欄那一小塊裡捲才按得到。
+- 位置：screens/MainScreen.vue 樣式段 `@media (max-width:1180px) and (min-width:721px)`（`.right { max-height:34vh }`）、`.logp { flex:1; min-height:0 }`；手機版面只看 `max-width:720px`。
+- 最小修法：手機分頁版面的條件加上矮螢幕，例如 `(max-width:720px), (max-height:500px) and (pointer:coarse)`（StatusBar、GridMap、lib/mapViewport 的 720 要一起看）。
+- 截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/844x390-main.png
+
+### 難用
+
+#### H1 四個分頁共用一個捲動位置，切分頁常落在頁面中間
+- 390×844。紀錄分頁（停在最新，scrollTop 約 6700）切到「地圖」→ 停在地圖頁最底（296），街區名、事件標籤、地圖上半被捲出畫面；切「這裡」停在 279，「附近的人」整塊在上面看不到。
+- 反方向：紀錄往回翻到一半，去「工具」再回來，一律跳回最新，讀到哪裡不見。
+- 位置：screens/MainScreen.vue:171（watch(mobileTab) 只處理 'log'）；樣式 `@media (max-width:720px) .main { overflow:auto }`。
+- 最小修法：同一個 watch 裡，切到 map／here／tools 時把 .main 的 scrollTop 設 0（要保留位置就每個分頁各記一個數字）。
+- 截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/map-from-log.png、/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/here-from-map.png
+
+#### H2 切到「紀錄」時，自由行動輸入框與「休息／潛入／直播」在畫面外
+- 390×844。量到 .act 上緣 816，可視區下緣 792。行動列排在整條日誌後面，切過來停在日誌最新一則，要再往上滑約 200px 才打得到字。往回翻很多頁之後（載入三次更早紀錄，頁高 75000px）要一路滑回底，沒有「回最新」；再點一次「紀錄」分頁沒有反應。
+- 位置：screens/MainScreen.vue 樣板 `.col.center`（LogView 在 .act 前）；MainScreen.vue:171；components/LogView.vue 的 revealLatest（對齊日誌邊，不含行動列）。
+- 最小修法：切到紀錄、或點已選中的「紀錄」分頁時，把 .main 捲到最底（含行動列）。
+- 截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/log-act-hidden.png、/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/log-first.png
+
+#### H3 走一步有可感延遲；CPU 降 4 倍時約三分之一秒以上
+量法：頁內 performance.now()，從 click 到下兩個畫面。無頭瀏覽器，絕對值要真機確認。
+
+| 互動 | 1 倍 | 4 倍降速 |
+|---|---|---|
+| 方向鈕走一格（街上） | 58–88ms | 295–431ms |
+| 切分頁（地圖／這裡／工具） | 7–20ms | 17–94ms |
+| 切到紀錄（一般／展開很多舊紀錄） | 20ms／12–33ms | 126ms／約 230ms |
+| 名冊 | 約 70ms | 約 300ms |
+| 角色 | 48–103ms | 160–180ms |
+| 媒體（素材分頁） | 123–250ms | 470–940ms |
+| 背包、技能、備忘錄、城市地圖、存檔、設定 | 13–37ms | 25–120ms |
+| 載入更早的紀錄 | 18–31ms | 110–165ms |
+| 長日誌往回捲（頁高到 76000px、3400 個節點） | 每格 17ms（p95 17、最大 50），沒有 long task | 17ms（最大 33） |
+
+- 捲動與開一般對話框沒有問題；明顯的是走路與媒體視窗。
+- 走路的 CPU 取樣：最大的自家函式是 plainCopy（engine/src/core/util/clone.ts:19），另有大量 GC、packSave／packBundle。每次狀態改變後最多 800ms 就整份複製並寫「最近一局」（ui/src/stores/saves.ts:28、317–321），存檔約 2MB。
+- 最小修法：走路這種小步把自動寫檔的節流拉長（離開頁面本來就會立刻寫），或在閒置時段寫。沒有逐段拆開計時，動手前要先量。
+- 媒體視窗一次畫約 1400 個節點：素材清單分批畫。
+
+#### H4 機甲換裝的「預覽」只有滑鼠滑過看得到，手機一點就直接換（讀程式判定，手上存檔沒有機甲）
+- 位置：components/garage/SlotsPanel.vue:62、64（@mouseenter 設 hover，@click 直接 apply）、:69（畫面寫「滑過一件看預覽。」）。
+- 最小修法：粗指標裝置第一次點只設 hover（出預覽），第二次點同一件或按「換上」才 apply。
+
+#### H5 用方向鈕走過設施就被跳到「這裡」分頁
+- 390×844、街上。每踩到一個設施格就離開地圖分頁，方向鈕不見，要再按「地圖」才能繼續走。
+- 位置：screens/MainScreen.vue:203（go() 裡 `mobileTab = 'here'`），:239 onStep 也走 go()。
+- 最小修法：只有點地圖走過去才跳分頁，方向鈕一步一步走不跳。
+
+#### H6 觸控目標普遍小於 40px
+- 狀態列圖示 34×34；.btn.sm（回退、重擲、插圖、手動分段、續寫／重寫、載入更早的紀錄、擲骰、地圖）高 32；分頁鈕（走路／擺設／房間…）高 37；家具標籤 25；「?」18×18（到處都是）。
+- 位置：styles/base.css 的 .btn.sm／.ibtn；components/Hint.vue 樣式 .hint。
+- 最小修法：在 base.css 既有的 `@media (hover:none),(pointer:coarse)` 裡給 .btn.sm、.tab、.ibtn min-height:40px；.hint 用 ::after 擴大點擊範圍，外觀不變。
+- 截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/390-tab1-紀錄.png
+
+#### H7 地圖上的字 7.5–10px，格子約 24px
+- 家園的房間名 9px、用途 7.5px、家具名 8px、「你」9px；街區圖設施首字 10px。390px 寬時整張 13 欄都畫，每格 24px，反而比 360px（10 欄、29px）小。方向鈕與長按說明都可用，所以不算擋住。
+- 位置：components/GridMap.vue 樣式 .gl／.area／.ol；lib/mapViewport.ts:30（EDGE_SLACK）。
+- 最小修法：粗指標時這幾個字級下限拉到 11px。
+- 截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/L6-tab0-地圖.png、/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/L6-street-top.png
+
+#### H8 戰鬥中取消已選的行動只有 Esc（讀程式判定）
+- 選好行動後沒有取消鈕；再點同一個行動，若已可照預設送出就會直接送出（lib/useBattle.ts:235–236），只能改點別的行動。
+- 最小修法：selId 有值時，提示列旁放一顆「取消」叫 cancel()。
+
+#### H9 家園擺設：直接點地板就放下，沒有先看預覽（讀程式判定）
+- 綠／紅預覽跟著滑鼠移動；手機點一下等於移過去加點下去。放得下就直接放（可再移動），用方向鈕移游標則有預覽。
+- 位置：lib/useHomeBoard.ts:79–84、156–158；components/GridMap.vue:192。
+- 最小修法：觸控第一下只移預覽，同一格再點一下或按 E 才放。
+
+### 不好看
+
+- P1 觸控裝置上照樣顯示鍵盤提示：「地圖 M」「角色 C」鍵帽、方向鈕中央的「E」、「這裡」預設項的 E、戰鬥提示「Tab 換目標，Enter 確定，Esc 取消」。位置：styles/base.css:142（kbd）、screens/MainScreen.vue:566、lib/useBattle.ts:241。修法：粗指標時隱藏 kbd；方向鈕中央改寫「互動」。
+- P2 工具分頁「組裝」與「設定」同一個圖示（ic-tool），「媒體」與「存檔」同一個（ic-footage）。位置：screens/MainScreen.vue 的 tools 與 .mtools。截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/390-tab3-工具.png
+- P3 長按地圖上的人，跳出的說明裡有兩顆「走過去」（人物卡一顆、視窗底一顆）。位置：screens/MainScreen.vue:691（QuestCellPopover 的 can-walk）。截圖：/tmp/claude-0/s/689122939558/scratchpad/WB/w1/shots/lp-npc-after.png
+
+### 只靠滑鼠停留或快捷鍵的功能：逐項核對
+
+| 功能 | 手機的做法 | 結果 |
+|---|---|---|
+| title 說明（灰掉原因、狀態、圖示鈕名字） | 長按（lib/pressTip.ts），實測「快速讀檔」「重擲」有出 | 有 |
+| 地圖格子、設施、出口、人 | 長按出「這一格」視窗，實測有 | 有 |
+| 「?」說明 | 點一下 | 有 |
+| 區域地圖的任務標記 | 點一下切換 | 有 |
+| 行動圓環的技能說明 | 長按（data-press-hold） | 有（未實測） |
+| 走路／互動（方向鍵、E） | 方向鈕、點格子 | 有 |
+| B C K J G T M | 工具分頁（地圖、背包、角色、技能樹、備忘錄、組裝、契約） | 有 |
+| R／L | 人脈鈕／「這裡」底下「人情」列、人物卡「關係」 | 有 |
+| V／P（頻道、社群） | 媒體視窗的分頁 | 有 |
+| N／Y／F5／F9 | 狀態列鈴鐺、工具分頁帳單、狀態列快存快讀 | 有 |
+| H（家園擺設） | 人在家時的「走路／擺設」分頁 | 有 |
+| Esc | 返回鈕、✕、選單鈕 | 大多有；戰鬥取消見 H8 |
+| 空白鍵（副本等一格）、R 轉向、⌘K 搜尋 | 各有按鈕 | 有（讀程式） |
+| 生圖佇列拖曳排序 | ▲▼ 鈕 | 有（讀程式） |
+| 改裝預覽（滑過） | 沒有 | H4 |
+| 擺設預覽（滑過） | 只有方向鈕移游標 | H9 |
+
+### 其他
+- 頂列（已在修）：390／360 佔兩排約 74px；768×1024 只看得到帳戶、看不到現金晶片。
+- 四個分頁在 360、390、430 直式沒有整頁橫向捲動；分頁列都點得到。掃描報的「分頁列蓋住按鈕」是捲到下面的內容，不是問題。
+
+### 共用修法
+1. 主畫面手機分頁的捲動與斷點收在一處：矮橫式走手機版面；切分頁歸零；紀錄分頁捲到含行動列的最底（B1、H1、H2）。
+2. base.css 那段粗指標 media：按鈕最小高度、地圖字級下限、隱藏 kbd（H6、H7、P1）。
+3. 「滑鼠停留出預覽、點擊就執行」的地方統一成觸控先預覽、再點一次執行（H4、H9）。
+
 ## w2 手機白箱：戰鬥、機甲、戰敗、成人場景（版本 5c0ee04d0）
 
 截圖在 /tmp/claude-0/s/689122939558/scratchpad/WB/w2/shots/
@@ -190,6 +306,14 @@
 - 副本內實走：接案→踩點→召集→出發→第 1 段走到 ★→第 2 段事件框→被發現→開戰→長按投降，全程觸控走得完。事件框、接觸框在 390 版面沒問題。
 - [順手看到，屬戰鬥線] 戰敗面板底部固定列（接受結果／重來／回到階段開始）蓋掉約四分之一畫面，下面的選項第一下點不到要先捲。`ui/src/components/combat/DefeatPanel.vue`。截圖 shots/44-after.png
 
+#### 委託：結算與其他尺寸
+- 結算頁 390 版面沒問題（shots/47-settle.png）。接案／踩點／召集在 360、430、844×390 無超出、無重疊。
+- [已在修：頂列] 768×1024、844×390 頂列第二排按鈕掉出列外蓋到委託分頁（768 時「1 接案」被存檔鈕蓋住）。shots/48-take-768.png
+
+#### 子網（L5-D10 改造檔：人擺到蜂巢西棟潛艙店、萬華鏡好感改 30，非玩出來的狀態）
+- [難用] 按「潛入」後對話框關掉、仍停在「工具」分頁，除了換色什麼都沒發生；要自己再按一次「子網」才有去處。`ui/src/dialogs/DiveDialog.vue`、`ui/src/screens/MainScreen.vue`。修法：潛入成功後手機直接開子網頁或切到地圖分頁（那裡有「去處與登出」鈕）。截圖 shots/58-subnet2.png
+- [不好看] 潛入中地圖分頁的橫幅寫「左邊的街區圖與右邊的出口」，手機沒有左右。`ui/src/components/NetBanner.vue`。修法：改成不講方位。截圖 shots/59-net-map.png
+
 （這一段還在進行中。）
 
 ## w4 手機版白箱：對話框、建角、輸入與系統（版本 5c0ee04d0）
@@ -205,5 +329,16 @@
 
 #### 難用
 3. 商店按「放進車」後看起來沒反應：購物車與「結帳」排在整份商品清單下面（L6 星旗零件要往下捲約 2900px）。同樣結構（SplitView 窄畫面上下排、詳情在最後）：背包點物品、染色點物品、技能樹點技能、診所、委託台。位置 components/SplitView.vue:45（.foot sticky 只在 .side 裡生效）、57-59。最小修法：900px 以下 .side 用 display: contents，讓 .foot 以整個 .split 為範圍黏在底部；點清單項目後把詳情捲進畫面。截圖 shots/shop-add.png、shop-cart.png、bag-tap.png、skill-tap.png
+4. 存檔列：名稱欄被長標籤擠到剩 0 寬，「第 1 格」「最近一局」變成一個字一行。位置 styles/base.css:124（窄畫面 .setrow 是 1fr auto，三個子元素）、dialogs/SaveDialog.vue:128、151。最小修法：720px 以下 `.setrow > .val { grid-column: 1 / -1 }` 或 .nm 給 min-width: max-content。截圖 shots/saves-filled.png
+5. 角色視窗每個分頁都先排一整張角色卡（大立繪、生命感載沉溺、特質，超過一個畫面），切分頁後看到的畫面一樣，要捲很久才到內容。位置 dialogs/CharacterDialog.vue:76-95、159（900px 以下 .ch 改一欄）。最小修法：900px 以下把角色卡排在分頁內容後面（order），或除概要分頁外收成一列。截圖 shots/char-裝備.png、char-橋.png
+6. 交談：輸入框在視窗中段（y 約 1047px），回應寫在上方固定 34vh 的對話區；捲到輸入框打字時看不到對話區。整頁再往下是立繪與人物資料，共約 6350px。位置 dialogs/TalkDialog.vue:352、376。最小修法：720px 以下 .free 黏在視窗底，送出後把 .conv 捲進畫面。截圖 shots/talk-kb-844.png
+7. 診所分頁 9 個只看得到 5 個（668px 擠在 366px，橫向滑，沒有任何提示）；設定、存檔、技能樹的樹列同樣橫滑（390 下存檔第 4 頁「紀錄的回退」只露一半）。位置 components/Tabs.vue:16。最小修法：720px 以下 .tabs 改 flex-wrap: wrap，或右緣加漸層。截圖 shots/clinic.png、saves-390.png
+8. 小按鈕（觸控目標小於 40px）幾乎每個視窗都有：「?」18×18、.btn.sm 高 32、篩選籤高 29、難度加減 24×24、色票 30×30、立繪「自動畫」連結高 15、核取方塊 13×13。位置 components/Hint.vue、styles/base.css（.btn.sm、.segs）。最小修法：720px 以下給這些 min-height 40px（「?」用透明外擴的 ::after）。
+9. 關係分頁：名單是 300px 的內層捲動區，裡面再捲外層，14 人一次只看得到 4 人。位置 dialogs/RelationsDialog.vue:236、275。最小修法：900px 以下 max-height 改大（例如 50dvh）。截圖 shots/rel-tap.png
+
+#### 不好看
+10. 視窗抬頭在手機上佔 100～150px：只有一顆「?」也自成一列；副標長的（自訂難度）整個標題掉到返回鈕下一行。位置 components/Dialog.vue:96、108-111（.extra flex-basis:100%、.tt 沒有 flex:1）。最小修法：.tt{flex:1 1 0}；.extra 只在有分頁時佔整列。截圖 shots/difficulty-390.png、board-390.png
+11. 診所窄畫面寫「從左邊選一件義體」，清單其實在上面。dialogs/ClinicDialog.vue。截圖 shots/clinic.png
+12. 橫式 844×390 的對話框走桌機樣式（四周留白、✕ 37×37、內容區只剩 268px）。components/Dialog.vue:100。最小修法：矮畫面（max-height 560px）也走整頁樣式。截圖 shots/s844-bag.png
 
 （這一段還在進行中。）
