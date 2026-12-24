@@ -9,7 +9,7 @@ export const BREAKPOINTS = {
   '--bp-phone-low': '(max-height: 500px) and (pointer: coarse)',
   /** 地圖那幾頁（主畫面、子網、地點、牆外）收成較少欄 */
   '--bp-map-narrow': '(max-width: 1180px)',
-  /** 戰鬥的手機版面（敵上我下）：八格排成一列要到這個寬度以上，名字才看得到 */
+  /** 戰鬥的手機版面（敵上我下）：八格排成一列要到這個寬度以上，名字才看得到；成人場景收成一欄也用這個寬度 */
   '--bp-battle-phone': '(max-width: 1100px)',
 } as const
 export type Breakpoint = keyof typeof BREAKPOINTS

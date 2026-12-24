@@ -42,9 +42,9 @@ const brought = (id: string): string | null => (id.startsWith('bring:') ? props.
 .kn { font-size: var(--fs-tiny); color: var(--tc); font-weight: 900; display: flex; gap: var(--space-2); align-items: center; }
 .fake { background: var(--warn); color: var(--on-a); padding: 0 var(--space-2); border-radius: 4px; font-size: var(--fs-tiny); }
 .co { position: absolute; right: 8px; top: 6px; font: 900 var(--fs-card) var(--mono); color: var(--ep); }
-@media (max-width: 720px) {
-  /* 手機：底下一條可以橫向捲動的列 */
+@media (--bp-phone) {
+  /* 手機：一條可以橫向捲動的列；卡寬留一截給第三張，看得出還有 */
   .hand { display: flex; overflow-x: auto; gap: var(--space-3); padding-bottom: var(--space-2); }
-  .card { flex: 0 0 168px; }
+  .card { flex: 0 0 min(168px, 40%); }
 }
 </style>

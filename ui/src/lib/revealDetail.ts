@@ -15,3 +15,13 @@ export async function revealDetail(list: HTMLElement | null | undefined, detail:
   const to = (part ? d.querySelector<HTMLElement>(part) : null) ?? d
   to.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
 }
+
+/**
+ * 把一塊捲進畫面，只捲到剛好看得到（已經整塊看得到就不動）；比畫面還高的從頂端看起。戰鬥、輿論戰的手機版面用：下一步要點的東西不在畫面上時帶過去。
+ */
+export function showEl(el: HTMLElement | null | undefined, block?: ScrollLogicalPosition): void {
+  if (!el || typeof el.scrollIntoView !== 'function') return
+  const r = el.getBoundingClientRect()
+  if (r.top >= 0 && r.bottom <= window.innerHeight) return
+  el.scrollIntoView({ block: block ?? (r.height > window.innerHeight ? 'start' : 'nearest'), behavior: reducedMotion() ? 'auto' : 'smooth' })
+}

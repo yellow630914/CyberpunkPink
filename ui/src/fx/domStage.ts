@@ -16,7 +16,8 @@ export function createDomStage(doc: Document = document): Stage {
   const root = doc.createElement('div')
   root.setAttribute('data-fx-root', '')
   root.setAttribute('aria-hidden', 'true')
-  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:calc(var(--z-toast, 60) + 5)'
+  const LAYER = { over: 'calc(var(--z-toast, 60) + 5)', under: 'calc(var(--z-dialog, 30) - 1)' }
+  root.style.cssText = `position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:${LAYER.over}`
   const canvas = doc.createElement('canvas')
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
   root.appendChild(canvas)
@@ -222,6 +223,7 @@ export function createDomStage(doc: Document = document): Stage {
       }
       later(1100, () => dropGhost(id))
     },
+    under(on) { root.style.zIndex = on ? LAYER.under : LAYER.over },
     sweepText() {
       texts = []
       for (const el of Array.from(root.querySelectorAll('[data-fx-text]'))) el.remove()

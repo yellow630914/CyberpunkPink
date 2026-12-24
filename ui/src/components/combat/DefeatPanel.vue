@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
+import HoldButton from './HoldButton.vue'
 import EventBody from '../EventBody.vue'
 import LogLiveText from '../LogLiveText.vue'
 import SceneGate from './SceneGate.vue'
@@ -13,7 +14,7 @@ import { useEngine } from '../../stores/engine'
 /**
  * 戰敗事件（UI.md 4.1 節；COMBAT_SYSTEM 8.3、8.4 節；dev/work/M2-ui-battle-after.md）：全隊倒下或投降時取代戰鬥畫面。
  * 抬頭（在哪裡、誰贏了、哪一件事件）、開頭的敘事（橘色左線）；引擎先問要不要看時兩個按鈕；事件演的時候用事件視窗的內容嵌在面板裡；
- * 事件做完之後才亮「接受結果」（灰的時候寫引擎的原因）；「重來這場戰鬥」「回到這個階段開始時」一直在；
+ * 事件做完之後才亮「接受結果」（灰的時候寫引擎的原因）；「重來這場戰鬥」「回到這個階段開始時」一直在（要長按：一碰就丟掉這一場）；
  * 別的功能多給的選項（被贖回）照引擎回的列出來（名字、說明、選不了的原因）。後果兩格全是引擎 defeatView 的欄位。
  * 這裡不算接受之後會怎樣、不判斷能不能做：一切讀 store 的 defeatFlow。
  * 事件結束或選項選完要離開、重來、回到階段時，發 leave、retry、stage 給戰鬥畫面（它管紀錄與換頁）。
@@ -126,8 +127,8 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
     <div class="da-final" data-defeat-final>
       <div class="bt-btns">
         <ReasonButton pri :reason="accept?.why" data-defeat-accept @go="acceptIt">{{ accept?.name ?? '接受結果' }}</ReasonButton>
-        <button v-if="retryBtn" type="button" class="btn" data-defeat-retry @click="emit('retry')">{{ retryBtn.name }}</button>
-        <button v-if="stageBtn" type="button" class="btn" data-defeat-stage @click="emit('stage')">{{ stageBtn.name }}</button>
+        <HoldButton v-if="retryBtn" data-defeat-retry @fire="emit('retry')" @hint="(t) => (hint = t)">{{ retryBtn.name }}</HoldButton>
+        <HoldButton v-if="stageBtn" data-defeat-stage @fire="emit('stage')" @hint="(t) => (hint = t)">{{ stageBtn.name }}</HoldButton>
       </div>
       <p v-if="accept?.why" class="t-fine why" data-accept-why>{{ accept.why }}</p>
       <div class="bt-hint" aria-live="polite" data-defeat-hint>{{ hint || note }}</div>

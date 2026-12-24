@@ -6131,3 +6131,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4654 | 目標沒有勢力的委託，遭遇卡的名字、交代、勢力都不出現代號 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
 | 4655 | 沒寫敵人的事件戰、委託的每一組守衛，至少一個會攻擊（附屬單位也算）；人數與位階不變，遭遇卡與開戰是同一個人；明寫的敵人不動 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
 | 4656 | 深海生物（`culture: deep`）只在深海抽得到 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4657 | 手機的戰鬥：選了要點目標的行動捲到戰場，取消或出手後捲回圓環，打完捲到「結算」；已經看得到就不捲，桌機不捲 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4658 | 會丟掉這一場的按鈕（重新開始、重來這場戰鬥、回到這個階段開始時）要長按；結束回合點一下就做 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4659 | 成人場景長按做得到的一招只換預估、不執行；「停下」不掛長按，點一下就停 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4660 | 戰鬥與成人場景進行中，特效層在視窗底下；其他時候在最上面 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |

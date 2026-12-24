@@ -8,7 +8,13 @@
 .bt-chip { font-size: var(--fs-xs); font-weight: 800; padding: 2px 8px; border-radius: 6px; box-shadow: inset 0 0 0 2px var(--sink); color: var(--sink); white-space: nowrap; }
 .bt-chip.e { box-shadow: inset 0 0 0 2px var(--hp); color: var(--hp); }
 .bt-chip.now { background: var(--ap); color: var(--bg); box-shadow: none; }
-.bt-fieldp { padding: var(--space-4); position: relative; overflow: hidden; /* 底下留一條給彈幕（Danmaku band）：不蓋卡片 */ padding-bottom: calc(var(--space-4) + (var(--fs-lg) + 8px) * 2 + 8px); }
+.bt-fieldp { padding: var(--space-4); position: relative; overflow: hidden; /* 底下留一條給彈幕（Danmaku band）：不蓋卡片 */ --band: calc(var(--space-4) + (var(--fs-lg) + 8px) * 2 + 8px); padding-bottom: var(--band); }
+/* 選了行動之後的那一條：蓋在給彈幕的空白上（高度一樣），沒有要選的東西時版面不動；戰場比畫面高時黏在底部 */
+.bt-selbar { position: sticky; bottom: 0; z-index: 4; display: grid; align-content: center; gap: var(--space-2); min-height: calc(var(--band) - 4px); margin-bottom: calc(4px - var(--band)); padding: var(--space-2) 0; background: var(--bg-1); }
+.bt-selbar .row { display: flex; align-items: center; gap: var(--space-3); }
+.bt-selbar p { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-xs); color: var(--ink-2); white-space: pre-line; }
+.bt-selbar p b { color: var(--ink); }
+.bt-selbar .row .btn { flex: none; min-height: 40px; }
 .bt-field { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 26px repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 .bt-slot { grid-column: var(--c); grid-row: 1; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-height: 210px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); position: relative; min-width: 0; border: 0; color: inherit; font: inherit; text-align: left; }
 .bt-slot.tg { box-shadow: inset 0 0 0 3px var(--ok); cursor: pointer; }
@@ -88,16 +94,17 @@
 .bt-end { padding: var(--space-5); box-shadow: inset 4px 0 0 var(--a), inset 0 0 0 2px var(--line); display: grid; gap: var(--space-3); }
 .bt-end h3 { margin: 0; }
 .bt-end.lose { box-shadow: inset 4px 0 0 var(--hp), inset 0 0 0 2px var(--line); }
-@media (max-width: 1100px) { .bt-lower { grid-template-columns: minmax(0, 1fr); } }
 @media (--bp-battle-phone) {
+  .bt-lower { grid-template-columns: minmax(0, 1fr); }
   .bt-wrap { padding: var(--space-3); gap: var(--space-3); }
-  .bt-fieldp { padding: var(--space-3); padding-bottom: calc(var(--space-3) + (var(--fs-lg) + 8px) * 2 + 8px); }
+  .bt-fieldp { --band: calc(var(--space-3) + (var(--fs-lg) + 8px) * 2 + 8px); padding: var(--space-3) var(--space-3) var(--band); overflow: clip; }
   .bt-field { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
   .bt-slot { grid-column: var(--mc); grid-row: var(--mr); min-height: 0; padding: var(--space-2); }
   .bt-mid { grid-column: 1 / -1; grid-row: 2; writing-mode: horizontal-tb; letter-spacing: 8px; border-top: 2px dashed var(--line); padding-top: var(--space-2); }
   .bt-u { padding: var(--space-2); gap: 3px; }
   .bt-nm { flex-direction: column; gap: 0; }
-  .bt-nm b { font-size: var(--fs-sm); max-width: 100%; }
+  /* 名字放不下就折第二行：同名的敵人靠最後一個字分 */
+  .bt-nm b { font-size: var(--fs-sm); max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .bt-row .num { display: none; }
   .bt-row .bt-i { width: 12px; height: 12px; }
   .bt-row.wpn { display: none; }

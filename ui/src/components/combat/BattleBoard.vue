@@ -6,6 +6,7 @@ import Hint from '../Hint.vue'
 import LogLiveText from '../LogLiveText.vue'
 import ActionRing from './ActionRing.vue'
 import HoldButton from './HoldButton.vue'
+import BattlePicks from './BattlePicks.vue'
 import LiveBar from '../live/LiveBar.vue'
 import LiveGo from '../live/LiveGo.vue'
 import LiveLayer from '../live/LiveLayer.vue'
@@ -21,6 +22,7 @@ import { COMBAT_ICONS } from '../../data/combatIcons'
 import { FLAG_NAMES, disabledReason, type CellUnit, type StatusChip } from '../../lib/battleView'
 import { outLabel, unitMarks, type UnitMark } from '../../lib/netView'
 import { useBattle } from '../../lib/useBattle'
+import { useUi } from '../../stores/ui'
 import { hpBlur } from '../../lib/bodyView'
 import { escortNote } from '../../lib/netEscort'
 
@@ -32,6 +34,7 @@ import { escortNote } from '../../lib/netEscort'
  */
 const props = defineProps<{ from: string; fast?: boolean; enc?: string; fallback?: boolean }>()
 const router = useRouter()
+const ui = useUi()
 
 /** 戰鬥結束時玩家寫的「想怎麼寫這一場」（原樣交給結算；引擎截到 200 字、AI 關著時回提醒） */
 const direction = ref('')
@@ -39,10 +42,10 @@ const dm = ref<InstanceType<typeof Danmaku> | null>(null)
 const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: () => props.enc, fallback: !!props.fallback })
 bt.bindDanmaku((text, kind) => dm.value?.push(text, kind))
 const {
-  engine, hint, skillOpen, lines, proseOf, proseOn, settling, mobile, layout, traceBump,
+  engine, hint, skillOpen, lines, proseOf, proseOn, settling, mobile, noKeys, layout, traceBump,
   battle, options, isNet, view, net, mech, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
-  selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
+  selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
   resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel, afterBattle,
 } = bt
 
@@ -75,6 +78,8 @@ function plainStatuses(u: CellUnit): StatusChip[] {
 const blurHp = (id: string): boolean => engine.body.painBlind(id)
 const formOf = (id: string) => (engine.inBattle ? engine.curtain.unitForm(id) : null)
 const nameOf = (u: { id: string; name: string; side: string }): string => (u.side === 'foe' ? formOf(u.id)?.current.name ?? u.name : u.name)
+/** 選了行動之後戰場底下那一條（行動名、提示、取消）：手機版面與沒有鍵盤的畫面才有，桌機用 Esc */
+const selBar = computed(() => (mobile.value || noKeys) && !!selAction.value)
 /** 直播開著（引擎的 liveView）：頂列出現、重新開始灰掉 */
 const liveOn = computed(() => engine.live.view().on)
 const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !afterBattle.spoils.value)
@@ -84,7 +89,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
 </script>
 
 <template>
-  <div class="bt-wrap" :data-layer="isNet ? 'net' : 'meat'">
+  <div :ref="(el) => { bt.wrap.value = el as HTMLElement | null }" class="bt-wrap" :data-layer="isNet ? 'net' : 'meat'">
     <section v-if="!engine.hasCharacter" class="panel cut bt-end" data-nochar>
       <h3>還沒有角色</h3>
       <p>戰鬥要有隊伍：先開新局、把主角建好。</p>
@@ -113,7 +118,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>
         </template>
         <LiveGo v-if="!isNet" />
-        <button type="button" class="btn sm" :class="{ 'is-unavailable': !!engine.judgeWhy || liveOn }" :aria-disabled="engine.judgeWhy || liveOn ? 'true' : undefined" :title="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : undefined)" data-restart @click="!liveOn && retry()">重新開始</button>
+        <HoldButton class="sm" :reason="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : null)" data-restart @fire="retry()" @hint="(t) => ui.toast(t)">重新開始</HoldButton>
         <Hint v-if="isNet" title="內海戰鬥">內海戰鬥的版面和現實戰鬥相同，但卡片上只有感載一條，遮蔽換成防火牆。攻擊要花 RAM；同步檔位每回合換一次，越深檢定越高、受到的感載也越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎值是 0），只有技能、甲板的散熱、休息點與腳本能把它降下來。追蹤度隨回合往上，超過刻度時對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷掉，要到狀態結束才回復。長按拔線會讓這個人登出；人在沉溺的區域時，要先過一次意志檢定，沒過就留在戰鬥裡。全隊都拔線就是撤退。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</Hint>
         <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅色是生命、粉色是感載，圓點是餘韻（疊滿之後再過載就會倒下）。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
         <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
@@ -176,6 +181,11 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
           <div class="bt-mid" :style="mobile ? { gridColumn: '1 / -1', gridRow: '2' } : { gridColumn: '5', gridRow: '1' }">近身</div>
         </div>
         <div v-if="!mobile" class="bt-dir" aria-hidden="true"><span class="p">◀ 後排　我方　前排 ▶</span><span class="e">◀ 前排　敵方　後排 ▶</span></div>
+        <!-- 選了行動：疊在戰場底下那條空白上，不推動版面 -->
+        <div v-if="selBar" class="bt-selbar" data-selbar>
+          <BattlePicks v-if="mobile && flow?.picks.length" :picks="flow.picks" @pick="pickOption" />
+          <div class="row"><p><b>{{ selAction!.name }}</b>　{{ hint }}</p><button type="button" class="btn" data-cancel @click="cancel">取消</button></div>
+        </div>
       </section>
 
       <section v-if="over" class="panel cut bt-end" :class="{ lose: lost }" :data-end="retreat ? 'retreat' : isNet ? 'net' : 'real'">
@@ -207,14 +217,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
             <p v-if="isNet && escort" class="t-fine" data-escort-note>{{ escort }}</p>
             <p v-if="isNet && inCommission" class="t-fine why" data-commission-note>這一場在委託副本裡：全員拔線會回到進副本之前。</p>
             <div class="bt-hint" aria-live="polite" data-hint>{{ myTurn ? hint || `輪到 ${cur?.name ?? ''}。選一個行動。` : over ? '' : hint || `${cur?.name ?? '敵人'}的回合……` }}</div>
-            <div v-if="selAction && flow?.picks.length" class="bt-picks" data-picks>
-              <div v-for="p in flow.picks" :key="p.key" class="bt-pick" :data-pick="p.key" :data-kind="p.kind">
-                <b>{{ p.label }}<small v-if="!p.required" class="t-fine">（可不選）</small></b>
-                <button v-for="o in p.options" :key="String(o.value)" type="button" class="btn sm" :class="{ pri: o.selected, 'is-unavailable': !!o.reason }" :aria-disabled="o.reason ? 'true' : undefined" :aria-pressed="o.selected"
-                  :title="o.reason ?? (typeof o.hint?.desc === 'string' ? o.hint.desc : undefined)" :data-pick-option="String(o.value)" @click="pickOption(p, o)">{{ o.label }}</button>
-                <small v-for="o in p.options.filter((x) => x.selected && typeof x.hint?.desc === 'string')" :key="`d${String(o.value)}`" class="t-fine" data-pick-desc>{{ o.hint!.desc }}</small>
-              </div>
-            </div>
+            <BattlePicks v-if="selAction && flow?.picks.length && !mobile" :picks="flow.picks" @pick="pickOption" />
             <div v-if="skillOpen" class="bt-skl" data-skills>
               <b>技能清單・{{ cur?.name }}</b>
               <div v-if="!skillList.length" class="t-fine">{{ cur?.name }}沒有可以在戰鬥裡用的主動技能。</div>
@@ -251,14 +254,9 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
 button.bt-drone { border: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 button.tag.tgt { border: 0; cursor: pointer; font: inherit; }
 button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
-.bt-pick { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; font-size: var(--fs-sm); }
-.bt-picks { display: grid; gap: var(--space-3); }
-.bt-pick > b { margin-right: var(--space-2); }
-.bt-pick > b small { margin-left: var(--space-1); font-weight: 400; }
 .bt-btns .btn .bt-i, .bt-sk .bt-i { display: inline-block; vertical-align: -3px; margin-right: var(--space-2); }
 .bt-sk .bt-i { width: 18px; height: 18px; }
 [data-ap-regen] { margin-left: var(--space-2); color: var(--ink-3); }
-.bt-pick .btn[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ok); }
 .bt-sk .no { color: var(--hp); white-space: pre-line; }
 .bt-sk .adm { color: var(--ram); }
 .bt-hint { white-space: pre-line; }
@@ -300,6 +298,6 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
   .bt-top { gap: var(--space-2) var(--space-3); }
   .bt-field.m .bt-row .num { display: inline; font-size: var(--fs-tiny); min-width: 0; }
   .bt-field.m .bt-nm b { font-size: var(--fs-xs); }
-  .bt-lower .bt-btns .btn, .bt-pick .btn { min-height: 40px; }
+  .bt-lower .bt-btns .btn { min-height: 40px; }
 }
 </style>

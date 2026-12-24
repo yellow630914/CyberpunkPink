@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Hint from '../components/Hint.vue'
@@ -21,6 +21,7 @@ import type { ActOutcome } from '../stores/engine'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { combatKey, isTyping } from '../lib/keys'
+import { isStacked, showEl } from '../lib/revealDetail'
 import { CELL_NAME, activeOf, returnTo } from '../lib/opinionView'
 import type { Cell, MoveView } from '@engine/src/features/opinion'
 
@@ -73,6 +74,17 @@ async function act(f: () => Promise<ActOutcome>): Promise<boolean> {
   return r.status === 'applied'
 }
 
+// ---- 棋盤和右欄上下排的時候（手機、直立的平板）：下一步要看棋盤就捲過去；左右排時不動 ----
+const boardBox = ref<HTMLElement | null>(null)
+/** 選連動的那一條（在棋盤上面）：開著時先看它 */
+const linkBox = ref<HTMLElement | null>(null)
+function showBoard(): void {
+  void nextTick(() => {
+    const b = boardBox.value, side = b?.parentElement?.querySelector('[data-side]')
+    if (b && side && isStacked(b.getBoundingClientRect(), side.getBoundingClientRect())) showEl(linkBox.value ?? b)
+  })
+}
+
 // ---- 出牌 ----
 async function play(i: number): Promise<void> {
   const x = v.value
@@ -84,6 +96,7 @@ async function play(i: number): Promise<void> {
     mode.value = { kind: 'card', index: i, cells: h.pick }
     focus.value = 0
     hint.value = `「${h.name}」：選你的一格（綠框）。Tab 換格子，Enter 確定，Esc 取消。`
+    showBoard()
     return
   }
   mode.value = null
@@ -99,6 +112,7 @@ async function useMove(m: MoveView): Promise<void> {
     mode.value = { kind: 'move', move: m, link: null }
     focus.value = 0
     hint.value = m.links ? `「${m.name}」：先選一個前面階段拿到的連動。` : `「${m.name}」：選一格（綠框）。Tab 換格子，Enter 確定，Esc 取消。`
+    showBoard()
     return
   }
   hint.value = ''
@@ -107,7 +121,7 @@ async function useMove(m: MoveView): Promise<void> {
 async function pickLink(id: string): Promise<void> {
   const md = mode.value
   if (!md || md.kind !== 'move') return
-  if (md.move.pick) { md.link = id; hint.value = `「${md.move.name}」：再選一格（綠框）。`; return }
+  if (md.move.pick) { md.link = id; hint.value = `「${md.move.name}」：再選一格（綠框）。`; showBoard(); return }
   mode.value = null
   hint.value = ''
   await act(() => e.opinion.move({ id: md.move.id, link: id }))
@@ -153,6 +167,7 @@ function toggleCapture(): void {
   mode.value = mode.value?.kind === 'capture' ? null : { kind: 'capture' }
   focus.value = 0
   hint.value = mode.value ? '選一個相鄰、聲量夠的格子（綠框）。Tab 換格子，Enter 確定，Esc 取消。' : ''
+  if (mode.value) showBoard()
 }
 
 // ---- 結束回合、認輸、結算 ----
@@ -168,7 +183,7 @@ async function endTurn(): Promise<void> {
     hint.value = ''
     return e.opinion.endTurn(keys, plan)
   })
-  if (ok) reserve.value = []
+  if (ok) { reserve.value = []; showBoard() }
 }
 function toggleReserve(key: string): void {
   const i = reserve.value.indexOf(key)
@@ -253,23 +268,23 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
         <OpVisit v-if="v.pending === 'visit' || showVisitResult" :v="v" :busy="working" @resolve="resolveVisit" @dismiss="visitSeen = visitKey" />
         <OpLost v-if="v.pending === 'lost'" :v="v" :busy="working" @retry="act(() => e.opinion.retry())" @back="act(() => e.opinion.back())" @accept="act(() => e.opinion.accept())" />
 
-        <div v-if="mode?.kind === 'move' && mode.move.links && mode.link === null" class="panel cut pad linkbar" data-link-pick>
+        <div v-if="mode?.kind === 'move' && mode.move.links && mode.link === null" ref="linkBox" class="panel cut pad linkbar" data-link-pick>
           <b>{{ mode.move.name }}：選一個連動</b>
           <button v-for="(l, i) in mode.move.links" :key="l" type="button" class="btn sm" :data-link="l" @click="pickLink(l)">{{ mode.move.link_names?.[i] ?? linkLabel(l) }}</button>
           <button type="button" class="btn sm ghost" @click="mode = null; hint = ''">取消</button>
         </div>
 
         <div v-if="!noBoard" class="main" :class="{ locked }" data-main>
-          <section class="panel cut pad"><OpBoard :v="v" :live="live" :focus="focus" :pick="pickCells" @cell="onCell" /></section>
+          <section ref="boardBox" class="panel cut pad"><OpBoard :v="v" :live="live" :focus="focus" :pick="pickCells" @cell="onCell" /></section>
           <OpSide
             :v="v" :live="live" :reserve="reserve" :capturing="mode?.kind === 'capture'" :mode="mode?.kind === 'move' ? `move:${mode.move.id}` : mode?.kind ?? null" :pending="pending" :actor="actor"
             @move="useMove" @capture="toggleCapture" @end="endTurn" @concede="concede" @settle="settle" @toggle-reserve="toggleReserve" @actor="(id) => (actor = actor === id ? null : id)"
           />
         </div>
-        <p v-if="confirmConcede" class="warn-box" data-confirm-concede>認輸會直接結算這一場（算敗，後果照敗）。再按一次「認輸」確定。<button type="button" class="btn sm ghost" @click="confirmConcede = false">不要</button></p>
+        <p v-if="confirmConcede" class="warn-box concede" data-confirm-concede>認輸會直接結算這一場（算敗，後果照敗）。再按一次「認輸」確定。<button type="button" class="btn sm ghost" @click="confirmConcede = false">不要</button></p>
         <p class="hint" aria-live="polite" data-hint>{{ hint || (live ? '出牌或用技能累積聲量與風向，然後佔領一格。' : '') }}</p>
 
-        <section v-if="!noBoard" class="panel cut pad" :class="{ locked }">
+        <section v-if="!noBoard" class="panel cut pad handp" :class="{ locked }">
           <p class="h">手牌（{{ v.hand.length }}）・牌庫 {{ v.deck }}・棄牌 {{ v.discard }}<span v-if="v.seats.length > 1" class="t-fine">　出牌的人：{{ actor ? e.fixer.actorName(actor) : '照順序找付得起的' }}</span></p>
           <OpHand :v="v" :live="live" :selected="mode?.kind === 'card' ? mode.index : null" @play="play" />
         </section>
@@ -311,7 +326,14 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 .logtabs { margin-bottom: var(--space-3); }
 .jlog { min-width: 0; }
 @media (max-width: 1000px) { .main { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) {
+/* 手機：手牌緊接在棋盤下面，右欄（分數、技能、結束回合）排在手牌之後 */
+@media (--bp-phone) {
+  .main { display: contents; }
+  .main.locked > * { pointer-events: none; opacity: .55; }
+  .main > :first-child, .hint, .handp { order: 1; }
+  .hint { order: 2; }
+  .main > :deep([data-side]), .concede { order: 3; }
+  .logp { order: 4; }
   .op-wrap { padding: var(--space-3) var(--space-5); gap: var(--space-3); }
 }
 </style>

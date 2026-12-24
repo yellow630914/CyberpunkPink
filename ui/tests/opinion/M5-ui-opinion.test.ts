@@ -933,8 +933,8 @@ describe('7 舊 Demo 的檔案與入口', () => {
     expect(get('PreviewPanel.vue')).toContain('scoopBlock')
     expect(get('PreviewPanel.vue')).toContain("path: '/opinion'")
     expect(get('PublishPane.vue')).toContain("path: '/opinion'")
-    for (const n of ['OpBoard', 'OpSide', 'OpHand']) expect(readSrc(`components/opinion/${n}.vue`), n).toContain('@media (max-width: 720px)')
-    expect(readSrc('screens/OpinionScreen.vue')).toContain('@media (max-width: 720px)')
+    for (const n of ['OpBoard', 'OpSide', 'OpHand']) expect(readSrc(`components/opinion/${n}.vue`), n).toContain('@media (--bp-phone)')
+    expect(readSrc('screens/OpinionScreen.vue')).toContain('@media (--bp-phone)')
   })
 
   it('顏色一律用設計代幣：輿論戰的元件裡沒有寫死的色碼', () => {

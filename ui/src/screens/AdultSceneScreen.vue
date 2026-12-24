@@ -28,6 +28,7 @@ import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import { reducedMotion } from '../lib/motion'
+import { isPhone } from '../lib/breakpoints'
 
 /**
  * 成人場景（全頁，UI.md 第 10 節、LEWD_SYSTEM 第 3 節）：接引擎的 Game.sceneBegin／sceneStep／sceneFinish 與 features/scene（stores/engine.ts 的 scene 只轉接）。
@@ -239,6 +240,17 @@ const multText = computed(() => {
   return `・你 ×${m[seats[0]!.id]}・${theirName.value} ×${m[seats[1]!.id]}`
 })
 
+// ---- 手機橫放：黏底的行動列蓋住了雙方的感載時，進場把人物卡帶到最上面 ----
+const stageBox = ref<HTMLElement | null>(null)
+watch(() => v.value?.id, (id) => {
+  if (!id || !isPhone()) return
+  // 換頁時 router 會先捲回頂端，等它做完
+  requestAnimationFrame(() => {
+    const s = stageBox.value, load = s?.querySelector('[role="meter"]'), acts = s?.parentElement?.querySelector('[data-actions]')
+    if (s && load && acts && load.getBoundingClientRect().bottom > acts.getBoundingClientRect().top) s.scrollIntoView({ block: 'start' })
+  })
+}, { immediate: true, flush: 'post' })
+
 // ---- 開場與離開 ----
 const startWhy = ref('')
 onMounted(async () => {
@@ -306,7 +318,7 @@ function onKey(ev: KeyboardEvent): void {
 
       <SceneContactBar :view="v" :name-of="nameOf" :label-of="labelOf" :simple="simple" :solo="solo" />
 
-      <section class="stage" :class="{ solo, group }">
+      <section ref="stageBox" class="stage" :class="{ solo, group }">
         <ScenePerson who="pc" :person="pc" :chips="chipsOf('pc', pc)" :simple="simple" :role-text="solo ? '' : roleText(pc)" :part-label="labelOf" @part="onPart('pc', pc, $event)" />
         <div class="mid">
           <p v-if="v.contact === false" class="panel cut pad nc" data-contact>還沒有碰到彼此：先用撫摸、親吻或技能、道具碰到對方，主導與迎合才用得出來。</p>
@@ -441,11 +453,13 @@ function onKey(ev: KeyboardEvent): void {
 .log .times { color: var(--ink-3); }
 .log .ln small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .none { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
-@media (max-width: 1100px) { .sc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "contact" "stage" "circles" "links" "pick" "acts" "side"; } }
-@media (max-width: 720px) {
+@media (--bp-battle-phone) { .sc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "contact" "stage" "circles" "links" "pick" "acts" "side"; } }
+@media (--bp-phone) {
   .sc { padding: var(--space-3); gap: var(--space-3); }
-  .stage, .stage.solo { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-  .stage > :nth-child(1) { order: 3; } .mid { order: 2; } .others { order: 1; }
+  /* 雙方的卡片並排在上面，感載同時看得到；體位與契合在下面 */
+  .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .stage.solo { grid-template-columns: minmax(0, 1fr); }
+  .mid { order: 1; grid-column: 1 / -1; }
   .lk-toggle { display: inline-block; }
   .lk-long { display: none; }
   .lks { display: none; }

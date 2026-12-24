@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { END_TURN } from '@engine/src'
 import type { BattleActionOption, BattleInput, BattleStepResult, BattleTarget, BattleTargetOption } from '@engine/src'
@@ -8,6 +8,7 @@ import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
 import { RING_KEYS, battleView, cooldownOf, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
 import { combatKey, isTyping } from './keys'
 import { mediaOf } from './breakpoints'
+import { showEl } from './revealDetail'
 import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
@@ -70,6 +71,10 @@ export function useBattle(opts: BattleOpts) {
   const mq = mediaOf('--bp-battle-phone')
   const mobile = ref(!!mq?.matches)
   const onMq = (e: MediaQueryListEvent): void => { mobile.value = e.matches }
+  /** 沒有滑鼠也沒有鍵盤可以按 Esc 的畫面：手機版面，或寬的觸控畫面 */
+  const noKeys = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches
+  /** 戰鬥畫面的最外層（Board 掛上之後給）：手機版面把下一步要點的那一塊捲進畫面用 */
+  const wrap = ref<HTMLElement | null>(null)
   const layout = computed(() => slotLayout(mobile.value ? 'mobile' : 'desktop'))
 
   // ---- 引擎給的東西 ----
@@ -212,6 +217,35 @@ export function useBattle(opts: BattleOpts) {
   const slotHit = (c: BattleCell): Hit | undefined => hit(`s:${c.side}:${c.slot}`)
   const stateOf = (h: Hit | undefined): string => (!h ? '' : h.reason ? 'tg-no' : 'tg')
 
+  // ---- 手機版面的捲動：戰場、圓環、結算不在同一個畫面裡，下一步要點哪裡就帶到哪裡；桌機不捲 ----
+  const part = (sel: string): HTMLElement | null => wrap.value?.querySelector<HTMLElement>(sel) ?? null
+  let back: ReturnType<typeof setTimeout> | null = null
+  const stay = (): void => { if (back) { clearTimeout(back); back = null } }
+  /** 選了行動：捲到戰場；戰場比畫面高（橫放）就捲到第一個能點的目標，目標不在戰場上（節點）也是；不用點場上東西的，看得到選項就好 */
+  function showField(): void {
+    stay()
+    if (!mobile.value) return
+    void nextTick(() => {
+      const field = part('.bt-fieldp'), target = part('.tg')
+      if (!target) showEl(part('[data-selbar]'))
+      else if (!field || !field.contains(target) || field.getBoundingClientRect().height > window.innerHeight) showEl(target, 'center')
+      else showEl(field)
+    })
+  }
+  /** 出手或取消之後捲回圓環；wait 先停一下，看得到打在誰身上。這時碰了畫面就不捲 */
+  function showRing(wait = 0): void {
+    stay()
+    if (!mobile.value) return
+    back = setTimeout(() => {
+      back = null
+      if (!myTurn.value || selId.value) return
+      const ringBox = part('.ringbox')?.getBoundingClientRect()
+      if (ringBox && (ringBox.top < 0 || ringBox.bottom > window.innerHeight)) showEl(part('.bt-actp'))
+    }, wait)
+  }
+  watch(over, (o) => { if (o && mobile.value) { stay(); void nextTick(() => showEl(part('.bt-end'))) } })
+  watch(skillOpen, (o) => { if (o && mobile.value) void nextTick(() => showEl(part('[data-skills]'))) })
+
   function resetSel(): void { selId.value = null; chosenTarget.value = null; picked.value = {} }
   function submit(input: BattleInput): void {
     if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
@@ -221,6 +255,7 @@ export function useBattle(opts: BattleOpts) {
     resetSel()
     skillOpen.value = false
     after(r)
+    if (input.action !== END_TURN) showRing(opts.fast() ? 0 : 600)
   }
   /** 選齊了就送，還缺什麼就說 */
   function tryFinish(): void {
@@ -241,6 +276,7 @@ export function useBattle(opts: BattleOpts) {
     if (a.target === 'none' && a.picks.length === 0) { submit({ action: a.id }); return }
     selId.value = id
     hint.value = a.target !== 'none' ? '選一個目標（綠框）。Tab 換目標，Enter 確定，Esc 取消。' : flow.value?.ready ? '選一個選項，或再點一次行動照預設送出。' : '選一個選項。'
+    showField()
   }
   function activate(h: Hit | undefined): void {
     if (!selAction.value || !h) return
@@ -257,7 +293,7 @@ export function useBattle(opts: BattleOpts) {
     picked.value = next
     tryFinish()
   }
-  function cancel(): void { resetSel(); hint.value = '' }
+  function cancel(): void { resetSel(); hint.value = ''; showRing() }
   function endTurn(): void {
     const a = actionOf(END_TURN)
     if (!a || !myTurn.value) return
@@ -345,6 +381,8 @@ export function useBattle(opts: BattleOpts) {
     settling.value = false
     for (const n of r.notices ?? []) ui.toast(n)
     if (r.status !== 'applied') { hint.value = r.reason ?? '結算沒有成功。'; return }
+    // 手機：換上來的戰敗、戰利品面板從頭看起
+    if (mobile.value) void nextTick(() => showEl(wrap.value, 'start'))
     if (engine.pendingDefeat) return
     if (!afterBattle.show()) leave()
   }
@@ -376,17 +414,20 @@ export function useBattle(opts: BattleOpts) {
   onMounted(() => {
     mq?.addEventListener('change', onMq)
     window.addEventListener('keydown', onKey, true)
+    window.addEventListener('pointerdown', stay, true)
     startFromRoute()
     scheduleAi()
   })
   onBeforeUnmount(() => {
     if (timer) clearTimeout(timer)
+    stay()
+    window.removeEventListener('pointerdown', stay, true)
     mq?.removeEventListener('change', onMq)
     window.removeEventListener('keydown', onKey, true)
   })
 
   return {
-    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, proseOn, restoreLines, settling, mobile, layout, traceBump, bindDanmaku,
+    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, proseOn, restoreLines, settling, mobile, noKeys, wrap, layout, traceBump, bindDanmaku,
     battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
     selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,

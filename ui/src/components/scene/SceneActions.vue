@@ -13,6 +13,7 @@ import { useUi } from '../../stores/ui'
  * 多人：這一圈有兩個以上的人時多一排「對象」（自動＝引擎挑；點一個名字就指定他）；換圈、叫人過來也是這裡的行動，選項照引擎列的圈與人。
  * 單人：行動是引擎給的那一組（加快、放慢、克制、技能、說話、道具、換姿勢、停下），沒有主導與迎合。
  * 判定中（M7-live-text-ui-2）整排灰掉，點了說引擎的那一句（store 的 judgeWhy）。
+ * 觸控長按一招只看它的預估（和點了之後那一格同一個），放開不執行；做不到的長按照舊是原因，「停下」照舊一點就停。
  * 這裡不判斷能不能做、不算數字：選好了就把輸入交給畫面（畫面決定要不要先選部位）。
  */
 const props = defineProps<{
@@ -115,6 +116,8 @@ function emptyWhy(g: ActionOption): string {
   if (locked.value) return '這一步還在寫，寫完才能再選。'
   return g.id === 'item' ? '現在沒有可以用的道具。用掉的消耗品會從背包拿掉，一份能用幾次的要用完才會消失。' : '沒有可以用的。'
 }
+/** 預估在手機上只露兩行，點一下整段展開 */
+const pvOpen = ref(false)
 const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.theirName).join('・')
 </script>
 
@@ -138,14 +141,14 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       <button
         v-for="b in opts.basics" :key="b.id" type="button" class="ab"
         :class="{ on: selected === b.id, 'is-unavailable': b.blocks.length > 0 || locked }"
-        :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (b.blocks.length ? reasonText(b.blocks) : undefined)" :data-basic="b.id" @click="pressBasic(b)"
+        :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (b.blocks.length ? reasonText(b.blocks) : undefined)" :data-basic="b.id" :data-press-hold="eng.judgeWhy || b.blocks.length ? undefined : ''" @presshold="emit('select', b.id)" @click="pressBasic(b)"
       >{{ b.name }}<small>{{ b.ap }} 點</small></button>
     </div>
     <div class="abtns">
       <button
         v-for="(a, i) in shown" :key="a.id" type="button" class="ab"
         :class="{ on: selected === a.id, 'is-unavailable': a.id === 'stop' ? (a.blocks.length > 0 && !locked) : (a.blocks.length > 0 || locked), stop: a.id === 'stop' }"
-        :aria-disabled="eng.judgeWhy && a.id !== 'stop' ? 'true' : undefined" :title="a.id === 'stop' ? (locked ? '等 AI 的時候也可以停下：丟掉還在等的那一步，照規則結束。' : a.blocks.length ? reasonText(a.blocks) : undefined) : (eng.judgeWhy ?? (a.blocks.length ? reasonText(a.blocks) : undefined))" :data-act="a.id" @click="press(a)"
+        :aria-disabled="eng.judgeWhy && a.id !== 'stop' ? 'true' : undefined" :title="a.id === 'stop' ? (locked ? '等 AI 的時候也可以停下：丟掉還在等的那一步，照規則結束。' : a.blocks.length ? reasonText(a.blocks) : undefined) : (eng.judgeWhy ?? (a.blocks.length ? reasonText(a.blocks) : undefined))" :data-act="a.id" :data-press-hold="a.id === 'stop' || eng.judgeWhy || a.blocks.length ? undefined : ''" @presshold="emit('select', a.id)" @click="press(a)"
       ><span class="kn mono">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
     </div>
 <div v-if="opts.inserted.length" class="ins" data-inserted>
@@ -173,7 +176,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       <input v-model="talkText" class="inp" placeholder="想說的話（AI 關著時用骰子判定）" data-talk-input>
       <button class="btn sm pri" type="submit" data-talk-go>說</button>
     </form>
-    <div class="pv" data-preview>
+    <div class="pv" :class="{ all: pvOpen }" data-preview @click="pvOpen = !pvOpen">
       <b>{{ current?.name ?? '' }}</b><template v-if="lines.length">：{{ lines.join('・') }}</template><template v-else-if="current && (focus?.blocks ?? current.blocks).length">：{{ reasonText(focus?.blocks ?? current.blocks) }}</template>
     </div>
   </section>
@@ -204,9 +207,30 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
 .talk .inp { flex: 1; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
 .pv { padding: var(--space-3) var(--space-4); background: var(--bg-term); font-size: var(--fs-sm); color: var(--ink-2); min-height: 2.4em; overflow-wrap: anywhere; }
-@media (max-width: 720px) {
+/* 單欄的畫面：「停下」靠在一排的最右邊，左邊至少空一格，不和「切換體位」相鄰 */
+@media (--bp-battle-phone) { .ab.stop { grid-column: -3 / -1; justify-self: end; width: calc(50% - var(--space-2)); } }
+/* 手機：行動列收矮，讓得出雙方的感載 */
+@media (--bp-phone) {
+  .acts { padding: var(--space-3); gap: var(--space-2); }
+  .aph .btn { min-height: 40px; }
   .abtns { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
-  .ab { min-height: 54px; padding: var(--space-3) var(--space-1); font-size: var(--fs-sm); }
+  .basics { flex-wrap: nowrap; }
+  .basics .k { flex: none; }
+  .basics .ab { flex: 1 1 0; }
+  .ab { min-height: 42px; padding: var(--space-1); gap: 0; font-size: var(--fs-sm); line-height: 1.25; }
   .ab .kn { display: none; }
+  .pv { padding: var(--space-1) var(--space-3); font-size: var(--fs-xs); line-height: 1.4; min-height: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .pv.all { display: block; }
+}
+/* 橫放：預估排在行動點右邊，全部的招排成一排 */
+@media (--bp-phone-low) {
+  .acts { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
+  .acts > * { grid-column: 1 / -1; }
+  .acts > .aph { grid-column: 1; order: -2; flex-wrap: nowrap; }
+  .acts > .pv { grid-column: 2; order: -1; }
+  .acts > .basics { grid-column: 1; }
+  .acts > .basics + .abtns { grid-column: 2; }
+  .abtns { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .basics .ab { min-width: 52px; }
 }
 </style>
