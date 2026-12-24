@@ -358,7 +358,8 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   if (k.activity.get(EVENT_ACTIVITY)) {
     const sim = clone(state)
     k.changes.applyAll(sim, changes)
-    if (promotionDue(k, sim, job, done)) {
+    // 搞砸了的那一班不問（剛出包就升職說不通），之後的班照條件再問
+    if (degree !== 'fumble' && promotionDue(k, sim, job, done)) {
       done.asked = true
       const inline = promoteEvent(k, job, at, at + 1, employerLabel(k, sim, job, boss?.id))
       // setup.name：現場組出來的事件的名字，素材的紀錄用它當標題（和掃橋同一個寫法）

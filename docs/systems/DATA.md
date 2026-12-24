@@ -3580,8 +3580,8 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ### 18.4 樣本
 
 ```json
-{ "id": "sandstorm", "name": "沙暴", "text": "鏽帶與荒地的能見度降低，外環公路時常封閉。", "days": [1, 3], "districts": ["rustbelt"], "states": [{ "state": "sandstorm" }], "opinion_card": "city_blackout", "cooldown_days": 30, "start": { "chance": 0.02 } }
-{ "id": "council", "name": "理事會年會", "text": "冠冕區戒嚴，各企業的髒活集中在會前。", "days": 2, "districts": ["crown"], "states": [{ "state": "checkpoint" }], "opinion_card": "city_scandal", "soon_flags": ["city_event:council"], "start": { "every_days": 60 } }
+{ "id": "sandstorm", "name": "沙暴", "text": "沙暴封了鏽帶的外環公路：不能開車，也叫不到車，走路和搭車都要多花一倍的時間。", "days": [1, 3], "districts": ["rustbelt"], "states": [{ "state": "sandstorm" }], "opinion_card": "city_blackout", "cooldown_days": 30, "start": { "chance": 0.02 } }
+{ "id": "council", "name": "理事會年會", "text": "冠冕區的路口設了臨檢，掃描變嚴。", "days": 2, "districts": ["crown"], "states": [{ "state": "checkpoint" }], "opinion_card": "city_scandal", "soon_flags": ["city_event:council"], "start": { "every_days": 60 } }
 ```
 
 ## 19. 線索（`lead`、`lead_rule`）

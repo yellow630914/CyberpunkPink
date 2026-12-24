@@ -2,7 +2,7 @@
 // 規格：FIXER 第 8 節；EVENTS 2.4 節的 owed、owed_to_pc；TRADE 4.4 節（人情作價，只記數字）；dev/adr/0015 E2（戰鬥裡的人情池從這裡來）。
 
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, effectCtx, formatDuration, isRecord, isSafeInt } from '../../core'
+import { ActionBlocked, clone, effectCtx, formatDuration, isRecord, isSafeInt, toMinutes } from '../../core'
 
 export const OWNER = 'favors'
 export const EXT = 'favors'
@@ -63,10 +63,63 @@ export function nameOf(k: Pick<Kernel, 'content'>, state: GameState, who: string
   return state.actors[who]?.name ?? who
 }
 
-/** 一筆人情的對象的名字：查不到人（臨時人物離場了）就用記下時的名字。 */
-export function favorWho(k: Pick<Kernel, 'content'>, state: GameState, f: Pick<Favor, 'who' | 'name'>): string {
+/** 一筆人情的對象的名字：查不到人（臨時人物離場了）就用記下時的名字；連名字都沒有記（舊存檔）寫白話，不露代號。 */
+export function favorWho(k: Pick<Kernel, 'content'>, state: GameState, f: Pick<Favor, 'who' | 'name'> & { id?: string; dir?: unknown }): string {
   const name = nameOf(k, state, f.who)
-  return name === f.who && f.name !== undefined ? f.name : name
+  if (name !== f.who || isKnown(k, state, f.who)) return name
+  if (f.name !== undefined) return f.name
+  const iOwe = f.dir === 'owed_by_pc' || favorsOf(state).owed_by_pc.some((x) => x.id === f.id)
+  return iOwe ? '某個幫過你的人' : '某個你幫過的人'
+}
+
+/** 這個 id 查得到（內容裡的人與勢力、狀態裡的角色）。 */
+const isKnown = (k: Pick<Kernel, 'content'>, state: GameState, who: string): boolean => k.content.has('npc', who) || k.content.has('faction', who) || state.actors[who] !== undefined
+
+// ---- 舊存檔：臨時人物的人情沒有記名字 ----
+
+type Source = Pick<GameState, 'actors' | 'reports' | 'logArchive' | 'ext'>
+/** 一份狀態裡這個代號是誰：角色、記著名字的人情，或報告的變更裡帶著他的名字（加角色、認識他、記下人情）。查不到是空的。 */
+function nameInState(state: Source, who: string): string | undefined {
+  const own = state.actors?.[who]?.name ?? DIRS.flatMap((dir) => (state.ext ? favorsOf(state)[dir] : [])).find((f) => f.who === who && f.name !== undefined)?.name
+  if (isText(own)) return own
+  for (const r of state.reports ?? []) for (const c of r.changes ?? []) {
+    if (c.who === who && isText(c.name)) return c.name
+    for (const v of Object.values(c)) if (isRecord(v) && v.id === who && isText(v.name)) return v.name
+  }
+  return undefined
+}
+
+/** 那一刻的紀錄寫著是誰（「人情：某某欠你一個小人情」）；同一刻寫了兩個不同的人就分不出來。 */
+function nameInLog(state: Source, dir: FavorDir, f: Favor): string | undefined {
+  const size = SIZE_NAME[f.size]
+  const line = dir === 'owed_to_pc' ? new RegExp(`人情：(?:記下)?([^：，。；]+?)欠你一個${size}人情`, 'g') : new RegExp(`人情：(?:記下)?你欠([^：，。；]+?)一個${size}人情`, 'g')
+  const at = toMinutes(f.at)
+  const rows = [
+    ...(state.logArchive?.entries ?? []).map((e) => ({ time: e.time, text: e.summary })),
+    ...(state.reports ?? []).map((r) => ({ time: r.time, text: [r.outcome?.summary, ...(r.narration?.results ?? [])].join('。') })),
+  ]
+  const names = rows.filter((r) => r.time && toMinutes(r.time.start) <= at && at <= toMinutes(r.time.end)).flatMap((r) => [...r.text.matchAll(line)].map((m) => m[1]!))
+  const known = [...new Set(names)].filter((n) => !/^[\w.$-]+$/.test(n) && !UNNAMED.includes(n))
+  return known.length === 1 ? known[0] : undefined
+}
+/** 記下時就不知道是誰的寫法。 */
+const UNNAMED = ['對方', '別人']
+
+/** 沒有名字、人也查不到的那幾筆，從這一局留著的紀錄（日誌、封存、快照；more 是另外要看的狀態）補回名字。沒有補到就沒有變更。 */
+export function repairFavorNames(k: Pick<Kernel, 'content'>, state: GameState, more: GameState[] = []): Change[] {
+  const next = favorsOf(state)
+  const missing = DIRS.flatMap((dir) => next[dir].filter((f) => f.name === undefined && !isKnown(k, state, f.who)).map((f) => ({ dir, f })))
+  if (missing.length === 0) return []
+  const states: Source[] = [state, ...more, ...(state.snapshots ?? []).flatMap((s) => {
+    try { const x: unknown = JSON.parse(s.raw); return isRecord(x) && isRecord(x.state) ? [x.state as unknown as GameState] : [] } catch { return [] }
+  })]
+  const first = (find: (s: Source) => string | undefined): string | undefined => { for (const s of states) { const n = find(s); if (n !== undefined) return n } return undefined }
+  let found = false
+  for (const { dir, f } of missing) {
+    const name = first((s) => nameInState(s, f.who)) ?? first((s) => nameInLog(s, dir, f))
+    if (name !== undefined) { f.name = name; found = true }
+  }
+  return found ? [{ op: 'ext', key: EXT, value: next }] : []
 }
 
 /** 一個 who 合不合格：查得到的人（內容或狀態裡的非主角角色）或勢力，或 `$a` 這類登場角色的代號。 */

@@ -819,7 +819,7 @@ function rewardPeopleOf(k: Kernel, input: RewardInput): Array<{ id: string; name
   try {
     if (state && pending?.input) extra = relateCastAnswers(k, { state, action: pending.input.kind, input: clone(pending.input) })
   } catch { /* 預覽、範例輸入 */ }
-  return rewardPeople(state, [pending?.input?.target, pending?.actor, ...saidPeople(k, state, pending), ...(state?.party ?? []), ...extra])
+  return rewardPeople(state, [pending?.input?.target, pending?.actor, ...saidPeople(k, state, pending), ...partyHere(k, state), ...extra])
 }
 
 /** 算回報的 <places>（0ec）：有街區才帶這一段。 */
@@ -874,6 +874,12 @@ function giftPart(k: Kernel, input: ActionInput): { gift?: { item: string; note?
   const note = noteOf(input)
   return { gift: { item: k.content.stackName(id), ...(note !== undefined ? { note } : {}) } }
 }
+/** 跟在主角身邊的隊伍（含主角）：主角在內海時不含留在艙外的隊友。預覽的範例輸入缺欄位時是空的。 */
+function partyHere(k: Kernel, state: GameState | undefined): string[] {
+  const outside = state ? leftOutside(k, state) : []
+  return (state?.party ?? []).filter((id) => !outside.includes(id))
+}
+
 /** 自由行動的話裡提到、人就在這裡的人（people.ts 的 saidHere）：判定、算回報、算關係、寫正文用同一份。預覽的範例輸入缺欄位時是空的。 */
 function saidPeople(k: Kernel, state: GameState | undefined, pending: ActionPending | undefined): string[] {
   try {
@@ -939,8 +945,7 @@ export type NewPersonResult = NewPersonAnswer | null
 function freeCast(ctx: ChainCtx): RelateInput['cast'] {
   const pending = ctx.draft.roll as ActionPending
   const state = peopleState(ctx)
-  const outside = leftOutside(ctx.k, state)
-  return relateCast(state, [pending.input.target, ...saidPeople(ctx.k, state, pending), ...state.party.filter((id) => !outside.includes(id)), ...relateCastAnswers(ctx.k, { state, action: pending.input.kind, input: clone(pending.input) })])
+  return relateCast(state, [pending.input.target, ...saidPeople(ctx.k, state, pending), ...partyHere(ctx.k, state), ...relateCastAnswers(ctx.k, { state, action: pending.input.kind, input: clone(pending.input) })])
 }
 
 /**
@@ -1181,7 +1186,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: actionMinutes(ctx.k, ctx.state, judgment, reward),
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
       // 隊伍（0hm）：跟著主角的隊友也列進來（場景層才有他們的外觀、穿著與身上的武器；原本只有做的人與對象，隊友在請求裡沒有任何一處）
-      ...peoplePart(ctx.k, who, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...said, ...ctx.state.party]),
+      ...peoplePart(ctx.k, who, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...said, ...partyHere(ctx.k, ctx.state)]),
       // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵
       ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [pending.actor, ...(pending.input.target ? [pending.input.target] : [])] })),
       // 玩家的話提到了某個地方、這一步的位置沒有變（0ds）：沒有到就是沒有到，不寫成走過去

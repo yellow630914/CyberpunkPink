@@ -5,7 +5,7 @@ import type { GameState, Kernel } from '../../core'
 import { effectCtx } from '../../core'
 import type { OpEffect, OpMod, OpPassive, OpReact } from './hooks'
 import { limitsOf } from './hooks'
-import { CELL_NAME, isCell } from './model'
+import { ACTION_KIND, CELL_NAME, DEFAULT_PR_ACTIONS, isCell } from './model'
 
 const sign = (n: number): string => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0)
@@ -75,10 +75,16 @@ export function effectsText(k: Kernel, state: GameState, list: readonly OpEffect
   return list.map((e) => opEffectText(k, state, e)).filter((s): s is string => s !== null).join('，')
 }
 
+/** 對手的行動的名字（pr_action 的 name）；查不到是空的。 */
+const actionName = (k: Kernel, id: string): string =>
+  (k.content.hasKind(ACTION_KIND) ? k.content.get<{ id: string; name?: string }>(ACTION_KIND, id)?.name : undefined) ?? DEFAULT_PR_ACTIONS.find((a) => a.id === id)?.name ?? ''
+/** 戰役外的一種損失（效果的種類）給玩家看的名字：量表的名字、效果的名字；本來就不是代號的照寫，查不到是空的。 */
+const lossName = (k: Kernel, kind: string): string => k.meters.get(kind)?.name ?? k.effects.aiGuides().find((g) => g.kind === kind)?.name ?? (/^[\w.]+$/.test(kind) ? '' : kind)
+
 /** 一筆被動修正（OP_MODS）做什麼。有 when 的加一句「條件成立時」。 */
-export function modText(m: OpMod): string {
+export function modText(k: Kernel, m: OpMod): string {
   const n = num(m.amount)
-  const what = [...([] as unknown[]).concat(m.what ?? [])].map(String).join('、')
+  const what = (name: (k: Kernel, id: string) => string): string => [...new Set(([] as unknown[]).concat(m.what ?? []).map((x) => name(k, String(x))).filter((x) => x !== ''))].join('、')
   const body = ((): string => {
     switch (m.kind) {
       case 'ep': return `編輯點 ${sign(n)}`
@@ -96,11 +102,11 @@ export function modText(m: OpMod): string {
       case 'def_cell': return `${isCell(m.cell) ? `「${CELL_NAME[m.cell]}」` : '指定的那一格'}防守 ${sign(n)}${m.once === true ? '（只算第一次）' : ''}`
       case 'draw_extra': return `每回合多抽 ${n} 張牌`
       case 'foe_release': return `對手發稿的聲量 ${sign(n)}`
-      case 'shield': return `抵銷對手的${what || '行動'} ${m.n ?? 1} 次`
+      case 'shield': return `抵銷對手的${what(actionName) || '行動'} ${m.n ?? 1} 次`
       case 'forged_ok': return '假料可以帶進牌庫'
       case 'free_army': return '這一場第一張水軍不花編輯點'
       case 'def_after_guard': return `設防的下一回合，防守 ${sign(n)}`
-      case 'out_half': return `${what || '戰役外'}的損失減半`
+      case 'out_half': return `${what(lossName) || '戰役外'}的損失減半`
       case 'bust_narrow': return `假牌被拆穿的門檻 ${sign(-n)}`
       default: return String(m.kind)
     }
@@ -138,6 +144,6 @@ export function reactNeed(k: Kernel, state: GameState, r: OpReact, actor: string
 /** 一個被動的兩句：need（它的反應要什麼，沒有是 null）與 out（修正與反應做什麼，用「；」接起來）。 */
 export function passiveText(k: Kernel, state: GameState, p: OpPassive): { need: string | null; out: string } {
   const needs = [...new Set((p.reacts ?? []).map((r) => reactNeed(k, state, r, p.actor)).filter((s): s is string => s !== null))]
-  const outs = [...(p.mods ?? []).map(modText), ...(p.reacts ?? []).map((r) => reactText(k, state, r))]
+  const outs = [...(p.mods ?? []).map((m) => modText(k, m)), ...(p.reacts ?? []).map((r) => reactText(k, state, r))]
   return { need: needs.length > 0 ? needs.join('；') : null, out: outs.length > 0 ? outs.join('；') : '沒有可以顯示的效果' }
 }

@@ -532,17 +532,17 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `new_year` | 新年參拜 | 稻荷神社擠滿了人，特攻姬在維持秩序。 | — | 3 | `sakuramachi` | `festival` | `city_festival` | — | — |
 | `scarlet_night` | 緋夜祭 | 舊港貨櫃場開了祭典，全城的社團、獵頭和臥底都在。 | — | 3 | `kabuki42`、`oldport` | `festival` | `city_festival` | `city_event:hiyasai_eve` | — |
-| `council` | 理事會年會 | 冠冕區戒嚴。 | — | 2 | `crown` | `checkpoint` | `city_scandal` | `city_event:council` | — |
+| `council` | 理事會年會 | 冠冕區的路口設了臨檢，掃描變嚴。 | — | 2 | `crown` | `checkpoint` | `city_scandal` | `city_event:council` | — |
 | `sakura_fest` | 櫻祭與戰姬大公演 | 櫻町最大的活動，偶像線的高潮。 | — | 4 | `sakuramachi` | `festival` | `city_festival` | — | — |
 | `contract_season` | 契約季 | 企業的合約到期與續約。 | — | 7 | — | — | — | — | — |
 | `flood` | 淹水 | 地下層淺層淹水，一部分通道封閉。 | — | 2～4 | `oldport`、`hive` | `flood` | `city_blackout` | — | 40 |
 | `summer_fest` | 夏祭 | 祭典組最活躍，隨時可能封街。 | — | 3 | `glass_shore` | `festival` | `city_festival` | — | — |
-| `armistice` | 停戰紀念日 | 緋櫻與星旗各辦各的，彈坑灣有人獻花。 | — | 1 | `hive` | `checkpoint` | `city_quiet` | — | — |
+| `armistice` | 停戰紀念日 | 緋櫻與星旗各辦各的，彈坑灣有人獻花；蜂巢的路口設了臨檢。 | — | 1 | `hive` | `checkpoint` | `city_quiet` | — | — |
 | `masquerade` | 假面夜 | 全城戴面具的一晚。 | — | 1 | `glass_shore` | `festival` | — | — | — |
 | `bead_night` | 串珠夜 | 蜂巢東側封街，皮卡與卡車當花車遊行。 | — | 1 | `hive` | `festival` | — | — | — |
 | `miss_coast` | 海岸小姐 | 遊艇碼頭辦選美與健美比基尼賽，每晚都有遊艇派對。 | — | 2 | `glass_shore` | `festival` | `city_scandal` | — | — |
 | `graduation` | 畢業季 | 偶像的畢業公演，奉公課很忙。 | — | 5 | `sakuramachi` | — | `city_graduation` | — | — |
-| `sandstorm` | 沙暴 | 鏽帶與荒地的能見度降低，外環公路時常封閉。 | — | 1～3 | `rustbelt` | `sandstorm` | `city_blackout` | — | 30 |
+| `sandstorm` | 沙暴 | 沙暴封了鏽帶的外環公路：不能開車，也叫不到車，走路和搭車都要多花一倍的時間。 | — | 1～3 | `rustbelt` | `sandstorm` | `city_blackout` | — | 30 |
 | `pink_night` | 粉色的夜 | 全城一夜都是粉色的燈。 | — | 1 | — | — | — | — | — |
 
 出處：天數、區、區域狀態、輿論卡、冷卻照 `dev/work/0cs-1-city-events.md` 1C 建議表；「粉色的夜」出處 [QUESTS](../content/QUESTS.md) 6060 `rg_queen`（只有一句，說明是暫寫的）；「進行中的說明」取 8.2 表的「影響」欄。表裡沒寫的欄（`—`）照預設：預告 3 天、冷卻 30 天、沒有旗標、沒有輿論卡、沒有區域狀態；區沒寫是全城。

@@ -15,7 +15,7 @@ import { generateNpc, takenNames } from './generate'
 import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
-import { MEMORY_MERGE_QUEUE, MERGE_FORM, mentionedIn, recallForAi } from './memory'
+import { MEMORY_MERGE_QUEUE, MERGE_FORM, mateOutside, mentionedIn, recallForAi } from './memory'
 import { npcSame } from './cells'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, placeWhereMet, readNpcs } from './model'
 import type { Memory, Npc } from './model'
@@ -293,16 +293,17 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   // ---- 注入配方的資料種類 ----
   k.prompts.data.define({
     id: 'relations', owner: OWNER, name: '和主角的關係',
-    // 這一次涉及的人，再接話裡提到的認識的人；提到的人不在這裡時寫明不在場
+    // 這一次涉及的人，再接話裡提到的認識的人；提到的人不在這裡（或留在內海外面）時寫明不在場
     rows: (state, q) => {
       const out: string[] = []
       const said = mentionedIn(k, state, q.said).filter((id) => !q.who.includes(id))
+      const away = (id: string): boolean => !npcSame(k, state, id) || mateOutside(k, state, id)
       const [first, ...rest] = q.who.filter((id) => id !== state.pc)
       for (const id of [...(first !== undefined ? [first] : []), ...said, ...rest]) {
         if (!knows(state, id) || !npcOf(k, state, id)) continue
         const r = readNpcs(state).rel[id]!
         const tag = typeof r.rel === 'string' ? relTags(k).find((t) => t.id === r.rel)?.name ?? r.rel : ''
-        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}${said.includes(id) && !npcSame(k, state, id) ? '；不在場' : ''}`)
+        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}${said.includes(id) && away(id) ? '；不在場' : ''}`)
       }
       return out
     },

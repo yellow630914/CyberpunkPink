@@ -41,12 +41,12 @@ describe('W5c-18 人情兩種變更的格式與描述（FIXER 第 8 節；dev/wo
     expect(problems(g, { op: 'favor.add', dir: 'owed_to_pc', who: 'npc_a', size: 'small', note: '字'.repeat(81) }).join()).toContain('80 字以內')
   })
 
-  it('favor.add 寫了 at 與 note 照記；描述照方向寫、名字依序用角色、變更帶的 name、id', () => {
+  it('favor.add 寫了 at 與 note 照記；描述照方向寫、名字依序用角色、變更帶的 name，都沒有寫白話、不露代號', () => {
     const g = game()
     g.commit(draft([{ op: 'favor.add', dir: 'owed_by_pc', who: 'npc_a', size: 'mid', note: '幫過忙', at: { day: 1, hour: 2, minute: 3 } } as never]))
     expect(favorsOf(g.state).owed_by_pc[0]).toMatchObject({ who: 'npc_a', size: 'mid', note: '幫過忙', at: { day: 1, hour: 2, minute: 3 } })
     expect(g.k.changes.describe(g.state, [{ op: 'favor.add', dir: 'owed_to_pc', who: 'x', name: '某人', size: 'big' } as never])).toEqual(['人情：記下某人欠你一個大人情'])
-    expect(g.k.changes.describe(g.state, [{ op: 'favor.add', dir: 'owed_by_pc', who: 'x', size: 'small' } as never])).toEqual(['人情：記下你欠x一個小人情'])
+    expect(g.k.changes.describe(g.state, [{ op: 'favor.add', dir: 'owed_by_pc', who: 'x', size: 'small' } as never])).toEqual(['人情：記下你欠某個幫過你的人一個小人情'])
   })
 
   it('favor.spend：dir 寫錯、沒指定哪一筆又沒寫大小、指定的 id 沒有、這個大小（加對象）沒有；描述兩個方向，查不到那一筆不描述', () => {

@@ -162,7 +162,7 @@ describe('庚 2：opinionView 的 reserve 與 passives 帶說明，對手步驟�
     const g = make()
     ANS.passives = [passive('a', { mods: [{ kind: 'shield', what: ['lawyer', 'takedown'], n: 2 }, { kind: 'cred_line_at', amount: 40 }] })]
     g.launch('opinion', { topic: 'tp_ignite', foe: 'pr_1' })
-    expect(view(g).passives.find((p) => p.id === 'a')!.out).toBe('抵銷對手的lawyer、takedown 2 次；公信力 40 以上，說法牌就算有加成')
+    expect(view(g).passives.find((p) => p.id === 'a')!.out).toBe('抵銷對手的律師函、下架 2 次；公信力 40 以上，說法牌就算有加成')
     const h = make()
     ANS.passives = [passive('a', { mods: [{ kind: 'cred_line_at', amount: 25 }, { kind: 'def_cell', cell: 'whisper', amount: 2, once: true }] })]
     h.launch('opinion', { topic: 'tp_ignite', foe: 'pr_1' })

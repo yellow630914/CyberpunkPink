@@ -55,14 +55,19 @@ export const inNetNow = (k: Pick<Kernel, 'activity'>, state: GameState): boolean
 export const leftOutside = (k: Pick<Kernel, 'activity'>, state: GameState): ActorId[] =>
   (Array.isArray(state?.party) && inNetNow(k, state) ? state.party.filter((id) => id !== state.pc && bridgeless(state, id)) : [])
 
-/** 話裡提到、人就在這裡看得到、不在隊上的認識的人（exclude 是已經算進來的人）：問的是他時，他就是在場的人。看不到的不算（不因為提到名字就變成在場）。 */
+/**
+ * 話裡提到、人就在這裡的認識的人（exclude 是已經算進來的人；照話裡提到的順序）：問的是他時，他就是在場的人。
+ * 隊友跟著主角，提到就算在場（留在艙外的不算）；不在隊上的人要看得到（不因為提到名字就變成在場）。
+ */
 export function saidHere(k: Kernel, state: GameState, text: string | undefined, exclude: ReadonlyArray<string | undefined> = []): ActorId[] {
   if (!text || !state?.location || !k.features.includes('npcs')) return []
-  const ids = mentionedIn(k, state, text).filter((id) => state.actors[id]?.role === 'npc' && !state.party.includes(id) && !exclude.includes(id))
-  if (ids.length === 0) return []
-  if (gridHere(k, state) === null) return ids.filter((id) => npcSame(k, state, id))
+  const mate = (id: ActorId): boolean => state.party.includes(id)
+  const outside = leftOutside(k, state)
+  const ids = mentionedIn(k, state, text).filter((id) => !exclude.includes(id) && !outside.includes(id) && (mate(id) ? state.actors[id] !== undefined : state.actors[id]?.role === 'npc'))
+  if (ids.every(mate)) return ids
+  if (gridHere(k, state) === null) return ids.filter((id) => mate(id) || npcSame(k, state, id))
   const seen = new Set(gridPeople(k, state).filter((p) => p.seen).map((p) => p.id))
-  return ids.filter((id) => seen.has(id))
+  return ids.filter((id) => mate(id) || seen.has(id))
 }
 
 /** 不在狀態表（condition_def）上的狀況的名字：只列看得出來、會影響怎麼寫這個人的。 */

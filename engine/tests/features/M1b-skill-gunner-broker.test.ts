@@ -1276,9 +1276,20 @@ describe('被贖回：保釋的戰敗選項（features/defeat 的 defeat.options
     expect(defeatOf(game.state)).not.toBeNull()
   })
 
-  it('隊上沒有人裝著保釋、或是投降（不是全隊倒下）：沒有這個選項；沒有等待中的戰敗也沒有', async () => {
+  it('投降和全隊倒下一樣有「被贖回」：付得起就選得了，錢不夠寫原因（r52 第 2 號）', async () => {
+    const game = await lost({ cash: 5000, outcome: 'surrender' })
+    expect(defeatOf(game.state)).toMatchObject({ outcome: 'surrender' })
+    expect(defeatOptions(game.k, game.state)).toMatchObject([{ id: 'ransom', blocks: [] }])
+    game.commit(chooseDefeatOption(game.k, game.state, 'ransom'))
+    expect(game.state.money.cash).toBe(4000)
+    expect(defeatOf(game.state)).toBeNull()
+    const poor = await lost({ cash: 500, outcome: 'surrender' })
+    expect(defeatOptions(poor.k, poor.state)[0]!.blocks).toEqual(['現金不夠（要 1000，現在 500）。'])
+  })
+
+  it('隊上沒有人裝著保釋：沒有這個選項；沒有等待中的戰敗也沒有', async () => {
     expect(defeatOptions((await lost({ equipped: ['sk_fixer_face'] })).k, (await lost({ equipped: ['sk_fixer_face'] })).state)).toEqual([])
-    const surrender = await lost({ outcome: 'surrender' })
+    const surrender = await lost({ equipped: ['sk_fixer_face'], outcome: 'surrender' })
     expect(defeatOptions(surrender.k, surrender.state)).toEqual([])
     const fresh = makeGame({ features: [defeatFeature, combatFeature, abilitiesFeature], content: [pack(), DEFEAT_PACK] }).game
     expect(defeatOptions(fresh.k, fresh.state)).toEqual([])
