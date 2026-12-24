@@ -396,7 +396,7 @@ export function settleDraft(k: Kernel, state: GameState, o: { how: HowSettle }):
   const lines: string[] = []
   if (o.how === 'pay') {
     if (fine > 0) changes.push({ op: 'cash', delta: -fine })
-    lines.push(`你付清了設備費與違約金 ${money(fine)}。`)
+    lines.push(`你付清了設備費與違約金 ${money(fine)} 現金。`)
   } else if (o.how === 'tab') {
     changes.push(patch({ tab: { delta: fine, since: now } }))
     lines.push(`你把設備費與違約金 ${money(fine)} 記了帳：每週的帳單會多一行利息，欠到保證金的 ${rules.fall.tab.cap_mult} 倍就不能再報名。`)
@@ -469,7 +469,7 @@ export function payTabDraft(k: Kernel, state: GameState, o: { amount?: number } 
   const tab = readCurtain(state).tab!
   const amount = o.amount ?? tab.owed
   const left = tab.owed - amount
-  const lines = [left > 0 ? `你還了 ${money(amount)}，還欠 ${money(left)}。` : `你還清了欠簾後館的 ${money(amount)}。`]
+  const lines = [left > 0 ? `你還了 ${money(amount)} 現金，還欠 ${money(left)}。` : `你還清了欠簾後館的 ${money(amount)}（現金）。`]
   return draftOf(state, SETTLE_ACTION, 'paid_tab', lines.join(''), [{ op: 'cash', delta: -amount }, patch({ tab: { delta: -amount } })], { lines })
 }
 
@@ -489,7 +489,7 @@ export function buybackDraft(k: Kernel, state: GameState, o: { tape: string }): 
   const why = buybackBlock(k, state, o)
   if (why) throw new ActionBlocked(why)
   const t = readCurtain(state).tapes.find((x) => x.id === o.tape)!
-  const lines = [`你付了 ${money(t.price)} 把母帶買了回來。${t.leaked ? '簾子後面的版本下架了，不過已經傳出去的名聲收不回來。' : ''}`]
+  const lines = [`你付了 ${money(t.price)} 現金，把母帶買了回來。${t.leaked ? '簾子後面的版本下架了，不過已經傳出去的名聲收不回來。' : ''}`]
   return draftOf(state, TAPE_ACTION, 'bought', lines.join(''), [{ op: 'cash', delta: -t.price }, { op: 'flag', key: `${FLAG_TAPE}:${t.id}`, value: null }, patch({ tape: { ...t, bought: true } })], { lines })
 }
 

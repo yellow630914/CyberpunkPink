@@ -27,11 +27,14 @@ const settledOf = (l: PlanLine): SettledLine => ({
   id: l.id, owner: l.owner, name: l.name, kind: l.kind, amount: l.amount, order: l.order, pay: l.pay, ...(l.detail ? { detail: l.detail } : {}), paid: l.paid, unpaid: l.unpaid, ...(l.skipped ? { skipped: true as const } : {}), ...(l.skipped && l.why ? { why: l.why } : {}),
 })
 
+/** 付出去的錢寫明從帳戶還是現金扣：只寫金額時，寫正文的 AI 會自己猜（r53 之後補） */
+const POOL_NAME = { cred: '帳戶', cash: '現金' } as const
+
 function lineText(l: PlanLine): string {
   if (l.kind === 'income') return `${l.name}：入帳 ${l.paid}。`
   if (l.skipped) return l.why === 'grace' ? `${l.name}：寬限中，這週不收。` : `${l.name}：你停掉了，不付也不算欠。`
   if (l.unpaid > 0) return `${l.name}：沒付成，欠 ${l.unpaid}。`
-  return `${l.name}：付了 ${l.paid}。`
+  return `${l.name}：付了 ${l.paid}${l.paid > 0 ? `（${POOL_NAME[l.pool]}）` : ''}。`
 }
 
 const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0)
@@ -82,7 +85,8 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
   const lines = [...plan.lines.map(lineText), ...step.lines]
   const parts = [`第 ${plan.week} 週帳單：`]
   if (incomeTotal > 0) parts.push(`收入 ${incomeTotal}，`)
-  parts.push(`付了 ${sum(dues.map((l) => l.paid))}`)
+  const from = (['cred', 'cash'] as const).filter((p) => plan.paid[p] > 0).map((p) => `${POOL_NAME[p]} ${plan.paid[p]}`)
+  parts.push(`付了 ${sum(dues.map((l) => l.paid))}${from.length > 0 ? `（${from.join('、')}）` : ''}`)
   if (plan.short) {
     const names = dues.filter((l) => l.unpaid > 0).map((l) => l.name)
     parts.push(`，${names.join('、')}沒付成（欠 ${sum(dues.map((l) => l.unpaid))}）。欠繳 ${plan.overdue} 週：${STEP_TEXT[STEPS[Math.min(plan.overdue, STEPS.length) - 1]!]}。`)

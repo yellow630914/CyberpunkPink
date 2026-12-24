@@ -155,7 +155,7 @@ export function reflashDraft(k: Kernel, state: GameState, id: string): ReportDra
   if (fromCred > 0) changes.push({ op: 'cred', delta: -fromCred })
   if (cost - fromCred > 0) changes.push({ op: 'cash', delta: -(cost - fromCred) })
   const name = staffJob(k, row.job)?.name ?? row.job
-  return draftOf(state, REFLASH_ACTION, changes, 'reflashed', `你替${name}換上同人韌體，花了 ${formatAmount(cost)}${wasHacked ? '，那筆來路不明的更新被清掉了' : ''}；以後不會再往外回報。`, { kind: 'deal', data: { id: row.id, job: row.job, cost, wasHacked } })
+  return draftOf(state, REFLASH_ACTION, changes, 'reflashed', `你替${name}換上同人韌體，花了 ${formatAmount(cost)}（${[fromCred > 0 ? `帳戶 ${formatAmount(fromCred)}` : '', cost > fromCred ? `現金 ${formatAmount(cost - fromCred)}` : ''].filter((x) => x !== '').join('、')}）${wasHacked ? '，那筆來路不明的更新被清掉了' : ''}；以後不會再往外回報。`, { kind: 'deal', data: { id: row.id, job: row.job, cost, wasHacked } })
 }
 
 // ---- 帳房與看門的：每週帳單 ----

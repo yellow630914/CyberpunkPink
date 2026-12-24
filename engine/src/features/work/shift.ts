@@ -221,15 +221,16 @@ export function promotionDue(k: Kernel, state: GameState, job: JobEntry, js: Job
 /**
  * 雇主問要不要升的那件內嵌事件：升，或留在原本的階段。
  * who 是雇主的叫法（employerLabel：固定的是名字，生成的是「稱呼＋名字」）；沒給照固定的雇主的名字，沒有雇主是「雇主」。
+ * degree 是剛做完那一班的成功程度：失敗（只領一半）的那一班不誇「做得不錯」，只問要不要換位置（r53 甲 4；問不問照升階的條件，不看它）。
  */
-export function promoteEvent(k: Kernel, job: JobEntry, from: number, to: number, who?: string): Record<string, unknown> {
+export function promoteEvent(k: Kernel, job: JobEntry, from: number, to: number, who?: string, degree?: Degree): Record<string, unknown> {
   const stage = job.stages[to]!
   const here = job.stages[from]!
   const boss = who ?? (job.employer ? k.content.get<{ id: string; name?: string }>('npc', job.employer)?.name ?? '雇主' : '雇主')
   return {
     id: `work_promote_${job.id}_${to + 1}`,
     name: `${job.name}：升階`,
-    text: `${boss}把你叫到一旁：「你做得不錯，要不要換個更重要的位置？」`,
+    text: `${boss}把你叫到一旁：「${degree === 'fail' ? '今天這一班不太順，不過你在這裡也做熟了' : '你做得不錯'}，要不要換個更重要的位置？」`,
     options: [
       { id: OPTION_PROMOTE, text: `升到「${stage.name}」（時薪 ×${stage.mult}）。`, outcomes: { any: [] } },
       { id: OPTION_STAY, text: `留在「${here.name}」。`, outcomes: { any: [] } },
@@ -361,7 +362,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     // 搞砸了的那一班不問（剛出包就升職說不通），之後的班照條件再問
     if (degree !== 'fumble' && promotionDue(k, sim, job, done)) {
       done.asked = true
-      const inline = promoteEvent(k, job, at, at + 1, employerLabel(k, sim, job, boss?.id))
+      const inline = promoteEvent(k, job, at, at + 1, employerLabel(k, sim, job, boss?.id), degree)
       // setup.name：現場組出來的事件的名字，素材的紀錄用它當標題（和掃橋同一個寫法）
       const origin: Origin = { by: OWNER, ref: job.id, ext: { ...({ job: job.id, from: at, to: at + 1 } satisfies PromoteOrigin), setup: { name: inline.name } } }
       launch = [{ kind: EVENT_ACTIVITY, setup: { inline }, origin }]

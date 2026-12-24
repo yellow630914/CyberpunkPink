@@ -226,7 +226,7 @@ export function enter(k: Kernel, state: GameState, bracketId: string, o: EnterOp
   const kitNames = b.kit.map((cid) => constructLabel(String(k.content.get('construct', cid)?.name ?? cid))).join('、')
   const kitLine = lent.length ? `館方借了比賽版構裝給${lent.map((who) => entryWho(state, who)).join('、')}（${kitNames}），只在館裡能用，打完收回。` : ''
   const lines = [`你在迷宮館報名了${b.name}，走進了前庭。`, deckLine, ...(kitLine ? [kitLine] : [])]
-  const money = g.deposit > 0 ? `付了押金 ${formatAmount(g.deposit)}；破關的獎金 ${formatAmount(g.prize)}（乘評價），沒闖過押金沒收。` : ''
+  const money = g.deposit > 0 ? `付了押金 ${formatAmount(g.deposit)} 現金；破關的獎金 ${formatAmount(g.prize)}（乘評價），沒闖過押金沒收。` : ''
   // 館方提供直播的機位（CYBERSPACE 8.2）：館的參數放在進場那一拍（tag live.house；直播開播時讀，不 import live）
   const beats: TimelineBeat[] = [
     { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: lines[0]!, tag: 'maze.enter' },

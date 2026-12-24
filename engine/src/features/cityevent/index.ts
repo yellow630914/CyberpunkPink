@@ -11,7 +11,7 @@
 // 對外：cityEventsView、readCityEvents。
 // 不碰別的功能：區域狀態用核心的效果 district_state；quest 的期限自己問條件 city_event；opinion、social 的掛點只用名字。
 
-import type { Condition, Feature, Kernel, ReportDraft } from '../../core'
+import type { Condition, ContentEntry, Feature, Kernel, ReportDraft } from '../../core'
 import { ContentError, isRecord, isSafeInt, toMinutes } from '../../core'
 import { dayDrafts, endChanges, eventDraft, soonChanges } from './advance'
 import type { CityEventEntry, ConditionPhase } from './model'
@@ -154,8 +154,10 @@ export const cityeventFeature: Feature = {
     // 動態牆：預告與開始各一則城市傳聞（照那兩份報告；大事結束之後貼文還在往回看的天數裡）
     k.hooks.on('social.feed', OWNER, ({ state, since }) => {
       const posts: Array<{ id: string; at: number; source: 'rumor'; text: string }> = []
+      // 內容包有寫這種報告的路人模板（feed_template 的 on）時，動態牆已經照報告出一則，這裡不再給一則一樣的（r53 甲 10）
+      const templated = new Set(k.content.hasKind('feed_template') ? k.content.list<ContentEntry & { on?: unknown }>('feed_template').map((t) => t.on) : [])
       for (const r of state.reports) {
-        if (r.retracted === true || (r.action !== SOON_ACTION && r.action !== START_ACTION)) continue
+        if (r.retracted === true || (r.action !== SOON_ACTION && r.action !== START_ACTION) || templated.has(r.action)) continue
         const at = toMinutes(r.time.end)
         if (at < since) continue
         const data = r.timeline.find((b) => b.tag === r.action)?.data

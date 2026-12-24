@@ -159,13 +159,13 @@ export function bribe(k: Kernel, state: GameState, faction: string, points: numb
   if (why) throw new ActionBlocked(why)
   const h = meterOf(k, state, 'hostility', faction)
   const price = bribeUnit(k, h) * points
-  const text = `你給${nameOf(k, faction)}的人塞了 ${price} C$，它對你的敵對值從 ${h} 降到 ${h - points}。`
+  const text = `你給${nameOf(k, faction)}的人塞了現金 ${price} C$，它對你的敵對值從 ${h} 降到 ${h - points}。`
   return {
     kind: 'deal', action: 'security.bribe', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: 'security.bribe', data: { faction, points, price, from: h, to: h - points } }],
     changes: [{ op: 'cash', delta: -price }, { op: 'meter', kind: 'hostility', key: faction, delta: -points }],
     outcome: { result: 'bribed', summary: text },
-    narration: { results: [`付了 ${price} C$，${nameOf(k, faction)}的敵對值降了 ${points} 點`] },
+    narration: { results: [`付了現金 ${price} C$，${nameOf(k, faction)}的敵對值降了 ${points} 點`] },
   }
 }
 

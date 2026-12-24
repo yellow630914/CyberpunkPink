@@ -8,7 +8,7 @@
     "default": true,
     "versions": {
       "default": {
-        "text": "你們全倒下了。再醒來的時候，對方已經走了。",
+        "text": "你們輸了。對方把你們留在原地，已經走了。",
         "effects": []
       }
     }

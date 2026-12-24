@@ -64,7 +64,7 @@ export function buyDraft(k: Kernel, state: GameState, input: { id: string }): Re
   const why = buyBlock(k, state, input)
   if (why) throw new ActionBlocked(why)
   const v = vehicleEntry(k, input.id)!
-  const text = `你買了${v.name}，花了 ${formatMoney(v.price)}。`
+  const text = `你買了${v.name}，花了 ${formatMoney(v.price)}（帳戶）。`
   return draftOf(state, 'vehicle.buy', [{ op: 'cred', delta: -v.price }, { op: 'vehicle.add', id: v.id, since: state.time.day }], 'bought', text, { data: { id: v.id, price: v.price } })
 }
 
@@ -204,5 +204,5 @@ export function modDraft(k: Kernel, state: GameState, input: ModInput): ReportDr
   const m = modEntry(k, input.add!)!
   const { price } = modPrice(k, state, m)
   o.mods.push(m.id)
-  return draftOf(state, 'vehicle.mod', [{ op: 'cred', delta: -price }, writeVehicles(s)], 'installed', `你替${name}裝了${m.name}，花了 ${formatMoney(price)}。`, { data: { uid: o.uid, add: m.id, price } })
+  return draftOf(state, 'vehicle.mod', [{ op: 'cred', delta: -price }, writeVehicles(s)], 'installed', `你替${name}裝了${m.name}，花了 ${formatMoney(price)}（帳戶）。`, { data: { uid: o.uid, add: m.id, price } })
 }

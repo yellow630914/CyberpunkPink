@@ -125,7 +125,7 @@ export function payLockDraft(k: Kernel, state: GameState, o: PayLockOpts): Repor
   })
   const changes: Change[] = [{ op: plan.pay, delta: -plan.owed }, writePieces(state, o.actor, pieces)]
   const who = nameOf(state, o.actor)
-  const text = `${who}補繳了${name}欠的款，${isLocked(piece) ? '鎖開了' : '帳清了'}。`
+  const text = `${who}補繳了${name}欠的款（${plan.pay === 'cash' ? '現金' : '帳戶'} ${plan.owed}），${isLocked(piece) ? '鎖開了' : '帳清了'}。`
   const lines = [text, ...(freed.length > 0 ? [`一起鎖住的${freed.join('、')}也解開了。`] : [])]
   return {
     kind: 'action', action: PAY_ACTION, location: clone(state.location), actor: o.actor, party: [],

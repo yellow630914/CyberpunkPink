@@ -287,7 +287,7 @@ function proceedText(p: ScanPlan): string {
   const person = p.person
   if (person) {
     if (person.banned.length > 0) parts.push(`義體鎖 ${person.rules.cyber_lock_hours} 小時`)
-    if (person.fine > 0) parts.push(`義體罰 ${person.fine} 元`)
+    if (person.fine > 0) parts.push(`義體罰現金 ${person.fine} 元`)
     if (person.sink?.notice) parts.push('沉溺記一筆')
   }
   const up = p.found.some((c) => c.seized) || (person?.hostility ?? 0) > 0

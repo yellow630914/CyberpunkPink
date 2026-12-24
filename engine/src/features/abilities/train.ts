@@ -146,7 +146,7 @@ export function respecDraft(k: TrainKernel, state: GameState, actor: ActorId, o:
   const next: AbilityState = { ...rest, xp: mine.xp + q.xp, learned, equipped, spent, ...(stance !== undefined && equipped.includes(stance) ? { stance } : {}) }
   const pool = payPool(state.money, q.price, o.pay)!
   const treeName = o.path !== undefined ? k.content.get<PathEntry>('path', o.path)?.name ?? o.path : '所有的樹'
-  const summary = `洗掉了${treeName}學會的 ${q.abilities.length} 個技能，退回 ${q.xp} 點歷練點${q.price > 0 ? `，付了 C$${formatAmount(q.price)}` : ''}；休養了一天。`
+  const summary = `洗掉了${treeName}學會的 ${q.abilities.length} 個技能，退回 ${q.xp} 點歷練點${q.price > 0 ? `，付了 C$${formatAmount(q.price)}（${POOL_NAME[pool]}）` : ''}；休養了一天。`
   const report = reportOf(state, actor, RESPEC_ACTION, next, summary, 'respec')
   report.changes = [
     { op: 'time', minutes: q.minutes } as Change,

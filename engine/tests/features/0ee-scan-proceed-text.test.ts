@@ -66,7 +66,7 @@ describe('0ee 閘門掃描「照常過」的選項字', () => {
   it('義體：沒登記的登記類只寫罰金；違禁的只寫鎖住的小時數（不寫「這次過不了」）；都帶敵對值上升', () => {
     const a = make({ features: [answers({ cyber: { count: 1, items: [REGISTER] } })] })
     scan(a)
-    expect(proceedOf(a)).toBe('照常過（義體罰 200 元、敵對值上升）')
+    expect(proceedOf(a)).toBe('照常過（義體罰現金 200 元、敵對值上升）')
     const b = make({ features: [answers({ cyber: { count: 1, items: [BANNED] } })] })
     scan(b)
     expect(proceedOf(b)).toBe('照常過（義體鎖 24 小時、敵對值上升）')
@@ -86,7 +86,7 @@ describe('0ee 閘門掃描「照常過」的選項字', () => {
     })
     scan(g, gate({ reads: ['cyber', 'sink'] }))
     const t = proceedOf(g)
-    expect(t).toBe('照常過（沒收違禁品、義體鎖 24 小時、義體罰 200 元、沉溺記一筆、敵對值上升）')
+    expect(t).toBe('照常過（沒收違禁品、義體鎖 24 小時、義體罰現金 200 元、沉溺記一筆、敵對值上升）')
     expect(t.match(/敵對值/g)).toHaveLength(1)
   })
 

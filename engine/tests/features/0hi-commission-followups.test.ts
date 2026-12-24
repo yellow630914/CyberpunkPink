@@ -211,7 +211,7 @@ describe('B. 任務日誌：還做不了的點寫缺什麼；缺在家的點下�
     clearEvents(g)
     const n = open4(g)
     expect(n.waiting).toMatch(/住處/)
-    expect(n.where).toMatchObject({ kind: 'home', name: '回家' })
+    expect(n.where).toMatchObject({ kind: 'home', name: '家門口（街上那一格）' })
   })
 
   it('在家：waiting 沒有、where 沒有（做得了，照一般的開著的點）', () => {

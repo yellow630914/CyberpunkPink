@@ -190,7 +190,7 @@ class TestLines(Base):
 
 class TestStartsAndLater(Base):
     def test_fc_starts_read(self):
-        self.assertEqual(self.q['fc_nectar']['start']['kind'], 'board')
+        self.assertEqual(self.q['fc_nectar']['start']['kind'], 'block')   # 鏽帶沒有牆報板（r53 甲 1）
         self.assertTrue(self.q['fc_nectar']['start']['text'])
         self.assertEqual(self.q['fc_eden']['start']['kind'], 'block')
         self.assertNotIn('where', self.q['fc_eden']['start'])

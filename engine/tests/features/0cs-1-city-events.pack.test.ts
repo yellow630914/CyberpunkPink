@@ -151,6 +151,7 @@ describe('0cs-1 整張：在實際遊戲裡', () => {
     const g = packGame(1)
     applyEffects(g, [{ kind: 'city_event', id: 'summer_fest' } as Effect])
     expect(readCityEvents(g.state).soon.summer_fest).toBeDefined()
-    expect(feedView(g.k, g.state).some((p) => p.source === 'rumor' && p.id.startsWith('cityevent:'))).toBe(true)
+    // 恰好一則：路人模板 ft_ce_soon_r1 已經照報告出一則，cityevent 自己的回答不再重複（r53 甲 10）
+    expect(feedView(g.k, g.state).filter((p) => p.source === 'rumor' && p.text.includes('夏祭'))).toHaveLength(1)
   })
 })

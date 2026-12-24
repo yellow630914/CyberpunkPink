@@ -4716,7 +4716,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3241 | netrun 結算有人逃走、有人被打倒時兩種都寫。 | 0ik | engine/tests/features/0ik-a.test.ts |
 | 3242 | 戰鬥結算頁的地點在階段結算之後仍寫剛打完那一段的圖名。 | 0ik | engine/tests/shell/0hm-ai-facts.test.ts |
 | 3243 | taxi km 表由區的相鄰關係補成，相鄰 5 公里。 | 0ik | tools/import/tests/test_0ik.py |
-| 3244 | 牆報線 pth_streamer、fc_nectar 的 start 是 district，沒有 block。 | 0ik | tools/import/tests/test_0ik.py |
+| 3244 | 牆報線 pth_streamer 的 start 是 district，沒有 block（fc_nectar 不再是牆報線，見 4693）。 | 0ik | tools/import/tests/test_0ik.py |
 | 3245 | 戰鬥命中擲骰的日誌標籤寫「命中」。 | 0ik | ui/src/lib/engineView.test.ts |
 | 3246 | 銀行網內分行是兌換窗口，launder 據點 exchange: true。 | 0ik | engine/tests/features/0ct-net-shops.test.ts |
 | 3247 | 沒有人回答 `report.where` 時，報告的 `location` 和草稿從 `state.location` 複製的一樣（沒有 `label` 這個鍵）；草稿自己寫的 `label` 不算，拿掉 | 0im | engine/tests/core/0im-2-report-where.test.ts |
@@ -6167,3 +6167,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4690 | 機師已有一具接著核心的機甲時，`mech_grant` 不放第二具：骨架照骨架價折成錢進帳戶、掛著的武器進背包，寫明拿到什麼；`pth_pilot` 每一支都拿得到東西、第 5 步照開 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts` |
 | 4691 | 喬、真白不在可綁的機師裡；她們拿到的老七、雛是獨特機甲（`unique`），不能換骨架 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts` |
 | 4692 | 機甲入手的那一行與換裝預覽的武器寫名字，不寫代號 | r53 甲 2；dev/work/mech-shops.md（Q1） | `engine/tests/data/fix-v015-Q1.test.ts`、`ui/tests/whitebox/S5b-net.test.ts` |
+| 4693 | 每條牆報線開頭所在的地方至少有一塊牆報板；`fc_nectar` 是走進鏽帶東門外就遇到 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4694 | 戰敗事件的開場不寫醒來或倒下；投降的那一份以「你投降了。」開頭，給 AI 的「經過」分得出投降、打輸、被定位 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4695 | 戰敗的開頭在紀錄裡只出現一次 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4696 | 大事的預告與開始在動態牆各只有一則 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4697 | 只領一半的那一班問升階時，不說「做得不錯」 | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |
+| 4698 | 量表條件的說明句，對象是主角時寫「你」，不寫 id | r53 甲 1、3、4、10；dev/work/fix-v015.md Q2 | `engine/tests/features/fix-v015-Q2.test.ts` |

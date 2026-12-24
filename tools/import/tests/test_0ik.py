@@ -17,9 +17,26 @@ def _content():
 class Boards(unittest.TestCase):
     """⑪ 牆報線貼整區（使用者裁決 2026-12-11）：start.district，不再是 start.block。"""
 
-    def test_streamer_and_nectar_are_district_boards(self):
+    def test_nectar_starts_on_entering(self):
+        """鏽帶沒有牆報板：蜜腺線走進東門外就遇到（r53 甲 1）。"""
+        start = next(q for q in _content()['quest'] if q['id'] == 'fc_nectar')['start']
+        self.assertEqual((start['kind'], start.get('block')), ('block', 'b_rustbelt_east_gate'))
+        self.assertTrue(start.get('text'))
+        self.assertNotIn('district', start)
+
+    def test_district_boards_have_a_board(self):
+        """貼在整區的牆報線：那一區至少有一塊牆報板，不然接不到（r53 甲 1）。"""
+        c = _content()
+        for q in c['quest']:
+            s = q.get('start') or {}
+            if s.get('kind') != 'board':
+                continue
+            where = [b for b in c['block'] if (b['district'] == s['district'] if 'district' in s else b['id'] == s.get('block'))]
+            self.assertTrue(any(f.get('type') == 'notice_board' for b in where for f in (b.get('facilities') or {}).values()), q['id'])
+
+    def test_streamer_is_a_district_board(self):
         quests = {q['id']: q for q in _content()['quest']}
-        for qid, district in (('pth_streamer', 'kabuki42'), ('fc_nectar', 'rustbelt')):
+        for qid, district in (('pth_streamer', 'kabuki42'),):
             start = quests[qid]['start']
             self.assertEqual(start['kind'], 'board')
             self.assertEqual(start.get('district'), district)

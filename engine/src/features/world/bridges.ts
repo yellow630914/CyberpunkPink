@@ -108,7 +108,7 @@ export function payBridge(k: Kernel, state: GameState, marker: string, pay: 'cre
   if (fee === null) throw new ActionBlocked(`${closed.state.name}：這座橋不收錢，只能硬闖。`)
   const have = state.money[pay]
   if (have < fee) throw new ActionBlocked(`${pay === 'cred' ? '帳戶' : '現金晶片'}不夠：要 ${formatAmount(fee)}，你有 ${formatAmount(have)}。`)
-  const text = `你付了 ${formatAmount(fee)}，${closed.state.name}的關卡放你過去。`
+  const text = `你付了 ${formatAmount(fee)}（${pay === 'cred' ? '帳戶' : '現金'}），${closed.state.name}的關卡放你過去。`
   const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: PAY_ACTION, data: { bridge: exit.to, state: closed.state.id, fee, pay } }
   const d: ReportDraft = {
     kind: 'action', action: PAY_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [beat],

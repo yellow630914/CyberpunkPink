@@ -144,7 +144,7 @@ function applyChoice(k: Kernel, state: GameState, w: WreckState, p: Passage, ev:
   if (choice === 'pay') {
     const cost = payCost(state, ev, p)
     if (cost > 0) step.changes.push({ op: 'cash', delta: -cost })
-    step.lines.push(cost > 0 ? `付了 ${formatAmount(cost)}，水道放行了。` : '沉溺夠深的人不用付錢，水道放行了。')
+    step.lines.push(cost > 0 ? `付了 ${formatAmount(cost)} 現金，水道放行了。` : '沉溺夠深的人不用付錢，水道放行了。')
   } else if (choice === 'give_item') {
     const id = item ?? w.haul.find((h) => countItem(state.inventory, h) > 0)
     if (!id || !w.haul.includes(id) || countItem(state.inventory, id) < 1) throw new ActionBlocked('要交的東西不在這一趟撈到的東西裡。')

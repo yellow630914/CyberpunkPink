@@ -2,18 +2,30 @@
 //   散文槽 defeat_cliffhanger（走寫正文的 defeat_cliffhanger 模式）：defeat.pending（開頭先留著的是 defeat.view）宣告 texts [{ slot, ref: REPORT_SELF }]，回來之後只換那一份的 narration.text；
 //          結果那幾行（narration.results）永遠不動，也不給 AI（免得 AI 寫到結果）；AI 關著時那一份沒有正文，畫面顯示模板的字。
 //   戰敗事件自己的 event.open 不再宣告 event_open（flow.ts 的 tryLaunch 在 setup 帶 ai_open: false）：戰敗的開頭已經寫過了，不寫兩次。
-// 暫定：<report> 只有「開頭」（模板的開頭），不帶勢力、地點。只驗字數（max），不看字的內容。
+// 暫定：<report> 有「開頭」（模板的開頭）與「經過」（投降還是打輸：開頭兩種共用，不寫的話 AI 會把投降寫成倒下再醒來；r53 甲 3），不帶勢力、地點。只驗字數（max），不看字的內容。
 
-import type { Kernel } from '../../core'
+import type { GameState, Kernel } from '../../core'
 import { reportProse } from '../../core'
-import { OWNER } from './model'
+import { OWNER, defeatOf } from './model'
 
 export const CLIFFHANGER_SLOT = 'defeat_cliffhanger'
+
+/** 怎麼輸的：投降、打到全隊倒下、被定位斷線。從入口進來的（沒有打）與已經處理完的不寫。 */
+function howOf(state: GameState): string | null {
+  const p = defeatOf(state)
+  if (!p || p.entry) return null
+  if (p.outcome === 'surrender') return '玩家投降認輸：隊上的人沒有被打倒，意識清楚。'
+  return p.located ? '被定位，強制斷線。' : '打輸了，全隊倒下。'
+}
 
 export function registerDefeatAi(k: Kernel): void {
   k.texts.define(reportProse({
     id: CLIFFHANGER_SLOT, owner: OWNER, name: '戰敗的開頭', mode: 'defeat_cliffhanger', max: 600,
     describe: '戰敗的前半：照模板的開頭寫到對方動手之前，停在那裡。',
-    context: (_state, report) => (report.action === 'defeat.pending' || report.action === 'defeat.view' ? { 開頭: report.outcome.summary } : null),
+    context: (state, report) => {
+      if (report.action !== 'defeat.pending' && report.action !== 'defeat.view') return null
+      const how = howOf(state)
+      return { ...(how ? { 經過: how } : {}), 開頭: report.outcome.summary }
+    },
   }))
 }

@@ -233,8 +233,9 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
   return out
 }
 
-/** 回家的下一步：沒寫在哪的任務點缺的是「在自己的住處」時，日誌的 where（id 'main' 是家；畫面帶路用引擎的 routeToHome）。 */
-export const HOME_WHERE: QuestWhere = { kind: 'home', id: 'main', name: '回家' }
+/** 回家的下一步：沒寫在哪的任務點缺的是「在自己的住處」時，日誌的 where（id 'main' 是家；畫面帶路用引擎的 routeToHome）。
+ * 任務點列在街區地圖上（hereMatches），進了住處的地圖不列，所以名字寫的是街上那一格，不寫「回家」（那是進門的按鈕；r53 甲 10）。 */
+export const HOME_WHERE: QuestWhere = { kind: 'home', id: 'main', name: '家門口（街上那一格）' }
 
 /** 這個條件現在不成立的部分裡，有沒有「在自己的住處」（at_home；all 往裡面找）。 */
 function homeFailing(k: Kernel, c: { kind?: unknown; of?: unknown }, ctx: Parameters<Kernel['conditions']['test']>[1]): boolean {

@@ -76,7 +76,7 @@ export function buyLeadDraft(k: Kernel, state: GameState): ReportDraft {
   if (!plan) throw new ActionBlocked('這一條你已經知道了。')
   const pay = payFrom(state, fee)
   const money: Change[] = pay === 'cred' ? [{ op: 'cred', delta: -fee }] : pay === 'cash' ? [{ op: 'cash', delta: -fee }] : []
-  const text = fee > 0 ? `付了 ${formatAmount(fee)}，中間人透了一條消息：${lead.hint}` : `中間人透了一條消息：${lead.hint}`
+  const text = fee > 0 ? `付了 ${formatAmount(fee)}（${pay === 'cash' ? '現金' : '帳戶'}），中間人透了一條消息：${lead.hint}` : `中間人透了一條消息：${lead.hint}`
   return draft(state, 'action', BUY_ACTION, text, plan, 'fixer', money)
 }
 
