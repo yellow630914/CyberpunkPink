@@ -10,7 +10,9 @@
 // - culture（選填；簾後館每場遭遇擲到的文化，M4-curtain-fall）：只挑資料裡 culture 是這個值的兵種，勢力不看（館方的敵人 faction 寫 none，文化才是出身）；其餘規則一樣。
 //   館方的名字當勢力用時（迷宮館的 maze；fix-r52 E5）：沒有兵種的 faction 是它、有兵種的 culture 是它，就只挑那幾個，不退到沒有勢力的。
 //   反過來，挑沒有勢力的（none，或內海退到 none）時不挑寫了 culture 的：糖果兵、館主是館裡的，不會出現在企業的子網或沉船帶。
-// - mates（選填；fix-r52 E5）：同一場其他人的 UnitRef。這一個和他們抽完全部都不攻擊（打法 none、沒有武器或構裝可用）時，
+//   深海的生物寫 culture: 'deep'（fix-v014 L3），同樣不會出現在一般的子網。
+// - region（選填；fix-v014 L3）：這一場在哪一區（net_region 的 id；netrun 與事件戰填）。culture 就是這一區的照樣挑得到（深海的巡邏、深海事件的敵人）。
+// - mates（選填；fix-r52 E5；現實的事件戰與委託守衛見 fix-v014 L3）：同一場其他人的 UnitRef。這一個和他們抽完全部都不攻擊（打法 none、沒有武器或構裝可用，帶的附屬單位也不攻擊）時，
 //   換成同位階會攻擊的：先找同等級的（同勢力 → 沒有勢力的），都沒有再照最近的等級（同勢力 → 沒有勢力的）；還是沒有就照原本抽到的。
 // - 挑到之後的單位就是 enemy 來源做出來的（數值、站位、附屬單位 attached 都一樣）；等級夾在這個兵種的範圍裡（照最近的那一級算數值）。
 // - 挑不到丟錯，訊息寫出勢力、等級、位階三個條件；pickProblems 讓生成委託的功能在生成時先問，免得開打才發現挑不到。
@@ -41,6 +43,8 @@ export interface PickSpec {
   color?: (typeof LACE_COLORS)[number]
   /** 只挑這個文化的兵種（資料的 culture 欄位）；寫了就不看勢力 */
   culture?: string
+  /** 這一場在哪一區：挑沒有勢力的時候，culture 是這一區的也算 */
+  region?: string
 }
 
 /** 候選的一個兵種：gap 是等級離多遠（在範圍裡是 0），attacks 是這個戰場上會不會攻擊人。 */
@@ -76,6 +80,7 @@ function specProblems(s: Partial<PickSpec>): string[] {
   if (!(UNIT_RANKS as readonly unknown[]).includes(s.rank)) p.push(`rank 只能是 ${UNIT_RANKS.join('、')}`)
   if (s.field !== undefined && s.field !== 'meat' && s.field !== 'net') p.push("field 只能是 'meat' 或 'net'")
   if (s.color !== undefined && !(LACE_COLORS as readonly unknown[]).includes(s.color)) p.push(`color 只能是 ${LACE_COLORS.join('、')}`)
+  if (s.region !== undefined && !(typeof s.region === 'string' && s.region.trim())) p.push('region 要是網內區域的 id')
   if (s.culture !== undefined && !(typeof s.culture === 'string' && s.culture.trim())) p.push('culture 要是文化的標籤（文字）')
   return p
 }
@@ -90,21 +95,24 @@ export function pickCandidates(k: Cx, spec: PickSpec): string[] {
   // 指定了文化：文化就是出身，不看勢力
   if (spec.culture !== undefined) return nearest(byColor(pool))
   const own = byColor(pool.filter((x) => x.faction === spec.faction))
-  if (spec.faction === 'none') return nearest(roaming(own))
+  if (spec.faction === 'none') return nearest(roaming(own, spec.region))
   if (own.length) return nearest(own)
   // 館方（迷宮館的 maze；fix-r52 E5）：它不是一個勢力，自己的敵人寫在 culture；有自己的敵人就只挑他們
   const house = pool.filter((x) => x.culture === spec.faction)
   if (house.length) return nearest(byColor(house))
   // 內海：這個勢力一個網內的兵種都沒有，就退到沒有勢力的
-  return spec.field === 'net' ? nearest(roaming(byColor(pool.filter((x) => x.faction === 'none')))) : []
+  return spec.field === 'net' ? nearest(roaming(byColor(pool.filter((x) => x.faction === 'none')), spec.region)) : []
 }
 
 /** 指定了顏色只挑那個顏色的（只有內海看顏色）。 */
 const tinted = (spec: PickSpec, x: Row): boolean => spec.field !== 'net' || spec.color === undefined || x.color === spec.color
 
-/** 沒有勢力、也不屬於哪個館的（寫了 culture 的只在他的館裡出現；fix-r52 E5）。只剩館裡的時照原本的全部算。 */
-const roaming = (list: Row[]): Row[] => {
-  const free = list.filter((x) => x.culture === undefined)
+/** 不屬於哪個館、哪片海的，或就是這一區的（寫了 culture 的只在他的館、他的海域出現；fix-r52 E5、fix-v014 L3）。 */
+const atLarge = (x: Row, region: string | undefined): boolean => x.culture === undefined || x.culture === region
+
+/** 沒有勢力、這一場遇得到的。一個都沒有時照原本的全部算。 */
+const roaming = (list: Row[], region: string | undefined): Row[] => {
+  const free = list.filter((x) => atLarge(x, region))
   return free.length ? free : list
 }
 
@@ -116,7 +124,7 @@ export function attackerCandidates(k: Cx, spec: PickSpec): string[] {
   const pool = poolOf(k, spec).filter((x) => x.attacks && tinted(spec, x))
   if (spec.culture !== undefined) return nearest(pool)
   const own = pool.filter((x) => x.faction === spec.faction || x.culture === spec.faction)
-  const none = pool.filter((x) => x.faction === 'none' && x.culture === undefined)
+  const none = pool.filter((x) => x.faction === 'none' && atLarge(x, spec.region))
   for (const list of [own.filter((x) => x.gap === 0), none.filter((x) => x.gap === 0), own, none]) if (list.length) return nearest(list)
   return []
 }
@@ -168,17 +176,20 @@ export function pickEnemy(k: Cx, state: GameState, spec: PickSpec, seed = '', st
 function askOf(ref: Record<string, unknown>, grade: number, field: 'meat' | 'net'): { spec: PickSpec; seed: string; stable: boolean } {
   const seed = ref.seed === undefined ? '' : typeof ref.seed === 'string' || typeof ref.seed === 'number' ? String(ref.seed) : undefined
   if (seed === undefined) throw new Error('enemy_pick 的 seed 要是字串或數字')
-  const spec = { faction: ref.faction, grade: ref.grade ?? grade, rank: ref.rank, field, ...(ref.color !== undefined ? { color: ref.color } : {}), ...(ref.culture !== undefined ? { culture: ref.culture } : {}) } as PickSpec
+  const spec = { faction: ref.faction, grade: ref.grade ?? grade, rank: ref.rank, field, ...(ref.color !== undefined ? { color: ref.color } : {}), ...(ref.culture !== undefined ? { culture: ref.culture } : {}), ...(ref.region !== undefined ? { region: ref.region } : {}) } as PickSpec
   return { spec, seed, stable: ref.stable === true }
 }
 
-/** 同一場的另一個人會不會攻擊（mates 用）：enemy_pick 照他自己的種子挑一次（和他上場時挑到的是同一個）、enemy 直接看那個兵種；別的來源、挑不到的當成會。 */
+/** 這一場的一個人會不會攻擊（mates 用）：enemy_pick 照他自己的種子挑一次（和他上場時挑到的是同一個）、enemy 直接看那個兵種，帶的附屬單位（UnitRef 寫的，沒寫照兵種的）會攻擊也算；別的來源、挑不到的當成會。 */
 function mateAttacks(k: Cx, state: GameState, ref: unknown, grade: number, field: 'meat' | 'net'): boolean {
   const r = ref as Record<string, unknown> | null
   if (typeof r !== 'object' || r === null) return true
   try {
     const id = r.from === 'enemy' ? String(r.id) : r.from === 'enemy_pick' ? ((a) => pickEnemy(k, state, a.spec, a.seed, a.stable))(askOf(r, grade, field)) : undefined
-    return id === undefined || attacksIn(resolveEnemy(k.content, id), field === 'net')
+    if (id === undefined) return true
+    const e = resolveEnemy(k.content, id)
+    const attached = Array.isArray(r.attached) ? (r.attached as Array<{ enemy: string }>) : e.attached ?? []
+    return [e, ...attached.map((a) => resolveEnemy(k.content, a.enemy))].some((x) => attacksIn(x, field === 'net'))
   } catch {
     return true
   }
@@ -197,6 +208,6 @@ export function enemyPickUnit(k: Cx, state: GameState, ref: Record<string, unkno
   const e = resolveEnemy(k.content, id)
   // 等級夾在這個兵種的範圍裡：範圍以外照最近的那一級算數值（D5）
   const grade = Math.min(e.grades[1], Math.max(e.grades[0], spec.grade))
-  const { faction: _f, rank: _r, seed: _s, from: _from, culture: _c, stable: _st, mates: _m, ...rest } = ref
+  const { faction: _f, rank: _r, seed: _s, from: _from, culture: _c, stable: _st, mates: _m, region: _rg, ...rest } = ref
   return enemyUnit(k, state, { ...rest, id, grade }, ctx)
 }

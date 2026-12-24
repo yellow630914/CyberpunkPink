@@ -1,11 +1,19 @@
 // L6 功能 defeat 的資料與純函式：戰敗事件的格式、等待中的戰敗（state.ext.defeat）的形狀、存檔規則換算出來的上限。
 // 規格：COMBAT_SYSTEM 8.3～8.5 節；ENEMIES 第 6 節；DATA 第 5 節；dev/work/M2-defeat.md。
 
-import type { Change, ContentEntry, Effect, GameState, Origin, VersionId } from '../../core'
+import type { Change, ContentEntry, Effect, GameState, Origin, RulesKernel, VersionId } from '../../core'
 
 export const OWNER = 'defeat'
 export const KIND = 'defeat_event'
 export const EXT = 'defeat'
+
+/**
+ * 這個 id 不是勢力（fix-v014 L3）：none 是「沒有勢力」；館方的標籤（迷宮館的 maze：查不到這個勢力，敵人的 culture 寫它）只拿來挑敵人。
+ * 其餘照寫的（世界包自己加的勢力、別人寫的名字都認）。
+ */
+export const notFaction = (k: Pick<RulesKernel, 'content'>, id: string): boolean => id === 'none'
+  || (k.content.hasKind('faction') && k.content.get('faction', id) === undefined && k.content.hasKind('enemy') && k.content.list<{ id: string; culture?: unknown }>('enemy').some((e) => e.culture === id))
+
 export const VERSION_KEYS: readonly VersionId[] = ['default', 'masc', 'yuri']
 /** 戰敗事件開在事件視窗的那一種活動。 */
 export const EVENT_ACTIVITY = 'event'

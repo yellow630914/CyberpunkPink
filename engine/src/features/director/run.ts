@@ -27,7 +27,7 @@
 // AI（M7-ai-wiring-a；ai.ts）：event.open 宣告散文槽 event_open（setup.ai_open === false 的不宣告）。
 // 這一張刻意不收的（見完成回報）：adult_soft、deadline（契約指令與鉤子）。
 
-import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, GenderId, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
+import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, GenderId, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, UnitRef, VersionId } from '../../core'
 import {
   ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, NET_TAG, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
   rollCheck, tagsAllowed, attachActivityEnd, areaGrade, isSafeInt,
@@ -42,7 +42,7 @@ import { castPresent, requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillNames, fillPronounsIn, fillSeam, inheritTags, isSeam, pronounKey, pronounOfGender, seamEffects } from './seams'
-import { readTokens, settleTokens, tokenNames } from './tokens'
+import { effectTokens, readTokens, settleTokens, tokenNames } from './tokens'
 import { ON_WIN_KEY } from './win'
 import { EVENT_OPEN_SLOT } from './ai'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, fightRanksFor, startableActivities } from './model'
@@ -189,9 +189,12 @@ function needOk(k: Kernel, state: GameState, need: OptionDef['need'], ids: Recor
 }
 
 /** 換代號用的表：觸發點的代號、登場角色、$pc（同名時登場角色優先），加上屬性代號 $a.faction（M7-engine-I BP8；問 director.role）。 */
-function idsOf(k: Pick<Kernel, 'hooks'>, state: GameState, open: OpenEvent): Record<string, string> {
-  return withRoleAttrs(k, state, { ...(open.tokens ?? {}), ...open.cast, [PC_ROLE]: state.pc ?? 'pc' })
+function idsOf(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, open: OpenEvent): Record<string, string> {
+  return withRoleAttrs(k, state, { ...effectTokens(k, open.tokens), ...open.cast, [PC_ROLE]: state.pc ?? 'pc' })
 }
+
+/** 戰鬥指示用的代號表：$faction 照觸發點帶來的原樣（館方的標籤不是勢力，但挑得到館方的敵人；見 effectTokens）。 */
+const fightIds = (open: OpenEvent, ids: Record<string, string>): Record<string, string> => (open.tokens?.faction !== undefined && ids.faction === undefined ? { ...ids, faction: open.tokens.faction } : ids)
 
 /**
  * 代號 → 給句子用的名字（換代號用的表 ids 的每一個鍵都有）：觸發點的代號照 tokenNames（勢力名、區名……）、屬性代號（a.faction、a.quest）照 tokenNames、
@@ -760,10 +763,10 @@ function gateChains(k: Kernel, state: GameState, changes: Change[], launch: Laun
 }
 
 /** 戰鬥指示帶 on_win：指示本身照常換代號，on_win 裡每一筆各自換（換不到的略過、指示不收）；一筆都不剩就拿掉 on_win。 */
-function fightWithWin(e: Record<string, unknown>, prep: (e: Record<string, unknown>) => Record<string, unknown>, ids: Record<string, string>): Record<string, unknown> {
+function fightWithWin(e: Record<string, unknown>, prep: (e: Record<string, unknown>) => Record<string, unknown>, fight: Record<string, string>): Record<string, unknown> {
   const { [ON_WIN_KEY]: raw, ...rest } = e
   const win = settleTokens((raw as unknown[]).filter(isRecord).map(prep), isDirective, isSeam).filter((x) => !isDirective(x))
-  return { ...substitute(rest, ids), ...(win.length > 0 ? { [ON_WIN_KEY]: win } : {}) }
+  return { ...substitute(rest, fight), ...(win.length > 0 ? { [ON_WIN_KEY]: win } : {}) }
 }
 
 /** 問掛點 director.fight，回答照順序疊在預設的開戰設定上（疊法見掛點的說明）。沒有人回答就是預設。 */
@@ -783,6 +786,12 @@ function fightSetupOf(k: Kernel, state: GameState, event: string, base: BattleSe
 }
 
 /**
+ * 預設抽來的敵人不能全部都不攻擊（現實的護盾無人機、小天使、狗仔；網內的機位程式：誰也打不了誰；fix-v014 L3，和子網的 E5 同一個做法）：
+ * 第一個帶著同場其他人的 UnitRef（mates），挑兵種時發現整場都不攻擊就把他換成會攻擊的。
+ */
+const sureAttacker = (foes: UnitRef[]): UnitRef[] => foes.map((f, i) => (i === 0 ? { ...f, mates: clone(foes.slice(1)) } : f))
+
+/**
  * 簡寫的戰鬥指示（沒寫 foes；M7-engine-G BL7，dev/adr/0052 第五節）：敵人照預設組，接在 director.fight 的回答之後（網內戰的 mode 與等級先定）。
  *   等級：指示的 grade → director.fight 的回答給的 grade（netrun：這一趟的等級）→ director.grade 的回答取最高（委託副本的地圖：委託的等級）→ 區的等級
  *   位階：指示的 ranks → 這件事件的範圍（event_scope）的 fight.ranks → event_rule 的 fight.ranks → 2 雜兵＋1 精英
@@ -796,7 +805,10 @@ export function defaultFoes(k: Kernel, state: GameState, event: string, d: Recor
   const ranks = Array.isArray(d.ranks) ? (d.ranks as string[]) : fightRanksFor(k, typeof entry?.scope === 'string' ? entry.scope : undefined)
   const wanted = typeof d.faction === 'string' ? d.faction : 'none'
   const seq = state.seq.report + 1
-  const refs = (faction: string): BattleSetup['foes'] => ranks.map((rank: string, i: number) => ({ from: 'enemy_pick', faction, grade, rank, seed: `event/${event}/r${seq}/${i + 1}` }))
+  // 網內的事件（director.fight 的回答帶 origin.ext.net）：敵人帶著這一趟的區，只在某一區出現的兵種（深海的生物）在自己的區才挑得到
+  const net = setup.origin?.ext?.net
+  const region = isRecord(net) && typeof net.region === 'string' && net.region ? { region: net.region } : {}
+  const refs = (faction: string): UnitRef[] => ranks.map((rank: string, i: number) => ({ from: 'enemy_pick', faction, grade, rank, seed: `event/${event}/r${seq}/${i + 1}`, ...region }))
   const source = k.battle.getUnitSource('enemy_pick')
   const pickable = (faction: string): boolean => {
     if (!source) return false
@@ -808,7 +820,7 @@ export function defaultFoes(k: Kernel, state: GameState, event: string, d: Recor
     }
   }
   const faction = wanted !== 'none' && !pickable(wanted) && pickable('none') ? 'none' : wanted
-  return { ...setup, grade, foes: refs(faction) }
+  return { ...setup, grade, foes: sureAttacker(refs(faction)) }
 }
 
 /** 結果與收尾共用：把結算的草稿組起來（終止時發 activity.end 並併進去）。 */
@@ -891,9 +903,9 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const names = namesOf(k, state, l.open, ids)
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
-  const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : fillPronounsIn(substitute(e, ids), names))
+  const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : fillPronounsIn(substitute(e, e.kind === 'fight' ? fightIds(l.open, ids) : ids), names))
   // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
-  const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
+  const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, fightIds(l.open, ids)) : prep(e))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids, names)
   const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || (degree !== null && o.ends_on?.includes(degree) === true) || launch.some((x) => x.kind !== 'scene' || (x.origin?.then?.length ?? 0) > 0)
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過

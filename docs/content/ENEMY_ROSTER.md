@@ -3658,6 +3658,7 @@
 - 攻擊的名稱、效果記號與哪些套雙形象寫在 CYBERSPACE 8.6 節的表；深海的敵人是這一類與永晝園的碎片混著出（碎片 50%）。
 - 不釘住、不扣線。打敗全隊時走 `polluted`，事件用 `df_polluted_deep`（DEFEAT_EVENTS），帶回的那一段習慣照所在的海域，不另開戰敗的 id。
 - 不能俘虜。成人場景只給人形的兩種（不登出的人、倒影）。
+- `faction` 寫 `none`，`culture` 寫 `deep`（轉換時照 `tools/import/dict/enemy_culture.json` 寫入）：只在深海遇得到，一般的子網挑不到牠們。
 - 掉落是牆外的構裝與零件（CYBERSPACE 8.6 節的沉積）；構裝要解剖，零件在打倒的地方撈起來，上浮時才算數。
 
 #### 浮游的殘夢（`en_deep_drift`）

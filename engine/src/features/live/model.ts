@@ -93,6 +93,13 @@ export const DEFAULT_TEMPLATE_ID: Record<Scope, string> = { combat: 'st_combat',
 export const LOST_OUTCOMES: readonly string[] = ['lose', 'surrender', 'failed', 'retreat', 'defeat', 'located']
 
 export const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/**
+ * 這個 id 不是勢力（fix-v014 L3）：none 是「沒有勢力」；館方的標籤（迷宮館的 maze：查不到這個勢力，敵人的 culture 寫它）只拿來挑敵人。
+ * 其餘照寫的（世界包自己加的勢力、別人寫的名字都認）。
+ */
+export const notFaction = (k: Pick<Kernel, 'content'>, id: string): boolean => id === 'none'
+  || (k.content.hasKind('faction') && k.content.get('faction', id) === undefined && k.content.hasKind('enemy') && k.content.list<{ id: string; culture?: unknown }>('enemy').some((e) => e.culture === id))
 const own = (o: object | undefined, key: string): boolean => !!o && Object.hasOwn(o, key)
 const nat = (v: unknown): number => (isSafeInt(v) && v > 0 ? v : 0)
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)

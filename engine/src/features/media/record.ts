@@ -13,7 +13,7 @@ import type { ActivityEndReturn, BattleState, Change, GameState, Kernel, ReportD
 import { OUTCOME_NAME, isRecord, isSafeInt, unitBaseName } from '../../core'
 import type { RecordInit } from './ops'
 import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from './model'
-import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
+import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia, realFactions } from './model'
 import type { Lens, LensAdjust } from './lens'
 import { adjustOf, downedDrones, lensesOf } from './lens'
 import { USES_CAP, refundedUses } from './refund'
@@ -162,7 +162,7 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
   const tags = union(input.tags ?? [], hint.tags ?? [])
   const shared = {
     at: minutesNow(state), source: { ...input.source }, label: input.label, type,
-    involves: { factions: union(hint.involves?.factions ?? input.involves?.factions ?? []), people: union(hint.involves?.people ?? input.involves?.people ?? []) },
+    involves: { factions: realFactions(k, union(hint.involves?.factions ?? input.involves?.factions ?? [])), people: union(hint.involves?.people ?? input.involves?.people ?? []) },
     exclusive: hint.exclusive ?? !base.includes('live'), event: input.event ?? eventOfSource(input.source),
     // 直播收播帶來的品質加成（髮飾麥克風；0km-W19）：每一則（每個鏡頭）都帶，轉成素材時各自被自己鏡頭的等級夾住
     ...(isSafeInt(hint.quality) && hint.quality > 0 ? { bonus: Math.min(hint.quality, RECORD_BONUS_MAX) } : {}),
@@ -214,7 +214,7 @@ function fromBattle(k: Kernel, p: EndPayload): Found | null {
   const b = p.state.battle
   if (!b || b.id !== p.id) return null
   const foes = Object.values(b.units).filter((u) => u.side === 'foe')
-  const factions = union(isText(b.origin.faction) ? [b.origin.faction] : [], foes.flatMap((u) => (u.enemy && k.content.hasKind('enemy') && isText(k.content.get('enemy', u.enemy)?.faction) ? [k.content.get('enemy', u.enemy)!.faction as string] : [])))
+  const factions = realFactions(k, union(isText(b.origin.faction) ? [b.origin.faction] : [], foes.flatMap((u) => (u.enemy && k.content.hasKind('enemy') && isText(k.content.get('enemy', u.enemy)?.faction) ? [k.content.get('enemy', u.enemy)!.faction as string] : []))))
   const people = union(foes.flatMap((u) => (u.actor ? [u.actor] : [])))
   const marks = battleMarks(p.state, b, p.outcome)
   // 同名的敵人只寫一次：用編號前的名字（0ky-B）

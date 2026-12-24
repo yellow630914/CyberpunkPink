@@ -8,7 +8,7 @@ import { ActionBlocked, clone, gridHere, isHomeMapKind, isNetMapKind, isRideMapK
 import type { Contact, Ext, Group } from './ext'
 import { CONTACT_PENDING, contactOf, dcBase, extChange, extOf, groupsOf, isRec, strList } from './ext'
 import type { Unit } from './guards'
-import { groupName, unitsOn } from './guards'
+import { factionShown, groupName, unitsOn } from './guards'
 import { rollBeat, rollFor } from './uses'
 import type { ChoiceId } from './words'
 import { cardLine, cardTitle, choiceIds, choiceLabel, firstOf, foundText, zoneName } from './words'
@@ -116,7 +116,7 @@ export function contactView(k: GridKernel, state: GameState): ContactView | null
     group: group.id,
     name,
     why: group.why ?? null,
-    faction: group.faction ?? null,
+    faction: factionShown(group),
     foes: foeSummary(group.foes, (ref) => realName(k, state, ref)),
     by: contact.by,
     zone,

@@ -6126,3 +6126,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4649 | 任務開頭有 `requires.hours` 而沒有別的提示時，標記帶「只在 H1 點到 H2 點」 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `engine/tests/features/M6-quest-start.test.ts` |
 | 4650 | 家園升級、買斷、加裝先問一次，按確定才扣錢；同居、帶回來坐坐不能按時不寫成功率 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `ui/tests/home/M5-ui-home.test.ts` |
 | 4651 | 檢定加成的條件要寫出來，不出現「檢定檢定」 | 使用者 2026-12-24；dev/work/fix-v014.md C1 | `ui/tests/fix/0ih-batch7.test.ts`、`ui/tests/whitebox/S5b-craft.test.ts` |
+| 4652 | `none` 與館方標籤（maze）不是勢力：不進素材涉及的勢力、直播場次的勢力、戰敗贏方的勢力；世界包自己加的勢力照認 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4653 | 事件的 `$faction` 不是勢力時，那一筆效果略過，選項照樣做得成；戰鬥指示仍照原代號挑敵人 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4654 | 目標沒有勢力的委託，遭遇卡的名字、交代、勢力都不出現代號 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4655 | 沒寫敵人的事件戰、委託的每一組守衛，至少一個會攻擊（附屬單位也算）；人數與位階不變，遭遇卡與開戰是同一個人；明寫的敵人不動 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |
+| 4656 | 深海生物（`culture: deep`）只在深海抽得到 | dev/work/fix-v014.md L3；ENEMIES、DATA 9.5 節 | `engine/tests/features/fix-v014-L3.test.ts` |

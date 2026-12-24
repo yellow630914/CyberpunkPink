@@ -14,6 +14,7 @@ import enemies  # noqa: E402
 import enemy_backup as eb  # noqa: E402
 
 GAME = {'en_game_grunt', 'en_game_turret', 'en_game_mimic', 'en_game_midboss', 'en_game_master'}
+DEEP = {'en_deep_' + x for x in ('drift', 'stayer', 'tether', 'caller', 'warmth', 'hush', 'coral', 'bud', 'garment', 'reflection', 'reflection_v', 'vortex', 'whalefall')}
 GUN = {'class': 'pistol', 'type': 'neural'}
 
 
@@ -62,15 +63,17 @@ class Backup(unittest.TestCase):
 
 class Culture(unittest.TestCase):
     def test_add_culture(self):
-        es = [{'id': 'en_game_grunt', 'faction': 'none'}, {'id': 'en_deep_drift', 'faction': 'none'}]
-        self.assertEqual(enemies.add_culture(es), 1)
+        es = [{'id': 'en_game_grunt', 'faction': 'none'}, {'id': 'en_deep_drift', 'faction': 'none'}, {'id': 'en_drone_shield', 'faction': 'none'}]
+        self.assertEqual(enemies.add_culture(es), 2)
         self.assertEqual(es[0]['culture'], 'maze')
-        self.assertNotIn('culture', es[1])
+        self.assertEqual(es[1]['culture'], 'deep')   # 深海的生物（fix-v014 L3）
+        self.assertNotIn('culture', es[2])
 
     def test_pack(self):
         c = base_pack()
         self.assertEqual({e['id'] for e in c['enemy'] if e.get('culture') == 'maze'}, GAME)
-        self.assertEqual(set(enemies.CULTURE_DATA), GAME)
+        self.assertEqual({e['id'] for e in c['enemy'] if e.get('culture') == 'deep'}, DEEP)
+        self.assertEqual(set(enemies.CULTURE_DATA), GAME | DEEP)
         self.assertEqual(c['maze_rule'][0].get('faction', 'maze'), 'maze')
 
 

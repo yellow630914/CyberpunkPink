@@ -14,8 +14,25 @@
 
 import type { GameState, Kernel } from '../../core'
 import { isRecord, usesPlaceholder } from '../../core'
+import { NEUTRAL_PRONOUN } from './seams'
 
 export type Tokens = Record<string, string>
+
+/**
+ * 這個 id 不是勢力（fix-v014 L3）：none 是「沒有勢力」；館方的標籤（迷宮館的 maze：查不到這個勢力，敵人的 culture 寫它）只拿來挑敵人。
+ * 其餘照寫的（世界包自己加的勢力、別人寫的名字都認）。
+ */
+const notFaction = (k: Pick<Kernel, 'content'>, id: string): boolean => id === 'none'
+  || (k.content.hasKind('faction') && k.content.get('faction', id) === undefined && k.content.hasKind('enemy') && k.content.list<{ id: string; culture?: unknown }>('enemy').some((e) => e.culture === id))
+
+/**
+ * 效果用的代號（fix-v014 L3）：$faction 帶來的不是勢力（目標寫 none 的委託、迷宮館與簾後館的一趟）就當作換不到——那一筆效果略過，不是整個選項做不成。
+ * 戰鬥指示照原本的代號換（館方的標籤挑得到館方的敵人），見 run.ts 的 fightIds。
+ */
+export function effectTokens(k: Pick<Kernel, 'content'>, tokens: Tokens | undefined): Tokens {
+  const { faction, ...rest } = tokens ?? {}
+  return faction !== undefined && !notFaction(k, faction) ? { ...rest, faction } : rest
+}
 
 const TOKEN_KEY = /^[a-z][a-z0-9_]*$/
 /**
@@ -52,6 +69,8 @@ export function tokenNames(k: Pick<Kernel, 'content'>, tokens: Tokens | undefine
   }
   for (const [key, v] of Object.entries(tokens ?? {})) {
     if (key.endsWith('.quest')) { out[key] = questTitle(v) ?? v; continue }
+    // 不是勢力的（none、館方的標籤）不把代號寫給玩家看
+    if (key === 'faction' && notFaction(k, v)) { out[key] = NEUTRAL_PRONOUN; continue }
     const actor = state?.actors[v]
     out[key] = named('faction', v) ?? (actor?.name || undefined) ?? (key === 'district' ? named('district', v) : key === 'map' ? named('special_map', v) : undefined) ?? v
   }

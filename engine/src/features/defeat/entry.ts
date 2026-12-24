@@ -15,7 +15,7 @@ import { ActionBlocked, attachActivityEnd, clone, deriveRng, endActivity, isReco
 import { defeatRefsOf, pick } from './choose'
 import { clearTemp, extChange, openPending, settleSkipped } from './flow'
 import type { DefeatEntryInfo, PendingDefeat } from './model'
-import { ENTRY_ACTIVITY, EVENT_ACTIVITY, STAGE_KIND, commissionNote, defeatOf } from './model'
+import { ENTRY_ACTIVITY, EVENT_ACTIVITY, STAGE_KIND, commissionNote, defeatOf, notFaction } from './model'
 
 /** 活動 defeat.entry 的 setup（launch 的 setup）。 */
 export interface DefeatEntrySetup {
@@ -71,7 +71,7 @@ function foeData(k: Pick<Kernel, 'content'>, ids: readonly string[]): { defeats:
     const e = k.content.get('enemy', id)
     if (!e) continue
     defeats.push(...defeatRefsOf(e.defeat))
-    if (faction === undefined && typeof e.faction === 'string') faction = e.faction
+    if (faction === undefined && typeof e.faction === 'string' && !notFaction(k, e.faction)) faction = e.faction
   }
   return { defeats, ...(faction !== undefined ? { faction } : {}) }
 }
@@ -96,7 +96,7 @@ export function enterDefeat(k: Kernel, state: GameState, raw: unknown, origin: O
   // 編號用 uid（每次進來推進一格）：不能取決於 state.reports.length（AI 補寫的 text.fill 也會讓它變，骰面就會跟著變；不變式第 5 條）
   const id = `entry:${s.reason}:${state.seq.uid + 1}`
   const foes = foeData(k, s.foes ?? [])
-  const faction = s.faction ?? foes.faction
+  const faction = s.faction !== undefined && !notFaction(k, s.faction) ? s.faction : foes.faction
   const event = s.event ?? customOf(origin)
   const roll = deriveRng(state.rng, `defeat/${id}`).next()
   const info: DefeatEntryInfo = { reason: s.reason, who, ...(s.where !== undefined ? { where: s.where } : {}), ...(s.retry !== undefined ? { retry: s.retry } : {}) }

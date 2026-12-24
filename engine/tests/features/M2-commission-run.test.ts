@@ -657,10 +657,13 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
     enter(game)
     face(game)
     pick(game, 'assault')
-    expect(guardFoes(game)).toEqual([
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/1', stable: true },
+    const others = [
       { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/2', stable: true },
       { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'elite', seed: 'cm_t1/1/3', stable: true },
+    ]
+    // 第一個帶著同組其他人（整組都不攻擊時換掉他；fix-v014 L3）
+    expect(guardFoes(game)).toEqual([
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/1', stable: true, mates: others }, ...others,
     ])
     expect(((extOf(game).guards as Rec).main as Rec).faction).toBe('hizakura')
     expect(Object.keys(extOf(game).guards as Rec)).toEqual(['main'])

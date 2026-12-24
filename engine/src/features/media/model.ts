@@ -75,6 +75,15 @@ export const MISSES = ['off', 'none', 'banned'] as const
 export type Miss = (typeof MISSES)[number]
 
 export const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/**
+ * 這個 id 不是勢力（fix-v014 L3）：none 是「沒有勢力」；館方的標籤（迷宮館的 maze：查不到這個勢力，敵人的 culture 寫它）只拿來挑敵人。
+ * 其餘照寫的（世界包自己加的勢力、別人寫的名字都認）。
+ */
+export const notFaction = (k: Pick<Kernel, 'content'>, id: string): boolean => id === 'none'
+  || (k.content.hasKind('faction') && k.content.get('faction', id) === undefined && k.content.hasKind('enemy') && k.content.list<{ id: string; culture?: unknown }>('enemy').some((e) => e.culture === id))
+/** 涉及的勢力裡真的是勢力的（舊存檔的素材可能記過 none、maze）。 */
+export const realFactions = (k: Pick<Kernel, 'content'>, ids: readonly string[]): string[] => ids.filter((id) => !notFaction(k, id))
 const isMark = (v: unknown): v is Mark => (MARKS as readonly unknown[]).includes(v)
 export const isType = (v: unknown): v is MediaType => (TYPES as readonly unknown[]).includes(v)
 export const isOrigin = (v: unknown): v is Origin => (ORIGINS as readonly unknown[]).includes(v)
@@ -756,7 +765,7 @@ export function materialOfFootage(k: Kernel, state: GameState, f: Footage, rules
     ref: f.id, kind: 'footage', title: f.title, types: [f.type], quality: f.quality, draw,
     trust: clamp(f.quality * rules.trust.mult - (forged ? rules.trust.forged : 0) + sum(pp.trust), 0, rules.trust.max), risk: rules.risk.base + (forged ? rules.risk.forged : 0),
     uses: f.uses, fresh: freshOf(f.made_at, minutesNow(state), rules), exclusive: f.exclusive, forged, celebrity: f.celebrity, self: f.self, adult: f.adult,
-    involves: { factions: [...f.involves.factions], people: [...f.involves.people] }, card: { kind: 'fuel', value: draw }, tags: [...(f.tags ?? [])],
+    involves: { factions: realFactions(k, f.involves.factions), people: [...f.involves.people] }, card: { kind: 'fuel', value: draw }, tags: [...(f.tags ?? [])],
     povs: [{ ...f.pov }], pov_text: povText(state, f.pov), unconsented: [...(f.unconsented ?? [])],
   }
 }
@@ -766,7 +775,7 @@ export function materialOfClip(k: Kernel, state: GameState, c: Clip, rules: Medi
   return {
     ref: c.id, kind: 'clip', title: c.title, types: [...c.types], quality: c.quality, draw: c.draw, trust: c.trust, risk: c.risk, angle: c.angle,
     uses: c.uses, fresh: freshOf(c.made_at, minutesNow(state), rules), exclusive: c.exclusive, forged: c.forged, celebrity: c.celebrity, self: c.self, adult: c.adult,
-    involves: { factions: [...c.involves.factions], people: [...c.involves.people] }, card: c.card ? { ...c.card } : null, tags: [...(c.tags ?? [])], intro: c.intro,
+    involves: { factions: realFactions(k, c.involves.factions), people: [...c.involves.people] }, card: c.card ? { ...c.card } : null, tags: [...(c.tags ?? [])], intro: c.intro,
     povs: (c.povs ?? []).map((p) => ({ ...p })), pov_text: [...new Set((c.povs ?? []).map((p) => povText(state, p)))].join('、'),
     unconsented: [...(c.unconsented ?? [])], ...(c.blame ? { blame: c.blame } : {}),
   }
