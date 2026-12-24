@@ -6117,3 +6117,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4640 | 開新局、繼續、讀檔的換頁用 replace | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
 | 4641 | 手機換分頁回頂端；「紀錄」落在最新，往回翻離開的回到原處 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
 | 4642 | 清單與詳情上下排時點一項才捲到詳情，左右排時不動 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4643 | 副本從有變成沒有，只有日誌多了一份這一趟開始之後的結算報告才算做完；讀檔、回退、撤退不換到結算頁 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4644 | 整頁的那件事不在了（戰鬥收掉、讀檔、直接打開），那一頁照引擎現在開著的事換頁，都沒有就回主畫面 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4645 | 狀態列放不下時照固定順序整項收掉，不切字、不折行；會折行的手機版面除外 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |
+| 4646 | 帳單頁把頻道本週的計數和上一次結算的結果分開標示 | 使用者 2026-12-24；dev/work/fix-r52.md E3 | `ui/tests/fixui/fix-r52-E3.test.ts` |

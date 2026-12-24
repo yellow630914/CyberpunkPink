@@ -12,8 +12,15 @@ export interface Activity { net: boolean; outside: boolean; site: boolean }
 /** to 是主畫面、from 是不在局裡的頁，而且有活動開著時回要換去的頁；否則 null（照原本的去處）。 */
 export function landingPage(to: string, from: string, act: Activity): '/subnet' | '/outside' | '/site' | null {
   if (to !== '/' || !OUT_OF_GAME.has(from)) return null
-  if (act.net) return '/subnet'
-  if (act.outside) return '/outside'
-  if (act.site) return '/site'
-  return null
+  const p = activityPage(act)
+  return p === '/' ? null : p
+}
+
+/** 引擎現在開著哪幾件（store 的 net、outside、sites；只讀） */
+export interface ActivitySource { net: { view(): unknown }; outside: { where(): unknown }; sites: { site(): unknown; area(): unknown } }
+export const activityOf = (e: ActivitySource): Activity => ({ net: !!e.net.view(), outside: !!e.outside.where(), site: !!(e.sites.site() || e.sites.area()) })
+
+/** 進行中的活動在哪一頁；都沒有是主畫面。全頁的那件事沒有了（戰鬥打輸收掉、讀進另一份存檔）要離開時，也照這個換 */
+export function activityPage(act: Activity): '/subnet' | '/outside' | '/site' | '/' {
+  return act.net ? '/subnet' : act.outside ? '/outside' : act.site ? '/site' : '/'
 }

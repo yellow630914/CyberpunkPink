@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import GridMap, { type CellView, type FogState, type MapToken } from '../components/GridMap.vue'
@@ -14,6 +14,7 @@ import SinkStrip from '../components/outside/SinkStrip.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fogOf } from '../lib/netrunView'
+import { activityOf, activityPage } from '../lib/landingPage'
 import { pressE } from '../lib/here'
 import { gridTokens, personCells } from '../lib/peopleView'
 import { colonyCell, colonyOptions, deepSinkBars } from '../lib/outsideView'
@@ -32,8 +33,10 @@ const ui = useUi()
 const router = useRouter()
 
 const where = computed(() => e.outside.where())
-// 沒有牆外的事了（上浮、拔線、過礁走完開了子網）就離開：網內的一趟由 App.vue 換到子網頁，其餘回主畫面
-watch(where, (w, old) => { if (!w && old && !e.net.view()) void router.replace('/') })
+// 沒有牆外的事了（上浮、拔線、過礁走完開了子網）就離開：換到現在該在的那一頁（網內的一趟是子網頁，都沒有就回主畫面）
+watch(where, (w, old) => { if (!w && old) void router.replace(activityPage(activityOf(e))) })
+// 一打開就已經沒有牆外的事（內海戰鬥打輸，接受戰敗或被贖回之後回到這一頁）：換到現在該在的那一頁，不停在空的一頁
+onMounted(() => { if (!where.value) void router.replace(activityPage(activityOf(e))) })
 
 const deep = computed(() => e.deep.view())
 const bars = computed(() => deepSinkBars(deep.value))

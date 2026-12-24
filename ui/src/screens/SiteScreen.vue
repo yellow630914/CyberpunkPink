@@ -13,6 +13,7 @@ import { pressE, type HereOption } from '../lib/here'
 import { useMedia } from '../lib/useMedia'
 import { hereItems } from '../lib/worldView'
 import { SITE_KINDS, alarmText, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
+import { activityOf, activityPage } from '../lib/landingPage'
 import ArtBackdrop from '../components/ArtBackdrop.vue'
 import { bgUrl, siteBg } from '../lib/defaultArt'
 import type { Point } from '../data/types'
@@ -43,8 +44,8 @@ const grid = computed(() => (head.value ? e.sites.grid() : null))
 const sheet = computed(() => (head.value ? e.sites.sheet() : null))
 
 // ---- 離開或被丟出來：回到街上（主畫面） ----
-watch(head, h => { if (!h) void router.replace('/') })
-onMounted(() => { if (!head.value) void router.replace('/') })
+watch(head, h => { if (!h) void router.replace(activityPage(activityOf(e))) })
+onMounted(() => { if (!head.value) void router.replace(activityPage(activityOf(e))) })
 
 // ---- 地圖 ----
 const quest = computed(() => (head.value && sheet.value ? siteMarkerLayout(e.sites.markers(), e.world.mapKey()) : { cells: {}, unplaced: [] as QuestMarker[] }))

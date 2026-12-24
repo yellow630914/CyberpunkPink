@@ -12,6 +12,7 @@ import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
 import { battleReturn } from './battleReturn'
+import { activityOf, activityPage } from './landingPage'
 import { MECH_PANEL_ACTIONS, hullBeat, mechPanel } from './mechPanel'
 import { logLines, TOKEN_BEAT_NAME, type TokenBeatKind } from './battleLog'
 import { NET_SHIFT, adminPanel, gearPanel, isAdminAction, netUnitOf, shiftInput, traceBar, traceDelta } from './netView'
@@ -332,7 +333,8 @@ export function useBattle(opts: BattleOpts) {
     const to = route.path === '/netcombat'
       ? netBattleLeaveTo(from, { run: !!engine.net.view(), commission: !!engine.commission.view(), jobs: engine.fixer.jobs().length > 0, settle: engine.dive.view().diving && !!engine.dive.lastEnd() })
       : battleReturn(from, { commission: !!engine.commission.view() })
-    void router.push(to)
+    // 牆外的事（過礁）可能跟著這一場收掉了：不回空的牆外頁，照引擎現在開著的那一件換頁；都沒有就是主畫面
+    void router.push(to === '/' || to.startsWith('/outside') ? activityPage(activityOf(engine)) : to)
   }
   /** 結算：打輸（或投降）留在戰敗面板（引擎在等三選一）；打贏有戰利品或俘虜時開戰利品面板，其餘直接離開 */
   async function settle(direction?: string): Promise<void> {

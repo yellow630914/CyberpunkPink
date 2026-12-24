@@ -42,7 +42,8 @@ const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null
 const chWeekly = computed(() => e.channel.lastWeekly())
 /** 開了幾集、幾場：剛結算完打開的是結算的那一週（這一週的計數結算後歸零；引擎的 lastWeek），平常是這一週到現在 */
 const chCount = computed(() => (props.settled ? e.channel.lastWeek() : null) ?? ch.value?.week ?? { episodes: 0, lives: 0 })
-const chRows = computed(() => weeklyRows(chWeekly.value))
+/** 流失、成長、薪水都是結算那一週的結果：報告寫的「這一週」指的是那一週，擺在現在這一週底下會看成還沒結算的 */
+const chRows = computed(() => weeklyRows(chWeekly.value).map((r) => ({ ...r, text: r.text.replace('這一週', '那一週') })))
 
 async function set(row: BillRow, patch: { cash?: boolean; stopped?: boolean }) {
   const r = await e.bills.set(row.id, patch)
@@ -105,6 +106,8 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <div class="kv"><span>「{{ ch.name }}」{{ settled ? '那一週' : '這一週' }}</span><b data-channel-counts>開了 {{ chCount.episodes }} 集節目、{{ chCount.lives }} 場直播</b></div>
           <div class="kv"><span>訂閱與公信力</span><b data-channel-now>{{ fmt(ch.subs) }}・{{ ch.credibility }}</b></div>
           <p v-if="!chRows.length" class="empty-note" data-channel-none>還沒有結算過。</p>
+          <!-- 結算前，下面這幾列還是上一次結算的結果（這一週的流失要到週一才擲） -->
+          <p v-if="!settled && chRows.length" class="h mt" data-channel-last>上一次結算</p>
           <div v-for="(r, i) in chRows" :key="i" class="kv" :data-channel-row="r.tag"><span>{{ r.label }}</span><b>{{ r.text }}</b></div>
         </section>
         <section class="panel cut pad">

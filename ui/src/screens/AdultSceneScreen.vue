@@ -23,6 +23,7 @@ import { choiceOfInput, withTargetInput } from '../lib/scene/sceneInput'
 import { createSceneFlow } from '../lib/scene/sceneFlow'
 import { resultBeforeScene } from '../lib/scene/sceneBefore'
 import { isTyping } from '../lib/keys'
+import { activityOf, activityPage } from '../lib/landingPage'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
@@ -250,6 +251,8 @@ onMounted(async () => {
   if (e.scene.active()) await flow.opening()
 })
 onBeforeUnmount(() => { window.removeEventListener('keydown', onKey, true); flow.stopTimer() })
+// 讀進另一份存檔：上一局的戰報卡不留；新的那一局沒有場景就換到它該在的那一頁
+watch(() => e.loadSeq, () => { e.scene.clearEnded(); if (!e.scene.active()) void router.replace(activityPage(activityOf(e))) })
 function leave(): void {
   e.scene.clearEnded()
   void router.push(from.value)

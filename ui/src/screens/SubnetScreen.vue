@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import LogView from '../components/LogView.vue'
@@ -29,6 +29,7 @@ import { useUi } from '../stores/ui'
 import { latestLogLine } from '../lib/logStrip'
 import { MOBILE_TABS, useMobileTabs, type LogHandle } from '../lib/useMobileTabs'
 import { showRunHeadOnNet } from '../lib/subnetRun'
+import { activityOf, activityPage } from '../lib/landingPage'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
@@ -65,7 +66,10 @@ const runHead = computed(() => showRunHeadOnNet(view.value?.kind, e.commission.v
 // 自己潛進去的一趟（自己去挖、迷宮館）離開時先停在結算：列帶走的東西、敵對值、迷宮館的評價與獎金，按鈕才離開（M3-ui-dive）
 const ended = computed(() => e.dive.lastEnd())
 const diving = computed(() => e.dive.view().diving)
-watchRunEnd(view, path => { if (!ended.value) void router.replace(e.outside.where() ? '/outside' : path) }, () => { if (!ended.value) ui.toast(endLineOf(e.state.reports.slice(-3)) ?? e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
+// 讀檔換了一局：這一趟不是「結束」，不拿新存檔的最後一則報告當結果提示
+let atLoad = e.loadSeq
+watch(() => e.loadSeq, (n) => { atLoad = n }, { flush: 'post' })
+watchRunEnd(view, path => { if (!ended.value) { const to = activityPage(activityOf(e)); void router.replace(to === '/' ? path : to) } }, () => { if (!ended.value && e.loadSeq === atLoad) ui.toast(endLineOf(e.state.reports.slice(-3)) ?? e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
 /** 離開結算：還在潛入中就回到去處的清單，否則回主畫面 */
 function leaveEnd() {
   return leaveSettlement({ clear: () => e.dive.clearEnd(), go: p => router.replace(p), diving: diving.value, openDive: () => ui.openRoot('dive') })
@@ -141,6 +145,8 @@ async function doCurtain(id: string, at?: string) {
 }
 const curtain = computed(() => (view.value ? e.curtain.view() : null))
 const fall = computed(() => e.curtain.fall())
+// 一打開就已經沒有這一趟、也沒有結算要看（內海戰鬥打輸後回到這一頁）：換到現在該在的那一頁，不停在空的一頁
+onMounted(() => { if (!view.value && !ended.value && !fall.value) void router.replace(activityPage(activityOf(e))) })
 /** 牆外的格子動作（穿過接縫、走回程、從浮點上浮）：引擎的 gridView.here.uses 裡 wreck.、deep. 開頭的，netrun 沒有列 */
 async function doOutside(id: string) {
   const r = id.startsWith('wreck.') ? await e.wreck.use(id) : await e.deep.use(id)

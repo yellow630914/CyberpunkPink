@@ -45,12 +45,11 @@ describe('0ke-C 4：結算頁右上角是剛結算的那件', () => {
 
 describe('0ke-C 5：狀態列不撐寬、圖示群固定在右邊', () => {
   const bar = src('src/components/StatusBar.vue')
-  it('狀態列自己 overflow-x: clip、中間的資訊群可以收縮、次要的 .st 可以收縮', () => {
+  it('狀態列自己 overflow-x: clip、中間的資訊群可以收縮；裡面的每一塊不收縮，放不下時整塊收掉（fix-r52 E3）', () => {
     expect(bar).toMatch(/\.status \{[^}]*overflow-x: clip/)
     expect(bar).toMatch(/\.info \{[^}]*min-width: 0[^}]*flex: 0 1 auto[^}]*overflow: hidden/)
-    expect(bar).toMatch(/\.st \{[^}]*flex: 0 1 auto[^}]*min-width: 0[^}]*overflow: hidden/)
-    // 時間與錢不收縮
-    expect(bar).toMatch(/\.st\.fixed \{ flex: none; overflow: visible; \}/)
+    expect(bar).toMatch(/\.st \{[^}]*flex: none/)
+    expect(bar).toContain('tighten(el,')
   })
   it('頁面層 overflow-x: clip（程式也捲不動）', () => {
     expect(src('src/styles/base.css')).toMatch(/#app \{[^}]*overflow-x: clip/)

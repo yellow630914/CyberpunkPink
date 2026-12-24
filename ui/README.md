@@ -327,3 +327,10 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 - **長按看說明**（玩家回饋①；`lib/pressTip.ts`、`PressTip.vue`）：觸控按住約半秒，任何帶 `title` 的東西跳出自己的說明，放開不算點擊（沒有說明的也一樣，放開什麼都不做）；元件只要寫 `title`。自己管長按的標 `data-press-own`，長按生效時呼叫 `eatClick`；說明不在 `title` 的標 `data-press-hold` 並接 `presshold`。哪些東西長按不選字在 `styles/base.css`。
 - **手機**（U24）：頂列帳戶與現金都顯示（≤400px 收靜音鈕，≤340px 再收 Logo）；分頁列疊在日誌條之上、每格至少 44px 高；地區的「規矩」預設收起、點了展開（桌面一直展開）。
 - 測試：`tests/flow/0ap-ui-flow.test.ts`。
+
+## 換頁與狀態列（fix-r52 E3，2026-12-24）
+
+- **那件事沒有了就換到該在的那一頁**：牆外、子網、地點、成人場景、戰鬥這幾頁離開時（做完、打輸收掉、讀進另一份存檔）都用 `lib/landingPage.ts` 的 `activityPage(activityOf(engine))`，不直接寫回 `/`；牆外、子網、地點三頁一打開就沒有事可看時自己離開。
+- **副本不見了不一定是結算**：撤退、回退「出發」、讀檔都會讓委託 id 變成沒有。要在「結算之後」做事走 `lib/watchRun.ts`。
+- **手機版面與返回鍵**（fix-v014 P1）：斷點只在 `lib/breakpoints.ts`，樣式寫 `@media (--bp-phone)`；底部分頁用 `lib/useMobileTabs.ts`；清單與詳情上下排時用 `SplitView` 的 `data-reveal`（或 `lib/revealDetail.ts`）把詳情捲進畫面。蓋住畫面的新浮層要用 `ui.addLayer` 登記，Esc 與瀏覽器的返回鍵（`lib/backGuard.ts`）才關得到它。
+- **狀態列放不下時**（`StatusBar`、`lib/tighten.ts`）：量了再一級一級收（`data-tight`，順序寫在樣式裡），不切字、不折行；手機寬度照舊折行。整頁的 scoped 樣式不要用 `.back`、`.status`：會套到狀態列的外框。
