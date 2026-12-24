@@ -313,6 +313,19 @@
 #### 子網（L5-D10 改造檔：人擺到蜂巢西棟潛艙店、萬華鏡好感改 30，非玩出來的狀態）
 - [難用] 按「潛入」後對話框關掉、仍停在「工具」分頁，除了換色什麼都沒發生；要自己再按一次「子網」才有去處。`ui/src/dialogs/DiveDialog.vue`、`ui/src/screens/MainScreen.vue`。修法：潛入成功後手機直接開子網頁或切到地圖分頁（那裡有「去處與登出」鈕）。截圖 shots/58-subnet2.png
 - [不好看] 潛入中地圖分頁的橫幅寫「左邊的街區圖與右邊的出口」，手機沒有左右。`ui/src/components/NetBanner.vue`。修法：改成不講方位。截圖 shots/59-net-map.png
+- [難用] 進子網後落在「紀錄」分頁（不是地圖）；走到遭遇／節點旁，地圖分頁完全不提示，開戰／繞過只在「這裡」分頁（主畫面走到設施會自動切「這裡」，子網沒有）。`ui/src/screens/SubnetScreen.vue`（mobileTab 預設值、.sub[data-mtab]）。修法：view 出現時 mobileTab='map'；opts 由空變有時切「這裡」或在分頁加紅點。截圖 shots/69-walk.png
+- [難用，小] 子網去處清單約 25 張卡、「前往」48×32；好感不夠的員工門按鈕仍是亮的（要按了才知道）待查。`ui/src/dialogs/DiveDialog.vue`
+- 子網地圖分頁 390 版面沒問題（格子 29px），圖例「?」很密但不擋。
+- [難用] 子網 844×390：日誌 146px、遭遇的動作在右欄下方要捲（與主畫面同一段 721～1180px 版面）。`ui/src/screens/SubnetScreen.vue` 的 `@media (max-width:1180px)`。截圖 shots/70-subnet-land.png
+
+#### 地點畫面（任務區域「貨櫃迷宮」，L5-D10 改位置前的原檔，從貨櫃城走進去）
+- [難用] 844×390：格子長到 60px、地圖高 576px，超過整個畫面，看不到全圖、方向鈕要捲很下面。`ui/src/screens/SiteScreen.vue`（GridMap 沒給 fit-height）。修法：加 `fit-height="62dvh"`。截圖 shots/75-site-land.png
+- [難用] 390 單欄下「這裡」（能做什麼）在地圖＋方向鈕下面，走到東西上看不到，要捲；主畫面是分頁切換，這頁沒有。`SiteScreen.vue` 的 template 順序／`@media (max-width:720px)`。修法：手機把 HereOptions 放到方向鈕正下方、圖例挪後。截圖 shots/73-site.png
+- [不好看] 層名同一屏寫三次（標籤、層名、分頁），第 3 層分頁在 390 被裁到畫面外（分頁列 420px>342px，要橫滑）。`SiteScreen.vue`（tabs、data-floor-name）。修法：有分頁時不顯示 data-floor-name，分頁只寫「第 N 層」。
+- 提示文字寫「右欄」（手機沒有右欄）：地點、子網、家園的 ? 說明都有。
+
+#### 牆外
+- 沒有實測（另有單在修）。
 
 （這一段還在進行中。）
 
@@ -325,20 +338,37 @@
 
 #### 擋住
 1. 橫式 844×390 主畫面：紀錄（正文）整個壓成 0 高度，看不到任何內文；這個寬度大於 720，也沒有手機分頁。位置 screens/MainScreen.vue:698、754-760。最小修法：矮畫面（max-height 560px）讓 .main 整頁可捲、紀錄欄給最小高度，或橫式矮畫面走手機分頁版。要真機確認。截圖 shots/main-844.png
-2. 安卓返回鍵（goBack）：開著對話框按返回，不是關對話框，而是整頁退回標題畫面（對話框沒有進瀏覽器歷史）。重現：標題→繼續→開背包→返回→到 #/title。位置 stores/ui.ts（open/close 沒碰 history）、router.ts:8。最小修法：最上層對話框開啟時 pushState 一層，popstate 時關最上層。要真機確認。截圖 shots/back-from-bag.png、goback-1.png
+2. 安卓返回鍵（goBack）：開著對話框按返回，不是關對話框，而是整頁退回標題畫面（對話框沒有進瀏覽器歷史）。重現：標題→繼續→開背包→返回→到 #/title。位置 stores/ui.ts（open/close 沒碰 history）、router.ts:8。最小修法：最上層對話框開啟時 pushState 一層，popstate 時關最上層。要真機確認。另外：新局按「開始」後在遊戲裡按返回（實測開場小窗開著時），退到 #/newgame 建角頁，開場小窗還疊在上面（建角頁的「下一步」被蓋住）。開始／讀檔的換頁建議用 router.replace。建角草稿有保留，退出再進不會丟。截圖 shots/back-from-bag.png、goback-1.png、event-back.png
 
 #### 難用
-3. 商店按「放進車」後看起來沒反應：購物車與「結帳」排在整份商品清單下面（L6 星旗零件要往下捲約 2900px）。同樣結構（SplitView 窄畫面上下排、詳情在最後）：背包點物品、染色點物品、技能樹點技能、診所、委託台。位置 components/SplitView.vue:45（.foot sticky 只在 .side 裡生效）、57-59。最小修法：900px 以下 .side 用 display: contents，讓 .foot 以整個 .split 為範圍黏在底部；點清單項目後把詳情捲進畫面。截圖 shots/shop-add.png、shop-cart.png、bag-tap.png、skill-tap.png
-4. 存檔列：名稱欄被長標籤擠到剩 0 寬，「第 1 格」「最近一局」變成一個字一行。位置 styles/base.css:124（窄畫面 .setrow 是 1fr auto，三個子元素）、dialogs/SaveDialog.vue:128、151。最小修法：720px 以下 `.setrow > .val { grid-column: 1 / -1 }` 或 .nm 給 min-width: max-content。截圖 shots/saves-filled.png
-5. 角色視窗每個分頁都先排一整張角色卡（大立繪、生命感載沉溺、特質，超過一個畫面），切分頁後看到的畫面一樣，要捲很久才到內容。位置 dialogs/CharacterDialog.vue:76-95、159（900px 以下 .ch 改一欄）。最小修法：900px 以下把角色卡排在分頁內容後面（order），或除概要分頁外收成一列。截圖 shots/char-裝備.png、char-橋.png
-6. 交談：輸入框在視窗中段（y 約 1047px），回應寫在上方固定 34vh 的對話區；捲到輸入框打字時看不到對話區。整頁再往下是立繪與人物資料，共約 6350px。位置 dialogs/TalkDialog.vue:352、376。最小修法：720px 以下 .free 黏在視窗底，送出後把 .conv 捲進畫面。截圖 shots/talk-kb-844.png
-7. 診所分頁 9 個只看得到 5 個（668px 擠在 366px，橫向滑，沒有任何提示）；設定、存檔、技能樹的樹列同樣橫滑（390 下存檔第 4 頁「紀錄的回退」只露一半）。位置 components/Tabs.vue:16。最小修法：720px 以下 .tabs 改 flex-wrap: wrap，或右緣加漸層。截圖 shots/clinic.png、saves-390.png
-8. 小按鈕（觸控目標小於 40px）幾乎每個視窗都有：「?」18×18、.btn.sm 高 32、篩選籤高 29、難度加減 24×24、色票 30×30、立繪「自動畫」連結高 15、核取方塊 13×13。位置 components/Hint.vue、styles/base.css（.btn.sm、.segs）。最小修法：720px 以下給這些 min-height 40px（「?」用透明外擴的 ::after）。
-9. 關係分頁：名單是 300px 的內層捲動區，裡面再捲外層，14 人一次只看得到 4 人。位置 dialogs/RelationsDialog.vue:236、275。最小修法：900px 以下 max-height 改大（例如 50dvh）。截圖 shots/rel-tap.png
+3. 開場小窗（free 樣式）在手機上貼底全寬，蓋住主畫面下面的四個分頁與下半部內容，不按「接下來／現在不管」切不了分頁。位置 components/Dialog.vue:74、100-101。最小修法：.overlay.free 加 padding-bottom: 分頁列高度（--mtabs-h）。截圖 shots/event.png
+4. 建角步驟列橫向捲動（1248px 擠在 390px），換步驟時不會自動捲到目前這一步，第 3 步以後目前那一格都在畫面外。位置 screens/NewGameScreen.vue:434、769。最小修法：stepIdx 變動時對 .on 呼叫 scrollIntoView({inline:'center'})。截圖 shots/ng-5.png、ng-s9.png
+5. 建角第 6 步（橋與義體）整頁約 21,700px、第 9 步（錢與裝備）約 47,000px；搜尋與篩選在最上面，捲下去就用不到。位置 components/creation/CyberStep.vue、GearStep.vue。最小修法：720px 以下篩選列 position: sticky，或各分類預設收合。截圖 shots/ng-8.png、ng-s9.png
+6. 商店按「放進車」後看起來沒反應：購物車與「結帳」排在整份商品清單下面（L6 星旗零件要往下捲約 2900px）。同樣結構（SplitView 窄畫面上下排、詳情在最後）：背包點物品、染色點物品、技能樹點技能、診所、委託台。位置 components/SplitView.vue:45（.foot sticky 只在 .side 裡生效）、57-59。最小修法：900px 以下 .side 用 display: contents，讓 .foot 以整個 .split 為範圍黏在底部；點清單項目後把詳情捲進畫面。截圖 shots/shop-add.png、shop-cart.png、bag-tap.png、skill-tap.png
+7. 存檔列：名稱欄被長標籤擠到剩 0 寬，「第 1 格」「最近一局」變成一個字一行。位置 styles/base.css:124（窄畫面 .setrow 是 1fr auto，三個子元素）、dialogs/SaveDialog.vue:128、151。最小修法：720px 以下 `.setrow > .val { grid-column: 1 / -1 }` 或 .nm 給 min-width: max-content。截圖 shots/saves-filled.png
+8. 角色視窗每個分頁都先排一整張角色卡（大立繪、生命感載沉溺、特質，超過一個畫面），切分頁後看到的畫面一樣，要捲很久才到內容。位置 dialogs/CharacterDialog.vue:76-95、159（900px 以下 .ch 改一欄）。最小修法：900px 以下把角色卡排在分頁內容後面（order），或除概要分頁外收成一列。截圖 shots/char-裝備.png、char-橋.png
+9. 交談：輸入框在視窗中段（y 約 1047px），回應寫在上方固定 34vh 的對話區；捲到輸入框打字時看不到對話區。整頁再往下是立繪與人物資料，共約 6350px。位置 dialogs/TalkDialog.vue:352、376。最小修法：720px 以下 .free 黏在視窗底，送出後把 .conv 捲進畫面。截圖 shots/talk-kb-844.png
+10. 診所分頁 9 個只看得到 5 個（668px 擠在 366px，橫向滑，沒有任何提示）；設定、存檔、技能樹的樹列同樣橫滑（390 下存檔第 4 頁「紀錄的回退」只露一半）。位置 components/Tabs.vue:16。最小修法：720px 以下 .tabs 改 flex-wrap: wrap，或右緣加漸層。截圖 shots/clinic.png、saves-390.png
+11. 小按鈕（觸控目標小於 40px）幾乎每個視窗都有：「?」18×18、.btn.sm 高 32、篩選籤高 29、難度加減 24×24、色票 30×30、立繪「自動畫」連結高 15、核取方塊 13×13。位置 components/Hint.vue、styles/base.css（.btn.sm、.segs）。最小修法：720px 以下給這些 min-height 40px（「?」用透明外擴的 ::after）。
+12. 關係分頁：名單是 300px 的內層捲動區，裡面再捲外層，14 人一次只看得到 4 人。位置 dialogs/RelationsDialog.vue:236、275。最小修法：900px 以下 max-height 改大（例如 50dvh）。截圖 shots/rel-tap.png
 
 #### 不好看
-10. 視窗抬頭在手機上佔 100～150px：只有一顆「?」也自成一列；副標長的（自訂難度）整個標題掉到返回鈕下一行。位置 components/Dialog.vue:96、108-111（.extra flex-basis:100%、.tt 沒有 flex:1）。最小修法：.tt{flex:1 1 0}；.extra 只在有分頁時佔整列。截圖 shots/difficulty-390.png、board-390.png
-11. 診所窄畫面寫「從左邊選一件義體」，清單其實在上面。dialogs/ClinicDialog.vue。截圖 shots/clinic.png
-12. 橫式 844×390 的對話框走桌機樣式（四周留白、✕ 37×37、內容區只剩 268px）。components/Dialog.vue:100。最小修法：矮畫面（max-height 560px）也走整頁樣式。截圖 shots/s844-bag.png
+13. 視窗抬頭在手機上佔 100～150px：只有一顆「?」也自成一列；副標長的（自訂難度）整個標題掉到返回鈕下一行。位置 components/Dialog.vue:89、92、110（.extra flex-basis:100%、.tt 沒有 flex:1）。最小修法：.tt{flex:1 1 0}；.extra 只在有分頁時佔整列。截圖 shots/difficulty-390.png、board-390.png
+14. 診所窄畫面寫「從左邊選一件義體」，清單其實在上面。dialogs/ClinicDialog.vue。截圖 shots/clinic.png
+15. 橫式 844×390 的對話框走桌機樣式（四周留白、✕ 37×37、內容區只剩 268px）。components/Dialog.vue:98。最小修法：矮畫面（max-height 560px）也走整頁樣式。截圖 shots/s844-bag.png
 
-（這一段還在進行中。）
+#### 其他記錄（一行）
+- 設定頁（正在修）：390 下分頁列 686px 橫滑、內容很長，小按鈕多。
+- 頂列（正在修）：建角、世界編輯器、AI 工坊頁在有局時也顯示日期與存讀檔鈕，佔兩列。
+- 世界編輯器、AI 工坊：390 與 360 可用，沒有整頁橫捲；小按鈕多（不深查）。
+- 標題畫面：390、360、844×390 都正常（橫式要捲）。
+- 鍵盤（viewport 高 440 模擬）：建角名字與背景、主畫面自由行動、交談輸入框與送出鈕都看得到；主畫面紀錄區只剩一小條。**要真機確認**（iOS 鍵盤不縮版面）。
+- safe area：index.html 沒有 viewport-fit=cover，一般瀏覽器會自動避開瀏海與手勢列，不需處理；只有 MainScreen 以外的兩處用了 env(safe-area-inset-bottom)（StageDialog.vue:254、QuestDialog.vue:191）。若之後做成全螢幕 App 再處理。**要真機確認**。
+- 兩層對話框：人脈→說話→返回，回得到名單且捲動位置保留，沒問題。
+- 能不能捲到底、關閉鈕：所有打得開的對話框在五個尺寸都捲得到底、返回／✕ 按得到；沒有表格被切或整頁橫捲。
+- 844×390、768×1024 對話框沒有超出畫面。
+
+### 對話框清單（ui/src/dialogs/）
+- 有內容看過：Arena、Bag、Bills、Board、Channel、Character、City、Clinic（背包裡沒有義體，只看到空清單）、Curtain、Cut、Difficulty、Dive、Dye、Factions、Fixer、Garage（三種店）、Guide（沒帶 id，只看到空頁）、Live、Media、Memo、PartOrder、PackReport、People、Quest（開場小窗）、Relations、Rest、Roster、Save、Settings、Shop（三種店）、SkillTree、Social、Talk、Transit、Work。
+- 只看到空狀態（存檔裡沒有資料）：Auction（沒進到拍賣行）、BodyRepair、Contract、Craft（沒有設計圖）、ImageQueue、Lesson（沒開課）、Mech（沒有機甲）、Pending、Reef、Repair、SceneSplit。這些只讀了 CSS：有 720～1200px 的單欄斷點，沒看到固定寬表格。
+- 打不開：Event（走了 40 次出口沒遇到事件）、Scan（要掃橋事件才會出現）。
