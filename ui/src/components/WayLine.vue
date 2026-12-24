@@ -2,7 +2,7 @@
 import type { WayView } from '../lib/wayView'
 
 /** 指路那一行（lib/wayView）：整句一行，放不下時縮長的地名（完整的寫在 title），「走」「出口」不拆開；走不了的原因另起一行。 */
-defineProps<{ way: WayView }>()
+defineProps<{ way: WayView; /** 目的地的店現在沒開（lib/wayView 的 wayShut）：照樣指路，另寫一行 */ shut?: string | null }>()
 const emit = defineEmits<{ (e: 'cancel'): void }>()
 /** 比這個短的地名不縮 */
 const SHORT = 6
@@ -14,6 +14,7 @@ const cut = (name: string) => ({ cut: [...name].length > SHORT })
     <span class="say" :title="way.text">
       <b><i>往&nbsp;</i><i class="nm" :class="cut(way.to)" data-way-to>{{ way.to }}</i><template v-if="way.via !== null"><i>：走&nbsp;</i><i class="nm" :class="cut(way.via)" data-way-via>{{ way.via }}</i></template><i>{{ way.tail.replace(' ', '\u00a0') }}</i></b>
       <small v-if="way.why" data-way-why>{{ way.why }}</small>
+      <small v-if="shut" data-way-shut>{{ shut }}</small>
     </span>
     <button type="button" class="btn sm" data-way-cancel title="取消指路" @click="emit('cancel')">取消</button>
   </div>

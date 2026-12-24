@@ -1,5 +1,5 @@
 import type { RouteView } from '@engine/src'
-import type { WorldView } from '@engine/src/features/world'
+import { closedReason, type WorldView } from '@engine/src/features/world'
 
 /**
  * 指路（玩家回饋③，使用者 2026-12-24）：玩家在區域地圖選了目的地，主畫面說現在這張圖該走哪個出口。只指路，不走、不傳送（0jw 拿掉「帶我去」照舊）。
@@ -10,6 +10,12 @@ import type { WorldView } from '@engine/src/features/world'
 export interface Destination { block: string; marker?: string; name: string }
 /** text：整句；to、via：句子裡的兩個地名（via 沒有是 null；畫面放不下時縮它們）；tail：地名後面的字；at：要標的那一格（沒有是 null）；why：現在走不了的原因（引擎的句子） */
 export interface WayView { text: string; to: string; via: string | null; tail: string; at: [number, number] | null; why: string | null }
+
+/** 目的地是一間現在沒開的店：引擎的那一句（closedReason，前面照引擎的寫法加店名）；開著、不是設施是 null。places 是目的地那一塊的設施（引擎算的開不開與營業時間） */
+export function wayShut(d: Destination, places: ReadonlyArray<{ marker: string; name: string; hours: string; open: boolean }>): string | null {
+  const p = places.find(x => x.marker === d.marker)
+  return p && !p.open ? `${p.name}${closedReason(p.hours)}` : null
+}
 
 /** 到了：街區站上去就算；設施要站在它的格子上或在它裡面 */
 export function wayArrived(d: Destination, route: RouteView | null, w: Pick<WorldView, 'facility' | 'room'>): boolean {

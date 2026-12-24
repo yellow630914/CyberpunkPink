@@ -44,7 +44,7 @@ import { atCounter, customsOf, entryOf, exitList, hereItems, placeTitle } from '
 import { hintShown, hoursShown } from '../lib/hoursShown'
 import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
-import { wayArrived, wayView, type WayInside } from '../lib/wayView'
+import { wayArrived, wayShut, wayView, type WayInside } from '../lib/wayView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
 import { HERE_USE, favorTotals, heOf, passerLine, useLabel } from '../lib/peopleView'
@@ -423,6 +423,7 @@ const inNet = computed(() => !!netPlace.value || netOn.value || diving.value)
 /** 人在室內時先走到門口：店裡的門口，或自己住處的大門（出不去的原因是引擎的 home.exitBlock） */
 const wayInside = computed<WayInside | null>(() => (w.value.room ? { door: roomDoor.value } : hb.inside ? { door: entryOf(e.home.grid()), why: e.home.exitBlock() } : null))
 const way = computed(() => (dest.value && w.value.block && !inNet.value ? wayView(dest.value, destRoute.value, w.value, exits.value, wayInside.value) : null))
+const destShut = computed(() => (dest.value?.marker !== undefined ? wayShut(dest.value, e.world.blockPlaces(dest.value.block)) : null))
 /** 住處裡的指路：在家裡走路時才畫；擺設時、在街上打開擺設時不畫 */
 const homeWay = computed(() => (hb.inside && !homeBuild.value ? way.value : null))
 const wayAt = computed(() => (way.value?.at ? { x: way.value.at[0], y: way.value.at[1] } : null))
@@ -549,7 +550,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section v-else-if="homeOn" class="panel cut map pad" data-home-board>
           <span class="tick" />
           <div class="maphd"><p class="h">家園<template v-if="hb.cur">：{{ hb.cur.name }}</template></p></div>
-          <WayLine v-if="homeWay" :way="homeWay" @cancel="e.world.setDestination(null)" />
+          <WayLine v-if="homeWay" :way="homeWay" :shut="destShut" @cancel="e.world.setDestination(null)" />
           <HomeMapPane :b="hb" :way="homeWay ? wayAt : null" />
         </section>
         <section v-else class="panel cut map pad" data-fx="map">
@@ -566,7 +567,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。右欄「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後右欄「這裡」會列出能做的事，不會自動執行；黃框、帶 E 的是預設選項，按 E 就會做。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在右欄，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 會開啟選站畫面。區域地圖（M）可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</Hint>
           </div>
-          <WayLine v-if="way" :way="way" @cancel="e.world.setDestination(null)" />
+          <WayLine v-if="way" :way="way" :shut="destShut" @cancel="e.world.setDestination(null)" />
           <CustomsFold v-if="customs" :text="customs" />
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />

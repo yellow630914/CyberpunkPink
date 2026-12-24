@@ -6078,3 +6078,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4601 | 人在自己的住處裡走路時，指路標的是大門，出不去的原因是引擎的 `home.exitBlock`；這一層沒有門口時不標街上的座標 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts`、`ui/tests/fixui/fix-long-T9-way.test.ts` |
 | 4602 | 指路那一行放不下時只縮超過 6 個字的地名，「走」「出口」不縮不拆，整句在 `title` | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
 | 4603 | 自己管長按的元件（地圖格子、要長按才生效的按鈕）生效後，放開補送的 `mousedown` 與 `click` 不落到任何東西上，剛彈出的小窗不會被關掉或按到 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/src/lib/pressTip.test.ts` |
+| 4604 | 指路要標的那一格還沒探索時，記號是箭頭，畫在視窗裡離它最近、看過的格子上；沒探索的格子上不畫任何指路記號，探索到了才畫框 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
+| 4605 | 指路的目的地是現在打烊的店時照樣指路，另寫引擎的「沒有開、營業時間」那一句，前面帶店名；店開著或目的地只是街區時不寫 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |

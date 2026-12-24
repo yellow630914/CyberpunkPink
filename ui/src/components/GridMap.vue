@@ -70,7 +70,7 @@ const props = withDefaults(defineProps<{
    */
   viewport?: { w: number; h: number }
   center?: Point | null
-  /** 指路要標的那一格（lib/wayView）：在視窗裡畫粗框，在視窗外就在邊上畫一個箭頭指過去 */
+  /** 指路要標的那一格（lib/wayView）：在視窗裡畫粗框，在視窗外就在邊上畫一個箭頭指過去；還沒探索到就在離它最近的、看過的格子上畫箭頭，黑格上不畫 */
   way?: Point | null
   /** 登記成這一頁可以走的地圖（鍵盤）；對話框裡的第二張圖不登記（預設登記） */
   keys?: boolean
@@ -146,14 +146,23 @@ const panStyle = computed(() => {
   if (!v.on) return undefined
   return { width: `${(props.w / v.vw) * 100}%`, height: `${(props.h / v.vh) * 100}%`, transform: `translate(${(-v.ox / props.w) * 100}%, ${(-v.oy / props.h) * 100}%)` }
 })
-/** 指路的記號：夾在視窗裡的位置；arrow 是目標在視窗外時的方向 */
-const ARROW = ['↖', '↑', '↗', '←', '', '→', '↙', '↓', '↘']
+/** 指路的記號：目標看得到又在視窗裡就是它自己；在視窗外夾到邊上，還沒探索到（霧裡）是視窗裡離它最近的、看過的格子。arrow 是指過去的方向（八方） */
+const ARROW = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗']
 const wayMark = computed(() => {
   const p = props.way
   if (!p) return null
   const { ox, oy, vw, vh } = vp.value
-  const x = clampTo(p.x, ox, ox + vw - 1), y = clampTo(p.y, oy, oy + vh - 1)
-  return { x, y, arrow: ARROW[(Math.sign(p.y - y) + 1) * 3 + Math.sign(p.x - x) + 1]! }
+  let to = { x: clampTo(p.x, ox, ox + vw - 1), y: clampTo(p.y, oy, oy + vh - 1) }
+  if (fogAt(p.x, p.y) === 'hidden') {
+    let best = Infinity
+    for (let y = oy; y < oy + vh; y++) for (let x = ox; x < ox + vw; x++) {
+      const d = (x - p.x) ** 2 + (y - p.y) ** 2
+      if (d < best && fogAt(x, y) !== 'hidden') { best = d; to = { x, y } }
+    }
+    if (best === Infinity) return null
+  }
+  const dx = p.x - to.x, dy = p.y - to.y
+  return { ...to, arrow: dx || dy ? ARROW[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]! : '' }
 })
 const wrapMax = computed(() => {
   const px = vp.value.vw * props.maxCell + 'px'
