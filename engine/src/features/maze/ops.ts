@@ -20,8 +20,8 @@ const roman = (g: number): string => ROMAN[g] ?? String(g)
 /** 構裝在給玩家看的句子裡的名字：資料裡的名字已經帶「構裝「…」」這種框的照原樣，沒有框的才包「構裝「…」」（0ho；和 netcombat 的 constructLabel 同一個規則，功能之間不能互相 import 所以各寫一份）。 */
 const constructLabel = (name: string): string => (/^[^「」]{1,6}「.*」$/.test(name) ? name : `構裝「${name}」`)
 
-/** 隊上的人（還在名冊裡的）。 */
-export const partyOf = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id])
+/** 進館的人：隊上還在名冊裡、有橋的（ext.bridge 明寫 null 才是沒有橋，和核心的 battleEntryBlock 同一條）；沒有橋的隊友留在艙外，不租甲板、不解機關、不上場、不算人數。 */
+export const partyOf = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id] && state.actors[id]!.ext.bridge !== null)
 
 /** 現在進行中的那一趟網內的行程的 id（活動 netrun 回答的；沒有是 null）。 */
 export function activeRunId(k: Kernel, state: GameState): string | null {
@@ -119,15 +119,14 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   const other = k.activity.blockOf(state, 'commit:maze.enter')
   if (other) p.push(other)
   const party = partyOf(state)
-  if (!party.length) p.push('隊上沒有人，沒有人可以報名。')
+  if (!state.party.some((id) => !!state.actors[id])) p.push('隊上沒有人，沒有人可以報名。')
   // 館方借比賽版的人（0ct）：他們用借的那一套，自己裝的不查
   const lent = new Set(lendTo(k, state, b, party))
   const kitWeapon = lent.size > 0 && b.kit.some((id) => k.content.get('construct', id)?.class === 'weapon')
-  // 迷宮館在網內（CYBERSPACE 8.2、2.3）：要先潛入，而且每個隊員都要有橋。沒有登記 dive 的世界（單獨測迷宮館）照舊不查
+  // 迷宮館在網內（CYBERSPACE 8.2、2.3）：要先潛入，而且主角要有橋（沒有橋的隊友留在艙外）。沒有登記 dive 的世界（單獨測迷宮館）照舊不查
   if (k.activity.get(ACT_DIVE)) {
     if (!k.activity.active(state).some((a) => a.kind === ACT_DIVE)) p.push('迷宮館在網內：要先從接入點潛入，才報得了名。')
-    const bridgeless = party.filter((id) => !isRecord(state.actors[id]?.ext.bridge))
-    if (bridgeless.length) p.push(`${bridgeless.map((id) => entryWho(state, id)).join('、')}沒有橋：沒有橋的人進不了內海。`)
+    if (state.pc && !isRecord(state.actors[state.pc]?.ext.bridge)) p.push(`${entryWho(state, state.pc)}沒有橋：沒有橋的人進不了內海。`)
     // 潛入中不能換構裝：這一組能用的武器構裝一件都沒有，報得進去也一場打不贏（M3 審查應修 4 的一併查）
     if (party.length && k.activity.active(state).some((a) => a.kind === ACT_DIVE) && k.content.hasKind('construct')) {
       const usable = (c: { id: string; grade: number; weapon: boolean }): boolean => c.weapon && (b.kit.includes(c.id) || (b.own && c.grade <= b.max_grade))

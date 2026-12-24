@@ -41,7 +41,9 @@ export function deepView(k: Kernel, state: GameState): DeepView {
   const d = readDeep(state)
   const run = d.run
   const rules = deepRules(k)
-  const party = partyIds(state).map((id) => {
+  // 沒有在潛水時（SKIN 店）列整隊：以前跟著進來過的沒有橋的隊友身上可能還有軟珊瑚的變化，要看得到才改得掉
+  const inside = partyIds(state)
+  const party = (run ? inside : state.party.filter((id) => !!state.actors[id])).map((id) => {
     const value = state.actors[id]?.sink ?? 0
     return { id, name: nameOf(state, id), value, over100: Math.max(0, value - 100), calm: value >= rules.calm_at, marks: d.marks?.[id]?.length ?? 0, costume: costumeOf(run, id)?.style ?? null }
   })
@@ -72,6 +74,6 @@ export function deepView(k: Kernel, state: GameState): DeepView {
       block: onMap && marker?.mark === 'b' ? floatBlock(state, g!.at.sheet) : null,
     },
     pending: run.pending === 'current', options: optionsOf(k, state), party, last: d.last ?? null,
-    terrain: { keys: terrainOf(k, run), tether: tetherOf(run) ?? [], called: calledOf(run), mirror: Object.values(mirrorOf(run)).reduce((n, l) => n + l.length, 0) },
+    terrain: { keys: terrainOf(k, run), tether: tetherOf(run)?.every((id) => inside.includes(id)) ? tetherOf(run)! : [], called: calledOf(run).filter((id) => inside.includes(id)), mirror: Object.values(mirrorOf(run)).reduce((n, l) => n + l.length, 0) },
   }
 }

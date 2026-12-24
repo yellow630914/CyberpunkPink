@@ -8,7 +8,7 @@
 import type { ContentEntry, GameState, Kernel, Origin, UnitRef } from '../../core'
 import { contentAllowed, deriveRng, isRecord } from '../../core'
 import type { Axis, Zone } from './model'
-import { AXES, ENEMY_KIND, OWNER, ROGUE_KIND, TAG_KIND, axisOf, evRules, isZone, zoneAxis } from './model'
+import { AXES, ENEMY_KIND, OWNER, ROGUE_KIND, TAG_KIND, axisOf, evRules, isZone, partyIds, zoneAxis } from './model'
 
 type Cx = Pick<Kernel, 'content'>
 type RogueLite = { filter?: unknown; tag?: unknown }
@@ -99,7 +99,7 @@ export function pickOriginFoe(k: Kernel, state: GameState, o: { seed: number; ke
   const open = fragmentsOpen(k, state)
   if (!open.length) return null
   const rng = (what: string) => deriveRng({ seed: o.seed, cursor: 0 }, `evergleam/origin/${o.key}/${what}`)
-  const party = state.party.filter((id) => !!state.actors[id])
+  const party = partyIds(state)
   const who = party.length ? party[o.index % party.length]! : undefined
   const tags = who ? tagsOf(k, state, who) : []
   const base = open.filter((f) => !f.lord)

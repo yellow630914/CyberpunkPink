@@ -16,7 +16,7 @@
 
 import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -635,7 +635,9 @@ function planCheck(k: Kernel, state: GameState, entry: QuestEntry, spec: CheckSp
   let roller = pc
   let help: AssistPick | null = null
   if (team) {
-    const members = state.party.filter((id) => state.actors[id])
+    // 主角在內海時只算也在內海的人（檢定標籤 net；netrun、dive 發的）：沒有橋、留在艙外的隊友不擲也不協助
+    const inNet = (id: string): boolean => k.stats.checkTags(state, id, { attr: spec.attr, skill: spec.skill, tags }).includes(NET_TAG)
+    const members = state.party.filter((id) => state.actors[id] && (!inNet(pc) || inNet(id)))
     let best = -Infinity
     for (const id of members) {
       const t = total(id)

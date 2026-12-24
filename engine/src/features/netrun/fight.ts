@@ -139,7 +139,8 @@ export function eventFightPart(k: Kernel, state: GameState, event: string): Part
   const field: Record<string, boolean | number> = {}
   if (region.pressure === 'trace' && k.meters.has(TRACE)) field.trace = meterOf(k, state, TRACE, run.map)
   if (region.safe) field.safe = true
-  return { mode: NET_MODE, grade: run.grade as never, cover: clone(region.cover), field, origin: { ext } }
+  // 我方只有在網內的人：不給的話導演用整隊，沒有橋的隊友會被拉進網戰（一條軌都沒有，主角倒下後打不完）
+  return { mode: NET_MODE, grade: run.grade as never, cover: clone(region.cover), field, allies: partyOf(state).map((id) => ({ from: 'actor', id })), origin: { ext } }
 }
 
 /** 開戰（選了「開戰」）。 */

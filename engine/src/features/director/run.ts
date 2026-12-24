@@ -29,7 +29,7 @@
 
 import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, GenderId, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
 import {
-  ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
+  ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, NET_TAG, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
   rollCheck, tagsAllowed, attachActivityEnd, areaGrade, isSafeInt,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
@@ -268,7 +268,9 @@ function planCheck(k: Kernel, state: GameState, loaded: Loaded, spec: CheckSpec)
   let roller = pc
   let help: AssistPick | null = null
   if (loaded.scope?.roller === 'best') {
-    const team = state.party.filter((id) => state.actors[id])
+    // 主角在內海時只算也在內海的人（檢定標籤 net；netrun、dive 發的）：沒有橋、留在艙外的隊友不擲也不協助
+    const inNet = (id: string): boolean => k.stats.checkTags(state, id, { attr, skill: spec.skill, tags }).includes(NET_TAG)
+    const team = state.party.filter((id) => state.actors[id] && (!inNet(pc) || inNet(id)))
     let best = -Infinity
     for (const id of team) {
       const t = total(id)

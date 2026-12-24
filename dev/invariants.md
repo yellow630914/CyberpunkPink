@@ -6019,3 +6019,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4542 | 臨時人物的人情與記憶帶著名字；人情的結果行不露代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts` |
 | 4543 | 世界書的英文與數字關鍵字要整個字才算中，中文照子字串 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
 | 4544 | 名稱是常用詞、或和地方人物同名的商品，玩家的話加了引號才算提到 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4545 | 網內的隊伍只算有橋的人（`ext.bridge` 明寫 null 才算沒有）：過礁、沉船帶、深海、永晝園、群落、子網、迷宮館都不帶、不擲、不上場；舊存檔已開打的網戰，下一輪開頭請沒有橋的我方離場 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-net-party.test.ts` |
+| 4546 | 檢定標籤 `net` 只給在網內的人；主角在網內時，隊上代擲與協力只從這些人挑 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-net-party.test.ts`、`engine/tests/features/M6-quest-run.test.ts` |
+| 4547 | 要進內海的人有人燒傷還沒過時，內海面與它的每一條路都帶原因（`block`）；現實面不受影響 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-burn-face.test.ts` |
+| 4548 | 子網的巡邏不擋路：站到牠那個節點上算一個回合，擦身而過之後走得過去 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-patrol.test.ts` |

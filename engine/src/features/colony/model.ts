@@ -303,8 +303,8 @@ export function visitAfter(state: GameState, changes: readonly Change[]): Colony
 
 export const nameOfSite = (k: Pick<Kernel, 'content'>, id: string): string => colonyById(k, id)?.colony.name ?? id
 export const nameOf = (state: GameState, id: string): string => state.actors[id]?.name ?? id
-/** 隊伍（有角色資料的人，照隊伍的順序）。 */
-export const partyIds = (state: GameState): string[] => state.party.filter((id) => !!state.actors[id])
+/** 進群落與渡口的人（照隊伍的順序）：隊上有角色資料、有橋的（ext.bridge 明寫 null 才是沒有橋，和核心的 battleEntryBlock 同一條）；沒有橋的隊友留在艙外，不擲骰、不上場、不加沉溺、不算人數。 */
+export const partyIds = (state: GameState): string[] => state.party.filter((id) => !!state.actors[id] && state.actors[id]!.ext.bridge !== null)
 
 /** 一個人的生命上限（角色功能註冊的 max_hp；沒有人註冊時照設計書的公式）。 */
 export function maxHpOf(k: Pick<Kernel, 'stats'>, state: GameState, id: string): number {

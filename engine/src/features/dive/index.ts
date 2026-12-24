@@ -66,7 +66,7 @@ export const diveFeature: Feature = {
 
     k.content.defineKind<NetSiteEntry>({ kind: SITE_KIND, owner: OWNER, validate: netSiteProblems })
     // 檢定的情境標籤 net（M7-perk-stats；CHARACTER 4.5）：潛入網內的街區時，主角與隊上的人擲的檢定都在內海
-    k.stats.addCheckTags(OWNER, (state, actor) => (readDive(state) && (actor === state.pc || state.party.includes(actor)) ? [NET_TAG] : []))
+    k.stats.addCheckTags(OWNER, (state, actor) => (readDive(state) && (actor === state.pc || (state.party.includes(actor) && state.actors[actor]?.ext.bridge !== null)) ? [NET_TAG] : []))
 
     k.activity.define({
       kind: ACT, owner: OWNER, order: 85,
