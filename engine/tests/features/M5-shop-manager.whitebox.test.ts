@@ -39,9 +39,9 @@ describe('白箱 M5 店長：誰當得了（DOWNTIME 7.11）', () => {
     const { game: g } = HOME_SETUPS.shop()
     joinRoster(g, HAND.amy)
     expect(block(g, { npc: HAND.amy })).toBeNull()
-    for (const c of ['injured', 'lying_low', 'arrested', 'recovering']) {
+    for (const [c, word] of [['injured', '受傷'], ['lying_low', '躲風頭'], ['arrested', '被抓'], ['recovering', '手術後休養中']] as const) {
       cond(g, HAND.amy, c)
-      expect(block(g, { npc: HAND.amy }), c).toContain(`現在狀況不好（${c}）`)
+      expect(block(g, { npc: HAND.amy }), c).toContain(`現在狀況不好（${word}）`)
       cond(g, HAND.amy, c, true)
     }
     cond(g, HAND.amy, 'busy')

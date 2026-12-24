@@ -172,7 +172,7 @@ export const billsFeature: Feature = {
       clamp(e, ctx: EffectStepCtx) {
         if (e.item === undefined) return { effect: e }
         const line = currentLines(k, ctx.state).find((l) => l.id === e.item && l.kind === 'due')
-        if (!line) return { effect: null, note: { from: e.amount, to: 0, notice: `這一週沒有「${e.item}」這一項帳單，沒有算。` } }
+        if (!line) return { effect: null, note: { from: e.amount, to: 0, notice: '這一週沒有這一項帳單，沒有算。' } }
         if (ctx.level !== 'cap') return { effect: e }
         const half = Math.floor(line.raw * billRules(k).tweak_ratio)
         const current = readBills(ctx.state).tweaks[e.item] ?? 0
@@ -187,7 +187,7 @@ export const billsFeature: Feature = {
         : [{ op: 'bills.extra', name: e.name, amount: e.amount, weeks: e.weeks, pay: e.pay }]),
       describe(e, ctx) {
         if (e.item === undefined) return `帳單：新增${e.name}（${e.amount}，${e.weeks} 週）`
-        const name = currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? e.item
+        const name = currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? '這一項'
         return `帳單：${name} 這一週 ${sign(e.amount)}`
       },
     })
@@ -198,13 +198,13 @@ export const billsFeature: Feature = {
       validate: (raw) => [...(isText(raw.item) ? [] : ['item 要是帳單項目的 id']), ...(isSafeInt(raw.days) && raw.days >= 1 ? [] : ['days 要是大於 0 的整數'])],
       // 這一週沒有那一項整筆拿掉（B035，四條路都一樣）；寬限最多幾天只管 AI 與開著時玩家要的（ctx.level 是 cap；B034）
       clamp(e, ctx: EffectStepCtx) {
-        if (!currentLines(k, ctx.state).some((l) => l.id === e.item && l.kind === 'due')) return { effect: null, note: { from: e.days, to: 0, notice: `這一週沒有「${e.item}」這一項帳單，沒有算。` } }
+        if (!currentLines(k, ctx.state).some((l) => l.id === e.item && l.kind === 'due')) return { effect: null, note: { from: e.days, to: 0, notice: '這一週沒有這一項帳單，沒有算。' } }
         if (ctx.level !== 'cap') return { effect: e }
         const max = billRules(k).grace_max_days
         return e.days > max ? { effect: { ...e, days: max }, note: { from: e.days, to: max, limit: max, notice: `寬限最多 ${max} 天。` } } : { effect: e }
       },
       toChanges: (e, ctx) => [{ op: 'bills.grace', item: e.item, until: toMinutes(ctx.state.time) + e.days * 1440 }],
-      describe: (e, ctx) => `帳單：${currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? e.item} 寬限 ${e.days} 天`,
+      describe: (e, ctx) => `帳單：${currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? '這一項'} 寬限 ${e.days} 天`,
     })
 
     // debt 是併債與事件資料用的內部效果，不在 EVENTS 2.4 的清單裡：AI 與玩家要的結果不能用（ai: false）

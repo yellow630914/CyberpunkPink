@@ -1072,6 +1072,19 @@ describe('擋、保釋、大局、全城欠我、黑市門路', () => {
     expect(three.ally(1).pools.favor_small!.now).toBe(3)
   })
 
+  it('擋、保釋裝在夥伴身上：不替主角花人情（不觸發、不扣、不算次數）；主角自己的照舊（長局 L1-24、L8-23）', () => {
+    const hitter = { weapons: [testWeapon('pistol', 30)], ...quiet }
+    const a = field(['sk_fixer_face', 'sk_fixer_block', 'sk_fixer_bail'], { foes: [foe('minion', hitter as never), foe('minion', quiet as never)] })
+    a.ally(1).pools.favor_small = { now: 2, max: 2, regen: 0 }
+    a.ally(1).pools.favor_mid = { now: 1, max: 1, regen: 0 }
+    a.ally(1).actor = 'npc_mate'
+    const run = a.run(dice(20, 1, 1, 1, 1, 1, 1, 1))
+    expect(run.attack(a.foe(1), a.ally(2)).wound).toBe(true)
+    expect(run.setOut(a.ally(3), 'subdued', a.foe(1))).toBe(true)
+    expect([a.ally(1).pools.favor_small!.now, a.ally(1).pools.favor_mid!.now]).toEqual([2, 1])
+    expect(run.beats.filter((b) => /：(擋|保釋)/.test(b.text ?? ''))).toEqual([])
+  })
+
   it('擋的花費：不花行動點、只花小人情（每場 2 次）', () => {
     const game = play(['sk_fixer_face', 'sk_fixer_block'])
     expect(unit(game, 'a1').pools.favor_small).toEqual({ now: 0, max: 0, regen: 0 })

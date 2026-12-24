@@ -3126,7 +3126,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2420 | **`openProblems`** 驗 `foe_pr_round`（−3～3）、`foe_voice`（−10～10）、`foe_cells`、`foe_cost`；**`warProblems`** 驗 `foe_state.pr_round`、`foe_state.cost` | dev/adr/0044 第四節 | 「2420」 |
 | 2421 | **`commission_link` 的格式**：`link`／`opinion` 只寫一個；`stage`（`next`／`last`）只和種類或 `opinion`；`name`（1～20 字）只和種類或 `opinion`；`opinion` 照 2411 | AUD-E13；EVENTS 2.4 | 「2421」 |
 | 2422 | **寫種類**：挑這一種、還沒拿到、作用在後面（`next`）或最後一個階段（`last`）、作用得最早的現成連動（不挑 `op_*`）；挑不到做 `ev_<種類>_s<階段>`（效果照 `EVENT_LINK_EFFECT`、帶 `stage`）；同一批後面的照前面套上去之後的狀態挑；`effectsFor` 在那一段讀得到 | AUD-E13；dev/adr/0044 第二節 | 「2422」 |
-| 2423 | **拿不到的整筆拿掉並提醒**（`clamps` 的 notice、沒有變更）：不在副本裡、最後一個階段、已經拿過、id 查不到、沒有輿論戰；**AI 與要夾的玩家**只能寫種類、一件事最多一筆 | AUD-E13；EVENTS 2.4 | 「2423」 |
+| 2423 | **拿不到的整筆拿掉，不把內部原因寫給玩家看**（沒有變更、沒有 notice）：不在副本裡、最後一個階段、已經拿過、id 查不到、沒有輿論戰；**AI 與要夾的玩家**只能寫種類、一件事最多一筆 | AUD-E13；EVENTS 2.4 | 「2423」 |
 | 2424 | **寫 `opinion`**：`ev_op_<n>`（有幫你的鍵是 `ease`、沒有是 `trouble`）進 `run.links` 與 `def.links`（`effect.stage` 是那一場），`from_links` 加一列帶 `stage`；只在那一段的輿論戰算（還沒開打的這一段也算），別的階段不算；`planLink` 不改狀態 | AUD-E13；dev/adr/0044 第三節 | 「2424」 |
 | 2425 | **參數表與欄位表**：`params/effect/commission_link.json` 的例子過得了格式檢查；`commission_modifier.json`（`effect.opinion`、`also[].opinion`）、`commission.json`（`from_links` 的一列與 `stage`、`mod_fx[].opinion`）、`commission_type.json`（`from_links` 的一列）收新鍵 | DATA 1.3 | 「2425」 |
 
@@ -6025,3 +6025,16 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4548 | 子網的巡邏不擋路：站到牠那個節點上算一個回合，擦身而過之後走得過去 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-patrol.test.ts` |
 | 4549 | 匯入時檢查，不過就不寫內容包：`item` 效果不能指到設計圖；找人開頭而且寫了地點的任務，那個人的出沒表至少有一個時段在那裡 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `tools/import/lib/pack_checks.py`、`tools/import/tests/test_fix_long_t2.py` |
 | 4550 | 當舖只收不賣：貨架是空的、收 13 類、付現金；用正常價錢買來轉賣給它不會賺 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `engine/tests/features/fix-long-T2-pawn.test.ts` |
+| 4551 | 花人情的反應技能，只有主角自己的會自動發動；夥伴不替主角花人情（戰鬥與輿論戰） | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M1b-skill-gunner-broker.test.ts`、`engine/tests/features/M5-skill-opinion-b.test.ts` |
+| 4552 | 戰鬥用掉的人情，結算逐筆寫是誰欠的 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4553 | 戰敗後還有別的路可選時，事件的開頭等玩家選了看或接受才寫進紀錄與記憶 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-defeat.test.ts` |
+| 4554 | 被贖回而委託算失敗時，說明寫清楚回到進去之前、付的錢也退回 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4555 | 區域狀態讓店關門時，那間店也不洗錢 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4556 | 只有站在中間人自己的店裡，才查本人在不在；代名詞照人物的性別 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4557 | 帳單提示的差額等於實際缺口；兩種錢都收的項目會說可以換另一種付 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4558 | 檢定的加減列得出「重傷 −2」 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4559 | 內容用到的數值都有中文名；輿論戰的連動不露 id | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4560 | 戰敗事件的素材標題用名字，連到第二件也一樣 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-defeat.test.ts`、`engine/tests/features/fix-long-T6.test.ts` |
+| 4561 | 家裡的人做不了事的原因寫中文，不露狀況代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts`、`engine/tests/features/M5-shop-manager.whitebox.test.ts` |
+| 4562 | 退掉請來的人時，查不到的人寫「對方」，不露 id | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-fixer-pay.test.ts` |
+| 4563 | 主角在內海時，沒有橋的隊友不拿一起出門的歷練（在名冊上的照留在家的成數） | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-abilities.test.ts` |

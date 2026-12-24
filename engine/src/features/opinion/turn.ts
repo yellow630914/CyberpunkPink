@@ -3,7 +3,7 @@
 // 一方的格子被清空、或最後一回合對手動完，戰役標成結束（turn: 'ended'，result 算好），要玩家按「結算」（opinion.end）才交回活動；
 // 認輸與收下收買是玩家自己的決定，直接結算。
 
-import type { GameState, Kernel, ReportDraft } from '../../core'
+import type { ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, attachActivityEnd, endActivity, foldBeats, foldKey } from '../../core'
 import { applicableDefMods, cellsOwnedBy, planCapture } from './board'
 import { LOST_CHOICE_TEXT, warBlock } from './cards'
@@ -160,13 +160,20 @@ export function endTurnDraft(k: Kernel, state: GameState, input: EndTurnInput = 
   if (once && once.rule.do === 'visit') {
     w.pending = 'visit'
     w.foe_state.visited = true
-    run.note(`對手找上門了：${once.rule.squad ?? '一隊人'}往編輯台去。`, { tag: 'opinion.foe.visit', data: { squad: once.rule.squad ?? null }, plain: '對手的人找上門來了。' })
+    run.note(`對手找上門了：${foeName(k, w.foe.faction)}往編輯台去。`, { tag: 'opinion.foe.visit', data: { squad: once.rule.squad ?? null }, plain: '對手的人找上門來了。' })
     return run.draft(TURN_ACTION, 'visit', run.beats.map((b) => b.text).join(''))
   }
   const played = w.round
   advance(run, foePlanOf(input.foe_plan))
   // 對手那一回合的一句說法請 AI 寫（文字槽 pr_line）：寫進戰役的 foe_state.line，AI 關著就沒有這一句
   return { ...run.draft(TURN_ACTION, w.turn === 'ended' ? 'ended' : 'turn', run.beats.map((b) => b.text).join('')), texts: [{ slot: LINE_SLOT, ref: `${w.id}#${played}` }] }
+}
+
+/** 找上門的是誰：對手勢力的人（squad 是資料的代號，沒有名字，只留在 data 裡）。 */
+function foeName(k: Pick<Kernel, 'content'>, faction: string | undefined): string {
+  const f = faction !== undefined && k.content.hasKind('faction') ? k.content.get<ContentEntry & { name?: string; short?: string }>('faction', faction) : undefined
+  const name = f?.short ?? f?.name
+  return name ? `${name}的人` : '一隊人'
 }
 
 // ---- 收買的回應 ----

@@ -139,7 +139,7 @@ describe('W3-B7 寬限效果（EVENTS 2.4 節 grace；B035）：這一週沒有�
     const r = g.k.effects.resolve([{ kind: 'grace', item: 'nope', days: 3 }], effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(r.errors).toEqual([])
     expect(r.changes).toEqual([])
-    expect(JSON.stringify(r)).toContain('這一週沒有「nope」這一項帳單，沒有算。')
+    expect(JSON.stringify(r)).toContain('這一週沒有這一項帳單，沒有算。')
   })
   it('bill 效果的 item 不是文字：格式錯誤', () => {
     const { game: g } = makeCityGame()

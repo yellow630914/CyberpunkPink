@@ -229,7 +229,7 @@ const HINT_LINE = '把話停在嘴邊，下次再說。'
 /** 被夾住時的一句口氣（不寫機制名）。 */
 export function hintText(g: Gate, n: Pick<Npc, 'name' | 'gender'>): string {
   if (g.hint) return g.hint
-  const he = n.gender === 'male' ? '他' : '她'
+  const he = n.gender === 'male' || n.gender === 'femboy' ? '他' : '她'
   return g.need === RELATION_EVENT ? `${he}${HINT_EVENT}` : `${he}${HINT_LINE}`
 }
 

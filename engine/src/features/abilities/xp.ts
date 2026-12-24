@@ -4,11 +4,12 @@
 //
 // 誰是夥伴：不 import 名冊、也不讀它的 state.ext，只問核心的 party 與條件：
 // - 一起出門：核心的 party（不含主角自己）裡的人；名冊的同行（條件 in_tagalong，名冊註冊了才算；還沒有就沒有同行的人）。
+// - 主角在內海時（檢定標籤 net，潛網與 dive 發的），沒有橋的人（actor.ext.bridge 明寫 null）留在艙外，不算一起出門：在名冊上就照留在家的拿，不在名冊上沒有。
 // - 留在家：條件 in_roster 成立（名冊上的人）、又不在上面的人。沒有人註冊 in_roster 就沒有留在家的夥伴。
 // AI 給的一件事最多 10 點（CORE_RULES 7.1 節：事件 0～10）。
 
 import type { ActorId, Change, Effect, GameState, Kernel } from '../../core'
-import { isSafeInt } from '../../core'
+import { NET_TAG, isSafeInt } from '../../core'
 import { abilitiesOf } from './learn'
 import { abilityRules } from './loadout'
 import { OWNER } from './types'
@@ -26,7 +27,11 @@ export interface XpShare {
 
 type XpKernel = Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules'>
 
-/** 這一筆歷練點每個人拿多少：主角與一起出門的夥伴各 amount，留在家的夥伴 round(amount × xp_home_share)。 */
+/** 主角在內海、這個人沒有橋：留在艙外，不在場。 */
+const leftOutside = (k: Pick<Kernel, 'stats'>, state: GameState, who: ActorId, id: ActorId): boolean =>
+  id !== who && state.actors[id]?.ext.bridge === null && k.stats.checkTags(state, who, { attr: 'resolve', tags: [] }).includes(NET_TAG)
+
+/** 這一筆歷練點每個人拿多少：主角與一起出門的夥伴各 amount，留在家的（與留在艙外的）夥伴 round(amount × xp_home_share)。 */
 export function xpShares(k: XpKernel, state: GameState, who: ActorId, amount: number): XpShare[] {
   const out: XpShare[] = [{ id: who, share: amount, who: 'self' }]
   const kinds = new Set(k.conditions.kinds())
@@ -34,7 +39,8 @@ export function xpShares(k: XpKernel, state: GameState, who: ActorId, amount: nu
   const home = Math.round(amount * abilityRules(k).xp_home_share)
   for (const id of Object.keys(state.actors)) {
     if (id === who) continue
-    if (state.party.includes(id) || (kinds.has('in_tagalong') && k.conditions.test({ kind: 'in_tagalong', who: id }, ctx(id)))) out.push({ id, share: amount, who: 'along' })
+    const along = state.party.includes(id) || (kinds.has('in_tagalong') && k.conditions.test({ kind: 'in_tagalong', who: id }, ctx(id)))
+    if (along && !leftOutside(k, state, who, id)) out.push({ id, share: amount, who: 'along' })
     else if (kinds.has('in_roster') && k.conditions.test({ kind: 'in_roster', who: id }, ctx(id))) out.push({ id, share: home, who: 'home' })
   }
   return out
@@ -60,7 +66,7 @@ export function registerXp(k: Kernel): void {
     describe(e, ctx) {
       const name = (id: ActorId): string => ctx.state.actors[id]?.name ?? id
       const rest = xpShares(k, ctx.state, ctx.actor, e.amount).filter((s) => s.who !== 'self' && s.share > 0 && ctx.state.actors[s.id])
-      const tail = rest.map((s) => `${name(s.id)}${s.who === 'home' ? '（留在家）' : ''} +${s.share}`)
+      const tail = rest.map((s) => `${name(s.id)}${s.who !== 'home' ? '' : leftOutside(k, ctx.state, ctx.actor, s.id) && ctx.state.party.includes(s.id) ? '（留在艙外）' : '（留在家）'} +${s.share}`)
       return `歷練點 +${e.amount}${tail.length ? `；${tail.join('、')}` : ''}`
     },
   })

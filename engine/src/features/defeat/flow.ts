@@ -8,7 +8,7 @@
 //   事件做完或跳過之後才可以三選一；重來與回到階段照舊（事件造成的改變跟著快照回去）。
 //   接受 ＝ 一份帶 snapshot.drop 的 defeat.accept，組這一份時發 activity.end（kind defeat），回傳的變更、launch、rewind 併進去。
 //
-// 報告：defeat.pending（戰敗的開頭）、defeat.view（選了要看）、defeat.skip（選了不看）、defeat.accept、defeat.option。
+// 報告：defeat.pending（戰敗的開頭；還有別的路選得了時只寫輸了，開頭留到 defeat.view 或 defeat.accept）、defeat.view（選了要看）、defeat.skip（選了不看）、defeat.accept、defeat.option。
 // 沒有事件視窗可用（沒有人登記活動 event）時照 M1：只列出結果，一律是不演。
 // 不從戰鬥來的入口（entry.ts；dev/work/M5-defeat-entry.md）：等待中的戰敗帶 entry 欄位，沒有開打前的快照（接受、選項不帶 snapshot.drop）；
 // 事件怎麼開、演不演、接受怎麼結算都和戰鬥打輸同一套（openPending、settleSkipped 兩邊共用）。
@@ -191,7 +191,8 @@ interface Launched {
 function tryLaunch(k: Kernel, state: GameState, pending: PendingDefeat): Launched | { why: string } {
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
   if (!entry) return { why: `戰敗事件 ${pending.event} 不在內容裡` }
-  const origin: Origin = { by: OWNER, ref: pending.battle, ext: { event: pending.event } }
+  // setup.name：戰敗事件不在事件的內容裡，素材的紀錄用它當標題（和掃橋、打工的升階同一個寫法）
+  const origin: Origin = { by: OWNER, ref: pending.battle, ext: { event: pending.event, ...(entry.name ? { setup: { name: entry.name } } : {}) } }
   // ai_open: false：戰敗的開頭已經由散文槽 defeat_cliffhanger 寫了，戰敗事件的 event.open 不再宣告 event_open（M7-ai-wiring-a）
   const setup = { inline: inlineEvent(entry, pending.version, rewriteOf(k, state, entry)), version: pending.version, ai_open: false }
   try {
@@ -210,21 +211,30 @@ const draft = (state: GameState, action: string, summary: string, result: string
   kind: 'event', action, location: clone(state.location), party: [], timeline: [], changes, outcome: { result, summary }, ...more,
 })
 
+/** 選到的那一版的開頭（資料寫的靜態字）。版本沒寫 text 的（只換登場角色）用 default 的開頭（ADR 0056 1.1）。 */
+function openingOf(k: Pick<Kernel, 'content'>, pending: PendingDefeat): string {
+  const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
+  const v = entry?.versions[pending.version] ?? entry?.versions.default
+  return v?.text ?? entry?.versions.default?.text ?? '你輸了。'
+}
+
 /**
  * 戰敗開頭的那一份報告草稿：defeat.pending（敘事加上接受的話會發生什麼）。
+ * 還有別的路選得了（掛點 defeat.options：被贖回……）時只寫輸了，開頭與後果先不寫（held）：走那條路的話事件沒有發生過，不能留在紀錄與記憶裡。
  * always 而且沒有別的選項時帶 launch：事件視窗自己開起來；開不起來就改成只列出結果（不能讓這一步整個回滾）。
  * 回傳草稿與之後的等待中的戰敗（開起來是 playing、開不起來是 skipped；沒有改就是原本那一份）：戰鬥那一條等它改了才寫變更，入口一定要寫。
  */
 export function openPending(k: Kernel, state: GameState, pending: PendingDefeat): { out: ReportDraft; next: PendingDefeat } {
-  const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
-  const v = entry?.versions[pending.version] ?? entry?.versions.default
-  // 版本沒寫 text 的（只換登場角色）用 default 的開頭（ADR 0056 1.1）
-  const opening = v?.text ?? entry?.versions.default?.text ?? '你輸了。'
+  const options = optionsFor(k, state, pending)
+  if (options.some((o) => o.blocks.length === 0)) {
+    return { out: draft(state, 'defeat.pending', pending.outcome === 'surrender' ? '你投降了。' : '你輸了。', 'defeat', []), next: { ...pending, held: true } }
+  }
+  const opening = openingOf(k, pending)
   let lines = pending.lines
   // texts：前半段由 AI 寫（散文槽 defeat_cliffhanger；戰鬥打輸與入口兩條都走這裡）；結果那幾行（narration.results）永遠不動
   const out = draft(state, 'defeat.pending', opening, 'defeat', [], { narration: { results: lines }, texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] })
   let next = pending
-  if (!pending.skipped && stageOf(pending) === 'ask' && pending.view === 'always' && optionsFor(k, state, pending).length === 0) {
+  if (!pending.skipped && stageOf(pending) === 'ask' && pending.view === 'always' && options.length === 0) {
     const t = tryLaunch(k, state, pending)
     if ('launch' in t) {
       next = { ...pending, stage: 'playing' }
@@ -261,9 +271,13 @@ export function watchDefeat(k: Kernel, state: GameState): ReportDraft {
   // 開不起來不卡住玩家：改成只列出結果（和 openPending 一樣），三選一照常
   if (!('launch' in t)) {
     const lines = [...pending.lines, NOT_PLAYABLE_LINE]
-    return draft(state, 'defeat.skip', '戰敗事件演不起來，直接看結果。', 'skip', [extChange({ ...pending, skipped: true, stage: 'played', lines })], { narration: { results: lines } })
+    return draft(state, 'defeat.skip', '戰敗事件演不起來，直接看結果。', 'skip', [extChange({ ...pending, skipped: true, stage: 'played', lines })], { narration: { results: pending.held ? [NOT_PLAYABLE_LINE] : lines } })
   }
-  return draft(state, 'defeat.view', '你選擇看完戰敗事件。', 'view', [extChange({ ...pending, stage: 'playing' })], { launch: [t.launch] })
+  const { held, ...rest } = pending
+  // 開頭先前沒寫（held）的在這裡寫，AI 也在這一份寫開頭；result 用 defeat，和 defeat.pending 的那一份一樣認
+  return draft(state, 'defeat.view', held ? openingOf(k, pending) : '你選擇看完戰敗事件。', held ? 'defeat' : 'view', [extChange({ ...rest, stage: 'playing' })], {
+    launch: [t.launch], ...(held ? { texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] } : {}),
+  })
 }
 
 /** 選了不看戰敗事件（存檔規則是「可以跳過」時）：照「不演」結算，等玩家三選一。 */
@@ -272,7 +286,7 @@ export function skipDefeat(_k: Kernel, state: GameState): ReportDraft {
   if (!pending) throw new Error('沒有等待中的戰敗。')
   if (pending.view !== 'skippable') throw new ActionBlocked(pending.view === 'always' ? '存檔規則設成一律要看戰敗事件。' : '存檔規則設成不看戰敗事件，這一次本來就只列出結果。')
   if (pending.skipped || stageOf(pending) !== 'ask') throw new ActionBlocked('現在不用決定要不要看戰敗事件。')
-  return draft(state, 'defeat.skip', '你選擇不看戰敗事件，直接看結果。', 'skip', [extChange({ ...pending, skipped: true, stage: 'played' })], { narration: { results: pending.lines } })
+  return draft(state, 'defeat.skip', '你選擇不看戰敗事件，直接看結果。', 'skip', [extChange({ ...pending, skipped: true, stage: 'played' })], { narration: { results: pending.held ? [] : pending.lines } })
 }
 
 // ---- 戰敗事件 chain 到另一件戰敗事件（M7-small-5；dev/adr/0060 第三節） ----
@@ -414,7 +428,7 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), party: [], timeline,
     changes: [...changes, ...end.changes, ...closing(state, pending, [...changes, ...end.changes])],
-    outcome: { result: 'accepted', summary: `你接受了這個結果。${commissionNote(pending.origin, fails)}` },
+    outcome: { result: 'accepted', summary: `${pending.held ? `${openingOf(k, pending)}\n` : ''}你接受了這個結果。${commissionNote(pending.origin, fails)}` },
     narration: { results },
     ...(thenLaunch.length ? { launch: thenLaunch } : {}),
   }

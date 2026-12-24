@@ -443,23 +443,39 @@ export interface BillPreview {
 }
 
 /**
- * 付不清時怎麼辦（0f9；FIXER 4、TRADE 7）：收現金的項目帳戶不夠而現金夠，就叫玩家改用現金付；
+ * 付不清時怎麼辦（0f9；FIXER 4、TRADE 7）：兩種錢都收的項目，這一種不夠而另一種夠，就叫玩家換一種付；
  * 其餘看現金晶片能不能洗成帳戶（洗錢據點的現況由交易功能回答，畫面另外列），沒有現金就說賣東西或停掉那一項。
+ * 差多少是扣掉手上還剩的錢之後的（不是整項的金額；和 BillPreview.money 的 short 同一個算法）；前面的解決了就付得起的項目不另外寫。
  */
-function hintsOf(state: GameState, lines: PlanLine[]): string[] {
+function hintsOf(state: GameState, plan: Pick<WeekPlan, 'lines' | 'income' | 'paid' | 'unpaid'>): string[] {
   const out: string[] = []
   const fmtC = (n: number): string => `C$${n.toLocaleString('en-US')}`
-  const cashLeft = state.money.cash - lines.filter((l) => l.kind === 'due' && l.pool === 'cash').reduce((n, l) => n + l.paid, 0)
-  for (const l of lines) {
+  const left: Record<Pool, number> = { cred: state.money.cred + plan.income.cred - plan.paid.cred, cash: state.money.cash + plan.income.cash - plan.paid.cash }
+  /** 這一種錢自己的項目都付完還多的：換一種錢付只能用這些 */
+  const spare: Record<Pool, number> = { cred: left.cred - plan.unpaid.cred, cash: left.cash - plan.unpaid.cash }
+  for (const l of plan.lines) {
     if (l.kind !== 'due' || l.unpaid <= 0) continue
-    if (l.pool === 'cred' && l.pay === 'either' && cashLeft >= l.unpaid) {
-      out.push(`「${l.name}」收現金，你的現金晶片夠付：在那一列按「帳戶」，換成現金付。`)
-    } else if (l.pool === 'cred') {
+    const other: Pool = l.pool === 'cred' ? 'cash' : 'cred'
+    const either = l.pay === 'either'
+    if (either && spare[other] >= l.unpaid) {
+      spare[other] -= l.unpaid
+      out.push(l.pool === 'cred'
+        ? `「${l.name}」收現金，你的現金晶片夠付：在那一列按「帳戶」，換成現金付。`
+        : `「${l.name}」也收帳戶，你的帳戶夠付：在那一列按「現金晶片」，換成扣帳戶。`)
+      continue
+    }
+    const short = Math.max(0, l.unpaid - left[l.pool])
+    left[l.pool] = Math.max(0, left[l.pool] - l.unpaid)
+    if (short === 0) continue
+    if (l.pool === 'cred') {
+      const what = either ? `「${l.name}」帳戶差 ${fmtC(short)}，換成現金付也不夠` : `「${l.name}」只收帳戶，帳戶差 ${fmtC(short)}`
       out.push(state.money.cash > 0
-        ? `「${l.name}」只收帳戶，帳戶差 ${fmtC(l.unpaid)}；你有現金晶片 ${fmtC(state.money.cash)}，要先洗錢換成帳戶（抽成一成到兩成，右邊「補上差額」列出洗錢的地方與現在能不能洗）。`
-        : `「${l.name}」只收帳戶，帳戶差 ${fmtC(l.unpaid)}；可以賣東西換錢，或把這一項設成不付。`)
+        ? `${what}；你有現金晶片 ${fmtC(state.money.cash)}，要先洗錢換成帳戶（抽成一成到兩成，右邊「補上差額」列出洗錢的地方與現在能不能洗）。`
+        : `${what}；可以賣東西換錢，或把這一項設成不付。`)
     } else {
-      out.push(`「${l.name}」要付現金晶片，現金差 ${fmtC(l.unpaid)}；帳戶的錢要先洗成現金晶片，或賣東西換錢。`)
+      out.push(either
+        ? `「${l.name}」現金差 ${fmtC(short)}，換成扣帳戶也不夠；帳戶的錢可以先洗成現金晶片，或賣東西換錢。`
+        : `「${l.name}」要付現金晶片，現金差 ${fmtC(short)}；帳戶的錢要先洗成現金晶片，或賣東西換錢。`)
     }
   }
   return [...new Set(out)]
@@ -480,7 +496,7 @@ export function billPreview(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'ti
     week: plan.week, at: plan.at, deferred: bills.due.length > 0, mult: state.rules.billMult, lines: plan.lines,
     money: { cred: money('cred'), cash: money('cash') }, stopsAt: plan.stopsAt,
     overdue: bills.overdue, slope, slopeIfShort: plan.short ? nextOverdue : null, step: plan.short ? STEPS[nextOverdue - 1]! : null,
-    hints: plan.short ? hintsOf(state, plan.lines) : [],
+    hints: plan.short ? hintsOf(state, plan) : [],
   }
 }
 

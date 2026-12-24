@@ -13,6 +13,9 @@ import { limitsOf, residentsOf, roomForResident, weekOf } from './people'
 export const NO_DATA = '還沒有這個人的資料。'
 export const RESIDENT_ACTION = 'home.resident'
 
+/** 狀況的中文名（原因句用；不露代號） */
+export const CONDITION_WORD: Readonly<Record<string, string>> = { injured: '受傷', lying_low: '躲風頭', arrested: '被抓', recovering: '手術後休養中' }
+
 export const nameOf = (state: Pick<GameState, 'actors'>, npc: string): string => state.actors[npc]?.name ?? npc
 
 /** 這個量表有沒有人定義（沒有的話，那一種入口就查不到這個人的資料）。 */

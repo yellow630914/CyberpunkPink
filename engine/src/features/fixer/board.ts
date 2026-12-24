@@ -8,7 +8,7 @@ import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, inFacilit
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
-import { presenceHoursText, shopClosedReason, shopHoursText } from './shop'
+import { atShopOf, presenceHoursText, shopClosedReason, shopHoursText } from './shop'
 
 declare module '../../core' {
   interface HookMap {
@@ -196,7 +196,9 @@ export interface BoardRow {
 export interface BoardView {
   fixer: string
   name: string
-  /** 她肯不肯見你（信譽不夠就不肯，沒有委託可以看） */
+  /** 代名詞（他／她；查不到性別是「對方」）：畫面寫到這位中間人時用 */
+  pronoun: string
+  /** 肯不肯見你（信譽不夠就不肯，沒有委託可以看） */
   open: boolean
   reason: string | null
   rep: number
@@ -264,17 +266,24 @@ export function fixerGate(k: Kernel, state: GameState, fixer: FixerEntry): strin
   return null
 }
 
+const PRONOUN: Readonly<Record<string, string>> = { female: '她', male: '他', femboy: '他', trans_f: '她', futa: '她' }
+/** 這位中間人的代名詞：照人物的性別（狀態裡的人優先，沒見過的看內容）；查不到是「對方」。 */
+export function fixerPronoun(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, fixer: Pick<FixerEntry, 'npc'>): string {
+  const g = state.actors[fixer.npc]?.gender ?? (k.content.hasKind('npc') ? k.content.get<ContentEntry & { gender?: unknown }>('npc', fixer.npc)?.gender : undefined)
+  return PRONOUN[String(g ?? '')] ?? '對方'
+}
+
 /**
- * 中間人本人不在店裡（D17；SITES 17.4）：只在設施的小地圖裡看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡（營業時間：…）。」（店現在沒開、而且資料有營業時間才寫營業時間；店開著就寫她平常在店的時段，查不到就不加括號；0ji、0ll-D）。
+ * 中間人本人不在店裡（D17；SITES 17.4）：只有主角就站在她自己的店裡（設施的小地圖）才看，站在別人的店裡不看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡（營業時間：…）。」（店現在沒開、而且資料有營業時間才寫營業時間；店開著就寫她平常在店的時段，查不到就不加括號；0ji、0ll-D）。
  */
 export function fixerAway(k: Kernel, state: GameState, fixer: FixerEntry): string | null {
-  if (!inFacilityRoom(k, state) || fixer.npc === '' || !k.conditions.kinds().includes('npc_here')) return null
+  if (!inFacilityRoom(k, state) || !atShopOf(k, state, fixer) || fixer.npc === '' || !k.conditions.kinds().includes('npc_here')) return null
   if (k.conditions.test({ kind: 'npc_here', npc: fixer.npc }, { state, stats: k.stats, timeRules: k.timeRules })) return null
   // 營業時間只在店現在沒開的時候寫（0ll-D：店開著、只是她本人不在，寫營業時間會讓人以為是時間不對）；
   // 店開著（含一直開）、只是她本人不在：寫她平常在店的時段，不然地圖寫「全天」、這裡又說不在，玩家不知道什麼時候來（0jn）
   const hours = shopClosedReason(k, state, fixer) ? shopHoursText(k, fixer) : null
   const presence = hours ? null : presenceHoursText(k, fixer)
-  return `${fixer.name ?? fixer.id}現在不在店裡${hours ? `（營業時間：${hours}）` : presence ? `（她平常在店裡的時間：${presence}）` : ''}。`
+  return `${fixer.name ?? fixer.id}現在不在店裡${hours ? `（營業時間：${hours}）` : presence ? `（${fixerPronoun(k, state, fixer)}平常在店裡的時間：${presence}）` : ''}。`
 }
 
 /** 站在這間設施上找得到的中間人（fixersHere）。 */
@@ -312,15 +321,16 @@ export function board(k: Kernel, state: GameState, fixerId: string): BoardView {
   const fixer = fixerEntry(k, fixerId)
   const rep = meterOf(k, state, 'rep')
   const name = fixer.name ?? fixer.id
+  const pronoun = fixerPronoun(k, state, fixer)
   // 肯不肯見你（信譽、後台勢力的懸賞）
   const gate = fixerAway(k, state, fixer) ?? shopClosedReason(k, state, fixer) ?? fixerGate(k, state, fixer)
-  if (gate) return { fixer: fixer.id, name, open: false, reason: gate, rep, offers: [], problems: [] }
+  if (gate) return { fixer: fixer.id, name, pronoun, open: false, reason: gate, rep, offers: [], problems: [] }
   const { offers, problems } = rawOffers(k, state, fixer)
   const table = tableOf(state, fixer.id)
   const hand = new Set(jobsOf(state).map((j) => j.id))
   const rules = fixerRules(k)
   const rows = offers.filter((o) => !hand.has(o.id) && !table[o.id]?.banned).map((o) => rowOf(k, state, fixer, o, table[o.id], rep, rules))
-  return { fixer: fixer.id, name, open: true, reason: null, rep, offers: rows, problems }
+  return { fixer: fixer.id, name, pronoun, open: true, reason: null, rep, offers: rows, problems }
 }
 
 /** 找今天桌上的一件委託（交涉、接案用）；找不到丟 ActionBlocked。 */
@@ -361,7 +371,7 @@ export function haggle(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
     degree === 'critical' ? `談得很漂亮，報酬加了一成：${formatAmount(base)} → ${formatAmount(reward)}。`
       : degree === 'success' ? `談成了，報酬多了一點：${formatAmount(base)} → ${formatAmount(reward)}。`
         : degree === 'fail' ? '沒談動，報酬照原來的。這件委託已經談過一輪了。'
-          : `你惹毛了${fixer.name ?? fixer.id}，她今天不會再給你這一件。`,
+          : `你惹毛了${fixer.name ?? fixer.id}，${fixerPronoun(k, state, fixer)}今天不會再給你這一件。`,
   ]
   return draft(state, 'fixer.haggle', degree, `和${fixer.name ?? fixer.id}談「${row.offer.title}」的報酬：${DEGREE_NAME[degree]}。`, [
     { op: 'rng', advance: 1 },

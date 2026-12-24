@@ -105,10 +105,8 @@ export function meterEffectDef(def: MeterDef, meters: MeterRegistry): EffectDef<
     // 把這一筆定成實際要動的量：解出鍵、修正、夾在現在的範圍裡（ctx.state 已經包含這一批前面幾筆的結果）。已經到頭的整筆拿掉
     clamp: (e, ctx) => {
       const key = e.key ?? defaultMeterKey(def, ctx.state)
-      if (key === undefined) {
-        const where = def.keyed === 'map' ? '你現在不在任何一張地圖上' : '你現在不在任何一區'
-        return { effect: null, note: { from: e.amount, to: 0, notice: `這一筆要算在你現在所在的${def.keyed === 'map' ? '地圖' : '區'}，但${where}，所以沒有記下來。` } }
-      }
+      // 解不出鍵（不在地圖上、不在任何一區）：整筆拿掉，不提醒——這是記帳的事，玩家看了只會以為是程式出錯
+      if (key === undefined) return { effect: null }
       // 不分來源（內建也算）：這個鍵現在不收就整筆拿掉並提醒（例：沉溺區裡沒有追蹤度；dev/adr/0022 F4）
       // 來源不是內建的（AI、玩家要的）：另外問 accepts（例：警戒只在委託副本裡有、忠誠只有名冊上的人有）
       const refuse = def.refuse?.(ctx.state, key) || (ctx.level !== 'builtin' ? def.accepts?.(ctx.state, key) : null)

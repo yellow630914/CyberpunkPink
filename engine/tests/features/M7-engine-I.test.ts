@@ -690,13 +690,15 @@ describe('不變式 2583：commission_mod 改後面一個階段（預設最後�
     expect(foes[0]!.grade).toBe(Math.min(5, plain[0]!.grade + DEFAULT_COMMISSION_RULES.hard_grade_up))
   })
 
-  it('現在就在那一段、已經開打：遭遇類的拿掉並提醒；全部對不上整筆落空', () => {
+  it('現在就在那一段、已經開打：遭遇類的拿掉，不把原因寫給玩家看；全部對不上整筆落空', () => {
     const g = officeGame()
     toStage(g, 3)
     enterMeat(g)
     const r = g.k.effects.resolve([{ kind: MOD_EFFECT, extra_elite: 1 }] as never, effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(r.changes).toEqual([])
-    expect(r.clamps.map((c) => c.notice).join()).toMatch(/已經開打/)
+    expect(r.lines).toEqual([])
+    expect(r.clamps).toEqual([])
+    expect(planMod(runOf(g), { kind: MOD_EFFECT, extra_elite: 1 })).toMatchObject({ ok: false, why: expect.stringMatching(/已經開打/) })
     const both = g.k.effects.resolve([{ kind: MOD_EFFECT, extra_elite: 1, client_upset: true }] as never, effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(both.changes).toHaveLength(1)
     g.k.changes.applyAll(g.state, both.changes)

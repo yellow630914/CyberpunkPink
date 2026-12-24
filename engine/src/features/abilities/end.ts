@@ -2,13 +2,25 @@
 // 每件委託的次數與預備（寫回 actor.ext.abilities）。dev/adr/0015 E2、E3、E4；M2-favors。
 
 import type { BattleKernel, BattleState, Change, GameState } from '../../core'
-import { modeOf } from '../../core'
+import { clone, modeOf } from '../../core'
 import { FAVORS } from './format'
 import { abilitiesOf } from './learn'
 import type { AbilityEntry, AbilityState } from './types'
 import { commissionKeyOf, favorCountOf, favorPool } from './use'
 import { broughtPrep } from './unitdata'
 import { walletActor, walletOf } from './wallet'
+
+/** 這一場用掉的人情，一筆一行（結算的結果用）：照套用的順序逐筆在副本上問變更自己的說法，才寫得出是誰欠的。 */
+export function favorLines(k: Pick<BattleKernel, 'changes'>, state: GameState, changes: readonly Change[]): string[] {
+  const spends = changes.filter((c) => c.op === 'favor.spend')
+  if (spends.length === 0) return []
+  const work = clone(state)
+  return spends.flatMap((c) => {
+    const line = k.changes.describe(work, [c])
+    k.changes.applyAll(work, [c])
+    return line
+  })
+}
 
 /**
  * 結束時的變更。k 給了而且有人註冊 favor.spend（人情的功能裝著）時，人情池用掉幾個就發幾筆 `favor.spend { dir: 'owed_to_pc', size }`

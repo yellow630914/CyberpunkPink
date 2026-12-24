@@ -76,6 +76,14 @@ export const BUSY_REASON = '輿論戰進行中，要先打完（或認輸）。'
 
 export const CELLS = ['doujin', 'tape', 'fanclub', 'sakura', 'kaleido', 'nightingale', 'wall', 'whisper', 'relay'] as const
 export type Cell = (typeof CELLS)[number]
+/** 委託的連動給玩家看的名字：查內容的 commission_link（委託功能定義，只用字串讀）；事件現做的（ev_…）內容裡沒有，寫通稱，不露 id。 */
+export function linkName(k: Pick<Kernel, 'content'>, id: string): string {
+  const e = k.content.hasKind('commission_link') ? k.content.get<ContentEntry & { name?: unknown }>('commission_link', id) : undefined
+  return typeof e?.name === 'string' && e.name !== '' ? e.name : LINK_FALLBACK[id] ?? '事件給的連動'
+}
+/** 輿論戰自己的三個結果連動：內容沒寫名字時用的 */
+const LINK_FALLBACK: Readonly<Record<string, string>> = { op_major: '輿論大勝', op_minor: '輿論小勝', op_lost: '輿論敗' }
+
 export const CELL_NAME: Record<Cell, string> = {
   doujin: '同人圈', tape: '帶子街', fanclub: '應援圈', sakura: '緋櫻映畫', kaleido: '萬華鏡', nightingale: '夜鶯直播', wall: '牆報', whisper: '街上的耳語', relay: '地下轉播站',
 }

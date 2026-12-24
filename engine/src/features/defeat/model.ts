@@ -151,6 +151,8 @@ export interface PendingDefeat {
   then?: string
   /** 輸掉那一刻身上的現金（事件演的時候選項立刻生效，已經被拿走的要從「最多拿」扣掉；舊存檔沒有就照現在的現金算） */
   cash0?: number
+  /** 事件的開頭還沒寫出來：還有別的路可以選（被贖回……），選了那條路這件事就沒發生過，所以等真的要演（defeat.view）或接受（defeat.accept）才寫 */
+  held?: true
 }
 
 /** 斷線那一種等待中的戰敗的 event（沒有這一件事件）。 */

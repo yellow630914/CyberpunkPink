@@ -11,7 +11,7 @@
 
 import type { Change, CheckRoll, Condition, ContentEntry, ConditionCtx, Degree, Effect, GameState, Kernel, ReportDraft, ReportTrigger, RollPart, TimelineBeat } from '../../core'
 import { ActionBlocked, busyBy, checkParts, computeDegree, dcFor, deriveRng, effectCtx, endSentence, formatAmount, joinSentences, makeCheck, rollCheck, tagsAllowed, toMinutes } from '../../core'
-import { askCondition, nameOf } from './lodge'
+import { CONDITION_WORD, askCondition, nameOf } from './lodge'
 import type { Base, HomeState, Pool, ShopLast, ShopRow } from './model'
 import { POOL_NAME, basesHere, isText, launderTip, mainBase, nowOf, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
@@ -154,7 +154,7 @@ function rosterBlock(k: Kernel, state: GameState, b: Base, kind: ShopKindEntry, 
         return info.note ? `${name}已經在${info.note}忙了。` : `${name}正在忙別的事，現在沒空。`
       }
       if (!hasCond(state, npc, c)) continue
-      return `${name}現在狀況不好（${c}），顧不了店。`
+      return `${name}現在狀況不好（${CONDITION_WORD[c]}），顧不了店。`
     }
   }
   if (kind.manager) {

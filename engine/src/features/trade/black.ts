@@ -8,9 +8,9 @@
 // 讀別人的只經由量表（rep、favor）、條件（has_favor、at_own_shop）、核心的 REP_TIERS。不 import 別的功能。
 
 import type { Change, Condition, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, REP_TIERS, REP_TIER_NAME, clone, formatAmount, meterOf, repTierOf, toMinutes, weekdayOf, weeklyRule } from '../../core'
+import { ActionBlocked, REP_TIERS, REP_TIER_NAME, clone, districtShopClosed, formatAmount, meterOf, repTierOf, toMinutes, weekdayOf, weeklyRule } from '../../core'
 import type { LaunderSite, ShopEntry, TradeItem } from './model'
-import { round, shopEntry, shopTypeOf, shopsAt, tradeChange, tradeOf, tradeRules } from './model'
+import { facilityTypeOf, round, shopEntry, shopTypeOf, shopsAt, tradeChange, tradeOf, tradeRules } from './model'
 
 export const ESCORT_ACTION = 'trade.escort'
 export const LAUNDER_ACTION = 'trade.launder'
@@ -173,9 +173,19 @@ function placeBlock(k: Kernel, state: GameState, id: string, site: LaunderSite):
   return at.length > 0 ? `你不在${site.name}：要到${at.join('、')}。` : `${site.name}現在沒有開張的店面，${site.exchange === true ? '換' : '洗'}不了。`
 }
 
-const hereShop = (k: Kernel, state: GameState, id: string): string | null => {
+const siteShop = (k: Kernel, state: GameState, id: string): ShopEntry | undefined => {
   const { block, facility } = state.location
-  return facility ? shopsAt(k, block, facility).find((s) => s.launder === id)?.id ?? null : null
+  return facility ? shopsAt(k, block, facility).find((s) => s.launder === id) : undefined
+}
+const hereShop = (k: Kernel, state: GameState, id: string): string | null => siteShop(k, state, id)?.id ?? null
+
+/** 區域狀態讓腳下這間洗錢的店關門（火拼、掃蕩……）：和買賣同一條規則、同一句話（checkout.ts 的 shopBlock）。 */
+function shutBlock(k: Kernel, state: GameState, id: string): string | null {
+  const shop = siteShop(k, state, id)
+  if (!shop) return null
+  const type = facilityTypeOf(k, shop)
+  const s = districtShopClosed(k, state, { id: shop.id, district: shop.district, ...(shop.block ? { block: shop.block } : {}), ...(type ? { type } : {}), ...(shop.backer ? { backer: shop.backer } : {}) })
+  return s ? `${s.name}：${shop.name}今天沒開門。` : null
 }
 
 /** 這個洗錢據點在哪幾間店（內容的 shop.launder 指它的）：「區名・街區名的店名」。 */
@@ -190,10 +200,12 @@ export function launderPlaces(k: Pick<Kernel, 'content'>, id: string): string[] 
   return out
 }
 
-/** 這個據點現在洗不洗得了（和金額無關）：營業時間、星期、勢力好感、所在位置。 */
+/** 這個據點現在洗不洗得了（和金額無關）：所在位置、區域狀態關門、星期、營業時間、勢力好感。 */
 function siteBlock(k: Kernel, state: GameState, id: string, site: LaunderSite): string | null {
   const place = placeBlock(k, state, id, site)
   if (place) return place
+  const shut = shutBlock(k, state, id)
+  if (shut) return shut
   if (site.weekdays && !site.weekdays.includes(weekdayOf(state.time, k.timeRules))) return `${site.name}今天沒開。`
   if (site.hours) {
     const [from, to] = site.hours

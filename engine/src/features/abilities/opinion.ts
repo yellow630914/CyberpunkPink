@@ -264,7 +264,8 @@ function passiveOf(k: Pick<Kernel, 'effects'>, state: GameState, held: Held, id:
   }
   if (ab.kind === 'reaction' && Array.isArray(col.effects)) {
     const u = opinionUse(ab)
-    const spend = spendOf(k, u, grade)
+    // 花人情的反應會自己發動：人情是主角的，別人不替他花（和戰鬥同一條，reactions.ts）；either 的只剩預留編輯點那一種
+    const spend = u.favor !== undefined && actor !== state.pc ? undefined : spendOf(k, u, grade)
     const limit = limitOf(u)
     const base = {
       on: col.on as string | string[],

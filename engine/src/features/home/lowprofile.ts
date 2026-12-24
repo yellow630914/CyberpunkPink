@@ -7,7 +7,7 @@
 import type { GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, busyBy, toMinutes, weeklyRule } from '../../core'
 import { activityBlock, draftOf } from './draft'
-import { askCondition, nameOf } from './lodge'
+import { CONDITION_WORD, askCondition, nameOf } from './lodge'
 import { mainBase } from './model'
 
 export const LIE_LOW_ACTION = 'home.lie_low'
@@ -37,7 +37,7 @@ export function lieLowBlock(k: Kernel, state: GameState, npc: string): string | 
   if (isLyingLow(state, npc)) return `${name}已經在躲風頭了。`
   const busy = busyBy(state, npc, toMinutes(state.time))
   if (busy) return busy.note ? `${name}已經在${busy.note}忙了。` : `${name}正在忙別的事，現在沒空。`
-  for (const c of ['injured', 'arrested', 'recovering']) if (holds(state, npc, c)) return `${name}現在的狀況不能躲風頭（${c}）。`
+  for (const c of ['injured', 'arrested', 'recovering']) if (holds(state, npc, c)) return `${name}現在的狀況不能躲風頭（${CONDITION_WORD[c]}）。`
   return null
 }
 

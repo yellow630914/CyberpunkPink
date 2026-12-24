@@ -191,13 +191,13 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
   }
 }
 
-/** 待扣的句子：戰役裡存著的戰役外的效果，用效果自己的說明（沒有人註冊的、格式不成立的寫「結算時略過」）。 */
+/** 待扣的句子：戰役裡存著的戰役外的效果，用效果自己的說明（沒有人註冊的、格式不成立的寫「結算時略過」；效果的代號不給玩家看）。 */
 function pendingOut(k: Kernel, state: GameState, out: Array<Record<string, unknown>>): string[] {
   const ctx = effectCtx(k, state, { source: 'builtin' })
   return out.map((e) => {
     const kind = typeof e.kind === 'string' ? e.kind : '?'
-    if (!k.effects.has(kind) || k.effects.validate([e as never], ctx).length > 0) return `待扣：${kind}（這個效果現在沒有人處理，結算時略過）。`
+    if (!k.effects.has(kind) || k.effects.validate([e as never], ctx).length > 0) return '待扣：這一筆現在扣不了，結算時略過。'
     const res = k.effects.resolve([e as never], ctx)
-    return res.errors.length === 0 && res.lines[0] ? `待扣：${res.lines[0]}` : `待扣：${kind}。`
+    return res.errors.length === 0 && res.lines[0] ? `待扣：${res.lines[0]}` : '待扣：結算時才算。'
   })
 }

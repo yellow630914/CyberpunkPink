@@ -7,7 +7,7 @@
 import type { GameState, Kernel, OpinionOpenRow, Origin } from '../../core'
 import { ActionBlocked, clone, isRecord, isSafeInt, opinionOpenProblems } from '../../core'
 import type { OpOpen } from './hooks'
-import { CELL_NAME, OPPONENT_KIND, TOPIC_KIND, cardCatalog, isCell, cellKey, opinionRules, prActions } from './model'
+import { CELL_NAME, OPPONENT_KIND, TOPIC_KIND, cardCatalog, isCell, cellKey, linkName, opinionRules, prActions } from './model'
 import type { Cell } from './model'
 import type { OpinionSetup } from './start'
 import { skeleton } from './start'
@@ -147,7 +147,7 @@ function amountsOf(s: OpinionOpenRow): Amounts {
 
 function mk(k: Pick<Kernel, 'content'>, source: FaceOpenItem['source'], got: boolean, spec: OpinionOpenRow, ref?: string): FaceOpenItem {
   const base = got ? amountsOf(spec) : { ...NONE, cells: [], foe_cells: [], foe_cost: {} }
-  const head = source === 'base' ? '開場的底子' : source === 'branch' ? '這條路的開場' : source === 'mod' ? '委託的狀況' : got ? `前面拿到的「${ref}」` : `前面沒有拿到「${ref}」`
+  const head = source === 'base' ? '開場的底子' : source === 'branch' ? '這條路的開場' : source === 'mod' ? '委託的狀況' : got ? `前面拿到的「${linkName(k, ref!)}」` : `前面沒有拿到「${linkName(k, ref!)}」`
   const id = source === 'link' ? { link: ref! } : source === 'mod' ? { mod: ref! } : {}
   return { source, ...id, got, ...base, line: got ? `${head}：${describe(k, base)}` : `${head}，這一項沒有加成` }
 }

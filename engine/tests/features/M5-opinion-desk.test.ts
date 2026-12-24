@@ -1398,7 +1398,7 @@ describe('view 欄位（M5 收尾修正批乙 14；只加不改）：opinion', (
     const out = view(g).pending_out
     expect(out).toHaveLength(2)
     expect(out[0]).toContain('待扣')
-    expect(out[0]).toContain('cred_unknown_zzz')
+    expect(out[0]).not.toContain('cred_unknown_zzz') // 效果的代號不給玩家看
     expect(out[1]).toContain('待扣')
   })
 

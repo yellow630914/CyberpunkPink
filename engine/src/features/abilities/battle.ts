@@ -10,7 +10,7 @@ import { aiDefsOf, registerAiStance } from './ai'
 import type { Layer } from './column'
 import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column'
 import { companionAbilities, hasOwnRecord, pathRows } from './companion'
-import { endChanges } from './end'
+import { endChanges, favorLines } from './end'
 import { needsBlocks, rangeBlock, whenBlocks, heldGun } from './conditions'
 import { applySet, withStop } from './format'
 import { instinctAction, registerInstinct, setupInstinct } from './instinct'
@@ -996,8 +996,10 @@ export function registerBattle(k: Kernel): void {
   // 戰鬥結束：現金與人情的差額、每件委託的次數、用掉的預備
   k.battle.onEnd(OWNER, ({ k: bk, state, battle, outcome }) => {
     // 輸了而且隊上有人裝著保釋：記下「被贖回」的贖金（戰敗的功能經 defeat.options 問）
-    const changes = [...endChanges(state, battle, bk), ...ransomChanges(bk, state, battle, outcome)]
-    return changes.length ? { changes } : undefined
+    const spent = endChanges(state, battle, bk)
+    const changes = [...spent, ...ransomChanges(bk, state, battle, outcome)]
+    const lines = favorLines(bk, state, spent)
+    return changes.length ? { changes, ...(lines.length ? { lines } : {}) } : undefined
   })
   registerRansom(k)
 
