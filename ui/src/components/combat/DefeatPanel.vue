@@ -163,7 +163,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 .lines { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); font-size: var(--fs-sm); }
 .da-final { display: grid; gap: var(--space-2); }
 /* 手機：面板直向排，三選一固定在底部 */
-@media (max-width: 720px) {
+@media (--bp-battle-phone) {
   .da-main { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .da-final { position: sticky; bottom: 0; z-index: 2; padding: var(--space-3) 0; background: var(--bg); box-shadow: 0 -2px 0 var(--line); }
   .da-final .bt-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

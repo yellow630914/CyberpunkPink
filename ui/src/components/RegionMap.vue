@@ -72,7 +72,7 @@ watch(() => props.view.district.id, centerOnMe)
             <text :x="o.tx" :y="o.ty" :text-anchor="o.anchor" class="outtext">{{ o.anchor === 'end' ? `${o.label} ←` : `→ ${o.label}` }}</text>
           </g>
         </g>
-        <g v-for="n in lay.nodes" :key="n.id" class="node" data-node :data-id="n.id" :class="{ here: n.here, sel: n.id === pickedBlock, seen: n.visited, bridge: n.kind === 'bridge', unsure: n.uncertain }" role="button" tabindex="0" :aria-pressed="n.id === pickedBlock" :aria-label="n.name" @click="emit('go', view.district.id, n.id)" @keydown.enter="emit('go', view.district.id, n.id)">
+        <g v-for="n in lay.nodes" :key="n.id" class="node" data-node data-reveal :data-id="n.id" :class="{ here: n.here, sel: n.id === pickedBlock, seen: n.visited, bridge: n.kind === 'bridge', unsure: n.uncertain }" role="button" tabindex="0" :aria-pressed="n.id === pickedBlock" :aria-label="n.name" @click="emit('go', view.district.id, n.id)" @keydown.enter="emit('go', view.district.id, n.id)">
           <circle v-if="n.id === pickedBlock" :cx="n.cx" :cy="n.cy" :r="n.r + 6" class="ring" />
           <title>{{ n.name }}{{ n.uncertain ? '（位置不確定）' : '' }}{{ eventLabel && n.kind !== 'bridge' ? `・${eventLabel}` : '' }}{{ props.leads?.[n.id]?.length ? `・線索：${props.leads[n.id]!.join('、')}` : '' }}</title>
           <circle v-if="eventLabel && n.kind !== 'bridge'" :cx="n.cx" :cy="n.cy" :r="n.r + 3" class="evring" data-event-ring />

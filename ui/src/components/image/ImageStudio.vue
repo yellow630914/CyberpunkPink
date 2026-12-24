@@ -297,7 +297,7 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
 
 <style scoped>
 .st { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); background: var(--bg-1); min-width: 0; width: min(880px, 100%); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; box-shadow: inset 0 0 0 2px var(--line), var(--shadow); }
-@media (max-width: 720px) { .st { max-height: 100dvh; height: 100%; } }
+@media (--bp-phone) { .st { max-height: 100dvh; height: 100%; } }
 .st-sec { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-2); min-width: 0; }
 .st-result { display: grid; gap: var(--space-2); }
 .st-pre { margin: 0; padding: var(--space-3); background: var(--bg-term); font: 500 var(--fs-sm)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }

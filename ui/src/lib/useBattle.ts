@@ -7,6 +7,7 @@ import { COMBAT_ICONS } from '../data/combatIcons'
 import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
 import { RING_KEYS, battleView, cooldownOf, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
 import { combatKey, isTyping } from './keys'
+import { mediaOf } from './breakpoints'
 import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
@@ -65,7 +66,7 @@ export function useBattle(opts: BattleOpts) {
   const traceBump = ref({ n: 0, delta: 0 })
 
   // ---- 版面：桌面一列八格，手機敵上我下（兩排的第 1 格都在左邊） ----
-  const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 720px)') : null
+  const mq = mediaOf('--bp-battle-phone')
   const mobile = ref(!!mq?.matches)
   const onMq = (e: MediaQueryListEvent): void => { mobile.value = e.matches }
   const layout = computed(() => slotLayout(mobile.value ? 'mobile' : 'desktop'))

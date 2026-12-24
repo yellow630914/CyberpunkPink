@@ -42,7 +42,7 @@ const gradeText = (g: number | null): string => (g === null ? '' : `（${g} 級�
 .who { margin: 0; }
 .foes { margin: 0; padding-left: var(--space-5); font-size: var(--fs-sm); }
 .choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .choices { display: grid; grid-template-columns: 1fr; width: 100%; }
   .choices :deep(.btn) { min-height: 48px; }
 }

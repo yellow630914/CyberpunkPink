@@ -295,7 +295,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-st span.m-info { color: var(--ram); }
 .bt-end .story { white-space: pre-line; line-height: var(--lh-prose); max-width: 70ch; }
 .bt-end .happen ul { margin: var(--space-2) 0 0; padding-left: 1.4em; display: grid; gap: var(--space-2); }
-@media (max-width: 720px) {
+@media (--bp-battle-phone) {
   .bt-chip { font-size: var(--fs-fine); padding: var(--space-1) var(--space-3); }
   .bt-top { gap: var(--space-2) var(--space-3); }
   .bt-field.m .bt-row .num { display: inline; font-size: var(--fs-tiny); min-width: 0; }

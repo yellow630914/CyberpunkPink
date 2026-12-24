@@ -6111,3 +6111,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4634 | 網內遭遇與巡邏開戰時，抽出來的敵人不會整場都不攻擊（明寫顏色的除外）；換掉一個時人數、位階不變，同種子結果相同，本來就有人攻擊的一場不變 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
 | 4635 | 內建的人類敵人只要有武器，就至少有一把打得傷沒有橋的人；備用近戰只有一把、排最後、不掉落，非人類沒有；玩家匯入的敵人不補 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
 | 4636 | 有橋的對手還站著時不換備用近戰；換上之後有橋的人回到場上，就換回原本的武器 | 使用者 2026-12-24「三件都修」；dev/work/fix-r52.md E5 | `engine/tests/features/fix-r52-E5.test.ts` |
+| 4637 | 「是不是手機版面」只由 `lib/breakpoints.ts` 決定；樣式用到的斷點名字都換得成條件；戰場樣式與 `useBattle` 用同一個斷點 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4638 | 瀏覽器返回一次只關最上面那個視窗；鎖住的視窗與指南留在原地；沒有視窗時留在遊戲 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4639 | 標題等遊戲外的頁，視窗關掉後歷史不留空的一層 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4640 | 開新局、繼續、讀檔的換頁用 replace | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4641 | 手機換分頁回頂端；「紀錄」落在最新，往回翻離開的回到原處 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |
+| 4642 | 清單與詳情上下排時點一項才捲到詳情，左右排時不動 | 使用者 2026-12-24；dev/work/fix-v014.md P1；UI 2.3、3.4 節 | `ui/tests/fixui/fix-v014-P1.test.ts` |

@@ -4,6 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import { KEY_OF } from '../lib/keys'
+import { useUi } from '../stores/ui'
 
 export interface ToolItem { id: string; name: string; icon: string; badge?: number; dot?: boolean }
 
@@ -27,6 +28,11 @@ function toggle() {
   }
   open.value = !open.value
 }
+/** 選單開著算一層：Esc 與返回鍵關的是它 */
+const ui = useUi()
+let dropLayer: (() => void) | null = null
+watch(open, on => { dropLayer?.(); dropLayer = on ? ui.addLayer({ locked: false, close: () => { open.value = false } }) : null })
+onBeforeUnmount(() => dropLayer?.())
 
 const shown = computed(() => props.tools.slice(0, fit.value))
 const hidden = computed(() => props.tools.slice(fit.value))

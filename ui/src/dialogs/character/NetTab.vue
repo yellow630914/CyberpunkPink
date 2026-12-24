@@ -130,7 +130,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
         <ItemSlot v-for="i in 4" :key="i" :item="null" slot-icon="ic-net_weapon" label="空" inert />
       </div>
       <div v-else class="cgrid" data-testid="slots">
-        <ItemSlot v-for="r in rows" :key="r.cell.index" :item="r.item" slot-icon="ic-net_weapon" :label="r.label" show-name :selected="sel === r.cell.index" :class="{ reserved: r.cell.reserved, cont: r.cell.continued }" :data-cell="r.cell.index" :data-reserved="r.cell.reserved ? 1 : undefined" @select="pick(r.cell.index, r.cell)" />
+        <ItemSlot v-for="r in rows" :key="r.cell.index" :item="r.item" slot-icon="ic-net_weapon" :label="r.label" show-name :selected="sel === r.cell.index" :class="{ reserved: r.cell.reserved, cont: r.cell.continued }" :data-cell="r.cell.index" :data-reveal="r.cell.reserved ? undefined : ''" :data-reserved="r.cell.reserved ? 1 : undefined" @select="pick(r.cell.index, r.cell)" />
       </div>
 
       <div v-if="deck?.has && selCell" class="swap" data-testid="slot-detail">

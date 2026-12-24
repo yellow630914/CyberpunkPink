@@ -82,7 +82,7 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
       <SplitView v-else>
           <p class="h">選一件</p>
           <div class="tgrid">
-            <button v-for="t in targets" :key="t.uid" type="button" class="tg" :class="{ on: t.uid === selUid }" :data-dye-target="t.uid" @click="selUid = t.uid">
+            <button v-for="t in targets" :key="t.uid" type="button" class="tg" :class="{ on: t.uid === selUid }" :data-dye-target="t.uid" data-reveal @click="selUid = t.uid">
               <ItemSlot :item="{ id: t.uid, name: t.name, grade: gradeOf(t.grade), ...(t.icon ? { icon: t.icon } : {}) }" size="sm" inert :dye="dyeOfColors(eng.dye.colorsOf(t.uid))" />
               <span class="grow"><b>{{ t.name }}</b><small>{{ t.sub }}</small></span>
             </button>

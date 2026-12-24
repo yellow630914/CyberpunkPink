@@ -50,7 +50,7 @@ function landed() {
   ui.closeAll()
   // 0jg：世界包對不上時，從讀檔畫面讀也和 F9 一樣打開載入報告
   // 0ji：標題畫面讀的要等換頁完成才打開（App 換頁時會 closeAll，先開會一閃就被關掉）
-  if (to !== null && router) void router.push(to).then(() => nextTick()).then(() => sv.reopenPackReport())
+  if (to !== null && router) void router.replace(to).then(() => nextTick()).then(() => sv.reopenPackReport())
   else sv.reopenPackReport()
 }
 /** 刪一份存檔（手動格、快速格、自動格）：寫不進瀏覽器就說原因，格子維持原樣 */

@@ -97,7 +97,7 @@ async function retreat() {
 .warnbox p { margin: 0; flex: 1 1 220px; font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-2); }
 /* 手機：抬頭縮成三行（名字與段數、警戒與按鈕、階段軌收起來，點「第幾段」才展開） */
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .rh { margin: 0; padding: var(--space-2) var(--space-3); gap: var(--space-2); }
   .rail { display: none; }
   .row1 .tag:not(.hot) { display: none; }

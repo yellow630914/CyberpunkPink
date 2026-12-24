@@ -50,7 +50,7 @@ describe('自畫的視窗換成共用外框', () => {
 describe('小視窗（size sm）', () => {
   it('兩三行的視窗用 sm；手機上是置中的小框、有 ✕，不佔整頁', () => {
     for (const f of ['components/curtain/CurtainRoom.vue', 'components/commission/ContactCard.vue', 'components/live/LiveGo.vue', 'screens/SubnetScreen.vue']) expect(src(f), f).toMatch(/<Dialog [^\n]*size="sm"/)
-    const phone = src('components/Dialog.vue').split('@media (max-width: 720px)')[1]
+    const phone = src('components/Dialog.vue').split('@media (--bp-phone) {')[1]
     expect(phone).toMatch(/\.short \.dlg\.sm \{ height: auto;/)
     expect(phone).toMatch(/\.short \.x \{ display: inline-flex;/)
   })

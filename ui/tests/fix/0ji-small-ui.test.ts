@@ -9,9 +9,9 @@ describe('0ji', () => {
   it('不變式 3645：標題畫面讀檔：換頁完成之後才打開載入報告（App 換頁會 closeAll，先開會一閃就被關掉）', () => {
     expect(appSrc).toContain('watch(() => route.path, () => ui.closeAll(true))')
     // 讀檔視窗：在標題畫面讀的要等 push 完成
-    expect(saveDlgSrc).toMatch(/router\.push\(to\)\.then\(\(\) => nextTick\(\)\)\.then\(\(\) => sv\.reopenPackReport\(\)\)/)
+    expect(saveDlgSrc).toMatch(/router\.replace\(to\)\.then\(\(\) => nextTick\(\)\)\.then\(\(\) => sv\.reopenPackReport\(\)\)/)
     // 標題的「繼續」
-    expect(titleSrc).toMatch(/await router\.push\('\/'\)\s*\n\s*await nextTick\(\)\s*\n\s*sv\.reopenPackReport\(\)/)
+    expect(titleSrc).toMatch(/await router\.replace\('\/'\)\s*\n\s*await nextTick\(\)\s*\n\s*sv\.reopenPackReport\(\)/)
     // 已經開著就不再開第二個
     expect(savesSrc).toMatch(/!ui\.stack\.some\(d => d\.name === 'packs'\)/)
   })

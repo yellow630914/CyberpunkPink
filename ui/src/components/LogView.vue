@@ -112,9 +112,11 @@ const viewOf = (sc: HTMLElement | null): Band => {
 const bandOf = (el: HTMLElement): Band => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } }
 const tops = (sc: HTMLElement | null): number => (isDoc(sc) ? window.scrollY : sc!.scrollTop)
 const entryEls = (): HTMLElement[] => Array.from(root.value?.querySelectorAll<HTMLElement>('[data-log-id]') ?? [])
+/** 日誌沒有畫在畫面上（手機停在別的分頁）：量到的都是 0，不能拿來改記下的位置 */
+const hidden = (): boolean => (root.value?.getClientRects().length ?? 0) === 0
 function takeSnap(refollow = true): void {
   const r = root.value
-  if (!r || !edge.value) return
+  if (!r || !edge.value || hidden()) return
   const sc = scrollerOf(r)
   if (sc && !touched.has(sc)) { sc.style.overflowAnchor = 'none'; touched.add(sc) }
   watchScroller(sc)
@@ -126,6 +128,7 @@ function takeSnap(refollow = true): void {
   snap = first ? { id: first.dataset.logId ?? null, off: first.getBoundingClientRect().top - view.top, top: tops(sc) } : null
 }
 function restore(): void {
+  if (hidden()) return
   const r = root.value
   if (!r || !edge.value || !snap) { takeSnap(); return }
   const sc = scrollerOf(r)
@@ -154,12 +157,22 @@ function watchScroller(sc: HTMLElement | null): void {
 /** 把最新那一頭帶進畫面（打開、換方向）；已經看得到就不動 */
 function revealLatest(): void {
   const r = root.value
-  if (!r || !edge.value) return
+  if (!r || !edge.value || hidden()) return
   const sc = scrollerOf(r)
   const view = viewOf(sc)
   const d = revealShift(order.value, view, edge.value.getBoundingClientRect().top)
   if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   takeSnap()
+}
+/** 手機切回「紀錄」分頁：往回翻到一半離開的，把離開時的那一則放回原來的位置；停在最新那一頭的（或那一則已經不在了）帶到最新，回 true */
+function resume(): boolean {
+  const el = !following && snap?.id ? entryEls().find((x) => x.dataset.logId === snap!.id) : undefined
+  if (!el || !snap || !root.value) { following = true; revealLatest(); return true }
+  const sc = scrollerOf(root.value)
+  const d = anchorShift(snap.off, el.getBoundingClientRect().top - viewOf(sc).top)
+  if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
+  takeSnap()
+  return following
 }
 const onScroll = (ev: Event): void => {
   // 0lm-a：只看日誌自己的捲動容器；思考框、判定卡、清單等別的元素捲動（capture 會收到）不是使用者在翻日誌
@@ -188,8 +201,8 @@ onBeforeUnmount(() => {
 watch(() => listed.value[0]?.id, async () => { await nextTick(); if (following) revealLatest() })
 // 換方向：馬上換擺法，再把最新那一頭帶進畫面
 watch(order, async () => { await nextTick(); revealLatest() })
-// 手機從別的分頁切回「紀錄」（0dy）：主畫面叫它把最新那一頭帶進畫面（離開時頁面捲到哪，切回來就停在列表中間）
-defineExpose({ revealLatest })
+// 手機從別的分頁切回「紀錄」（lib/useMobileTabs）
+defineExpose({ revealLatest, resume })
 /**
  * 插圖與續寫／重寫的工具列：只有引擎說「有正文」的那一則才畫（M7-ui-wire-3／8a；取代「沒有正文就收起來」的暫定判斷）。
  * 這一份是怎麼回事全讀引擎的 textInfo（status、merged、why、chainName）：written 畫工具列；quiet（這一種照設計不寫：日常、輿論戰的一步、同地方的走動、接委託）

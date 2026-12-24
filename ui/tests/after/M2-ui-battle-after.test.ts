@@ -628,8 +628,8 @@ describe('面板與 afterBattleView.ts 裡沒有機率與金額的算式', () =>
 })
 
 describe('手機版：面板直向排、三選一固定在底部', () => {
-  it('DefeatPanel：720 以下主欄一欄、三選一 sticky 固定在底部；選項不超出畫面', () => {
-    const media = deathSrc.match(/@media \(max-width: 720px\) \{([\s\S]*?)\n\}/)
+  it('DefeatPanel：戰鬥的手機版面（和戰場同一個斷點）主欄一欄、三選一 sticky 固定在底部；選項不超出畫面', () => {
+    const media = deathSrc.match(/@media \(--bp-battle-phone\) \{([\s\S]*?)\n\}/)
     expect(media, '要有手機的 media').toBeTruthy()
     expect(media![1]).toMatch(/\.da-main \{ grid-template-columns: minmax\(0, 1fr\)/)
     expect(media![1]).toMatch(/\.da-final \{[^}]*position: sticky; bottom: 0/)

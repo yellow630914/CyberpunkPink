@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
@@ -22,7 +22,8 @@ import { pendingTarget } from './lib/pendingView'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
-import { landingPage } from './lib/landingPage'
+import { OUT_OF_GAME, landingPage } from './lib/landingPage'
+import { anyOpen, type BackGuard, type BackView } from './lib/backGuard'
 import { GUIDE_PAGES, useGuides } from './lib/useGuides'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
@@ -196,6 +197,16 @@ onMounted(() => {
   void useEditor().warm()
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+// ---- 瀏覽器的返回鍵（lib/backGuard）：有視窗或選單開著時只關最上面那個（和 Esc 同一條路），沒有就留在遊戲 ----
+const back = inject<BackGuard | null>('backGuard', null)
+const backView = computed<BackView>(() => ({ asking: !!askingHere.value, layers: ui.layers, menuOpen: ui.menuOpen, top: ui.top?.name ?? null, path: route.path, inGame: !OUT_OF_GAME.has(route.path) }))
+// 第一次換頁做完才接：還沒做完時不知道人在標題還是遊戲裡
+onMounted(() => void router.isReady().then(() => back?.connect({
+  view: () => backView.value,
+  run: (step) => { if (step === 'home') void router.replace('/'); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) },
+})))
+watch(() => anyOpen(backView.value), () => back?.changed())
 
 // ---- 判定中（M7-live-text-ui-2）：會送出行動的按鈕在判定中灰掉、點了說原因（原因是引擎的 judgeWhy；lib/judgeLock 只管畫面） ----
 // 自己知道是行動的元件（ReasonButton、HereOptions、各視窗的選項、戰鬥與成人場景的行動）照 judgeWhy 自己灰；其餘零散的按鈕由這一層掃。

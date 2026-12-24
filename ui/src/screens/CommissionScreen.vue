@@ -77,6 +77,8 @@ watch(() => view.value?.id ?? null, (now, was) => {
 })
 // 網址換了分頁（例如從中間人的店「進行中的委託」連過來）：跟著換
 watch(() => route.query.tab, t => { if (typeof t === 'string' && !redirectOld(t) && COMMISSION_TABS.some(x => x.id === t)) tab.value = t })
+// 換一拍（分頁）從頭看：這一頁整頁捲
+watch(tab, () => window.scrollTo(0, 0))
 watch(() => route.query.settled, t => { if (typeof t === 'string') settledId.value = t })
 // 讀檔（快速讀檔也是）：上一局留在這一頁的結算、分頁、放棄確認都清掉，回到這個存檔該看到的第一頁（0lc-D：新委託的頁面還顯示上一件的失敗結算）
 watch(() => e.loadSeq, () => { settledId.value = null; confirmDrop.value = false; tab.value = first() === 'settle' ? 'take' : first() })

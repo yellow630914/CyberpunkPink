@@ -78,7 +78,7 @@ async function buy() {
       <p v-if="sv.alert_start > 0 || sv.trace_start > 0" class="t-fine warn-t" data-alarm>驚動了目標：進去的時候{{ sv.alert_start > 0 ? `警戒起始 +${sv.alert_start}` : '' }}{{ sv.trace_start > 0 ? `　追蹤度起始 +${sv.trace_start}` : '' }}。</p>
     </section>
 
-    <section class="panel cut pad stack">
+    <section class="panel cut pad stack go-sec">
       <p class="h">副本預覽</p>
       <div class="track"><span v-for="s in sv.brief.rows" :key="s.n" class="node" :class="{ key: s.last }">{{ s.last ? '★ ' : '' }}第 {{ s.n }} 階段：<template v-if="s.known && s.faces">{{ s.faces.map(f => FACE_LABEL[f as FaceId] ?? f).join('、') }}</template><template v-else>？</template></span></div>
       <div v-if="sv.last" class="roll mono" data-last>
@@ -91,8 +91,8 @@ async function buy() {
       <div class="go"><button type="button" class="btn" @click="emit('next')">不踩了，去召集</button><ReasonButton pri :reason="scoutReason" data-scout @go="scout">去踩點</ReasonButton></div>
     </section>
 
-    <aside class="stack">
-      <section class="panel cut pad">
+    <aside class="stack side">
+      <section class="panel cut pad means">
         <p class="h">手段・對 {{ sv.next_dc }}</p>
         <div class="row-list">
           <button v-for="m in sv.methods" :key="m.id" type="button" class="lrow" :class="{ on: means === m.id, 'is-unavailable': !!m.block }" :aria-disabled="!!m.block || undefined" :data-method="m.id" @click="m.block ? ui.toast(m.block, 'warn') : (means = m.id)">
@@ -138,4 +138,11 @@ async function buy() {
 .buy { display: flex; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
 .buy select { font: 800 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; padding: var(--space-2); max-width: 100%; }
 .lrow .grow { display: grid; }
+/* 排不下三欄時：先看手段再按「去踩點」 */
+@media (max-width: 1100px) {
+  .side { display: contents; }
+  .means { order: 1; }
+  .go-sec { order: 2; grid-column: 1 / -1; }
+  .means ~ section { order: 3; }
+}
 </style>

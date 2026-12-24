@@ -174,6 +174,8 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
 .why { display: block; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
 .res { display: grid; gap: var(--space-1); justify-items: start; margin-bottom: var(--space-2); }
 .door { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
-@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .sub, .one { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+@media (--bp-map-narrow) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (--bp-phone) { .sub, .one { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+/* 橫放的手機：圖在左、「這裡」在右 */
+@media (--bp-phone-low) { .sub { grid-template-columns: minmax(0, 1fr) 280px; } }
 </style>

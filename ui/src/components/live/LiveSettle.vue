@@ -43,5 +43,5 @@ h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
 .rec { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .lnk { background: none; border: 0; color: var(--a); font: 800 var(--fs-sm) var(--font); cursor: pointer; text-decoration: underline; padding: 0 var(--space-2); }
 .go { display: flex; justify-content: flex-end; }
-@media (max-width: 720px) { .st.floating { left: 12px; right: 12px; bottom: 12px; width: auto; } }
+@media (--bp-phone) { .st.floating { left: 12px; right: 12px; bottom: 12px; width: auto; } }
 </style>

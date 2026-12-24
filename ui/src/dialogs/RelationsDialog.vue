@@ -17,6 +17,7 @@ import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
 import { avatarSubject } from '../lib/avatarView'
 import { spanText } from '../lib/bodyView'
+import { revealDetail } from '../lib/revealDetail'
 
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
@@ -86,6 +87,9 @@ async function chooseTag(ev: Event) {
 const confirmTag = async () => say(failText(await e.people.confirmRel(pendingIndex.value), '現在確認不了。'))
 const dismissTag = async () => say(failText(await e.people.dismissRel(pendingIndex.value), '現在做不了。'))
 const toggleWatch = () => sel.value && run(e.people.watch(sel.value.id, !sel.value.watch))
+const listEl = ref<HTMLElement | null>(null)
+const detEl = ref<HTMLElement | null>(null)
+function pickPerson(id: string) { selId.value = id; editing.value = null; msgOpen.value = false; void revealDetail(listEl.value, () => detEl.value) }
 function edit(id: string, text: string) { editing.value = id; draft.value = text }
 async function saveMemory(id: string) {
   const t = draft.value.trim()
@@ -103,8 +107,8 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
   <Dialog :entry-id="entryId" :stacked="stacked" title="關係" :sub="`${all.length} 人・關注 ${all.filter((n) => n.watch).length}`" size="xl">
     <template #header><div class="filters fl"><button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :data-filter="f" @click="filter = f">{{ f }}</button></div></template>
     <div class="rel">
-      <aside class="panel cut list" data-list>
-        <button v-for="n in list" :key="n.id" type="button" class="person" :class="{ on: sel?.id === n.id }" :data-person="n.id" @click="selId = n.id; editing = null; msgOpen = false">
+      <aside ref="listEl" class="panel cut list" data-list>
+        <button v-for="n in list" :key="n.id" type="button" class="person" :class="{ on: sel?.id === n.id }" :data-person="n.id" @click="pickPerson(n.id)">
           <PortraitAvatar :subject="avatarSubject(n.id)" :name="n.name" size="md" />
           <span class="grow">
             <b>{{ n.name }}<i v-if="n.watch" class="star" aria-label="關注">★</i></b>
@@ -120,7 +124,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <div v-if="!list.length" class="empty-note pad">{{ all.length ? '沒有符合的人。' : '還沒有認識的人。到街上和人說話就會認識。' }}</div>
       </aside>
 
-      <section v-if="sel && npc" class="panel cut pad det" data-detail>
+      <section v-if="sel && npc" ref="detEl" class="panel cut pad det" data-detail>
         <div class="dh">
           <PortraitAvatar :subject="avatarSubject(sel.id)" :name="sel.name" size="lg" />
           <div class="grow">

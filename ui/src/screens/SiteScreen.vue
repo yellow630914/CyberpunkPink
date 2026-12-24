@@ -10,6 +10,7 @@ import HereOptions from '../components/HereOptions.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { pressE, type HereOption } from '../lib/here'
+import { useMedia } from '../lib/useMedia'
 import { hereItems } from '../lib/worldView'
 import { SITE_KINDS, alarmText, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
 import ArtBackdrop from '../components/ArtBackdrop.vue'
@@ -110,6 +111,8 @@ const facts = computed(() => (area.value ? areaFacts(area.value, id => e.content
 const alarm = computed(() => alarmText(e.sites.alarmLeft()))
 const entries = computed(() => site.value?.entries ?? [])
 const legend = computed(() => kindsOn(grid.value))
+/** 收成一欄時「這裡」緊接在方向鈕下面，圖例排到側欄最後 */
+const narrow = useMedia('--bp-map-narrow')
 const log = computed(() => siteLog(e.state.reports))
 const questRows = computed<QuestMarker[]>(() => [...Object.values(quest.value.cells).flatMap(g => g.items), ...quest.value.unplaced])
 const GRADE = ['', 'I', 'II', 'III', 'IV', 'V']
@@ -141,11 +144,13 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
           <span v-for="f in facts" :key="f.id" class="tag" :class="f.tone" :data-fact="f.id">{{ f.label }}：{{ f.text }}</span>
         </div>
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${head.name}・${head.floor.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
+        <Teleport defer to="[data-legend-slot]" :disabled="!narrow">
         <div class="legend" data-legend>
           <span v-for="k in legend" :key="k"><Icon v-if="SITE_KINDS[k]!.icon" :id="SITE_KINDS[k]!.icon!" :size="14" fit />{{ SITE_KINDS[k]!.name }}<Hint :text="SITE_KINDS[k]!.hint" /></span>
           <span><b class="lk">✓</b>處理過了</span>
           <span v-if="questRows.length"><b class="lk q">!</b>任務</span>
         </div>
+        </Teleport>
       </section>
       <aside class="side">
         <section class="panel cut pad" data-here>
@@ -172,6 +177,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
         <section class="panel cut pad tools">
           <button v-for="t in TOOLS" :key="t.id" type="button" class="btn sm" @click="ui.openRoot(t.id)">{{ t.name }}</button>
         </section>
+        <div data-legend-slot />
       </aside>
     </div>
   </div>
@@ -196,6 +202,8 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
 .roll { display: block; color: var(--ink-3); }
 .note, .empty-note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .tools { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+@media (--bp-map-narrow) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (--bp-phone) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+/* 橫放的手機：圖在左、「這裡」在右 */
+@media (--bp-phone-low) { .sub { grid-template-columns: minmax(0, 1fr) 280px; } }
 </style>

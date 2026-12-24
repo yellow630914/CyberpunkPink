@@ -157,7 +157,9 @@ function undoStep() {
 [data-skin="net"] .status { background: var(--bg-1); border-bottom: 3px solid var(--o); }
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
-@media (max-width: 720px) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
+@media (--bp-phone) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
+/* 橫放的手機很矮：只佔一排，快速存讀檔不另起一列 */
+@media (--bp-phone-low) { .status { flex-wrap: nowrap; } .qs { order: 0; flex: none; } }
 /* 手機：帳戶與現金都要看得到（0ap U24）；窄到放不下時先收靜音鈕（設定裡還有），再收 Logo */
 @media (max-width: 400px) { .status { gap: var(--space-2); padding: 0 var(--space-3); } .st { gap: var(--space-2); } .mute-btn { display: none; } }
 @media (max-width: 340px) { .logo { display: none; } }

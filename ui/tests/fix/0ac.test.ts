@@ -62,7 +62,7 @@ describe('不變式 2791：手機地圖分頁底下固定一條最新日誌（0a
   })
   it('主畫面：只在手機的地圖分頁畫，點了切到日誌分頁；桌機（預設）display:none；顏色與間距用代幣', () => {
     expect(mainSrc).toContain("v-if=\"mobileTab === 'map' && stripLine\"")
-    expect(mainSrc).toContain("@click=\"mobileTab = 'log'\"")
+    expect(mainSrc).toContain('@click="showLatest"')
     expect(mainSrc).toContain('.mtabs, .logstrip { display: none; }')
     const strip = mainSrc.slice(mainSrc.indexOf('.logstrip { position: relative'), mainSrc.indexOf('.mtabs { position: relative'))
     expect(strip).toContain('var(--bg-term)')

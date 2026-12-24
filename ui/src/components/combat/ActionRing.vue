@@ -135,5 +135,5 @@ text.kn { fill: var(--ink-3); font-size: 11px; font-weight: 800; }
 .tip kbd { float: right; }
 .tip p { margin: var(--space-2) 0 0; }
 .tip .no { color: var(--hp); font-weight: 800; white-space: pre-line; }
-@media (max-width: 720px) { .ringbox { width: min(300px, calc(100vw - 48px)); height: min(300px, calc(100vw - 48px)); } }
+@media (--bp-battle-phone) { .ringbox { width: min(300px, calc(100vw - 48px)); height: min(300px, calc(100vw - 48px)); } }
 </style>

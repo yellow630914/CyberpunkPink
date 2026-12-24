@@ -190,7 +190,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
         <div class="stack">
           <p class="h">背包裡的義體</p>
           <div v-if="!bag.length" class="empty-note">背包裡沒有可以裝的義體。</div>
-          <button v-for="b in bag" :key="b.uid" type="button" class="lrow" :class="{ on: pickUid === b.uid }" :data-bag="b.uid" @click="pickUid = b.uid">
+          <button v-for="b in bag" :key="b.uid" type="button" class="lrow" :class="{ on: pickUid === b.uid }" :data-bag="b.uid" data-reveal @click="pickUid = b.uid">
             <ItemSlot :item="slotItemOf(b, b.slot && b.slot in PART_UI ? PART_UI[b.slot as PartId].icon : undefined)" size="sm" inert />
             <span class="grow"><b>{{ b.name }}</b><small>{{ b.kind === 'bridge' ? '橋（換橋）' : b.kind === 'deck' ? '甲板（腦部）' : slotName(b.slot ?? '') }}</small></span>
           </button>
@@ -212,7 +212,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
         <div class="stack">
           <p class="h">身上的義體<Hint>橋要用換橋的手術換，不能這樣拆。有授權鎖的要先解鎖。</Hint></p>
           <div v-if="!removable.length" class="empty-note">身上沒有可以拆的義體。</div>
-          <button v-for="p in removable" :key="p.uid" type="button" class="lrow" :class="{ on: rmUid === p.uid }" :data-piece="p.uid" @click="rmUid = p.uid">
+          <button v-for="p in removable" :key="p.uid" type="button" class="lrow" :class="{ on: rmUid === p.uid }" :data-piece="p.uid" data-reveal @click="rmUid = p.uid">
             <ItemSlot :item="slotItemOf(p, PART_UI[p.partId].icon)" size="sm" inert :locked="p.status === 'off'" />
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.partName }}・{{ statusText(p) }}・沉溺成本 {{ p.sink }}</small></span>
           </button>
@@ -239,7 +239,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
             <template v-if="mdType">
               <p class="h">背包裡的零件</p>
               <div v-if="!mdCandidates.length" class="empty-note">背包裡沒有這一類的零件。</div>
-              <button v-for="c in mdCandidates" :key="c.key" type="button" class="lrow" :class="{ on: mdPart === c.key }" :data-md-part="c.key" @click="mdPart = c.key">
+              <button v-for="c in mdCandidates" :key="c.key" type="button" class="lrow" :class="{ on: mdPart === c.key }" :data-md-part="c.key" data-reveal @click="mdPart = c.key">
                 <span class="grow"><b>{{ c.name }}</b><small>{{ c.material === 'bio' ? '生體' : '機械' }}・{{ c.state }}</small></span>
               </button>
             </template>

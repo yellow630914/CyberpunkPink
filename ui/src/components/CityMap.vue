@@ -69,7 +69,7 @@ function spotStyle(d: CityDistrictView) {
       </div>
       <CustomsFold v-if="pickedDistrict.customs" :text="pickedDistrict.customs" title="這一區的規矩" />
       <div class="chips">
-        <button v-for="b in pickedDistrict.blocks" :key="b.id" type="button" class="blk" :class="{ here: b.id === currentBlock, sel: b.id === pickedBlock }" :aria-pressed="b.id === pickedBlock" @click="emit('go', pickedDistrict.id, b.id)">{{ b.name }}<template v-if="b.kind === 'bridge'">（橋接區）</template></button>
+        <button v-for="b in pickedDistrict.blocks" :key="b.id" type="button" class="blk" data-reveal :class="{ here: b.id === currentBlock, sel: b.id === pickedBlock }" :aria-pressed="b.id === pickedBlock" @click="emit('go', pickedDistrict.id, b.id)">{{ b.name }}<template v-if="b.kind === 'bridge'">（橋接區）</template></button>
       </div>
     </div>
   </div>

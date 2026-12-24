@@ -258,7 +258,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
   .pv { grid-column: 1; grid-row: 1; }
   .card { grid-column: 1; grid-row: 2; }
 }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .ov { padding: 0; gap: 0; align-content: end; align-items: stretch; }
   .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: fx-sheet-up var(--dur-fast, .2s) ease-out; }
   /* 0i8：手機上預覽地圖的高度要小於外框（34dvh）；原本 62dvh 的地圖被 overflow 切掉下半，入口在下半就看不到 */

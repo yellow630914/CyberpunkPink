@@ -14,5 +14,5 @@ const e = useEngine()
 
 <style scoped>
 .judge-note { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); z-index: calc(var(--z-dialog) + 5); margin: 0; max-width: min(92vw, 520px); padding: var(--space-3) var(--space-5); border-radius: 999px; background: var(--bg-2); color: var(--ink); font-size: var(--fs-sm); font-weight: 800; box-shadow: inset 0 0 0 2px var(--a), 0 6px 18px color-mix(in srgb, var(--scrim) 60%, transparent); animation: fx-fade-in .18s .25s backwards; pointer-events: none; }
-@media (max-width: 720px) { .judge-note { bottom: calc(var(--space-6) + 56px); } }
+@media (--bp-phone) { .judge-note { bottom: calc(var(--space-6) + 56px); } }
 </style>

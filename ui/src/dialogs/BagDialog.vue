@@ -163,12 +163,12 @@ function doQuick() {
         </div>
         <div v-if="!list.length" class="empty-note" data-empty>{{ emptyNote }}</div>
         <div class="items">
-          <ItemSlot v-for="e in mine" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.rowId" />
+          <ItemSlot v-for="e in mine" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" data-reveal :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.rowId" />
         </div>
         <template v-if="theirs.length">
           <p class="by-h" data-partner-items>夥伴身上的<Hint title="夥伴身上的">名冊上的人穿著、帶著的東西，也記在你的背包裡。要換掉或拿回來，到名冊請她們脫下；點一件可以看是誰穿著。</Hint></p>
           <div class="items" data-partner-list>
-            <ItemSlot v-for="e in theirs" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.rowId" />
+            <ItemSlot v-for="e in theirs" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" data-reveal :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.rowId" />
           </div>
         </template>
         <div class="legendg">

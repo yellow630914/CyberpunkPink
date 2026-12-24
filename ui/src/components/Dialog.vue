@@ -95,8 +95,10 @@ function close(ev?: MouseEvent) {
 .x:hover, .back:hover { background: var(--a); color: var(--on-a); }
 .body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
 .ft { border-top: 2px solid var(--line); padding: var(--space-4) var(--space-5); display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .overlay, .overlay.stacked { padding: 0; place-items: stretch; }
+  .overlay.locked { padding: 0; }
+  .overlay.locked .dlg { max-height: none; }
   .overlay.free { place-items: end stretch; }
   .free .dlg, .free .dlg.md { height: auto; max-height: 48dvh; }
   .dlg, .dlg.md, .dlg.xl { width: 100%; max-height: none; height: 100dvh; clip-path: none; }
@@ -110,5 +112,11 @@ function close(ev?: MouseEvent) {
   .extra { flex-basis: 100%; justify-content: flex-start; order: 3; }
   .extra:empty { display: none; }
   .body { padding: var(--space-4); }
+}
+/* 橫放的手機很矮：抬頭只佔一排 */
+@media (--bp-phone-low) {
+  .hd { padding: var(--space-2) var(--space-4); }
+  .extra { flex: 1; order: 0; justify-content: flex-end; }
+  .ft { padding: var(--space-2) var(--space-4); }
 }
 </style>

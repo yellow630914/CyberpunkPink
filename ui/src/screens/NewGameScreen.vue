@@ -413,7 +413,7 @@ function start() {
   ui.toast('角色建好了。')
   draftClosed = true
   clearDraft()
-  router.push('/')
+  router.replace('/')
 }
 const bridgeName = computed(() => bridge.value === null ? '沒有橋' : typeof bridge.value === 'string' ? e.creation.blueprint(bridge.value)?.name ?? bridge.value : '（還沒選）')
 /** 生命軌跡每一條會變成什麼（引擎的 lifepathResults） */

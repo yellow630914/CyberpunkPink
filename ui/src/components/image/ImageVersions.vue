@@ -229,7 +229,7 @@ const zoomed = ref(false)
 .iv-bar-p { height: 6px; background: var(--bg-term); position: relative; }
 .iv-bar-p i { position: absolute; inset: 0 auto 0 0; background: var(--a); }
 .iv-st-ov { z-index: calc(var(--z-dialog) + 2); padding: var(--space-4); }
-@media (max-width: 720px) { .iv-st-ov { padding: 0; } }
+@media (--bp-phone) { .iv-st-ov { padding: 0; } }
 .iv-zoom { z-index: calc(var(--z-toast) + 10); align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
 .iv-zoom img { position: static; max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
 .iv-zoom-close { cursor: pointer; }

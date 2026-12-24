@@ -13,5 +13,5 @@ const sv = useSaves()
 
 <style scoped>
 .save-warn { position: fixed; left: var(--space-4); bottom: var(--space-4); z-index: calc(var(--z-dialog) + 4); margin: 0; max-width: min(92vw, 420px); pointer-events: none; }
-@media (max-width: 720px) { .save-warn { bottom: calc(var(--space-6) + 104px); } }
+@media (--bp-phone) { .save-warn { bottom: calc(var(--space-6) + 104px); } }
 </style>

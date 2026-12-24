@@ -48,6 +48,7 @@ import { wayArrived, wayShut, wayView, type WayInside } from '../lib/wayView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
 import { HERE_USE, favorTotals, heOf, passerLine, useLabel } from '../lib/peopleView'
+import { MOBILE_TABS, useMobileTabs, type LogHandle } from '../lib/useMobileTabs'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
@@ -163,17 +164,18 @@ const netPlace = computed(() => g.netPlace)
 const netNote = computed(() => (netPlace.value ? netPlaceNote(netPlace.value) : null))
 function toNet() { if (netPlace.value) void router.push(netPlace.value.page); else if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const netBackLabel = computed(() => (netPlace.value?.page === '/outside' ? '回到牆外' : '回到子網'))
-const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
+const mainEl = ref<HTMLElement | null>(null)
+const logView = ref<LogHandle | null>(null)
+/** 手機的四個分頁（lib/useMobileTabs）：換分頁的捲動在那裡；下一步要在別的分頁做時，下面這幾條帶過去 */
+const { tab: mobileTab, pick: pickTab, latest: showLatest, arrive } = useMobileTabs('log', mainEl, logView)
+onMounted(arrive)
 /** 進副本時自動切到「地圖」分頁（手機） */
 watch(runOn, on => { if (on) mobileTab.value = 'map' }, { immediate: true })
-/** 手機切回「紀錄」分頁（0dy）：整頁是捲動容器，別的分頁捲過的位置會留著，切回來要把最新那一頭帶進畫面 */
-const logView = ref<{ revealLatest: () => void } | null>(null)
-watch(mobileTab, async (t) => {
-  if (t !== 'log') return
-  await nextTick()
-  logView.value?.revealLatest()
-  requestAnimationFrame(() => logView.value?.revealLatest())
-})
+/** 擺設：拿起或選了一件家具，下一步在地圖上；走到家具旁邊，下一步在「這裡」 */
+watch(() => hb.placing ?? hb.selected, on => { if (on) mobileTab.value = 'map' })
+watch(() => hb.arrived, () => { mobileTab.value = 'here' })
+/** 潛入之後：去處與登出在地圖上方的那一條 */
+watch(diving, on => { if (on) mobileTab.value = 'map' })
 /** 手機地圖分頁底下固定的最新一行日誌（0ac） */
 const stripLine = computed(() => latestLogLine(g.log))
 const freeText = ref('')
@@ -197,10 +199,9 @@ function onResize() { scr.value = window.innerWidth }
 onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 const viewport = computed(() => mapViewport(scr.value))
-/** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列。 */
+/** 點一個目的地走過去：交給引擎（碰到事情它會停），被擋下把引擎的原因放提示列；停在設施上，手機換到「這裡」。 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
-  if (!walk(to)) return
-  if (w.value.facility && window.innerWidth <= 720) mobileTab.value = 'here'
+  if (walk(to) && w.value.facility) mobileTab.value = 'here'
 }
 /** 一格的說明（長按，或同一格好幾條線時點一下）：任務標記的清單與被圖示蓋住的設施、出口 */
 const popCell = ref<Point | null>(null)
@@ -235,8 +236,8 @@ const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.
 const placedRows = computed<QuestMarker[]>(() => Object.values(qLayout.value.cells).flatMap(g => g.items))
 /** 這塊街區沒有任務標記時仍列進行中任務的下一步（日誌裡開著、有寫在哪的任務點）；回到街上不用開備忘錄也看得到下一步（0h9） */
 const nextRows = computed<QuestMarker[]>(() => nextStepMarkers(e.quest.log(), NEXT_STEPS_MAX, new Set(questRows.value.map(r => `${r.quest}/${r.node}`))))
-/** 鍵盤：方向鍵或 WASD 走一格（App.vue 的全域快捷鍵，不必先點地圖） */
-function onStep(d: Point) { go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north') }
+/** 鍵盤與方向鈕：走一格，手機不換分頁（App.vue 的全域快捷鍵，不必先點地圖） */
+function onStep(d: Point) { walk(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north') }
 /**
  * 到了就看得到選單、按 E 才做（UI.md 1.1 節，第四版）：站在設施上，右欄「這裡」立刻列出引擎給的每一項能做的事（灰掉的帶引擎的原因），但不自動執行。
  * E 做這一格的預設選項。出口：引擎在走上出口那一格時就換到隔壁那一塊（走路是引擎的），所以出口只列在右欄「出口」裡，點了是走過去。
@@ -530,7 +531,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
     <ArtBackdrop :src="artSrc" />
     <StatusBar />
     <RunHeader v-if="runOn" v-model:rail="railOpen" class="runhd" />
-    <div class="main" :data-mtab="mobileTab" :data-home="homeOn ? 'on' : undefined" :data-home-build="homeBuild ? 'on' : undefined">
+    <div ref="mainEl" class="main" :data-mtab="mobileTab" :data-home="homeOn ? 'on' : undefined" :data-home-build="homeBuild ? 'on' : undefined">
       <!-- 左欄 -->
       <div class="col left">
         <RidePanel v-if="ride" :ride="ride" />
@@ -682,9 +683,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       </div>
     </div>
     <!-- 手機的地圖分頁看不到日誌：底下固定一條最新的一行，點了切到日誌分頁（0ac；桌機不顯示） -->
-    <button v-if="mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip data-judge-free :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="mobileTab = 'log'"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
+    <button v-if="mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip data-judge-free :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="showLatest"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
     <nav class="mtabs" data-judge-free aria-label="主畫面的分頁">
-      <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
+      <button v-for="t in MOBILE_TABS" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="pickTab(t.id)">{{ t.n }}</button>
     </nav>
   <LiveLayer />
   <StageDialog v-if="runOn" v-model:open="stageOpen" />
@@ -752,22 +753,25 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 /* 擺設時中欄變窄：行動列換到輸入框下面，輸入框保有整列寬（0bc；現在 .act 本來就會換行，不必再特別指定） */
 .main[data-home-build] { grid-template-columns: minmax(380px, 1.25fr) minmax(0, 1fr) 330px; }
 @media (max-width: 1380px) { .main { grid-template-columns: 320px minmax(0, 1fr) 300px; } }
-@media (max-width: 1180px) and (min-width: 721px) {
+@media (--bp-map-narrow) {
   .main { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .left { grid-row: 1 / span 2; }
   /* 0lm-a：四個區塊排成兩欄、一欄至少 240px，不再擠成四條窄直欄（文字一個字一行）；高度不夠就在右欄裡捲 */
   .right { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); align-items: start; max-height: 34vh; overflow: auto; }
   .right > section { min-width: 0; }
 }
-@media (max-width: 720px) {
+@media (--bp-phone) {
   .main { display: block; padding: var(--space-3); overflow: auto; }
-  .col { display: none; overflow: visible; }
+  .col { display: none; overflow: visible; max-height: none; align-items: stretch; }
   .main[data-mtab="map"] .left, .main[data-mtab="log"] .center, .main[data-mtab="here"] .right, .main[data-mtab="tools"] .mtools { display: flex; }
   /* 手機：工具都在「工具」分頁，但回退與重擲（在工具列尾巴）要留在日誌頁看得到、按得到（0i9） */
   .center .tools { padding: var(--space-3) var(--space-4); position: sticky; top: calc(var(--space-3) * -1); z-index: 2; }
   .center .tools :deep(> .tool), .center .tools :deep(.more-wrap) { display: none; }
   .center .tools :deep(.tail) { margin-left: 0; flex-wrap: wrap; gap: var(--space-3); }
   .logp { overflow: visible; }
+  /* 最新在上面時，行動列跟著排到日誌上面 */
+  .center:has([data-log-order="newTop"]) .act { order: 1; }
+  .center:has([data-log-order="newTop"]) .logp { order: 2; }
   .act > .input { flex-basis: 100%; }
   .ctx { flex: 1 1 100%; }
   .ctx .btn { flex: 1; justify-content: center; }
@@ -780,5 +784,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .mtab { min-height: 44px; display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
   .mtab.on { color: var(--a); }
   .mtab.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--a); border-radius: 0 0 3px 3px; }
+}
+/* 橫放的手機很矮：分頁列矮一點，高度留給內容 */
+@media (--bp-phone-low) {
+  .screen { --mtabs-h: 46px; }
+  .mtab { padding: var(--space-2) 0; }
 }
 </style>

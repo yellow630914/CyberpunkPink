@@ -34,6 +34,8 @@ const placing = ref<Placing | null>(null)
 const hover = ref<Point | null>(null)
 const lastReason = ref<string | null>(null)
 const stashOpen = ref(false)
+/** 點家具走到它旁邊、有事可做的次數（手機主畫面看它換到「這裡」） */
+const arrived = ref(0)
 
 // ---- 引擎給的 ----
 const inside = computed(() => e.home.inside())
@@ -182,6 +184,7 @@ function toFurniture(f: { name: string; x: number; y: number; w: number; h: numb
   }
   if (!there) { ui.toast(reason ?? `走不到${f.name}旁邊。`, 'warn'); return }
   const n = hereOpts.value.filter((o) => !o.exit).length
+  if (n > 0) arrived.value++
   ui.toast(n > 0 ? `你在${f.name}旁邊。右欄「這裡」可以選要做什麼（按 E 做第一項）。` : `你在${f.name}旁邊，沒有什麼能用它做的。要搬動或轉向它，切到「擺設」。`)
 }
 function onObject(id: string) {
@@ -297,7 +300,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 function closeBrowse() { ui.homeOpen = false }
 
 return reactive({
-  shown, mode, sideTab, selected, placing, hover, lastReason, stashOpen,
+  shown, mode, sideTab, selected, placing, hover, lastReason, stashOpen, arrived,
   inside, grid, bases, baseId, cur, layout, shopSheet, sheet, order, furn, mePos, sizeText, cellView, areas, objects, selFurn, ghostReason, tokens,
   hereOpts, hereName,
   startPlace, startMove, rotate, putAway, onCell, onObject, onStep, onEnter, switchMode, enterHome, sleepInBed, tidy, closeBrowse,

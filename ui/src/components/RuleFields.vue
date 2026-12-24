@@ -87,7 +87,7 @@ const sign = (n: number) => `${n >= 0 ? '+' : ''}${n}`
       <div class="grid2">
       <div class="setrow" :class="{ chg: chg('fastTravel'), off: !!lock }">
         <span class="nm">快速移動<Hint>城市地圖上叫計程車或開自己的車直接過去。關掉時一律用走的或在車站搭車。</Hint></span>
-        <button type="button" class="switch" role="switch" aria-label="快速移動" :aria-checked="r.fastTravel" :class="{ on: r.fastTravel }" :disabled="!!lock" @click="set({ fastTravel: !r.fastTravel })" />
+        <button type="button" class="switch" role="switch" aria-label="快速移動" :aria-checked="r.fastTravel" :class="{ on: r.fastTravel }" @click="set({ fastTravel: !r.fastTravel })" />
         <span class="df">預設 <b>開</b></span>
       </div>
       <div class="setrow" :class="{ chg: !st.isDefault('sceneMode') }" data-scene-mode>

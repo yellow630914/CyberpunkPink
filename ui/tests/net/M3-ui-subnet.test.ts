@@ -3,6 +3,7 @@
 // 副本用玩具活動（TEST_ACTIVITY）當成委託，放行 face.net 開始與這一段的報告。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 net 動作（元件的 onclick 只是接上它們）。
 
+import { MOBILE_TABS } from '../../src/lib/useMobileTabs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -564,7 +565,8 @@ describe('0ew-7：子網頁三欄，中間是日誌', () => {
     expect(h.indexOf('data-subnet-log')).toBeLessThan(h.indexOf('data-here'))
     expect(src).toMatch(/<LogView :entries="g\.log"/)
     expect(src).not.toContain('slice(-8)')
-    for (const n of ['地圖', '紀錄', '這裡', '工具']) expect(src).toContain(`n: '${n}'`)
+    expect(src).toContain('MOBILE_TABS')
+    expect(MOBILE_TABS.map((t) => t.n)).toEqual(['地圖', '紀錄', '這裡', '工具'])
   })
 })
 

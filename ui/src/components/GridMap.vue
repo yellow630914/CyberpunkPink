@@ -203,7 +203,7 @@ function over(e: MouseEvent) {
 </script>
 
 <template>
-  <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
+  <div class="gm-wrap" data-judge-free :style="{ '--gm-max': wrapMax, '--gm-ratio': vp.vw / vp.vh }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pick" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
       <div class="pan" :class="{ flat: !vp.on }" :style="panStyle" :data-press-own="ownPress">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' || c.v.quest ? c.v.title : undefined">
@@ -252,17 +252,24 @@ function over(e: MouseEvent) {
 </template>
 
 <style scoped>
-.gm-wrap { width: 100%; margin: 0 auto; border-radius: 4px; }
+.gm-wrap { width: 100%; max-width: var(--gm-max); margin: 0 auto; border-radius: 4px; }
 /* 方向鈕只在手機與觸控（窄螢幕或粗指標）顯示；桌面用鍵盤 */
 .pad { display: none; }
-@media (max-width: 720px), (pointer: coarse) { .pad { display: grid; } }
+@media (--bp-phone), (pointer: coarse) { .pad { display: grid; } }
 .pad { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 34px); gap: var(--space-2); justify-content: center; margin-top: var(--space-3); }
 .pb { border: 0; background: var(--bg-2); color: var(--ink); font: 900 var(--fs-md) var(--font); cursor: pointer; padding: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-2); touch-action: manipulation; }
 .pb:hover { background: var(--bg-3); }
 .pb:active { background: var(--a); color: var(--on-a); }
 .pb.u { grid-area: 1 / 2; } .pb.l { grid-area: 2 / 1; } .pb.mid { grid-area: 2 / 2; background: var(--a); color: var(--on-a); font-size: var(--fs-sm); } .pb.r { grid-area: 2 / 3; } .pb.dn { grid-area: 3 / 2; }
 [data-skin="net"] .pb { box-shadow: inset 0 0 0 2px var(--o); }
-@media (max-width: 720px) { .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); } }
+@media (--bp-phone) { .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); } }
+/* 橫放的手機很矮：整張圖不高過畫面的一大半，方向鈕排在圖的右邊 */
+@media (--bp-phone-low) {
+  .gm-wrap { --gm-fit: min(var(--gm-max), calc(62dvh * var(--gm-ratio))); max-width: var(--gm-fit); }
+  .gm-wrap:has(> .pad) { display: flex; align-items: center; gap: var(--space-5); max-width: calc(var(--gm-fit) + 3 * 52px + 2 * var(--space-2) + var(--space-5)); }
+  .gm-wrap > .gm { flex: 1; min-width: 0; }
+  .gm-wrap > .pad { flex: none; margin-top: 0; }
+}
 .gm.vp { overflow: hidden; overflow: clip; display: block; }
 .gm.vp .pan { position: absolute; left: 0; top: 0; transition: transform var(--dur-fast) linear; will-change: transform; }
 .pan.flat { display: contents; }
