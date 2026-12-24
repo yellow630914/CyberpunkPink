@@ -96,7 +96,7 @@ function useSnap(id: string) {
   const s = g.snapshots.find(x => x.id === id)!
   const u = snapshotUse(g.snapshots, s)
   g.rollback(id)
-  ui.toast(`${u.action}：回到${s.label}。紀錄、性經歷記錄與共同記憶留著。`)
+  ui.toast(`${u.action}：回到${s.label}。紀錄與性經歷記錄留著。`)
 }
 /** 最近幾樓：引擎留著的回退步驟（最新的在前；多少步是引擎的），名字是那一步做了什麼 */
 const steps = computed(() => eng.undoLabels())
@@ -180,7 +180,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
       </template>
 
       <template v-else-if="tab === 'snap'">
-        <p class="setgrp">委託副本的快照<Hint>每個階段開始時和每場戰鬥開打前各存一個快照。戰敗之後選「重來這場戰鬥」回到開打前；「回到這個階段開始時」委託沒有失敗，可以換一條分支或換一個面再走；撤退回到進入入口的那一刻，委託還在手上。回退時保留紀錄、性經歷記錄與共同記憶，其餘回到那個時間點。</Hint></p>
+        <p class="setgrp">委託副本的快照<Hint>每個階段開始時和每場戰鬥開打前各存一個快照。戰敗之後選「重來這場戰鬥」回到開打前；「回到這個階段開始時」委託沒有失敗，可以換一條分支或換一個面再走；撤退回到進入入口的那一刻，委託還在手上。回退時保留紀錄與性經歷記錄，其餘回到那個時間點。</Hint></p>
         <div v-if="!snaps.length" class="empty-note">現在不在委託副本裡。進入委託的副本時會存入口與階段的快照。</div>
         <div class="grid2">
         <div v-for="s in snaps" :key="s.id" class="setrow">

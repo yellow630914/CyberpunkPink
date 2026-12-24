@@ -3,7 +3,7 @@
 // - 快照不進存檔：讀檔、開新遊戲之後就不能回退到之前。
 // - 回退之後狀態和當時完全相同（dev/invariants.md 第 3 條），亂數狀態也一樣：再做同樣的行動會擲出同樣的骰。
 //   想換一顆骰用任務鏈的「重擲」，會留紀錄（AI_TASKS 2.4 節）。這一點和 ElondiaRPG 不同（那邊回退時換種子），見 dev/adr/0003。
-// - 委託副本的快照（回退時保留紀錄、性經歷與共同記憶，SERIES 第 6 節）是另一件事，M2 做委託時用 restore 的 keep 參數。
+// - 委託副本的快照（回退時保留紀錄與性經歷，SERIES 第 6 節）是另一件事，M2 做委託時用 restore 的 keep 參數。
 
 import type { GameState } from '../core/types'
 import { clone } from '../core/util/clone'

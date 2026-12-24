@@ -2807,7 +2807,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2058 | **`narration.usage`**：AI 開著時任務鏈套用的那一份帶四種整數的用量，寫正文寫完再往上加；續寫、重寫往上加（不換掉）；AI 關著報告沒有這個鍵（和以前一樣）；`narration` 變更的 usage 四種要是 0 以上的整數；`numericDiff` 不比它 | GAME_DESIGN 第 9 節；dev/adr/0034 第四節 | 同上「2058」 |
 | 2059 | **social 回答 `log.keep`**：動態牆往回看的那幾天裡、沒被收回、而且 `action` 對得上 `feed.sources` 的報告都在回答裡（M7-engine-followups-5 HC1，見 2163）；更早的不在 | dev/adr/0034 第二節 | 同上「2059」 |
 | 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；總句數最多 300，一筆最多 20 句，參與的人不同不併）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
-| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：一次最多 8 筆，寫回後接著問下一批，直到佇列清空；每一筆換成 AI 那一句，每批一份 `form.fill` 帶那一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
+| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：一次最多 8 筆，寫回後接著問下一批，直到佇列清空；每一筆換成 AI 那一句，每批一份 `form.fill` 帶那一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶一起回去，回來晚了、對不上的摘要丟掉 | 同上；dev/project.md 最高準則 | 同上「2061」 |
 | 2062 | **`memory_merge` 這張表**：npcs 的、`on_demand`、S、`submit_memory_summary`；退路 null（不寫回）；只能回 `npcs.memory.summary`；佇列空時不問；輸入沒有 names、沒有 who；同一筆寫兩次 `refine` 不收 | AI_TASKS 4.4 節；PROMPTS 5.8 節 | 同上「2062」 |
 | 2063 | **`FormDef.ops`**：只能是自己的變更（op 以「功能 id.」開頭，不合 `define` 丟錯）；`formChangeProblems` 只多收宣告的那幾種；預設資料 `tasks/memory_merge.json`（沒有 recipe）與兩個樣本 | dev/adr/0034 第五節 | 同上「2063」 |
 | 2064 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
@@ -5728,7 +5728,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4251 | 0kx-C：沒有一局時看過的指南記在瀏覽器，之後沒有一局時不再跳。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4252 | 0kx-C：做法面板在 AI 沒過檢查退回預設做法時寫出引擎的原因。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4253 | 0kx-C：快駭程式的背包與商店詳情有說明；等級、價錢、合法性取最低一級，背包與「賣」分頁的等級來源認得快駭。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
-| 4254 | 0kx-C：戰敗事件演完或演到一半時，委託會失敗的說明寫明收回與留下的；不失敗照舊；「回退時留下的」含性經歷與記憶。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4254 | 0kx-C：戰敗事件演完或演到一半時，委託會失敗的說明寫明收回與留下的；不失敗照舊；「回退時留下的」含性經歷，不含記憶。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4255 | 0kx-C：戰敗與戰鬥結算的地點標籤沒有副本時用核心的 `report.where` 答案。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4256 | 0kx-C：感載飄字負數寫「−N」、正數「+N」，不出現「+-N」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4257 | 0ky-A：**正式包戰敗事件 `df_arrest_hizakura` 第二段的收下禮物／簽契約／付罰金、`df_polluted_blacklace` 與 `df_polluted_deep` 第二段的三個選項、`df_lab_sanatorium` 第二段的四個選項、`df_exam_guestroom` 的「起床」，每一格結果都帶 `time 6`；劫囚、各事件第一段與 `df_duel_hiiragi` 不帶**。 | 0ky-A；dev/work/0ky-A.md | `tools/import/tests/test_0ky_a.py`、`engine/tests/features/0ky-a-defeat-time.test.ts`。（改到 4245：`df_arrest_hizakura` 的 time 由兩個 6 變四個 6，`0kx-a-defeat.test.ts` 的斷言同步改成 `[6, 6, 6, 6]`；其他 time 數字不變。） |
@@ -6064,3 +6064,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4587 | 主動向持約人要一條指令，同一份契約一個日曆日一次，換契約重算；事件與持約人給的不算；擋下時寫一句完整的原因 | 使用者 2026-12-24；dev/work/fix-decisions.md D1 | `engine/tests/features/fix-decisions-D1.test.ts` |
 | 4588 | 答應還人情花 `favor_rule.minutes`（小 60、中 180、大 480），活動進行中擋下並用那段活動的原因；回絕與其他還法不花時間 | 使用者 2026-12-24；dev/work/fix-decisions.md D1 | `engine/tests/features/fix-decisions-D1.test.ts` |
 | 4589 | 「做完了」與「答應」按鈕上的時間，是引擎給的同一個數字 | 使用者 2026-12-24；dev/work/fix-decisions.md D1 | `ui/tests/fix/fix-decisions-D1.test.ts` |
+| 4590 | 撤退、戰敗後委託失敗、重來這場、回到階段開始：夥伴的共同記憶等於快照那一刻的；快照之後的紀錄留著並標成被收回，性經歷留著 | 使用者 2026-12-24；dev/work/fix-decisions.md D4 | `engine/tests/features/fix-decisions-D4.test.ts` |
+| 4591 | 被收回的事不出現在給 AI 的共同記憶與「上一段的結尾」裡 | 使用者 2026-12-24；dev/work/fix-decisions.md D4 | `engine/tests/features/fix-decisions-D4.test.ts` |
+| 4592 | 回到快照時記憶的流水號不回去；等 AI 的合併摘要只寫得回快照之前就在等的那幾筆，不會寫到之後新的合併上 | 使用者 2026-12-24；dev/work/fix-decisions.md D4 | `engine/tests/features/fix-decisions-D4.test.ts` |

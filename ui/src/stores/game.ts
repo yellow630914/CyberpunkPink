@@ -178,13 +178,13 @@ export const useGame = defineStore('game', () => {
     snapshots.value.push(s)
     return s
   }
-  /** 回退：保留紀錄、性經歷記錄與共同記憶。 */
+  /** 回退：保留紀錄與性經歷記錄。 */
   function rollback(id: string) {
     const s = snapshots.value.find(x => x.id === id)
     if (!s) return
     const now = { ...serialize(), log: [] as unknown[] }
     const snap = { ...(JSON.parse(s.state) as SaveState), log: [] as unknown[] }
-    const note = { prose: [`這一段經歷被收回了：時間回到${s.label}（${s.at}）。發生過的事你還記得。`] }
+    const note = { prose: [`這一段經歷被收回了：時間回到${s.label}（${s.at}）。`] }
     hydrate(rollbackKeeping(now as never, snap as never, note) as Partial<SaveState>)
     // 時間、錢、紀錄在引擎：引擎的時間只往前，所以用快照裡的引擎存檔讀回去（連回退的堆疊一起清掉）
     if (s.engine) eng.rewind(s.engine, note.prose[0]!)

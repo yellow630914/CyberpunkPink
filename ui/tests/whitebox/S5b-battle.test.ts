@@ -99,7 +99,7 @@ describe('戰敗面板（afterBattleView；COMBAT_SYSTEM 8 節、docs/lewd 的 D
     expect(cell(consequences(v(), null).now)).toEqual({ 委託: '不在委託裡', 現金: '不會被拿', 裝備與義體: '不會被拿走' })
     const bad = consequences(v({ accept: { ...accept, fails_commission: true, money_max: 12345, gear_taken: true, companions: ['甲', '乙'] } }), { name: '送貨' })
     expect(cell(bad.now)).toEqual({ 委託: '「送貨」算失敗', 現金: '最多被拿 12,345', 裝備與義體: '可能被拿走', 同行: '甲、乙一起被處置' })
-    expect(bad.kept.rows.map((r) => r.k)).toEqual(['紀錄', '委託失敗', '性經歷與記憶'])
+    expect(bad.kept.rows.map((r) => r.k)).toEqual(['紀錄', '委託失敗', '性經歷'])
     expect(consequences(v({ accept: { ...accept, fails_commission: true } }), null).now.rows[0]!.v).toBe('不在委託裡（事件算失敗）')
   })
   it('事件演到一半、演完：預告的幾行收起來換成一句；跳過的照列預告（0ik ⑤）', () => {

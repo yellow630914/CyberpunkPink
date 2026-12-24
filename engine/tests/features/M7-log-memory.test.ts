@@ -499,14 +499,16 @@ describe('不變式 2061：AI 寫的摘要原樣寫回；AI 不可用就是程�
     expect(memoriesOf(game.state).some((m) => m.id === second)).toBe(false)
   })
 
-  it('回到快照：等摘要的佇列和記憶一起留著（rewind.keep）', () => {
+  it('回到快照：等摘要的佇列和記憶一起回去（使用者 2026-12-24；fix-decisions D4）', () => {
     const { game } = makeCityGame()
+    game.commit(dailies(5))
+    const before = memoriesOf(game.state)
     game.commit(sysDraft([{ op: 'snapshot.take', kind: 'test_stage', label: '快照' }], 'test.snap'))
     game.commit(dailies(260))
-    const queue = memoryMergesOf(game.state)
-    expect(queue.length).toBeGreaterThan(0)
+    expect(memoryMergesOf(game.state).length).toBeGreaterThan(0)
     expect(game.rewindToKind('test_stage', '回去。')).toBeNull()
-    expect(memoryMergesOf(game.state)).toEqual(queue)
+    expect(memoryMergesOf(game.state)).toEqual([])
+    expect(memoriesOf(game.state)).toEqual(before)
   })
 })
 

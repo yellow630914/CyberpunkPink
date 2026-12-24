@@ -80,11 +80,11 @@ describe('存檔的打包與讀回（UI 15 節；save.ts）', () => {
     const r = unpackSave(packSave({ npcs: [{ age: 1 }, { age: 2 }, { age: 3 }, { age: 4 }] }, meta))
     expect(!r.ok && r.error).toContain('npcs[2].age）')
   })
-  it('回退保留紀錄、性經歷、記憶；快照裡沒有那個人就不加；不共用物件', () => {
+  it('回退保留紀錄、性經歷；記憶與其餘照快照；不共用物件', () => {
     const cur = { log: ['新'], sexRecord: { n: 2 }, npcs: { a: { memories: ['m2'] }, gone: { memories: ['x'] } } }
     const snap = { log: ['舊'], sexRecord: { n: 1 }, npcs: { a: { memories: [] } }, money: 5 }
     const out = rollbackKeeping(cur as never, snap as never, '收回') as unknown as typeof snap
-    expect(out).toEqual({ log: ['收回', '新'], sexRecord: { n: 2 }, npcs: { a: { memories: ['m2'] } }, money: 5 })
+    expect(out).toEqual({ log: ['收回', '新'], sexRecord: { n: 2 }, npcs: { a: { memories: [] } }, money: 5 })
     out.log.push('z')
     expect(cur.log).toEqual(['新'])
     expect(rollbackKeeping({ log: [] }, { log: ['a'] })).toEqual({ log: [] })

@@ -107,9 +107,10 @@ describe('0kx-C 追加：戰敗後果的說明、戰敗地點標籤、感載飄�
     expect(m.consequences(view(true, 'played'), inC).now.note).toBe(m.PLAYED_FAIL_NOTE)
     expect(m.consequences(view(true, 'playing'), inC).now.note).toBe(m.PLAYING_FAIL_NOTE)
     expect(m.PLAYED_FAIL_NOTE).toContain('性經歷')
+    expect(m.PLAYED_FAIL_NOTE + m.PLAYING_FAIL_NOTE).not.toContain('記憶')
     expect(m.consequences(view(false, 'played'), inC).now.note).toBe(m.PLAYED_NOTE)
     expect(m.consequences(view(true, 'played'), null).now.note).toBe(m.PLAYED_NOTE)
-    expect(m.consequences(view(true, 'ask'), inC).kept.rows.map((r) => r.k)).toContain('性經歷與記憶')
+    expect(m.consequences(view(true, 'ask'), inC).kept.rows.map((r) => r.k)).toContain('性經歷')
   })
   it('感載飄字：正數 +N、負數 −N', async () => {
     const { loadText } = await import('../../src/fx/battle')

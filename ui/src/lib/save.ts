@@ -3,7 +3,7 @@
  * - 存檔是一份 JSON：{ format, version, meta, state }。v1 的格式（沒有 format，欄位直接在最外層）照樣讀得回來。
  * - 第 3 版：state 多了家園（home）與子網（subnet）兩個 store 的狀態，委託副本的快照也帶著它們。v2 的存檔讀進來時照 migrateSave 補上空的欄位（讀的時候保留現在的家園與子網）。
  * - 匯入時有低於 18 的年齡，整筆拒絕，不自動改成 18（UI 第 14 節）。
- * - 回退（重來這場戰鬥、回到這個階段開始時、撤退）把狀態換回快照，但保留三樣：紀錄、性經歷記錄、共同記憶。
+ * - 回退（重來這場戰鬥、回到這個階段開始時、撤退）把狀態換回快照，但保留兩樣：紀錄、性經歷記錄（共同記憶跟著回去；使用者 2026-12-24）。
  */
 export const SAVE_FORMAT = 'cyberpunkpink-save'
 export const SAVE_VERSION = 4
@@ -69,24 +69,14 @@ export function migrateSave<S>(file: SaveFile<Partial<S>>): SaveFile<Partial<S>>
   return out as SaveFile<Partial<S>>
 }
 
-/** 回退時保留的三樣東西（SERIES 第 6 節）。 */
-export interface KeepOnRollback {
-  log: unknown[]
-  sexRecord: unknown
-  /** npc id → 共同記憶 */
-  memories: Record<string, unknown[]>
-}
-/** sexRecord 與 npcs 是舊假存檔的欄位（成人與 NPC 都在引擎之後介面的存檔不再有）：有才保留 */
-export interface RollbackState { log: unknown[]; sexRecord?: unknown; npcs?: Record<string, { memories: unknown[] } & Record<string, unknown>> }
+/** 回退時保留的東西（SERIES 第 6 節）。sexRecord 是舊假存檔的欄位（成人在引擎之後介面的存檔不再有）：有才保留 */
+export interface RollbackState { log: unknown[]; sexRecord?: unknown }
 
-/** 把快照套回去，但紀錄、性經歷記錄與共同記憶用現在的（紀錄另外加一行交代這是被收回的經歷）。 */
+/** 把快照套回去，但紀錄與性經歷記錄用現在的（紀錄另外加一行交代這是被收回的經歷）。 */
 export function rollbackKeeping<S extends RollbackState>(current: S, snapshot: S, note?: unknown): S {
   const out = structuredClone(snapshot)
   out.log = note ? [note, ...structuredClone(current.log)] : structuredClone(current.log)
   if (current.sexRecord !== undefined) out.sexRecord = structuredClone(current.sexRecord)
-  for (const [id, n] of Object.entries(current.npcs ?? {})) {
-    if (out.npcs?.[id]) out.npcs[id].memories = structuredClone(n.memories)
-  }
   return out
 }
 
