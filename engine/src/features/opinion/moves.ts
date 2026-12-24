@@ -11,7 +11,7 @@ import { applyEffects, newFlags, seatOf } from './fx'
 import type { OpMove } from './hooks'
 import { askMoves, limitsOf } from './hooks'
 import type { Cell, War } from './model'
-import { CELLS, CELL_NAME, MOVE_ACTION, isCell, readWar } from './model'
+import { CELLS, CELL_NAME, MOVE_ACTION, isCell, linkName, readWar } from './model'
 import { modVars } from './mods'
 import { Run, credOf } from './run'
 import { whenHolds } from './when'
@@ -45,6 +45,14 @@ function pickable(w: War, m: OpMove): Cell[] {
   return CELLS.filter((c) => (p.any ? w.cells[c].owner !== 'you' : w.cells[c].owner === null))
 }
 
+/** 時機（when）不對時的說法：只寫回合數的說得出來，其餘的條件式是資料的寫法，不給玩家看。 */
+function whenText(when: string): string {
+  const m = /^round (<=|>=|==) (\d+)$/.exec(when.trim())
+  if (!m) return '時機不對'
+  if (m[1] === '>=') return `第 ${m[2]} 回合起才能用`
+  return m[1] === '==' || m[2] === '1' ? `只能在第 ${m[2]} 回合用` : `只能在前 ${m[2]} 回合用`
+}
+
 /** 這一招的效果裡要選連動的（link_voice 寫了 pick）：還沒選過的連動；沒有（沒連動、或都選過了）是空的，效果自己走 else。 */
 function linkChoices(w: War, m: OpMove): string[] {
   if (!m.effects.some((e) => e.kind === 'link_voice' && e.pick === true)) return []
@@ -56,7 +64,7 @@ function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput)
   const seat = w.desk.find((s) => s.actor === m.actor)
   if (!seat) return `${m.name}要由坐在編輯台的人來用。`
   if (m.block !== undefined) return m.block
-  if (m.when !== undefined && !whenHolds(m.when, modVars(w, { cred: credOf(k, state) }))) return `「${m.name}」現在用不了：時機不對（要「${m.when}」）。`
+  if (m.when !== undefined && !whenHolds(m.when, modVars(w, { cred: credOf(k, state) }))) return `「${m.name}」現在用不了：${whenText(m.when)}。`
   const l = tightest(w, m)
   if (l !== null && l.left <= 0) return `「${m.name}」${l.per === 'war' ? '這一場' : '這一回合'}的次數用完了。`
   // 換姿態的招（效果 stance）：已經開著的不用換；每個人每回合只能換一次（不花編輯點）
@@ -79,8 +87,8 @@ function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput)
   }
   const links = linkChoices(w, m)
   if (links.length > 0) {
-    if (input.link === undefined) return `要選一個前面階段拿到的連動（${links.join('、')}）。`
-    if (!links.includes(input.link)) return `「${input.link}」不是你前面拿到、而且還沒選過的連動（${links.join('、')}）。`
+    if (input.link === undefined) return `要選一個前面階段拿到的連動（${links.map((l) => linkName(k, l)).join('、')}）。`
+    if (!links.includes(input.link)) return `「${linkName(k, input.link)}」不是你前面拿到、而且還沒選過的連動（${links.map((l) => linkName(k, l)).join('、')}）。`
   }
   return null
 }
@@ -126,6 +134,8 @@ export interface MoveView {
   can: boolean
   /** 現在不能用的原因（一句完整的話） */
   reason: string | null
+  /** links 每一個的名字（同一個順序；畫面顯示用，不列 id） */
+  link_names: string[] | null
   /** 次數限制：每場或每回合、還剩幾次 */
   limit: { per: 'turn' | 'war'; n: number; left: number } | null
   /** 要先選格子（設防、直接佔格）：可以選的格子 */
@@ -146,7 +156,7 @@ export function movesView(k: Kernel, state: GameState): { moves: MoveView[]; ski
     const why = phase ?? blockOf(k, state, w, m, { ...(needsCell(m) ? { cell: cells[0] } : {}), ...(links.length > 0 ? { link: links[0] } : {}) })
     return {
       id: m.id, name: m.name, owner: m.owner, actor: m.actor, cost: m.cost, can: why === null, reason: why,
-      limit: tightest(w, m), pick: needsCell(m) ? cells : null, links: links.length > 0 ? links : null,
+      limit: tightest(w, m), pick: needsCell(m) ? cells : null, links: links.length > 0 ? links : null, link_names: links.length > 0 ? links.map((l) => linkName(k, l)) : null,
     }
   })
   return { moves, skipped: asked.skipped }

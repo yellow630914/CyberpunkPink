@@ -26,7 +26,7 @@ export function resultBeforeScene(reports: readonly Report[]): BeforeScene | nul
   return {
     reportId: prev.id,
     summary: entry.summary ?? '',
-    roll: `${r.skill} 1d20(${r.die}) ${r.mod < 0 ? '−' : '+'} ${Math.abs(r.mod)} = ${total} 對 DC ${r.dc}`,
+    roll: `${r.skill} 1d20(${r.die}) ${r.mod < 0 ? '−' : '+'} ${Math.abs(r.mod)} = ${total} 對 DC ${r.dc}${r.hurt ? `（${r.hurt.join('、')}）` : ''}`,
     grade: r.result,
     fail: r.result.includes('失敗'),
     margin: rollMargin(r),

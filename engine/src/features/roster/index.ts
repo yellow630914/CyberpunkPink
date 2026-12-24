@@ -131,6 +131,9 @@ export const rosterFeature: Feature = {
     for (const action of ['roster.muster', 'roster.leave']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
+    /** 候選人的名字：可以是內容裡的 npc、還沒變成角色（認識了才進得了名冊），查內容的名字，不露 id。 */
+    const candidateName = (state: GameState, id: string): string => (own(state.actors, id) ? nameOf(state, id) : String(k.content.get<ContentEntry & { name?: string }>('npc', id)?.name ?? '這個人'))
+
     // ---- 量表：忠誠 ----
     // 忠誠只有名冊上的人有（NPC_SYSTEM 10.4 節）：AI 與玩家要的結果對不在名冊上的人整筆拿掉；內建的結算（出身的名冊、每週的冷落）照寫的算
     k.meters.define({
@@ -217,7 +220,7 @@ export const rosterFeature: Feature = {
         r.candidates.push({ who: c.who, at: { ...(c.at as { day: number; hour: number; minute: number }) }, ...(c.source !== undefined ? { source: c.source as (typeof SOURCES)[number] } : {}) })
         writeRoster(state, r)
       },
-      describe: (c, state) => `名冊候選：${nameOf(state, c.who)}`,
+      describe: (c, state) => `名冊候選：${candidateName(state, c.who)}`,
     })
 
     k.changes.register<Change & { who?: string; remove?: boolean; clear?: boolean }>({
@@ -272,7 +275,7 @@ export const rosterFeature: Feature = {
       // 前面幾筆已經讓他變成角色的也算（ctx.state 是邊走邊更新的）
       clamp: (e, ctx) => (own(ctx.state.actors, e.who) || (ctx.content.hasKind('npc') && ctx.content.has('npc', e.who))
         ? { effect: e }
-        : { effect: null, note: { from: e.who, to: null, limit: 'roster_add', notice: `查不到 ${e.who} 這個人，沒有算進名冊候選。` } }),
+        : { effect: null, note: { from: e.who, to: null, limit: 'roster_add', notice: '查不到這個人，沒有算進名冊候選。' } }),
       // 已經是成員或已經在候選名單的不重複加（也不留空的變更）
       // direct: true（持約人取得契約：契約就是綁著他，不必再問他願不願意；M4-followups-2 第 7 項）直接成為成員；名冊滿了或放不進去就退成候選
       toChanges(e, ctx): Change[] {
@@ -282,7 +285,7 @@ export const rosterFeature: Feature = {
         if (r.candidates.some((x) => x.who === e.who)) return []
         return [{ op: 'roster.candidate', who: e.who, at: { ...ctx.state.time }, ...(e.source !== undefined ? { source: e.source } : {}) }]
       },
-      describe: (e, ctx) => (e.direct === true && joinBlock(k, ctx.state, e.who) === null ? `進了名冊：${nameOf(ctx.state, e.who)}` : `名冊候選：${nameOf(ctx.state, e.who)}`),
+      describe: (e, ctx) => (e.direct === true && joinBlock(k, ctx.state, e.who) === null ? `進了名冊：${nameOf(ctx.state, e.who)}` : `名冊候選：${candidateName(ctx.state, e.who)}`),
     })
 
     k.conditions.register<Condition & { who: string }>({

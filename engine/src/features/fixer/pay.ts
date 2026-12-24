@@ -16,7 +16,7 @@ import { clone, effectCtx, formatAmount } from '../../core'
 import { fixerDraft as draft } from './board'
 import { feeOf } from './hire'
 import type { AuxEntry, FavorSize, HireWay, Job, PayKind, PayoutRecord, PendingEnd, Rating } from './model'
-import { FAVOR_SIZE_NAME, PAY_NAME, RATING_KEYS, auxList, cleanExtra, favorSizeOf, fixerRules, gradeOf, jobOf } from './model'
+import { FAVOR_SIZE_NAME, PAY_NAME, RATING_KEYS, auxList, cleanExtra, favorSizeOf, fixerRules, gradeOf, jobOf, whoName } from './model'
 import { repChanges, repGainOf, repOutcomeOf } from './rep'
 
 export type Wallet = 'cash' | 'cred'
@@ -86,7 +86,6 @@ export interface Split {
 }
 
 const ratingOf = (v: unknown): Rating => ((RATING_KEYS as readonly unknown[]).includes(v) ? (v as Rating) : 'B')
-const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => (Object.hasOwn(state.actors, id) ? state.actors[id]!.name : id)
 const pct = (r: number): string => `${r >= 0 ? '+' : '−'}${Math.round(Math.abs(r) * 100)}%`
 
 /** 目標勢力（沒有目標勢力是 null）。 */
@@ -112,7 +111,7 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
   const gross = Math.round(reward * (pay === 'cred' ? rules.pay_cred : pay === 'favor' ? rules.pay_favor : 1))
   const cutRate = Math.min(1, Math.max(0, job.terms.cut))
   const cut = Math.round(gross * cutRate)
-  const fixerName = String(k.content.get('fixer', job.fixer)?.name ?? nameOf(state, job.npc))
+  const fixerName = String(k.content.get('fixer', job.fixer)?.name ?? whoName(k, state, job.npc))
 
   // 誰在場拿錢
   const members = state.party.filter((id) => id !== state.pc && Object.hasOwn(state.actors, id))
@@ -129,7 +128,7 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
   const paidPeople: string[] = []
   for (const e of auxList(job)) {
     if (!Object.hasOwn(state.actors, e.actor)) continue
-    const row: SplitOutside = { who: e.actor, name: nameOf(state, e.actor), way: e.way, prepaid: e.cost.cash ?? 0 }
+    const row: SplitOutside = { who: e.actor, name: whoName(k, state, e.actor), way: e.way, prepaid: e.cost.cash ?? 0 }
     if (e.way === 'pay' && row.prepaid === 0) shareFolks.push(e.actor)
     else if (e.way === 'pay' || e.way === 'borrow') prepaid.push(row)
     else outside.push(row)
@@ -154,7 +153,7 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
     const owed = short - cover
     covered += cover
     debt += owed
-    feeSegs.push({ kind: 'fee', who: f.id, name: nameOf(state, f.id), wallet, amount: f.fee, paid, covered: cover, debt: owed })
+    feeSegs.push({ kind: 'fee', who: f.id, name: whoName(k, state, f.id), wallet, amount: f.fee, paid, covered: cover, debt: owed })
     if (owed === 0) paidPeople.push(f.id)
   }
   const pool = remPool
@@ -167,8 +166,8 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
   const segments: SplitSegment[] = [
     { kind: 'cut', who: job.fixer, name: fixerName, wallet, amount: cut },
     ...feeSegs,
-    ...shareFolks.map((id): SplitSegment => ({ kind: 'share', who: id, name: nameOf(state, id), wallet, amount: per, shares: 1 })),
-    { kind: 'boss', who: state.pc ?? 'pc', name: state.pc ? nameOf(state, state.pc) : '你', wallet, amount: boss, shares: rules.boss_shares },
+    ...shareFolks.map((id): SplitSegment => ({ kind: 'share', who: id, name: whoName(k, state, id), wallet, amount: per, shares: 1 })),
+    { kind: 'boss', who: state.pc ?? 'pc', name: state.pc ? whoName(k, state, state.pc) : '你', wallet, amount: boss, shares: rules.boss_shares },
   ]
 
   const faction = targetFaction(job)

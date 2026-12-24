@@ -359,30 +359,41 @@ describe('不變式 2422：寫種類先挑現成的，挑不到做 ev_<種類>_s
   })
 })
 
-describe('不變式 2423：拿不到的整筆拿掉並提醒；AI 只能寫種類、一件事最多一筆', () => {
-  const dropped = (g: G, e: Rec, source: EffectCtx['source'] = 'builtin'): string => {
+describe('不變式 2423：拿不到的整筆拿掉，不把原因寫給玩家看；AI 只能寫種類、一件事最多一筆', () => {
+  const gone = (g: G, e: Rec, source: EffectCtx['source'] = 'builtin'): void => {
     const r = g.k.effects.resolve([{ kind: 'commission_link', ...e }], ctxOf(g, source))
     expect(r.errors).toEqual([])
     expect(r.changes).toEqual([])
-    return r.clamps.map((c) => c.notice).join('；')
+    expect(r.lines).toEqual([])
+    expect(r.clamps.filter((c) => c.notice)).toEqual([])
+  }
+  const why = (g: G, e: Rec): string => {
+    const p = planLink(readRun(g.state), { kind: 'commission_link', ...e })
+    return p.ok ? '' : p.why
   }
   it('不在副本裡、最後一個階段、已經拿過、id 查不到、沒有輿論戰', () => {
     const none = makeWorldGame().game
-    expect(dropped(none, { link: 'ease' })).toContain('不在委託的副本裡')
+    gone(none, { link: 'ease' })
+    expect(why(none, { link: 'ease' })).toContain('不在委託的副本裡')
     const g = officeGame()
-    expect(dropped(g, { link: 'lk_nope' })).toContain('沒有那個連動')
-    expect(dropped(g, { opinion: { voice: 1 } })).toContain('沒有輿論戰')
+    gone(g, { link: 'lk_nope' })
+    expect(why(g, { link: 'lk_nope' })).toContain('沒有那個連動')
+    gone(g, { opinion: { voice: 1 } })
+    expect(why(g, { opinion: { voice: 1 } })).toContain('沒有輿論戰')
     grant(g, [{ kind: 'commission_link', link: 'lk_b' }])
-    expect(dropped(g, { link: 'lk_b' })).toContain('已經拿到')
+    gone(g, { link: 'lk_b' })
+    expect(why(g, { link: 'lk_b' })).toContain('已經拿到')
     grant(g, [{ kind: 'commission_link', link: 'open' }])
-    expect(dropped(g, { link: 'open' })).toContain('已經有一樣的開路')
+    gone(g, { link: 'open' })
+    expect(why(g, { link: 'open' })).toContain('已經有一樣的開路')
     ;(g.state.ext.commission as Rec).stage = 3
-    expect(dropped(g, { link: 'ease' })).toContain('最後一個階段')
+    gone(g, { link: 'ease' })
+    expect(why(g, { link: 'ease' })).toContain('最後一個階段')
   })
   it('AI：指定 id 與 opinion 拿掉；兩筆種類只算第一筆', () => {
     const g = officeGame()
-    expect(dropped(g, { link: 'lk_b' }, 'ai')).toContain('只有內建的事件能給')
-    expect(dropped(g, { opinion: { voice: 1 } }, 'ai')).toContain('只有內建的事件能給')
+    gone(g, { link: 'lk_b' }, 'ai')
+    gone(g, { opinion: { voice: 1 } }, 'ai')
     const r = g.k.effects.resolve([{ kind: 'commission_link', link: 'ease' }, { kind: 'commission_link', link: 'skip' }], ctxOf(g, 'ai'))
     expect(r.effects).toHaveLength(1)
     expect(r.clamps.map((c) => c.notice).join('；')).toContain('最多給一個連動')

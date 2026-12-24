@@ -9,7 +9,7 @@ import type { Actor, Change, GameState, Kernel, ReportDraft } from '../../core'
 import { ATTR_IDS, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, effectCtx, formatAmount, isRecord, meterOf, toMinutes } from '../../core'
 import { fixerDraft as draft } from './board'
 import type { AuxEntry, AuxFace, FavorSize, HireCost, HireWay, Job } from './model'
-import { AUX_FACES, AUX_FACE_NAME, COMMISSION_ACTIVITY, FAVOR_SIZE_NAME, HIRE_NAME, HIRE_WAYS, attrOfSkill, auxList, fixerRules, gradeOf, jobOf, rollBest } from './model'
+import { AUX_FACES, AUX_FACE_NAME, COMMISSION_ACTIVITY, FAVOR_SIZE_NAME, HIRE_NAME, HIRE_WAYS, attrOfSkill, auxList, fixerRules, gradeOf, jobOf, rollBest, whoName } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -29,7 +29,6 @@ function hasCondition(state: Pick<GameState, 'actors' | 'time'>, id: string, con
   return a.conditions.some((c) => c.id === condition && (c.until === undefined || c.until > now))
 }
 
-const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => (Object.hasOwn(state.actors, id) ? state.actors[id]!.name : id)
 const condCtx = (k: Kernel, state: GameState) => ({ state, stats: k.stats, timeRules: k.timeRules })
 
 /** 這個人一件委託的出場費（衍生數值 roster_fee；沒有人註冊、不在狀態裡、拿分紅的是 0）。 */
@@ -64,7 +63,7 @@ export function hireBlocks(k: Kernel, state: GameState, job: Job, face: AuxFace,
   const p = faceBlocks(k, state, job, face)
   if (!state.pc) p.push('還沒有主角。')
   if (!isText(actor) || !Object.hasOwn(state.actors, actor)) return [...p, '查不到這個人。']
-  const name = nameOf(state, actor)
+  const name = whoName(k, state, actor)
   if (actor === state.pc) return [...p, '主角自己不用請。']
   if (state.party.includes(actor)) p.push(`${name}在你的隊上，隊上的人跟著你走，不用另外請。`)
   const there = auxList(job).find((e) => e.actor === actor)
@@ -124,7 +123,7 @@ function chanceOf(roll: { dc: number; bonus: number }): number {
 export function hireOptions(k: Kernel, state: GameState, job: Job, face: AuxFace, actor: string): HireOption[] {
   const general = hireBlocks(k, state, job, face, actor)
   const out: HireOption[] = []
-  const name = nameOf(state, actor)
+  const name = whoName(k, state, actor)
   const rules = fixerRules(k)
   const first = (specific: string | null): string | null => general[0] ?? specific
 
@@ -231,7 +230,7 @@ export function hire(k: Kernel, state: GameState, jobId: string, input: HireInpu
   const opt = hireOptions(k, state, job, face, actor).find((o) => o.way === input.way)
   if (!opt) throw new ActionBlocked(`「${HIRE_NAME[input.way]}」這種辦法現在沒有開放（人情的功能沒有裝，或這個人不能請）。`)
   if (opt.block) throw new ActionBlocked(opt.block)
-  const name = nameOf(state, actor)
+  const name = whoName(k, state, actor)
   const faceName = AUX_FACE_NAME[face]
   const changes: Change[] = []
   const lines: string[] = []
@@ -297,7 +296,7 @@ function borrow(k: Kernel, state: GameState, job: Job, face: AuxFace): ReportDra
 export function unhireChanges(k: Kernel, state: GameState, job: Pick<Job, 'id'>, entry: AuxEntry): { changes: Change[]; lines: string[] } {
   const changes: Change[] = []
   const lines: string[] = []
-  const name = nameOf(state, entry.actor)
+  const name = whoName(k, state, entry.actor)
   const cash = entry.cost.cash ?? 0
   if (cash > 0) {
     changes.push({ op: 'cash', delta: cash })
@@ -306,7 +305,7 @@ export function unhireChanges(k: Kernel, state: GameState, job: Pick<Job, 'id'>,
   const f = entry.cost.favor
   if (f?.kind === 'owed' && hasFavorKind(k) && k.conditions.test({ kind: 'has_favor', dir: 'owed_by_pc', who: f.who, size: f.size }, condCtx(k, state))) {
     changes.push({ op: 'favor.spend', dir: 'owed_by_pc', who: f.who, size: f.size })
-    lines.push(`你欠${nameOf(state, f.who)}的那個人情取消了。`)
+    lines.push(`你欠${whoName(k, state, f.who)}的那個人情取消了。`)
   }
   if (f?.kind === 'used') lines.push('用掉的人情不退。')
   if (Object.hasOwn(state.actors, entry.actor)) {
@@ -325,7 +324,7 @@ export function unhire(k: Kernel, state: GameState, jobId: string, actor: string
   const entry = auxList(job).find((e) => e.actor === actor)
   if (!entry) throw new ActionBlocked('這件委託沒有請這個人。')
   const out = unhireChanges(k, state, job, entry)
-  return draft(state, 'fixer.unhire', 'unhired', `退掉了${nameOf(state, actor)}。`, out.changes, { narration: { results: out.lines } })
+  return draft(state, 'fixer.unhire', 'unhired', `退掉了${whoName(k, state, actor)}。`, out.changes, { narration: { results: out.lines } })
 }
 
 /** 撤退（狀態回到進副本之前）之後，這件委託請的人全部退掉：付出去的出場費回來、busy 拿掉、借來的人移除。 */

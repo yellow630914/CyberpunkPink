@@ -45,7 +45,8 @@ export function pickCell(seed: number, key: ReadonlyArray<string | number>, cell
 }
 
 /**
- * 一張圖上人可以站的格子（照掃描順序：y 再 x）：走得上去（traitsAt.walk）、不是標記（markerAt 是空；遭遇點與任何有標記性質的格子也不算）、
+ * 一張圖上人可以站的格子（照掃描順序：y 再 x）：走得上去（traitsAt.walk）、不是街上的擺設（traitsAt.noStand：路過可以，沒有人停在上面）、
+ * 不是標記（markerAt 是空；遭遇點與任何有標記性質的格子也不算）、
  * 不是連接格（站上去會換到另一張圖，和入口 E 同理）、從入口走得到（從每個 E 與連接格做四方向的洪水填充，上鎖的門當成過得去，
  * 和 sheetProblems 的「從入口走不到」同一套走法）。寫了 zone 只留 zoneAt 是它的格子。
  * sheet 要是套上這份實例補丁的那一張（gridHere 給的）：擺了家具的格子走不上去，自然不在裡面。
@@ -63,7 +64,7 @@ export function standCells(sheet: Sheet, o: { zone?: string } = {}): Array<[numb
   for (let y = 0; y < sheet.h; y++) {
     for (let x = 0; x < sheet.w; x++) {
       const traits = sheet.traitsAt(x, y)
-      if (!traits.walk || traits.mark || sheet.markerAt(x, y) || sheet.spotAt(x, y) || sheet.linkAt(x, y)) continue
+      if (!traits.walk || traits.noStand || traits.mark || sheet.markerAt(x, y) || sheet.spotAt(x, y) || sheet.linkAt(x, y)) continue
       if (!reached.has(pointKey(x, y))) continue
       if (o.zone !== undefined && sheet.zoneAt(x, y) !== o.zone) continue
       out.push([x, y])

@@ -10,7 +10,7 @@ import type { OpEffect, OpReact, OpTrigger } from './hooks'
 import { limitsOf } from './hooks'
 import { effectsText, reactNeed } from './describe'
 import type { Cell, Seat } from './model'
-import { CELL_NAME, FREE_ADJ_TURN, MARK_WAR, isCell } from './model'
+import { CELL_NAME, FREE_ADJ_TURN, MARK_WAR, isCell, linkName } from './model'
 import type { Run } from './run'
 import { livePassives, markOn, modVars, modsOf } from './mods'
 import { whenHolds } from './when'
@@ -253,7 +253,7 @@ export function applyEffects(run: Run, effects: OpEffect[], cx: FxCtx, flags: Fx
           const chosen = e.pick === true ? (cx.input?.link !== undefined && free.includes(cx.input.link) ? cx.input.link : free[0]!) : undefined
           if (chosen !== undefined) w.moves_used[`war:link:${chosen}`] = (w.moves_used[`war:link:${chosen}`] ?? 0) + 1
           run.addVoice('you', e.amount as number)
-          lines.push(`${chosen !== undefined ? `選了前面拿到的「${chosen}」，` : ''}把前面階段拿到的連動再用一次，聲量 +${e.amount as number}（現在 ${w.voice.you}）`)
+          lines.push(`${chosen !== undefined ? `選了前面拿到的「${linkName(run.k, chosen)}」，` : ''}把前面階段拿到的連動再用一次，聲量 +${e.amount as number}（現在 ${w.voice.you}）`)
         } else {
           const el = e.else as { skill: string; dc: number; pass: number | OpEffect[]; fail: number | OpEffect[] }
           const r = rollOf(run, cx.actor, el.skill, el.dc)

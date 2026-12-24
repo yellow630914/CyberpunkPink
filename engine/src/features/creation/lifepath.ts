@@ -498,12 +498,12 @@ export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraf
   const run = (c: Chosen, effect: Record<string, unknown>, path: string, what: string): string[] | null => {
     const kind = String(effect.kind)
     if (!k.effects.has(kind)) {
-      out.notes.push(note(path, `「${c.text}」的${what}（${kind}）沒有功能接得住（這一局沒有裝那個功能），沒有算。`, kind))
+      out.notes.push(note(path, `「${c.text}」的${what}沒有功能接得住（這一局沒有裝那個功能），沒有算。`, kind))
       return null
     }
     const res = k.effects.resolve([effect], effectCtx(k, work, { source: 'builtin', actor: work.pc ?? 'pc' }), path)
     if (res.errors.length > 0) {
-      out.notes.push(note(path, `「${c.text}」的${what}（${kind}）套不上去，沒有算：${res.errors[0]}`, kind))
+      out.notes.push({ ...note(path, `「${c.text}」的${what}套不上去，沒有算。`, kind), limit: res.errors[0] })
       return null
     }
     k.changes.applyAll(work, res.changes)
@@ -562,7 +562,7 @@ export function lifepathSummary(k: Kernel, draft: CreationDraft, previewState: G
     ;(r.effects ?? []).forEach((effect) => {
       const kind = String(effect.kind)
       const res = k.effects.has(kind) ? k.effects.resolve([effect], effectCtx(k, previewState, { source: 'builtin', actor: previewState.pc ?? 'pc' })) : null
-      outcomes.push({ kind: 'effect', text: res && res.errors.length === 0 && res.lines.length > 0 ? res.lines.join('；') : `一項結果（${kind}）：這一局沒有功能接得住，不會生效。` })
+      outcomes.push({ kind: 'effect', text: res && res.errors.length === 0 && res.lines.length > 0 ? res.lines.join('；') : '一項結果：這一局沒有功能接得住，不會生效。' })
     })
     if (r.npc) {
       const n = r.npc

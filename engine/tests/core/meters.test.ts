@@ -471,13 +471,14 @@ describe('同名的效果：k.effects.resolve（驗收 4）', () => {
     expect(batch.errors[0]).toMatch(/^effects\[1\]/)
   })
 
-  it('不在任何一區（或不在地圖上）而省略了 key：這一筆沒有記下來，並用白話提醒', () => {
+  it('不在任何一區（或不在地圖上）而省略了 key：這一筆沒有記下來，也不給玩家看記帳的原因', () => {
     const { k, state } = setup(testMeter({ kind: 'fame', keyed: 'district' }), testMeter({ kind: 'alert', keyed: 'map' }))
     const lost = { ...clone(state), location: {} }
     const r = resolve(k, lost, [{ kind: 'fame', amount: 5 }, { kind: 'alert', amount: 5 }])
     expect(r.errors).toEqual([])
     expect(r.changes).toEqual([])
-    expect(r.clamps.map((c) => c.notice)).toEqual(['這一筆要算在你現在所在的區，但你現在不在任何一區，所以沒有記下來。', '這一筆要算在你現在所在的地圖，但你現在不在任何一張地圖上，所以沒有記下來。'])
+    expect(r.lines).toEqual([])
+    expect(r.clamps).toEqual([])
     // 寫明了鍵的照常收
     expect(resolve(k, lost, [{ kind: 'fame', key: 'd2', amount: 5 }]).changes).toEqual([meter('fame', 'd2', { delta: 5 })])
   })

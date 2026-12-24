@@ -16,6 +16,6 @@ describe('0kx-B 飾品詳情不露效果代號', () => {
   })
   it('有名字的數值照列（生命上限）；沒有說明的物品，沒名字的鍵照舊列出（不吞資訊）', () => {
     expect(itemInfoOf({ item: acc([{ stat: 'max_hp', amount: 5 }]) as never }, NAMES)!.effects.join('\n')).toMatch(/生命上限 \+5/)
-    expect(itemInfoOf({ item: acc([{ stat: 'footage_cap', amount: 1 }], '') as never }, NAMES)!.effects.join('\n')).toMatch(/footage_cap/)
+    expect(itemInfoOf({ item: acc([{ stat: 'no_name_stat', amount: 1 }], '') as never }, NAMES)!.effects.join('\n')).toMatch(/no_name_stat/)
   })
 })

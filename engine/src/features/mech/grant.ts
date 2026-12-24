@@ -45,7 +45,7 @@ const withPilot = (e: GrantEffect, state: Pick<GameState, 'pc'>): GrantEffect =>
 
 /** 給不給得出去：回傳原因（完整的句子）；給得出去是 null。 */
 export function grantBlock(cx: Cx, state: GameState, e: Pick<GrantEffect, 'frame' | 'pilot'>): string | null {
-  if (!state.actors[e.pilot]) return `查不到 ${e.pilot} 這個人，機甲沒有機師可以綁。`
+  if (!state.actors[e.pilot]) return '查不到這個人，機甲沒有機師可以綁。'
   if (!frameIn(cx, e.frame)) return `查不到機甲骨架「${e.frame}」。`
   if (pilotMech(state, e.pilot)) return `${entryWho(state, e.pilot)}已經有一具機甲了。`
   return null

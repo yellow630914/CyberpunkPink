@@ -9,6 +9,7 @@ import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import TakePanel from '../components/commission/TakePanel.vue'
 import { useEngine } from '../stores/engine'
+import { gradeOf } from '@engine/src/features/fixer'
 import { gradeRoman } from '../lib/commissionView'
 import { STEP_TEXT, STEPS } from '@engine/src/features/bills'
 import { fmt } from '../lib/price'
@@ -69,7 +70,7 @@ function accepted(jobId: string) { open(jobId) }
           <p class="h">進行中的委託</p>
           <div v-if="!jobs.length" class="empty-note">手上沒有進行中的委託。</div>
           <button v-for="j in jobs" :key="j.id" type="button" class="lrow" :data-job="j.id" @click="open(j.id)">
-            <span class="grow"><b>{{ j.title }}</b><small>{{ gradeRoman(Number(j.commission.grade ?? 1)) }}・走到「{{ beatOf(j.id) }}」・踩點 {{ j.scouts }}／{{ j.commission.stages.length }}</small></span>
+            <span class="grow"><b>{{ j.title }}</b><small>{{ gradeRoman(gradeOf(j.commission)) }}・走到「{{ beatOf(j.id) }}」・踩點 {{ j.scouts }}／{{ j.commission.stages.length }}</small></span>
             <span class="tag hot">打開</span>
           </button>
         </section>

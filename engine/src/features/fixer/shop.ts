@@ -30,6 +30,12 @@ function shopOf(k: Pick<Kernel, 'content'>, fixer: FixerEntry): ShopAt | null {
   return null
 }
 
+/** 主角現在是不是就站在這位中間人自己的店（別人的店裡問她在不在，和她的店沒有關係）。 */
+export function atShopOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>, fixer: FixerEntry): boolean {
+  const shop = shopOf(k, fixer)
+  return shop !== null && state.location.block === shop.block && state.location.facility === shop.marker
+}
+
 const hh = (h: number): string => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`
 
 /** 一組開著的時段換成鐘點的字：連續的接成一段（「19:00～15:00」），不連續用「、」；沒寫或六段都有是 null。 */

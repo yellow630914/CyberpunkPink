@@ -8,6 +8,7 @@ import LiveSettle from '../components/live/LiveSettle.vue'
 import SlotForm from '../components/live/SlotForm.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { SLOT_TAG_NAME } from '@engine/src/features/live'
 import { DEGREE_NAME } from '../lib/liveView'
 
 /**
@@ -44,6 +45,7 @@ function onKey(ev: KeyboardEvent): void {
   ev.preventDefault()
   ui.toast(REASON, 'warn')
 }
+const tagName = (id: string): string => SLOT_TAG_NAME[id as keyof typeof SLOT_TAG_NAME] ?? ''
 onMounted(() => window.addEventListener('keydown', onKey, true))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 </script>
@@ -57,7 +59,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <div class="kv"><span>種類與時長</span><b data-slot-kind>{{ s.slot!.kind_name }}・{{ s.slot!.hours }} 小時</b></div>
           <div v-if="s.slot!.roll" class="kv"><span>開播那一擲</span><b class="mono" data-slot-roll>d20({{ s.slot!.roll.natural }}) 合計 {{ s.slot!.roll.total }} 對 {{ s.slot!.roll.dc }}：{{ DEGREE_NAME[s.slot!.roll.degree] ?? s.slot!.roll.degree }}</b></div>
           <div class="kv"><span>熱度</span><b class="mono" data-slot-heat>{{ s.heat }}／{{ s.slot!.cap }}</b></div>
-          <div v-if="s.slot!.tags.length || s.slot!.direction_name" class="kv"><span>這場的標籤與方向</span><b data-slot-plan>{{ [...s.slot!.tags, s.slot!.direction_name].filter(Boolean).join('、') }}</b></div>
+          <div v-if="s.slot!.tags.length || s.slot!.direction_name" class="kv"><span>這場的標籤與方向</span><b data-slot-plan>{{ [...s.slot!.tags.map(tagName), s.slot!.direction_name].filter(Boolean).join('、') }}</b></div>
           <p class="t-fine" data-slot-half>{{ s.slot!.half_done ? '播到一半了：收播會花掉另一半的時間，熱度換成訂閱與打賞。' : '準備收播。' }}</p>
           <p class="t-fine">直播進行中先收播才能做別的事；直播裡出了事件，會有事件視窗疊上來，回應完才能收播。</p>
           <div v-if="sceneState" class="scene" data-slot-scene :data-scene="sceneState">

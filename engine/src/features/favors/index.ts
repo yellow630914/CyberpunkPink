@@ -26,7 +26,7 @@ const NOTE_MAX = 80
 
 interface FavorEffect extends Effect { who: string; size: FavorSize; note?: string }
 interface AddChange extends Change { dir: FavorDir; who: string; size: FavorSize; note?: string; at?: { day: number; hour: number; minute: number }; /** 寫日誌用的名字（0g5：勢力與內容裡的人不是狀態裡的角色，change 的 describe 只拿得到狀態，查不到名字就露出代號）；who 是狀態裡的角色時不寫 */ name?: string }
-interface SpendChange extends Change { dir?: FavorDir; id?: string; who?: string; size?: FavorSize }
+interface SpendChange extends Change { dir?: FavorDir; id?: string; who?: string; size?: FavorSize; /** 寫日誌用的名字：用掉的那一筆是誰的（用掉之後帳上查不到） */ name?: string }
 interface SpendEffect extends Effect { dir?: FavorDir; size: FavorSize; who?: string }
 
 /** favor.spend 要用掉的那一筆：指定了 id 就是那一筆；否則是這個大小（加上對象）最早記下的一筆。 */
@@ -92,6 +92,11 @@ export const favorsFeature: Feature = {
         }))
       },
     })
+    /** 對象的名字；查不到（已經離場的臨時人物）寫對方，不露 id。 */
+    const personName = (state: GameState, who: string): string => {
+      const name = nameOf(k, state, who)
+      return name === who ? '對方' : name
+    }
     k.content.defineKind({ kind: FAVOR_RULE_KIND, owner: OWNER, overridable: true, validate: favorRuleProblems })
 
     k.changes.register<AddChange>({
@@ -139,10 +144,13 @@ export const favorsFeature: Feature = {
         state.ext[EXT] = f
       },
       describe(c, state) {
+        // 紀錄是用掉之後才問的，那一筆已經不在帳上：只有指定 id 的查帳。照大小用掉的寫變更自己帶的名字或對象，都沒有就不指名——
+        // 查帳會指到還沒用掉的下一筆，寫錯人
         const { dir, favor } = target(state, c)
-        if (!favor) return null
-        const who = favorWho(k, state, favor)
-        return dir === 'owed_to_pc' ? `人情：用掉${who}欠你的一個${SIZE_NAME[favor.size]}人情` : `人情：還清你欠${who}的一個${SIZE_NAME[favor.size]}人情`
+        if (c.id !== undefined && !favor) return null
+        const size = SIZE_NAME[c.id !== undefined ? favor!.size : c.size!]
+        const who = c.id !== undefined ? favorWho(k, state, favor!) : c.name ?? (c.who === undefined ? '別人' : personName(state, c.who))
+        return dir === 'owed_to_pc' ? `人情：用掉${who}欠你的一個${size}人情` : `人情：還清你欠${who}的一個${size}人情`
       },
     })
 
@@ -159,7 +167,8 @@ export const favorsFeature: Feature = {
       clamp: (e, ctx) => (target(ctx.state, { op: 'favor.spend', dir: e.dir, size: e.size, who: e.who }).favor ? { effect: e } : { effect: null }),
       toChanges: (e, ctx) => {
         const c: SpendChange = { op: 'favor.spend', dir: e.dir ?? 'owed_to_pc', size: e.size, ...(e.who !== undefined ? { who: e.who } : {}) }
-        return target(ctx.state, c).favor ? [c] : []
+        const { favor } = target(ctx.state, c)
+        return favor ? [{ ...c, name: favorWho(k, ctx.state, favor) }] : []
       },
       describe: (e) => ((e.dir ?? 'owed_to_pc') === 'owed_to_pc' ? `人情：用掉別人欠你的一個${SIZE_NAME[e.size]}人情` : `人情：還清你欠別人的一個${SIZE_NAME[e.size]}人情`),
     })

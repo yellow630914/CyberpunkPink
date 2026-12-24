@@ -504,6 +504,25 @@ describe('unhire：出發之前可以退', () => {
     expect(() => unhire(g.k, g.state, 'o_big', 'dee')).toThrow(/沒有請/)
   })
 
+  it('請的人已經不在存檔裡：名字查內容；內容也沒有就寫「對方」，不露代號', () => {
+    for (const [content, name] of [[true, '小迪'], [false, '對方']] as const) {
+      const g = setup()
+      take(g)
+      doHire(g, 'dee', 'owe_favor', 'net')
+      const id = content ? 'npc_dee' : 'dee'
+      if (content) g.k.content.loadPack({ id: 'late_dee', content: { npc: [{ id, name: '小迪' }] } } as never)
+      const entry = (g.state.ext.fixer as { jobs: Array<ReturnType<typeof job>> }).jobs.find((j) => j.id === 'o_big')!.aux.net![0]!
+      entry.actor = id
+      entry.cost = { favor: { kind: 'owed', who: id, size: 'small' } }
+      const favors = g.state.ext.favors as { owed_by_pc: Array<{ who: string }> }
+      favors.owed_by_pc[0]!.who = id
+      delete g.state.actors.dee
+      const d = unhire(g.k, g.state, 'o_big', id)
+      expect(d.outcome.summary).toBe(`退掉了${name}。`)
+      expect(d.narration!.results).toEqual([`${name}不去了。`, `你欠${name}的那個人情取消了。`])
+    }
+  })
+
   it('借來的人退掉：錢退、臨時角色移除', () => {
     const g = setup({ cash: 3000 })
     take(g)

@@ -229,7 +229,7 @@ const HINT_LINE = '把話停在嘴邊，下次再說。'
 /** 被夾住時的一句口氣（不寫機制名）。 */
 export function hintText(g: Gate, n: Pick<Npc, 'name' | 'gender'>): string {
   if (g.hint) return g.hint
-  const he = n.gender === 'male' ? '他' : '她'
+  const he = n.gender === 'male' || n.gender === 'femboy' ? '他' : '她'
   return g.need === RELATION_EVENT ? `${he}${HINT_EVENT}` : `${he}${HINT_LINE}`
 }
 
@@ -313,7 +313,7 @@ export function installTemplates(k: Kernel): void {
     validate: (raw) => [...unknownFields(raw, ['npc']), ...(isText(raw.npc) ? [] : ['npc 要是人的 id'])],
     clamp(e, ctx) {
       const why = !knows(ctx.state, e.npc)
-        ? `你還不認識${nameOf(k, ctx.state, e.npc)}。`
+        ? `你還不認識${ctx.state.actors[e.npc] || npcOf(k, ctx.state, e.npc) ? nameOf(k, ctx.state, e.npc) : '這個人'}。`
         : unmetGate(k, ctx.state, e.npc)?.need !== RELATION_EVENT ? `${nameOf(k, ctx.state, e.npc)}現在沒有卡在要一件關係事件的地方。` : null
       return why ? { effect: null, note: { from: e.npc, to: null, limit: 'gate_clear', notice: `${why}沒有清掉門檻。` } } : { effect: e }
     },

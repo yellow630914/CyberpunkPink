@@ -24,6 +24,11 @@ export const STAT_NAMES: Readonly<Record<string, string>> = {
   hp_blur: '生命值顯示模糊', sink_weekly_gain: '沉溺每週的上升', sync_cap_bonus: '同步檔位上限', carry_level: '負重的級數',
   // 鏡頭的等級（features/media 定義；名字和 defineStat 的一樣）：rec_grade 由義體的內建錄影給（0ej），arm_rec 由攝影臂、drone_rec 由錄影無人機給
   rec_grade: '錄影等級', arm_rec: '攝影臂的等級', drone_rec: '錄影無人機的等級',
+  // 內容的一直生效用到的其餘衍生數值（L1-10、r51-B-1：藥與義體的詳情露出 sink_shown、sleep_recover_pct）；內容用到的每一個鍵都要有名字，tests/features/fix-long-T6.test.ts 擋
+  sink_shown: '別人看到的沉溺', sleep_recover_pct: '睡眠回復％', decay_pct: '感載消退％', addiction_gain: '每劑的成癮', style_value: '風格值', no_bridge_log: '不留橋的紀錄', deck_firewall: '防火牆',
+  bench_anywhere: '工作台以外換零件', cyber_strip_anywhere: '不用工作台拆義體', sync_cap_max: '同步檔位的最高檔', aux_roll: '輔助面擲骰', away_roll: '派工擲骰', roster_cap: '名冊容量',
+  footage_cap: '素材品質的上限', live_record_quality: '直播紀錄的品質', ep_bonus: '輿論戰每回合的編輯點', open_hand_bonus: '輿論戰的開場手牌', opinion_first_edit: '輿論戰第一回合的編輯點',
+  mech_hull_bonus: '機體耐久', mech_hull_battle: '這一場的機體耐久', mech_turns_bonus: '機甲持續回合', mech_backlash_pct: '機甲回灌％',
   // 成品與零件的數值鍵
   damage: '傷害', hit: '命中', range_far: '遠射程', range_near: '近射程', sink: '沉溺', style: '風格', exposure: '曝露度', weight: '重量',
   mag: '彈匣', pierce: '穿透', conceal: '隱匿', evade: '迴避', capacity: '容量', suppress_dc: '壓制 DC',
@@ -34,7 +39,12 @@ export const STAT_NAMES: Readonly<Record<string, string>> = {
   echo_cap: '承受層數', load_hurt_mult: '受到的感載倍率', carry: '負重（級）', charge: '電量', output: '出力', heat_drive_pct: '熱驅動的效果％',
 }
 
+/** 帶對象的衍生數值（k.stats.defineFamily）：照前綴認，後面的對象不寫。 */
+const STAT_FAMILY_NAMES: ReadonlyArray<readonly [prefix: string, name: string]> = [
+  ['income_pct.', '收入加成％'], ['assist_vs.', '協力時多的加值'], ['docility_vs.', '對這個人的馴化'], ['path_tier.', '路數的階'],
+]
+
 /** 戰鬥修正的名字（沒有的用鍵本身）。 */
 export const modName = (id: string): string => MOD_NAMES[id] ?? id
 /** 衍生數值或成品數值鍵的名字（沒有的用鍵本身）。 */
-export const statName = (id: string): string => STAT_NAMES[id] ?? id
+export const statName = (id: string): string => STAT_NAMES[id] ?? STAT_FAMILY_NAMES.find(([prefix]) => id.startsWith(prefix))?.[1] ?? id

@@ -26,6 +26,8 @@ export interface CellTraits {
   see: boolean
   /** 是標記：站上去會問登錄表「這裡能做什麼」。值是資料裡標記的字母（E、T、$、!……） */
   mark?: string
+  /** 走得過去，但沒有人停在上面：挑人站的格子（standCells）不收它。主角照樣可以走上去、停在上面 */
+  noStand?: boolean
   /** 要條件才過得去（上鎖的門）：條件由功能註冊（機械檢定、憑證、接管控制區） */
   locked?: boolean
   /** 要條件的格子沒有人註冊放行規則（或註冊的規則沒說原因）時，擋住的原因（給玩家看的句子）；沒寫是「門鎖著。」 */
@@ -52,6 +54,9 @@ export const CELL_TRAITS: Record<CellKind, CellTraits> = {
   cover: { walk: false, see: false },
   half_cover: { walk: false, see: true },
   crowd: { walk: true, see: false },
+  // 街上的擺設（攤位、貨箱、花台……；玩家回饋②）：走得過去、看得穿，只是畫面上看得出那裡有東西。沒有預設的字元：街區與橋接區的圖由轉換器在 legend 把 o、O 指過來；
+  // 圖例沒寫的 o、O 照舊是擋路的掩體（副本、設施、車廂、任務區域，與玩家自己的世界包）。沒有人停在上面，所以街上的人站的格子和它還擋路的時候一樣（dev/adr/0140）
+  scenery: { walk: true, see: true, noStand: true },
   // 標記站的那一格可以走（窗上的 E 也是）
   safe: { walk: true, see: true, mark: '$' },
   hostage: { walk: true, see: true, mark: '&' },

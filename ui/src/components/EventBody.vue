@@ -82,7 +82,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
       <template v-if="!resultHasLive"><p v-for="(p, i) in result.prose" :key="i" class="prose" :data-no-convert="result.hasText ? '' : undefined" data-result-prose>{{ p }}</p></template>
       <LogLiveText :report-id="result.id" :thinking="result.thinking" show-text />
       <div v-if="result.roll" class="roll" data-roll>
-        <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）</span>
+        <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）<template v-if="result.roll.hurt">・{{ result.roll.hurt.join('、') }}</template></span>
       </div>
       <ul v-if="result.changes.length" class="chg"><li v-for="(c, i) in result.changes" :key="i" :class="c.kind">{{ c.text }}</li></ul>
       <!-- 引擎「整筆拿掉並提醒」的那幾則（報告的 clamps；0iz-A：例如事件開不出委託時寫為什麼），原樣畫 -->

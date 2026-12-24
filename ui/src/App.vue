@@ -5,6 +5,7 @@ import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
 import AiWaitBar from './components/AiWaitBar.vue'
 import SaveWarnBar from './components/SaveWarnBar.vue'
+import PressTip from './components/PressTip.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
@@ -239,4 +240,6 @@ watchEffect(() => {
   <AiWaitBar />
   <!-- 進度寫不進瀏覽器的警告（S5a-25）：寫得進去時自己消失，不擋操作 -->
   <SaveWarnBar />
+  <!-- 觸控長按時的說明小窗（玩家回饋①）：全站的 title 共用 -->
+  <PressTip />
 </template>

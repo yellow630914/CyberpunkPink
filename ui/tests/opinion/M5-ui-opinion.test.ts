@@ -487,7 +487,7 @@ describe('3 技能：links、block、when、姿態、待扣', () => {
     const m = (id: string) => v.moves.find((x) => x.id === id)!
     expect(m('m_voice').can).toBe(true)
     expect(m('m_block').reason).toBe('這一招要用人情。')
-    expect(m('m_when').reason).toContain('時機不對')
+    expect(m('m_when').reason).toContain('第 3 回合起才能用')
     const h = await render(pinia, OpSide, { v, live: true, reserve: [], capturing: false, mode: null, pending: [], actor: null })
     expect(tagOf(h, 'data-move="m_voice"')).toContain('data-can="1"')
     expect(text(after(h, 'data-move="m_voice"', 500))).toContain('剩 2／2（每場）')
@@ -508,6 +508,7 @@ describe('3 技能：links、block、when、姿態、待扣', () => {
     await start(e, { links: ['lk_a', 'lk_b'] })
     const m = av(e).moves.find((x) => x.id === 'm_link')!
     expect(m.links).toEqual(['lk_a', 'lk_b'])
+    expect(m.link_names).toHaveLength(2)
     expect((await e.opinion.move({ id: 'm_link' })).status).toBe('refused')
     expect((await e.opinion.move({ id: 'm_link', link: 'lk_b' })).status).toBe('applied')
     expect(av(e).moves.find((x) => x.id === 'm_link')!.links).toEqual(['lk_a'])

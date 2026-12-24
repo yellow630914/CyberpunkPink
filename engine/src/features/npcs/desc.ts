@@ -84,7 +84,7 @@ export function installDesc(k: Kernel): void {
     // 不是固定 NPC：整筆落空（改人物描述只對設計書裡有名字的人）
     clamp: (e, ctx) => (ctx.content.has(NPC_KIND, e.npc)
       ? { effect: e }
-      : { effect: null, note: { from: e.npc, to: null, limit: 'npc_desc', notice: `${e.npc} 不是固定的人物，沒有改他的描述。` } }),
+      : { effect: null, note: { from: e.npc, to: null, limit: 'npc_desc', notice: `${ctx.state.actors[e.npc]?.name ?? '這個人'}不是固定的人物，描述沒有改。` } }),
     toChanges: (e): Change[] => [{ op: 'npcs.desc', npc: e.npc, field: e.field, mode: e.op, text: e.text }],
     describe(e, ctx) {
       const name = npcName(k, ctx.state, e.npc)

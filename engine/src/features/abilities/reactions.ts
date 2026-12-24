@@ -10,6 +10,7 @@ import { withStop } from './format'
 import { heldGun, needsBlocks, rangeBlock, whenBlocks } from './conditions'
 import { requestMove } from './social'
 import { adminNeed, bumpUses, costOf, usageBlocks } from './use'
+import type { Cost } from './use'
 import { syncWallet } from './wallet'
 import type { AbilityEntry, ReactDef, TriggerDef } from './types'
 import { OWNER } from './types'
@@ -191,6 +192,13 @@ function hasWork(run: BattleRun, holder: BattleUnit, on: string, m: { react?: Re
   return true
 }
 
+/**
+ * 花人情的反應只有主角自己的會自動觸發：人情記在主角名下，夥伴、請來的人自己花掉，玩家只會看到人情不見（L1-24、L8-23：雷的「擋」）。
+ * 沒有角色的單位（敵人）沒有人情的池，本來就付不起。
+ */
+const spendsPcFavor = (run: BattleRun, holder: BattleUnit, cost: Cost): boolean =>
+  !!holder.actor && holder.actor !== run.state.pc && Object.keys(cost).some((pool) => pool.startsWith('favor_'))
+
 /** 對一件事，每個裝著對應反應的人各問一次。 */
 function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
   if (run.reacting || run.over) return
@@ -227,7 +235,7 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       if (!hasWork(run, holder, on, m, e, reach)) continue
       if (usageBlocks(run, holder, ab).length) continue
       const cost = costOf(run, holder, ab)
-      if (!run.canAfford(holder, cost)) continue
+      if (spendsPcFavor(run, holder, cost) || !run.canAfford(holder, cost)) continue
       run.spend(holder, cost)
       syncWallet(run)
       bumpUses(holder, ab, layerOf(run), run)
@@ -279,7 +287,7 @@ function legacy(run: BattleRun, attacker: BattleUnit, target: BattleUnit, opts: 
       if (m.trigger === 'ally_attacked_adjacent' && Math.abs(mate.slot - target.slot) !== 1) continue
       if (usageBlocks(run, mate, ab).length) continue
       const cost = costOf(run, mate, ab)
-      if (!run.canAfford(mate, cost)) continue
+      if (spendsPcFavor(run, mate, cost) || !run.canAfford(mate, cost)) continue
       if (m.attack) {
         const w = heldGun(mate)
         if (!w || (w.mag && w.mag.now < 1)) continue

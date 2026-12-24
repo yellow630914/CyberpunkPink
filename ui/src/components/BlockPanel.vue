@@ -48,6 +48,16 @@ const placesRest = computed(() => places.value.slice(PLACES_HEAD))
 const quote = computed(() => (props.target ? e.vehicles.driveQuote(props.target.block) : null))
 const driveWhy = computed(() => (props.target ? e.vehicles.driveBlock(props.target.block) : null))
 
+/** 指路（玩家回饋③；lib/wayView）：把這一塊或上面的一間店設成目的地，主畫面標出該走的出口；不走路 */
+const dest = computed(() => e.world.destination())
+const wayHere = computed(() => !!props.target && dest.value?.block === props.target.block && dest.value.marker === undefined)
+function setWay(name: string, marker?: string) {
+  if (!props.target) return
+  if (dest.value?.block === props.target.block && dest.value.marker === marker) { e.world.setDestination(null); return }
+  e.world.setDestination({ block: props.target.block, name, ...(marker !== undefined ? { marker } : {}) })
+  emit('done')
+}
+
 async function driveThere() {
   if (!props.target) return
   const r = await e.vehicles.drive(props.target.block)
@@ -69,6 +79,7 @@ async function callTaxi(key: string) {
     <div class="kv"><span>去過的街區</span><b>{{ w.visited.length }} 塊</b></div>
     <template v-if="target && tDistrict && tBlock">
       <p class="h mt">{{ tDistrict.name }}・{{ tBlock.name }}</p>
+      <button v-if="target.block !== w.block?.id" type="button" class="btn sm" data-way-set :aria-pressed="wayHere" @click="setWay(tBlock.name)">{{ wayHere ? '取消指路' : '指路到這裡' }}</button>
       <p v-if="extra?.unsure" class="t-fine" data-unsure>這一塊在圖上的位置不確定（出口沒有對上）。</p>
       <div v-if="tDistrict.price !== null" class="kv"><span>物價</span><b>×{{ tDistrict.price }}</b></div>
       <div v-if="tDistrict.style" class="kv"><span>主場風格</span><b>{{ tDistrict.style }}</b></div>
@@ -93,7 +104,7 @@ async function callTaxi(key: string) {
           <li v-for="pl in placesHead" :key="pl.marker" data-place>
             <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
             <span v-else class="noic" />
-            <span class="pn"><span class="nm">{{ pl.name }}</span><small class="t-fine">{{ pl.typeName }}</small></span>
+            <span class="pn"><button type="button" class="lnk" data-way-place :title="dest?.block === target.block && dest.marker === pl.marker ? '取消指路' : '指路到這裡'" :aria-pressed="dest?.block === target.block && dest.marker === pl.marker" @click="setWay(pl.name, pl.marker)">{{ pl.name }}</button><small class="t-fine">{{ pl.typeName }}</small></span>
             <b class="hrs" :class="{ shut: !pl.open, long: pl.hours.length > 8 }">{{ pl.hours }}<template v-if="!pl.open">・休息</template></b>
           </li>
         </ul>
@@ -103,7 +114,7 @@ async function callTaxi(key: string) {
             <li v-for="pl in placesRest" :key="pl.marker" data-place>
               <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
               <span v-else class="noic" />
-              <span class="pn"><span class="nm">{{ pl.name }}</span><small class="t-fine">{{ pl.typeName }}</small></span>
+              <span class="pn"><button type="button" class="lnk" data-way-place :title="dest?.block === target.block && dest.marker === pl.marker ? '取消指路' : '指路到這裡'" :aria-pressed="dest?.block === target.block && dest.marker === pl.marker" @click="setWay(pl.name, pl.marker)">{{ pl.name }}</button><small class="t-fine">{{ pl.typeName }}</small></span>
               <b class="hrs" :class="{ shut: !pl.open, long: pl.hours.length > 8 }">{{ pl.hours }}<template v-if="!pl.open">・休息</template></b>
             </li>
           </ul>
@@ -169,8 +180,9 @@ async function callTaxi(key: string) {
 /* 出口的名字是按鈕：0jw 拿掉帶路時連 .lnk 的樣式一起刪了，剩瀏覽器預設的白底（0jz） */
 .lnk { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .lnk:hover { color: var(--a); }
+.lnk[aria-pressed="true"] { color: var(--a); }
+.pn .lnk { text-align: left; }
 .lnk.shut { color: var(--warn); }
 .mine { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .mine .h { margin: 0; }
-.nm { font-weight: 800; }
 </style>

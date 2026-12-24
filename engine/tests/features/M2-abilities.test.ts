@@ -966,6 +966,22 @@ describe('歷練點的效果 xp（委託結算用這個名字發）：主角與�
     expect(r.lines).toEqual(['歷練點 +20；同行者 +20、留守者（留在家） +6、跟班 +20'])
   })
 
+  it('主角在內海時，沒有橋、留在艙外的隊友不算一起出門：名冊上的照留家的拿三成，不在名冊上的沒有；出了內海照舊（長局 L5）', () => {
+    const net = feature('net_stub', (k) => k.stats.addCheckTags('net_stub', (state, actor) => (state.flags.in_net === true && actor === state.pc ? ['net'] : [])))
+    const g = game([ROSTER, net], { roster: ['along', 'home', 'tag'], tagalong: ['tag'], in_net: true })
+    const shares = () => Object.fromEntries(xpShares(g.k, g.state, 'pc', 10).map((s) => [s.id, s.share]))
+    expect(shares()).toEqual({ pc: 10, along: 10, home: 3, tag: 10 }) // 沒寫 bridge 的當有橋
+    g.state.actors.along!.ext.bridge = null
+    g.state.actors.tag!.ext.bridge = null
+    expect(shares()).toEqual({ pc: 10, along: 3, home: 3, tag: 3 })
+    expect(resolve(g, 10).lines).toEqual(['歷練點 +10；同行者（留在艙外） +3、留守者（留在家） +3、跟班（留在家） +3'])
+    g.state.flags.roster = ['home'] as never
+    expect(shares()).toEqual({ pc: 10, home: 3 })
+    g.state.flags.roster = ['along', 'home', 'tag'] as never
+    g.state.flags.in_net = false
+    expect(shares()).toEqual({ pc: 10, along: 10, home: 3, tag: 10 })
+  })
+
   it('三成四捨五入（35 → 11）；0 點什麼都不做；歷練倍率是呼叫的人先乘好的（這裡收一份的量）', () => {
     const g = game()
     expect(xpShares(g.k, g.state, 'pc', 35).map((s) => [s.id, s.share, s.who])).toEqual([['pc', 35, 'self'], ['along', 35, 'along'], ['home', 11, 'home'], ['tag', 35, 'along']])

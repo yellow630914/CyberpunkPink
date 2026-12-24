@@ -14,7 +14,7 @@ import { packSave, rollbackKeeping, type Snapshot } from '../lib/save'
  * 假存檔：主角、背包、裝備、所在地、時間、錢、紀錄（義體、沉溺、藥是引擎的：stores/engine.ts 的 body）。
  * 引擎做好之後，這個 store 換成引擎狀態的唯讀投影，動作改成呼叫引擎。
  */
-export interface Roll { skill: string; die: number; mod: number; dc: number; result: '成功' | '失敗' | '大成功' | '大失敗'; twist?: string; rerolls?: number }
+export interface Roll { skill: string; die: number; mod: number; dc: number; result: '成功' | '失敗' | '大成功' | '大失敗'; twist?: string; rerolls?: number; hurt?: string[] }
 export interface LogEntry { id: number | string; time: string; place: string; prose: string[]; quotes?: string[]; net?: string[]; roll?: Roll; changes?: Array<{ text: string; kind?: 'plus' | 'minus' }> }
 
 /** 存檔裡的狀態的樣子（serialize() 回傳的）。 */

@@ -36,6 +36,12 @@ export const BLOCKED_CELL: Readonly<Record<string, CellInfo>> = {
 }
 
 /**
+ * 街上的擺設（引擎的 scenery：攤位、貨箱、花台……；玩家回饋②）：走得過去，所以底下是街道，只壓一層淡色加右上角的小方塊，看得出那裡有東西；
+ * 不用掩體的橘框，也不進 BLOCKED_CELL。玩家自己的世界包沒寫圖例的 o、O 還是掩體，照 BLOCKED_CELL 畫成擋路的。
+ */
+export const SCENERY_CELL: Readonly<CellInfo> = { kind: 'street', tint: 'var(--ink-3)', mark: '▪', title: '擺設' }
+
+/**
  * 車廂的格子（引擎的 ride 地圖：牆 wall、地板 floor、出入口 entry、座位 half_cover）換成畫面的樣式；沒看過的是空白。
  * 站在月台還是車廂由引擎的 gridView().sheet 決定，這裡只畫格子。
  */
@@ -45,6 +51,7 @@ export function rideCellOf(kind: string | null): CellInfo {
     case 'wall': return { kind: 'wall' }
     case 'entry': return { kind: 'door', title: '出入口（車門、月台入口）' }
     case 'half_cover': return { kind: 'building', title: '座位' }
+    case 'scenery': return { ...SCENERY_CELL }
     default: return BLOCKED_CELL[kind] ? { ...BLOCKED_CELL[kind]! } : { kind: 'hall' }
   }
 }
@@ -76,6 +83,7 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
     if (e?.closed) return { kind: 'exit', mark: '×', title: e.closed.reason }
     if (e) return { kind: 'exit', mark: '→', title: `往${e.toName}` }
   }
+  if (kind === 'scenery') return { ...SCENERY_CELL }
   const blocked = BLOCKED_CELL[kind]
   if (blocked && kind !== 'wall') return { ...blocked }
   return { kind: KIND_STYLE[kind] ?? 'street' }

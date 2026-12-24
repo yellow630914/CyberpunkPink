@@ -32,6 +32,7 @@
 // 骰子：d20 從種子、游標、用途導出；要固定結果就掃游標找到想要的那一顆（草稿是純函式，不改狀態）。城市事件全部換成「沒事」。
 
 import { describe, expect, it } from 'vitest'
+import { passivesFor } from '../../src/features/abilities/opinion'
 import type { Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { ActionBlocked, createKernel, effectCtx, meterOf, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
@@ -741,8 +742,9 @@ describe('全城欠我：開場佔一格（OPINION 第 6 節：掮客的人情�
     const g = owes({ favors: favorAdd(1, 'big') })
     turn(g)
     expect(W(g).round).toBe(2)
-    expect(blocked(g, BK('city_owes_me'), { cell: 'wall' })).toContain('時機不對')
-    expect(movesView(g.k, g.state).moves.find((m) => m.id === BK('city_owes_me'))!.reason).toContain('round <= 1')
+    expect(blocked(g, BK('city_owes_me'), { cell: 'wall' })).toBe('「全城欠我」現在用不了：只能在第 1 回合用。')
+    // 條件式是資料的寫法，不給玩家看
+    expect(movesView(g.k, g.state).moves.find((m) => m.id === BK('city_owes_me'))!.reason).not.toContain('round')
     // 第一回合用過了就沒有了
     const h = owes({ favors: favorAdd(2, 'big') })
     const spot = (Object.keys(W(h).cells) as Cell[]).find((c) => W(h).cells[c].owner === null)!
@@ -803,6 +805,16 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
     turn(none)
     expect(W(none).voice.you).toBe(3)
     expect(W(none).out).toEqual([])
+  })
+
+  it('坐編輯台的夥伴帶著擋：不替主角花人情，只剩預留編輯點那一種；主角自己的照舊兩種（長局 L1-24）', () => {
+    const g = guardG({ favors: favorAdd(1) })
+    g.state.actors.npc_mate = { ...structuredClone(g.state.actors[g.state.pc!]!), id: 'npc_mate', name: '夥伴' }
+    const mate = passivesFor(g.k, g.state, ['npc_mate'], { grade: 1 }).find((x) => x.name === '擋')!
+    expect(mate.reacts).toHaveLength(1)
+    expect(mate.reacts![0]).toMatchObject({ cost: 1 })
+    expect(mate.reacts![0]!.out).toBeUndefined()
+    expect(passivesFor(g.k, g.state, [g.state.pc!], { grade: 1 }).find((x) => x.name === '擋')!.reacts).toHaveLength(2)
   })
 
   it('預留 1 點編輯點擋降流：不用人情，編輯點從這回合沒用完的扣', () => {
@@ -912,7 +924,7 @@ describe('花的錢與人情在結算時一起扣（戰役外的後果 out）', 
     const miss = g.k.effects.resolve([{ kind: 'favor_spend', size: 'small' }], ctx)
     expect([miss.errors, miss.changes]).toEqual([[], []])
     const hit = g.k.effects.resolve([{ kind: 'favor_spend', dir: 'owed_to_pc', size: 'mid' }], ctx)
-    expect(hit.changes).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid' }])
+    expect(hit.changes).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid', name: expect.any(String) }])
     expect(hit.lines[0]).toContain('中人情')
     g.commit(sys(hit.changes))
     expect(favorLeft(g, 'mid')).toBe(0)
@@ -957,13 +969,13 @@ describe('這一張補的介面（寫不出來的鍵）：單獨驗一遍', () =
     expect(defenseOf(W(g), 'whisper', 'foe')).toBe(base)
   })
 
-  it('OpMove.block：固定灰掉的原因；OpMove.when：時機不成立就用不了，原因寫出條件', () => {
+  it('OpMove.block：固定灰掉的原因；OpMove.when：時機不成立就用不了，原因寫出是哪一回合（不露條件式）', () => {
     const g = war({ equip: [SO('false_identity')] })
     const ms = movesView(g.k, g.state).moves
     expect(ms[0]!.can).toBe(true)
     const trees = patched({ [SO('false_identity')]: { opinion: { when: 'round >= 3', effects: [{ kind: 'wind', amount: 1 }] } } })
     const h = war({ equip: [SO('false_identity')], trees })
-    expect(blocked(h, SO('false_identity'))).toContain('round >= 3')
+    expect(blocked(h, SO('false_identity'))).toBe('「假身分」現在用不了：第 3 回合起才能用。')
     W(h).round = 3
     expect(blocked(h, SO('false_identity'))).toBeNull()
   })

@@ -57,8 +57,9 @@ import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitB
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
 import { CALL_MAX, GIFT_NOTE_MAX, nearBlock as npcNearBlock, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, callExamples, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
 import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, PasserView, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
-import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
-import type { FavorsState } from '@engine/src/features/favors'
+import { call as favorCall, favorWho, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
+import type { Favor, FavorsState } from '@engine/src/features/favors'
+import { WOUND_LABEL } from '../lib/conditionRows'
 import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo, wornSkin } from '@engine/src/features/deck'
 import type { BodyRepairRow, RepairHow } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
@@ -160,7 +161,9 @@ import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
 import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
-import { whereNowView } from '@engine/src'
+import { routeToBlock, whereNowView } from '@engine/src'
+import type { RouteView } from '@engine/src'
+import type { Destination } from '../lib/wayView'
 import type { WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
@@ -453,6 +456,8 @@ export const useEngine = defineStore('engine', () => {
   const newGameSeq = ref(0)
   /** 讀檔成功的次數（0kd：指南的「開局就有的紅點不跳」要在開新局與讀檔時各做一次） */
   const loadSeq = ref(0)
+  /** 指路的目的地（玩家回饋③）：只是畫面記著的，不進存檔；開新局、讀檔時清掉 */
+  const destination = shallowRef<Destination | null>(null)
   /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
   const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean; /** 結算那一份報告的 id（結果卡串流顯示它的正文；M7-live-text-ui-2） */ report: string } | null>(null)
   const questRoll = shallowRef<{ quest: string; node: string; text: string } | null>(null)
@@ -843,6 +848,7 @@ export const useEngine = defineStore('engine', () => {
     const landed = (): void => {
       hold = null
       newGameSeq.value++
+      destination.value = null
       questResult.value = null; questRoll.value = null
       previewRules.value = null
       defeatDirection.value = ''
@@ -1168,7 +1174,7 @@ export const useEngine = defineStore('engine', () => {
     let err: string | null
     try { err = game.load(raw) } catch (e) { if (before) usePacks(before); throw e }
     if (err !== null && before) usePacks(before)
-    if (err === null) { loadSeq.value++; defeatDirection.value = ''; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
+    if (err === null) { loadSeq.value++; destination.value = null; defeatDirection.value = ''; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
     refresh()
     return err
   }
@@ -1368,7 +1374,7 @@ export const useEngine = defineStore('engine', () => {
       if (!raw) return []
       // 玩家說的原文：引擎記在那一句的 said（SceneLine.said；FIX-scene-said），原文逐字顯示；沒說話的行沒有
       return raw.lines.map((l) => ({
-        round: l.round, who: l.who, name: l.who === raw.pc ? '你' : game.state.actors[l.who]?.name ?? l.who, text: l.text, ...(l.said !== undefined ? { said: l.said } : {}),
+        round: l.round, who: l.who, name: l.who === raw.pc ? '你' : personName(l.who), text: l.text, ...(l.said !== undefined ? { said: l.said } : {}),
       }))
     },
     /** 這一場夜課技能的拍子（被動、反應、主動、道具、姿態、反應的開關、體位每回合）：引擎寫的字，分好類；舊的在前 */
@@ -1396,7 +1402,7 @@ export const useEngine = defineStore('engine', () => {
       // 結束那一刻存的是副本，背景寫好的正文是之後才寫進狀態裡的同一份報告：讀現在的那一份（找不到才用副本），正文寫完才不會從戰報卡上消失（待修 0q）
       const snap = sceneEnded.value
       const r = snap ? state.value.reports.find((x) => x.id === snap.id) ?? snap : null
-      return r ? debriefOf(r, (c) => describeChanges(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, (id) => withLeftNames(state.value).actors[id]?.name ?? id) : null
+      return r ? debriefOf(r, (c) => describeChanges(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, personName) : null
     },
     clearEnded(): void { sceneEnded.value = null; sceneNotices.value = [] },
     /** 玩家的一步（Game.sceneStep；給 stop 就是結束） */
@@ -1520,6 +1526,11 @@ export const useEngine = defineStore('engine', () => {
     const stubs: Record<string, Actor> = {}
     for (const id of missing) stubs[id] = { id, name: gone[id]! } as Actor
     return { ...s, actors: { ...stubs, ...s.actors } }
+  }
+  /** 人的名字：在場的、離場的（紀錄裡當時的名字）、內容裡的固定 NPC；都查不到才原樣 */
+  function personName(id: string): string {
+    const s = withLeftNames(state.value)
+    return s.actors[id]?.name || contentName('npc', id) || id
   }
   let leftNamesMemo: { reports: unknown; n: number; names: Record<string, string> } | null = null
   function leftNamesOf(s: GameState): Record<string, string> {
@@ -1942,6 +1953,11 @@ export const useEngine = defineStore('engine', () => {
     view: (): WorldView => { void state.value; return worldView(game.k, game.state) },
     /** 區與街區怎麼連（城市地圖用） */
     graph: (): CityGraph => { void state.value; return cityGraph(game.k) },
+    /** 指路的目的地（lib/wayView）；沒選是 null。只記著要去哪，不走路 */
+    destination: (): Destination | null => destination.value,
+    setDestination: (d: Destination | null): void => { destination.value = d },
+    /** 往一塊街區怎麼走（引擎的 routeToBlock；純讀）：下一塊、要過幾個出口；街區不存在是 null */
+    routeTo: (block: string): RouteView | null => { void state.value; return routeToBlock(game.k, game.state, block) },
     /** 區域地圖：這一區的街區、設施、要地入口與連接（0dt） */
     region: (district?: string) => { void state.value; return worldRegion(game.k, game.state, district) },
     /** 內容的原始資料（區、街區的名字與內容多給的欄位；顯示用，不是規則） */
@@ -2442,7 +2458,7 @@ export const useEngine = defineStore('engine', () => {
     /** 隊伍與同行的人數上限（引擎的名冊規則 party_max、tagalong_max；資料可以蓋掉） */
     crewRules: (): { party: number; tagalong: number } => { void state.value; const r = rosterRules(game.k); return { party: r.party_max, tagalong: r.tagalong_max } },
     /** 角色的名字（顯示用） */
-    actorName: (id: string): string => game.state.actors[id]?.name ?? id,
+    actorName: (id: string): string => personName(id),
   }
 
   const commission = {
@@ -2473,7 +2489,7 @@ export const useEngine = defineStore('engine', () => {
     /** 戰鬥外會快駭的那一位（引擎的 masterOf：隊上主控最高、至少一級；沒有人會是 null）；名字是角色的名字 */
     master: (): { id: string; name: string } | null => ask(() => {
       const id = exploreMasterOf(game.k as unknown as GridKernel, game.state)
-      return id === null ? null : { id, name: game.state.actors[id]?.name ?? id }
+      return id === null ? null : { id, name: personName(id) }
     }, null),
     /** 對身邊這一扇上鎖的門，這個方式現在行不行：不行是引擎的原因（方式不對、不在旁邊、有憑證或已經接管、駭開要有人會主控）；行是 null。引擎的 unlockBlock，不提交 */
     unlockBlock: (at: [number, number], how: 'pick' | 'break' | 'hack'): string | null => ask(() => exploreUnlockBlock(game.k as unknown as GridKernel, game.state, at, how), '現在開不了這扇門。'),
@@ -2811,6 +2827,8 @@ export const useEngine = defineStore('engine', () => {
   const away = {
     /** 名冊上每個人能不能派、可以派去的每一件事與成功率、預估的錢、已經派出去的、上一週的結果（引擎的 awayView） */
     view: (): awayFx.AwayView => { void state.value; return awayFx.awayView(game.k, game.state) },
+    /** 派工的錢進哪一種錢（引擎派工規則的 pool） */
+    pool: (): 'cred' | 'cash' => ask(() => awayFx.awayRules(game.k).pool, 'cred'),
     /** 派這個人去做這件事、選這個等級的成功率與預估的錢（引擎的 awayChance）；查不到是 null */
     chance: (who: string, job: string, grade?: number): awayFx.AwayChance | null => ask(() => awayFx.awayChance(game.k, game.state, who, job, grade), null),
     /** 這一件現在派不派得了的全部原因（一條一個條件）；可以派是空的 */
@@ -3014,8 +3032,12 @@ export const useEngine = defineStore('engine', () => {
     setLifeSettings: (patch: Partial<LifeSettings>) => commitDrafts(() => npcSetLifeSettings(game.k, game.state, patch), '改 NPC 日子的規則'),
     /** 人情：欠你的與你欠的（引擎的 favorsOf） */
     favors: (): FavorsState => { void state.value; return favorsOf(game.state) },
-    /** 人情的對象（角色、固定 NPC 或勢力）的名字；都查不到才用 id */
-    favorName: (who: string): string => game.state.actors[who]?.name ?? (game.k.content.has('npc', who) ? nameIn('npc', who) : game.k.content.has('faction', who) ? peopleLook.faction(who) : who),
+    /** 人情的對象（角色、固定 NPC 或勢力）的名字；臨時人物離場後用記下時的名字（引擎的 favorWho），舊存檔沒記的從紀錄裡找 */
+    favorName: (who: string, f?: Favor): string => {
+      if (!(who in state.value.actors) && game.k.content.has('faction', who)) return peopleLook.faction(who)
+      const noted = f ? favorWho(game.k, state.value, f) : who
+      return noted !== who ? noted : personName(who)
+    },
     favorUseBlock: (id: string): string | null => { void state.value; return favorSpendBlock(game.k, game.state, { id }) },
     favorUse: (id: string) => commitDrafts(() => favorSpend(game.k, game.state, { id }), '用掉人情'),
     /** 被討：答應（do）或回絕（refuse） */
@@ -3182,7 +3204,7 @@ export const useEngine = defineStore('engine', () => {
       void state.value
       const pc = game.state.pc
       const r = sexRecordOf(pc === null ? undefined : game.state.actors[pc])
-      const nm = (id: string): string => game.state.actors[id]?.name ?? id
+      const nm = personName
       return { times: r.times, partners: r.partners, services: r.service_times, first: r.first ? { who: nm(r.first.with), note: r.first.note } : null, favorite: r.favorite ? nm(r.favorite) : null }
     },
     /** 豔名：每一區各一格（引擎的量表 fame，照區）；在哪一區是引擎的世界視圖 */
@@ -3443,7 +3465,9 @@ export const useEngine = defineStore('engine', () => {
     /** 持約人那一面的事件頁：五種事各自能不能做、原因（引擎的 holderEvents） */
     events: (npc: string): contractFx.HolderEvent[] => ask(() => contractFx.holderEvents(game.k, game.state, npc), []),
     /** 他的名字（角色的名字） */
-    nameOf: (id: string): string => { void state.value; return game.state.actors[id]?.name ?? id },
+    nameOf: (id: string): string => personName(id),
+    /** 重傷（生命低於一半）讓檢定減多少：引擎檢定修正裡「重傷」那一項的值；沒有重傷、或有東西讓它不算（痛覺編輯器）是 null。沒給角色是主角 */
+    wound: (actor?: string): number | null => ask((): number | null => { const id = actor ?? game.state.pc; return id ? game.k.stats.checkModifiers(game.state, id, { attr: 'body', tags: [] }).find((p) => p.source === 'condition' && p.label === WOUND_LABEL)?.value ?? null : null }, null),
     /** 身上的暫時狀態（引擎的 conditionView；沒給角色是主角）：每一列的名字、剩多久、效果，只對某個人的帶 vs */
     conditions: (actor?: string): ConditionViewRow[] => ask(() => { const id = actor ?? game.state.pc; return id ? conditionView(game.k, game.state, id) : [] }, []),
     /** 一個狀態（名字）的效果原文（引擎狀態表的 text）；查不到是 undefined。戰敗頁的名詞說明用 */
@@ -3594,7 +3618,7 @@ export const useEngine = defineStore('engine', () => {
   const series = {
     /** 照種類分組（story／legend／commission_series／life／contract；沒有的種類沒有鍵）；還沒可見的不列、還沒開始的成員不列 */
     /** 這個系列綁的人的名字（引擎的 readSeries.bound → 人名）；沒綁人是 null */
-    boundName: (id: string): string | null => ask((): string | null => { void state.value; const who = readSeries(game.state).bound[id]; return who === undefined ? null : (game.state.actors[who]?.name ?? who) }, null),
+    boundName: (id: string): string | null => ask((): string | null => { void state.value; const who = readSeries(game.state).bound[id]; return who === undefined ? null : personName(who) }, null),
     log: byState((): Partial<Record<string, SeriesRow[]>> => ask((): Partial<Record<string, SeriesRow[]>> => seriesLog(game.k, game.state), {})),
   }
 
@@ -3963,7 +3987,7 @@ export const useEngine = defineStore('engine', () => {
     nameOf: (id: string): string => ask(() => {
       const k = game.k
       const pick = (kind: string): string | undefined => (k.content.hasKind(kind) ? k.content.get<{ id: string; name?: string }>(kind, id)?.name : undefined)
-      return pick('faction') ?? game.state.actors[id]?.name ?? pick('npc') ?? id
+      return pick('faction') ?? personName(id)
     }, id),
     /** 背包裡的攝影臂與針孔（夾上與藏下用）：引擎的 camItem 認得的物品 */
     camItems: (): Array<{ item: string; name: string; kind: 'arm' | 'pinhole'; grade: number; qty: number }> => ask(() => game.state.inventory.flatMap((s) => {
@@ -4333,7 +4357,7 @@ export const useEngine = defineStore('engine', () => {
     /** 收買的卡：接受或拒絕 */
     answerBribe: (accept: boolean): Promise<ActOutcome> => commitDrafts(() => opinionFx.answerBribe(game.k, game.state, { accept }), accept ? '收下收買' : '回絕收買'),
     /** 找上門時留守的人（隊伍裡沒坐編輯台的；引擎 opinionView.stay）：名字 */
-    stay: (): string[] => ask(() => { const v = opinionFx.opinionView(game.k, game.state); return v.active ? v.stay.map((id) => game.state.actors[id]?.name ?? id) : [] }, []),
+    stay: (): string[] => ask(() => { const v = opinionFx.opinionView(game.k, game.state); return v.active ? v.stay.map(personName) : [] }, []),
     /** 找上門：結算（沒有選擇） */
     resolveVisit: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.resolveVisit(game.k, game.state), '找上門'),
     concedeBlock: (): string | null => ask(() => opinionFx.concedeBlock(game.k, game.state), '現在不能認輸。'),

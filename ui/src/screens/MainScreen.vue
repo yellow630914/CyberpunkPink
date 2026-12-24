@@ -42,7 +42,8 @@ import CustomsFold from '../components/CustomsFold.vue'
 import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
 import { hintShown, hoursShown } from '../lib/hoursShown'
 import NetBanner from '../components/NetBanner.vue'
-import { diveExitLock } from '../lib/diveView'
+import { diveExitLock, diveHere } from '../lib/diveView'
+import { wayArrived, wayView } from '../lib/wayView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
 import { HERE_USE, favorTotals, heOf, passerLine, useLabel } from '../lib/peopleView'
@@ -419,6 +420,15 @@ function onEnter() {
 /** 開場小窗還開著時，出口走不出去（引擎擋）：灰掉並寫原因，文字照 HereOptions 的寫法（0ju-B） */
 const introWhy = computed(() => { const i = e.quest.intro(); return i ? `${i.title}正在進行，先把這一步做完。（開場小窗還開著：先按它的「接下來」或「現在不管」。）` : null })
 const exits = computed(() => exitList(w.value, diveExitLock(e.dive.view(), w.value.block?.id, e.blockOf('grid.move'))))
+/** 指路（玩家回饋③）：區域地圖選的目的地，現在這張圖該走哪個出口；到了就清掉。人在網內時不畫（那裡的出口不通現實的街區） */
+const dest = computed(() => e.world.destination())
+const destRoute = computed(() => (dest.value ? e.world.routeTo(dest.value.block) : null))
+const inNet = computed(() => { const h = diveHere(e.dive.view(), w.value.block?.id); return !!netPlace.value || (!!h && !h.atBody) })
+const way = computed(() => (dest.value && w.value.block && !inNet.value ? wayView(dest.value, destRoute.value, w.value, exits.value, roomDoor.value) : null))
+const wayAt = computed(() => (way.value?.at ? { x: way.value.at[0], y: way.value.at[1] } : null))
+watch(() => !!dest.value && wayArrived(dest.value, destRoute.value, w.value), on => { if (on) e.world.setDestination(null) }, { immediate: true })
+/** 手機：選好目的地就切到地圖分頁，看得到標的出口 */
+watch(dest, d => { if (d) mobileTab.value = 'map' })
 /** 人在店裡：走到門口、出店（引擎的 world.leave）；回傳出得了店（出不去就把原因放提示列；0ih） */
 async function leaveShop(): Promise<boolean> {
   const door = roomDoor.value
@@ -555,10 +565,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。右欄「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後右欄「這裡」會列出能做的事，不會自動執行；黃框、帶 E 的是預設選項，按 E 就會做。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在右欄，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 會開啟選站畫面。區域地圖（M）可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</Hint>
           </div>
+          <div v-if="way" class="wayline" role="status" data-way><span><b>{{ way.text }}</b><small v-if="way.why" data-way-why>{{ way.why }}</small></span><button type="button" class="btn sm" data-way-cancel title="取消指路" @click="e.world.setDestination(null)">取消</button></div>
           <CustomsFold v-if="customs" :text="customs" />
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />
-          <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :way="wayAt" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <!-- 人在牆外：街區圖是現實的（引擎記的所在是走進網內之前的接入點），不畫；說人在哪、怎麼回去（0il） -->
           <div v-else-if="netPlace" class="empty-note" data-in-net :data-net-page="netPlace.page">{{ netNote }}<button type="button" class="btn sm pri" data-to-net-place @click="toNet">{{ netBackLabel }}</button></div>
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
@@ -612,11 +623,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <template v-else>
         <NearbyPeople v-if="!homeBuild" />
         <section v-if="placedRows.length && !homeOn" class="panel cut pad" data-quest-here>
-          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，依序排列：開頭在前、回報在後，新的在上面。被圖示蓋住的設施與人，在這裡也點得到；點一列會走過去。</Hint></p>
+          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，依序排列：開頭在前、回報在後，新的在上面。被圖示蓋住的設施與人，在這裡也點得到；點一列會說它在哪。</Hint></p>
           <QuestMarkerList :items="placedRows" @pick="pickMarker" />
         </section>
         <section v-if="nextRows.length && !homeOn" class="panel cut pad" data-quest-next>
-          <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的，不重複列出）。點一列：目標在別的街區時，會走向通往那邊的出口，每過一個出口再點一次就接著走；要跟著某人時，會告訴你她現在在哪並走向她；「回家」會走向你家。</Hint></p>
+          <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的，不重複列出）。點一列會說目標在哪。</Hint></p>
           <QuestMarkerList :items="nextRows" @pick="pickMarker" />
         </section>
         <HomeSidePane v-if="homeOn && !ride" :b="hb" />
@@ -692,6 +703,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }
+.wayline { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-2); border-left: 3px solid var(--a); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.wayline small { display: block; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
+.wayline .btn { flex: none; }
 .maphd .hours { font-size: var(--fs-fine); color: var(--ink-3); }
 .legend .lgd { color: var(--warn); margin-right: var(--space-1); }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }

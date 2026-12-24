@@ -155,10 +155,9 @@ export function registerLinkEffect(k: Kernel): void {
       notice: () => '一件事最多給一個連動，多的沒有算。',
     }),
     clamp(e, ctx) {
-      const drop = (notice: string) => ({ effect: null, note: { from: e.link ?? 'opinion', to: null, limit: LINK_EFFECT, notice } })
-      if (ctx.level === 'cap' && (e.opinion !== undefined || !isWord(e.link))) return drop('指定的連動與輿論的加減只有內建的事件能給，這一筆沒有算。')
-      const plan = planLink(readRun(ctx.state), e)
-      return plan.ok ? { effect: e } : drop(plan.why)
+      // 給不出去就整筆拿掉，不提醒：原因（不在副本、這件委託沒有輿論戰……）是規則內部的事，玩家沒有做錯什麼
+      if (ctx.level === 'cap' && (e.opinion !== undefined || !isWord(e.link))) return { effect: null }
+      return { effect: planLink(readRun(ctx.state), e).ok ? e : null }
     },
     toChanges(e, ctx) {
       const plan = planLink(readRun(ctx.state), e)
@@ -166,7 +165,7 @@ export function registerLinkEffect(k: Kernel): void {
     },
     describe(e, ctx) {
       const plan = planLink(readRun(ctx.state), e)
-      return plan.ok ? plan.line : plan.why
+      return plan.ok ? plan.line : ''
     },
   })
 }

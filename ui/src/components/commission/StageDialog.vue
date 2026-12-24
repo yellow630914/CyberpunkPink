@@ -43,6 +43,8 @@ const begun = ref(false)
 const opPick = reactive<OpPick>({ desk: [], bring: [], outsource: null })
 const chosen = computed(() => v.value?.faces.find(f => f.chosen)?.face ?? null)
 const opFace = computed(() => v.value?.step === 'branch' && chosen.value === 'opinion')
+/** 選好之後才變成不能走的（例如剛倒下還在燒傷）：引擎的原因 */
+const selBlock = computed(() => v.value?.branches.find(b => b.id === sel.value)?.block ?? null)
 const opPrep = computed(() => (opFace.value && sel.value ? e.opinion.facePrep(sel.value) : null))
 const nameOf = (id: string): string => e.fixer.actorName(id)
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
@@ -206,7 +208,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
         <p v-else-if="opFace" class="t-fine" data-op-prep-wait>選了一條路之後，這裡會顯示這一場輿論戰的準備。</p>
         <div class="go">
           <ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton>
-          <ReasonButton pri :reason="sel ? (opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '出發：進入這一段' }}</ReasonButton>
+          <ReasonButton pri :reason="sel ? (selBlock ?? opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '出發：進入這一段' }}</ReasonButton>
         </div>
       </template>
     </section>

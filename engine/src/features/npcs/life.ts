@@ -704,7 +704,7 @@ function registerLifeEffects(k: Kernel): void {
       ...Object.keys(raw).filter((f) => !['kind', 'asked', 'npc', 'text', 'tell'].includes(f)).map((f) => `${f}：沒有這個欄位（npc、text、tell）`),
     ],
     clamp: (e, ctx) => {
-      if (!known(k, ctx.state, e.npc)) return { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: `查不到 ${e.npc} 這個人，這則近況沒有記下來。` } }
+      if (!known(k, ctx.state, e.npc)) return { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: '查不到這個人，這則近況沒有記下來。' } }
       if (e.tell && !told(ctx.state, e)) return { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: `${nameOf(k, ctx.state, e.npc)}最近沒什麼新鮮事。` } }
       return { effect: e }
     },
@@ -723,7 +723,7 @@ function registerLifeEffects(k: Kernel): void {
       ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),
       ...Object.keys(raw).filter((f) => !['kind', 'asked', 'npc'].includes(f)).map((f) => `${f}：沒有這個欄位（npc）`),
     ],
-    clamp: (e, ctx) => (isHeld(ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_release', notice: `${nameOf(k, ctx.state, e.npc)}沒有被關著。` } }),
+    clamp: (e, ctx) => (isHeld(ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_release', notice: `${known(k, ctx.state, e.npc) ? nameOf(k, ctx.state, e.npc) : '這個人'}沒有被關著。` } }),
     toChanges: (e, ctx): Change[] => releaseChanges(e.npc, ctx.state.time),
     describe: (e, ctx) => `${nameOf(k, ctx.state, e.npc)}放出來了`,
   })
@@ -735,7 +735,7 @@ function registerLifeEffects(k: Kernel): void {
       ...(isText(raw.name) && Array.from(raw.name).length <= 20 ? [] : ['name 要是 20 字以內的字串']),
       ...(typeof raw.hours === 'number' && Number.isFinite(raw.hours) && raw.hours > 0 && raw.hours <= 24 * 365 ? [] : ['hours 要是大於 0、不超過一年的小時數']),
     ],
-    clamp: (e, ctx) => (known(k, ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_state', notice: `查不到 ${e.npc} 這個人，這個狀況沒有記下來。` } }),
+    clamp: (e, ctx) => (known(k, ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_state', notice: '查不到這個人，這個狀況沒有記下來。' } }),
     toChanges: (e, ctx): Change[] => [{ op: 'npcs.life.state', npc: e.npc, name: e.name, until: toMinutes(ctx.state.time) + Math.round(e.hours * 60) }],
     describe: (e, ctx) => `${nameOf(k, ctx.state, e.npc)}：${e.name}（${e.hours} 小時）`,
   })

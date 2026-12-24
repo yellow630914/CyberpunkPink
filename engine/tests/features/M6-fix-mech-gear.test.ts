@@ -248,7 +248,7 @@ describe('乙 2、12：mech_strip 只拆背著的、mech_grant 的 pilot 收 $pc
     // 沒有主角
     const none = rig()
     none.state.pc = null
-    expect(grant(none, { frame: 'mf_std_1', pilot: '$pc' }).errors.join() + grant(none, { frame: 'mf_std_1', pilot: '$pc' }).lines.join()).toMatch(/\$pc/)
+    expect(grant(none, { frame: 'mf_std_1', pilot: '$pc' }).errors.join() + grant(none, { frame: 'mf_std_1', pilot: '$pc' }).lines.join()).toMatch(/查不到這個人/)
   })
 
   it('新取得的機甲耐久是 hullMax（骨架加機師的技能加值），狀態完好（B111）', () => {

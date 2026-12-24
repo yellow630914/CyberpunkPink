@@ -15,6 +15,7 @@ import { chooseOption, directorFeature, eventRunFeature, eventView } from '../..
 import {
   acceptDefeat, chooseDefeatOption, hasAngel, defeatFeature, defeatOf, defeatOptions, defeatView, pickDefeat, rewriteEffects, skipDefeat, stageOf, watchDefeat,
 } from '../../src/features/defeat'
+import { mediaFeature, readMedia } from '../../src/features/media'
 import { BATTLE_SETUPS, TEST_COMBAT, enemyUnit, makeActor, makeGame, observed, playOut } from '../../src/testkit'
 
 // ---- 替身 ----
@@ -701,6 +702,64 @@ describe('被贖回：defeat.options', () => {
     expect(defeatOptions(g.k, g.state)).toHaveLength(1)
     g.commit(chooseDefeatOption(g.k, g.state, 'ransom'))
     expect(g.state.money.cash).toBe(1500)
+  })
+})
+
+describe('戰敗事件留下的紀錄標題（素材列表）', () => {
+  it('開事件時帶上事件的名字（origin.ext.setup.name），記下的紀錄用它當標題、不露代號', async () => {
+    const heard: Origin[] = []
+    const ear: Feature = { id: 'name_ear', install: (k) => void k.hooks.on('activity.end', 'name_ear', ({ kind, origin }) => { if (kind === 'event') heard.push(origin); return undefined }) }
+    const { g } = await play({ faction: 'hizakura', events: [{ ...SIGNED, name: '按著你的手' }, df('df_generic', { default: true })], features: [mediaFeature, ear] })
+    pickOpt(g, 'o1')
+    expect(heard[0]).toMatchObject({ by: 'defeat', ext: { event: 'df_t', setup: { name: '按著你的手' } } })
+    const labels = Object.values(readMedia(g.state).records).map((r) => r.label)
+    expect(labels).toContain('按著你的手')
+    expect(labels).not.toContain('df_t')
+  })
+})
+
+// ---- 還有別的路時，事件的開頭先不寫（長局 L1-28：被贖回跳過的事件，開頭留在紀錄與記憶裡） ----
+
+describe('被贖回選得了時，戰敗事件的開頭先不寫', () => {
+  const OPENING = '你醒來的時候人在別的地方。'
+  const events = [SIGNED, df('df_generic', { default: true })]
+  const written = (g: G): string => JSON.stringify(g.state.reports.map((r) => [r.outcome.summary, r.narration, r.timeline]))
+  const pendingOf = (g: G) => g.state.reports.find((r) => r.action === 'defeat.pending')!
+
+  it('開頭只寫輸了、不叫 AI 寫；選了被贖回，整份紀錄都沒有開頭與事件的後果', async () => {
+    for (const view of ['always', 'skippable', 'never'] as const) {
+      const { g } = await play({ faction: 'hizakura', events, features: [ransomStub], rules: { defeatView: view } })
+      expect(pendingOf(g).outcome).toEqual({ result: 'defeat', summary: '你輸了。' })
+      expect(pendingOf(g).narration?.results ?? []).toEqual([])
+      g.commit(chooseDefeatOption(g.k, g.state, 'ransom'))
+      expect(written(g), view).not.toContain(OPENING)
+    }
+  })
+
+  it('選了要看：開頭寫在 defeat.view，AI 也在那一份寫（result 是 defeat）；只寫一次', async () => {
+    const { g } = await play({ faction: 'hizakura', events, features: [ransomStub] })
+    const d = watchDefeat(g.k, g.state)
+    expect(d).toMatchObject({ outcome: { result: 'defeat', summary: OPENING }, texts: [{ slot: 'defeat_cliffhanger' }] })
+    g.commit(d)
+    expect(defeatOf(g.state)!.held).toBeUndefined()
+    pickOpt(g, 'o1')
+    expect(acceptDefeat(g.k, g.state).outcome.summary).not.toContain(OPENING)
+  })
+
+  it('不看、接受結果：開頭寫在 defeat.accept（真的發生了）', async () => {
+    const { g } = await play({ faction: 'hizakura', events, features: [ransomStub], rules: { defeatView: 'skippable' } })
+    g.commit(skipDefeat(g.k, g.state))
+    expect(written(g)).not.toContain(OPENING)
+    expect(acceptDefeat(g.k, g.state).outcome.summary).toBe(`${OPENING}\n你接受了這個結果。`)
+  })
+
+  it('沒有別的路、或那條路現在選不了（錢不夠）：照舊，開頭寫在 defeat.pending', async () => {
+    const poor: Feature = { id: 'poor_stub', install: (k) => void k.hooks.on('defeat.options', 'poor_stub', () => [{ id: 'ransom', name: '被贖回', desc: '', blocks: ['現金不夠。'], changes: [], lines: [], summary: '' }]) }
+    for (const features of [[], [poor]]) {
+      const { g } = await play({ faction: 'hizakura', events, features })
+      expect(pendingOf(g).outcome.summary).toBe(OPENING)
+      expect(defeatOf(g.state)!.held).toBeUndefined()
+    }
   })
 })
 

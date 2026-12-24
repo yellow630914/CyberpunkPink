@@ -548,7 +548,7 @@ describe('效果 npc_news、npc_state', () => {
     expect(newsOf(g.state, 'npc_bob')[0]!.what).toBe('news')
     const r = g.k.effects.resolve([{ kind: 'npc_news', npc: 'npc_nobody', text: '誰？' }], effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(r.changes).toEqual([])
-    expect(r.clamps[0]!.notice).toContain('查不到 npc_nobody')
+    expect(r.clamps[0]!.notice).toContain('查不到這個人')
   })
 
   it('npc_news 的格式：npc 要有、text 要是 200 字以內', () => {

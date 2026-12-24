@@ -307,7 +307,7 @@ describe('提交：全部功能都裝', () => {
     expect(readBills(g.state).debts).toHaveLength(1)
     expect(readBills(g.state).debts[0]).toMatchObject({ to: 'lonestar', principal: 2000 })
     expect(r.report.clamps!.map((c) => [c.path, c.notice])).toEqual([
-      ['lifepath.incident.effects[1]', '「欠了一筆債」的一項結果（sink_floor）沒有功能接得住（這一局沒有裝那個功能），沒有算。'],
+      ['lifepath.incident.effects[1]', '「欠了一筆債」的一項結果沒有功能接得住（這一局沒有裝那個功能），沒有算。'],
     ])
     // 車族限定的那一條給錢：落在主角身上
     const g2 = setup()
@@ -418,8 +418,8 @@ describe('沒有橋、沒裝的功能', () => {
       '「還在車隊上跑」的人物沒有功能接得住（這一局沒有裝那個功能），只留下紀錄，不會生效。',
       '「一起長大的」的人物沒有功能接得住（這一局沒有裝那個功能），只留下紀錄，不會生效。',
       '「普通」的傾向、橋參數沒有功能接得住（這一局沒有裝那個功能），只留下紀錄，不會生效。',
-      '「欠了一筆債」的一項結果（debt）沒有功能接得住（這一局沒有裝那個功能），沒有算。',
-      '「欠了一筆債」的一項結果（sink_floor）沒有功能接得住（這一局沒有裝那個功能），沒有算。',
+      '「欠了一筆債」的一項結果沒有功能接得住（這一局沒有裝那個功能），沒有算。',
+      '「欠了一筆債」的一項結果沒有功能接得住（這一局沒有裝那個功能），沒有算。',
     ])
     expect(g.state.flags['goal:get_rich']).toBe(true)
     expect(pc(g).ext.sex_record).toEqual({ partners: 3, times: 12, service_times: 2 })
@@ -444,7 +444,7 @@ describe('lifepathResults：總覽頁', () => {
     expect(rows[0]!.outcomes).toEqual([{ kind: 'npc', text: '認識一位家人，親密度 +20' }])
     expect(rows[1]!.outcomes.map((o) => o.kind)).toEqual(['effect', 'effect'])
     expect(rows[1]!.outcomes[0]!.text).toContain('2000')
-    expect(rows[1]!.outcomes[1]!.text).toBe('一項結果（sink_floor）：這一局沒有功能接得住，不會生效。')
+    expect(rows[1]!.outcomes[1]!.text).toBe('一項結果：這一局沒有功能接得住，不會生效。')
     expect(rows[2]!.outcomes[0]!.text).toBe('認識一位仇人，親密度 −20，所屬勢力的敵對值 +15')
     expect(rows[4]!.outcomes.map((o) => o.kind)).toEqual(['tendency', 'sex_record', 'bridge'])
   })

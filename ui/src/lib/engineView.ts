@@ -98,7 +98,7 @@ export interface EngineLogEntry {
   summary?: string
   /** 正文的段落；沒有正文時是摘要那一句（舊的相容；兩段式的畫面看 hasText，沒正文就不畫正文區） */
   prose: string[]
-  roll?: { skill: string; die: number; mod: number; dc: number; result: '大成功' | '成功' | '失敗' | '大失敗'; twist?: string; rerolls?: number }
+  roll?: { skill: string; die: number; mod: number; dc: number; result: '大成功' | '成功' | '失敗' | '大失敗'; twist?: string; rerolls?: number; /** 身體狀況扣的（重傷 −2……），一項一句；沒有就不帶 */ hurt?: string[] }
   /** LogView 與舊的紀錄共用的欄位；引擎的報告沒有這兩種，永遠不放 */
   quotes?: string[]
   net?: string[]
@@ -342,12 +342,14 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     // 戰鬥的命中擲骰沒有基本功那一項（加值是武器、距離、瞄準）：拍的標籤是命中／落空／要害的就寫「命中」，不讓結果行只剩「1d20(16) + 5」（0ik⑩）
     const hitBeat = ['hit', 'miss', 'crit'].includes(beat.tag ?? '') && r.parts.some((p) => p.source === 'weapon' || p.source === 'range')
     const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '') || (hitBeat ? '命中' : '')
+    const hurt = r.parts.filter((p) => p.source === 'condition' && p.value < 0).map((p) => `${p.label} −${Math.abs(p.value)}`)
     entry.roll = {
       skill: label, die: r.natural, mod: r.parts.reduce((s, p) => s + p.value, 0), dc: r.dc,
       result: DEGREE_NAME[r.degree] as '大成功' | '成功' | '失敗' | '大失敗',
       // 重擲過幾次不能藏（UI 3.2 節）：有才帶
       ...(r.rerolls ? { rerolls: r.rerolls } : {}),
       ...(beat.twist ? { twist: beat.twist } : {}),
+      ...(hurt.length ? { hurt } : {}),
     }
   }
   const skips = chainSkips(report)

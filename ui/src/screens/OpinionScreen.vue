@@ -255,7 +255,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 
         <div v-if="mode?.kind === 'move' && mode.move.links && mode.link === null" class="panel cut pad linkbar" data-link-pick>
           <b>{{ mode.move.name }}：選一個連動</b>
-          <button v-for="l in mode.move.links" :key="l" type="button" class="btn sm" :data-link="l" @click="pickLink(l)">{{ linkLabel(l) }}</button>
+          <button v-for="(l, i) in mode.move.links" :key="l" type="button" class="btn sm" :data-link="l" @click="pickLink(l)">{{ mode.move.link_names?.[i] ?? linkLabel(l) }}</button>
           <button type="button" class="btn sm ghost" @click="mode = null; hint = ''">取消</button>
         </div>
 

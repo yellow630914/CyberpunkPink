@@ -493,6 +493,11 @@ describe('7 帳單的「頻道這一週」', () => {
     h = await render(pinia, BillsDialog)
     expect(h).toContain('data-channel-row="channel.loss"')
     expect(text(after(h, 'data-channel-row="channel.loss"', 300))).toContain('流失')
+    // 結算完打開的那一次讀剛結算的那一週（這一週的計數已經歸零；fix-long 31）
+    const last = e.channel.lastWeek()!
+    vi.spyOn(e.channel, 'lastWeek').mockReturnValue({ ...last, episodes: 1, lives: 8 })
+    expect(text(after(await render(pinia, BillsDialog, { entryId: 1, settled: true }), 'data-channel-counts', 100))).toContain('開了 1 集節目、8 場直播')
+    expect(text(after(await render(pinia, BillsDialog), 'data-channel-counts', 100))).toContain('開了 0 集節目、0 場直播')
   })
 })
 

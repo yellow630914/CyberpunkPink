@@ -3126,7 +3126,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2420 | **`openProblems`** 驗 `foe_pr_round`（−3～3）、`foe_voice`（−10～10）、`foe_cells`、`foe_cost`；**`warProblems`** 驗 `foe_state.pr_round`、`foe_state.cost` | dev/adr/0044 第四節 | 「2420」 |
 | 2421 | **`commission_link` 的格式**：`link`／`opinion` 只寫一個；`stage`（`next`／`last`）只和種類或 `opinion`；`name`（1～20 字）只和種類或 `opinion`；`opinion` 照 2411 | AUD-E13；EVENTS 2.4 | 「2421」 |
 | 2422 | **寫種類**：挑這一種、還沒拿到、作用在後面（`next`）或最後一個階段（`last`）、作用得最早的現成連動（不挑 `op_*`）；挑不到做 `ev_<種類>_s<階段>`（效果照 `EVENT_LINK_EFFECT`、帶 `stage`）；同一批後面的照前面套上去之後的狀態挑；`effectsFor` 在那一段讀得到 | AUD-E13；dev/adr/0044 第二節 | 「2422」 |
-| 2423 | **拿不到的整筆拿掉並提醒**（`clamps` 的 notice、沒有變更）：不在副本裡、最後一個階段、已經拿過、id 查不到、沒有輿論戰；**AI 與要夾的玩家**只能寫種類、一件事最多一筆 | AUD-E13；EVENTS 2.4 | 「2423」 |
+| 2423 | **拿不到的整筆拿掉，不把內部原因寫給玩家看**（沒有變更、沒有 notice）：不在副本裡、最後一個階段、已經拿過、id 查不到、沒有輿論戰；**AI 與要夾的玩家**只能寫種類、一件事最多一筆 | AUD-E13；EVENTS 2.4 | 「2423」 |
 | 2424 | **寫 `opinion`**：`ev_op_<n>`（有幫你的鍵是 `ease`、沒有是 `trouble`）進 `run.links` 與 `def.links`（`effect.stage` 是那一場），`from_links` 加一列帶 `stage`；只在那一段的輿論戰算（還沒開打的這一段也算），別的階段不算；`planLink` 不改狀態 | AUD-E13；dev/adr/0044 第三節 | 「2424」 |
 | 2425 | **參數表與欄位表**：`params/effect/commission_link.json` 的例子過得了格式檢查；`commission_modifier.json`（`effect.opinion`、`also[].opinion`）、`commission.json`（`from_links` 的一列與 `stage`、`mod_fx[].opinion`）、`commission_type.json`（`from_links` 的一列）收新鍵 | DATA 1.3 | 「2425」 |
 
@@ -3816,7 +3816,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 2723 | **每一種 `walk:false` 的格子，每個地圖的畫法都有「擋住」的樣子**：引擎 `CELL_TRAITS` 裡走不過去的現實格子（牆、水、窗、掩體、半掩體、鎖著的門、家具）在街區、車廂、委託、要地、家園的畫法都不是地板、街、門、設施這類看起來走得過去的樣式（家具那一格底下是地板，由 objects 畫在上面）；網內走不過去的（遭遇、機關、單向鏈路）在子網與群落都不退回鏈路；每個擋住的樣式在 `GridMap` 都有樣式表；正式包每個街區圖裡的牆、水、掩體、半掩體、鎖著的門逐格查過，且這一包確實用到水、掩體、半掩體、鎖著的門（修之前它們都畫成街） | dev/待修清單 0h；`engine/src/core/grid/model.ts` 的 `CELL_TRAITS` | `ui/tests/fix/FIX-ui-3.test.ts` |
+| 2723 | **每一種 `walk:false` 的格子，每個地圖的畫法都有「擋住」的樣子**：引擎 `CELL_TRAITS` 裡走不過去的現實格子（牆、水、窗、掩體、半掩體、鎖著的門、家具）在街區、車廂、委託、要地、家園的畫法都不是地板、街、門、設施這類看起來走得過去的樣式（家具那一格底下是地板，由 objects 畫在上面）；網內走不過去的（遭遇、機關、單向鏈路）在子網與群落都不退回鏈路；每個擋住的樣式在 `GridMap` 都有樣式表；正式包每個街區圖裡的牆、水逐格查過（修之前它們都畫成街；街上的 `o`、`O` 改成走得過去的擺設，見第 4564 條） | dev/待修清單 0h；`engine/src/core/grid/model.ts` 的 `CELL_TRAITS` | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2724 | **建角服裝清單可排序與篩選**：排序（預設照引擎的順序、依部位照穿著格順序且沒有部位的排最後、依價格低到高、依曝露度高到低且沒寫的排最後）與篩選（部位、曝露度、只看買得到的，可疊用）都在 `lib/gearPickView`，元件只編排；引擎的目錄列多給 `exposure`（0～3 的整數，服裝與護甲寫了數字的才有）供排序篩選用，畫面不自己算 | dev/待修清單 0c；CHARACTER 5.4 節 | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2725 | **建角時同一格兩件衣服衝突，後選的換掉先選的，並且說出來**：未選的卡寫「選了會換下：…」（同類而且部位重疊的白給與已選的，來自引擎的 `owned`），已選但被後選的佔格的卡寫「會被後選的…換下」，按買的時候提示；換下的衣服留在背包（引擎提交時的穿法不變：ADR 0077） | dev/待修清單 0aa；ADR 0077 | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2726 | **開局穿上預設化身**：出身白給的第一套 SKIN（正式包七個出身都是 `skin_default_avatar`）在建角提交時寫進 `actor.ext.deck.skin`（保留 `slots`、`scripts`，已經穿著 SKIN 的不蓋掉）；`wornSkin` 讀得到、背包裡仍有那一疊；選的飾品不自動戴（維持現狀） | dev/待修清單 0aa；ADR 0077 後續 | `engine/tests/features/FIX-ui-3.test.ts` |
@@ -6025,3 +6025,38 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4548 | 子網的巡邏不擋路：站到牠那個節點上算一個回合，擦身而過之後走得過去 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T3 | `engine/tests/features/fix-long-T3-patrol.test.ts` |
 | 4549 | 匯入時檢查，不過就不寫內容包：`item` 效果不能指到設計圖；找人開頭而且寫了地點的任務，那個人的出沒表至少有一個時段在那裡 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `tools/import/lib/pack_checks.py`、`tools/import/tests/test_fix_long_t2.py` |
 | 4550 | 當舖只收不賣：貨架是空的、收 13 類、付現金；用正常價錢買來轉賣給它不會賺 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T2 | `engine/tests/features/fix-long-T2-pawn.test.ts` |
+| 4551 | 花人情的反應技能，只有主角自己的會自動發動；夥伴不替主角花人情（戰鬥與輿論戰） | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M1b-skill-gunner-broker.test.ts`、`engine/tests/features/M5-skill-opinion-b.test.ts` |
+| 4552 | 戰鬥用掉的人情，結算逐筆寫是誰欠的 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4553 | 戰敗後還有別的路可選時，事件的開頭等玩家選了看或接受才寫進紀錄與記憶 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-defeat.test.ts` |
+| 4554 | 被贖回而委託算失敗時，說明寫清楚回到進去之前、付的錢也退回 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4555 | 區域狀態讓店關門時，那間店也不洗錢 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4556 | 只有站在中間人自己的店裡，才查本人在不在；代名詞照人物的性別 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4557 | 帳單提示的差額等於實際缺口；兩種錢都收的項目會說可以換另一種付 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4558 | 檢定的加減列得出「重傷 −2」 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4559 | 內容用到的數值都有中文名；輿論戰的連動不露 id | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts` |
+| 4560 | 戰敗事件的素材標題用名字，連到第二件也一樣 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-defeat.test.ts`、`engine/tests/features/fix-long-T6.test.ts` |
+| 4561 | 家裡的人做不了事的原因寫中文，不露狀況代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/fix-long-T6.test.ts`、`engine/tests/features/M5-shop-manager.whitebox.test.ts` |
+| 4562 | 退掉請來的人時，查不到的人寫「對方」，不露 id | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-fixer-pay.test.ts` |
+| 4563 | 主角在內海時，沒有橋的隊友不拿一起出門的歷練（在名冊上的照留在家的成數） | 使用者 2026-12-24「全修」；dev/work/fix-long.md T6 | `engine/tests/features/M2-abilities.test.ts` |
+| 4564 | 街區與橋接區地圖的 `o`、`O` 是擺設（`scenery`）：走得上去、看得穿；成一直線、沒被牆、水、窗或鎖著的門隔開的兩個出口，直走走得到。其他種類的地圖沒有 `scenery` | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/data/fix-long-T8-street-walk.test.ts` |
+| 4565 | 沒有人、線索、標記停在擺設上；人站的候選格和擺設還擋路時逐格相同 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/data/fix-long-T8-street-walk.test.ts`、`engine/tests/core/fix-long-T8-scenery.test.ts` |
+| 4566 | `scenery` 不進預設圖例：沒寫圖例的 `o`、`O`（含玩家的世界包）照舊是擋路的掩體 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `engine/tests/core/fix-long-T8-scenery.test.ts` |
+| 4567 | 擺設的畫法不用擋路的樣式、說明不寫「過不去」，也和空街道不同 | 使用者 2026-12-24（玩家回饋②）；dev/adr/0140 | `ui/tests/world/fix-long-T8-scenery.test.ts` |
+| 4568 | 委託的等級顯示前一律經過 `gradeOf`：羅馬數字與數字都不會變成 NaN | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4569 | 外派與競技場的金額圖示，跟引擎給的帳戶種類一致 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4570 | 直播標籤、線索的來源、連動、人情與人物的名稱不露代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4571 | 重傷時，骰面與角色頁都看得到扣多少 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4572 | 戰利品清單同一種東西併成一格，id 不重複 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4573 | 點地圖上的棋子等於點它站的那一格；自己那一顆不做事 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4574 | 觸控長按有 `title` 的東西會跳出說明，放開不算點擊；輸入框照系統的長按；滑鼠行為不變 | 使用者 2026-12-24（玩家回饋①） | `ui/src/lib/pressTip.test.ts` |
+| 4575 | 帳單結算後，頻道的收支讀剛結算的那一週 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/channel/M5-ui-channel.test.ts` |
+| 4576 | `defeat.view`（result 是 `defeat`）和 `defeat.pending` 同樣當成戰敗的開頭 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4577 | 效果因為查不到人而整筆拿掉時，提醒的句子不含 id；id 只留在 `ClampNote.from` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts` |
+| 4578 | 特質與生命軌跡的效果沒有算時，句子不含效果種類與驗證錯誤；種類在 `from`，錯誤在 `limit` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts`、`engine/tests/features/M4-creation-lifepath.test.ts` |
+| 4579 | `roster_add` 指到還不是角色的內容 NPC 時，結果行與紀錄行寫內容裡的名字 | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts` |
+| 4580 | `favor.spend` 沒指定 id 時，說明不查帳：寫變更帶的 `name`，沒有就寫 `who` 的名字，再沒有寫「別人」；經 `favor_spend` 與戰鬥結束用掉的一定帶 `name` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts`、`engine/tests/whitebox/wb5c-favors.whitebox.test.ts` |
+| 4581 | 指路只標示、不代走：設定目的地不改變主角的位置與時間 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4582 | 指的出口是引擎 `routeToBlock` 的下一塊在這張圖上的出口；照著一塊一塊走到得了目的地，到了就沒有指路 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4583 | 目的地是設施時，到了那一塊改標設施，站上去或進到裡面才算到；人在別間店裡時標門口 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4584 | 該走的出口走不了時，寫引擎給的原因 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4585 | 指路的目的地不進存檔，開新局與讀檔時清掉 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |

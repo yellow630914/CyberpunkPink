@@ -26,7 +26,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <button type="button" class="btn hold" :class="{ on }" :aria-disabled="reason ? 'true' : undefined" :title="reason || desc || '長按約 0.6 秒'"
+  <button type="button" class="btn hold" :class="{ on }" :aria-disabled="reason ? 'true' : undefined" :data-press-own="reason ? undefined : ''" :title="reason || desc || '長按約 0.6 秒'"
     @pointerdown.prevent="go" @pointerup="stop" @pointerleave="stop" @pointercancel="stop" @contextmenu.prevent @click="click" @keydown="kd" @keyup="ku">
     <slot /><i :style="{ transitionDuration: `${props.ms ?? 600}ms` }" />
   </button>

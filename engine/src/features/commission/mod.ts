@@ -57,7 +57,7 @@ const KEY_TEXT: Record<StagedKey, (v: number | true) => string> = {
 }
 
 /** 一個效果的計畫：成了是新的副本狀態、生效的那一筆、被去掉的鍵與一句白話；不成是原因。 */
-export type ModPlan = { ok: true; run: Run; mod: EventMod | null; dropped: string[]; notice: string; line: string } | { ok: false; why: string }
+export type ModPlan = { ok: true; run: Run; mod: EventMod | null; dropped: string[]; line: string } | { ok: false; why: string }
 
 const has = (e: CommissionModEffect, key: (typeof MOD_KEYS)[number]): boolean => e[key] !== undefined
 
@@ -112,8 +112,7 @@ export function planMod(run: Run | null, e: CommissionModEffect): ModPlan {
   const lines: string[] = []
   if (parts.length > 0) lines.push(`${target === total ? '最後一個階段' : `第 ${target} 階段`}：${parts.join('、')}。`)
   if (upset) lines.push('雇主不滿意，收尾的評價會低一級。')
-  const notice = why.length > 0 ? `${why.join('；')}，那一部分沒有算。` : ''
-  return { ok: true, run: next, mod, dropped, notice, line: lines.join('') }
+  return { ok: true, run: next, mod, dropped, line: lines.join('') }
 }
 
 /** 欄位的問題（validate 用；也給參數表的範例檢查）。 */
@@ -140,11 +139,12 @@ export function registerModEffect(k: Kernel): void {
     validate: (raw) => modProblems(raw),
     clamp(e, ctx) {
       const plan = planMod(readRun(ctx.state), e)
-      if (!plan.ok) return { effect: null, note: { from: MOD_EFFECT, to: null, limit: MOD_EFFECT, notice: plan.why } }
+      // 沒有作用的整筆或那幾欄拿掉，不提醒（和 commission_link 一樣：原因是規則內部的事）
+      if (!plan.ok) return { effect: null }
       if (plan.dropped.length === 0) return { effect: e }
       const kept = { ...e } as Record<string, unknown>
       for (const key of plan.dropped) delete kept[key]
-      return { effect: kept as CommissionModEffect, note: { from: plan.dropped.join('、'), to: null, limit: MOD_EFFECT, notice: plan.notice } }
+      return { effect: kept as CommissionModEffect }
     },
     toChanges(e, ctx) {
       const plan = planMod(readRun(ctx.state), e)
@@ -152,7 +152,7 @@ export function registerModEffect(k: Kernel): void {
     },
     describe(e, ctx) {
       const plan = planMod(readRun(ctx.state), e)
-      return plan.ok ? plan.line : plan.why
+      return plan.ok ? plan.line : ''
     },
   })
 }

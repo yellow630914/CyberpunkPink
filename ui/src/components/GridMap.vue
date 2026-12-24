@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Point } from '../data/types'
 import Icon from './Icon.vue'
 import { useUi } from '../stores/ui'
@@ -69,13 +69,15 @@ const props = withDefaults(defineProps<{
    */
   viewport?: { w: number; h: number }
   center?: Point | null
+  /** 指路要標的那一格（lib/wayView）：在視窗裡畫粗框，在視窗外就在邊上畫一個箭頭指過去 */
+  way?: Point | null
   /** 登記成這一頁可以走的地圖（鍵盤）；對話框裡的第二張圖不登記（預設登記） */
   keys?: boolean
   /** 整張圖的高度上限（CSS 長度，例：「70dvh」）：寬度跟著縮，圖不會高過對話框 */
   fitHeight?: string
 }>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: 'E', keys: true })
 
-const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'token', id: string): void; (e: 'hover', p: Point | null): void; (e: 'press', p: Point): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
+const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'hover', p: Point | null): void; (e: 'press', p: Point): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
 /**
  * 鍵盤：這張地圖掛上時登記成這一頁的「可以走的地圖」（stores/ui 的 mover），
  * 全域的方向鍵、WASD 走一格（step），E 和腳下的東西互動（enter），不必先點地圖（App.vue 分派，lib/keys.ts）。
@@ -143,6 +145,15 @@ const panStyle = computed(() => {
   if (!v.on) return undefined
   return { width: `${(props.w / v.vw) * 100}%`, height: `${(props.h / v.vh) * 100}%`, transform: `translate(${(-v.ox / props.w) * 100}%, ${(-v.oy / props.h) * 100}%)` }
 })
+/** 指路的記號：夾在視窗裡的位置；arrow 是目標在視窗外時的方向 */
+const ARROW = ['↖', '↑', '↗', '←', '', '→', '↙', '↓', '↘']
+const wayMark = computed(() => {
+  const p = props.way
+  if (!p) return null
+  const { ox, oy, vw, vh } = vp.value
+  const x = clampTo(p.x, ox, ox + vw - 1), y = clampTo(p.y, oy, oy + vh - 1)
+  return { x, y, arrow: ARROW[(Math.sign(p.y - y) + 1) * 3 + Math.sign(p.x - x) + 1]! }
+})
 const wrapMax = computed(() => {
   const px = vp.value.vw * props.maxCell + 'px'
   return props.fitHeight ? `min(${px}, calc((${props.fitHeight}) * ${vp.value.vw} / ${vp.value.vh}))` : px
@@ -165,6 +176,8 @@ function pick(e: MouseEvent) {
   emit('cell', { x: Number(t.dataset.x), y: Number(t.dataset.y) })
 }
 /** 長按（手機沒有滑鼠停留）：停在同一格 450ms 發出 press，由畫面決定顯示什麼（任務圖示蓋住的東西在這裡看得到） */
+/** 畫面自己接了 press（主畫面的地圖）：格子上的長按歸它，共用的說明小窗（lib/pressTip）不插手 */
+const ownPress = getCurrentInstance()?.vnode.props?.onPress ? '' : undefined
 let pressTimer: ReturnType<typeof setTimeout> | null = null
 let pressed = false
 function down(e: PointerEvent) {
@@ -186,7 +199,7 @@ function over(e: MouseEvent) {
 <template>
   <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
-      <div class="pan" :class="{ flat: !vp.on }" :style="panStyle">
+      <div class="pan" :class="{ flat: !vp.on }" :style="panStyle" :data-press-own="ownPress">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' || c.v.quest ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
@@ -219,7 +232,9 @@ function over(e: MouseEvent) {
           <Icon v-if="o.icon" :id="o.icon" size="min(70%, 26px)" fit />
           <span class="ol">{{ o.label }}</span>
         </button>
-        <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="tokBox(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="emit('token', t.id)"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
+        <!-- 點棋子就是點它站的那一格（子網的巡邏站在通道上時，棋子不能把點擊吃掉）；自己那一顆照舊不做事；說明與鍵盤焦點留在棋子上 -->
+        <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="tokBox(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="t.kind !== 'me' && emit('cell', { x: t.x, y: t.y })"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
+        <div v-if="wayMark" class="way" :class="{ off: wayMark.arrow }" :style="tokBox(wayMark.x, wayMark.y)" data-way-mark :data-wx="way!.x" :data-wy="way!.y" aria-hidden="true"><i>{{ wayMark.arrow }}</i></div>
       </div>
     </div>
     <div v-if="pad" class="pad" role="group" aria-label="移動">
@@ -284,6 +299,9 @@ function over(e: MouseEvent) {
 .glb { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; transition: transform var(--dur-fast) linear; }
 .glb.f-seen { opacity: .6; filter: none; }
 .gl { position: absolute; right: 0; bottom: 0; padding: 0 var(--space-1); border-top-left-radius: 3px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--font); line-height: 1.2; pointer-events: none; } /* 0lj-G：設施名字的第一個字，同類圖標分得開 */
+.way { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; transition: transform var(--dur-fast) linear; }
+.way i { position: absolute; inset: 0; border-radius: 3px; display: grid; place-items: center; font: 900 var(--fs-md) var(--font); font-style: normal; color: var(--on-a); box-shadow: inset 0 0 0 3px var(--a), 0 0 10px var(--a); }
+.way.off i { inset: 14%; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 2px var(--bg-term), 0 0 10px var(--a); }
 .mk { position: absolute; right: 2px; top: 0; font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); z-index: 1; }
 /* 任務圖示（ART_STYLE 第 5 節；兩個簡單的幾何形狀）：開啟點是朝上的三角、回報點是圓；緊急的換成紅色 */
 .qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }

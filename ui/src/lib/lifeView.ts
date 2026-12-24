@@ -199,6 +199,8 @@ const rowOf = (l: PlanLine, stopsAt: string | null): BillRow => ({
   id: l.id, name: l.name, order: l.order, pool: l.pool, cashOk: l.pay === 'either', amount: l.amount, paid: l.paid, unpaid: l.unpaid, ...(l.detail ? { detail: l.detail } : {}),
   state: l.skipped ? (l.why === 'grace' ? 'grace' : 'skipped') : l.unpaid > 0 ? (l.id === stopsAt ? 'short' : 'after') : 'paid',
 })
+/** 換付款那一格的說明：可以換、只收現金、不收現金（引擎的 pay：either、cash、cred） */
+export const billPayHint = (r: Pick<BillRow, 'cashOk' | 'pool'>): string => (r.cashOk ? '按一下換成另一種錢付' : r.pool === 'cash' ? '只收現金' : '這一項不收現金')
 /** 預覽的項目分成支出與收入（支出照引擎排好的順序） */
 export function billRows(p: BillPreview): { dues: BillRow[]; incomes: BillRow[] } {
   return { dues: p.lines.filter((l) => l.kind === 'due').map((l) => rowOf(l, p.stopsAt)), incomes: p.lines.filter((l) => l.kind === 'income').map((l) => rowOf(l, p.stopsAt)) }

@@ -253,7 +253,9 @@ function fromEvent(k: Kernel, p: EndPayload): Found | null {
   // 掃橋這類現場組出來的事件不在內容裡（id 是 scan_<點>）：標題用起它的那一方給的名字（掃橋的 setup.name，例：警備局臨檢），不露代號（0kx-B）
   const setupName = isRecord(p.origin.ext?.setup) && isText(p.origin.ext.setup.name) ? p.origin.ext.setup.name : undefined
   const named = k.content.hasKind('event') ? k.content.get('event', id)?.name : undefined
-  const label = isText(named) ? named : setupName ?? id
+  // 戰敗事件連下去的第二件由導演開（origin 沒有 setup.name），名字查戰敗事件的內容
+  const defeat = k.content.hasKind('defeat_event') ? k.content.get('defeat_event', id)?.name : undefined
+  const label = isText(named) ? named : setupName ?? (isText(defeat) ? defeat : id)
   return { input: { source: { kind: 'event', ref: id }, label, marks: [], hint }, stage: { marks: hintMarks(hint), people: hint.involves?.people ?? [], factions: hint.involves?.factions ?? [] } }
 }
 

@@ -154,3 +154,11 @@ kbd, .kbd { display: inline-grid; place-items: center; min-width: 1.6em; padding
 .cut-bg:hover::before { background: var(--cut-bg-hover, var(--bg-3)); }
 .badge-n { position: absolute; top: -5px; right: -9px; z-index: 2; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--danger); color: #fff; font: 900 var(--fs-tiny) var(--mono); line-height: 1; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg-term); pointer-events: none; }
 .badge-dot { position: absolute; top: -4px; right: -4px; z-index: 2; width: 11px; height: 11px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--bg-term); pointer-events: none; }
+
+/* ---- 觸控的長按（玩家回饋①；lib/pressTip） ----
+   按鈕、卡片、地圖、戰場、有說明（title）的東西長按不跳系統選字；正文、日誌、輸入框照舊能選字複製。桌機不變。 */
+@media (hover: none), (pointer: coarse) {
+  button, [role="button"], [role="tab"], summary, label, [title], [data-press-hold], .btn, .tag, .pill, .lrow,
+  .gm-wrap, .region, .mapbox, .board[role="grid"], .bt-top, .bt-fieldp, .bt-actp { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, select, [contenteditable], .prose, .story, .bt-log, [data-live-prose] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}

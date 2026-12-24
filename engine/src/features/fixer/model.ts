@@ -27,6 +27,13 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().le
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
 
+/** 這個人給玩家看的名字：存檔裡的角色 → 內容的人物、勢力；都查不到（臨時的人離場了）寫「對方」，不露 id。 */
+export function whoName(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, id: string): string {
+  if (own(state.actors, id)) return state.actors[id]!.name
+  const name = k.content.get<ContentEntry & { name?: unknown }>('npc', id)?.name ?? k.content.get<ContentEntry & { name?: unknown }>('faction', id)?.name
+  return isText(name) ? name : '對方'
+}
+
 // ---- 內容：中間人 ----
 
 export interface FixerEntry extends ContentEntry {
