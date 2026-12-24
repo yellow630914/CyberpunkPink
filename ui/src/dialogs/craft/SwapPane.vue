@@ -16,6 +16,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { DEGREE_LABEL, MATERIAL_NAME, POOL_NAME, gradeOf, minutesText, partIcon, pct, signed, statDiff, weightText } from '../../lib/craftView'
 import { legalName } from '../../lib/gearView'
+import { usePick } from '../../lib/usePick'
 import type { SwapOpts } from '@engine/src/features/craft'
 
 /**
@@ -26,9 +27,7 @@ const props = defineProps<{ uid?: string }>()
 const eng = useEngine()
 const ui = useUi()
 
-const uid = ref(props.uid ?? eng.craft.products()[0]?.data?.uid as string ?? '')
-const stack = computed(() => eng.craft.products().find((s) => s.data?.uid === uid.value) ?? null)
-watch(() => eng.craft.products().map((s) => s.data?.uid), (u) => { if (!u.includes(uid.value)) uid.value = (u[0] as string | undefined) ?? '' })
+const { id: uid, item: stack } = usePick(() => eng.craft.products(), (s) => String(s.data?.uid ?? ''), props.uid)
 const detail = computed(() => (stack.value ? eng.craft.detail(stack.value) : null))
 
 /** 這件成品的每一個位置：每個槽的每一格（有零件的列出零件，空的選配槽也列） */

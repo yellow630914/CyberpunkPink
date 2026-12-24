@@ -214,5 +214,10 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .lockline { margin-top: var(--space-4); }
 .io-img .val { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+/* 窄畫面兩欄：名稱與內容同一列，按鈕自己一列（名稱不被擠成一個字一行） */
+@media (--bp-map-narrow) {
+  .setrow { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+  .setrow > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
+}
 .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>

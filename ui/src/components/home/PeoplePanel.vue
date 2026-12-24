@@ -122,7 +122,7 @@ const VISIT_ROWS = computed(() => {
       <div v-if="jobs.length" class="rows" data-hire>
         <div class="pick">
           <label class="sr-only" for="home-job">家務的職位</label>
-          <select id="home-job" v-model="jobPick" class="sel" data-job>
+          <select id="home-job" :value="jobSel?.id" class="sel" data-job @change="jobPick = ($event.target as HTMLSelectElement).value">
             <option v-for="j in jobs" :key="j.id" :value="j.id">{{ j.name }}（週薪 {{ wageText(j) }}）</option>
           </select>
           <label v-if="jobSel?.alt" class="chk"><input v-model="alt" type="checkbox" data-job-alt /> 看家</label>

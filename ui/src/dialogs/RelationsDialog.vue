@@ -18,6 +18,7 @@ import PortraitAvatar from '../components/image/PortraitAvatar.vue'
 import { avatarSubject } from '../lib/avatarView'
 import { spanText } from '../lib/bodyView'
 import { revealDetail } from '../lib/revealDetail'
+import { usePick } from '../lib/usePick'
 
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
@@ -35,8 +36,11 @@ const all = computed(() => personRows(e.people.known(), (id) => ({
   npc: e.people.npc(id)!, affinity: e.people.affinity(id), stageName: e.people.stage(id).name, rel: e.people.rel(id), loyalty: e.people.loyalty(id), member: members.value.has(id),
 }), favors.value, e.people.look).filter((r) => e.people.npc(r.id)))
 const list = computed(() => filterPersons(all.value, filter.value))
-const selId = ref<string | null>(props.npcId ?? null)
-const sel = computed(() => all.value.find((r) => r.id === selId.value) ?? list.value[0] ?? null)
+/** 看著的那一位：取消關注、名單重排都不換人（lib/usePick.ts）；沒點過人的，換篩選時帶新名單的第一位 */
+const { id: selId, reset: resetSel } = usePick(() => list.value, (r) => r.id, props.npcId, (_l, id) => all.value.find((r) => r.id === id))
+const sel = computed(() => all.value.find((r) => r.id === selId.value) ?? null)
+let touched = selId.value === props.npcId
+function setFilter(f: PersonFilter) { filter.value = f; if (!touched || !sel.value) resetSel() }
 /** 他／她／對方：照選中的這個人的性別（heOf） */
 const he = computed(() => heOf(sel.value ? e.people.npc(sel.value.id) : null))
 const npc = computed(() => (sel.value ? e.people.npc(sel.value.id) : null))
@@ -89,7 +93,7 @@ const dismissTag = async () => say(failText(await e.people.dismissRel(pendingInd
 const toggleWatch = () => sel.value && run(e.people.watch(sel.value.id, !sel.value.watch))
 const listEl = ref<HTMLElement | null>(null)
 const detEl = ref<HTMLElement | null>(null)
-function pickPerson(id: string) { selId.value = id; editing.value = null; msgOpen.value = false; void revealDetail(listEl.value, () => detEl.value) }
+function pickPerson(id: string) { touched = true; selId.value = id; editing.value = null; msgOpen.value = false; void revealDetail(listEl.value, () => detEl.value) }
 function edit(id: string, text: string) { editing.value = id; draft.value = text }
 async function saveMemory(id: string) {
   const t = draft.value.trim()
@@ -105,7 +109,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="關係" :sub="`${all.length} 人・關注 ${all.filter((n) => n.watch).length}`" size="xl">
-    <template #header><div class="filters fl"><button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :data-filter="f" @click="filter = f">{{ f }}</button></div></template>
+    <template #header><div class="filters fl"><button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :data-filter="f" @click="setFilter(f)">{{ f }}</button></div></template>
     <div class="rel">
       <aside ref="listEl" class="panel cut list" data-list>
         <button v-for="n in list" :key="n.id" type="button" class="person" :class="{ on: sel?.id === n.id }" :data-person="n.id" @click="pickPerson(n.id)">
@@ -276,5 +280,5 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .mem small { color: var(--ink-3); font-size: var(--fs-fine); }
 .mem p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
 .macts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
-@media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } .dleft { max-width: 240px; } .rel { grid-template-columns: 1fr; } .list { max-height: 300px; } .fcols { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } .dleft { max-width: 240px; } .rel { grid-template-columns: 1fr; } .list { max-height: max(300px, 60dvh); } .fcols { grid-template-columns: 1fr; } }
 </style>

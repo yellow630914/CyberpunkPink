@@ -254,15 +254,17 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 .bar { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--mtabs-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-dialog); box-sizing: border-box; min-height: var(--stage-bar-h, 44px); line-height: 1.4; padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--space-2)); border: 0; background: var(--a); color: var(--on-a); font: 800 var(--fs-ui, var(--fs-sm)) var(--font); cursor: pointer; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
 /* 手機：整頁的面板從底下拉上來，按鈕放大，沒開的面不顯示；預覽地圖放在上面 */
 @media (max-width: 960px) {
-  .ov { grid-template-columns: minmax(0, 1fr); align-items: end; overflow: auto; }
-  .pv { grid-column: 1; grid-row: 1; }
-  .card { grid-column: 1; grid-row: 2; }
+  /* 地圖與圖例整塊留著（有底色，不透出後面的日誌），剩下的高度給面板；面板裡面捲，主要按鈕黏在底下 */
+  .ov { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; overflow: auto; }
+  .pv { flex: none; background: var(--bg-1); opacity: 1; padding: var(--space-2); }
+  .card { flex: 0 1 auto; min-height: 0; }
+  .card > .go { position: sticky; bottom: calc(-1 * var(--space-4)); z-index: 1; padding: var(--space-3) 0; background: var(--bg-1); }
 }
 @media (--bp-phone) {
-  .ov { padding: 0; gap: 0; align-content: end; align-items: stretch; }
+  .ov { padding: 0; gap: 0; }
   .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: fx-sheet-up var(--dur-fast, .2s) ease-out; }
-  /* 0i8：手機上預覽地圖的高度要小於外框（34dvh）；原本 62dvh 的地圖被 overflow 切掉下半，入口在下半就看不到 */
-  .pv { --pv-fit: 26dvh; max-height: 34dvh; overflow: hidden; padding: var(--space-2); }
+  /* 0i8：手機上預覽地圖只畫 26dvh 高，整張看得到；底色不透出後面的日誌，圖例不裁掉（v0.1.4 P3） */
+  .pv { --pv-fit: 26dvh; }
   .faces3 { grid-template-columns: minmax(0, 1fr); }
   .facec.closed { display: none; }
   .go .btn { min-height: 44px; flex: 1 1 auto; }

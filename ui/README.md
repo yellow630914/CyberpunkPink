@@ -333,4 +333,5 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 - **那件事沒有了就換到該在的那一頁**：牆外、子網、地點、成人場景、戰鬥這幾頁離開時（做完、打輸收掉、讀進另一份存檔）都用 `lib/landingPage.ts` 的 `activityPage(activityOf(engine))`，不直接寫回 `/`；牆外、子網、地點三頁一打開就沒有事可看時自己離開。
 - **副本不見了不一定是結算**：撤退、回退「出發」、讀檔都會讓委託 id 變成沒有。要在「結算之後」做事走 `lib/watchRun.ts`。
 - **手機版面與返回鍵**（fix-v014 P1）：斷點只在 `lib/breakpoints.ts`，樣式寫 `@media (--bp-phone)`；底部分頁用 `lib/useMobileTabs.ts`；清單與詳情上下排時用 `SplitView` 的 `data-reveal`（或 `lib/revealDetail.ts`）把詳情捲進畫面。蓋住畫面的新浮層要用 `ui.addLayer` 登記，Esc 與瀏覽器的返回鍵（`lib/backGuard.ts`）才關得到它。
+- **清單裡選的那一樣**（fix-v014 P3）：用 `lib/usePick.ts`，不要寫「找不到就用第一樣」。它不在清單上了就是沒選；換篩選時呼叫 `reset()`。
 - **狀態列放不下時**（`StatusBar`、`lib/tighten.ts`）：量了再一級一級收（`data-tight`，順序寫在樣式裡），不切字、不折行；手機寬度照舊折行。整頁的 scoped 樣式不要用 `.back`、`.status`：會套到狀態列的外框。

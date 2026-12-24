@@ -6135,3 +6135,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4658 | 會丟掉這一場的按鈕（重新開始、重來這場戰鬥、回到這個階段開始時）要長按；結束回合點一下就做 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
 | 4659 | 成人場景長按做得到的一招只換預估、不執行；「停下」不掛長按，點一下就停 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
 | 4660 | 戰鬥與成人場景進行中，特效層在視窗底下；其他時候在最上面 | 使用者 2026-12-24；dev/work/fix-v014.md P2；UI 第 4、10 節 | `ui/tests/fixui/fix-v014-P2.test.ts` |
+| 4661 | 清單裡選的那一樣不在了就是沒選，不自動換成別樣；換篩選才重新帶第一樣（共用 `lib/usePick.ts`） | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4662 | 派工、倉庫的下拉顯示的就是按下去會用的那一個，不會空白卻能按 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4663 | 窄畫面的分頁列放不下就折行；開場小窗停在底部分頁列上面 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4664 | 角色視窗排成一欄時，整張角色卡只在概要，其他分頁只留生命、感載、沉溺一列 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |
+| 4665 | 建角的搜尋與篩選列在一欄版面黏在頂端；階段框的地圖有底色、不裁圖例 | 使用者 2026-12-24；dev/work/fix-v014.md P3 | `ui/tests/fixui/fix-v014-P3.test.ts` |

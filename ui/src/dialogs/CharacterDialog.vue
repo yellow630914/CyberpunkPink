@@ -73,18 +73,18 @@ const sinkNow = computed(() => eng.body.sink())
     <template #header><Tabs v-model="tab" :tabs="TABS" @update:model-value="v => v === 'gear' && guides.triggerUi('gear')" /></template>
     <div class="ch">
       <!-- 角色卡 -->
-      <aside class="panel cut pad card">
+      <aside class="panel cut pad card" :class="{ slim: tab !== 'sum' }" data-char-card>
         <div class="who"><div><b>{{ ch.name }}</b><div class="k" data-trees>{{ openTrees.join('・') || '還沒有開的樹' }}</div></div></div>
         <PortraitFrame v-if="eng.state.pc" :subject="{ kind: 'player', id: eng.state.pc }" :name="ch.name" class="pf-card" />
         <div class="kv"><span>歷練點</span><b style="color: var(--ap)" data-xp>{{ myXp }}</b></div>
         <div class="kv"><span>體悟</span><b style="color: var(--a)" data-card-insight>{{ insight }}</b></div>
         <div class="kv"><span>街頭信譽</span><b>{{ ch.rep }}・{{ ch.repTitle }}</b></div>
         <GuardPanel />
-        <HpBar v-if="me" label="生命" :hp="me.hp[0]" :max="me.hp[1]" :blur="eng.body.painBlind()" class="mt" data-card-hp />
-        <TrackBar v-else label="生命" :value="g.character.hp[0]" :max="g.character.hp[1]" color="var(--hp)" class="mt" />
-        <TrackBar label="感載" :value="me?.load[0] ?? 0" :max="me?.load[1] ?? 1" color="var(--load)" striped class="mt" data-card-load />
+        <HpBar v-if="me" label="生命" :hp="me.hp[0]" :max="me.hp[1]" :blur="eng.body.painBlind()" class="mt keep" data-card-hp />
+        <TrackBar v-else label="生命" :value="g.character.hp[0]" :max="g.character.hp[1]" color="var(--hp)" class="mt keep" />
+        <TrackBar label="感載" :value="me?.load[0] ?? 0" :max="me?.load[1] ?? 1" color="var(--load)" striped class="mt keep" data-card-load />
         <div class="layers" data-card-layers><span class="k">承受層數</span><i v-for="n in (me?.afterglowCap ?? 0)" :key="n" :class="{ on: n <= (me?.afterglow ?? 0) }" /><span class="k" data-card-afterglow>餘韻 {{ me?.afterglow ?? 0 }}</span></div>
-        <TrackBar label="沉溺" :value="sinkNow?.value ?? 0" :max="100" color="var(--sink)" :marks="[sinkNow?.floor ?? 0]" class="mt" data-card-sink />
+        <TrackBar label="沉溺" :value="sinkNow?.value ?? 0" :max="100" color="var(--sink)" :marks="[sinkNow?.floor ?? 0]" class="mt keep" data-card-sink />
         <div class="k sinkk" data-card-floor>下限 {{ sinkNow?.floor ?? 0 }}<Hint title="沉溺的下限">裝上的每一件義體都會墊高下限（沉溺成本），拆掉就拿回來。抑制劑會讓下限暫時降低。下限左邊那一段是鎖住的，沉溺降不到那裡。</Hint></div>
         <BodyworkStatus :who="props.who" />
         <p class="h mt">特質</p>
@@ -155,5 +155,11 @@ const sinkNow = computed(() => eng.body.sink())
 .bpips i.on { background: var(--a); }
 .bpips i.teach { box-shadow: inset 0 0 0 1px var(--g4); }
 .bc { font-size: var(--fs-fine); color: var(--ap); text-align: right; }
-@media (max-width: 900px) { .ch { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .ch { grid-template-columns: minmax(0, 1fr); }
+  /* 排成一欄時整張角色卡只在概要；別的分頁只留生命、感載、沉溺一列 */
+  .card.slim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: end; padding-block: var(--space-3); }
+  .card.slim > :not(.keep) { display: none; }
+  .card.slim > .keep { margin: 0; min-width: 0; }
+}
 </style>
