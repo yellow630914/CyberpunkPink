@@ -15,3 +15,14 @@
 - 乙 1 只改敵人；我方與夥伴照舊會壞。內海戰鬥會變難一點，做完量幾場回合數與勝負。
 - 改內容的單只有一張能重建內容包，其餘由總指揮合併重建。Q5、Q6 不同時改 `engine.ts`。
 - 驗：r53 的「戊、沒驗到」一起排進下一輪重驗。
+
+## 共同規則
+
+- 照 `dev/work/fix-long.md` 的共同規則。先在現在的版本重現或確認，再改；往外查同一個原因還會影響哪裡，同類的一起修，寫明查了什麼。
+- 不 commit、不 stash、不切分支。要建內容包時在自己的 worktree（`/tmp/claude-0/s/236196172884/scratchpad/<單號>/wt`，node_modules 用符號連結，做完先拆連結再移除），正式的 `pack.json`、`content.generated.ts` 由總指揮重建。
+- 六張同時在改：只動自己那一列的檔案；要碰別張的檔案，寫在交回裡、不要改。`ui/src/stores/engine.ts` 只有 Q6 能改。
+- vitest：`flock /tmp/cpp-vt1`（或 2、3）、`--maxWorkers=1`、`NODE_OPTIONS=--max-old-space-size=3072`，只跑相關檔；tsc 用 6144，不和 vitest 同時跑。沒有「Tests」那一行就不算過。
+- 不變式寫「待編號」，不改 `dev/invariants.md`、`dev/待修清單.md`、`DECISIONS.md`。文件增減行數時照 `tools/import/lore_reref.py` 的說明；`lore_entry` 要是 328。
+- 成年、沒有血腥、沒有懷孕；不加提示詞規則、不審查 AI 的正文；說明和引擎不一致時改說明。
+- 介面的改動要在瀏覽器裡看過；觸控照手指座標點，不用會自動捲動的點法。
+- 交回用中文：原因、怎麼改、改了哪些檔、測試實際輸出、玩家會感覺到的變化、沒驗到的、待編號不變式、要使用者決定的。
