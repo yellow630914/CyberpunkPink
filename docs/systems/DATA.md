@@ -1648,11 +1648,11 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `pay` | `{ grade_min: 3, chance: 0.5, ratio: 0.5, grade_cap: 3, by: {} }` | 以機代酬（M7-economy-gaps，暫定）：`by` 是 { 委託人的勢力 id: 骨架 id }（預設空）；委託等級 ≥ `grade_min`、現金報酬 ≥ 標售價 × `ratio`、擲過 `chance` 才回答 `fixer.reward`；給的機體級 ＝ 委託等級 − 1，最高 `grade_cap`，連核心、已大修、落在整備坑 |
 | `exclude` | `[]` | 不能綁通用機體的機師 id（固定夥伴喬、真白） |
 
-`pool`、`guarantors`、`exclude` 預設**全空**：內容還沒有骨架 id 與 npc id 可以填，墳場與標售在內容補上之前開不出貨（ITEMS 14.2 節的「⚠ 待補」）。
+`pool`、`guarantors`、`exclude`、`by` 預設**全空**：骨架 id 與 npc id 是內容，由世界包蓋掉這一列；正式包還沒有填，候選在 ITEMS 14.2 節「備援路線的清單」。
 
 - **零件**（內容種類 `part`，7.2 節）：整備用到五種 `type`：`plate`（板材）、`actuator`（致動器）、`power`（電源）、`neuron`（機械神經元）、`sensor`（感測器）；輔助槽只收後四種。零件一件一疊，背包裡的物品 id 就是零件的 id。
 - **機甲殘件**（物品，`kind: 'mech_scrap'`）：帶 `frame`（骨架 id）、`grade`（沒寫看骨架）；id 慣例 `mech_scrap_<骨架 id>`，敵人的 `loot` 掉的就是它（ENEMIES 11.4 節）。大修時一件抵兩件零件。
-- **設施種類**多一個欄位 `mech_service`：`rack`、`shop`、`yard`、`factory` 四選一（自己的整備架、修車廠、整備坑、原廠整備庫）。`shop`、`yard`、`factory` 寫在設施種類上；站在那種設施上才算在那一種地方。`rack` 不是設施：它要人在自己的住處，而且那一處有一間房現在的用途是車庫（條件 `at_home { use: 'garage' }`，擺了整備架的房間）。車庫入口（`mech.garage`）另外要有自己的車庫（`home_use { use: 'garage' }`）、人在主屋；沒有家園的功能，整備架與車庫入口就沒有，灰掉原因「要有自己的車庫。」，其餘照常。
+- **設施種類**多一個欄位 `mech_service`：`rack`、`shop`、`yard`、`factory` 四選一（自己的整備架、修車廠、整備坑、原廠整備庫）。`shop`、`yard`、`factory` 寫在設施種類上；站在那種設施上才算在那一種地方。正式包：`gas_garage` 是 `shop`、`mech_yard` 是 `yard`，沒有 `factory`。`rack` 不是設施：它要人在自己的住處，而且那一處有一間房現在的用途是車庫（條件 `at_home { use: 'garage' }`，擺了整備架的房間）。車庫入口（`mech.garage`）另外要有自己的車庫（`home_use { use: 'garage' }`）、人在主屋；沒有家園的功能，整備架與車庫入口就沒有，灰掉原因「要有自己的車庫。」，其餘照常。
 - **`overspec` 招牌**：骨架的 `traits` 裡有 `{ "id": "overspec" }`（id 是 `overspec_trait`）才能裝高一級的零件，不必檢定；拼裝機的「過頭」、試作零號的「超規」都用它。
 - **效果 `mech_auction { frame, grade }`**：開一筆黑市出價（有效 `routes.auction.days` 天、同時最多 `max_open` 筆），給事件用；`ai: false`（不給 AI 與玩家）。
 - **存檔**：`MechUnit` 多 `registered`（登記在案，退役標售給的，原廠整備庫只修它）、`retry { reframe?, reboot? }`（失敗那一天是遊戲的第幾天，當天不能再試）、`patched`（這一次休息已經緊急處理過，休息結束清掉）。`state.ext.mech.offers` 記路線的狀態：`yard { week, sold }`（這一週買走了墳場的哪幾個位置）、`retire { day }`（買過的那一天，一次標售一台）、`auctions [{ id, frame, grade, until }]`（開著的黑市出價，`until` 是截止的總分鐘）、`seq`（出價的流水號）；變更 `mech.offers` 整筆寫入。

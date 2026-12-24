@@ -295,6 +295,10 @@ async function runUse(id: string) {
     const r = kind === 'world.pay' ? await e.world.pay(how as 'cash' | 'cred') : await e.world.force(how as 'intimidate' | 'negotiate')
     if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
     else ui.toast(lastReport(r)?.outcome.summary ?? '做完了。')
+  } else if (id.startsWith('mech.take:')) {
+    // 站在整備坑上「領走」（引擎的 mech.take；拿不拿得走與原因都是引擎的；fix-v014 M7）
+    const r = e.garage.take(id.slice('mech.take:'.length))
+    ui.toast(r.why ?? r.lines[0] ?? '領走了。', r.why ? 'warn' : undefined)
   } else ui.toast('這一項的畫面還沒有接上系統。')
 }
 // 人在牆外時，引擎記的所在區（走進網內之前的接入點）的區域狀態與規矩不套在這裡（0il ②）

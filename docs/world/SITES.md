@@ -346,7 +346,7 @@ id：`st_platform`｜旗標前綴：`platform`｜遊艇碼頭外｜4 層｜主�
 | **東門外** | `b_rustbelt_east_gate` | 城牆外的第一站 | 市警的檢查哨、卡車休息站、加油站、廉價旅社、**星光汽車戲院**（城牆下的舊停車場）、車族的路邊攤、**二手車行**（16.1 節；0ij-B 補，位置暫定）、→ 外環巴士「東門」、→ 地鐵紅線「東門」、→ 東門、→ 外環公路、→ 公路（廠前鎮、薔薇驛） | 卡車司機、市警、車族 | 盤查² 交易² 衝突¹ | 白天查貨。夜晚走私的時段；汽車戲院放舊片，停著的車窗起霧（誘惑¹） |
 | **廠前鎮** | `b_rustbelt_factory_town` | 精煉廠門口的工人鎮 | **精煉廠**的大門、工人宿舍、**傳教所**、**契約農場**的田邊、黑泉私兵崗、酒館、診所、雜貨、→ 外環巴士「精煉廠」 | 契約工、黑泉私兵、素體教徒；約拿 | 勢力² 衝突¹ 生活¹ | 白天上工；素體教攔路傳教。夜晚酒館；田裡有人在跑 |
 | **薔薇驛** | `b_rustbelt_rose_station` | 車族的驛站 | **瑪拉的卡車**、加油站、修車廠、交易棚、宿營地（營火夜的泥坑摔角）、載具改裝、薔薇驛的車庫（住處，`rs_rustbelt_garage`；DOWNTIME 7.2，IMP-52 補）、→ 外環巴士「薔薇驛」、→ 南門、→ 骨場 | 野薔薇、旅人；瑪拉 | 交易³ 生活² 衝突¹ | 白天交易。夜晚營火與車隊出發；車隊回來的那一晚有泥坑摔角與賭盤（衝突²） |
-| **機甲墳場** | `b_rustbelt_mech_graveyard` | 蕾絲戰爭的戰場遺跡 | 殘骸群（同步還開著的那幾具）、舊戰壕、**墳場表演場**（星旗機甲聯賽的表演賽，啦啦隊「金星」）、拾荒者營地、無人機巡邏線、**蜜腺試驗田**的圍牆、**星旗前進基地**的外圍（承包商訓練班的營區）、→ 荒地邊緣、→ 公路（廠前鎮） | 拾荒者、星旗巡邏、逃出來的東西 | 怪談² 衝突² 交易¹ | 白天拾荒；有表演賽的週日看台坐滿（媒體²）。夜晚殘骸的同步燈亮起（網路²） |
+| **機甲墳場** | `b_rustbelt_mech_graveyard` | 蕾絲戰爭的戰場遺跡 | 殘骸群（同步還開著的那幾具）、舊戰壕、**墳場表演場**（星旗機甲聯賽的表演賽，啦啦隊「金星」）、拾荒者營地（整備坑）、無人機巡邏線、**蜜腺試驗田**的圍牆、**星旗前進基地**的外圍（承包商訓練班的營區）、→ 荒地邊緣、→ 公路（廠前鎮） | 拾荒者、星旗巡邏、逃出來的東西 | 怪談² 衝突² 交易¹ | 白天拾荒；有表演賽的週日看台坐滿（媒體²）。夜晚殘骸的同步燈亮起（網路²） |
 | **骨場** | `b_rustbelt_boneyard` | 全城廢棄物的終點；街區固定，每天不同的是骨場深處（任務區域，`regen`） | 磅秤站、拾荒者的棚、垃圾車卸貨台、一台還在動的吊臂，加上兩個地標（`landmark`）：撿零件的堆、壓扁的車（只是名字，翻找要進骨場深處）、**骨場深處的入口**（→ 骨場深處，第 11 節）、→ 外環巴士「骨場」 | 拾荒者、拆體客 | 交易² 怪談² 衝突¹ | 白天卸貨。夜晚吊臂自己在動 |
 
 - **外環公路**（橋接區，[DISTRICTS](DISTRICTS.md) 1.2 節）沒有自己的街區，中途的休息站是那張 25 × 5 小地圖（公路型的橋接區畫長，DRAW-4）的中心：休息站「半途」有加油站、卡車停車場、二十四小時的餐館、淋浴間與一整面自動販賣機，隔壁是霓虹招牌的**藍月汽車旅館**（按小時計費的房間，零級據點），角落還有一排給玻璃岸的車用的充電樁。來的人是卡車司機、車族與開車經過的富人。事件是交易² 誘惑¹ 衝突¹；夜晚旅館的「有空房」燈亮著的時候，誘惑²。
@@ -1332,9 +1332,10 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | **家具行** | `furniture_store` | 買、賣家具 | 蜂巢天井市場的天井家具行（收現金）、櫻町電器街的櫻町家具行（0r-7，正式世界現有這兩間）；千本通、玻璃岸的展示間還沒開 | 白天 | [TRADE](../systems/TRADE.md) 第 2 節、[DOWNTIME](../systems/DOWNTIME.md) 7.5 節 |
 | **月台市** | `platform_market` | 月台市集（付人情或現金晶片；暫定（使用者 2026-12-04：取消以物易物，改人情＋現金晶片））；打工（帶路）；休息（不問身分的住處；防空室，`rs_under_bunker`） | 地下層 | 全天；地面的深夜最熱鬧 | [TRADE](../systems/TRADE.md) 4.4 節 |
 | **當舖** | `pawn_shop` | 賣（雜物、二手小物、裝備，種類同同人攤；照二手的收購價）；收現金 | 四十二番街下城段、蜂巢西棟的二手店 | 上午到深夜 | [TRADE](../systems/TRADE.md) 3.2 節、8.1 節 |
-| **加油站與修車廠** | `gas_garage` | 買（燃料、車的零件、新車）；修車；打工（修車） | 鏽帶薔薇驛、東門外、外環公路的休息站「半途」 | 全天 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[ITEMS](../gear/ITEMS.md) 14.3 節 |
+| **加油站與修車廠** | `gas_garage` | 買（燃料、車的零件、新車）；修車；整備機甲（修理、大修、換裝、升級；`mech_service: 'shop'`，資料由 `tools/import/facility.py` 照這一格補）；打工（修車） | 鏽帶薔薇驛、東門外、外環公路的休息站「半途」 | 全天 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **二手車行**（⚠ 暫定，M7-data-rules） | `used_car_lot` | 買、賣（二手車：同款比新的便宜、跑得慢、車身舊）；賣自己的車 | 鏽帶東門外（28.1 節，0ij-B 暫定：設計書原本沒寫放在哪個街區；東門外已有加油站與卡車休息站，車族的圈子） | 白天 | [ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **載具改裝**（⚠ 暫定，M7-data-rules） | `vehicle_mod_shop` | 改造（裝與拆載具的改裝，每台最多 3 個） | 鏽帶薔薇驛 | 全天 | [ITEMS](../gear/ITEMS.md) 14.3 節、[STORY_QUESTS](STORY_QUESTS.md) 野薔薇「一家人」（改裝費 ×0.8） |
+| **整備坑** | `mech_yard` | 整備機甲（領走停在這裡的機甲、修理、大修、換裝、升級；`mech_service: 'yard'`，同上補） | 鏽帶機甲墳場的拾荒者營地 | 全天 | [CRAFTING](../gear/CRAFTING.md) 15.3 節、[ITEMS](../gear/ITEMS.md) 14.6 節 |
 | **構裝店**（大街的「備品庫」；0gw，暫定） | `construct_store` | 買、賣（構裝：武器、防護、工具、構裝體；表價，登記的掃橋、許可的要出示許可）；修構裝體（設施欄位 `construct_shop: true`：送修與自己修，原廠修不必是構裝店） | 內海大街・商店街（13.3 節）的「備品庫」 | 全天（網內的店不打烊，13.1 節） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.2～11.4、11.6 節 |
 | **SKIN 店**（大街的「皮店」；網內，0ct） | `skin_shop` | 改化身（性別、外觀的詞條、加裝；設施欄位 `avatar: true`，[CYBERSPACE](../systems/CYBERSPACE.md) 4.3 節；資料由 `tools/import/sea_fixed.py` 照這一格補）；重設深海的塑形（CYBERSPACE 8.6 節）；SKIN 的貨架還沒接（店的貨另開單） | 內海大街・商店街的「皮店」（13.3 節） | 全天（網內的店不打烊） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.8 節 |
 | **蚌殼市的老攤**（暗礁，網內） | `clam_stall` | 水道圖（站在老攤上從「暗礁」買，不是「買」的貨架；`reef_chart: { price: 600, reach: wall }`，資料由 `tools/import/sea_fixed.py` 照 13.5 節補）；其他的貨還沒接（0cr 第二批） | 內海的鯨落（13.5 節） | 全天（網內的店不打烊） | 13.5 節、[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節 |
@@ -1436,7 +1437,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 訓練的地方 | `training_site` | morning, noon, afternoon, prime | — | 上午～黃金時段 | ⚠ 暫定（設計書寫「照各處」） |
 | 現金晶片兌換攤 | `cash_exchange` | prime, late | — | 黃金時段～深夜 | 自助、沒有小地圖 |
 
-不寫 `hours`（全天）的種類：`convenience_store`（桃子屋二十四小時營業，蜂巢天井市場那一間也是；顧店的桃桃七號是全天班，NPCS 14.2 節，0co）、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`construct_store`（網內的店不打烊，0gw）、`skin_shop`（同上，0ct）、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（種類不寫；店的營業時間跟著中間人的日程，要寫在那一間的 `open`，目前只有阿蓮雜貨，見下表；本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
+不寫 `hours`（全天）的種類：`convenience_store`（桃子屋二十四小時營業，蜂巢天井市場那一間也是；顧店的桃桃七號是全天班，NPCS 14.2 節，0co）、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`mech_yard`、`construct_store`（網內的店不打烊，0gw）、`skin_shop`（同上，0ct）、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（種類不寫；店的營業時間跟著中間人的日程，要寫在那一間的 `open`，目前只有阿蓮雜貨，見下表；本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
 
 **個別的店**（轉換器把 `open` 寫進那一塊街區的 `facilities.<標記>`；`{}` 是全天）：
 
@@ -1586,7 +1587,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 地標：室內 | `map_fac_landmark_in` | 7×5 | 不給種類；有人出沒的室內地標那一間寫 | `staff: false` | 是 |
 | 地標：戶外 | `map_fac_landmark_out` | 7×5 | 不給種類；有人出沒的戶外地標那一間寫 | `staff: false` | 否 |
 
-- 不寫 `map` 的種類：`transit_stop`、`notice_board`、`cash_exchange`、`landmark`、`arena`（現有的一間是出入口）、`clam_stall`（網內的攤子，站在 F 上就開「暗礁」；0cr）、`skin_shop`（網內的店，站在 F 上就能改化身；0ct）。
+- 不寫 `map` 的種類：`transit_stop`、`notice_board`、`cash_exchange`、`landmark`、`mech_yard`（站在 F 上就能整備機甲）、`arena`（現有的一間是出入口）、`clam_stall`（網內的攤子，站在 F 上就開「暗礁」；0cr）、`skin_shop`（網內的店，站在 F 上就能改化身；0ct）。
 - 範本的版面都要有 `post: host` 的 `N`（地標範本也要，放「設施本身」的那一格，例：獻花台、神龕）。
 - 只有一間的人偶館、女僕咖啡就是名店半夢與白手套（17.6 節），不另做範本：0r-5 先讓種類用內建的通用小房間，0r-6 手畫之後由那一間的 `map` 蓋掉。
 

@@ -14,6 +14,7 @@
 - `board`（0ii）：SITES 16.4 的「牆報板與牆報亭」（設施名以「牆報板」開頭的那一列，id `notice_board`）寫 `board: true`——quest 的「看牆報」（W32，dev/adr/0021）
   與 CYBERSPACE 2.3 節都是站在設施種類 `board: true` 的格子上才列；內海入港廣場的牆報廣場（SITES 13.3 節）用同一個種類，所以一起有。
   暗礁的牆報（SITES 13.4 節）照規格也是牆報（0in：LAYOUTS 49 的鯨落 F5 改成 `notice_board`），所以同一個種類；貼文要貼在它那個街區（`start.block`）或整區才看得到。
+- `mech_service`（v0.1.4 M7）：功能欄寫了「`mech_service: 'shop'`」的那一種多這個欄位（`shop`、`yard`、`factory`；DATA 7.6、CRAFTING 15.3）。
 - 不轉：出現在哪些區（`districts`）、`shop`、`jobs`、`train` 課程（SITES 16 是文字敘述；引擎暫定資料同樣沒轉）。
   營業時段（`hours`）、小地圖（`map`）、顧店的稱呼（`staff`）改由 facility_rooms.py 讀 SITES 16.6、17.5 節的表寫（0r-5）。
   這幾欄一次記一行 unresolved（field-skipped），不逐筆列。
@@ -44,6 +45,9 @@ _KEY_RE = re.compile(r'([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)')
 CLINIC_RE = re.compile(r"`clinic:\s*\{\s*grade:\s*'(clinic|unlicensed|black)'\s*\}`")   # 0gb：診所的等級（引擎 clinicHere 讀 facility_type.clinic.grade）
 BOARD_NAME = '牆報板'   # 0ii：設施名以這個詞開頭的那一列是牆報板（SITES 16.4「牆報板與牆報亭」；ADR 0021 W32「SITES『牆報板』」）
 SLEEP_RE = re.compile(r"`sleep:\s*\{\s*rate:\s*([0-9.]+),\s*cost:\s*(\d+),\s*treated:\s*(true|false)\s*\}`")   # 0gb：睡一晚（引擎 rest 讀 facility_type.sleep）
+
+
+MECH_RE = re.compile(r"`mech_service:\s*'(shop|yard|factory)'\s*`")   # v0.1.4 M7：機甲的修車廠、整備坑、原廠（引擎 mech 讀 facility_type.mech_service）
 
 
 def parse_js_object(text: str) -> dict:
@@ -144,6 +148,9 @@ def convert(doc_path: str | None = None) -> dict:
             sm = SLEEP_RE.search(r.by['功能'])
             if sm:
                 e['sleep'] = {'rate': float(sm.group(1)), 'cost': int(sm.group(2)), 'treated': sm.group(3) == 'true'}
+            mm = MECH_RE.search(r.by['功能'])
+            if mm:
+                e['mech_service'] = mm.group(1)
             board = name.startswith(BOARD_NAME)
             if board:
                 e['board'] = True

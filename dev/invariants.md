@@ -6148,3 +6148,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4671 | `textInfo`、`textMissing` 的索引只以狀態的 `reports`、`chains` 陣列為鍵，每一刻、每一則都等於從頭找一遍；同一份狀態不論問幾則，報告只走訪一次 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
 | 4672 | `mediaView` 的每一列等於單獨問 `convertBlock`、`qualityParts`、`recutReady`；讀紀錄與算檢定修正的次數不隨則數變多 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
 | 4673 | 報告裡沒有 `roster.join` 時，`kitAfterJoin` 不讀也不複製狀態 | 使用者 2026-12-24；dev/work/fix-v014.md P6 | `engine/tests/shell/fix-v014-P6.test.ts` |
+| 4674 | 正式包至少有一處走得到的整備坑與一處修車廠；每一間 `gas_garage` 都是修車廠 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4675 | 每一種來源停在 `yard` 的機甲，走到機甲墳場的整備坑就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4676 | 沒有整備坑的舊正式包存的檔，不改存檔、讀進來走到墳場就領得走 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4677 | 正式包沒有開墳場與標售的賣場：清單是空的，站在整備坑、標售日都沒有貨 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `engine/tests/data/fix-v014-M7.test.ts` |
+| 4678 | 引擎在整備坑列出的「領走」，主畫面按下去就是 `mech.take`，不落到「還沒有接上系統」 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `ui/tests/garage/fix-v014-M7.test.ts` |
+| 4679 | SITES 功能欄的 `mech_service` 原樣進設施種類 | 使用者 2026-12-24；dev/work/fix-v014.md M7 | `tools/import/tests/test_fix_v014_m7.py` |
