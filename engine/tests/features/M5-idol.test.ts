@@ -577,20 +577,22 @@ describe('握手會（整合：真的 channel 開公演）', () => {
 
 // ===================================================================================================================
 describe('人氣的漲跌：直播收播（V43）', () => {
-  it('熱度 10：人氣 +1、這一週露過面；熱度 9 不加人氣但算露面；回傳的變更套得上去', () => {
-    const g = make()
-    const r = askEnd(g, 'live', { heat: 10, to_channel: true })
-    expect(r).toHaveLength(1)
-    expect(r[0]!.owner).toBe('idol')
-    expect(r[0]!.result.changes).toEqual(expect.arrayContaining([{ op: 'idol.shown', who: 'pc' }, { op: 'meter', kind: 'popularity', key: 'pc', delta: 1 }]))
-    expect(r[0]!.result.lines.join('')).not.toMatch(/\d/)
-    give(g, r[0]!.result.changes)
-    expect(pop(g)).toBe(1)
-    expect(idolOf(g).week.pc).toEqual({ shown: true })
+  it('熱度 6 以上人氣 +1、10 以上 +2（不累加），都算露過面；熱度 5 不加人氣但算露面；回傳的變更套得上去', () => {
+    for (const [heat, want] of [[6, 1], [9, 1], [10, 2], [30, 2]] as const) {
+      const g = make()
+      const r = askEnd(g, 'live', { heat, to_channel: true })
+      expect(r).toHaveLength(1)
+      expect(r[0]!.owner).toBe('idol')
+      expect(r[0]!.result.changes).toEqual(expect.arrayContaining([{ op: 'idol.shown', who: 'pc' }, { op: 'meter', kind: 'popularity', key: 'pc', delta: want }]))
+      expect(r[0]!.result.lines.join('')).not.toMatch(/\d/)
+      give(g, r[0]!.result.changes)
+      expect(pop(g)).toBe(want)
+      expect(idolOf(g).week.pc).toEqual({ shown: true })
+    }
     const h = make()
-    const nine = askEnd(h, 'live', { heat: 9 })
-    expect(nine[0]!.result.changes).toEqual([{ op: 'idol.shown', who: 'pc' }])
-    give(h, nine[0]!.result.changes)
+    const low = askEnd(h, 'live', { heat: 5 })
+    expect(low[0]!.result.changes).toEqual([{ op: 'idol.shown', who: 'pc' }])
+    give(h, low[0]!.result.changes)
     expect(pop(h)).toBe(0)
     expect(idolOf(h).week.pc).toEqual({ shown: true })
   })
@@ -1039,7 +1041,7 @@ describe('不依賴別的功能、分層與狀態', { tags: ['code'] }, () => {
     expect(g.k.effects.kinds()).not.toContain('footage')
     expect(g.k.effects.kinds()).not.toContain('aired')
     give(g, askEnd(g, 'live', { heat: 12 })[0]!.result.changes)
-    expect(pop(g)).toBe(1)
+    expect(pop(g)).toBe(2)
     setPop(g, 40)
     g.commit(useGuard(g.k, g.state, { what: 'ask' }))
     expect(usesLeft(g.k, g.state, pc(g))).toBe(1)

@@ -603,7 +603,7 @@ describe('live.end：收播', () => {
     }
   })
 
-  it('訂閱與打賞對式子（V25）：訂閱 = 熱度 × 6 ＋ floor(觀看數 ÷ 400)、打賞 = 熱度 × 8；觀看數 = floor(基本盤 ×（1 ＋ 0.1 × 熱度）)', () => {
+  it('訂閱與打賞對式子（V25）：訂閱 = 熱度 × 6 ＋ floor(觀看數 ÷ 400)、打賞 = 熱度 × 8 × 時數的倍率（3 小時 ×2）；觀看數 = floor(基本盤 ×（1 ＋ 0.1 × 熱度）)', () => {
     const g = make({ subs: 20000, pop: 0 })
     const s0 = subs(g)
     const c0 = cred(g)
@@ -612,9 +612,9 @@ describe('live.end：收播', () => {
     const viewers = Math.floor(1000 * (1 + 0.1 * heat) + 1e-9)
     const [r] = end(g)
     expect(subs(g) - s0).toBe(heat * 6 + Math.floor(viewers / 400))
-    expect(cred(g) - c0).toBe(heat * 8)
-    expect(beat(r!, 'live.end')).toMatchObject({ heat, viewers, subs: heat * 6 + Math.floor(viewers / 400), tips: heat * 8 })
-    expect(live(g).log[0]).toMatchObject({ heat, subs: heat * 6 + Math.floor(viewers / 400), tips: heat * 8, viewers })
+    expect(cred(g) - c0).toBe(heat * 8 * 2)
+    expect(beat(r!, 'live.end')).toMatchObject({ heat, viewers, subs: heat * 6 + Math.floor(viewers / 400), tips: heat * 8 * 2 })
+    expect(live(g).log[0]).toMatchObject({ heat, subs: heat * 6 + Math.floor(viewers / 400), tips: heat * 8 * 2, viewers })
   })
 
   it('冷門題材（niche）：訂閱 ×1.2（打賞不變）', () => {
@@ -630,7 +630,7 @@ describe('live.end：收播', () => {
     const niche = run('niche')
     const viewers = Math.floor(1000 * (1 + 0.1 * niche.heat) + 1e-9)
     expect(niche.subs).toBe(Math.floor((niche.heat * 6 + Math.floor(viewers / 400)) * 1.2 + 1e-9))
-    expect(niche.tips).toBe(niche.heat * 8)
+    expect(niche.tips).toBe(niche.heat * 8 * 2)
   })
 
   it('media.record 一次（來源 live、ref 是這一場；高品質與直播的記號；類型成人種類親密、其餘日常）；activity.end 種類 live 一次（mode slot、kind、hours）', () => {
@@ -854,7 +854,7 @@ describe('直播事件：選項開一場戰鬥', () => {
     const t0 = now(g!)
     end(g!)
     expect(now(g!) - t0).toBe(60)
-    expect(cred(g!) - c0).toBe(heat * 8)
+    expect(cred(g!) - c0).toBe(heat * 8 * 1.5)
     expect(stubRec(g!)).toHaveLength(1)
     expect(stubEnds(g!)).toHaveLength(1)
     expect(live(g!).session).toBeNull()
@@ -871,7 +871,7 @@ describe('回到快照、存檔、一般守則', () => {
     g.commit(rep('event.retreat', { rewind: { kind: 'entry', summary: '回到之前。', fresh: true } }))
     expect(live(g).session).toBeNull()
     expect(live(g).log[0]).toMatchObject({ id: 'lv1', mode: 'slot', heat, lost: true })
-    expect(cred(g)).toBe(heat * 8)
+    expect(cred(g)).toBe(heat * 8 * 1.5)
     expect(stubRec(g)).toHaveLength(1)
     expect(stubRec(g)[0]!.hint.lost).toBe(true)
     expect(stubEnds(g)).toHaveLength(1)

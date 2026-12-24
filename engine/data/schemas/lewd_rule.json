@@ -124,6 +124,15 @@
         "label": "fame_penalty",
         "readonly": true
       }
+    },
+    "fame_week_cap": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "每週豔名上限",
+        "help": "有人看或上鏡的成人場景、做到成人階段的打工，合計每一區每週最多加幾點豔名（實際加的點數）；週一 06:00 重新算",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -148,7 +157,8 @@
       "axis_max": 5,
       "axis_threshold": 10,
       "fame_step": 25,
-      "fame_penalty": 1
+      "fame_penalty": 1,
+      "fame_week_cap": 10
     }
   ]
 }

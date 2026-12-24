@@ -467,21 +467,21 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     throw new Error('找不到合適的骰面')
   }
 
-  it('沒簽約：不減（cost 200 = cost_base、company 0、沒有說明句）；簽了：玩家付一半、公司出一半（1806）', () => {
+  it('沒簽約：不減（cost 100 = cost_base、company 0、沒有說明句）；簽了：玩家付一半、公司出一半（1806）', () => {
     const g = makeChannel({ idol: true })
     fundTo(g, 5000)
     const plain = episodePreview(g.k, g.state, concert)
-    expect([plain.cost, plain.cost_base, plain.company]).toEqual([200, 200, 0])
+    expect([plain.cost, plain.cost_base, plain.company]).toEqual([100, 100, 0])
     expect(plain.lines).toEqual([])
     flag(g, 'idol_signed', true)
     const pv = episodePreview(g.k, g.state, concert)
-    expect([pv.cost, pv.cost_base, pv.company]).toEqual([100, 200, 100])
-    expect(pv.paid!.reduce((s, p) => s + p.amount, 0)).toBe(100)
+    expect([pv.cost, pv.cost_base, pv.company]).toEqual([50, 100, 50])
+    expect(pv.paid!.reduce((s, p) => s + p.amount, 0)).toBe(50)
     expect(pv.lines.join('')).toContain('公司')
     expect(pv.lines.join('')).not.toMatch(/\d/)
     expect(pv.ok).toBe(true)
     flag(g, 'idol_signed', false)
-    expect(episodePreview(g.k, g.state, concert).cost).toBe(200)
+    expect(episodePreview(g.k, g.state, concert).cost).toBe(100)
   })
 
   it('旗標名字是規則表 sing.flag（改了才認新的）；旗標是 false 不算（1806）', () => {
@@ -492,7 +492,7 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     flag(g, 'company_deal', false)
     expect(episodePreview(g.k, g.state, concert).company).toBe(0)
     flag(g, 'company_deal', 1) // 旗標的規矩：存在而且不是 false 就算立著（和唱出來一致）
-    expect(episodePreview(g.k, g.state, concert).company).toBe(100)
+    expect(episodePreview(g.k, g.state, concert).company).toBe(50)
   })
 
   it('不是偶像上鏡、不在 signed.shows 的節目：idol 不答 cost_mult（問掛點看得到）（1806）', () => {
@@ -511,11 +511,11 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     expect(ask('pc', other!.id)?.cost_mult).toBeUndefined() // 不在 signed.shows
   })
 
-  it('規則表蓋掉：cost_pct 25 付四分之一；shows 換成別的節目，公演就不減；零頭算玩家的（33% 付 ceil(66)＝66）（1807）', () => {
+  it('規則表蓋掉：cost_pct 25 付四分之一；shows 換成別的節目，公演就不減；零頭算玩家的（33% 付 ceil(33)＝33）（1807）', () => {
     const g = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 25 } })] })
     fundTo(g, 5000)
     flag(g, 'idol_signed', true)
-    expect([episodePreview(g.k, g.state, concert).cost, episodePreview(g.k, g.state, concert).company]).toEqual([50, 150])
+    expect([episodePreview(g.k, g.state, concert).cost, episodePreview(g.k, g.state, concert).company]).toEqual([25, 75])
     const h = makeChannel({ idol: true, packs: [rulesPack({ signed: { shows: ['talk'] } })] })
     fundTo(h, 5000)
     flag(h, 'idol_signed', true)
@@ -524,14 +524,14 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     fundTo(r, 5000)
     flag(r, 'idol_signed', true)
     const pv = episodePreview(r.k, r.state, concert)
-    expect([pv.cost, pv.cost_base, pv.company]).toEqual([66, 200, 134])
+    expect([pv.cost, pv.cost_base, pv.company]).toEqual([33, 100, 67])
     const free = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 0 } })] })
     flag(free, 'idol_signed', true)
-    expect(episodePreview(free.k, free.state, concert)).toMatchObject({ cost: 0, cost_base: 200, company: 200, ok: true })
+    expect(episodePreview(free.k, free.state, concert)).toMatchObject({ cost: 0, cost_base: 100, company: 100, ok: true })
     const full = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 100 } })] })
     fundTo(full, 5000)
     flag(full, 'idol_signed', true)
-    expect(episodePreview(full.k, full.state, concert)).toMatchObject({ cost: 200, company: 0 })
+    expect(episodePreview(full.k, full.state, concert)).toMatchObject({ cost: 100, company: 0 })
   })
 
   it('開一集：預算只扣實付；報告的 data.cost 是實付、多 cost_base 與 company；沒減免時 data 沒有這兩欄（1807）', () => {
@@ -541,45 +541,45 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     const pv = episodePreview(g.k, g.state, concert)
     setDice(g, 'channel.episode/concert', (n) => computeDegree(n, n + pv.roll!.bonus, pv.roll!.dc) === 'success')
     const r = g.commit(airEpisode(g.k, g.state, concert))[0]!
-    // 預算只扣實付 100（播出後的廣告收入另外進帳，所以看報告裡的扣款而不是餘額）
+    // 預算只扣實付 50（播出後的廣告收入另外進帳，所以看報告裡的扣款而不是餘額）
     const spent = r.changes.filter((c) => c.op === 'channel.budget' && typeof (c as Rec).cred === 'number' && (c as Rec).cred < 0).reduce((s2, c) => s2 - (c as Rec).cred, 0)
-    expect(spent).toBe(100)
+    expect(spent).toBe(50)
     const data = r.timeline.find((b) => b.tag === 'channel.episode')!.data as Rec
-    expect(data).toMatchObject({ cost: 100, cost_base: 200, company: 100 })
+    expect(data).toMatchObject({ cost: 50, cost_base: 100, company: 50 })
     const h = makeChannel({ idol: true })
     fundTo(h, 5000)
     const pv2 = episodePreview(h.k, h.state, concert)
     setDice(h, 'channel.episode/concert', (n) => computeDegree(n, n + pv2.roll!.bonus, pv2.roll!.dc) === 'success')
     const r2 = h.commit(airEpisode(h.k, h.state, concert))[0]!
     const data2 = r2.timeline.find((b) => b.tag === 'channel.episode')!.data as Rec
-    expect(data2.cost).toBe(200)
+    expect(data2.cost).toBe(100)
     expect('cost_base' in data2).toBe(false)
     expect('company' in data2).toBe(false)
   })
 
-  it('預算不夠：原因用實付的數字（簽了：預算 120 開得成、預算 50 擋下寫「要 100」；沒簽：預算 120 擋下寫「要 200」）（1807）', () => {
+  it('預算不夠：原因用實付的數字（簽了：預算 60 開得成、預算 25 擋下寫「要 50」；沒簽：預算 60 擋下寫「要 100」）（1807）', () => {
     const g = makeChannel({ idol: true })
-    fundTo(g, 120)
-    expect(episodePreview(g.k, g.state, concert).block).toContain('要 200')
+    fundTo(g, 60)
+    expect(episodePreview(g.k, g.state, concert).block).toContain('要 100')
     flag(g, 'idol_signed', true)
     expect(episodePreview(g.k, g.state, concert)).toMatchObject({ ok: true, block: null })
     const h = makeChannel({ idol: true })
-    fundTo(h, 50)
+    fundTo(h, 25)
     flag(h, 'idol_signed', true)
     const pv = episodePreview(h.k, h.state, concert)
     expect(pv.ok).toBe(false)
-    expect(pv.block).toContain('要 100')
-    expect(pv.blocks.filter((x) => x.includes('預算'))).toHaveLength(1) // 原來的「要 200」那一條被換掉、沒有兩條
-    expect(reasonOf(() => airEpisode(h.k, h.state, concert))).toContain('要 100')
+    expect(pv.block).toContain('要 50')
+    expect(pv.blocks.filter((x) => x.includes('預算'))).toHaveLength(1) // 原來的「要 100」那一條被換掉、沒有兩條
+    expect(reasonOf(() => airEpisode(h.k, h.state, concert))).toContain('要 50')
   })
 
   it('showOptions：cost 是實付、多 cost_base 與 company；沒有減免時 cost = cost_base、company 0；不是公演的節目（cost 是數字）照舊（1807）', () => {
     const g = makeChannel({ idol: true })
     fundTo(g, 5000)
     const row = (gm: Game, id: string) => showOptions(gm.k, gm.state).find((s) => s.id === id)!
-    expect(row(g, 'concert')).toMatchObject({ cost: 200, cost_base: 200, company: 0 })
+    expect(row(g, 'concert')).toMatchObject({ cost: 100, cost_base: 100, company: 0 })
     flag(g, 'idol_signed', true)
-    expect(row(g, 'concert')).toMatchObject({ cost: 100, cost_base: 200, company: 100 })
+    expect(row(g, 'concert')).toMatchObject({ cost: 50, cost_base: 100, company: 50 })
     const talk = row(g, 'talk')
     expect(talk.company).toBe(0)
     expect(talk.cost).toBe(talk.cost_base)
@@ -589,19 +589,19 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     const g = makeChannel({ idol: true, features: [answerStub] })
     fundTo(g, 5000)
     const cost = (mults: unknown[]): number | null => { stub.mults = [...mults]; return episodePreview(g.k, g.state, concert).cost }
-    expect(cost([])).toBe(200)
-    expect(cost([1])).toBe(200)
-    expect(cost([5])).toBe(200)
-    expect(cost([Number.NaN])).toBe(200)
-    expect(cost([-1])).toBe(200)
-    expect(cost(['0.5'])).toBe(200)
-    expect(cost([0.5])).toBe(100)
-    expect(cost([0.5, 0.5])).toBe(50)
-    expect(cost([0.5, 3])).toBe(100) // 3 想加價：那一個回答當 1，另一個的減免照算
+    expect(cost([])).toBe(100)
+    expect(cost([1])).toBe(100)
+    expect(cost([5])).toBe(100)
+    expect(cost([Number.NaN])).toBe(100)
+    expect(cost([-1])).toBe(100)
+    expect(cost(['0.5'])).toBe(100)
+    expect(cost([0.5])).toBe(50)
+    expect(cost([0.5, 0.5])).toBe(25)
+    expect(cost([0.5, 3])).toBe(50) // 3 想加價：那一個回答當 1，另一個的減免照算
     expect(cost([0])).toBe(0)
     flag(g, 'idol_signed', true)
-    expect(cost([0.5])).toBe(50) // idol 的一半 × 另一個一半
-    expect(cost([2])).toBe(100) // 另一個回答想加價：當作沒有；idol 的一半照減
+    expect(cost([0.5])).toBe(25) // idol 的一半 × 另一個一半
+    expect(cost([2])).toBe(50) // 另一個回答想加價：當作沒有；idol 的一半照減
     stub.mults = []
   })
 
@@ -611,7 +611,7 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     flag(g, 'idol_signed', true)
     const plain = episodePreview(g.k, g.state, concert)
     const hs = episodePreview(g.k, g.state, { ...concert, options: ['handshake'] })
-    expect(hs.cost).toBe(100)
+    expect(hs.cost).toBe(50)
     expect(hs.minutes).toBe(plain.minutes * 2)
     expect(hs.lines.length).toBeGreaterThan(plain.lines.length)
     expect(plain.options.map((o) => o.id)).toEqual(['handshake'])

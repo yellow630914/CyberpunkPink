@@ -431,6 +431,24 @@
             "readonly": true
           }
         },
+        "hour_tips": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "hour_tips",
+            "help": "播 1、2、3 小時的打賞各乘幾倍；熱度不受影響",
+            "readonly": true
+          }
+        },
         "cap": {
           "type": "integer",
           "minimum": 0,
@@ -827,6 +845,11 @@
           "critical": 6
         },
         "hour_heat": 1,
+        "hour_tips": [
+          1,
+          1.5,
+          2
+        ],
         "cap": 12,
         "pop_div": 20,
         "digits_base": 3,

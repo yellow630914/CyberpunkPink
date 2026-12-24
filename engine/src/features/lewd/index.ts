@@ -2,12 +2,14 @@
 //
 // 橋參數是硬體（敏感度、耐受、慾求、馴化，各 0～100，存在 actor.ext.bridge；沒有橋的人是 null）；傾向是這個人喜歡什麼（actor.ext.tendency：
 // 四條軸有等級、標籤只有沒有／潛在／有／深）；豔名是每一區各自記的量表。這個功能沒有自己的報告：改狀態都走效果與核心的 actor.ext 變更。
+// 自己的狀態只有 state.ext.lewd：這一週各區照 fame_weekly 加了幾點（fame.ts）。
 //
 // 接上核心的地方：
 //   內容  tendency_tag（{ id, name, axis }，清單是內容）、lewd_rule（id: default，蓋掉內建的規則數字）
 //   效果  bridge（{ param, amount }；AI 的一件事最多一項 +1（−1 同）、超過 0～100 夾住、沒有橋的人落空並提醒）
 //         tendency（{ tag, to? }；沒有／潛在 → 有，那一軸累積一點；有或深 → 那一軸累積一點；點數到門檻軸升一級；to: 'deep' 只有內建的收，AI 與玩家要的整筆拿掉；
 //                   玩家在內容篩選關掉的標籤整筆拿掉並提醒）
+//         fame_weekly（{ amount, key? }；算進每區每週上限的豔名：有人看的成人場景、成人階段的打工；只有內建的收；fame.ts）
 //   條件  bridge（{ param, min?, max? }，看有效值）、has_bridge、tendency_tag（{ tag, state? }，預設有或深）、tendency_axis（{ axis, min?, max? }）；看誰：ctx.actor ?? 主角
 //   量表  fame（豔名：照區、0～100、AI 的上限 ±5）；往上加的量乘區的 fame_mult，再乘 (1 + 主角的 fame_gain_pct ÷ 100)
 //   衍生  fame_gain_pct（豔名的上升多幾 %：基礎 0、0～300；調校的 fame_double 給 +100；M7-tuning-engine E10）
@@ -24,12 +26,14 @@ import type { Change, Condition, Effect, Feature, Kernel } from '../../core'
 import { ContentError, clone, contentAllowed, districtMods, hasHabit, isRecord, isSafeInt, meterOf } from '../../core'
 import { answerCreation, originProblems } from './creation'
 import { answerSubject } from './subject'
+import { installFame } from './fame'
 import type { Axis, BridgeParam, TagEntry, TagState } from './model'
 
 /** 豔名的上升多幾 %（主角身上的衍生數值；調校的 fame_double 給 +100）。名字是約定：tuning 照字串給，不 import 這裡。 */
 export const FAME_GAIN_STAT = 'fame_gain_pct'
 export const FAME_GAIN_MAX = 300
 export { ALLURE_ROWS, allureOf } from './subject'
+export { FAME_WEEKLY, LEWD_EXT, fameThisWeek } from './fame'
 import {
   AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, TOLERANCE_POWER_STAT, baseBridge, bridgeOf, bridgePowerOf, hasCondition, isAxis, isParam, lewdRules,
   paramStatId, readBridge, ruleProblems, stepTendency, tagProblems, tagStateOf, tendencyOf,
@@ -63,6 +67,8 @@ export const lewdFeature: Feature = {
     })
     k.stats.defineStat({ id: FAME_GAIN_STAT, owner: OWNER, name: '豔名的上升（%）', base: () => 0, min: 0, max: FAME_GAIN_MAX })
     const fameGainPct = (state: Parameters<Kernel['stats']['stat']>[0]): number => (state.pc && state.actors[state.pc] ? k.stats.stat(state, state.pc, FAME_GAIN_STAT) : 0)
+
+    installFame(k)
 
     // ---- 衍生數值 ----
     for (const p of BRIDGE_PARAMS) {

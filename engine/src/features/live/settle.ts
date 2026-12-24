@@ -1,6 +1,6 @@
 // L6 功能 live 的收播（MEDIA 1.2 節；dev/adr/0020 第三節、V25、V26；dev/work/M5-live.md 要做的 6）。
 // 收播的算法只有一套（settleSession）：宿主結束（activity.end）、提早收播（cutLive）、回到快照時還在播的那一場（rewind.ts）都走它：
-//   目標逐條照 counts 檢查（每條 +熱度與打賞）→ 訂閱 = 熱度 × 6 ＋ 觀看數 ÷ 400、打賞 = 熱度 × 8 ＋ 達成的目標各自的打賞 → 請 media 記一則（media.record；沒裝就沒有）
+//   目標逐條照 counts 檢查（每條 +熱度與打賞）→ 訂閱 = 熱度 × 6 ＋ 觀看數 ÷ 400、打賞 = 熱度 × 8 ＋ 達成的目標各自的打賞（時段直播再乘時數的倍率）→ 請 media 記一則（media.record；沒裝就沒有）
 //   → 發 activity.end（種類 live；頻道把它記成一集）→ 記進 log、清掉 session。
 // 宿主結束時收播不出自己的報告：結算併在宿主結束的那一份裡（changes 與句子；結果在 live.close 那一筆的 entry 與 live.end 那一拍——提早收播的報告才有那一拍）。
 // 沒有頻道（量表 subs 沒人定義、或這一場不進頻道）就沒有訂閱，只有打賞；沒有 media 就沒有紀錄。
@@ -9,7 +9,7 @@ import type { ActivityEndReturn, Change, GameState, Kernel, ReportDraft, Timelin
 import { ActionBlocked, clone, endActivity, incomeMult, meterOf, toMinutes } from '../../core'
 import type { GoalRow, HostKind, Session, Settled, Viewers } from './model'
 import { CUT_ACTION, HOST_NAME, LOST_OUTCOMES, OWNER, RECORD_QUALITY_STAT, capOnly, goalMet, liveRules, liveSession, partyMax, subsOfHeat, templateById, viewersFrom, viewsMultOf } from './model'
-import { SLOT_KIND_NAME } from './slotrules'
+import { SLOT_KIND_NAME, hourTips } from './slotrules'
 import { isAdultSession } from './camera'
 import { buzzChanges, buzzOfSettle } from './buzz'
 import { sceneStart } from './open'
@@ -63,6 +63,16 @@ export function tapePeople(state: GameState, s: Pick<Session, 'host'>, extra: re
   return [...new Set(out)].filter((id) => id !== state.pc)
 }
 
+/**
+ * 一場直播換成多少打賞：（熱度 × 8 ＋ 目標的打賞）× 時數（只有時段直播）× 館的倍率 × 館方抽成之後 × 主角在場合 live 的收入加成（M7-perk-stats；上鏡、怕鏡頭）。
+ * 收播、進行中的「現在收播」與時段直播的預覽都用這一個。內場的館倍率是 0：內場的打賞只有館方照場熱算的那一筆（V56）。
+ */
+export function tipsOf(k: Kernel, state: GameState, s: Pick<Session, 'mode' | 'hours' | 'house'>, heat: number, goalTips = 0): number {
+  const rules = liveRules(k)
+  const hours = s.mode === 'slot' ? hourTips(rules.slot, s.hours) : 1
+  return Math.floor((heat * rules.heat_tips + goalTips) * hours * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) * incomeMult(k.stats, state, state.pc, ['live']) + 1e-9)
+}
+
 /** 收一場直播：純函式，回傳要併進報告的變更與句子。 */
 export function settleSession(k: Kernel, state: GameState, s: Session, o: SettleOpts): Settlement {
   const rules = liveRules(k)
@@ -78,10 +88,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   // 第一人稱直播（主角自己的錄影義體）：一般內容收播的訂閱 ×first_person.subs_mult（成人的是熱度 +1，開播時已經加了）
   const fpMult = s.camera?.first_person === true && !isAdultSession(s) ? rules.first_person.subs_mult : 1
   const subs = toChannel && k.meters.has('subs') ? Math.floor(subsOfHeat(rules, heat, viewers.viewers) * nicheMult * fpMult + 1e-9) : 0
-  // 館的打賞：直播自己那一筆乘館的倍率（內場是 0：內場的打賞只有館方照場熱算的那一筆，V56），再被館方抽成
-  // 收入加成（M7-perk-stats；上鏡、怕鏡頭）：主角在場合 live 的 income_pct 合計，乘在館方抽成之後
-  const income = incomeMult(k.stats, num, num.pc, ['live'])
-  const tips = Math.floor((heat * rules.heat_tips + goalTips) * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) * income + 1e-9)
+  const tips = tipsOf(k, num, s, heat, goalTips)
 
   const changes: Change[] = []
   if (subs !== 0) changes.push({ op: 'meter', kind: 'subs', key: '_', delta: subs })

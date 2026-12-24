@@ -366,7 +366,7 @@ describe('邊界 MEDIA 1.3：真的開播（時長、起始熱度、收播換算
     expect(() => slotStart(g.k, g.state, { kind: 'bogus', hours: 1 })).toThrowError(ActionBlocked)
   })
 
-  it('性質：訂閱 0～1,000 萬、人氣 0～100、時長 1～3、四種方向、兩種種類——開播的熱度在 0～12（穩著播 ≤ 6）；收播的訂閱 = floor((熱度 × 6 + 觀看數 ÷ 400) × 方向的倍率)、打賞 = 熱度 × 8，都不為負', () => {
+  it('性質：訂閱 0～1,000 萬、人氣 0～100、時長 1～3、四種方向、兩種種類——開播的熱度在 0～12（穩著播 ≤ 6）；收播的訂閱 = floor((熱度 × 6 + 觀看數 ÷ 400) × 方向的倍率)、打賞 = 熱度 × 8 × 時數的倍率（1、1.5、2），都不為負', () => {
     const subsArb = fc.constantFrom(0, 1, 399, 999, 1000, 9999, 10000, 99999, 100000, 1_000_000, 10_000_000)
     fc.assert(fc.property(subsArb, fc.integer({ min: 0, max: 100 }), fc.integer({ min: 1, max: 3 }), fc.constantFrom<string | undefined>(undefined, ...SLOT_DIRECTIONS), fc.constantFrom('chat', 'talent'), fc.integer({ min: 1, max: 9999 }), (subs, pop, hours, direction, kind, seed) => {
       const g = MEDIA_SETUPS.recorder({ seed }).game
@@ -393,7 +393,7 @@ describe('邊界 MEDIA 1.3：真的開播（時長、起始熱度、收播換算
       const gotSubs = meterOf(g.k, g.state, 'subs') - subsBefore
       expect(gotSubs).toBeGreaterThanOrEqual(0)
       expect(gotSubs, `熱度 ${heat}、訂閱 ${subsBefore}、方向 ${direction ?? '-'}、第一人稱 ${firstPerson}`).toBe(wantSubs)
-      expect(g.state.money.cred - credBefore).toBe(heat * 8)
+      expect(g.state.money.cred - credBefore).toBe(heat * 8 * [1, 1.5, 2][hours - 1]!)
     }), { numRuns: 60 })
   })
 })

@@ -19,10 +19,10 @@ import type { CameraChoice } from './camera'
 import type { LiveRules, Session } from './model'
 import { OWNER, liveRules, liveSession, readLive, viewersFrom, viewsMultOf } from './model'
 import { channelBlock, noRecHere } from './open'
-import { settleSession } from './settle'
+import { settleSession, tipsOf } from './settle'
 import type { SlotDirection, SlotKind, SlotResult, SlotRules } from './slotrules'
 import {
-  SLOT_DIRECTIONS, SLOT_DIRECTION_NAME, SLOT_HOURS, SLOT_KINDS, SLOT_KIND_NAME, SLOT_MAX_TAGS, SLOT_RESULTS, SLOT_TAGS, SLOT_TAG_NAME,
+  SLOT_DIRECTIONS, SLOT_DIRECTION_NAME, SLOT_HOURS, SLOT_KINDS, SLOT_KIND_NAME, SLOT_MAX_TAGS, SLOT_RESULTS, SLOT_TAGS, SLOT_TAG_NAME, hourTips,
 } from './slotrules'
 
 export const START_ACTION = 'live.start'
@@ -369,6 +369,10 @@ export interface SlotPreview {
   /** 四種結果各自換的熱度（檢定那一項）與總熱度 */
   gain: Record<SlotResult, number>
   heat: Record<SlotResult, number> | null
+  /** 四種結果各自換的打賞（總熱度那一欄乘上時數的倍率與收入加成；走場景時是起始熱度的那一份） */
+  tips?: Record<SlotResult, number> | null
+  /** 這個時數的打賞倍率（slot.hour_tips）；時數不在清單裡是 null */
+  tips_mult?: number | null
   /** 這一場花幾分鐘（開播推進一半、收播另一半） */
   minutes: { start: number; end: number } | null
   text_max: number
@@ -392,10 +396,12 @@ export function slotPreview(k: Kernel, state: GameState, input: SlotInput): Slot
   const ready = p.kind !== null && p.hours !== null && p.roll !== null && p.start !== null
   const viaScene = p.kind === 'adult' && adultViaScene(k, p.rules)
   const flat = ready && viaScene ? clamp(p.start!.value + p.fp_heat, 0, p.mods.cap) : 0
+  const heat = ready ? (Object.fromEntries(SLOT_RESULTS.map((r) => [r, viaScene ? flat : totalHeat(slot, p.mods, p.start!.value, r, p.hours!, p.fp_heat)])) as Record<SlotResult, number>) : null
   return {
     ok: p.blocks.length === 0, blocks: [...p.blocks], kind: p.kind ? { id: p.kind, name: SLOT_KIND_NAME[p.kind] } : null, hours: p.hours, tags: [...p.tags], direction: p.direction,
     roll: p.roll, start: p.start, cap: p.mods.cap, chance: ready && !viaScene ? slotChances(p.roll!.bonus, p.roll!.dc) : null, gain: { ...slot.gain },
-    heat: ready ? (Object.fromEntries(SLOT_RESULTS.map((r) => [r, viaScene ? flat : totalHeat(slot, p.mods, p.start!.value, r, p.hours!, p.fp_heat)])) as Record<SlotResult, number>) : null,
+    heat, tips: heat ? (Object.fromEntries(SLOT_RESULTS.map((r) => [r, tipsOf(k, state, { mode: 'slot', hours: p.hours! }, heat[r])])) as Record<SlotResult, number>) : null,
+    tips_mult: p.hours !== null ? hourTips(slot, p.hours) : null,
     minutes: p.hours !== null ? { start: Math.floor((p.hours * 60) / 2), end: p.hours * 60 - Math.floor((p.hours * 60) / 2) } : null, text_max: slot.text_max,
     cameras: p.cameras, camera: p.camera, first_person: p.camera?.first_person === true,
     scene: viaScene, scene_rounds: viaScene && p.hours !== null ? p.hours * p.rules.adult_rounds_per_hour : null,

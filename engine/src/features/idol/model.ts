@@ -44,7 +44,7 @@ export interface IdolRules {
   /** 握手會（MEDIA 4.3a、9.2；V43）：加開的節目、人氣、打賞倍率、感載、多的時段；握握手裝著時（SKILL_TREES）收入 +income_pct %、人氣多 pop、承受的感載 −load_pct % */
   handshake: { shows: string[]; pop: number; tips_mult: number; load: number; extra_slots: number; daily: string; skill: { income_pct: number; pop: number; load_pct: number } }
   /** 直播收播熱度到 heat 以上、開播的是偶像：人氣 +pop（V43） */
-  live: { heat: number; pop: number }
+  live: { heat: number; pop: number; hot_heat: number; hot_pop: number }
   /** 每週一這一週沒露面：人氣 unseen（負的；V43） */
   weekly: { unseen: number }
   /** 輿論戰開場：親衛隊到 tier 級，佔 cell 那一格（沒人時）、風向 +wind（V42） */
@@ -67,7 +67,7 @@ export const DEFAULT_IDOL_RULES: IdolRules = {
   path: 'idol', tiers: [20, 40, 60, 80], uses_per_tier: 1,
   far: { hit: 2, hit_unseen: 3, unseen_pop: 60, hostility: 1 },
   handshake: { shows: ['concert'], pop: 2, tips_mult: 1.5, load: 5, extra_slots: 1, daily: 'handshake', skill: { income_pct: 50, pop: 1, load_pct: 30 } },
-  live: { heat: 10, pop: 1 }, weekly: { unseen: -1 },
+  live: { heat: 6, pop: 1, hot_heat: 10, hot_pop: 2 }, weekly: { unseen: -1 },
   open: { tier: 2, cell: 'fanclub', wind: 1 }, army: { tier: 1, risk: 3 }, concert_bonus: 1,
   sing: { slots: 1, subs_pct: 0.5, subs_min: 2, pop_div: 2, pop_cap: 3, daily: 'sing', flag: 'idol_signed' },
   signed: { cost_pct: 50, shows: ['concert'] },
@@ -82,7 +82,7 @@ const NUM_SPECS: NumSpec[] = [
   ['far.hit', 0, 20, true], ['far.hit_unseen', 0, 20, true], ['far.unseen_pop', 0, 100, true], ['far.hostility', 0, 20, true],
   ['handshake.pop', -100, 100, true], ['handshake.tips_mult', 0, 100], ['handshake.load', 0, 100, true], ['handshake.extra_slots', 0, 6, true],
   ['handshake.skill.income_pct', 0, 1000], ['handshake.skill.pop', -100, 100, true], ['handshake.skill.load_pct', 0, 100],
-  ['live.heat', 0, 1000, true], ['live.pop', -100, 100, true], ['weekly.unseen', -100, 0, true],
+  ['live.heat', 0, 1000, true], ['live.pop', -100, 100, true], ['live.hot_heat', 0, 1000, true], ['live.hot_pop', -100, 100, true], ['weekly.unseen', -100, 0, true],
   ['open.tier', 1, 4, true], ['open.wind', -5, 5, true], ['army.tier', 1, 4, true], ['army.risk', 0, 20, true], ['concert_bonus', 0, 10, true],
   ['signed.cost_pct', 0, 100, true], ['sing.slots', 0, 6, true], ['sing.subs_pct', 0, 100], ['sing.subs_min', 0, 1000, true], ['sing.pop_div', 1, 100, true], ['sing.pop_cap', 0, 100, true],
 ]

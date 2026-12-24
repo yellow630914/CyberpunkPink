@@ -398,8 +398,8 @@
       ],
       "slots": 2,
       "cost": {
-        "basement": 200,
-        "livehouse": 600
+        "basement": 100,
+        "livehouse": 300
       },
       "accepts": [
         "crime",

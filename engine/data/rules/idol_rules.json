@@ -32,8 +32,10 @@
       }
     },
     "live": {
-      "heat": 10,
-      "pop": 1
+      "heat": 6,
+      "pop": 1,
+      "hot_heat": 10,
+      "hot_pop": 2
     },
     "weekly": {
       "unseen": -1

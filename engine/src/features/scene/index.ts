@@ -45,7 +45,7 @@
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
 import type { ActorId, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear, TimelineBeat } from '../../core'
-import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, formatCtx, isRecord, syncGearIndex } from '../../core'
+import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, formatCtx, isRecord, syncGearIndex, toMinutes } from '../../core'
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
@@ -383,6 +383,13 @@ const needScene = (state: GameState): SceneRaw => {
 /** 開場預裝（掛載接回）留下的拍子：只有它們收進開場的報告。 */
 const preBeats = (p: Play): TimelineBeat[] => p.beats.filter((b) => b.tag === 'mount.pre')
 
+/** 開這一場的那份報告（帶著這一筆 launch、剛剛才做完的）有沒有加過豔名：同一件事不加兩次。 */
+function fameGiven(state: GameState, origin: Origin): boolean {
+  const want = JSON.stringify(origin)
+  const from = [...state.reports].reverse().find((r) => r.launch?.some((l) => l.kind === ACTIVITY && JSON.stringify(l.origin ?? { by: 'core' }) === want))
+  return !!from && toMinutes(from.time.end) === toMinutes(state.time) && from.changes.some((c) => c.op === 'meter' && c.kind === 'fame' && typeof c.delta === 'number' && c.delta > 0)
+}
+
 function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin): ReportDraft[] {
   const r = startProblems(k, state, setup)
   if (!r.parsed) throw new ActionBlocked(r.problems.join(''))
@@ -404,7 +411,7 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
     goal_progress: o.goal ? (o.goal_start ?? 0) : null, position: '', roles: {}, links: [], link_seq: 0, turn_began: false,
     used_positions: [], touched: [...o.tags], lines: [], origin: clone(origin), circles, ...(o.max_rounds !== undefined ? { max_rounds: o.max_rounds } : {}),
     ...(solo ? { pace: openingPace(k, state, { pc: o.pc, layer: o.layer }), audience: o.audience === true } : {}),
-    ...(o.dream ? { dream: true as const } : {}), ...(o.amnesia ? { amnesia: true as const } : {}),
+    ...(fameGiven(state, origin) ? { fame_given: true as const } : {}), ...(o.dream ? { dream: true as const } : {}), ...(o.amnesia ? { amnesia: true as const } : {}),
     ...(o.occasion ? { occasion: [...o.occasion] } : {}), ...(o.place_kind ? { place_kind: o.place_kind } : {}),
   }
   const p = new Play(k, state, scene, diceOf(state, scene))

@@ -54,6 +54,7 @@ import effectDrug from './effect/drug.json'
 import effectEventSeed from './effect/event_seed.json'
 import effectEvergleamSediment from './effect/evergleam_sediment.json'
 import effectFame from './effect/fame.json'
+import effectFameWeekly from './effect/fame_weekly.json'
 import effectFavor from './effect/favor.json'
 import effectFavorSpend from './effect/favor_spend.json'
 import effectFeed from './effect/feed.json'
@@ -435,6 +436,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectEventSeed as ParamTable,
   effectEvergleamSediment as ParamTable,
   effectFame as ParamTable,
+  effectFameWeekly as ParamTable,
   effectFavor as ParamTable,
   effectFavorSpend as ParamTable,
   effectFeed as ParamTable,

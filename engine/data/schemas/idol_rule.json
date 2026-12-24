@@ -222,11 +222,29 @@
             "label": "pop",
             "readonly": true
           }
+        },
+        "hot_heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "hot_heat",
+            "readonly": true
+          }
+        },
+        "hot_pop": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "hot_pop",
+            "readonly": true
+          }
         }
       },
       "x-cpp": {
         "label": "live",
-        "help": "直播收播熱度到 heat 以上、開播的是偶像：人氣 +pop（V43）"
+        "help": "直播收播熱度到 heat 以上、開播的是偶像：人氣 +pop；到 hot_heat 以上改成 +hot_pop"
       }
     },
     "weekly": {
@@ -487,8 +505,10 @@
         }
       },
       "live": {
-        "heat": 10,
-        "pop": 1
+        "heat": 6,
+        "pop": 1,
+        "hot_heat": 10,
+        "hot_pop": 2
       },
       "weekly": {
         "unseen": -1

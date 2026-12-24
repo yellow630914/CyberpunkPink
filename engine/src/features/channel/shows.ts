@@ -53,7 +53,7 @@ const small = (v: unknown, lo: number, hi: number): v is number => isSafeInt(v) 
  *   專題 調查、兩個時段、800、只收罪證、品質 3 以上（成人檔另收親密）
  *   八卦 交涉或表演、一個時段、200、收醜聞／親密／名人、品質 2 以上
  *   雜談 表演或交涉、一個時段、100、什麼都收、品質 1 以上
- *   公演 表演、一個時段、製作費照舞台（地下室 200、live house 600、劇場 1,500、祭典與巨蛋 3,000）、可以不放料、花絮（日常、名人）每件 +1 最多 +2、
+ *   公演 表演、一個時段、製作費照舞台（地下室 100、live house 300、劇場 800、祭典與巨蛋 1,800）、可以不放料、花絮（日常、名人）每件 +1 最多 +2、
  *        要有偶像的路數 1 階以上；人氣：翻車 −2、普通 +1、好 +3、爆 +6；成人檔（地下偶像的深夜場）只在地下室與 live house
  *   獨家 調查或表演、500、一件品質 3 以上的罪證或醜聞（成人檔另收親密）、要有主播的路數 1 階以上；公信力：翻車 −4、好 +2、爆 +3；播完可以直接開戰
  */
@@ -71,7 +71,7 @@ export const DEFAULT_SHOWS: ShowEntry[] = [
     id: 'talk', name: '雜談', skills: ['perform', 'negotiate'], slots: 1, cost: 100, accepts: 'any', min_quality: 1, adult_needs_media: true, materials: [1, 3], gear: ['lens', 'mic', 'light', 'edit'],
   },
   {
-    id: 'concert', name: '公演', skills: ['perform'], slots: 1, cost: { basement: 200, livehouse: 600, theater: 1500, festival: 3000, dome: 3000 }, accepts: ['daily', 'celebrity'], min_quality: 1,
+    id: 'concert', name: '公演', skills: ['perform'], slots: 1, cost: { basement: 100, livehouse: 300, theater: 800, festival: 1800, dome: 1800 }, accepts: ['daily', 'celebrity'], min_quality: 1,
     venue: 'stage', materials: [0, 3], material_bonus: { types: ['daily', 'celebrity'], each: 1, max: 2 }, requires: { kind: 'channel_path', path: 'idol', min: 1 },
     adult_sizes: ['basement', 'livehouse'], gear: ['mic', 'light'],
     on_grade: {

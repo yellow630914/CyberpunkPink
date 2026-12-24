@@ -8,7 +8,7 @@
 //                     簽公司的偶像（旗標 idol_rule.sing.flag 立著）上鏡的公演（signed.shows）：另外回 cost_mult（玩家付 signed.cost_pct %，預設 50）與一句說明；和握手會互相獨立（M7-media-gaps）。
 //   opinion.open      坐編輯台的偶像親衛隊 open.tier 級以上：開場佔應援圈（那一格沒人時）、風向 +1。
 //   opinion.passives  親衛隊 army.tier 級以上而且這一週還有動用次數：free_army（每場一次不花點的水軍，拆穿的門檻 army.risk）。
-//   activity.end      live（收播；內場直播不算）：開播的是偶像，記「這一週露過面」，熱度到 live.heat：人氣 +live.pop；
+//   activity.end      live（收播；內場直播不算）：開播的是偶像，記「這一週露過面」，熱度到 live.heat：人氣 +live.pop，到 live.hot_heat 改成 +live.hot_pop；
 //                     opinion、face.opinion（結束）：這一場用了不花點的水軍，扣這一週的動用次數一次（輿論戰的後果由 opinion 自己給，這裡不再加一遍）。
 //   report.before     一集節目（action channel.episode、觸發點 episode）的上鏡者是偶像：記「這一週露過面」。
 //   away.jobs         出征（march.ts）：主角或隊伍裡親衛隊四級的偶像，對名冊上任何一個人多回一件 guard_march（free、錢照小委託同級）。
@@ -183,8 +183,9 @@ export function installHooks(k: Kernel, owner: string): void {
       const changes: Change[] = [{ op: 'idol.shown', who }]
       const lines: string[] = []
       const heat = typeof result.heat === 'number' && Number.isFinite(result.heat) ? result.heat : 0
-      if (heat >= rules.live.heat && rules.live.pop !== 0) {
-        const gain = builtinChanges(k, state, who, [{ kind: POPULARITY, key: who, amount: rules.live.pop }])
+      const pop = heat >= Math.max(rules.live.heat, rules.live.hot_heat) ? rules.live.hot_pop : heat >= rules.live.heat ? rules.live.pop : 0
+      if (pop !== 0) {
+        const gain = builtinChanges(k, state, who, [{ kind: POPULARITY, key: who, amount: pop }])
         if (gain.length > 0) {
           changes.push(...gain)
           lines.push(`${entryWho(state, who)}這一場直播反應很熱，人氣往上走了一點。`)
