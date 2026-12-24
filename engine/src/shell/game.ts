@@ -2852,10 +2852,13 @@ export class Game {
     }
   }
 
-  /** 寫進存檔的那一份（save）：日誌整理過的複製；沒有東西要整理是現在的狀態本身（不複製）。不改現在的狀態。 */
+  /**
+   * 寫進存檔的那一份（save）：日誌整理過的淺複本；沒有東西要整理是現在的狀態本身。不改現在的狀態：archiveReports 只整欄換掉 reports、logArchive
+   * （新的陣列與物件，裡面的報告不動），其餘每一欄都還是現在的狀態的同一份。所以回傳的只能讀、當場打包成文字，不可以留著或改（v0.1.5 Q6）。
+   */
   private savedState(): GameState {
     if (this.archiveBlock() || this.state.reports.length - this._logKeep < ARCHIVE_BATCH) return this.state
-    const copy = clone(this.state)
+    const copy = { ...this.state }
     return this.archiveInto(copy, 'save') > 0 ? copy : this.state
   }
 
