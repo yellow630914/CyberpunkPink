@@ -22,11 +22,12 @@
 // 主角在網內時不帶（網內看到的是化身；開場交代也只在現實那一層帶穿著）；什麼都沒穿或沒有人回答時沒有這一欄。
 
 import type { ActorId, GameState, Kernel } from '../../core'
-import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord, seenWear } from '../../core'
+import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, gridHere, gridPeople, isRecord, liveConditions, seenWear } from '../../core'
+import { CONDITION_HABIT_ROW, conditionEntries, conditionName } from '../../features/condition'
 import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
 import { bareOf, gearFeature, gearOf, heldOf } from '../../features/gear'
-import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
+import { bridgeless, callNamesOf, mentionedIn, npcDescOf, npcOf, npcSame, npcView } from '../../features/npcs'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
@@ -49,6 +50,48 @@ export function avatarTextFor(state: GameState, id: ActorId): string | undefined
 
 /** 主角現在在內海嗎（進行中的活動是潛入、竄網或面對面的內海戰）：化身的描述只在這時候進輸入。 */
 export const inNetNow = (k: Pick<Kernel, 'activity'>, state: GameState): boolean => k.activity.active(state).some((a) => (NET_ACTIVITIES as readonly string[]).includes(a.kind))
+
+/** 主角在內海時，沒跟進來的隊友：沒有橋的人進不了內海，人在艙外。主角不在內海時是空的。 */
+export const leftOutside = (k: Pick<Kernel, 'activity'>, state: GameState): ActorId[] =>
+  (Array.isArray(state?.party) && inNetNow(k, state) ? state.party.filter((id) => id !== state.pc && bridgeless(state, id)) : [])
+
+/** 話裡提到、人就在這裡看得到、不在隊上的認識的人（exclude 是已經算進來的人）：問的是他時，他就是在場的人。看不到的不算（不因為提到名字就變成在場）。 */
+export function saidHere(k: Kernel, state: GameState, text: string | undefined, exclude: ReadonlyArray<string | undefined> = []): ActorId[] {
+  if (!text || !state?.location || !k.features.includes('npcs')) return []
+  const ids = mentionedIn(k, state, text).filter((id) => state.actors[id]?.role === 'npc' && !state.party.includes(id) && !exclude.includes(id))
+  if (ids.length === 0) return []
+  if (gridHere(k, state) === null) return ids.filter((id) => npcSame(k, state, id))
+  const seen = new Set(gridPeople(k, state).filter((p) => p.seen).map((p) => p.id))
+  return ids.filter((id) => seen.has(id))
+}
+
+/** 不在狀態表（condition_def）上的狀況的名字：只列看得出來、會影響怎麼寫這個人的。 */
+const STATUS_NAME: Readonly<Record<string, string>> = {
+  injured: '受傷', arrested: '被抓', net_burn: '網內倒下的燒傷', recovering: '手術後休養中', wound_recovering: '手術後休養中',
+  wound_limb: '肢體重創', wound_head: '頭部重創', wound_torso: '軀幹重創',
+}
+const STATUS_MAX = 4
+
+/** 一個人現在的狀況（待修 fix-long 12）：重傷（生命低於一半）、受傷、休養、身上的暫時狀態、主角在內海時人在艙外。沒有就是空的。 */
+export function statusOf(k: Kernel, state: GameState, id: ActorId): string[] {
+  try {
+    return readStatus(k, state, id)
+  } catch {
+    return [] // 預覽的範例狀態缺欄位
+  }
+}
+function readStatus(k: Kernel, state: GameState, id: ActorId): string[] {
+  const a = state?.actors?.[id]
+  if (!a) return []
+  const out: string[] = []
+  if (leftOutside(k, state).includes(id)) out.push('沒有橋，人在內海外面')
+  if (typeof a.hp === 'number' && k.stats.hasStat('max_hp') && a.hp * 2 < k.stats.stat(state, id, 'max_hp')) out.push('重傷')
+  if (state.time) {
+    for (const c of liveConditions(state, id, state.time)) if (STATUS_NAME[c.id]) out.push(STATUS_NAME[c.id]!)
+    if (k.content.hasKind('condition_def')) for (const e of conditionEntries(k, state, id)) if (e.row.id !== CONDITION_HABIT_ROW) out.push(conditionName(k, e))
+  }
+  return [...new Set(out)].slice(0, STATUS_MAX)
+}
 
 /** { id, name } 加上稱呼：給 AI 的「出場的人」。 */
 export const personFor = (state: GameState, id: ActorId): { id: ActorId; name: string } & CallNames => ({ id, name: state.actors[id]?.name ?? id, ...callsFor(state, id) })
@@ -346,4 +389,16 @@ export const PERSON_ROLE_MAX = 20
  */
 export function bystandersFor(k: Kernel, state: GameState, exclude: readonly ActorId[]): Array<{ name: string; role?: string }> {
   return bystandersOf(k, state, exclude).map((b) => ({ name: clip(b.name, PERSON_NAME_MAX), ...(b.role ? { role: clip(b.role, PERSON_ROLE_MAX) } : {}) }))
+}
+
+/** `here` 的「身邊」那幾行（主角以外看得到的人）：名字（身分；現在的狀況）。 */
+export function nearbyRows(k: Kernel, state: GameState): string[] {
+  const list = bystandersFor(k, state, state.pc ? [state.pc] : [])
+  if (list.length === 0) return []
+  const seen = gridPeople(k, state).filter((p) => p.seen && p.id !== state.pc)
+  return list.map((b) => {
+    const id = seen.find((p) => clip(p.name, PERSON_NAME_MAX) === b.name)?.id
+    const notes = [...(b.role ? [b.role] : []), ...(id !== undefined ? statusOf(k, state, id) : [])]
+    return notes.length > 0 ? `${b.name}（${notes.join('；')}）` : b.name
+  })
 }

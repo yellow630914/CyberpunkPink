@@ -2806,8 +2806,8 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2057 | **插圖的鍵照封存的紀錄算**：`sceneKey` 對封存了的那一則和封存之前同一個鍵；不在報告也不在封存的是 null | dev/adr/0034 第二節 | 同上「2057」 |
 | 2058 | **`narration.usage`**：AI 開著時任務鏈套用的那一份帶四種整數的用量，寫正文寫完再往上加；續寫、重寫往上加（不換掉）；AI 關著報告沒有這個鍵（和以前一樣）；`narration` 變更的 usage 四種要是 0 以上的整數；`numericDiff` 不比它 | GAME_DESIGN 第 9 節；dev/adr/0034 第四節 | 同上「2058」 |
 | 2059 | **social 回答 `log.keep`**：動態牆往回看的那幾天裡、沒被收回、而且 `action` 對得上 `feed.sources` 的報告都在回答裡（M7-engine-followups-5 HC1，見 2163）；更早的不在 | dev/adr/0034 第二節 | 同上「2059」 |
-| 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；最多 8 筆）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
-| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：佇列裡每一筆換成 AI 那一句、佇列清空、一份 `form.fill` 帶這一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
+| 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；總句數最多 300，一筆最多 20 句，參與的人不同不併）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
+| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：一次最多 8 筆，寫回後接著問下一批，直到佇列清空；每一筆換成 AI 那一句，每批一份 `form.fill` 帶那一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
 | 2062 | **`memory_merge` 這張表**：npcs 的、`on_demand`、S、`submit_memory_summary`；退路 null（不寫回）；只能回 `npcs.memory.summary`；佇列空時不問；輸入沒有 names、沒有 who；同一筆寫兩次 `refine` 不收 | AI_TASKS 4.4 節；PROMPTS 5.8 節 | 同上「2062」 |
 | 2063 | **`FormDef.ops`**：只能是自己的變更（op 以「功能 id.」開頭，不合 `define` 丟錯）；`formChangeProblems` 只多收宣告的那幾種；預設資料 `tasks/memory_merge.json`（沒有 recipe）與兩個樣本 | dev/adr/0034 第五節 | 同上「2063」 |
 | 2064 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
@@ -6011,3 +6011,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4534 | 和現在相同的關係標籤、已在等確認的同一個提議：不再提，也不列在待確認 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
 | 4535 | 派工打工的時薪支援固定、公式、分做法、分帳，算法和自己上班一樣，數值看派去的人 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/M5-away.test.ts` |
 | 4536 | 升階事件有名字、台詞不含工作名；選留下時「留在」只出現一次 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T5 | `engine/tests/features/fix-long-T5.test.ts` |
+| 4537 | 網內的事，共同記憶、算關係與「跟著你行動」都不含沒有橋（`ext.bridge` 為 null）的隊友 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4538 | 自由行動話裡提到的人，看得到才算在場，判定、算關係、正文三份請求一致；看不到的只在 `<relations>` 出現並標不在場 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4539 | 送禮的物品名與附言原樣進判定、算關係、正文；不是送禮的請求沒有 `gift` | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4540 | 在場的人的狀況（重傷、受傷、休養……）寫進請求；沒有狀況時請求不變 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4541 | 給 AI 的別人的人情註明對話的人不知情；一起在場的人（記憶的 `with`）不寫成沒參與 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4542 | 臨時人物的人情與記憶帶著名字；人情的結果行不露代號 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts` |
+| 4543 | 世界書的英文與數字關鍵字要整個字才算中，中文照子字串 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/features/fix-long-T4-memory.test.ts`、`engine/tests/shell/fix-long-T4-requests.test.ts` |
+| 4544 | 名稱是常用詞、或和地方人物同名的商品，玩家的話加了引號才算提到 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T4 | `engine/tests/shell/fix-long-T4-requests.test.ts` |

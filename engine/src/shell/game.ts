@@ -528,6 +528,8 @@ export class Game {
         // 最新一樓的鏈套用之後只有這一份報告接在後面：流水號跟著走，它還能重試（重試把這份寫回去的字也一併收回，重新套用時會再請一次）
         if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
         this.notifyListeners(reports)
+        // 寫回去的這一份自己還宣告了填表代辦（合併的摘要一次只寫幾筆，還有等著的）：接著跑下一次
+        for (const r of reports) if (r.forms?.length) this.formFiller.request(r.forms, 'report')
       },
       // 散文槽即時追蹤（M7-live-text）：日誌那一條的正文一段一段進來
       track: (job: { kind: string; id: string; ref: string }) => this.slotTrack(job.id, job.ref),

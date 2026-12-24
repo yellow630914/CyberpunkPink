@@ -105,7 +105,7 @@ export { DEFAULT_LIFE_RULES, LIFE_RULE_KIND, lifeRules } from './lifeRules'
 export { DEFAULT_STREET_RULES, PASSER_ROLE, STREET_KIND, doingOf, passerPeople, streetRuleProblems, streetRules, walkCell } from './street'
 export type { ActivityRow, PasserKind, StreetRules } from './street'
 export type { LifeRules, MemoryRules } from './lifeRules'
-export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MERGE_FORM, MERGE_REF, compactMemories, daysIn, editMemory, forgetMemory, importanceOf, memoriesOf, memoriesWith, memoryChanges, mentionedIn, recallForAi, memoryMergesOf, participantsOf, pinMemory, recall, remember } from './memory'
+export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MEMORY_MERGE_WAIT, MERGE_FORM, MERGE_REF, bridgeless, compactMemories, daysIn, editMemory, forgetMemory, importanceOf, memoriesOf, memoriesWith, memoryChanges, mentionedIn, recallForAi, memoryMergesOf, participantsOf, pinMemory, recall, remember } from './memory'
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, SCENE_TEMP, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,

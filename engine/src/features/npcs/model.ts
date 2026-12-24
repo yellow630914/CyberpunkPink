@@ -272,6 +272,10 @@ export interface Memory {
   weight: 1 | 2 | 3
   pinned?: true
   merged?: number
+  /** 算關係替 who 裡那一個人寫的那一句：當時一起在場的其他人（只用來分辨誰沒參與；記憶還是只算 who 的） */
+  with?: string[]
+  /** who 裡的臨時人物當時的名字（離場之後查不到他） */
+  names?: Record<string, string>
 }
 
 /**

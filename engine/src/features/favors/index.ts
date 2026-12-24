@@ -16,9 +16,9 @@
 import type { Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
 import { isSafeInt } from '../../core'
 import type { Favor, FavorDir, FavorSize } from './model'
-import { DIRS, EXT, FAVOR_RULE_KIND, OWNER, SIZES, SIZE_NAME, favorCount, favorRuleProblems, favorsOf, isDir, isSize, nameOf, whoProblem, isCastRef } from './model'
+import { DIRS, EXT, FAVOR_RULE_KIND, OWNER, SIZES, SIZE_NAME, favorCount, favorRuleProblems, favorWho, favorsOf, isDir, isSize, nameOf, whoProblem, isCastRef } from './model'
 
-export { DEFAULT_FAVOR_RULES, call, favorCount, favorPrice, favorRules, favorsOf, spend, spendBlock, SIZES, SIZE_NAME, DIRS } from './model'
+export { DEFAULT_FAVOR_RULES, call, favorCount, favorPrice, favorRules, favorWho, favorsOf, spend, spendBlock, SIZES, SIZE_NAME, DIRS } from './model'
 export type { Favor, FavorDir, FavorRules, FavorSize, FavorsState, SpendQuery } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -77,16 +77,18 @@ function effectDef(kind: 'owed_to_pc' | 'owed', dir: FavorDir) {
 export const favorsFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
-    // 注入配方的資料種類：這一次涉及的人、話裡提到名字的人（或勢力）和主角之間還沒還的人情
+    // 注入配方的資料種類：這一次涉及的人、話裡提到名字的人（或勢力）和主角之間還沒還的人情；是別人的人情時寫明對話的人不知情
     k.prompts.data.define({
       id: 'favors', owner: OWNER, name: '人情',
       rows: (state, q) => {
         const f = favorsOf(state)
+        const talk = q.who.find((id) => id !== state.pc)
         return DIRS.flatMap((dir) => f[dir].flatMap((x) => {
-          const name = nameOf(k, state, x.who)
+          const name = favorWho(k, state, x)
           if (!q.who.includes(x.who) && !(q.said ?? '').includes(name)) return []
           const size = SIZE_NAME[x.size]
-          return [`${dir === 'owed_to_pc' ? `${name}欠你一個${size}人情` : `你欠${name}一個${size}人情`}（第 ${x.at.day} 天${x.note ? `：${x.note}` : ''}）`]
+          const unaware = talk !== undefined && talk !== x.who ? `；${nameOf(k, state, talk)}不知情` : ''
+          return [`${dir === 'owed_to_pc' ? `${name}欠你一個${size}人情` : `你欠${name}一個${size}人情`}（第 ${x.at.day} 天${x.note ? `：${x.note}` : ''}${unaware}）`]
         }))
       },
     })
@@ -108,11 +110,14 @@ export const favorsFeature: Feature = {
       apply(state, c) {
         const f = favorsOf(state)
         f.seq += 1
-        f[c.dir].push({ id: `fv_${f.seq}`, who: c.who, size: c.size, at: c.at ? { ...c.at } : { ...state.time }, ...(c.note !== undefined ? { note: c.note } : {}) })
+        // 臨時人物（事件或場景放的，結束就清掉）：連名字一起記，離場之後才不會只剩代號。其餘的人與勢力照舊現查
+        const a = state.actors[c.who]
+        const name = a && !k.content.has('npc', c.who) ? a.name : undefined
+        f[c.dir].push({ id: `fv_${f.seq}`, who: c.who, size: c.size, at: c.at ? { ...c.at } : { ...state.time }, ...(c.note !== undefined ? { note: c.note } : {}), ...(name ? { name } : {}) })
         state.ext[EXT] = f
       },
       describe: (c, state) => {
-        const who = state.actors[c.who]?.name ?? c.name ?? c.who
+        const who = favorWho(k, state, c)
         return c.dir === 'owed_to_pc' ? `人情：記下${who}欠你一個${SIZE_NAME[c.size]}人情` : `人情：記下你欠${who}一個${SIZE_NAME[c.size]}人情`
       },
     })
@@ -136,7 +141,7 @@ export const favorsFeature: Feature = {
       describe(c, state) {
         const { dir, favor } = target(state, c)
         if (!favor) return null
-        const who = state.actors[favor.who]?.name ?? favor.who
+        const who = favorWho(k, state, favor)
         return dir === 'owed_to_pc' ? `人情：用掉${who}欠你的一個${SIZE_NAME[favor.size]}人情` : `人情：還清你欠${who}的一個${SIZE_NAME[favor.size]}人情`
       },
     })

@@ -24,7 +24,7 @@ import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor, pronounOf, relateFrame } from './people'
+import { avatarTextFor, bystandersFor, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -297,8 +297,10 @@ export function relateCheck(k: Kernel, raw: unknown, input: RelateInput): { ok: 
   if (!input.state) return { ok: true, value: { changes: [], lines: [] }, clamps: [] }
   const resolved = k.effects.resolve(effects, makeEffectCtx(k, input.state, { source: 'ai', clampAsked: true }), 'items')
   if (resolved.errors.length > 0) return { ok: false, errors: resolved.errors }
-  // auto：這幾句的重要程度由程式照整份報告定（npcs 的 memoryChanges），不是 AI 定
-  const changes = resolved.changes.map((c) => (c.op === 'npcs.memory.add' ? { ...c, auto: true } : c))
+  // auto：這幾句的重要程度由程式照整份報告定（npcs 的 memoryChanges），不是 AI 定。
+  // with：一人一句，每句只算那個人的；同一件事裡其他在場的人（<cast> 與隊友）另外記著，不會被寫成沒參與
+  const beside = [...new Set([...ids, ...(input.state.party ?? [])])].filter((id) => id !== input.state!.pc && !leftOutside(k, input.state!).includes(id))
+  const changes = resolved.changes.map((c) => (c.op === 'npcs.memory.add' ? { ...c, auto: true, with: beside } : c))
   return { ok: true, value: { changes, lines: resolved.lines }, clamps: resolved.clamps }
 }
 
@@ -615,7 +617,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     build: ({ state, pending, pinned }) => {
       const pc = state.actors[pending.actor]!
       const data = {
-        action: { kind: pending.input.kind, text: pending.input.text ?? '' },
+        action: { kind: pending.input.kind, text: pending.input.text ?? '', ...giftPart(k, pending.input) },
         roll: { natural: pending.roll.natural, total: pending.roll.total, parts: pending.roll.parts, degree: pending.roll.degree, attr: pending.attr, skill: pending.skill ?? null },
         ref_dc: pending.refDc, dc_window: 3, minutes: pending.minutes, max_minutes: pending.maxMinutes,
         // 重擲：考的屬性、基本功與 DC 照上一次的，只換骰面（0i8）；第一次判定沒有這個鍵
@@ -631,8 +633,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         // goods（0gk）：玩家的話提到名字的物品與標價（rewardGoods 同一份）；沒有就不帶這一段
         sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ...goodsSection(rewardGoods(k, [pending.input.text], state)), ...outcomesSection(settledOutcomes(k, state, pending)), ['input', json(data)]],
         // 場景層的人（M7-context-core 第 8 項）：對象、做的人（不是主角時）
-        who: actionWho(state, pending),
-        ...saidPart(pending.input.text),
+        who: [...actionWho(state, pending), ...saidPeople(k, state, pending)],
+        ...saidPart(pending.input.text, noteOf(pending.input)),
       }
     },
     check: (rawIn, { state, pending, pinned }, ctx) => {
@@ -684,7 +686,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
       output: rewardOutput(k, 'general'),
-      who: actionWho(input.state, input.pending),
+      who: [...actionWho(input.state, input.pending), ...saidPeople(k, input.state, input.pending)],
     }),
     check: (raw, input, ctx) => {
       // 成人場景的收尾：依據是這一場的摘要（sceneTasks.ts）
@@ -744,7 +746,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       // 狀態不進請求：只送 cast 與 report（<input> 也一樣）
       sections: [['report', json(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）'], ['input', json({ cast: input.cast, report: input.report })]],
       who: input.cast.map((c) => c.id),
-      ...saidPart(input.report.input),
+      ...saidPart(input.report.input, giftNoteOf(input.report)),
     }),
     // 成人場景的收尾（SceneRelateInput）：每個對象的親密度變化（夾在那一級的範圍裡）；一般的鏈：relateCheck（好感、關係標籤的提議、共同記憶）
     check: (raw, input) => (isSceneRelate(input) ? sceneRelateCheck(raw, input) : relateCheck(k, raw, input)),
@@ -766,7 +768,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       chat: stChatOf(k, input),
       // 場景層的人（M7-context-core 第 8 項）：報告的對象、報告裡的人（people：主角、做的人、隊伍……）
       who: narrateWho(input),
-      ...saidPart(input.report?.input),
+      ...saidPart(input.report?.input, giftNoteOf(input.report)),
     }),
     // 報告在網內：模型沒包 <net> 的由引擎補（0e3；regex.ts 的 wrapNet）
     netWrap: (input) => netWrapOf(input.report),
@@ -817,7 +819,7 @@ function rewardPeopleOf(k: Kernel, input: RewardInput): Array<{ id: string; name
   try {
     if (state && pending?.input) extra = relateCastAnswers(k, { state, action: pending.input.kind, input: clone(pending.input) })
   } catch { /* 預覽、範例輸入 */ }
-  return rewardPeople(state, [pending?.input?.target, pending?.actor, ...(state?.party ?? []), ...extra])
+  return rewardPeople(state, [pending?.input?.target, pending?.actor, ...saidPeople(k, state, pending), ...(state?.party ?? []), ...extra])
 }
 
 /** 算回報的 <places>（0ec）：有街區才帶這一段。 */
@@ -857,7 +859,29 @@ const pricesSection = (goods: ReturnType<typeof rewardGoods>, staples: ReturnTyp
   (goods.some((g) => g.price !== undefined) || staples.length === 0 ? [] : [['prices', goodsLines(staples)]])
 
 /** 玩家的原話（TaskPrompt.said）：有字才有這個鍵。 */
-const saidPart = (text: unknown): { said?: string } => (typeof text === 'string' && text.trim() !== '' ? { said: text } : {})
+const saidPart = (...texts: unknown[]): { said?: string } => {
+  const said = texts.filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+  return said.length > 0 ? { said: said.join('\n') } : {}
+}
+
+/** 行動附的那一句話（送禮的附言；npcs 的 NpcActionInput.note）。沒寫是 undefined。 */
+const noteOf = (input: unknown): string | undefined => (isRecord(input) && typeof input.note === 'string' && input.note.trim() !== '' ? input.note : undefined)
+const giftNoteOf = (report: unknown): string | undefined => (isRecord(report) && isRecord(report.gift) ? noteOf(report.gift) : undefined)
+/** 送出去的東西與附言（gift）：判定、算關係、寫正文三份請求都帶；玩家的字原樣放。不是送禮就沒有這個鍵。 */
+function giftPart(k: Kernel, input: ActionInput): { gift?: { item: string; note?: string } } {
+  const id = (input as { item?: unknown }).item
+  if (input.kind !== 'npc_gift' || typeof id !== 'string') return {}
+  const note = noteOf(input)
+  return { gift: { item: k.content.stackName(id), ...(note !== undefined ? { note } : {}) } }
+}
+/** 自由行動的話裡提到、人就在這裡的人（people.ts 的 saidHere）：判定、算回報、算關係、寫正文用同一份。預覽的範例輸入缺欄位時是空的。 */
+function saidPeople(k: Kernel, state: GameState | undefined, pending: ActionPending | undefined): string[] {
+  try {
+    return state && pending ? saidHere(k, state, pending.input?.text, [pending.input?.target, pending.actor]) : []
+  } catch {
+    return []
+  }
+}
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
 function actionWho(state: GameState, pending: ActionPending): string[] {
@@ -909,13 +933,14 @@ function peoplePart(k: Kernel, state: GameState, ids: string[]): { people?: Retu
 export type NewPersonResult = NewPersonAnswer | null
 
 /**
- * 自由行動這一次真的在場的人：行動的對象、隊伍，再接掛點 relate.cast 的回答（事件裡登場的人；dev/adr/0029 第二節）（relateCast）。
+ * 自由行動這一次真的在場的人：行動的對象、話裡提到而且人就在這裡的人、隊伍（主角在內海時不含沒有橋的隊友），再接掛點 relate.cast 的回答（事件裡登場的人；dev/adr/0029 第二節）（relateCast）。
  * 新的人不算（他還不在鏈開始時的狀態裡）。
  */
 function freeCast(ctx: ChainCtx): RelateInput['cast'] {
   const pending = ctx.draft.roll as ActionPending
   const state = peopleState(ctx)
-  return relateCast(state, [pending.input.target, ...state.party, ...relateCastAnswers(ctx.k, { state, action: pending.input.kind, input: clone(pending.input) })])
+  const outside = leftOutside(ctx.k, state)
+  return relateCast(state, [pending.input.target, ...saidPeople(ctx.k, state, pending), ...state.party.filter((id) => !outside.includes(id)), ...relateCastAnswers(ctx.k, { state, action: pending.input.kind, input: clone(pending.input) })])
 }
 
 /**
@@ -1144,10 +1169,11 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const def = ctx.k.actions.get(pending.input.kind)!
   // 對象還不是角色時（0lc-B）：人物的描述、身邊的人都看套上起手變更之後的狀態（peopleState）
   const who = peopleState(ctx)
+  const said = saidPeople(ctx.k, who, pending)
   return {
     mode,
     report: {
-      kind: def.reportKind, action: def.name, actor: ctx.state.actors[pending.actor]!.name, ...(pending.input.text ? { input: pending.input.text } : {}),
+      kind: def.reportKind, action: def.name, actor: ctx.state.actors[pending.actor]!.name, ...(pending.input.text ? { input: pending.input.text } : {}), ...giftPart(ctx.k, pending.input),
       ...narrateFrame(ctx.state),
       ...avatarPart(ctx.k, ctx.state, pending.actor),
       ...(pending.input.target && who.actors[pending.input.target] ? { target: personFor(who, pending.input.target) } : {}),
@@ -1155,7 +1181,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: actionMinutes(ctx.k, ctx.state, judgment, reward),
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
       // 隊伍（0hm）：跟著主角的隊友也列進來（場景層才有他們的外觀、穿著與身上的武器；原本只有做的人與對象，隊友在請求裡沒有任何一處）
-      ...peoplePart(ctx.k, who, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...ctx.state.party]),
+      ...peoplePart(ctx.k, who, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...said, ...ctx.state.party]),
       // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵
       ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [pending.actor, ...(pending.input.target ? [pending.input.target] : [])] })),
       // 玩家的話提到了某個地方、這一步的位置沒有變（0ds）：沒有到就是沒有到，不寫成走過去
@@ -1163,7 +1189,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
     },
     results: [...reward.lines, ...extraOf(ctx).lines],
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉
-    ...bystandersPart(bystandersFor(ctx.k, who, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : [])])),
+    ...bystandersPart(bystandersFor(ctx.k, who, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...said])),
   }
 }
 
@@ -1242,7 +1268,7 @@ function relateInputOf(ctx: ChainCtx): RelateInput {
   return {
     cast: freeCast(ctx),
     report: {
-      action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '',
+      action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '', ...giftPart(ctx.k, pending.input),
       // 這一次行動指向的人（0kx-A：小麥在隊上時請潘妮幫大忙，算關係把親密度與記憶算到隊友小麥身上；cast 只有名單，沒有說誰是對象）
       ...(pending.input.target && state.actors[pending.input.target] ? { target: personFor(state, pending.input.target) } : {}),
       degree: DEGREE_NAME[judgment.degree], reason: judgment.reason, ...(judgment.twist ? { twist: judgment.twist } : {}),

@@ -174,8 +174,26 @@ function offerOf(k: Pick<Kernel, 'content'>, state: GameState | undefined, id: s
 }
 
 /**
+ * 名字本身是平常說話的字詞的商品（「一起」是情趣用品、「回家」是項圈）：光是話裡出現這兩個字不算提到它，要用引號括起來才算（fix-long 16）。
+ * 只列平常說話時常出現的；其餘的名字照舊比對。
+ */
+const COMMON_WORDS: ReadonlySet<string> = new Set([
+  '一起', '今晚', '今晚誰', '倒數', '分享', '初戀', '回家', '回頭', '回饋', '十指', '心跳', '心音', '抬頭', '打樁', '搖搖', '推推', '散步', '新婚', '斷片', '晚安', '暖流', '樂園', '流光', '無聲',
+  '牽線', '祕密', '紅線', '署名', '耳邊', '聽話', '誓約', '誠實', '量身', '銀河', '雷鳴', '靜音', '連線', '低溫', '封印', '過載', '寶石', '黑幕', '啪啪', '麻麻', '黏黏', '咬咬', '夜宴', '疾風',
+  '所有物', '差一點', '延長賽', '第三者', '兩人份', '給他看', '開播中', '電一下', '真心話', '標準型', '大魔王', '乖孩子', '出門散步', '四面八方', '只給你聽', '大家的聲音', '借你一根', '一夜限定', '遠距戀愛', '絕對領域',
+  '一口氣', '可以了', '下一版', '半拍', '早班', '長途', '小手', '小鳥', '月光', '月台', '衣角', '縫線', '落款', '第一聲', '第一則', '第三發', '最後一首', '最後一發', '再開一次',
+  '十二樓', '十九歲', '四十次', '預設值', '沒有人坐', '空椅', '營火', '甜口', '破音', '排好了', '誰教你', '不留痕',
+])
+const QUOTES: ReadonlyArray<readonly [string, string]> = [['「', '」'], ['『', '』'], ['“', '”'], ['"', '"']]
+/** 和一個地方或一個人同名（「玻璃岸」「冠冕」是區，也是飾品）：說的多半是那個地方，同樣要加引號。 */
+const isElsewhere = (k: Pick<Kernel, 'content'>, name: string): boolean =>
+  ['district', 'block', 'npc'].some((kind) => k.content.hasKind(kind) && k.content.list<{ id: string; name?: unknown }>(kind).some((e) => e.name === name))
+const goodSaid = (k: Pick<Kernel, 'content'>, text: string, name: string): boolean =>
+  text.includes(name) && (QUOTES.some(([a, b]) => text.includes(`${a}${name}${b}`)) || !(COMMON_WORDS.has(name) || isElsewhere(k, name)))
+
+/**
  * 一般的鏈的 <goods>（0fp；dev/adr/0112）：這幾段話（玩家的原話、判定的理由與轉折）提到名字的物品——背包放得下的種類（item 最先）裡，
- * 名字兩個字以上、原樣出現在話裡的那幾筆；名字長的先（「熱咖啡」先於「咖啡」），最多 REWARD_GOODS_MAX 筆。只是字串比對，不猜意圖。
+ * 名字兩個字以上、原樣出現在話裡的那幾筆（平常說話的字詞要加引號，COMMON_WORDS）；名字長的先（「熱咖啡」先於「咖啡」），最多 REWARD_GOODS_MAX 筆。只是字串比對，不猜意圖。
  * 話裡的東西資料裡沒有、或這一局沒有物品的目錄時是空的（請求就不帶這一段）。
  */
 export function rewardGoods(k: Pick<Kernel, 'content'>, texts: ReadonlyArray<string | undefined>, state?: GameState): RewardGood[] {
@@ -185,7 +203,7 @@ export function rewardGoods(k: Pick<Kernel, 'content'>, texts: ReadonlyArray<str
     const out: RewardGood[] = []
     for (const kind of k.content.bagKinds()) {
       for (const e of k.content.list<{ id: string; name?: unknown; price?: unknown }>(kind)) {
-        if (typeof e.name !== 'string' || [...e.name].length < 2 || !text.includes(e.name) || out.some((g) => g.id === e.id)) continue
+        if (typeof e.name !== 'string' || [...e.name].length < 2 || !goodSaid(k, text, e.name) || out.some((g) => g.id === e.id)) continue
         out.push({ id: e.id, name: e.name, ...offerOf(k, state, e.id, e.price) })
       }
     }

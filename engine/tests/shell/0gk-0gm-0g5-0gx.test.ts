@@ -174,8 +174,8 @@ describe('0gm 人情的日誌行寫勢力的名字，不露代號', () => {
     expect(r.errors).toEqual([])
     expect(r.changes[0]).toMatchObject({ op: 'favor.add', who: 'doujin', name: '同人眾' })
     expect(game.k.changes.describe(game.state, [r.changes[0]!])).toEqual(['人情：記下同人眾欠你一個中人情'])
-    // 沒有 name 的舊寫法（直接寫變更）：退回代號，不丟錯
-    expect(game.k.changes.describe(game.state, [{ op: 'favor.add', dir: 'owed_to_pc', who: 'doujin', size: 'mid' } as never])[0]).toContain('doujin')
+    // 沒有 name 的寫法（直接寫變更）：從內容查得到名字
+    expect(game.k.changes.describe(game.state, [{ op: 'favor.add', dir: 'owed_to_pc', who: 'doujin', size: 'mid' } as never])).toEqual(['人情：記下同人眾欠你一個中人情'])
   })
 })
 

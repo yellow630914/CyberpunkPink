@@ -55,10 +55,17 @@ export function taskAllowed(e: LoreEntry, task: string, target: string): boolean
   })
 }
 
+const LATIN = /[\p{Script=Latin}\p{Nd}_]/u
+/** 關鍵字的頭尾是英文字母或數字時，那一頭要是字的邊界（Min 不算中了 minutes）；中文的字沒有邊界，照子字串算。 */
 const countIn = (hay: string, needle: string): number => {
   if (needle === '') return 0
+  const head = LATIN.test(needle[0]!), tail = LATIN.test(needle[needle.length - 1]!)
   let n = 0
-  for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + needle.length)) n++
+  for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + needle.length)) {
+    if (head && i > 0 && LATIN.test(hay[i - 1]!)) continue
+    if (tail && LATIN.test(hay[i + needle.length] ?? '')) continue
+    n++
+  }
   return n
 }
 

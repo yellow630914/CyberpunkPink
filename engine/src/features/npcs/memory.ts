@@ -14,17 +14,19 @@ import { ActionBlocked, clone, isRecord, isSafeInt, isValidTime, toMinutes } fro
 import type { MemoryRules } from './lifeRules'
 import { lifeRules } from './lifeRules'
 import type { Memory, MemoryMerge, MemoryWhere } from './model'
-import { AFFINITY, OWNER, affinityStage, ensureNpcs, knows, npcOf, readNpcs } from './model'
+import { AFFINITY, OWNER, affinityStage, ensureNpcs, isTemp, knows, npcOf, readNpcs } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const WEIGHTS = [1, 2, 3] as const
 const isWeight = (v: unknown): v is 1 | 2 | 3 => v === 1 || v === 2 || v === 3
 const matches = (action: string | undefined, list: string[]): boolean => action !== undefined && list.some((a) => action === a || action.startsWith(`${a}.`))
 
-/** 等 AI 寫摘要的合併最多留幾筆（更舊的拿掉：那幾筆就是程式的字）；一筆最多帶幾句原本的字。 */
+/** 一次請求最多寫幾筆合併的摘要（還有等著的，寫回來之後接著跑下一次）；一筆合併最多幾句原本的字（多的另成一筆，所以每一句都進得了請求）。 */
 export const MEMORY_MERGE_QUEUE = 8
 export const MEMORY_MERGE_TEXTS = 20
-/** 合併的摘要的填表（npcs/ai.ts）與它的代辦的 ref：一次處理整個佇列，同時只跑一個（跑的時候又有新的合併，跑完再跑一次）。 */
+/** 等 AI 寫摘要的合併加起來最多留幾句原本的字（AI 關著時存檔不會一直長）：超過就從最舊的一筆拿掉，那幾筆就是程式的字。 */
+export const MEMORY_MERGE_WAIT = 300
+/** 合併的摘要的填表（npcs/ai.ts）與它的代辦的 ref：一次處理佇列最前面的幾筆，同時只跑一個（跑的時候又有新的合併，跑完再跑一次）。 */
 export const MERGE_FORM = 'memory_merge'
 export const MERGE_REF = 'queue'
 
@@ -179,32 +181,43 @@ export function recall(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' 
 // ---- 合併（8.3 節） ----
 
 /**
- * 超過 limit 筆時合併：先把舊的日常記憶（重要程度 1、沒釘選）依同一天合併，還太多就依 bucket_days 天合併；
- * 最近 recent 筆、重要程度 2 以上、釘選的不動。合併出來的一筆標 merged（合併了幾筆），參與人取聯集。回傳新的清單（不改傳進來的）。
+ * 超過 limit 筆時合併：先把舊的日常記憶（重要程度 1、沒釘選）依同一天合併，還太多就依 bucket_days 天合併，再太多天數就加倍，直到放得下或沒有能合的；
+ * 參與的人不同的不併在一起（臨時人物不算：每一位都是不同的代號）。最近 recent 筆、重要程度 2 以上、釘選的不動。
+ * 合併出來的一筆標 merged（合併了幾筆）。回傳新的清單（不改傳進來的）。
  * onMerge：每合併出一筆叫一次（合併出來的那一筆、被合併的那幾筆照順序）；排等 AI 寫摘要的佇列用。
+ * sizeOf：這一筆要帶幾句原本的字（自己還在等摘要的不只一句）；一筆合併最多 MEMORY_MERGE_TEXTS 句，多的另成一筆。
  */
-export function compactMemories(list: Memory[], rules: MemoryRules, newId: () => string, onMerge?: (merged: Memory, members: Memory[]) => void): Memory[] {
+export function compactMemories(list: Memory[], rules: MemoryRules, newId: () => string, onMerge?: (merged: Memory, members: Memory[]) => void, sizeOf: (m: Memory) => number = () => 1): Memory[] {
   if (list.length <= rules.limit) return list
   const dayOf = (m: Memory): number => Math.floor(toMinutes(m.at) / DAY)
+  const whoKey = (m: Memory): string => m.who.filter((id) => m.names?.[id] === undefined).join('|')
   const pass = (items: Memory[], key: (m: Memory) => number): Memory[] => {
     const recentFrom = items.length - rules.recent
-    const groups = new Map<number, number[]>()
+    const groups = new Map<string, number[][]>()
     items.forEach((m, i) => {
       if (i >= recentFrom || m.weight > 1 || m.pinned) return
-      const g = key(m)
-      groups.set(g, [...(groups.get(g) ?? []), i])
+      const g = `${key(m)}|${whoKey(m)}`
+      const parts = groups.get(g) ?? []
+      groups.set(g, parts)
+      const last = parts[parts.length - 1]
+      if (last && [...last, i].reduce((n, j) => n + sizeOf(items[j]!), 0) <= MEMORY_MERGE_TEXTS) last.push(i)
+      else parts.push([i])
     })
     const replaceAt = new Map<number, Memory>()
     const drop = new Set<number>()
-    for (const idx of groups.values()) {
+    for (const idx of [...groups.values()].flat()) {
       if (idx.length < 2) continue
       const members = idx.map((i) => items[i]!)
+      const names = Object.assign({}, ...members.map((m) => m.names ?? {})) as Record<string, string>
+      const who = [...new Set(members.flatMap((m) => m.who))].sort()
+      const beside = [...new Set(members.flatMap((m) => m.with ?? []))].filter((id) => !who.includes(id)).sort()
       const count = members.reduce((n, m) => n + (m.merged ?? 1), 0)
       const last = members.reduce((a, b) => (toMinutes(b.at) >= toMinutes(a.at) ? b : a))
       const districts = new Set(members.map((m) => m.where.district))
       const merged: Memory = {
         id: newId(), at: clone(last.at), where: districts.size === 1 && members[0]!.where.district !== undefined ? { district: members[0]!.where.district } : {},
-        who: [...new Set(members.flatMap((m) => m.who))].sort(), text: `合併 ${count} 筆：${members[0]!.text}等`, weight: 1, merged: count,
+        who, text: `合併 ${count} 筆：${members[0]!.text}等`, weight: 1, merged: count,
+        ...(beside.length > 0 ? { with: beside } : {}), ...(Object.keys(names).length > 0 ? { names } : {}),
       }
       for (const i of idx) drop.add(i)
       replaceAt.set(idx[idx.length - 1]!, merged)
@@ -214,7 +227,12 @@ export function compactMemories(list: Memory[], rules: MemoryRules, newId: () =>
     return items.flatMap((m, i) => (replaceAt.has(i) ? [replaceAt.get(i)!] : drop.has(i) ? [] : [m]))
   }
   let out = pass(list, dayOf)
-  if (out.length > rules.limit) out = pass(out, (m) => Math.floor(dayOf(m) / rules.bucket_days))
+  const days = list.map(dayOf)
+  const span = Math.max(...days) + 1
+  for (let n = rules.bucket_days; out.length > rules.limit; n *= 2) {
+    out = pass(out, (m) => Math.floor(dayOf(m) / n))
+    if (n >= span) break
+  }
   return out
 }
 
@@ -232,12 +250,19 @@ export function whereOf(loc: { district?: string; block?: string; facility?: str
 const withParty = (draft: ReportDraft): boolean =>
   draft.kind === 'combat' || draft.kind === 'netrun' || draft.kind === 'broadcast' || (draft.kind === 'gig' && draft.action !== undefined && !draft.action.startsWith('fixer.'))
 
+/** 網內的事（潛入、竄網、內海的戰鬥、人在內海時做的別的事）：看報告自己與進行中的活動。 */
+const NET_ACTS = ['dive', 'netrun']
+const netDraft = (k: Pick<Kernel, 'activity'> | undefined, state: GameState, draft: ReportDraft): boolean =>
+  draft.kind === 'netrun' || draft.location.subnet !== undefined || draft.timeline.some((b) => b.layer === 'net') || (k?.activity.active(state).some((a) => NET_ACTS.includes(a.kind)) ?? false)
+/** 沒有橋的人進不了內海（actor.ext.bridge 明寫 null；沒寫的當有）。 */
+export const bridgeless = (state: Pick<GameState, 'actors'>, id: string): boolean => state.actors[id]?.ext.bridge === null
+
 /** 變更裡帶著對方是誰（npc）的：認識一個人、接案與入帳的中間人。 */
 const NPC_OPS = ['npcs.meet', 'fixer.take', 'fixer.settle']
 const PAYOUT = 'fixer.payout'
 
-/** 這份報告碰到的人：一起做這件事的隊友（withParty）、報告寫明的隊伍、報告裡出現而且已經有關係條目的人（含這份報告才認識的）、親密度有變的人。不含主角。 */
-export function participantsOf(state: GameState, draft: ReportDraft): string[] {
+/** 這份報告碰到的人：一起做這件事的隊友（withParty）、報告寫明的隊伍、報告裡出現而且已經有關係條目的人（含這份報告才認識的）、親密度有變的人。不含主角。網內的事不含沒有橋的隊友（人在艙外）。 */
+export function participantsOf(state: GameState, draft: ReportDraft, k?: Pick<Kernel, 'activity'>): string[] {
   const seen = new Set<string>()
   const add = (v: unknown): void => {
     if (typeof v === 'string' && v) seen.add(v)
@@ -256,8 +281,10 @@ export function participantsOf(state: GameState, draft: ReportDraft): string[] {
     }
   }
   for (const c of draft.changes) if (NPC_OPS.includes(c.op)) see(c.npc)
-  if (withParty(draft)) for (const id of state.party) add(id)
-  for (const p of draft.party) add(p.id)
+  const inNet = netDraft(k, state, draft)
+  const came = (id: string): boolean => !(inNet && bridgeless(state, id))
+  if (withParty(draft)) for (const id of state.party) if (came(id)) add(id)
+  for (const p of draft.party) if (came(p.id)) add(p.id)
   for (const id of appear) if (knows(state, id) || draft.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)) add(id)
   // 入帳那一份只記在中間人身上：一起去的人已經記在委託收尾那一筆
   if (draft.action !== PAYOUT) for (const id of affinityChanged(state, draft)) add(id)
@@ -364,7 +391,7 @@ export function memoryChanges(k: Kernel, state: GameState, draft: ReportDraft): 
   if (draft.outcome.amnesia === true) return []
   if (draft.action !== undefined && SKIP_PREFIX.some((p) => draft.action === p || draft.action!.startsWith(`${p}.`))) return []
   const adds = draft.changes.filter((c) => c.op === 'npcs.memory.add')
-  const who = participantsOf(state, draft)
+  const who = participantsOf(state, draft, k)
   const weight = importanceOf(k, state, draft, who)
   if (adds.length > 0) {
     // 事件自己用 memory 效果指定的照指定；AI 算關係寫的那幾句（auto）重要程度由程式照這份報告定，不是 AI 定
@@ -375,7 +402,8 @@ export function memoryChanges(k: Kernel, state: GameState, draft: ReportDraft): 
   const rules = lifeRules(k).memory
   // 發影片這類 broadcast 記在那個人身上：只留隊外認識的人；直播、節目、輿論戰的收尾隊友也算
   const people = draft.kind === 'broadcast' && !matches(draft.action, rules.broadcast_shared) ? who.filter((id) => !state.party.includes(id)) : who
-  return [{ op: 'npcs.memory.add', where: whereOf(draft.location), who: people, text: summaryOf(draft, rules.text_max), weight }]
+  // 入帳只記在中間人身上（participantsOf），一起做的隊友另外記著，不會被寫成沒參與
+  return [{ op: 'npcs.memory.add', where: whereOf(draft.location), who: people, text: summaryOf(draft, rules.text_max), weight, ...(draft.action === PAYOUT ? { with: [...state.party] } : {}) }]
 }
 
 // ---- 玩家的操作（報告 npc.memory） ----
@@ -465,12 +493,13 @@ export function registerMemory(k: Kernel): void {
   const textProblems = (t: unknown, max = 1000): string[] => (isText(t) && t.length <= max ? [] : [`text 要是 1～${max} 字的字串`])
 
   // 加一筆：時間是套用時的現在（沒給 at）；超過上限時在這一刻合併
-  k.changes.register<Change & { where?: MemoryWhere; who?: string[]; text: string; weight?: number; pinned?: boolean; at?: GameTime }>({
+  k.changes.register<Change & { where?: MemoryWhere; who?: string[]; text: string; weight?: number; pinned?: boolean; at?: GameTime; with?: string[] }>({
     op: 'npcs.memory.add', owner: OWNER,
     validate: (_s, c) => [
       ...textProblems(c.text), ...problemsOfWhere(c.where),
       ...(c.weight === undefined || isWeight(c.weight) ? [] : [`weight 要是 ${WEIGHTS.join('、')}`]),
       ...(c.who === undefined || (Array.isArray(c.who) && c.who.every(isText)) ? [] : ['who 要是 id 的陣列']),
+      ...(c.with === undefined || (Array.isArray(c.with) && c.with.every(isText)) ? [] : ['with 要是 id 的陣列']),
       ...(c.pinned === undefined || typeof c.pinned === 'boolean' ? [] : ['pinned 要是 true 或 false']),
       ...(c.at === undefined || isValidTime(c.at) ? [] : ['at 要是時間']),
     ],
@@ -478,9 +507,12 @@ export function registerMemory(k: Kernel): void {
       const s = ensureNpcs(state)
       const seq = (): string => `m${(s.memSeq = (s.memSeq ?? 0) + 1)}`
       const list = [...(s.memories ?? [])]
+      const who = sortedUnique(c.who)
+      const beside = sortedUnique(c.with).filter((id) => !who.includes(id) && id !== state.pc)
+      const names = Object.fromEntries(who.filter((id) => isTemp(state, id)).map((id) => [id, state.actors[id]!.name]))
       list.push({
-        id: seq(), at: clone(c.at ?? state.time), where: clone(c.where ?? {}), who: sortedUnique(c.who), text: c.text.trim(), weight: c.weight === undefined ? 1 : (c.weight as 1 | 2 | 3),
-        ...(c.pinned ? { pinned: true as const } : {}),
+        id: seq(), at: clone(c.at ?? state.time), where: clone(c.where ?? {}), who, text: c.text.trim(), weight: c.weight === undefined ? 1 : (c.weight as 1 | 2 | 3),
+        ...(c.pinned ? { pinned: true as const } : {}), ...(beside.length > 0 ? { with: beside } : {}), ...(Object.keys(names).length > 0 ? { names } : {}),
       })
       // 合併出來的排進等 AI 寫摘要的佇列：被合併的那一筆自己也在等的話，換成它原本的那幾句（它不在了）
       const queue = [...(s.merges ?? [])]
@@ -491,9 +523,10 @@ export function registerMemory(k: Kernel): void {
           if (at >= 0) texts.push(...queue.splice(at, 1)[0]!.texts)
           else texts.push(m.text)
         }
-        queue.push({ id: merged.id, texts: texts.slice(0, MEMORY_MERGE_TEXTS), who: [...merged.who] })
-      })
-      setMerges(s, queue.slice(-MEMORY_MERGE_QUEUE))
+        queue.push({ id: merged.id, texts, who: [...merged.who] })
+      }, (m) => queue.find((q) => q.id === m.id)?.texts.length ?? 1)
+      while (queue.length > 1 && queue.reduce((n, q) => n + q.texts.length, 0) > MEMORY_MERGE_WAIT) queue.shift()
+      setMerges(s, queue)
     },
   })
 
@@ -604,7 +637,10 @@ export function registerMemory(k: Kernel): void {
     // 這一份加了記憶、加完會超過上限（會合併）：宣告合併的摘要的填表代辦（AI 關著、沒有合併出東西，外殼那一邊就略過）
     const adds = [...draft.changes, ...changes].filter((c) => c.op === 'npcs.memory.add').length
     const merging = adds > 0 && (readNpcs(state).memories?.length ?? 0) + adds > lifeRules(k).memory.limit
-    if (!merging) return changes.length > 0 ? changes : undefined
+    // 這一份是寫回摘要的：佇列裡還有沒寫到的，接著再問下一批（每一份至少寫回一筆，一定會停）
+    const wrote = draft.changes.filter((c) => c.op === 'npcs.memory.summary').length
+    const more = wrote > 0 && (readNpcs(state).merges?.length ?? 0) > wrote
+    if (!merging && !more) return changes.length > 0 ? changes : undefined
     return { changes, forms: [{ form: MERGE_FORM, ref: MERGE_REF }] }
   })
 

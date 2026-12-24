@@ -19,7 +19,7 @@ import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { formatAmount } from '../../core/util/money'
 import { rewardStaples } from './rewardFormat'
-import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, bystandersFor, hasGearRecord, originFixerName, originFixerRole, peopleFor, profileFor } from './people'
+import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, peopleFor, profileFor, statusOf } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
@@ -77,10 +77,14 @@ export function herePriceRow(k: Kernel, s: GameState): string | undefined {
  * 沒有主角（預覽的範例狀態）時沒有這一行。
  */
 export const HERE_TEAM_NONE = '隊伍：沒有隊友，只有你一個人'
-export function hereTeamRow(s: GameState): string | undefined {
+export function hereTeamRow(s: GameState, k?: Kernel): string | undefined {
   if (!s.pc || !Array.isArray(s.party)) return undefined
-  const names = s.party.filter((id) => id !== s.pc).map((id) => s.actors[id]?.name).filter((n): n is string => typeof n === 'string' && n.trim() !== '')
-  return names.length > 0 ? `隊伍：${names.join('、')}（跟著你一起行動）` : HERE_TEAM_NONE
+  // 主角在內海時，沒有橋的隊友不算跟著（fix-long 2）
+  const outside = k ? leftOutside(k, s) : []
+  const nameOf = (id: ActorId): string[] => { const n = s.actors[id]?.name; return typeof n === 'string' && n.trim() !== '' ? [n] : [] }
+  const names = s.party.filter((id) => id !== s.pc && !outside.includes(id)).flatMap(nameOf)
+  const out = outside.flatMap(nameOf)
+  return `${names.length > 0 ? `隊伍：${names.join('、')}（跟著你一起行動）` : HERE_TEAM_NONE}${out.length > 0 ? `；${out.join('、')}沒有橋，留在內海外面` : ''}`
 }
 
 /**
@@ -118,12 +122,13 @@ export function hereRunProgressRow(k: Kernel, s: GameState): string | undefined 
   }
 }
 
-/** 一個人的一行：id：名字（關係）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
+/** 一個人的一行：id：名字（關係；現在的狀況）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
 function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
   const a = state.actors[id]
   if (!a) return null
   const rel = peopleFor(k, state, [id])[0]?.rel
-  return `${id}：${a.name}${rel ? `（${rel}）` : ''}`
+  const notes = [...(rel ? [rel] : []), ...statusOf(k, state, id)]
+  return `${id}：${a.name}${notes.length > 0 ? `（${notes.join('；')}）` : ''}`
 }
 
 /**
@@ -150,7 +155,8 @@ export function registerBuiltinData(k: Kernel): void {
       // 出身的中間人（0e5；dev/adr/0105）：有才有，排在名字後面（配方照字數截時先截後面的屬性與基本功，不先截它）
       const fixer = originFixerName(k, s)
       const fixerRole = fixer ? originFixerRole(k, s) : undefined
-      return [`名字：${a.name}`, ...(fixer ? [`出身的中間人：${fixer}${fixerRole && fixerRole !== fixer ? `（${fixerRole}）` : ''}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
+      const status = statusOf(k, s, id)
+      return [`名字：${a.name}${status.length > 0 ? `（現在：${status.join('、')}）` : ''}`, ...(fixer ? [`出身的中間人：${fixer}${fixerRole && fixerRole !== fixer ? `（${fixerRole}）` : ''}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
     },
   })
   define({
@@ -165,14 +171,14 @@ export function registerBuiltinData(k: Kernel): void {
       const l = loc(s)
       const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const names = where !== '' ? placeNames(k, l) : ''
-      const near = bystandersFor(k, s, s.pc ? [s.pc] : []).map((b) => (b.role ? `${b.name}（${b.role}）` : b.name))
+      const near = nearbyRows(k, s)
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
       const home = net.places.length > 0 ? undefined : hereHomeRow(k, s)
       // 物價（0hn）：現實世界的位置才有（在網內時不列）
       const price = net.places.length > 0 ? undefined : herePriceRow(k, s)
       // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
-      const team = hereTeamRow(s)
+      const team = hereTeamRow(s, k)
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)

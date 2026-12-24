@@ -23,6 +23,8 @@ export interface Favor {
   /** 什麼時候記下的 */
   at: GameTime
   note?: string
+  /** 記下時的名字：只有臨時人物有（離場之後狀態與內容都查不到他） */
+  name?: string
 }
 
 export interface FavorsState {
@@ -59,6 +61,12 @@ export function nameOf(k: Pick<Kernel, 'content'>, state: GameState, who: string
   const n = k.content.get('npc', who)
   if (n) return String(n.name ?? who)
   return state.actors[who]?.name ?? who
+}
+
+/** 一筆人情的對象的名字：查不到人（臨時人物離場了）就用記下時的名字。 */
+export function favorWho(k: Pick<Kernel, 'content'>, state: GameState, f: Pick<Favor, 'who' | 'name'>): string {
+  const name = nameOf(k, state, f.who)
+  return name === f.who && f.name !== undefined ? f.name : name
 }
 
 /** 一個 who 合不合格：查得到的人（內容或狀態裡的非主角角色）或勢力，或 `$a` 這類登場角色的代號。 */
@@ -139,7 +147,7 @@ function pick(k: Pick<Kernel, 'content'>, state: GameState, q: SpendQuery): { fa
   }
   const sizeName = SIZE_NAME[q.size]
   if (q.who === undefined) return { block: `沒有人欠你可以當${sizeName}人情用的人情。` }
-  const who = nameOf(k, state, q.who)
+  const who = mine[0] ? favorWho(k, state, mine[0]) : nameOf(k, state, q.who)
   return mine.length === 0
     ? { block: `${who}沒有欠你人情。` }
     : { block: `${who}欠你的人情是${[...new Set(mine.map((f) => SIZE_NAME[f.size]))].join('、')}的，頂不了一個${sizeName}人情。` }
@@ -159,7 +167,7 @@ export function spend(k: Pick<Kernel, 'content'>, state: GameState, q: SpendQuer
   const r = pick(k, state, q)
   if ('block' in r) throw new ActionBlocked(r.block)
   const f = r.favor
-  const who = nameOf(k, state, f.who)
+  const who = favorWho(k, state, f)
   const line = `用掉：${who}欠你的一個${SIZE_NAME[f.size]}人情${r.asSize ? `（當${SIZE_NAME[r.asSize]}的用，整筆用掉）` : ''}`
   return {
     kind: 'social', action: 'favor.use', ...(state.pc ? { actor: state.pc } : {}), location: clone(state.location), party: [], timeline: [],
@@ -180,7 +188,7 @@ export function call(k: RulesKernel, state: GameState, id: string, answer: 'do' 
   const f = favorsOf(state).owed_by_pc.find((x) => x.id === id)
   if (!f) throw new ActionBlocked('你沒有欠這一筆人情（可能已經還掉了）。')
   if (answer !== 'do' && answer !== 'refuse') throw new Error(`被討的回答只能是 do 或 refuse（拿到 ${String(answer)}）`)
-  const who = nameOf(k, state, f.who)
+  const who = favorWho(k, state, f)
   const base = { kind: 'social' as const, action: 'favor.called', actor: state.pc, location: clone(state.location), party: [], timeline: [] }
   if (answer === 'do') {
     return { ...base, changes: [{ op: 'favor.spend', dir: 'owed_by_pc', id }], outcome: { result: 'do', summary: `你答應了${who}的請託，這一筆人情清掉了。` }, narration: { results: [`還清：你欠${who}的一個${SIZE_NAME[f.size]}人情`] } }

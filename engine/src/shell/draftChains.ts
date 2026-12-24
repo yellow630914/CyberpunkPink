@@ -26,7 +26,7 @@ import type { EventGateResult } from './ai/eventGate'
 import { applyGate, castStateOf, eventGateInput, hasAiGate } from './ai/eventGate'
 import type { NarratedInput } from './narrated'
 import { narrateInputOf } from './narrated'
-import { relateFrame } from './ai/people'
+import { leftOutside, relateFrame } from './ai/people'
 import { arrivalState, entersNewPlace } from './arrival'
 
 /** 一條草稿鏈的寫法。 */
@@ -90,7 +90,9 @@ export function draftTemplate(spec: DraftChainSpec): ChainTemplate {
 /** 這一次算關係看的人：草稿的 actor 與 party，再接掛點 relate.cast 的回答（relateCast：去重、只留 NPC、最多 8 位）。 */
 export function draftCast(k: Kernel, state: GameState, draft: ReportDraft): RelateInput['cast'] {
   const at = castStateOf(k, state, draft)
-  return relateCast(at, [draft.actor, ...draft.party.map((p) => p.id), ...relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })])
+  // 主角在內海時，沒有橋的隊友留在外面，不在場
+  const outside = leftOutside(k, state)
+  return relateCast(at, [draft.actor, ...draft.party.map((p) => p.id).filter((id) => !outside.includes(id)), ...relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })])
 }
 
 /** 草稿裡已經有親密度變更的人（量表 affinity 的 meter 變更的 key；0bp）。 */

@@ -10,7 +10,7 @@ import {
   archiveCandidates, archiveEntryOf, archiveKeepIds, archiveReports, carryArchive, clone, formChangeProblems, logArchiveOf, logArchiveProblems, logKeepAnswers,
   logKeepOf, logUsage, numericDiff, sectionOf, toMinutes, unpackSave, usageOfAttempts, validateState,
 } from '../../src'
-import { MEMORY_MERGE_QUEUE, MERGE_FORM, MERGE_REF, editMemory, forgetMemory, memoriesOf, memoryMergesOf } from '../../src/features/npcs'
+import { MEMORY_MERGE_QUEUE, MEMORY_MERGE_WAIT, MERGE_FORM, MERGE_REF, editMemory, forgetMemory, memoriesOf, memoryMergesOf } from '../../src/features/npcs'
 import { makeBattleGame, makeCityGame, makeGame, makeState, observed, stateHash } from '../../src/testkit'
 import { PROMPT_DEFAULTS, PROMPT_SAMPLES } from '../../data/prompts'
 
@@ -427,7 +427,9 @@ describe('不變式 2060：合併照舊是程式做的；合併出來的排進�
     for (const m of list) expect(m.text).toMatch(/^合併 \d+ 筆：/)
     const queue = memoryMergesOf(game.state)
     expect(queue.length).toBeGreaterThan(0)
-    expect(queue.length).toBeLessThanOrEqual(MEMORY_MERGE_QUEUE)
+    // 每一筆合併都等著，一筆也不漏；總句數有上限（fix-long T4）
+    expect(new Set(queue.map((q) => q.id))).toEqual(new Set(list.map((m) => m.id)))
+    expect(queue.reduce((n, q) => n + q.texts.length, 0)).toBeLessThanOrEqual(MEMORY_MERGE_WAIT)
     for (const q of queue) {
       const m = list.find((x) => x.id === q.id)!
       expect(m).toBeDefined()
@@ -452,18 +454,18 @@ describe('不變式 2061：AI 寫的摘要原樣寫回；AI 不可用就是程�
     return { json: { summaries: from.map((o) => ({ id: [o.id], text: `  <和陌生人 Zed>一起的那幾天 ${o.id}  ` })) } }
   }
 
-  it('AI 開著：每一筆合併的字換成 AI 交的那一句（原樣，不篩選）；佇列清空；一份 form.fill 帶這一次的用量', async () => {
-    const { game, fake } = makeCityGame({ fake: { byTask: { memory_merge: [oddReply] } } })
+  it('AI 開著：每一筆合併的字換成 AI 交的那一句（原樣，不篩選）；佇列清空；一次請求最多 MEMORY_MERGE_QUEUE 筆，寫回之後接著問下一批，每一批一份 form.fill 帶那一次的用量', async () => {
+    const { game, fake } = makeCityGame({ fake: { byTask: { memory_merge: Array.from({ length: 12 }, () => oddReply) } } })
     game.commit(dailies(260))
-    // 一次合併出來的比佇列的上限多：更早的那幾筆不等（留程式的字），佇列裡的那幾筆等 AI
+    // 一次合併出來的比一次請求的上限多：分好幾次問，全部都換
     const waiting = memoryMergesOf(game.state).map((q) => q.id)
-    expect(waiting.length).toBe(MEMORY_MERGE_QUEUE)
+    expect(waiting.length).toBeGreaterThan(MEMORY_MERGE_QUEUE)
     await game.formsIdle()
-    for (const m of merged(game)) expect(m.text).toEqual(waiting.includes(m.id) ? `<和陌生人 Zed>一起的那幾天 ${m.id}` : expect.stringMatching(/^合併 \d+ 筆：/))
+    for (const m of merged(game)) expect(m.text).toBe(`<和陌生人 Zed>一起的那幾天 ${m.id}`)
     expect(memoryMergesOf(game.state)).toEqual([])
     const fills = game.state.reports.filter((r) => r.action === FORM_FILL_ACTION)
-    expect(fills).toHaveLength(1)
-    expect(fills[0]!.narration?.usage?.input).toBeGreaterThan(0)
+    expect(fills).toHaveLength(Math.ceil(waiting.length / MEMORY_MERGE_QUEUE))
+    for (const f of fills) expect(f.narration?.usage?.input).toBeGreaterThan(0)
     // 請求只有被合併的那幾筆原本的字與參與人的名字
     const req = fake!.requestsFor(MERGE_FORM)[0]!
     expect(sectionOf(req, 'merged')).toContain('日常')
@@ -482,7 +484,7 @@ describe('不變式 2061：AI 寫的摘要原樣寫回；AI 不可用就是程�
   it('等 AI 的時候玩家改寫了那一筆（editMemory）：玩家寫的留著，AI 回來不蓋；刪掉的也不再等', async () => {
     let release!: () => void
     const hold = new Promise<void>((r) => { release = r })
-    const { game } = makeCityGame({ fake: { byTask: { memory_merge: [(req) => ({ ...oddReply(req), hold })] } } })
+    const { game } = makeCityGame({ fake: { byTask: { memory_merge: [(req) => ({ ...oddReply(req), hold }), ...Array.from({ length: 11 }, () => oddReply)] } } })
     game.commit(dailies(260))
     const queue = memoryMergesOf(game.state)
     expect(queue.length).toBeGreaterThan(1)
