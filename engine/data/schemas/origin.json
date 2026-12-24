@@ -52,6 +52,15 @@
         "ref": "residence"
       }
     },
+    "start_vehicle": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "開局的車",
+        "help": "載具（vehicle）的 id，例 vh_street_used；選填（CHARACTER 2.3 節）。建角提交時主角就有這一台；沒寫就沒有車。查不到的載具擋載入。",
+        "ref": "vehicle"
+      }
+    },
     "class_note": {
       "$ref": "cpp:text",
       "x-cpp": {
@@ -390,6 +399,7 @@
       "line": "每一個欄位都寫到",
       "home": "示範的家",
       "residence": "rs_hive_tower4",
+      "start_vehicle": "vh_street_used",
       "skill_bonus": {
         "negotiate": 1,
         "streetwise": 2

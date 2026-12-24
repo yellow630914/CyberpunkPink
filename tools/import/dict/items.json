@@ -88,16 +88,16 @@
       },
       {
         "name": "汽車",
-        "src": "docs/gear/ITEMS.md:3462",
+        "src": "docs/gear/ITEMS.md:3463",
         "section": "14.3 載具"
       },
       {
         "name": "浮空車",
-        "src": "docs/gear/ITEMS.md:3467",
+        "src": "docs/gear/ITEMS.md:3468",
         "section": "14.3 載具"
       }
     ],
-    "distinct_ids": 1732,
+    "distinct_ids": 1733,
     "ids_with_several_names": {
       "cyb_eden_performer_fullsugar": [
         "伊甸園 伶・全糖",
@@ -12043,212 +12043,219 @@
       "table": "名字",
       "grade": "I"
     },
+    "二手街車": {
+      "id": "vh_street_used",
+      "src": "docs/gear/ITEMS.md:3458",
+      "section": "14.3 載具",
+      "table": "名字",
+      "grade": "I"
+    },
     "夜櫻": {
       "id": "vh_yozakura",
-      "src": "docs/gear/ITEMS.md:3458",
+      "src": "docs/gear/ITEMS.md:3459",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "咆哮": {
       "id": "vh_howl",
-      "src": "docs/gear/ITEMS.md:3459",
+      "src": "docs/gear/ITEMS.md:3460",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "二手夜櫻": {
       "id": "vh_yozakura_used",
-      "src": "docs/gear/ITEMS.md:3460",
+      "src": "docs/gear/ITEMS.md:3461",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "二手咆哮": {
       "id": "vh_howl_used",
-      "src": "docs/gear/ITEMS.md:3461",
+      "src": "docs/gear/ITEMS.md:3462",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "二手轎車": {
       "id": "vh_sedan_1",
-      "src": "docs/gear/ITEMS.md:3463",
+      "src": "docs/gear/ITEMS.md:3464",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "騾子": {
       "id": "vh_mule",
-      "src": "docs/gear/ITEMS.md:3464",
+      "src": "docs/gear/ITEMS.md:3465",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "二手騾子": {
       "id": "vh_mule_used",
-      "src": "docs/gear/ITEMS.md:3465",
+      "src": "docs/gear/ITEMS.md:3466",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "改裝車": {
       "id": "vh_rigged",
-      "src": "docs/gear/ITEMS.md:3466",
+      "src": "docs/gear/ITEMS.md:3467",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "雲梭": {
       "id": "vh_cloudshuttle",
-      "src": "docs/gear/ITEMS.md:3468",
+      "src": "docs/gear/ITEMS.md:3469",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "渦輪加壓": {
       "id": "vm_turbo",
-      "src": "docs/gear/ITEMS.md:3485",
+      "src": "docs/gear/ITEMS.md:3486",
       "section": "14.3 載具",
       "table": "名字"
     },
     "大型貨架": {
       "id": "vm_rack_big",
-      "src": "docs/gear/ITEMS.md:3486",
+      "src": "docs/gear/ITEMS.md:3487",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加大後車廂": {
       "id": "vm_trunk",
-      "src": "docs/gear/ITEMS.md:3487",
+      "src": "docs/gear/ITEMS.md:3488",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加厚裝甲板": {
       "id": "vm_plate",
-      "src": "docs/gear/ITEMS.md:3488",
+      "src": "docs/gear/ITEMS.md:3489",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加油站與修車廠": {
       "id": "gas_garage",
-      "src": "docs/gear/ITEMS.md:3494",
+      "src": "docs/gear/ITEMS.md:3495",
       "section": "14.3 載具",
       "table": "名字"
     },
     "二手車行": {
       "id": "used_car_lot",
-      "src": "docs/gear/ITEMS.md:3495",
+      "src": "docs/gear/ITEMS.md:3496",
       "section": "14.3 載具",
       "table": "名字"
     },
     "載具改裝": {
       "id": "vehicle_mod_shop",
-      "src": "docs/gear/ITEMS.md:3496",
+      "src": "docs/gear/ITEMS.md:3497",
       "section": "14.3 載具",
       "table": "名字"
     },
     "雙聯輕機槍": {
       "id": "mw_twin_lmg",
-      "src": "docs/gear/ITEMS.md:3515",
+      "src": "docs/gear/ITEMS.md:3516",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "火箭莢艙": {
       "id": "mw_rocket_pod",
-      "src": "docs/gear/ITEMS.md:3516",
+      "src": "docs/gear/ITEMS.md:3517",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "舊式機槍": {
       "id": "mw_old_mg",
-      "src": "docs/gear/ITEMS.md:3517",
+      "src": "docs/gear/ITEMS.md:3518",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "衝鋒機砲": {
       "id": "mw_burst_autocannon",
-      "src": "docs/gear/ITEMS.md:3518",
+      "src": "docs/gear/ITEMS.md:3519",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "刃臂": {
       "id": "mw_blade_arm",
-      "src": "docs/gear/ITEMS.md:3519",
+      "src": "docs/gear/ITEMS.md:3520",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "粒子刃": {
       "id": "mw_particle_blade",
-      "src": "docs/gear/ITEMS.md:3520",
+      "src": "docs/gear/ITEMS.md:3521",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "主砲": {
       "id": "mw_main_cannon",
-      "src": "docs/gear/ITEMS.md:3521",
+      "src": "docs/gear/ITEMS.md:3522",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "智慧步槍": {
       "id": "mw_smart_rifle",
-      "src": "docs/gear/ITEMS.md:3522",
+      "src": "docs/gear/ITEMS.md:3523",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "飛劍": {
       "id": "mw_flying_sword",
-      "src": "docs/gear/ITEMS.md:3523",
+      "src": "docs/gear/ITEMS.md:3524",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "雷公・機載": {
       "id": "mw_thunder_god_onboard",
-      "src": "docs/gear/ITEMS.md:3524",
+      "src": "docs/gear/ITEMS.md:3525",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "電漿大劍": {
       "id": "mw_plasma_greatsword",
-      "src": "docs/gear/ITEMS.md:3525",
+      "src": "docs/gear/ITEMS.md:3526",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "霰彈砲": {
       "id": "mw_shotgun_cannon",
-      "src": "docs/gear/ITEMS.md:3526",
+      "src": "docs/gear/ITEMS.md:3527",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "鉻改手砲": {
       "id": "mw_chrome_hand_cannon",
-      "src": "docs/gear/ITEMS.md:3527",
+      "src": "docs/gear/ITEMS.md:3528",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "撞角": {
       "id": "mw_ram",
-      "src": "docs/gear/ITEMS.md:3528",
+      "src": "docs/gear/ITEMS.md:3529",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "輕機槍（撿來的）": {
       "id": "mw_lmg_scavenged",
-      "src": "docs/gear/ITEMS.md:3529",
+      "src": "docs/gear/ITEMS.md:3530",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"

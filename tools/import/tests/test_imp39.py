@@ -35,7 +35,7 @@ class LegacyCopy(unittest.TestCase):
             # start_furniture（開局擺在家裡的家具；FIX-start-bed，CHARACTER 2.3 節）同 residence：只進總包、不寫回 engine/data（engine/data 的 origin 不動）
             # fame（歡場、櫻町的固定豔名；0kq-XB，dict/origin_fame.json）同 residence：CORE_PACK 沒有街區，寫進 engine/data 會讓只載核心包的世界載入失敗
             if k == 'origin':
-                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested', 'residence', 'start_furniture', 'fame')} for e in got]
+                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested', 'residence', 'start_furniture', 'start_vehicle', 'fame')} for e in got]
             if k == 'arena_foe':   # 0cs-5C 補了 venues（LEWD_SYSTEM 6.3 的 venues 表）：只進總包、不寫回 engine/data
                 got = [{f: v for f, v in e.items() if f != 'venues'} for e in got]
             self.assertEqual(got, raw, k)

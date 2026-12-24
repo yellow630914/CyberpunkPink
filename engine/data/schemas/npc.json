@@ -493,6 +493,15 @@
         "widget": "json"
       }
     },
+    "bridge_bp": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "身上的橋",
+        "help": "橋的設計圖的 id，例 cyb_hive_generic_100；選填，要和橋的四項參數一起寫。這個人變成角色時裝在身上。查不到、不是橋擋載入。",
+        "ref": "blueprint"
+      }
+    },
     "kit": {
       "type": "array",
       "items": {
@@ -994,6 +1003,7 @@
       "skills": {
         "firearms": 2
       },
+      "bridge_bp": "cyb_hive_generic_100",
       "kit": [
         {
           "id": "wpn_demo_pistol",

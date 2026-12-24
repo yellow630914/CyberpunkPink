@@ -3,7 +3,7 @@
 
 npc（NPCS 1.5 資料對照表）：id、名字、kind、gender、age、faction、home（區／街區）、paths（路數、位置、階；只有 runner）。
   occupation：該人那一節標題「——」後面的第一段（「｜」之前；NPCS 第 2～10 節的標題格式）。
-  note：出處與文件沒寫的結構欄位。不寫：外觀、性格等文字欄（第 2～10 節的內文，這一批只做骨架）、bridge、sink、tendencies、affinity_gates、secret.gate（表下註：文件沒寫）。
+  note：出處與文件沒寫的結構欄位。不寫：外觀、性格等文字欄（第 2～10 節的內文，這一批只做骨架）、bridge（第 4 節「潛網者的橋」那七位以外）、sink、tendencies、affinity_gates、secret.gate（表下註：文件沒寫）。
   haunts（IMP-58）：NPCS 14.2 的出沒表（每位固定 NPC 的行程整理成 街區＋設施＋時段＋星期＋權重；來源欄「暫定」的是沒寫行程的人照 14.4 的預設）；
     街區與設施標記要在 out/block.json 與地圖上（要在 world_geo.py 之後跑）；網內的人（14.3）沒有出沒表。
   kit（0dc；B120）：NPCS 第 4 節「夥伴的起始裝備」表的 `kit` 欄（反引號裡的 id，用「、」分開；`id` ×N 是數量）；表上沒有的人不寫。
@@ -87,6 +87,28 @@ def _kits(doc, hs) -> tuple[dict, dict]:
     return out, line
 
 
+BRIDGE_PARAMS = ('sensitivity', 'tolerance', 'craving', 'docility')
+
+
+def _bridges(doc, hs) -> tuple[dict, dict]:
+    """NPCS 第 4 節「潛網者的橋」表（fix-decisions D2）→ ({npc id: (橋的設計圖 id, 四項參數)}, {npc id: 行號})。"""
+    sec = next(h for h in hs if h.text.startswith('4. '))
+    out, line = {}, {}
+    for t in md.tables(doc, sec.line, sec.end, hs):
+        if '`bridge_bp`' not in ''.join(t.header):
+            continue
+        ib = next(i for i, h in enumerate(t.header) if '`bridge_bp`' in h)
+        ip = next(i for i, h in enumerate(t.header) if '`bridge`' in h)
+        for r in t.rows:
+            nid = tick(r.cells[1])
+            vals = [int(x) for x in re.findall(r'\d+', r.cells[ip])]
+            if len(vals) != 4:
+                raise ValueError(f'NPCS 第 {r.line} 行：{nid} 的橋參數要是四個數字')
+            out[nid] = (tick(r.cells[ib]), dict(zip(BRIDGE_PARAMS, vals)))
+            line[nid] = r.line
+    return out, line
+
+
 def convert_npcs(doc=None, out: str = OUT) -> dict:
     doc = doc or load_doc('NPCS')
     hs = md.headings(doc)
@@ -94,6 +116,7 @@ def convert_npcs(doc=None, out: str = OUT) -> dict:
     occ = _occupations(doc, hs)
     hauntmap, hauntline, hauntbad = _haunts_by_npc(doc, out)
     kits, kitline = _kits(doc, hs)
+    bridges, _bridgeline = _bridges(doc, hs)
     entries, src, unresolved = [], {}, list(hauntbad)
     for t in md.tables(doc, sec.line, sec.end, hs):
         if '`id`' not in t.header:
@@ -128,18 +151,20 @@ def convert_npcs(doc=None, out: str = OUT) -> dict:
                 e['haunts'] = hauntmap[nid]
             if nid in kits:
                 e['kit'] = kits[nid]
+            if nid in bridges:
+                e['bridge_bp'], e['bridge'] = bridges[nid]
             # 0kj：玩家在任務設計師的點名名單看得到 note，所以只放玩家看的白話（職業／身分，文件標題「名字——職業」那一半）；
             # 匯入出處（NPCS 1.5 第 N 行、haunts 第 N 行、kit 第 N 行）本來就記在 npc.src.json，不再寫進 note。
             if o:
                 e['note'] = o
             entries.append(e)
-            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else '') + ('；kit：4 夥伴的起始裝備' if nid in kits else ''), r.line)
+            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else '') + ('；kit：4 夥伴的起始裝備' if nid in kits else '') + ('；bridge、bridge_bp：4 潛網者的橋' if nid in bridges else ''), r.line)
             if not o:
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '標題沒有「——職業」可取，`occupation` 不寫'))
             if by['`gender`'] not in ('female', 'male', 'femboy', 'trans_f', 'futa'):
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '性別文件沒寫，`gender` 留空（NPCS 1.5 註）'))
     unresolved.append(unres('npc', '*', 'field-skipped', 0, '外觀、穿著、性格、公開來歷等文字欄', 'NPCS 第 2～10 節每人的 appearance、outfit、personality、background、work、wants、fears、leanings、hook、lines、pitch、adult_notes、secret、knows：這一批只做骨架，內文欄之後另一批轉'))
-    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'bridge、sink、tendencies、affinity_gates、secret.gate', 'NPCS 1.5 註：文件沒寫'))
+    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'bridge（七位潛網者以外）、sink、tendencies、affinity_gates、secret.gate', 'NPCS 1.5 註：文件沒寫'))
     # haunts（IMP-58）：14.2 是手整理的出沒表（行程文字 → 街區與設施）；沒有出沒表的人（網內的、只在委託裡登場的）列出來，不當成漏掉
     offnet = {r['npc'] for r in world_haunts.parse_offnet(doc)}
     for e in entries:

@@ -6071,3 +6071,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4594 | 做到成人階段的一班，那一區豔名 +`work_rule.fame_adult`（1），和成敗無關 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
 | 4595 | 場景與打工走效果 `fame_weekly`：合計每區每週實際加的點數不超過 `lewd_rule.fame_week_cap`（10），換週重算，別的來源不計入；AI 不能用 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
 | 4596 | 時段直播的打賞乘 `live_rule.slot.hour_tips`（1、2、3 小時：1、1.5、2），熱度與訂閱不乘；預覽、進行中與收播是同一個算式 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
+| 4597 | 路數有潛網者的固定 NPC 都寫 `bridge` 四項與 `bridge_bp`；變成角色時 `ext.bridge` 不是 null、身上有那一座橋、沉溺不低於下限 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
+| 4598 | 舊存檔補橋只補內建資料寫了橋、`ext.bridge` 是 null、身上沒有橋的人；玩家裝過的、玩家世界包寫的不動；活動或戰鬥進行中不補 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
+| 4599 | 車族開局擁有一台二手街車，列在總覽「身上已經有的」；沒寫 `start_vehicle` 的出身開局沒有車 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |

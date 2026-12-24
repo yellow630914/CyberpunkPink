@@ -17,6 +17,7 @@
 
 import type { Condition, Effect, Feature, GameState, Kernel, PassiveEffect } from '../../core'
 import { ContentError, clone, indoorHere, isSafeInt, passiveProblems } from '../../core'
+import { answerCreation, originVehicleProblems } from './creation'
 import { DRIVE_POINT, drive, driveArrival, driveBlock, driveQuote, driveTargets } from './drive'
 import { buyBlock, buyDraft, modBlock, modDraft, modPrice, pickBlock, pickDraft, repairBlock, repairDraft, repairHere, sellBlock, sellDraft, shopHere } from './shop'
 import { stashBlock, stashDraft, stashView } from './stash'
@@ -154,6 +155,8 @@ export const vehiclesFeature: Feature = {
 
     // ---- 掛點：summons 問、vehicles 回答（掛點由 summons 宣告；兩個功能不互相 import，這裡不靠型別認它） ----
     const on = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    // 建角：出身開局就有的那一台（creation.ts）
+    on('creation.step', OWNER, ((q: Parameters<typeof answerCreation>[1]) => answerCreation(k, q)) as (payload: never) => unknown)
     on('summons.vehicle', OWNER, ((q: CallQuery) => callAnswer(k, q)) as (payload: never) => unknown)
     on('summons.vehicle_end', OWNER, ((q: EndQuery) => {
       if (!q.wrecked) return undefined
@@ -167,7 +170,7 @@ export const vehiclesFeature: Feature = {
     const k = kernel as Kernel
     if (!k.content.hasKind(VEHICLE_KIND)) return
     // 載具的效果：戰鬥效果的種類與被動效果的條件要等功能都裝好才查得出（0km-W10）
-    const problems: string[] = []
+    const problems: string[] = originVehicleProblems(k)
     for (const v of k.content.list<VehicleEntry>(VEHICLE_KIND)) {
       if (Array.isArray(v.on_call) && v.on_call.every(isRecordLike)) problems.push(...k.battle.effectProblems(v.on_call).map((m) => `${VEHICLE_KIND}/${v.id}：on_call：${m}`))
       if (Array.isArray(v.effects) && v.effects.every(isRecordLike)) problems.push(...passiveProblems(k, v.effects, 'effects', 'gear').map((m) => `${VEHICLE_KIND}/${v.id}：${m}`))

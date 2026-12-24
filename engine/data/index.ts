@@ -574,7 +574,7 @@ export const SOURCES_M7_DISTRICT: Record<string, string> = {
  * M7 載具、世界書、崑崙骨架（dev/work/M7-data-rules.md）。每一批的出處與暫定的格子；規格沒寫的值在工單「規格沒寫或對不上的」列出，由使用者裁決。
  */
 export const SOURCES_M7_RULES: Record<string, string> = {
-  vehicle: 'ITEMS 14.3（型號表：七款、II～III 各一筆；價格公式「載具基準 × 牌子係數」；牌子 id 照 ITEMS 1.2）；DATA 7.6；M7-vehicles。二手三筆（vh_*_used）的數字表上沒有，暫定算法見 PROVISIONAL_M7_RULES',
+  vehicle: 'ITEMS 14.3（型號表：七款、II～III 各一筆；價格公式「載具基準 × 牌子係數」；牌子 id 照 ITEMS 1.2）；DATA 7.6；M7-vehicles。二手四筆（vh_*_used）的數字表上沒有，暫定算法見 PROVISIONAL_M7_RULES',
   vehicle_mod: '欄位表 schemas/vehicle_mod.json 的四個例子；ITEMS 14.3 只定機制（詞綴、每台最多 3 個、三種效果），沒有清單，所以名字與價錢暫定；DATA 7.6',
   vehicle_shop: 'DATA 7.6（vehicle_shop 的 id 就是設施種類的 id）；SITES 薔薇驛一列（加油站、修車廠、載具改裝）與 16.1 節；哪一款在哪一家賣的分法 ITEMS 沒寫，暫定',
   vehicle_rule: 'DATA 7.6 與 M7-vehicles 的預設（DEFAULT_VEHICLE_RULE）；mod_discounts 的折扣：QUESTS「到哪算哪」結局表「走一趟」（rg_roam_end_ride）與野薔薇「一家人」（fc_rose_end_family），STORY_QUESTS 野薔薇一列，改裝費 ×0.8（暫定）；district_mult 與 no_drive 規格只有例子，不寫',
@@ -585,7 +585,7 @@ export const SOURCES_M7_RULES: Record<string, string> = {
 }
 
 export const PROVISIONAL_M7_RULES: Record<string, string[]> = {
-  vehicle: ['vh_yozakura_used', 'vh_howl_used', 'vh_mule_used（級 1、價 ×0.6 捨入到 10、trip_min +2、cover_hp −5，表上沒有二手的數字）'],
+  vehicle: ['vh_street_used（同款是街車 I：3,040 → 1,820）', 'vh_yozakura_used', 'vh_howl_used', 'vh_mule_used（級 1、價 ×0.6 捨入到 10、trip_min +2、cover_hp −5，表上沒有二手的數字）'],
   vehicle_mod: ['vm_turbo', 'vm_rack_big', 'vm_trunk', 'vm_plate（名字、價錢與效果都是欄位表例子）'],
   vehicle_shop: ['gas_garage（賣的 10 筆新車的分法）', 'used_car_lot', 'vehicle_mod_shop'],
   vehicle_rule: ['mod_discounts（兩個旗標任一個成立、×0.8）'],
