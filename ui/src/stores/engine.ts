@@ -161,7 +161,9 @@ import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
 import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
-import { whereNowView } from '@engine/src'
+import { routeToBlock, whereNowView } from '@engine/src'
+import type { RouteView } from '@engine/src'
+import type { Destination } from '../lib/wayView'
 import type { WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
@@ -454,6 +456,8 @@ export const useEngine = defineStore('engine', () => {
   const newGameSeq = ref(0)
   /** 讀檔成功的次數（0kd：指南的「開局就有的紅點不跳」要在開新局與讀檔時各做一次） */
   const loadSeq = ref(0)
+  /** 指路的目的地（玩家回饋③）：只是畫面記著的，不進存檔；開新局、讀檔時清掉 */
+  const destination = shallowRef<Destination | null>(null)
   /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
   const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean; /** 結算那一份報告的 id（結果卡串流顯示它的正文；M7-live-text-ui-2） */ report: string } | null>(null)
   const questRoll = shallowRef<{ quest: string; node: string; text: string } | null>(null)
@@ -844,6 +848,7 @@ export const useEngine = defineStore('engine', () => {
     const landed = (): void => {
       hold = null
       newGameSeq.value++
+      destination.value = null
       questResult.value = null; questRoll.value = null
       previewRules.value = null
       defeatDirection.value = ''
@@ -1169,7 +1174,7 @@ export const useEngine = defineStore('engine', () => {
     let err: string | null
     try { err = game.load(raw) } catch (e) { if (before) usePacks(before); throw e }
     if (err !== null && before) usePacks(before)
-    if (err === null) { loadSeq.value++; defeatDirection.value = ''; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
+    if (err === null) { loadSeq.value++; destination.value = null; defeatDirection.value = ''; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
     refresh()
     return err
   }
@@ -1948,6 +1953,11 @@ export const useEngine = defineStore('engine', () => {
     view: (): WorldView => { void state.value; return worldView(game.k, game.state) },
     /** 區與街區怎麼連（城市地圖用） */
     graph: (): CityGraph => { void state.value; return cityGraph(game.k) },
+    /** 指路的目的地（lib/wayView）；沒選是 null。只記著要去哪，不走路 */
+    destination: (): Destination | null => destination.value,
+    setDestination: (d: Destination | null): void => { destination.value = d },
+    /** 往一塊街區怎麼走（引擎的 routeToBlock；純讀）：下一塊、要過幾個出口；街區不存在是 null */
+    routeTo: (block: string): RouteView | null => { void state.value; return routeToBlock(game.k, game.state, block) },
     /** 區域地圖：這一區的街區、設施、要地入口與連接（0dt） */
     region: (district?: string) => { void state.value; return worldRegion(game.k, game.state, district) },
     /** 內容的原始資料（區、街區的名字與內容多給的欄位；顯示用，不是規則） */

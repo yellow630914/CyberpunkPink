@@ -6055,3 +6055,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4578 | 特質與生命軌跡的效果沒有算時，句子不含效果種類與驗證錯誤；種類在 `from`，錯誤在 `limit` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts`、`engine/tests/features/M4-creation-lifepath.test.ts` |
 | 4579 | `roster_add` 指到還不是角色的內容 NPC 時，結果行與紀錄行寫內容裡的名字 | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts` |
 | 4580 | `favor.spend` 沒指定 id 時，說明不查帳：寫變更帶的 `name`，沒有就寫 `who` 的名字，再沒有寫「別人」；經 `favor_spend` 與戰鬥結束用掉的一定帶 `name` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts`、`engine/tests/whitebox/wb5c-favors.whitebox.test.ts` |
+| 4581 | 指路只標示、不代走：設定目的地不改變主角的位置與時間 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4582 | 指的出口是引擎 `routeToBlock` 的下一塊在這張圖上的出口；照著一塊一塊走到得了目的地，到了就沒有指路 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4583 | 目的地是設施時，到了那一塊改標設施，站上去或進到裡面才算到；人在別間店裡時標門口 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4584 | 該走的出口走不了時，寫引擎給的原因 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
+| 4585 | 指路的目的地不進存檔，開新局與讀檔時清掉 | 使用者 2026-12-24（玩家回饋③） | `ui/tests/fixui/fix-long-T9-way.test.ts` |
