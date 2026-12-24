@@ -51,4 +51,4 @@
 
 ## 存檔證據（dev/reports/long-game/saves/）
 
-L2-D8、L2-D14、L4-D10（湊出來豔名）、L5-D10（記憶合併後；L5 錯誤 17）、L1-repro-21、L1-repro-24、L3-headlamp。
+各局最後一天：L1-D14、L2-D14、L3-D10、L4-D10（湊出來豔名）、L5-D10（記憶合併後；L5 錯誤 17）、L6-D10、L7-D10、L8-D10；另有 L2-D8、L8-D9（第 9 天記憶題後）、L1-repro-21、L1-repro-24、L3-headlamp。
