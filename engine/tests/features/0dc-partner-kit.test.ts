@@ -50,12 +50,13 @@ describe('資料：十二位夥伴各有一份起始裝備（npc.kit）', () => 
       // 0g1：槍之後接著一套基本衣物（細節在 0g1-partner-wear.test.ts）
       expect(npc.get(id)!.kit![0], id).toEqual({ id: weapon })
     }
-    for (const n of C.npc!) if (!(n.id in KIT)) expect(n.kit, n.id).toBeUndefined()
+    // 不是夥伴的三位潛網者只帶內海的構裝（fix-r52 E4）
+    for (const n of C.npc!) if (!(n.id in KIT)) expect(((n.kit ?? []) as Rec[]).filter((e) => !String(e.id).startsWith('cs_')), n.id).toEqual([])
   })
 
   it('kit 的每一件都是現成的武器設計圖：I～II 級、不限出身、現實用的手槍（射程從 1 起，打得到任何一格）', () => {
     for (const [id, n] of npc) for (const e of (n.kit ?? []) as Array<{ id: string; qty?: number }>) {
-      if (e.id.startsWith('wear_')) continue // 0g1：衣物（見 0g1-partner-wear.test.ts）
+      if (e.id.startsWith('wear_') || e.id.startsWith('cs_')) continue // 0g1：衣物（見 0g1-partner-wear.test.ts）；構裝見 fix-r52-E4.test.ts
       const b = bp.get(e.id)
       expect(b, `${id} 的 ${e.id}`).toBeDefined()
       expect(b!.kind).toBe('weapon')

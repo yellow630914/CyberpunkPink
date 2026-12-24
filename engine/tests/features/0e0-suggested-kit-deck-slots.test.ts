@@ -236,7 +236,9 @@ describe('0e0：開局的構裝裝進槽的規則（建角那一份報告送出�
     const g = start('corp', [{ id: ST }])
     expect(deckOf(g.k, g.state, 'pc').has).toBe(false)
     expect(deckExtOf(g.state, 'pc').slots).toEqual([])
-    expect(countItem(g.state.inventory, ST)).toBe(1)
+    // 主角選的一件，加上開場夥伴（潘妮）自己帶來的（npc.kit；fix-r52 E4）
+    const theirs = g.state.reports.flatMap((r) => (r.action === 'roster.join' ? r.changes : [])).filter((c) => c.op === 'item' && c.id === ST).length
+    expect(countItem(g.state.inventory, ST)).toBe(1 + theirs)
   })
 
   it('預設化身還在（只多寫槽，不蓋掉 ext.deck 的其他欄位）', () => {

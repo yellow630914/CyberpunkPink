@@ -364,9 +364,9 @@ describe('不變式 3504 癸：秘密——阿徹那條仍掛 fc_guard，沒有�
     const e = FORMAL.content.lore_entry!.find((x) => x.id === 'lore_secret_060')!
     expect(e.extensions.cpp.mode).toBe('keyword')
     expect(e.extensions.cpp.gate).toEqual({ flags: ['story:fc_guard_che_secret'] })
-    expect(gates()['NPCS:1556']).toMatchObject({ flags: ['fc_guard_che_secret'], basis: 'line', quest: 'fc_guard' })
+    expect(gates()['NPCS:1573']).toMatchObject({ flags: ['fc_guard_che_secret'], basis: 'line', quest: 'fc_guard' })
     const fromGrad = Object.entries(gates()).filter(([, v]) => (v as Rec).quest === 'oth_graduation').map(([k]) => k).sort()
-    expect(fromGrad).toEqual(['NPCS:1099', 'NPCS:1121'])   // 0jb：光、冬華
+    expect(fromGrad).toEqual(['NPCS:1116', 'NPCS:1138'])   // 0jb：光、冬華
     const gated = FORMAL.content.lore_entry!.filter((e2) => JSON.stringify(e2.extensions?.cpp?.gate ?? {}).includes('oth_graduation')).map((e2) => e2.id).sort()
     expect(gated).toEqual(['lore_secret_039', 'lore_secret_040'])
   })

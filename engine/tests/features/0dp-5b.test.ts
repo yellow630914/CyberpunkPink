@@ -323,12 +323,12 @@ describe('0dp-5b：爆炸真相的秘密（世界書）', () => {
   it('不變式 3532 壬：別條線已掛的揭露條目沒有重掛：陸伯、喬、黛比、九姑、黑爾、赤鳶、凱特仍照原本的旗標', () => {
     const gates = JSON.parse(repoFile('tools/import/lore/reveal_gates.json')).gates as Rec
     expect(gates['NPCS:267'].flags).toEqual(['fx_lu_ledger_seen'])
-    expect(gates['NPCS:703'].flags).toEqual(['cp_jo_secret'])
+    expect(gates['NPCS:720'].flags).toEqual(['cp_jo_secret'])
     expect(gates['NPCS:448'].flags).toEqual(['bq_debbie_3'])
-    expect(gates['NPCS:1407'].flags).toEqual(['fx_lu_ledger_seen'])
-    expect(gates['NPCS:2453'].flags).toEqual(['bq_debbie_3'])
-    expect(gates['NPCS:2500'].flags).toEqual(['cp_jo_secret'])
-    expect(gates['NPCS:1143'].flags).toEqual(['fc_starbelle_party'])
+    expect(gates['NPCS:1424'].flags).toEqual(['fx_lu_ledger_seen'])
+    expect(gates['NPCS:2470'].flags).toEqual(['bq_debbie_3'])
+    expect(gates['NPCS:2517'].flags).toEqual(['cp_jo_secret'])
+    expect(gates['NPCS:1160'].flags).toEqual(['fc_starbelle_party'])
     const mine = Object.entries(gates).filter(([, v]) => (v as Rec).quest === 'oth_blast').map(([k]) => k)
     expect(mine).toEqual(['new:blast_2046'])
   })

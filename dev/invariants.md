@@ -6071,8 +6071,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4594 | 做到成人階段的一班，那一區豔名 +`work_rule.fame_adult`（1），和成敗無關 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
 | 4595 | 場景與打工走效果 `fame_weekly`：合計每區每週實際加的點數不超過 `lewd_rule.fame_week_cap`（10），換週重算，別的來源不計入；AI 不能用 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
 | 4596 | 時段直播的打賞乘 `live_rule.slot.hour_tips`（1、2、3 小時：1、1.5、2），熱度與訂閱不乘；預覽、進行中與收播是同一個算式 | 使用者 2026-12-24；dev/work/fix-decisions.md D3 | `engine/tests/features/fix-decisions-D3.test.ts` |
-| 4597 | 路數有潛網者的固定 NPC 都寫 `bridge` 四項與 `bridge_bp`；變成角色時 `ext.bridge` 不是 null、身上有那一座橋、沉溺不低於下限 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
-| 4598 | 舊存檔補橋只補內建資料寫了橋、`ext.bridge` 是 null、身上沒有橋的人；玩家裝過的、玩家世界包寫的不動；活動或戰鬥進行中不補 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
+| 4597 | 路數有潛網者的固定 NPC 都寫 `bridge` 四項、`bridge_bp`、`deck_bp`；變成角色時 `ext.bridge` 不是 null、身上有那一座橋與那一副甲板、沉溺不低於兩件合計 | 使用者 2026-12-24；dev/work/fix-decisions.md D2、dev/work/fix-r52.md E4 | `engine/tests/features/fix-decisions-D2.test.ts`、`engine/tests/features/fix-r52-E4.test.ts` |
+| 4598 | 舊存檔補橋只補內建資料寫了橋、`ext.bridge` 是 null、身上沒有橋的人；玩家裝過的、玩家世界包寫的不動；甲板只補有橋（或這次一起補）、腦裡沒有甲板、腦的槽放得下、沒給過（`npc_deck:<id>`）的人；活動或戰鬥進行中不補 | 使用者 2026-12-24；dev/work/fix-decisions.md D2、dev/work/fix-r52.md E4 | `engine/tests/features/fix-decisions-D2.test.ts`、`engine/tests/features/fix-r52-E4.test.ts` |
 | 4599 | 車族開局擁有一台二手街車，列在總覽「身上已經有的」；沒寫 `start_vehicle` 的出身開局沒有車 | 使用者 2026-12-24；dev/work/fix-decisions.md D2 | `engine/tests/features/fix-decisions-D2.test.ts` |
 | 4600 | 意識在網內（潛入中、子網、牆外）時沒有指路那一行與出口框；登出後目的地還在，又會出現 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts` |
 | 4601 | 人在自己的住處裡走路時，指路標的是大門，出不去的原因是引擎的 `home.exitBlock`；這一層沒有門口時不標街上的座標 | 使用者 2026-12-24；dev/work/fix-decisions.md D5 | `ui/tests/fixui/fix-decisions-D5.test.ts`、`ui/tests/fixui/fix-long-T9-way.test.ts` |
@@ -6093,3 +6093,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4616 | 回到快照（撤退、失敗、重來）時，存檔規則沿用現在的，不退回快照那一刻；一般的回退照舊整份還原 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `engine/tests/features/fix-r52-E1.test.ts` |
 | 4617 | 一局進行中，設定「遊戲」頁讀寫這個存檔的 `state.rules`，不動開新局的預設值；標題與建角一律改預設值；不能改時整組灰掉並寫引擎的原因 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |
 | 4618 | 設定「遊戲」頁的每一項存檔規則都有對應的引擎規則；瀏覽器裡已退役的欄位（報酬倍率、額外飾品格、帳單檔位）讀到就丟掉 | 使用者 2026-12-24（重驗 r52）；dev/work/fix-r52.md E1 | `ui/tests/fixui/fix-r52-E1.test.ts` |
+| 4619 | `npc.kit` 裡的構裝與快駭程式在進名冊的同一份報告裡放進背包，他的槽是空的就裝上，每人一次（`deck_kit:<id>`）；讀檔時剛補了甲板、而且在名冊上的一起給 | 使用者 2026-12-24；dev/work/fix-r52.md E4 | `engine/tests/features/fix-r52-E4.test.ts` |
+| 4620 | `deck_bp` 查不到、不是有原廠組合的甲板，或沒寫 `bridge_bp`，都擋載入 | 使用者 2026-12-24；dev/work/fix-r52.md E4 | `engine/tests/features/fix-r52-E4.test.ts` |

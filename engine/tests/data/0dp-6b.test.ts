@@ -238,10 +238,10 @@ describe('0dp6b：任務點照設計', () => {
 })
 
 describe('0dp6b：秘密（世界書）', () => {
-  it('不變式 3578 申：這條線不接新的揭露條目：赤鳶（NPCS:2500）仍接喬、卡門（NPCS:2547）仍接夜課；沒有 off 的（嵐由 0dp6a 接上）', () => {
+  it('不變式 3578 申：這條線不接新的揭露條目：赤鳶（NPCS:2517）仍接喬、卡門（NPCS:2564）仍接夜課；沒有 off 的（嵐由 0dp6a 接上）', () => {
     const gates = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/import/lore/reveal_gates.json', import.meta.url)), 'utf8')).gates as Rec
-    expect(gates['NPCS:2500'].flags).toEqual(['cp_jo_secret'])
-    expect(gates['NPCS:2547'].flags).toEqual(['os_carmen_done'])
+    expect(gates['NPCS:2517'].flags).toEqual(['cp_jo_secret'])
+    expect(gates['NPCS:2564'].flags).toEqual(['os_carmen_done'])
     for (const gt of Object.values(gates)) expect((gt as Rec).quest, JSON.stringify(gt)).not.toBe('end_gavel')
     const lore = FORMAL.content.lore_entry!
     const off = lore.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off').map((e) => e.id)

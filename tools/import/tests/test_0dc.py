@@ -42,7 +42,7 @@ class Kit(unittest.TestCase):
 
     def test_twelve_partners_have_kit(self):
         for nid, wpn in KIT.items():
-            kit = self.by[nid]['kit']
+            kit = [k for k in self.by[nid]['kit'] if not k['id'].startswith('cs_')]   # 潛網者的構裝：fix-r52 E4（test_fix_decisions_d2）
             self.assertEqual(kit[0], {'id': wpn}, nid)   # 第一件是槍（0dc）
             self.assertTrue(len(kit) >= 3 and all(k['id'].startswith('wear_') for k in kit[1:]), nid)   # 其餘是衣物（0g1：上身、下身、鞋；連身服佔上下兩格）
             self.assertIn('4 夥伴的起始裝備', str(self.r['src'][nid]))
@@ -50,7 +50,7 @@ class Kit(unittest.TestCase):
     def test_others_have_none(self):
         for nid, e in self.by.items():
             if nid not in KIT:
-                self.assertNotIn('kit', e, nid)
+                self.assertEqual([k for k in e.get('kit', []) if not k['id'].startswith('cs_')], [], nid)
 
     def test_validates(self):
         v = validate('npc', self.r['entries'], self.r['src'])

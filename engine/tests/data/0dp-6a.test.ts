@@ -241,10 +241,10 @@ describe('不變式 3540～3559 0dp6a：嵐的秘密（世界書）', () => {
     expect(off).toEqual([])
   })
 
-  it('reveal_gates.json 的 NPCS:2429 是 line、暫定、指到 end_fest，flag_source.line 指到立旗標的那一行', () => {
+  it('reveal_gates.json 的 NPCS:2446 是 line、暫定、指到 end_fest，flag_source.line 指到立旗標的那一行', () => {
     const gates = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/import/lore/reveal_gates.json', import.meta.url)), 'utf8')).gates as Rec
     const lines = readFileSync(fileURLToPath(new URL('../../../docs/content/QUESTS.md', import.meta.url)), 'utf8').split('\n')
-    const gt = gates['NPCS:2429']
+    const gt = gates['NPCS:2446']
     expect(gt.basis).toBe('line')
     expect(gt.tentative).toBe(true)
     expect(gt.quest).toBe('end_fest')
