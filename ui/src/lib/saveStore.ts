@@ -64,6 +64,8 @@ export function idbSaveStorage(factory: IDBFactory = indexedDB, name = SAVE_DB_N
         tx.onabort = () => no(tx.error ?? new Error('IndexedDB 中止了'))
       })
       for (const o of ops) { if ('put' in o) s.put(o.put); else s.delete(o.remove) }
+      // 動作都送出去了就收尾，不等瀏覽器回報：頁面在這之間被關掉、換掉，沒收尾的交易整批作廢（v0.1.4 L2）
+      tx.commit?.()
       await done
     },
   }

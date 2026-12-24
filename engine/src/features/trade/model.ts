@@ -36,7 +36,7 @@
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel, PartEntry } from '../../core'
-import { QUALITY_PRICE_MULT, SEGMENT_IDS, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, segmentOf, segmentWeekdayOf, stackPart } from '../../core'
+import { QUALITY_PRICE_MULT, SEGMENT_IDS, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, districtShopClosed, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, segmentOf, segmentWeekdayOf, stackPart } from '../../core'
 
 export const OWNER = 'trade'
 export const EXT = 'trade'
@@ -1038,6 +1038,22 @@ export function facilityTypeOf(k: Pick<Kernel, 'content'>, shop: ShopEntry): str
   if (!shop.block || !shop.facility) return undefined
   const t = (k.content.get<ContentEntry & { facilities?: Record<string, { type?: unknown } | undefined> }>('block', shop.block)?.facilities?.[shop.facility])?.type
   return typeof t === 'string' ? t : undefined
+}
+
+/** 區域狀態讓這間店關門的那一句（DOWNTIME 6.2 節：火拼、抗議、掃蕩）；沒關是 null。只看區域狀態，不看營業時段、資格、敵對值。買賣、洗錢、指路都讀這一句。 */
+export function districtShut(k: Kernel, state: GameState, shop: ShopEntry): string | null {
+  // 狀態的「種類」是設施種類
+  const type = facilityTypeOf(k, shop)
+  const s = districtShopClosed(k, state, {
+    id: shop.id, district: shop.district, ...(shop.block ? { block: shop.block } : {}), ...(type ? { type } : {}), ...(shop.backer ? { backer: shop.backer } : {}),
+  })
+  return s ? `${s.name}：${shop.name}今天沒開門。` : null
+}
+
+/** 一塊街區的這個設施因為區域狀態沒開的原因（指路、城市地圖）：裡面的店全都被關了才算，一間一句；還有店開著、沒有店是 null。 */
+export function facilityShut(k: Kernel, state: GameState, block: string, marker: string): string | null {
+  const why = shopsAt(k, block, marker).map((s) => districtShut(k, state, s))
+  return why.length > 0 && why.every((w) => w !== null) ? why.join('') : null
 }
 
 const districtMult = (k: Pick<Kernel, 'content'>, shop: ShopEntry): number => {

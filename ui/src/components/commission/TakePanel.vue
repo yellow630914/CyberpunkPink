@@ -23,12 +23,18 @@ const board = computed(() => e.fixer.board(props.fixerId))
 const he = computed(() => board.value.pronoun)
 const entry = computed(() => e.fixer.entry(props.fixerId))
 const sel = ref<string | null>(null)
-const row = computed(() => board.value.offers.find(o => o.id === sel.value) ?? board.value.offers[0] ?? null)
-watch(() => props.fixerId, () => { sel.value = null; refusal.value = '' })
-watch(sel, () => { refusal.value = '' })
+/** 還沒選過任何一件時預設第一列；選過（或已經對畫面上那一件做了事）就只認那一件，不在清單上了不自動換成別件（v0.1.4 L2） */
+const row = computed(() => (sel.value === null ? board.value.offers[0] : board.value.offers.find(o => o.id === sel.value)) ?? null)
+const gone = computed(() => board.value.open && sel.value !== null && !row.value)
+/** 換一件（或回到還沒選）：上一件留下的句子一起收掉 */
+function pick(id: string | null) { sel.value = id; refusal.value = ''; note.value = [] }
+watch([() => props.fixerId, () => e.loadSeq], () => pick(null))
 const pay = ref<PayKind | ''>('')
+function choosePay(id: PayKind) { sel.value = row.value?.id ?? null; pay.value = id }
 const payNow = computed(() => row.value?.pay.find(p => p.id === pay.value) ?? row.value?.pay.find(p => p.block === null) ?? null)
+/** 交涉那一輪的結果：那一件不在清單上了也留著；回退到交涉之前就不顯示 */
 const note = ref<string[]>([])
+const noteShown = computed(() => (gone.value || row.value?.haggled ? note.value : []))
 const working = ref(false)
 /** 接案被擋下的原因：toast 一下就沒了，留一行在按鈕旁（0js-B） */
 const refusal = ref('')
@@ -63,7 +69,9 @@ const lastResults = (r: ActOutcome): string[] => lastReport(r)?.narration?.resul
 async function haggle() {
   if (!row.value || working.value) return
   working.value = true
-  const r = await e.fixer.haggle({ id: row.value.id, fixer: props.fixerId })
+  const id = row.value.id
+  sel.value = id
+  const r = await e.fixer.haggle({ id, fixer: props.fixerId })
   working.value = false
   if (r.status === 'refused') { ui.toast(r.reason ?? '現在談不了。', 'warn'); return }
   note.value = lastResults(r)
@@ -72,6 +80,7 @@ async function accept() {
   if (!row.value || !payNow.value || working.value) return
   working.value = true
   const id = row.value.id
+  sel.value = id
   const r = await e.fixer.accept({ id, fixer: props.fixerId }, payNow.value.id, gen.value ?? undefined)
   working.value = false
   if (r.status !== 'applied') { refusal.value = r.reason ?? '接不了這件委託。'; ui.toast(refusal.value, 'warn'); return }
@@ -79,6 +88,7 @@ async function accept() {
   note.value = []
   emit('accepted', id)
 }
+const goneWhy = computed(() => `這一件不在清單上了${board.value.offers.length ? '，請重新點一件' : ''}。`)
 // 0jv-8：活動閘門（人在網內、事件開著……）先問引擎，按鈕灰掉並寫原因，不是亮著按了沒反應
 const acceptReason = computed(() => { void e.state; return row.value?.block ?? payNow.value?.block ?? e.blockOf('commit:fixer.accept') })
 const haggleReason = computed(() => { void e.state; return row.value?.haggle_block ?? e.blockOf('commit:fixer.haggle') })
@@ -91,7 +101,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
       <div v-if="!board.open" class="empty-note" data-closed>{{ board.reason }}</div>
       <div v-else-if="!board.offers.length" class="empty-note">今天沒有可以接的案子。</div>
       <div class="row-list">
-        <button v-for="o in board.offers" :key="o.id" type="button" class="lrow offer" :class="{ on: row?.id === o.id, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-offer="o.id" @click="o.block ? ui.toast(o.block, 'warn') : (sel = o.id)">
+        <button v-for="o in board.offers" :key="o.id" type="button" class="lrow offer" :class="{ on: row?.id === o.id, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-offer="o.id" @click="o.block ? ui.toast(o.block, 'warn') : pick(o.id)">
           <span class="fc" :class="o.brief.main ? FACE_CLASS[o.brief.main as FaceId] : 'x'">{{ o.brief.main ? FACE_ICON[o.brief.main as FaceId] : '？' }}</span>
           <span class="grow"><b>{{ o.offer.title }}</b><small>{{ gradeRoman(o.brief.grade) }}・{{ scaleName(o.brief.scale) }}・{{ o.brief.stages }} 階段<template v-if="o.brief.conditions.length">・{{ o.brief.conditions.join('、') }}</template></small><small v-if="o.brief.extra_label" data-extra-card>另外：{{ o.brief.extra_label }}</small><small v-if="o.block" class="warn-t">{{ o.block }}</small></span>
           <MoneyTag kind="cash" :amount="o.offer.reward" :size="13" />
@@ -130,10 +140,10 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
         <div class="kv"><span>報酬（{{ he }}抽成 {{ Math.round((entry?.cut ?? 0) * 100) }}%）</span><b><MoneyTag kind="cash" :amount="row.offer.reward" :size="14" /></b></div>
         <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還會給一樣東西。現金欄寫的已經是談出來的最終數字，交涉與三種付法都已算在這個數字上。東西會在做完、結算的時候給你。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
         <p v-if="row.haggled" class="t-fine" data-haggled>這件委託已經談過一輪了。</p>
-        <p v-if="note.length" class="roll" data-note>{{ note.join(' ') }}</p>
+        <p v-if="noteShown.length" class="roll" data-note>{{ noteShown.join(' ') }}</p>
         <p class="h">付款<Hint>會顯示三種付法各自能到手多少、要付出什麼代價。</Hint></p>
         <div class="grid2" style="--col-min: 190px">
-          <button v-for="p in row.pay" :key="p.id" type="button" class="lrow pay" :class="{ on: payNow?.id === p.id, 'is-unavailable': !!p.block }" :aria-disabled="!!p.block || undefined" :data-pay="p.id" @click="p.block ? ui.toast(p.block, 'warn') : (pay = p.id)">
+          <button v-for="p in row.pay" :key="p.id" type="button" class="lrow pay" :class="{ on: payNow?.id === p.id, 'is-unavailable': !!p.block }" :aria-disabled="!!p.block || undefined" :data-pay="p.id" @click="p.block ? ui.toast(p.block, 'warn') : choosePay(p.id)">
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.cost }}</small><small v-if="p.block" class="warn-t">{{ p.block }}</small></span>
             <b class="mono" data-pay-amount><MoneyTag :kind="p.wallet === 'cred' ? 'acc' : 'cash'" :amount="p.amount" :size="13" /><template v-if="p.favor"> ＋<MoneyTag kind="fav" icon-only :size="13" /></template></b>
           </button>
@@ -146,6 +156,18 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
         </div>
         <p v-if="refusal" class="t-fine warn-t" data-accept-why>{{ refusal }}</p>
         <p v-else-if="introOpen" class="t-fine" data-intro-note>右下的開場小窗還開著；接案沒有反應的話，先按它的「接下來」或「現在不管」。</p>
+      </template>
+      <!-- 選的那一件不在清單上了（交涉大失敗、換了一天）：不替玩家改選，請他自己點；送出中那一下不畫 -->
+      <template v-else-if="gone">
+        <template v-if="!working">
+          <p v-if="noteShown.length" class="roll" data-note>{{ noteShown.join(' ') }}</p>
+          <p class="t-fine" data-gone>{{ goneWhy }}</p>
+          <div class="go">
+            <button type="button" class="btn" @click="emit('leave')">不接</button>
+            <ReasonButton :reason="goneWhy" data-accept>接案</ReasonButton>
+          </div>
+          <p v-if="refusal" class="t-fine warn-t" data-accept-why>{{ refusal }}</p>
+        </template>
       </template>
       <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : `現在見不到${board.name}，原因寫在左邊。` }}</div>
     </section>

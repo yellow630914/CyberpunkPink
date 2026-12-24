@@ -7,7 +7,7 @@ import { useEditor } from './editor'
 import { packNames, saveNotes } from '../lib/packView'
 import { legacyProblem, packBundle, savedWorldOf, unpackBundle, worldRetiredWhy, type SavedWorld } from '../lib/engineSave'
 import type { WorldKind } from './engine'
-import type { SaveImage } from '@engine/src'
+import type { GameState, SaveImage } from '@engine/src'
 import { runOfSaveText } from '../lib/imageSave'
 import { autoId, migrateLegacy, saveStorage, slotId, type SaveOp, type SaveRow } from '../lib/saveStore'
 
@@ -20,11 +20,11 @@ import { autoId, migrateLegacy, saveStorage, slotId, type SaveOp, type SaveRow }
  * 讀不到不等於沒有：啟動時讀失敗（loadError），下一次寫入前先重讀一次，仍讀不到就不寫（不然會蓋掉看不見的舊存檔）。
  */
 /**
- * 「最近一局」（0f7）：正在玩的這一局，每走一步就自動寫一份（節流），重新整理或關分頁也寫（pagehide）。
+ * 「最近一局」（0f7）：正在玩的這一局，每走一步就自動寫一份（節流），正文一寫好就立刻寫，重新整理或關分頁也寫（pagehide）。
  * 標題的「繼續」讀這一格——接上次在玩的同一個角色，不是任何一格存檔時間最新的（對照 Elondia 的 resume／繼續）。
  * 自己一格，不進自動輪替、不佔手動格；存的是完整存檔，所以讀檔對話框也能讀它。
  */
-/** 寫「最近一局」的節流（毫秒）：一連串動作只寫一次，最後一步最晚這時間後落地；離開頁面時另外立刻寫 */
+/** 寫「最近一局」的節流（毫秒）：一連串動作只寫一次，最後一步最晚這時間後落地；剛寫好的正文與離開頁面時另外立刻寫 */
 const CURRENT_THROTTLE_MS = 800
 const SAVE_FAIL = '這個瀏覽器存不了（私密視窗或空間不夠）。'
 const PACK_FAIL = '這一局打包不起來，沒有存進去。'
@@ -314,9 +314,23 @@ export const useSaves = defineStore('saves', () => {
     return Promise.resolve(true)
   }
   let dirty = false
-  watch(() => e.state, () => {
+  // 剛寫回報告的正文（第一次寫好、重寫、續寫、背景的文字槽）不等節流：重開之後補不回來，寫完馬上關掉就沒了。串流的字不進引擎的狀態，不會每一段都存。
+  // 換了一局（讀檔、開新局）裡的正文不是剛寫的，照舊節流。
+  const runKey = (): string => `${e.loadSeq}/${e.newGameSeq}`
+  let run = runKey()
+  const newText = (now: GameState, was: GameState): boolean => {
+    const same = runKey() === run
+    run = runKey()
+    if (!same) return false
+    const old = new Map(was.reports.map((r) => [r.id, r.narration?.text]))
+    // text.fill：背景的文字槽寫回去的那一份（字不一定在報告的正文裡）；ui.legacy 是介面自己記的一則，字是固定的，不算剛寫好的正文
+    return now.reports.some((r) => (r.narration?.text ? r.action !== 'ui.legacy' && r.narration.text !== old.get(r.id) : r.action === 'text.fill' && !old.has(r.id)))
+  }
+  watch(() => e.state, (now, was) => {
+    const text = newText(now, was)
     if (!e.hasCharacter) return
     dirty = true
+    if (text) { void flushCurrent(); return }
     if (timer === undefined) timer = setTimeout(() => { timer = undefined; flushCurrent() }, CURRENT_THROTTLE_MS)
   })
   // 開新局之前（0f7，照 Elondia 的 backupResume）：把「最近一局」備份進自動存檔格，免得下一個動作蓋掉它。

@@ -100,7 +100,7 @@ import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
 import { regionView as worldRegion, worldOf as worldStateOf } from '@engine/src/features/world'
 import { networkView as transitNetwork, routeBetween as transitRoute } from '@engine/src/features/transit'
-import { arrive as worldArrive, goExit, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
+import { arrive as worldArrive, closedReason, goExit, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, FacilityDef, WorldView } from '@engine/src/features/world'
@@ -117,7 +117,7 @@ import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
 import { reportLabelOf } from '@engine/src'
-import { programItem as tradeProgramItem } from '@engine/src/features/trade'
+import { facilityShut, programItem as tradeProgramItem } from '@engine/src/features/trade'
 import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
@@ -1964,17 +1964,20 @@ export const useEngine = defineStore('engine', () => {
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
     grid: gridNow,
-    /** 一塊街區裡的店與設施（城市地圖右欄用；0go-3）：名字、種類名、營業時間的字（帶鐘點）、現在開不開。純讀引擎的 facilityHours／facilityOpen／hoursText；沒有這塊街區或沒有設施是 [] */
-    blockPlaces: (blockId: string): Array<{ marker: string; name: string; type: string; typeName: string; hours: string; open: boolean }> => {
+    /** 一塊街區裡的店與設施（城市地圖右欄用；0go-3）：名字、種類名、營業時間的字（帶鐘點）、現在開不開（open：只看營業時間）、沒開的原因（reason：區域狀態那一句，其次打烊那一句，都是引擎的；開著是 null）。純讀引擎的 facilityHours／facilityOpen／hoursText／facilityShut；沒有這塊街區或沒有設施是 [] */
+    blockPlaces: (blockId: string): Array<{ marker: string; name: string; type: string; typeName: string; hours: string; open: boolean; reason: string | null }> => {
       void state.value
       const b = game.k.content.get<{ id: string; facilities?: Record<string, FacilityDef> }>('block', blockId)
       const list = b && typeof b.facilities === 'object' && b.facilities !== null ? b.facilities : {}
-      return Object.entries(list).map(([marker, f]) => ({
-        marker, name: f.name, type: f.type,
-        typeName: game.k.content.get<{ id: string; name?: string }>('facility_type', f.type)?.name ?? f.type,
-        hours: hoursShown(hoursText(facilityHours(game.k, f), game.k.timeRules)),
-        open: facilityOpen(game.k, game.state, f),
-      }))
+      return Object.entries(list).map(([marker, f]) => {
+        const hours = hoursShown(hoursText(facilityHours(game.k, f), game.k.timeRules))
+        const open = facilityOpen(game.k, game.state, f)
+        return {
+          marker, name: f.name, type: f.type,
+          typeName: game.k.content.get<{ id: string; name?: string }>('facility_type', f.type)?.name ?? f.type,
+          hours, open, reason: facilityShut(game.k, game.state, blockId, marker) ?? (open ? null : `${f.name}${closedReason(hours)}`),
+        }
+      })
     },
     /** 現在站的這一張圖的地圖定義 id 與層（任務標記的 at 用的是地圖定義的 id，gridView.map 是這一局的實例 id，不能直接比）；不在格子上是 null */
     mapKey: (): { map: string; sheet: string } | null => {

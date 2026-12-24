@@ -4099,7 +4099,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | # | 不變式 | 出處 | 測試 |
 |---|---|---|---|
-| 2847 | **對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面**：每個 `DialogName` 在 `lib/closeOnLog.ts` 有一列規則（close／keep／只有幾種報告不關），由 `DialogHost` 看引擎的 feed 統一關；失敗（沒有提交報告）不關；時間流逝順帶的報告與隱藏的報告不算；只關這一步之前就開著的視窗 | UI 1.1 節 | `0be-close-on-log.test.ts` |
+| 2847 | **對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面**：每個 `DialogName` 在 `lib/closeOnLog.ts` 有一列規則（close／keep／只有幾種報告不關），由 `DialogHost` 看引擎的 feed 統一關；失敗（沒有提交報告）不關；時間流逝順帶的報告與隱藏的報告不算；只關這一步之前就開著的視窗；中間人的店交涉不關（4630） | UI 1.1 節 | `0be-close-on-log.test.ts` |
 
 ## 0bf（成人場景過載到餘韻疊滿之後不卡住；dev/work/0bf-overload-stuck.md；不變式 2848）
 
@@ -6101,3 +6101,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4624 | 算回報（自由行動、場景收尾）裡現金與帳戶直接互換不算數，兩邊都不動，結果寫去洗錢；有東西進出、金額差超過兩成、只有一邊的不擋 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
 | 4625 | 錢的上限提示寫「一次最多付出／拿到 N 元」；付不出來寫「只有 X 元，這一筆只付了 X 元」 | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/shell/fix-v014-L1-exchange.test.ts` |
 | 4626 | 成人場景只在 `scene.end` 記一筆共同記憶，`scene.start`、`scene.act`、`scene.next` 不記，關係階段改變的照記（2） | 使用者 2026-12-24；dev/work/fix-v014.md L1 | `engine/tests/features/fix-v014-L1.test.ts` |
+| 4627 | 剛寫回報告的正文（第一次、重寫、續寫、`text.fill`）不等節流，立刻存最近一局；一般動作、串流中的字、讀檔進來的正文照舊節流 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4628 | 存檔的 IndexedDB 交易送出動作後立刻收尾（`tx.commit`），離開頁面不作廢 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/src/lib/saveStore.ts`（瀏覽器重測，沒有單元測試） |
+| 4629 | 接案：沒選過預設第一列；選過或談過的那一件不在清單上就不改選，留下交涉結果，「接案」灰掉並寫原因 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4630 | 中間人的店：交涉不關視窗，接案才關 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `ui/tests/fixui/fix-v014-L2.test.ts` |
+| 4631 | `districtShut`、`facilityShut` 只回區域狀態關門那一句，整個設施的店都關了才算；`blockPlaces.reason` 先區域狀態、後打烊，指路與城市地圖讀同一份 | 使用者 2026-12-24；dev/work/fix-v014.md L2 | `engine/tests/features/M7-district-economy.test.ts`、`ui/tests/fixui/fix-v014-L2.test.ts` |

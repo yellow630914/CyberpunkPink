@@ -2,14 +2,14 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, stockProductChange, styleData, styleIds, toMinutes } from '../../core'
+import { ActionBlocked, chosenStyleProblems, clone, findByUid, formatAmount, isRecord, itemBlock, stockProductChange, styleData, styleIds, toMinutes } from '../../core'
 import type { BlueprintEntry } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
 import { bugRolls, dueOf, permitBlock, requiresBlock, reserveBlock } from './extras'
 import { licenseLock } from './license'
 import type { OrderRow, Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, cargoResale, closedToday, comesWithOf, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isCargo, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, cargoResale, closedToday, comesWithOf, dealPrice, dealsToday, decayMult, districtShut, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isCargo, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -62,12 +62,9 @@ export function shopBlock(k: Kernel, state: GameState, shop: string | ShopEntry)
   const entry = shopEntry(k, shop)
   if (!entry) return `沒有 ${String(shop)} 這間店。`
   if (!shopTypeOf(k, entry)) return `這間店的種類（${entry.type}）查不到。`
-  // 區域狀態讓它關門（DOWNTIME 6.2 節：火拼、抗議、掃蕩）；狀態的「種類」是設施種類
-  const type = facilityTypeOf(k, entry)
-  const s = districtShopClosed(k, state, {
-    id: entry.id, district: entry.district, ...(entry.block ? { block: entry.block } : {}), ...(type ? { type } : {}), ...(entry.backer ? { backer: entry.backer } : {}),
-  })
-  if (s) return `${s.name}：${entry.name}今天沒開門。`
+  // 區域狀態讓它關門（DOWNTIME 6.2 節：火拼、抗議、掃蕩）
+  const shut = districtShut(k, state, entry)
+  if (shut) return shut
   // 店自己的營業時段（shop.open；網內的夜間櫃台之類，0ct 後續）
   if (!shopOpenNow(k, state, entry)) return `${entry.name}現在沒有開。營業時間：${shopHoursText(entry)}。`
   // 進門的條件（shop.requires：好感、受邀、員工證、週六……；0ij）
