@@ -313,7 +313,7 @@ export function installTemplates(k: Kernel): void {
     validate: (raw) => [...unknownFields(raw, ['npc']), ...(isText(raw.npc) ? [] : ['npc 要是人的 id'])],
     clamp(e, ctx) {
       const why = !knows(ctx.state, e.npc)
-        ? `你還不認識${nameOf(k, ctx.state, e.npc)}。`
+        ? `你還不認識${ctx.state.actors[e.npc] || npcOf(k, ctx.state, e.npc) ? nameOf(k, ctx.state, e.npc) : '這個人'}。`
         : unmetGate(k, ctx.state, e.npc)?.need !== RELATION_EVENT ? `${nameOf(k, ctx.state, e.npc)}現在沒有卡在要一件關係事件的地方。` : null
       return why ? { effect: null, note: { from: e.npc, to: null, limit: 'gate_clear', notice: `${why}沒有清掉門檻。` } } : { effect: e }
     },

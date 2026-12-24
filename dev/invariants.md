@@ -6051,3 +6051,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4574 | 觸控長按有 `title` 的東西會跳出說明，放開不算點擊；輸入框照系統的長按；滑鼠行為不變 | 使用者 2026-12-24（玩家回饋①） | `ui/src/lib/pressTip.test.ts` |
 | 4575 | 帳單結算後，頻道的收支讀剛結算的那一週 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/channel/M5-ui-channel.test.ts` |
 | 4576 | `defeat.view`（result 是 `defeat`）和 `defeat.pending` 同樣當成戰敗的開頭 | 使用者 2026-12-24「全修」；dev/work/fix-long.md T7 | `ui/tests/fix/fix-long-T7.test.ts` |
+| 4577 | 效果因為查不到人而整筆拿掉時，提醒的句子不含 id；id 只留在 `ClampNote.from` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts` |
+| 4578 | 特質與生命軌跡的效果沒有算時，句子不含效果種類與驗證錯誤；種類在 `from`，錯誤在 `limit` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts`、`engine/tests/features/M4-creation-lifepath.test.ts` |
+| 4579 | `roster_add` 指到還不是角色的內容 NPC 時，結果行與紀錄行寫內容裡的名字 | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts` |
+| 4580 | `favor.spend` 沒指定 id 時，說明不查帳：寫變更帶的 `name`，沒有就寫 `who` 的名字，再沒有寫「別人」；經 `favor_spend` 與戰鬥結束用掉的一定帶 `name` | dev/work/fix-long.md T10 | `engine/tests/features/fix-long-T10.test.ts`、`engine/tests/whitebox/wb5c-favors.whitebox.test.ts` |

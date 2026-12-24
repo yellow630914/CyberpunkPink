@@ -154,7 +154,7 @@ describe('不變式 2799：線索在提交時變成效果 rumor（和 effects �
     expect(r.changes.some((c) => c.op === 'counter')).toBe(false)
     expect(r.outcome.summary).toBe('露的故事從車族開始。')
     expect(r.timeline).toEqual([])
-    expect((r.clamps ?? []).filter((c) => c.path === 'lifepath.incident.clue').map((c) => c.notice)).toEqual(['「看見過一扇門開著」的線索（rumor）沒有功能接得住（這一局沒有裝那個功能），沒有算。'])
+    expect((r.clamps ?? []).filter((c) => c.path === 'lifepath.incident.clue').map((c) => c.notice)).toEqual(['「看見過一扇門開著」的線索沒有功能接得住（這一局沒有裝那個功能），沒有算。'])
     expect(CLUE_EFFECT).toBe('rumor')
   })
 })

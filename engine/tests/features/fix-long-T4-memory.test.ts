@@ -145,7 +145,7 @@ describe('人情的結果行不露代號', () => {
     const line = (c: Rec): string => g.k.changes.describe(g.state, [c as never])[0]!
     const lines = [line({ op: 'favor.add', dir: 'owed_to_pc', who: 'npc_lei', size: 'small' }), line({ op: 'favor.add', dir: 'owed_by_pc', who: 'npc_lei', size: 'mid' })]
     g.commit(draft({ changes: [{ op: 'favor.add', dir: 'owed_to_pc', who: 'npc_lei', size: 'small' }, { op: 'favor.add', dir: 'owed_by_pc', who: 'npc_lei', size: 'mid' }] as never }))
-    lines.push(line({ op: 'favor.spend', size: 'small' }), line({ op: 'favor.spend', dir: 'owed_by_pc', size: 'mid' }), spendBlock(g.k, g.state, { who: 'npc_lei', size: 'big' })!)
+    lines.push(line({ op: 'favor.spend', who: 'npc_lei', size: 'small' }), line({ op: 'favor.spend', dir: 'owed_by_pc', who: 'npc_lei', size: 'mid' }), spendBlock(g.k, g.state, { who: 'npc_lei', size: 'big' })!)
     expect(lines).toEqual(['人情：記下雷欠你一個小人情', '人情：記下你欠雷一個中人情', '人情：用掉雷欠你的一個小人情', '人情：還清你欠雷的一個中人情', expect.stringMatching(/^雷欠你的人情/)])
   })
 })

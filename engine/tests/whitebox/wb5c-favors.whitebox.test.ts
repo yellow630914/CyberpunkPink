@@ -58,8 +58,10 @@ describe('W5c-18 人情兩種變更的格式與描述（FIXER 第 8 節；dev/wo
     expect(problems(g, { op: 'favor.spend', size: 'big' }).join()).toContain('沒有這個大小的人情可以用掉')
     add(g, 'owed_to_pc', 'npc_a', 'small')
     add(g, 'owed_by_pc', 'npc_a', 'mid')
-    expect(g.k.changes.describe(g.state, [{ op: 'favor.spend', size: 'small' } as never])).toEqual(['人情：用掉阿甲欠你的一個小人情'])
-    expect(g.k.changes.describe(g.state, [{ op: 'favor.spend', dir: 'owed_by_pc', size: 'mid' } as never])).toEqual(['人情：還清你欠阿甲的一個中人情'])
+    expect(g.k.changes.describe(g.state, [{ op: 'favor.spend', who: 'npc_a', size: 'small' } as never])).toEqual(['人情：用掉阿甲欠你的一個小人情'])
+    // 沒寫對象：說明是用掉之後才問的，帳上看不出是哪一筆，不指名（fix-long T10）
+    expect(g.k.changes.describe(g.state, [{ op: 'favor.spend', size: 'small' } as never])).toEqual(['人情：用掉別人欠你的一個小人情'])
+    expect(g.k.changes.describe(g.state, [{ op: 'favor.spend', dir: 'owed_by_pc', who: 'npc_a', size: 'mid' } as never])).toEqual(['人情：還清你欠阿甲的一個中人情'])
     expect(g.k.changes.describe(g.state, [{ op: 'favor.spend', id: 'fv_99' } as never])).toEqual([])
   })
 })

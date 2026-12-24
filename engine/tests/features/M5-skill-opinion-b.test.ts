@@ -924,7 +924,7 @@ describe('花的錢與人情在結算時一起扣（戰役外的後果 out）', 
     const miss = g.k.effects.resolve([{ kind: 'favor_spend', size: 'small' }], ctx)
     expect([miss.errors, miss.changes]).toEqual([[], []])
     const hit = g.k.effects.resolve([{ kind: 'favor_spend', dir: 'owed_to_pc', size: 'mid' }], ctx)
-    expect(hit.changes).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid' }])
+    expect(hit.changes).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid', name: expect.any(String) }])
     expect(hit.lines[0]).toContain('中人情')
     g.commit(sys(hit.changes))
     expect(favorLeft(g, 'mid')).toBe(0)

@@ -178,7 +178,7 @@ describe('效果 npc_news、npc_state（W41：ai: false）：查不到人時整�
     const miss = g.k.effects.resolve([{ kind: 'npc_news', npc: 'npc_none', text: '搬走了' }, { kind: 'npc_state', npc: 'npc_none', name: '忙', hours: 3 }], ctx)
     expect(miss.errors).toEqual([])
     expect(miss.changes).toEqual([])
-    expect(miss.clamps.map((c) => c.notice)).toEqual(['查不到 npc_none 這個人，這則近況沒有記下來。', '查不到 npc_none 這個人，這個狀況沒有記下來。'])
+    expect(miss.clamps.map((c) => c.notice)).toEqual(['查不到這個人，這則近況沒有記下來。', '查不到這個人，這個狀況沒有記下來。'])
     const hit = g.k.effects.resolve([{ kind: 'npc_state', npc: 'npc_fixed', name: '忙', hours: 1.5 }], ctx)
     // 1.5 小時 → 90 分鐘（四捨五入到分鐘），從現在算
     expect(hit.changes).toEqual([{ op: 'npcs.life.state', npc: 'npc_fixed', name: '忙', until: toMinutes(g.state.time) + 90 }])

@@ -290,7 +290,7 @@ describe('消耗：照戰場分、行動點以外的池（RAM、現金、人情�
       turnTo(g, 'a1')
       expect(opt(g, 'sk_owe').ok).toBe(false)
       const end = await finish(g)
-      expect(end.changes.filter((c) => c.op === 'favor.spend')).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid' }])
+      expect(end.changes.filter((c) => c.op === 'favor.spend')).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid', name: expect.any(String) }])
       expect((g.state.ext.favors as { owed_to_pc: Array<{ size: string }> }).owed_to_pc.map((f) => f.size)).toEqual(['small', 'small'])
       // 舊格式不再讀：只寫在角色身上的 ext.favors 沒有池
       const old = play([skill], { features: [...FEATURES, favorsFeature], game: { pc: { ext: { favors: { small: 2, mid: 1, big: 0 } } } } })

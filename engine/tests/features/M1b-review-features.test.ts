@@ -141,7 +141,7 @@ describe('E2：現金與人情是隊伍共用的一份（FIXER 第 8 節；dev/a
     turnTo(g, 'a1')
     expect(opt(g, 'sk_owe').ok).toBe(false)
     const end = await finish(g)
-    expect(end.changes.filter((c) => c.op === 'favor.spend')).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid' }])
+    expect(end.changes.filter((c) => c.op === 'favor.spend')).toEqual([{ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid', name: expect.any(String) }])
     expect((g.state.ext.favors as { owed_to_pc: unknown[] }).owed_to_pc).toEqual([])
     expect(g.state.actors.buddy!.ext.favors).toEqual({ small: 5, mid: 5, big: 5 })
   })

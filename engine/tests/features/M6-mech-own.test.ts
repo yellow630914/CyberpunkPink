@@ -151,7 +151,7 @@ describe('mech_grant：寫一具機甲進存檔', () => {
     expect(r.lines).toEqual(['你已經有一具機甲了。'])
     const ghost = grantOf(g, { frame: 'mf_std_1', pilot: 'ghost' })
     expect(ghost.changes).toEqual([])
-    expect(ghost.lines[0]).toMatch(/ghost/)
+    expect(ghost.lines[0]).toMatch(/查不到這個人/)
     // 沒有核心的骨架不算「接著核心的」：機師可以另外取得
     const bare = rig({ mechs: [unit({ core: undefined as never })] })
     delete ((bare.state.ext.mech as { units: Record<string, Rec> }).units.m1 as Rec).core

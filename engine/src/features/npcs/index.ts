@@ -177,7 +177,7 @@ function cannotMeet(k: Kernel, state: GameState, id: string): string | null {
   if (own(state.actors, id) && state.actors[id]!.ext[SCENE_TEMP] === true) return `${state.actors[id]!.name}只在這一場，不會留在你的名單上。`
   if (npcOf(k, state, id)) return null
   if (isTemp(state, id)) return state.location.district ? null : '你現在不在任何一區，沒辦法把這個路人留在名單上。'
-  return `查不到 ${id} 這個人。`
+  return '查不到這個人。'
 }
 
 /** 認識一個人要套的變更：必要時變成角色、建關係條目（已經認識的只更新最後一次見面）、臨時角色升格。 */

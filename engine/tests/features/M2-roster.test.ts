@@ -941,7 +941,7 @@ describe('效果 roster_add：進候選', () => {
     expect(members(h)).toEqual([])
     expect(candidatesOf(h.state)).toEqual([])
     expect(r2.lines).toEqual([])
-    expect(r2.clamps[0]!.notice).toContain('查不到 ghost')
+    expect(r2.clamps[0]!.notice).toBe('查不到這個人，沒有算進名冊候選。')
     // 格式：direct 要是布林
     expect(h.k.effects.resolve([{ kind: 'roster_add', who: 'r_ann', direct: 'yes' }], effectCtx(h.k, h.state, { source: 'builtin' })).errors.join()).toContain('direct')
   })
