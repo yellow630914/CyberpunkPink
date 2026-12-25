@@ -34,7 +34,7 @@ const TEMPLATES: Array<[string, [number, number], boolean, Record<string, string
   ['map_fac_hotel', [9, 7], true, { hotel: '櫃台' }],
   ['map_fac_fixer', [7, 5], true, { fixer_shop: '看店的' }],
   ['map_fac_casino', [11, 7], true, { casino: '莊家' }],
-  ['map_fac_theater', [11, 7], true, { theater: '售票口' }],
+  ['map_fac_theater', [11, 7], true, { theater: '售票口', basement: '售票口', livehouse: '售票口' }],
   ['map_fac_garage', [11, 7], false, Object.fromEntries(['gas_garage', 'vehicle_mod_shop', 'used_car_lot'].map((t) => [t, '技師']))],
   ['map_fac_pod', [9, 6], true, { pod_shop: '店員' }],
   ['map_fac_bath', [9, 6], true, { bathhouse: '櫃台' }],
@@ -59,7 +59,7 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
   gacha_hall: { time: [...M, 'prime', 'late'] }, pawn_shop: { time: [...M, 'prime', 'late'] }, furniture_store: { time: M },
   used_car_lot: { time: M }, bone_yard: { time: M }, sanatorium: { time: M }, studio: { time: M },
   diner: { time: ['dawn', ...M, 'prime'] }, club_bar: { time: ['prime', 'late'] }, doll_house: { time: ['prime', 'late', 'dawn'] },
-  maid_cafe: { time: [...M, 'prime'] }, theater: { time: ['afternoon', 'prime'] }, casino: { time: ['prime', 'late'] },
+  maid_cafe: { time: [...M, 'prime'] }, theater: { time: ['afternoon', 'prime'] }, basement: { time: ['afternoon', 'prime'] }, livehouse: { time: ['afternoon', 'prime'] }, casino: { time: ['prime', 'late'] },
   arena: { time: ['prime', 'late'] }, training_site: { time: [...M, 'prime'] }, cash_exchange: { time: ['prime', 'late'] },
 }
 /** 第一張表沒列的種類（不寫 hours，就是全天）；clam_stall 是 0cr 新加的網內攤子，網內的店不打烊（SITES 16.1 節） */

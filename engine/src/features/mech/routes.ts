@@ -17,10 +17,10 @@
 import type { ActorId, Change, ContentEntry, Effect, EffectCtx, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, REP_TIERS, REP_TIER_NAME, clone, deriveRng, formatAmount, formatDuration, meterOf, repTierOf, toMinutes, weekdayOf, entryWho } from '../../core'
 import type { Pool } from './garage_common'
-import { checkDc, frameName, moneyBlock, nameOf, passed, payPool, rollOnce, rollSync, servicesHere, weekOf } from './garage_common'
+import { checkDc, moneyBlock, nameOf, passed, payPool, rollOnce, rollSync, servicesHere, weekOf } from './garage_common'
 import { pilotSync, pilotTier } from './loadout'
 import type { MechFrame } from './model'
-import { FRAME_KIND, OWNER, frameOf, mechRules } from './model'
+import { FRAME_KIND, OWNER, frameOf, frameWord, mechRules, plainFrameName } from './model'
 import type { MechOffers, MechUnit } from './own'
 import { CLEAR, mechOf, pilotMech, readMech, seizedText, stateFor } from './own'
 import { framePrice, stockWeapons, weaponName } from './parts'
@@ -325,9 +325,9 @@ export function buyDraft(k: Kernel, state: GameState, o: BuyOpts): ReportDraft {
   const pool = payPool(state.money, price, o.pay)!
   if (price > 0) changes.push({ op: pool, delta: -price })
   const paid = `C$${formatAmount(price)}${price > 0 ? `（${pool === 'cred' ? '從帳戶付' : '付現金'}）` : ''}`
-  const head = o.route === 'yard' ? `${who}在墳場花 ${paid} 買下一具${frame.name}殘骸（${frame.grade} 級），${offer.weapons.length ? `掛著${offer.weapons.map((w) => w.name).join('、')}` : '沒有武器'}，要重啟核心、大修才開得動。`
-    : o.route === 'retire' ? `${who}在退役標售標下一台${frame.name}（${frame.grade} 級）：${paid}，登記在案，沒有武器，整台給你。`
-      : `${who}在黑市拍下一具${frame.name}（${frame.grade} 級）：${paid}，核心殘響還在，沒有武器，要重啟、大修。`
+  const head = o.route === 'yard' ? `${who}在墳場花 ${paid} 買下一具${plainFrameName(frame)}殘骸（${frame.grade} 級），${offer.weapons.length ? `掛著${offer.weapons.map((w) => w.name).join('、')}` : '沒有武器'}，要重啟核心、大修才開得動。`
+    : o.route === 'retire' ? `${who}在退役標售標下一台${plainFrameName(frame)}（${frame.grade} 級）：${paid}，登記在案，沒有武器，整台給你。`
+      : `${who}在黑市拍下一具${plainFrameName(frame)}（${frame.grade} 級）：${paid}，核心殘響還在，沒有武器，要重啟、大修。`
   lines.unshift(head)
   beats.unshift({ layer: 'meat', actor: pilot, text: head, tag: BUY_ACTION, data: { route: o.route, key: offer.key, frame: frame.id, pilot, price, pay: pool, id: unit.id } })
   return { kind: 'action', action: BUY_ACTION, location: clone(state.location), actor: state.pc ?? pilot, party: [], timeline: beats, changes, outcome: { result: 'bought', summary: lines.join('') }, narration: { results: lines } }
@@ -380,7 +380,7 @@ export function bidDraft(k: Kernel, state: GameState, o: BidOpts): ReportDraft {
   const out = counter > rivalCap(k, state, p.offer.key, p.start) || rounds >= a.max_rounds || u >= a.rival_chance
   const offers: MechOffers = clone(readMech(state).offers ?? {})
   offers.auctions = (offers.auctions ?? []).map((x) => (x.id === p.offer.key ? { ...x, bid: out ? { price: p.price, top: 'pc' as const, rounds, out: true } : { price: counter, top: 'rival' as const, rounds } } : x))
-  const name = p.offer.name
+  const name = plainFrameName(p.offer)
   const mine = `你喊 C$${formatAmount(p.price)} 要${name}（${p.offer.grade} 級）。`
   const reply = out ? `對手沒有再跟，現在最高價是你的 C$${formatAmount(p.price)}（可以買下了）。` : `對手追到 C$${formatAmount(counter)}，領先中（${rounds}/${a.max_rounds} 輪）。`
   const text = mine + reply
@@ -427,7 +427,7 @@ export function installRoutes(k: Kernel): void {
       const open = (offersOf(ctx.state).auctions ?? []).filter((x) => x.until >= toMinutes(ctx.state.time)).length
       if (open >= a.max_open) return `黑市拍賣的出價已經滿了（${a.max_open} 筆），這一筆落空。`
       const f = ctx.content.hasKind(FRAME_KIND) ? ctx.content.get<MechFrame>(FRAME_KIND, e.frame) : undefined
-      return `黑市有人出一具${f?.name ?? e.frame}（${e.grade} 級），${a.days} 天內有效。`
+      return `黑市有人出一具${f ? plainFrameName(f) : e.frame}（${e.grade} 級），${a.days} 天內有效。`
     },
   })
 }
@@ -466,7 +466,7 @@ export function rebootDraft(k: Kernel, state: GameState, o: RebootOpts): ReportD
   const minutes = mechRules(k).patch.minutes
   const changes: Change[] = [{ op: 'rng', advance: 1 }, { op: 'time', minutes }]
   const who = entryWho(state, m.pilot)
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   let text: string
   if (ok) {
     const { reboot: _gone, ...rest } = m.retry ?? {}

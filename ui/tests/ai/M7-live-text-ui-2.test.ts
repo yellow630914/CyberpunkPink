@@ -9,7 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp, defineComponent, h } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { FakeProvider, JUDGING_BLOCK, goodReply, inputOf } from '@engine/src'
+import { FakeProvider, JUDGING_BLOCK, goodReply, resultsOf } from '@engine/src'
 import type { AiEvent, AiRequest, Feature, FakeReply } from '@engine/src'
 import { BATTLE_SETUPS } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
@@ -66,7 +66,7 @@ const tagOf = (html: string, attr: string): string => {
 const tagsOf = (html: string, attr: string): string[] => [...html.matchAll(new RegExp(`<[^<>]*${attr}[^<>]*>`, 'g'))].map((m) => m[0])
 const PROSE = '雨下得很大，霓虹在積水裡碎成一片一片的粉色，你縮著肩膀走過天橋，橋下的車流像一條發光的河。'
 const narrateWith = (text: string, extra: Partial<FakeReply> = {}) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `${text}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>`, ...extra }
 }
 

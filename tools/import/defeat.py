@@ -1018,6 +1018,8 @@ EVENT_FOES = {
     'df_polluted_deep': [],
     'df_taken_bear': ['en_masc_bear'],
     'df_spread_singer': ['en_drown_singer'],
+    # 席次本人（與用她當底的具名敵人）贏了才演家臣錄；女僕、執事贏的演奉公課的安裝室（r54：被巡查打倒卻跪在席次面前）
+    'df_tuning_seat': ['en_hz_hk_seat', 'en_nm_fx_chihaya_1', 'en_nm_cp_mashiro_1', 'en_nm_rg_headmaid_1'],
 }
 
 # 有期限的敵對值下限的天數，跟同一組結果裡的這幾種狀態一樣長

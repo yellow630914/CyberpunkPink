@@ -486,6 +486,37 @@ describe('議題', () => {
     }
   })
 
+  it('長局第二輪 L12 ⑧：守方與簡報寫了 {employer} 的，簡報與議題名稱寫委託人；替人拉聲量的叫「造勢」；攻方照舊寫目標', () => {
+    // 造勢：同一個 ignite 的類型，只把簡報換成替委託人出面的
+    const promote = { ...TYPE_EXPOSE, brief: '{fixer}要替{employer}拉風向；{faction}會跟你搶話題。' }
+    const g = setup({ rep: 75, ...WITH_KINDS() })
+    const h = setup({ rep: 75, features: [KINDS], content: [pack({ pr_opponent: OPPONENTS, commission_type: ALL_TYPES.map((t) => (t.id === 't_expose' ? promote : t)) })] })
+    const nameOf = (id: string): string => String(g.k.content.get('faction', id)!.short)
+    for (const seed of SEEDS.slice(0, 6)) {
+      for (const [type, word] of [['t_douse', '滅火'], ['t_white', '洗白']] as const) {
+        const o = gen(g, seed, type)
+        expect(setupOf(o).topic.name, `${type} ${seed}`).toBe(`${word}：${nameOf(o.commission.employer as string)}`)
+      }
+      const p = gen(h, seed, 't_expose')
+      expect(setupOf(p).topic.name).toBe(`造勢：${nameOf(p.commission.employer as string)}`)
+      expect(p.brief).toContain(`替${nameOf(p.commission.employer as string)}拉風向；${nameOf(p.commission.target_faction as string)}會跟你搶話題`)
+      const x = gen(g, seed, 't_expose')
+      expect(setupOf(x).topic.name).toBe(`引爆：${nameOf(x.commission.target_faction as string)}`)
+    }
+  })
+
+  it('決定⑦：抽目標時排除中間人自己的勢力；那一區只有他的勢力時照舊；沒有後台的照舊兩個都抽得到', () => {
+    const g = setup({ rep: 55 })
+    const targets = (backer: string | undefined, fixerId = 'fx_a'): Set<string> => new Set(SEEDS.map((seed) => {
+      const { backer: _b, ...rest } = fixerOf(g, fixerId) as FixerEntry & { backer?: string }
+      return generate(g.k, g.state, { fixer: { ...rest, kinds: ['t_hit'], ...(backer ? { backer } : {}) } as FixerEntry, seed })!.commission.target_faction as string
+    }))
+    expect(targets('f_a')).toEqual(new Set(['f_b']))
+    expect(targets('f_b')).toEqual(new Set(['f_a']))
+    expect(targets(undefined)).toEqual(new Set(['f_a', 'f_b']))
+    expect(targets('f_a', 'fx_solo')).toEqual(new Set(['f_a']))
+  })
+
   it('攻方的議題涉及目標勢力；守方（滅火、洗白）涉及委託人的勢力、對手是目標勢力的公關', () => {
     const g = setup({ rep: 75, ...WITH_KINDS() })
     for (const type of ['t_douse', 't_white'] as const) {

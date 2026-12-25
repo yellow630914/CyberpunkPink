@@ -573,6 +573,11 @@ describe('6 視角與鏡頭', () => {
     expect(text(after(h, 'data-lens-pov', 80))).toContain('主角的 POV')
     expect(h).toContain('data-live-ok')
     expect(e.media.view().lenses[0]!.live).toBe(true)
+    // 長局第二輪 L12 ⑤：戴著的那一支夾不了，件數不算它；只有戴著的那一支時不列
+    const wear = (v: string | null) => expect(e.commit({ summary: '戴上', changes: [{ op: 'actor.ext', id: e.state.pc!, key: 'gear', value: { acc: { acc1: v } } }] as never })).toBeNull()
+    wear('it_m_arm')
+    expect(e.media.camItems().map((i) => i.kind)).toEqual(['pinhole'])
+    wear(null)
     // 夾上、藏下
     expect(e.media.camItems().map((i) => i.kind).sort()).toEqual(['arm', 'pinhole'])
     expect(e.media.camBlock({ item: 'it_m_arm' }).block).toBeNull()

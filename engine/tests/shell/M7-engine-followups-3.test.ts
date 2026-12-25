@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { AiRequest, Feature, ImageSource, ImageSubjectPart } from '../../src'
 import { DEFAULT_IMAGE_PROMPTS, Game, MemoryImageStore, UNCHECKED_NUMBERS, UNCHECKED_STATUS_BAR, fakeImageFactory, proseUnchecked } from '../../src'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
-import { inputOf } from '../../src/shell/ai/fakeProvider'
+import { resultsOf } from '../../src/shell/ai/fakeProvider'
 import { clone } from '../../src/core/util/clone'
 import { TEST_SEED, makeGame } from '../../src/testkit'
 
@@ -92,7 +92,7 @@ describe('不變式 1994：立繪的「先不管」：記下現在的指紋，�
 // 第 6 項：正文的硬規則試到最後沒過
 // =================================================================================================================================
 const narrateWith = (text: string) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `${text}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>` }
 }
 const NUMBERS_A = '他擲出 17，你受到 12 點傷害，踉蹌退到牆邊。'

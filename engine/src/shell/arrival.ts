@@ -1,7 +1,11 @@
 // 走進新的地方：草稿把人帶到哪、是不是新的地方、到了之後的狀態（寫正文讀這一份；不變式 4393、4399）。
+// 委託副本往前走了一步、在自己的住處睡覺：寫正文讀的位置也不是開始時的那一份（proseState）。
 import type { Kernel } from '../core/kernel'
 import type { GameState, ReportDraft, ReportLocation } from '../core/types'
 import { clone } from '../core/util/clone'
+import { EXT as RUN_EXT, readRun } from '../features/commission'
+import { insideOf } from '../features/home'
+import { afterStateOf } from './ai/net'
 
 /** 草稿最後把人帶到哪（最後一個 location 變更）；沒有動位置是 null。 */
 export function destination(draft: Pick<ReportDraft, 'changes'>): ReportLocation | null {
@@ -42,4 +46,25 @@ export function arrivalState(k: Kernel, state: GameState, draft: ReportDraft): G
   }
   arrived.set(draft, { state, at })
   return at
+}
+
+/**
+ * 委託副本往前走了一步（選了面、進了這一段的圖、動手成功、做完一段）：寫正文讀的副本進度與人站的圖是這一步之後的（r55 0020、0021、0048：
+ * 剛選好現實面還寫在店裡、動手成功了還寫「還沒做成」）。只換這兩樣，時間、記憶與其他都是開始時的。副本沒有變、或這一步整件結束（之後沒有副本）是 null。
+ */
+function runState(k: Kernel, state: GameState, draft: ReportDraft, base: GameState): GameState | null {
+  const at = afterStateOf(k, state, draft)
+  if (at === state || !readRun(at) || JSON.stringify(state.ext[RUN_EXT]) === JSON.stringify(at.ext[RUN_EXT])) return null
+  return { ...base, maps: at.maps, ext: { ...base.ext, [RUN_EXT]: at.ext[RUN_EXT]! } }
+}
+
+/** 在自己的住處睡一覺，但沒有按進門：格子上的人還站在門外的街上。睡覺的人在屋裡，外面的人不在身邊（L9 ③）：寫正文讀的格子位置拿掉。別的報告、已經進門的是 null。 */
+function sleepState(state: GameState, draft: ReportDraft, base: GameState): GameState | null {
+  if (draft.action !== 'rest.sleep' || draft.outcome.result !== 'home' || !state.maps.at || insideOf(state)) return null
+  return { ...base, maps: { ...base.maps, at: null } }
+}
+
+/** 寫正文讀的狀態：走進新地方是到了之後的；委託副本往前走了、在自己的住處睡覺，只換位置那幾樣（base 上面換）。都不是就是 null（照 base）。 */
+export function proseState(k: Kernel, state: GameState, draft: ReportDraft, base: GameState = state): GameState | null {
+  return arrivalState(k, state, draft) ?? runState(k, state, draft, base) ?? sleepState(state, draft, base)
 }

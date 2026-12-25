@@ -13,7 +13,7 @@ export const TYPE_COLOR: Record<MediaType, string> = {
 
 /** 紀錄與素材上的記號（引擎的 Mark）顯示的字；沒列到的記號不顯示 */
 export const MARK_NAME: Partial<Record<MediaMark, string>> = {
-  live: '直播', lost: '戰敗的畫面', adult: '成人', hq: '畫面清楚', crit: '要害', boss: '首領', celebrity: '名人', cut_short: '只錄到一半',
+  live: '直播', lost: '輸了或撤退的畫面', adult: '成人', hq: '畫面清楚', crit: '要害', boss: '首領', celebrity: '名人', cut_short: '只錄到一半',
 }
 /** 要顯示成小標的記號（「畫面裡有你」另外顯示，不在這裡） */
 export const shownMarks = (marks: readonly MediaMark[]): MediaMark[] => marks.filter((m) => m !== 'self' && MARK_NAME[m] !== undefined)

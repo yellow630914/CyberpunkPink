@@ -8,7 +8,7 @@
 //
 // 新的內容種類（這個功能定義）：
 //   commission_type      { id, name, main, decisive, stages: [{ name?, faces }]（小型的三個階段）, extra: [{ name?, faces }]（中型與大型插進去的階段）,
-//                          branches: { stealth?, talk? }（基本功的 id）, brief（一句帶空格的話：{faction}、{district}、{place}、{fixer}）, gives: { [面]: [連動的 id] } }
+//                          branches: { stealth?, talk? }（基本功的 id）, brief（一句帶空格的話：{faction}（目標）、{employer}（委託人）、{district}、{place}、{fixer}）, gives: { [面]: [連動的 id] } }
 //   commission_modifier  { id, name, text, effect: { lock_face?: { stage, face }, stage?, also?, attached?, foes_plus?, alert_start?, …（M7-engine-followups-5 GP10 的鍵見 ModParts） } }
 //   commission_link      { id, name, from: 面, to: 面, type: skip|ease|open, effect? }
 // 內海面（M3-fixer-net；dev/adr/0018 第九節）：模板多選填的 net: { facility?, objectives?, airgap?, lace? }（見 NetTemplate）；階段的面列了 net 就生成內海那一面：
@@ -42,7 +42,7 @@ import { CATS, cleanExtra, factionName, fixerNetRules, gradeOf, offerProblems, r
 import type { Cat } from './model'
 import type { OpinionTemplate } from './opinion'
 import {
-  OPINION_KIND_NAME, buildOpinionSetup, fixerOpinionRules, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, streamGoalsProblem, valuableCells,
+  DEFENDING_KINDS, OPINION_KIND_NAME, buildOpinionSetup, fixerOpinionRules, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, streamGoalsProblem, valuableCells,
 } from './opinion'
 import type { ReachMap, ReachPick } from './reach'
 import { compatible, reachPlan, reachWarnings, sightOfEntries, sightWarnings } from './reach'
@@ -73,7 +73,7 @@ const LINK_EFFECT_KEYS = ['stage', 'encounter_half', 'foes_minus', 'skip_explore
 const GOAL_KINDS = ['fight', 'reach', 'take', 'check', 'scene'] as const
 /** 目標寫「站上去的標記」時用的字母（SITES 12.1 節的標記加保險箱與人質） */
 const MARKS = ['E', 'T', 'D', 'C', 'G', 'K', 'X', '$', '&'] as const
-const PLACEHOLDERS = ['faction', 'district', 'place', 'fixer'] as const
+const PLACEHOLDERS = ['faction', 'employer', 'district', 'place', 'fixer'] as const
 type Rank = (typeof UNIT_RANKS)[number]
 
 /** 每個中間人每天給幾件（工單：三件）。 */
@@ -1000,7 +1000,9 @@ function build(c: Ctx): Offer | string {
   const inDistrict = Array.isArray(district?.factions) ? (district!.factions as unknown[]).filter(isText) : []
   const factions = inDistrict.length > 0 ? inDistrict : k.content.list('faction').map((f) => f.id)
   if (factions.length === 0) return '查不到可以當目標的勢力。'
-  const drawn = rng.pick(factions)
+  // 中間人不派你去動自己的勢力；那一區沒有別的勢力可抽才照舊（使用者 2026-12-25）。指定了目標的（事件、內嵌任務）不受這一條管
+  const others = factions.filter((f) => f !== fixer.backer)
+  const drawn = rng.pick(others.length > 0 ? others : factions)
   const faction = c.hint.target ?? drawn
   const employer = pickEmployer(c, type, factions, faction)
 
@@ -1340,7 +1342,9 @@ function build(c: Ctx): Offer | string {
   const placeSheet = lastPlaced && finalMeat ? lastPlaced.map.sheets.find((s) => s.id === finalMeat.sheet) : undefined
   const place = placeSheet?.name ?? lastPlaced?.map.name ?? district?.name ?? fixer.district
   const factionText = factionName(k, faction)
-  const fill: Record<string, string> = { faction: factionText, district: String(district?.name ?? fixer.district), place: String(place), fixer: String(fixer.name ?? fixer.id) }
+  // 委託人的名字：滅火、洗白、造勢是替委託人出面，目標勢力是對手（長局第二輪 L12 ⑧）；那一區沒有別的勢力可以當委託人時寫「委託人」
+  const employerText = employer !== undefined ? factionName(k, employer) : '委託人'
+  const fill: Record<string, string> = { faction: factionText, employer: employerText, district: String(district?.name ?? fixer.district), place: String(place), fixer: String(fixer.name ?? fixer.id) }
   const brief = c.hint.brief ?? type.brief.replace(/\{([^{}]*)\}/g, (m, key: string) => fill[key] ?? m)
   // 標題的地點跟著簡報寫的那一個（0ll-C；r46：「護送・陸側閘門與堆場」的簡報講「送過櫻町」）：簡報模板用 {place} 的，標題寫副本地圖那一處；簡報只講 {district} 的（護送與輿論類），標題也寫區名
   const titlePlace = /\{place\}/.test(type.brief) ? place : String(district?.name ?? fixer.district)
@@ -1362,13 +1366,16 @@ function build(c: Ctx): Offer | string {
     const scores = rowId !== undefined ? scoresRowOf(k, opR, rowId) : null
     if (!scores) return null
     const foe = opponentIdFor(k, faction)
+    // 議題寫的是誰的事：守方（滅火、洗白）與簡報講明替委託人出面的寫委託人；替人拉聲量的 ignite 叫「造勢」，不叫「引爆」
+    const forEmployer = type.brief.includes('{employer}') || (DEFENDING_KINDS as readonly string[]).includes(tpl.topic_kind)
+    const kindName = forEmployer && tpl.topic_kind === 'ignite' ? '造勢' : OPINION_KIND_NAME[tpl.topic_kind]
     const built = buildOpinionSetup({
-      tpl, commission: commissionIdOf(c.seed), kindName: OPINION_KIND_NAME[tpl.topic_kind], factionName: factionText, target: faction, employer, opponent: foe, strength: setupStrength,
+      tpl, commission: commissionIdOf(c.seed), kindName, factionName: forEmployer ? employerText : factionText, target: faction, employer, opponent: foe, strength: setupStrength,
       rounds: opMain ? opR.rounds : opR.short_rounds, scores, types: tpl.types ?? opR.kind_types[tpl.topic_kind] ?? [], links, defaults: resultDefaults,
     })
     Object.assign(links, built.links)
     const foeEntry = foe === 'pr_generic' || !k.content.hasKind('pr_opponent') ? undefined : k.content.get('pr_opponent', foe)
-    return { setup: built.setup as unknown as Record<string, unknown>, foeName: typeof foeEntry?.name === 'string' ? foeEntry.name : `${factionText}的公關`, cells: valuableCells(scores), kindName: OPINION_KIND_NAME[tpl.topic_kind] }
+    return { setup: built.setup as unknown as Record<string, unknown>, foeName: typeof foeEntry?.name === 'string' ? foeEntry.name : `${factionText}的公關`, cells: valuableCells(scores), kindName }
   })()
   if (opIdx.length > 0 && !opinionBuilt) return '查不到議題的分數列，組不出輿論戰的設定。'
   const opinionNote = opinionBuilt

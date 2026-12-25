@@ -1046,7 +1046,7 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
       quest({ id: 'fx_n', title: '人給的', start: { kind: 'npc', npc: 'npc_lian', where: { where: 'block', block: 'blk_home' } }, exclusive: undefined }),
       quest({ id: 'fx_h', title: '人在這裡給的', start: { kind: 'npc', npc: 'npc_joe' }, exclusive: undefined }),
       quest({ id: 'fx_b', title: '街區給的', start: { kind: 'block', block: 'blk_pier' }, exclusive: undefined }),
-      { ...board({ requires: { flags: ['oth_open'] } }), ...boardNodes, endings: undefined } as Rec,
+      { ...board({ requires: { flags: ['oth_open'] }, block: 'blk_pier' }), ...boardNodes, endings: undefined } as Rec,
       quest({ id: 'rg_ember', line: 'rogue', title: '流竄的', start: { kind: 'rogue', rogue: 'rg_lian' }, exclusive: undefined }),
     ]
     const g = rig({ quests })

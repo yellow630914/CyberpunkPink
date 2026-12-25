@@ -7,6 +7,7 @@
 //     on_grade?: Record<評價, 效果[]>（效果裡寫 '$host' 的字串換成上鏡的人）, adult_needs_media?: 沒有媒體型路數的人開不出這個節目的成人檔,
 //     // 以下是這一張在工單的格式之外多加的選填欄位（回報裡有寫）
 //     gear?: 設備的類（MEDIA 4.6「用在」那張表；沒寫是收音與剪輯機）, adult_sizes?: 成人檔只開得出來的舞台 size（公演的深夜場）,
+//     tickets?: { grades, base, pop_div }（門票：只有要站在舞台上的節目能寫；收入＝這個舞台的製作費原價 × 評價的倍率 ×（base ＋ 上鏡者的人氣 ÷ pop_div）；fix-v016 決定①）,
 //     scoop?: true（播完可以直接開輿論戰：結果帶 scoop: 那一件的 ref） }
 // 預設的六筆都不帶 tags：內容篩選的開關對它們沒有作用；測試或資料另外寫帶標籤的才會被擋。
 
@@ -16,8 +17,18 @@ import type { GearClass, Grade } from './model'
 import { GEAR_CLASSES, GRADES, isText } from './model'
 
 export const SHOW_KIND = 'show'
+/** 舞台的大小給玩家看的名字（製作費的對照用的是代號；沒列的大小寫「別的舞台」）。 */
+export const STAGE_SIZE_NAME: Record<string, string> = { basement: '地下室', livehouse: 'live house', theater: '劇場', festival: '祭典的舞台', dome: '巨蛋' }
+export const stageSizeName = (size: string): string => STAGE_SIZE_NAME[size] ?? '別的舞台'
 export const MEDIA_TYPES = ['battle', 'scandal', 'crime', 'intimate', 'celebrity', 'daily'] as const
 export const MEDIA_TYPE_NAME: Record<string, string> = { battle: '戰鬥', scandal: '醜聞', crime: '罪證', intimate: '親密', celebrity: '名人', daily: '日常' }
+
+/** 門票：收入＝這個舞台的製作費原價 × grades[評價] ×（base ＋ 上鏡者的人氣 ÷ pop_div）。 */
+export interface TicketRule {
+  grades: Record<Grade, number>
+  base: number
+  pop_div: number
+}
 
 export interface ShowEntry {
   id: string
@@ -39,6 +50,7 @@ export interface ShowEntry {
   gear?: GearClass[]
   adult_sizes?: string[]
   scoop?: boolean
+  tickets?: TicketRule
 }
 
 /** 預設沒寫 gear 的節目用到哪幾類設備。 */
@@ -54,7 +66,7 @@ const small = (v: unknown, lo: number, hi: number): v is number => isSafeInt(v) 
  *   八卦 交涉或表演、一個時段、200、收醜聞／親密／名人、品質 2 以上
  *   雜談 表演或交涉、一個時段、100、什麼都收、品質 1 以上
  *   公演 表演、一個時段、製作費照舞台（地下室 100、live house 300、劇場 800、祭典與巨蛋 1,800）、可以不放料、花絮（日常、名人）每件 +1 最多 +2、
- *        要有偶像的路數 1 階以上；人氣：翻車 −2、普通 +1、好 +3、爆 +6；成人檔（地下偶像的深夜場）只在地下室與 live house
+ *        門票＝這個舞台的製作費原價 × 評價（翻車 0、普通 0.5、好 1、爆 1.5）×（0.5 ＋ 人氣 ÷ 100）；要有偶像的路數 1 階以上；人氣：翻車 −2、普通 +1、好 +3、爆 +6；成人檔（地下偶像的深夜場）只在地下室與 live house
  *   獨家 調查或表演、500、一件品質 3 以上的罪證或醜聞（成人檔另收親密）、要有主播的路數 1 階以上；公信力：翻車 −4、好 +2、爆 +3；播完可以直接開戰
  */
 export const DEFAULT_SHOWS: ShowEntry[] = [
@@ -73,7 +85,7 @@ export const DEFAULT_SHOWS: ShowEntry[] = [
   {
     id: 'concert', name: '公演', skills: ['perform'], slots: 1, cost: { basement: 100, livehouse: 300, theater: 800, festival: 1800, dome: 1800 }, accepts: ['daily', 'celebrity'], min_quality: 1,
     venue: 'stage', materials: [0, 3], material_bonus: { types: ['daily', 'celebrity'], each: 1, max: 2 }, requires: { kind: 'channel_path', path: 'idol', min: 1 },
-    adult_sizes: ['basement', 'livehouse'], gear: ['mic', 'light'],
+    adult_sizes: ['basement', 'livehouse'], gear: ['mic', 'light'], tickets: { grades: { flop: 0, ok: 0.5, good: 1, hit: 1.5 }, base: 0.5, pop_div: 100 },
     on_grade: {
       flop: [{ kind: 'popularity', key: '$host', amount: -2 }], ok: [{ kind: 'popularity', key: '$host', amount: 1 }],
       good: [{ kind: 'popularity', key: '$host', amount: 3 }], hit: [{ kind: 'popularity', key: '$host', amount: 6 }],
@@ -121,6 +133,14 @@ export function showProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.gear !== undefined && !(Array.isArray(e.gear) && e.gear.every((c) => (GEAR_CLASSES as readonly unknown[]).includes(c) && c !== 'stream'))) p.push('gear 要是 lens、mic、light、edit 的陣列（串流只給直播用）')
+  if (e.tickets !== undefined) {
+    const t = e.tickets
+    const num = (v: unknown, lo: number, hi: number): boolean => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+    if (!(isRecord(t) && isRecord(t.grades) && GRADES.every((g) => num((t.grades as Record<string, unknown>)[g], 0, 10)) && num(t.base, 0, 10) && num(t.pop_div, 1, 1000))) {
+      p.push('tickets 要是 { grades: 四種評價各自的倍率（0～10）, base（0～10）, pop_div（1～1000） }')
+    }
+    if (e.venue !== 'stage') p.push('tickets 只有要站在舞台上的節目（venue 是 stage）能寫')
+  }
   if (e.adult_sizes !== undefined && !idList(e.adult_sizes)) p.push('adult_sizes 要是舞台 size 的陣列')
   return p
 }

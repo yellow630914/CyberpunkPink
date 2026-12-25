@@ -11,7 +11,7 @@ import {
   ActionBlocked, NEAR_RANGE, RIDE_MAP_KINDS, Sheet, actionTargetBlock, approachOf, bystandersOf, chebyshev, clone, gridPeople, isBlockMapHere,
   isHomeMapKind, isNetMapKind, isRideMapKind, isStreetMapKind, markersInLayout, pickCell, prepareAction, specialMapProblems, standCells,
 } from '../../src'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { sectionOf } from '../../src/shell/ai/fakeProvider'
 import { BYSTANDERS_RULE } from '../../src/shell/ai/freeAction'
 import { PERSON_NAME_MAX } from '../../src/shell/ai/people'
 import { GRID_GUARDED_FEATURES, checkGridWorldGuards, gridGuardFeatures, makeActor, makeGame, meet, peopleOf, personOf, standOn, stateHash } from '../../src/testkit'
@@ -445,8 +445,6 @@ describe('格甲一 8：寫正文的 <bystanders>（視野內、依距離、最�
     const req = narrateReq(fake)
     expect(sectionOf(req, 'bystanders')).toBe('名字b_b\n名字b_a（npc）\n名字b_d\n名字b_c（passenger）')
     expect(req.system).toContain(BYSTANDERS_RULE)
-    const input = inputOf<{ bystanders: Rec[] }>(req)
-    expect(input.bystanders).toHaveLength(4)
     for (const no of ['對象', '名字npc_t', '澪', '名字hid', '名字cp_mio', '測試主角']) expect(sectionOf(req, 'bystanders'), no).not.toContain(no)
     // <bystanders> 在 <report> 之後、<results> 之前
     const user = req.messages.map((m) => m.content).join('\n')
@@ -473,14 +471,14 @@ describe('格甲一 8：寫正文的 <bystanders>（視野內、依距離、最�
     const b = narrateReq(hidden.fake)
     expect(sectionOf(a, 'bystanders')).toBeNull()
     expect(a.system).toContain(BYSTANDERS_RULE)
-    expect(Object.keys(inputOf(a))).toEqual(['mode'])
+    expect(sectionOf(a, 'input')).toBeNull()
     expect(JSON.stringify({ system: b.system, messages: b.messages })).toBe(JSON.stringify({ system: a.system, messages: a.messages }))
   })
 
   it('潤色不帶：polish 的請求沒有 bystanders（寫正文的輸入原樣傳過去也一樣）', () => {
     const { game } = yard()
     const built = game.tasks.get('polish')!.build({ mode: 'polish', report: {}, results: ['一'], bystanders: [{ name: '路人' }], text: '正文。' } as never, {} as never) as { system: string; sections: Array<[string, string]> }
-    expect(built.sections.map(([t]) => t)).toEqual(['text', 'results', 'input'])
+    expect(built.sections.map(([t]) => t)).toEqual(['text', 'report', 'results'])
     expect(JSON.stringify(built)).not.toContain('路人')
   })
 })

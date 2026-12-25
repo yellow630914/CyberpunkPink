@@ -35,7 +35,7 @@ import { installStalemate } from './stalemate'
 import { registerToolActions } from './tools'
 
 export { DEFAULT_NETCOMBAT_RULES, netcombatRules } from './model'
-export { BROKEN_CONDITION, BROKEN_EXT } from './model'
+export { BROKEN_CONDITION, BROKEN_EXT, brokenOf } from './model'
 export type { NetActionAp, NetExt, NetcombatRules, RepairRules, TraceRules } from './model'
 export { netBattleView } from './view'
 export type { NetBattleView, NetGearView, NetUnitView } from './view'

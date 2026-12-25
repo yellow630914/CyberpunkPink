@@ -25,6 +25,7 @@ const ROGUES = [{ id: 'rg_ai', name: '小零' }]
 const BLOCKS = [
   { id: 'blk_home', district: 'd_old', name: '老街', facilities: { board: { type: 'notice', name: '牆報板' }, shop: { type: 'shop', name: '雜貨店' }, back: { type: 'notice', name: '後巷的牆報板' } } },
   { id: 'blk_pier', district: 'd_old', name: '碼頭', facilities: { board: { type: 'notice', name: '碼頭的牆報板' } } },
+  { id: 'blk_alley', district: 'd_old', name: '後巷' },
   { id: 'blk_far', district: 'd_new', name: '新區', facilities: { board: { type: 'notice', name: '新區的牆報板' } } },
 ]
 const DISTRICTS = [{ id: 'd_old', name: '舊城' }, { id: 'd_new', name: '新城' }]
@@ -634,6 +635,12 @@ describe('地圖標記的開啟點（W32、W33；DATA 14.11）', () => {
     expect(markers({ district: 'd_old', block: 'blk_home', rogue_doors: ['rg_ai'] })).toEqual([['fx_b', 'block'], ['fx_n', 'block'], ['fx_p', 'board'], ['fx_r', 'rogue']])
     expect(markers({ district: 'd_old', block: 'blk_pier' })).toEqual([])
     expect(questMarkers(g.k, g.state, { district: 'd_old', block: 'blk_home', facility: 'shop' }).every((m) => m.role === 'start' && m.status === 'available' && m.priority === 'quest')).toBe(true)
+  })
+
+  it('只寫了區的牆報任務，標記只給這一區真的有牆報板的街區（v016-S6）', () => {
+    const g = rig({ quests: [mk('fx_p', { kind: 'board', text: '貼文。', district: 'd_old' })] })
+    expect(questMarkers(g.k, g.state, { district: 'd_old', block: 'blk_pier' }).map((m) => m.where.id)).toEqual(['blk_pier'])
+    expect(questMarkers(g.k, g.state, { district: 'd_old', block: 'blk_alley' })).toEqual([])
   })
 
   it('開頭只在幾點到幾點成立的，標記寫出時間；沒有時段的不寫（v0.1.4 C1）', () => {

@@ -11,6 +11,29 @@ export const ENTER_USE = 'world.enter'
 export const LEAVE_USE = 'world.leave'
 export const CLOSED_OUT = 'world.closed_out'
 
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 要走進一間設施之前問：除了營業時間，還有沒有別的原因今天沒開（例：這一區在火拼，裡面的店全關了）。回答的人回傳完整的句子；沒意見回傳 undefined。
+     * facility 是設施的標記。world 進門的每一條路（走到門口、站在門上「進去」、AI 與玩家要的前往）都問；沒有人回答就當沒事。
+     */
+    'world.enter_facility': [{ state: GameState; block: string; facility: string }, string | void]
+    /** 有人說今天沒開之後才問：有沒有非讓他進去不可的理由（現在做得了的任務點在裡面）。有人回答 true 就照開；只解除 world.enter_facility 的原因，營業時間照舊。 */
+    'world.enter_facility.allow': [{ state: GameState; block: string; facility: string }, boolean | void]
+  }
+}
+
+/** 掛點 world.enter_facility 的回答裡第一個今天沒開的原因；沒有是 null。 */
+export function shutReason(k: Pick<GridKernel, 'hooks'>, state: GameState, block: string, facility: string): string | null {
+  const why = k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
+  return why !== null && k.hooks.run('world.enter_facility.allow', { state, block, facility }).some((h) => h.result === true) ? null : why
+}
+
+/** 這間店現在進不去的原因（完整的句子）：別的功能說今天沒開（區域狀態……）先講，其次是營業時間；進得去是 null。 */
+export function doorReason(k: Pick<GridKernel, 'hooks' | 'content' | 'timeRules'>, state: GameState, block: string, facility: string, f: FacilityDef): string | null {
+  return shutReason(k, state, block, facility) ?? (facilityOpen(k, state, f) ? null : closedReason(hoursText(facilityHours(k, f), k.timeRules)))
+}
+
 /** 現在開著的店的實例（owner 是 ROOM_OWNER），照 id 的數字排。 */
 export function roomsOf(state: GameState): MapInstance[] {
   return Object.keys(state.maps.instances).sort(compareNatural).map((id) => state.maps.instances[id]!).filter((i) => i.owner === ROOM_OWNER)
@@ -41,7 +64,7 @@ function standingFacility(k: GridKernel, state: GameState, block: BlockEntry): s
 /**
  * 進店（報告 world.enter）：先關掉所有店的實例，開那一間的小地圖、站到第一個 E、location 帶設施、發 enter_facility。
  * facility 是設施的標記：走路的 onEnter 傳它（那時草稿是照走之前的狀態做的，人還沒走到 F，不看腳下）；沒傳就看腳下。
- * 沒有小地圖、不在門上丟 ActionBlocked('這裡沒有可以進去的店。')；關著丟 ActionBlocked(原因句)。
+ * 沒有小地圖、不在門上丟 ActionBlocked('這裡沒有可以進去的店。')；關著（營業時間，或 world.enter_facility 說今天沒開）丟 ActionBlocked(原因句)。
  */
 export function enterFacility(k: GridKernel, state: GameState, facility?: string): ReportDraft {
   const block = blockEntry(k, state.location.block)
@@ -49,7 +72,8 @@ export function enterFacility(k: GridKernel, state: GameState, facility?: string
   const def = block && marker ? facilityRoomDef(k, block.id, marker) : null
   const f = block && marker ? facilitiesOf(block)[marker] : undefined
   if (!block || !marker || !def || !f) throw new ActionBlocked('這裡沒有可以進去的店。')
-  if (!facilityOpen(k, state, f)) throw new ActionBlocked(closedReason(hoursText(facilityHours(k, f), k.timeRules)))
+  const why = doorReason(k, state, block.id, marker, f)
+  if (why) throw new ActionBlocked(why)
   const changes: Change[] = roomsOf(state).flatMap((i) => closeMap(state, i.id))
   changes.push(
     ...openMap(k, state, def.builtin ? def.map : def.map.id, { owner: ROOM_OWNER, by: OWNER, ext: { room: { block: block.id, facility: marker, open: true } } }).changes,

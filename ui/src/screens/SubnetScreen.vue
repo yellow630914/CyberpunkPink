@@ -382,7 +382,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
   .sub[data-mtab="tools"] .right > :not(.tool-sec) { display: none; }
   .logp { overflow: visible; }
   .empty { margin: var(--space-3); }
-  .screen { --mtabs-h: 64px; }
+  .screen { --mtabs-h: 64px; --foot-h: 40px; --live-foot: calc(var(--mtabs-h) + var(--foot-h) + var(--qbadge-h, 0px) + 60px); }
   .logstrip { position: relative; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
   .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
   .ls-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

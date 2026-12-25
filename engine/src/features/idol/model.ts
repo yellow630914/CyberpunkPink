@@ -59,6 +59,8 @@ export interface IdolRules {
   signed: { cost_pct: number; shows: string[] }
   /** 打聽的結果：這些效果有人註冊就給一個（照順序第一個合格的） */
   ask: { effects: string[] }
+  /** 帶話：那一區第一個勢力的好感 +favor（0 是不加；fix-v016 決定⑤） */
+  errand: { favor: number }
   /** 親衛隊各級的樣子（0～4 級；MEDIA 9.3 的表） */
   looks: string[]
 }
@@ -71,7 +73,7 @@ export const DEFAULT_IDOL_RULES: IdolRules = {
   open: { tier: 2, cell: 'fanclub', wind: 1 }, army: { tier: 1, risk: 3 }, concert_bonus: 1,
   sing: { slots: 1, subs_pct: 0.5, subs_min: 2, pop_div: 2, pop_cap: 3, daily: 'sing', flag: 'idol_signed' },
   signed: { cost_pct: 50, shows: ['concert'] },
-  ask: { effects: ['clue', 'rumor'] },
+  ask: { effects: ['clue', 'rumor'] }, errand: { favor: 1 },
   looks: ['還沒有人替你跑腿。', '十幾個熟面孔。', '有隊長、有制服。', '一區之內叫得動上百人。', '有地盤、有收入。'],
 }
 
@@ -83,7 +85,7 @@ const NUM_SPECS: NumSpec[] = [
   ['handshake.pop', -100, 100, true], ['handshake.tips_mult', 0, 100], ['handshake.load', 0, 100, true], ['handshake.extra_slots', 0, 6, true],
   ['handshake.skill.income_pct', 0, 1000], ['handshake.skill.pop', -100, 100, true], ['handshake.skill.load_pct', 0, 100],
   ['live.heat', 0, 1000, true], ['live.pop', -100, 100, true], ['live.hot_heat', 0, 1000, true], ['live.hot_pop', -100, 100, true], ['weekly.unseen', -100, 0, true],
-  ['open.tier', 1, 4, true], ['open.wind', -5, 5, true], ['army.tier', 1, 4, true], ['army.risk', 0, 20, true], ['concert_bonus', 0, 10, true],
+  ['open.tier', 1, 4, true], ['open.wind', -5, 5, true], ['army.tier', 1, 4, true], ['army.risk', 0, 20, true], ['concert_bonus', 0, 10, true], ['errand.favor', 0, 5, true],
   ['signed.cost_pct', 0, 100, true], ['sing.slots', 0, 6, true], ['sing.subs_pct', 0, 100], ['sing.subs_min', 0, 1000, true], ['sing.pop_div', 1, 100, true], ['sing.pop_cap', 0, 100, true],
 ]
 const TEXT_SPECS = ['path', 'open.cell', 'handshake.daily', 'sing.daily', 'sing.flag'] as const
@@ -100,7 +102,7 @@ const textList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 
 const tierList = (v: unknown): v is number[] => Array.isArray(v) && v.length === 4 && v.every((n) => isSafeInt(n) && n >= 1 && n <= 100) && v.every((n, i) => i === 0 || n > (v as number[])[i - 1]!)
 const looksOk = (v: unknown): v is string[] => Array.isArray(v) && v.length === 5 && v.every((x) => isText(x))
 
-const GROUPS = ['far', 'handshake', 'live', 'weekly', 'open', 'army', 'sing', 'signed', 'ask'] as const
+const GROUPS = ['far', 'handshake', 'live', 'weekly', 'open', 'army', 'sing', 'signed', 'ask', 'errand'] as const
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -127,7 +129,7 @@ export function idolRules(k: Pick<Kernel, 'content'>): IdolRules {
   const d = DEFAULT_IDOL_RULES
   const out: IdolRules = {
     ...d, tiers: [...d.tiers], far: { ...d.far }, handshake: { ...d.handshake, shows: [...d.handshake.shows], skill: { ...d.handshake.skill } }, live: { ...d.live }, weekly: { ...d.weekly },
-    open: { ...d.open }, army: { ...d.army }, sing: { ...d.sing }, signed: { ...d.signed, shows: [...d.signed.shows] }, ask: { effects: [...d.ask.effects] }, looks: [...d.looks],
+    open: { ...d.open }, army: { ...d.army }, sing: { ...d.sing }, signed: { ...d.signed, shows: [...d.signed.shows] }, ask: { effects: [...d.ask.effects] }, errand: { ...d.errand }, looks: [...d.looks],
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out

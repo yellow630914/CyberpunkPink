@@ -70,7 +70,7 @@ describe('委託、派工、任務鏈、家園的小整理', () => {
   it('步驟、連動、輔助那一行、報酬那一行（UI 7.4 節）', () => {
     expect((['face', 'branch', 'play', 'done'] as const).map((s) => CV.stepPips(s as never).map((x) => x.state[0]).join(''))).toEqual(['ntttt', 'ddntt', 'dddnt', 'ddddn'])
     expect([CV.gradeRoman(0), CV.gradeRoman(9), CV.scaleName(null), CV.scaleName('zz'), CV.branchChar('zz'), CV.linkKind('zz'), CV.hoursOf(90), CV.hoursOf(0)]).toEqual(['0', 'V', '？', 'zz', '？', { name: 'zz', tone: 'gold' }, '90 分鐘', '0 小時'])
-    const l = (o: object) => CV.linkWhere(c({ from: 1, stage: 2, face: 'meat', used: false, route_stages: [], ...o }))
+    const l = (o: object) => CV.linkWhere(c({ from: 1, stage: 2, face: 'meat', used: false, route_stages: [], opinion_stages: [], ...o }))
     expect([l({}).includes('用掉'), l({ used: true }).endsWith('（用掉了）'), l({ used: true, route_stages: [1, 3] }).includes('第 3 階段還能借')]).toEqual([false, true, true])
     const a = (o: object) => CV.auxLine(c({ face: 'net', roller: 'a', skill: 's', roll: { natural: 10, parts: [{ value: 0 }, { value: 3 }, { value: -2 }], total: 11, dc: 12 }, people: ['a'], outcome: 'fail', ...o }), (x) => x.toUpperCase(), (x) => x, (x) => x)
     expect(a({})).toContain('骰 10 + 3 − 2 = 11，對 12 → 失敗'); expect(a({ link: '門', people: ['a', 'b'], injured: 'b' })).toMatch(/（在場：A、B） → 拿到連動「門」；B受傷了$/); expect(a({ outcome: 'zz', roll: { natural: 1, parts: [], total: 1, dc: 2 } })).toContain('骰 1 = 1，對 2 → zz')

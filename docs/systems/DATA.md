@@ -1068,7 +1068,7 @@
 | `versions` | 三個版本：`default` 一般的寫法；`masc` 男性主角的寫法（對象的性別與身體的描寫照男性主角）；`yuri` 女性對象的寫法（女性主角與女性對象）。版本不決定主被動。照主角的**性別**抽（[ENEMIES](ENEMIES.md) 第 6 節）：男只走 `masc`，女七成 `default` 三成 `yuri`，偽娘、TS、扶他三個都會抽到。`default` 有自己的 `text` 與 `stages`；`masc`、`yuri` 沒寫的 `text`、整份段落照 `default`，可以只寫 `cast`（寫法見下面「版本物件怎麼繼承 default」）。設定裡手動指定版本時，照設定 |
 | `stages` | 戰敗事件可以有幾段，每一段的寫法和事件的選項相同；選項可以多寫 `ends_on`（見下面「選哪一件」後面的「選項怎麼收」） |
 | `fallback` | 這個版本用到的標籤被關掉時，改走哪一個不含它的版本 |
-| `foes` | 選填（0ma）：敵人 id 的陣列。靠種類 id 找事件時，打贏的敵人列在這裡的那一件優先；沒有任何一件指名贏家時挑沒寫 `foes` 的。寫空陣列 `[]`：只用事件 id 指名，不進種類的抽籤 |
+| `foes` | 選填（0ma）：敵人 id 的陣列。靠種類 id 或勢力找事件時，打贏的敵人列在這裡的那一件優先；沒有任何一件指名贏家時挑沒寫 `foes` 的。寫空陣列 `[]`：只用事件 id 指名，不進種類的抽籤 |
 | `net` | 選填（0ma）：`true` 表示只在內海打輸時用。靠勢力找事件時，不是內海的戰敗不抽它（除非那個勢力只有內海的事件） |
 
 ```json
@@ -2603,7 +2603,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 | 欄位 | 意思 |
 |---|---|
-| `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海）。載入檢查收字串陣列；world 的 `worldView` 把它帶給畫面（現在那一間與這一塊的每一間都有，沒寫是空的；M7-engine-followups 第二輪）。街區那一邊的店寫了 `npc` 時，fixer 的 `fixersHere` 照它找店主是哪幾位中間人（暫定） |
+| `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海）、`repair_construct`（修理構裝，v0.1.6）。載入檢查收字串陣列；world 的 `worldView` 把它帶給畫面（現在那一間與這一塊的每一間都有，沒寫是空的；M7-engine-followups 第二輪）。街區那一邊的店寫了 `npc` 時，fixer 的 `fixersHere` 照它找店主是哪幾位中間人（暫定） |
 | `shop` | 對應 [TRADE](TRADE.md) 第 2 節的商店種類；不賣東西的設施沒有這一欄 |
 | `jobs`、`train` | 這一種設施可以開的打工（[DOWNTIME](DOWNTIME.md) 4.1 節）與機構課程的基本功（[CORE_RULES](CORE_RULES.md) 7.5 節）；個別的店從裡面挑 |
 | `hours` | **這一種的預設營業時間**（0r，使用者 2026-12-09，取代原本「依店的類別分開寫」的寫法）：`{ time?, weekday? }`，`time` 是六個時段的 id、`weekday` 是 0～6（0 是週一），寫法同街區那一間的 `open`。沒寫是全天；街區那一間寫了 `open` 就用那一間的（`open: {}` 是全天）。數字照 [SITES](../world/SITES.md) 16.6 節。載入檢查：物件、只收這兩個鍵、陣列非空、值不重複 |
@@ -2878,7 +2878,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `check` | `check: { attr, skill, dc, dc_if?, alt_on? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires?, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」；載入時每一項只有 `dc` 必填，`requires` 是選填（欄位表也是這樣寫）；`alt_on`：`critical` 或 `fumble`，擲到大成功／大失敗時走 `alt`，見下面「`alt` 結果」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`；寫了 `retry: true` 的照套結果之後可再試，14.6 節）；`alt`（選填）。沒寫 `alt_on` 時大成功與大失敗不分，檢定照成功與失敗兩級算 |
 | `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, tags?, adult_scene?, cast?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt?, extra? }`（`adult_scene`、`cast` 見上表：任務點帶了，選項就不帶）（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
 | `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（已修，原本查成 `event` 種類）。**`map`（選填的覆寫，使用者 2026-12-04 第三批裁決程式保留）**：指一張 `special_map`；開戰時那張地圖的 `name` 進戰鬥的 `origin.place`，地圖若寫了選填的 `battle { cover, field }`（9.4 節）就當這一場的遮蔽與場地。**把人傳送到某個區域與觸發戰鬥是分開的兩件事**：任務點要先到要地、區域或子網，就先走既有的 `move` 效果（上一個任務點的結果裡寫 `move`），`combat` 在人現在站的地方開，不傳送 |
-| `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**直接開一場內海戰**（M6 收尾，使用者 2026-12-04 第三批裁決）：戰場是 `net`、不經 netrun，`origin.by` 是 quest、`ext` 對回任務點；在人現在站的地方開，不傳送（同 `combat`）。打完回到任務點：贏了走 `success`；逃跑與拔線（`jack_out`）視窗關掉、任務點還開著；輸了走戰敗流程。不再灰掉。**誰上場**（暫定，0dk，dev/adr/0097；[CYBERSPACE](CYBERSPACE.md) 2.3 節）：只帶隊上進得了內海的人（有橋；有人註冊 `deck_grade` 時甲板等級大於 0，租的、借的都算），進不去的人（主角也一樣）留在外面，開戰那一拍寫「{誰}沒有甲板，這一場留在外面。」；一個都進不去時這一步照「條件不合」灰掉（「這裡」、視窗、選項接的 `netfight` 都一樣），原因一人一句「你沒有甲板，不能在內海戰鬥。」，不開戰、不消耗、不落空。**帶潛 `escort`**（暫定，0dn，dev/adr/0099；[CYBERSPACE](CYBERSPACE.md) 2.3 節）：`{ by, grade?, firewall?, constructs }`，沒有甲板的主角由 `by` 帶潛這一場。`by` 是帶的人：`$pc.<屬性>`（例 `$pc.fixer_npc`，出身的中間人；換不到時帶潛不成立）或 NPC 的 id；`grade` 借來的位置的等級 1～5（預設 1）、`firewall` 防火牆（預設 10）、`constructs` 借來的構裝 1～8 件（構裝的 id，照槽的順序；快駭類與構裝體是載入錯誤，件數超過 `carry_slots` 的後面不裝）。只帶主角：主角有甲板時照自己的上、不帶；沒有橋照舊進不來；隊友照上面「誰上場」。開戰設定的 `origin.ext.escort` 帶借來的位置（核心 `BattleEscort`），甲板的功能在單位就位時裝上，只在這一場；開戰那一拍多一句「{帶的人}帶你潛，借來的構裝槽只在這一場算數。」。設計書寫成任務點底下一行「帶潛：」（帶的人與構裝寫反引號的 id，「I 級」「防火牆 10」選填） |
+| `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**直接開一場內海戰**（M6 收尾，使用者 2026-12-04 第三批裁決）：戰場是 `net`、不經 netrun，`origin.by` 是 quest、`ext` 對回任務點；在人現在站的地方開，不傳送（同 `combat`）。打完回到任務點：贏了走 `success`；逃跑與拔線（`jack_out`）視窗關掉、任務點還開著；輸了走戰敗流程。不再灰掉。**誰上場**（暫定，0dk，dev/adr/0097；[CYBERSPACE](CYBERSPACE.md) 2.3 節）：只帶隊上進得了內海的人（有橋；有人註冊 `deck_grade` 時甲板等級大於 0，租的、借的都算），進不去的人（主角也一樣）留在外面，開戰那一拍寫「{誰}沒有甲板，這一場留在外面。」；一個都進不去時這一步照「條件不合」灰掉（「這裡」、視窗、選項接的 `netfight` 都一樣），原因一人一句「你沒有甲板，不能在內海戰鬥。」，不開戰、不消耗、不落空。**帶潛 `escort`**（暫定，0dn，dev/adr/0099；[CYBERSPACE](CYBERSPACE.md) 2.3 節）：`{ by, grade?, firewall?, constructs }`，沒有甲板的主角由 `by` 帶潛這一場。`by` 是帶的人：`$pc.<屬性>`（例 `$pc.fixer_npc`，出身的中間人；換不到時帶潛不成立）或 NPC 的 id；`grade` 借來的位置的等級 1～5（預設 1）、`firewall` 防火牆（預設 10）、`constructs` 借來的構裝 1～8 件（構裝的 id，照槽的順序；快駭類與構裝體是載入錯誤，件數超過 `carry_slots` 的後面不裝）。只帶主角：主角有甲板時照自己的上、不帶（甲板上沒裝武器構裝時只借 `constructs` 裡的武器構裝，v0.1.6）；沒有橋照舊進不來；隊友照上面「誰上場」。開戰設定的 `origin.ext.escort` 帶借來的位置（核心 `BattleEscort`），甲板的功能在單位就位時裝上，只在這一場；開戰那一拍多一句「{帶的人}帶你潛，借來的構裝槽只在這一場算數。」。設計書寫成任務點底下一行「帶潛：」（帶的人與構裝寫反引號的 id，「I 級」「防火牆 10」選填） |
 | `opinion` | `opinion: { setup: {…} }`，`setup` 的格式由輿論戰自己驗（EVENTS 2.4 節的 `start`；OPINION 第 3 節的腳本化棋盤）；`success`（守住）、`fail` |
 | `commission` | `commission: "<cm_ 或手寫委託的 id>"`；`success`（結局是完成）、`fail`（結局是失敗，沒寫就是回到任務點、委託還在手上）；傳奇的終幕改用 `variants`（14.9 節）。開委託時 `launch` 活動 `commission` 的 setup 鍵是 `{ def: "<委託 id>" }`（以委託活動實際讀的 `def` 為準）；`done` → `success`、`failed` → `fail`；撤退回到入口什麼都不做，視窗回到「還沒做」。寫了 `variants` 的點照 14.9 節選版；選不出版本（`when` 讀了計數器以外的東西，現在算不出來）時灰掉，原因「這一趟現在還不能開始。」 |
 
@@ -2920,7 +2920,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 |---|---|
 | `flags`、`flags_none`、`flags_any` | 旗標：全部有、全都沒有、至少有一個（寫全名，不寫 `story:`）。格式同事件（第 4 節） |
 | `counters`、`counters_any` | `counters: { wall: { min: 5 }, hizakura: { min: -1, max: 1 } }` 全部成立；`counters_any: [{ wall: { min: 5 } }, { truth: { max: 1 } }]` 其中一組成立。每個計數器可寫 `min`、`max`、`eq`（STORY_QUESTS 第 2 節的等於、大於、小於、區間） |
-| `rep` | `{ min?, max? }`，街頭信譽的階 0～5（0 無名、1 熟面孔、2 有號、3 搶手、4 頂尖、5 傳說；[CORE_RULES](CORE_RULES.md) 第 8 節）。QUESTS 寫的「信譽熟面孔」＝`{ min: 1 }`。引擎換成信譽值比（見下面「階的換算」）（暫定，M6-quest） |
+| `rep` | `{ min?, max? }`，街頭信譽的階 0～5（0 無名、1 熟面孔、2 有號、3 搶手、4 頂尖、5 傳說；[CORE_RULES](CORE_RULES.md) 第 8 節）。QUESTS 寫的「信譽熟面孔」＝`{ min: 1 }`。QUESTS 寫數字的「信譽 25」不照階，寫成 `{ all: [{ kind: rep, min: 25 }] }`。引擎換成信譽值比（見下面「階的換算」）（暫定，M6-quest） |
 | `immersion` | `{ min?, max? }`，沉溺 |
 | `affinity` | `{ "<npc id>": { min?, max? } }`，個人的親密度。（STORY_QUESTS 原本叫 `intimacy`，與事件的 `affinity` 同義，統一用 `affinity`；npc id 用 1.1 節的全名，BOND_QUESTS 的簡寫 `mugi`、`cheng` 在資料裡要寫成 `npc_xiaomai`、`npc_cheng`） |
 | `favor`、`hostility` | `{ "<勢力 id>": { min?, max? } }` |
@@ -3160,6 +3160,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `skipped` | 線 id → 街區開頭或出門開頭（`door`）按了「現在不管」那一次的總分鐘（`start_quest` 開頭時清掉這條線的；暫定，M6-quest）。`door` 線拿它比對：同一個遊戲日（日曆日）內不再問，隔天出門才再問（0co） |
 | `intro` | 等著回答的開頭那一幕（`block` 開頭），沒有就沒有這一欄：`{ quest, at, queue }`，`quest` 是正在問的線、`at` 是走進來的總分鐘（也是 `skipped` 記的值）、`queue` 是同一次走進來還排著等問的線 id。開著時活動 `quest` 進行中，`openNode` 與格子的任務項目回「先回答眼前這件事」；答「接下來」（`acceptIntro`）開頭、答「現在不管」（`skipIntro`）記 `skipped`，兩者都拿掉這一筆（開頭那一線還沒進行中，放不進 `window`，所以另開這一欄；暫定，M6-quest-start） |
 | `posted` | 牆報貼文：線 id → 第一次成立的總分鐘（14.11 節 `boardPosts` 的 `since`）；每天 08:00 更新，成立了就記、不成立了就清（暫定，M6-quest）；M6-quest-run 起由 tick 看 `report.time` 跨日來算，不再掛 `time.passed` |
+| `told` | 出身的中間人在動態上提過的路數線：線 id → 那時的總分鐘。立了 `org_done` 之後由 tick 寫，一天最多一條、一條一次，主角自己走的路數先提，開過頭的不提；動態牆（掛點 `social.feed`）照它列（v0.1.6） |
 | `seq` | 日誌條目的流水號（`log[].seq` 由它發，只增不減） |
 
 - **tick 取代 `time.passed`**（暫定，M6-quest-run）：任務線的推進改由**每份報告之後**的 tick（`report.after`，order −10）做。一份報告一份草稿：`state.ext.quest` 的變更整份換掉，所以第一次被看到（`nodes[id] = "open"`）、互斥關點、期限計時與到期、整條線停住、牆報第一次成立的時間，合成**一個**變更；同一份報告之後別人接的 `start_quest` 排在後面、以它為準。回退、被收回的報告、沒有主角、沒有進行中的線與視窗都沒有草稿；沒有變化就不出報告。

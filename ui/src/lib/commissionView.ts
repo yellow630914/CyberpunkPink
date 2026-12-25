@@ -21,6 +21,13 @@ export const gradeRoman = (g: number): string => ROMAN[Math.max(0, Math.min(5, M
 const SCALE_NAME: Record<string, string> = { small: '小型', medium: '中型', large: '大型' }
 export const scaleName = (s: string | null | undefined): string => (s ? SCALE_NAME[s] ?? s : '？')
 
+/** 附帶條件的名字（委託內容寫的是代號；名稱照 docs/content/COMMISSION_TEMPLATES.md 的「附帶條件」表）。自己寫字的條件原樣；認不得的代號不露出來 */
+const CONDITION_NAME: Record<string, string> = {
+  no_kill: '不准動實彈', no_trace: '不准留痕跡', no_exposure: '不准曝光', alive: '要活的、要完好', intact: '東西要完整', no_collateral: '不准傷到旁人',
+  make_it_public: '要做給人看', no_copy: '不准留副本', on_record: '全程錄下來', client_rules: '照客人的規矩', imprint_untouched: '不准傷到那片印記', bs_unaltered: '不在黑泉的人面前顯露改造',
+}
+export const conditionNames = (list: readonly string[]): string[] => list.map((c) => CONDITION_NAME[c] ?? (/^[a-z0-9_]+$/.test(c) ? '' : c)).filter((c) => c !== '')
+
 // ---- 這一段的五步 ----
 
 export interface StepPip { label: string; state: 'done' | 'now' | 'todo' }
@@ -49,6 +56,11 @@ export const linkKind = (type: string): { name: string; tone: 'mint' | 'violet' 
 export function linkWhere(l: LinkRow): string {
   // 效果用掉了、可是後面的階段還有借它開出來的路：分開講，不要讓人以為整條連動沒了（0i8）
   const later = l.route_stages.filter(n => n > l.stage)
+  // 開場表的連動後面每一場輿論戰都算：列出還沒開打的那幾場，不寫「用掉了」（長局第二輪 L12 ⑨）
+  if (l.opinion_stages.length > 0) {
+    const own = Object.keys(l.effect).some(k => k !== 'stage') ? `第 ${l.stage} 階段、` : ''
+    return `第 ${l.from} 階段・${FACE_LABEL[l.face]}面拿到，對${own}第 ${l.opinion_stages.join('、')} 階段的輿論戰`
+  }
   const left = l.used && later.length > 0 ? `（效果用掉了；第 ${later.join('、')} 階段還能借它走一條路）` : l.used ? '（用掉了）' : ''
   return `第 ${l.from} 階段・${FACE_LABEL[l.face]}面拿到，對第 ${l.stage} 階段${left}`
 }
@@ -74,7 +86,8 @@ export function trackChose(n: TrackNode, branchName: (id: string) => string): st
   if (!n.chose) return ''
   // 分支名查不到（過去階段的分支不在現在的清單裡）就只寫面，不露內部代號（0fd K11：「你：現實・back_s1」）
   const b = n.chose.branch ? branchName(n.chose.branch) : ''
-  return `你：${FACE_LABEL[n.chose.face]}${b && b !== n.chose.branch ? `・${b}` : ''}`
+  // 潛行、交涉沒過就是照強攻走，不要只寫「潛進去」（長局第二輪 B12）
+  return `你：${FACE_LABEL[n.chose.face]}${b && b !== n.chose.branch ? `・${b}${n.chose.roll === 'fail' ? '（沒成，改強攻）' : ''}` : ''}`
 }
 
 // ---- 地圖 ----

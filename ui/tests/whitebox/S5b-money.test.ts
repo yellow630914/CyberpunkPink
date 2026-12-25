@@ -27,7 +27,7 @@ describe('錢與數字的字（UI 1 節；ART_STYLE）', () => {
   it('價差的四種說法：沒有最好的買賣處不寫；大於 0、等於 0、小於 0 各說各的', () => {
     const r = (margin: number) => routesLine({ categoryName: '零件', best: { buy: { district: 'a', price: 1000 }, sell: { district: 'b', price: 1000 + margin }, margin } }, (id) => `【${id}】`)!
     expect(routesLine({ categoryName: 'x', best: null }, (id) => id)).toBeNull()
-    expect(r(500)).toBe('價差：零件在【a】最便宜（1,000），【b】賣最好（1,500）。')
+    expect(r(500)).toBe('價差（照各區行情）：零件在【a】最便宜（1,000），【b】賣最好（1,500）。')
     expect(r(0)).toContain('賺不到差價'); expect(r(0)).not.toContain('賣最好')
     expect(r(-200)).toContain('虧')
   })

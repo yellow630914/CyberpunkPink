@@ -117,7 +117,7 @@ import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
 import { reportLabelOf } from '@engine/src'
-import { facilityShut, programItem as tradeProgramItem } from '@engine/src/features/trade'
+import { facilityShut, programItem as tradeProgramItem, wornCount as tradeWornCount } from '@engine/src/features/trade'
 import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
@@ -856,6 +856,7 @@ export const useEngine = defineStore('engine', () => {
       questResult.value = null; questRoll.value = null
       previewRules.value = null
       defeatDirection.value = ''
+      defeatResult.value = null
       imageRestored.value = 0
       clearQueued()
       if (packs !== undefined) packsKey = JSON.stringify(packs)
@@ -1178,21 +1179,21 @@ export const useEngine = defineStore('engine', () => {
     let err: string | null
     try { err = game.load(raw) } catch (e) { if (before) usePacks(before); throw e }
     if (err !== null && before) usePacks(before)
-    if (err === null) { loadSeq.value++; destination.value = null; defeatDirection.value = ''; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
+    if (err === null) { loadSeq.value++; destination.value = null; defeatDirection.value = ''; defeatResult.value = null; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
     refresh()
     return err
   }
   /** 撤退：狀態回到快照，快照之後的紀錄留著並標成被收回，多一則交代這件事的。回傳錯誤訊息或 null。 */
   function rewind(raw: string, summary: string): string | null {
     const err = game.rewind(raw, { summary })
-    if (err === null) { clearQueued(); defeatDirection.value = '' }
+    if (err === null) { clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
     refresh()
     return err
   }
   const clock = computed(() => { void state.value; return game.clock() })
   function undo(): boolean {
     const ok = game.undoSteps(1)
-    if (ok) { clearQueued(); defeatDirection.value = '' }
+    if (ok) { clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
     refresh()
     return ok
   }
@@ -1201,7 +1202,7 @@ export const useEngine = defineStore('engine', () => {
   /** 一次回退 n 步（n 從 1 起，1 是最新一步）；被進行中的活動擋下回傳 false、什麼都不動（原因是 undoWhy） */
   function undoTo(n: number): boolean {
     const ok = game.undoSteps(n)
-    if (ok) { clearQueued(); defeatDirection.value = '' }
+    if (ok) { clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
     refresh()
     return ok
   }
@@ -1277,27 +1278,29 @@ export const useEngine = defineStore('engine', () => {
   const finishBattle = (direction?: string) => run(() => game.finishBattle(direction ? { direction } : {}))
   /** 戰敗畫面的「想怎麼發生」：戰敗事件演的每一步（事件選項的正文）帶著它；接受結果之後清掉 */
   const defeatDirection = ref('')
+  /** 戰敗畫面裡戰敗事件選完的結果卡（「剛才」）：放在這裡，回標題再回來還在（fix-v016 S7）；離開這一次戰敗、讀檔、回退、開新局就清 */
+  const defeatResult = shallowRef<EngineLogEntry | null>(null)
   /** 戰敗是不是從戰鬥以外的入口來的（輿論戰被帶走）：重來與回到階段走引擎的 retryDefeat、stageDefeat，不走 Game.retryBattle、rewindToStage（M5-defeat-entry） */
   const defeatEntry = (): boolean => defeatView(game.k, game.state)?.entry != null
   function retryBattle(): string | null {
     if (defeatEntry()) {
       const why = commitMade(() => retryDefeat(game.k, game.state))
-      if (why === null) { clearQueued(); void replayFace() }
+      if (why === null) { clearQueued(); defeatResult.value = null; void replayFace() }
       return why
     }
     const err = game.retryBattle()
-    if (err === null) { clearQueued(); refresh() }
+    if (err === null) { clearQueued(); defeatResult.value = null; refresh() }
     return err
   }
   /** 回到這個階段開始時（戰敗三選一的第三個）：規則在引擎（Game.rewindToStage，COMBAT_SYSTEM 8.4 節），這裡只轉接。 */
   function rewindToStage(): string | null {
     if (defeatEntry()) {
       const why = commitMade(() => stageDefeat(game.k, game.state))
-      if (why === null) clearQueued()
+      if (why === null) { clearQueued(); defeatResult.value = null }
       return why
     }
     const err = game.rewindToStage()
-    if (err === null) { clearQueued(); refresh() }
+    if (err === null) { clearQueued(); defeatResult.value = null; refresh() }
     return err
   }
   function acceptDefeatNow(): void {
@@ -1327,13 +1330,19 @@ export const useEngine = defineStore('engine', () => {
     /** 接受結果：被擋下（事件還沒做完……）回傳引擎的原因；在副本裡而且算失敗時，引擎在同一次提交裡回退 */
     accept: (): string | null => {
       const why = commitMade(() => acceptDefeat(game.k, game.state))
-      if (why === null) defeatDirection.value = ''
+      if (why === null) { defeatDirection.value = ''; defeatResult.value = null }
       return why
     },
     /** 玩家寫的寫法指令（戰敗事件的正文）；畫面直接綁它 */
     direction: defeatDirection,
+    /** 戰敗事件選完的結果卡（「剛才」）；畫面直接綁它 */
+    result: defeatResult,
     /** 別的功能多給的選項（被贖回……）：選了就結算 */
-    choose: (id: string): string | null => commitMade(() => chooseDefeatOption(game.k, game.state, id)),
+    choose: (id: string): string | null => {
+      const why = commitMade(() => chooseDefeatOption(game.k, game.state, id))
+      if (why === null) defeatResult.value = null
+      return why
+    },
     /** 人在不在委託的副本裡（引擎的 commissionView）；不在是 null */
     commission: (): { id: string; name: string; stage: number; stages: number } | null => {
       void state.value
@@ -2383,6 +2392,9 @@ export const useEngine = defineStore('engine', () => {
 
 
   // ---- 中間人與委託（M2-ui-commission）：全部轉接 features/fixer、commission、roster、explore，畫面不自己判斷 ----
+  interface OfferGen { value: { title: string; brief: string; stages: Array<{ name: string; line: string }> } | null }
+  const offerGens = ref<Record<string, OfferGen | 'loading'>>({})
+  const genKey = (id: string): string => `${newGameSeq.value}|${loadSeq.value}|${id}`
   const fixer = {
     /** 站的這一間設施的店主是哪幾位中間人、肯不肯見你（引擎的 fixersHere；不在店裡是空的）。名字是中間人資料的名字，原因是引擎的句子 */
     here: (): FixerHere[] => ask(() => fixersHere(game.k, game.state), []),
@@ -2404,6 +2416,17 @@ export const useEngine = defineStore('engine', () => {
     haggle: (offer: Pick<Offer, 'id' | 'fixer'>) => commitDrafts(() => fixerHaggle(game.k, game.state, offer), '交涉'),
     /** 簡報打開時問一次 AI 寫的委託內容（標題、簡報、各階段一句；引擎的讀表 commission_gen）。AI 關著或沒成：value 是 null，接案照模板 */
     gen: (offer: Pick<Offer, 'id' | 'fixer'>): Promise<FormResult> => game.readForm('commission_gen', { fixer: offer.fixer, offer: offer.id }),
+    /** 同上，但一件委託只問一次、結果留在這裡：關掉中間人的店再打開是同一份簡報，不重寫（長局第二輪 B8）。沒寫成（value 是 null）的不留，重開會再問；讀檔、新開局之後重來 */
+    askGen: async (offer: Pick<Offer, 'id' | 'fixer'>): Promise<void> => {
+      const key = genKey(offer.id)
+      const had = offerGens.value[key]
+      if (had === 'loading' || had?.value) return
+      offerGens.value = { ...offerGens.value, [key]: 'loading' }
+      let got: OfferGen = { value: null }
+      try { const r = await fixer.gen(offer); got = { value: r.value as OfferGen['value'] } } finally { offerGens.value = { ...offerGens.value, [key]: got } }
+    },
+    /** askGen 問到的：'loading' 是正在寫，null 是還沒問過 */
+    genOf: (id: string): OfferGen | 'loading' | null => offerGens.value[genKey(id)] ?? null,
     /** 接案；gen 是 gen() 拿到的 value（null 或沒給就不帶；引擎會再驗一次） */
     accept: (offer: Pick<Offer, 'id' | 'fixer'>, pay: PayKind, gen?: unknown) => commitDrafts(() => fixerAccept(game.k, game.state, offer, { pay, ...(gen !== undefined && gen !== null ? { gen } : {}) }), '接案'),
     /** 接案那一份報告的正文（中間人的開場；AI 寫的，沒有是 null）：找 fixer.accept 帶這件委託的那一份 */
@@ -4036,7 +4059,9 @@ export const useEngine = defineStore('engine', () => {
     /** 背包裡的攝影臂與針孔（夾上與藏下用）：引擎的 camItem 認得的物品 */
     camItems: (): Array<{ item: string; name: string; kind: 'arm' | 'pinhole'; grade: number; qty: number }> => ask(() => game.state.inventory.flatMap((s) => {
       const it = mediaFx.camItem(game.k, s.id)
-      return it ? [{ item: s.id, name: it.name, kind: it.kind, grade: it.grade, qty: s.qty }] : []
+      // 戴著的那一支還算在背包裡，但夾不了：件數扣掉戴著的，扣完就不列（長局第二輪 L12 ⑤）
+      const qty = s.qty - (it?.kind === 'arm' ? tradeWornCount(game.state, s.id) : 0)
+      return it && qty > 0 ? [{ item: s.id, name: it.name, kind: it.kind, grade: it.grade, qty }] : []
     }), []),
     camBlock: (o: mediaFx.CamInput): { block: string | null; minutes: number } => ask(() => { const p = mediaFx.camBlock(game.k, game.state, o); return { block: p.block, minutes: p.minutes } }, { block: '現在夾不了、藏不了。', minutes: 0 }),
     setCamera: (o: mediaFx.CamInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.setCamera(game.k, game.state, o), '架設鏡頭'),
@@ -4088,7 +4113,7 @@ export const useEngine = defineStore('engine', () => {
       const show = channelFx.showOf(game.k, showId)
       return show ? channelFx.fitReason(show, tier !== 'all', m, game.state) : null
     }, null),
-    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, cost_base: null, company: 0, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], scoop: false, events: [] }),
+    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, cost_base: null, company: 0, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], tickets: false, scoop: false, events: [] }),
     /** 開拍：送出；成功之後那一份報告在 lastEpisode */
     air: (o: channelFx.EpisodeInput): Promise<ActOutcome> => commitDrafts(() => channelFx.airEpisode(game.k, game.state, o), '開一集'),
     /** 最近一份開一集的報告（結果的卡片用：擲了多少、評價、每一項變化）；沒有是 null */

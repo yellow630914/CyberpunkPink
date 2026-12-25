@@ -352,6 +352,26 @@
     }
   },
   {
+    "id": "basement",
+    "name": "地下室舞台",
+    "functions": [
+      "work"
+    ],
+    "stage": {
+      "size": "basement"
+    }
+  },
+  {
+    "id": "livehouse",
+    "name": "live house",
+    "functions": [
+      "work"
+    ],
+    "stage": {
+      "size": "livehouse"
+    }
+  },
+  {
     "id": "casino",
     "name": "賭場與遊戲中心",
     "functions": [
@@ -424,7 +444,8 @@
     "name": "構裝店",
     "functions": [
       "buy",
-      "sell"
+      "sell",
+      "repair_construct"
     ],
     "construct_shop": true
   },

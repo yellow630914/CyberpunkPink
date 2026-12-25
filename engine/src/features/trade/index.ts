@@ -28,14 +28,14 @@
 // 對外：stockOf、quote、shopView、checkout、planCheckout、buyBlock、sellBlock、payBlock、shopBlock、shopsAt；
 //       tradeCategoryOf、marketMult、routesHint、bargainDc、bargainBlock、bargainView、bargainInput、bargainByFavor。
 
-import type { ContentEntry, Feature, GridUse, Kernel } from '../../core'
+import type { ContentEntry, Feature, GameState, GridUse, Kernel } from '../../core'
 import { ContentError, isRecord } from '../../core'
 import { registerBargainEffect, registerBargainKind } from './bargain'
 import { registerDeals } from './deals'
 import { shopBlock } from './checkout'
 import { deliverDraft } from './extras'
 import type { ShopEntry, ShopTypeEntry, TradeItem } from './model'
-import { CONSTRUCT_KIND, OWNER, QUICKHACK_KIND, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, SKIN_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
+import { CONSTRUCT_KIND, OWNER, QUICKHACK_KIND, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, SKIN_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules, facilityShut } from './model'
 
 export {
   BARGAIN_EFFECT, BARGAIN_KIND, BARGAIN_METHODS, LONG_ACTION, METHOD_IDS, bargainBlock, bargainByFavor, bargainDc, bargainInput, bargainOutcome, bargainView, longBlock, longDc, negotiateLong, routesHint, temperOf,
@@ -93,6 +93,10 @@ export const tradeFeature: Feature = {
     // 只有人「在這一間」（location.facility 就是這個標記）才列：站在有小地圖的門（街上的 F）上不列；店裡由核心轉過來的那一次 location.facility 就是它（0r）
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] =>
       ctx.state.location.facility !== marker.id ? [] : shopsAt(ctx.k, ctx.state.location.block, marker.id).map((s) => ({ id: `trade.shop:${s.id}`, name: `進店：${s.name}`, block: shopBlock(ctx.k as Kernel, ctx.state, s) })))
+
+    // ---- 進門（掛點 world.enter_facility，world 宣告；不 import world，照名字掛）：區域狀態（火拼、抗議、掃蕩）讓裡面的店全關了，門也進不去 ----
+    ;(k.hooks.on as unknown as (name: string, owner: string, fn: (p: { state: GameState; block: string; facility: string }) => string | undefined) => void).call(
+      k.hooks, 'world.enter_facility', OWNER, ({ state, block, facility }) => facilityShut(k, state, block, facility) ?? undefined)
 
     // ---- 殺價的結果（效果 bargain；行動種類 bargain 在 ready 照資料註冊）----
     registerBargainEffect(k)

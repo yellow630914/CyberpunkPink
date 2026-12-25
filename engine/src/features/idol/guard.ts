@@ -1,6 +1,6 @@
 // L6 功能 idol 的親衛隊（MEDIA 9.3；dev/adr/0020 V42；dev/work/M5-idol.md「要做的」1、2）。
 // 人氣 20、40、60、80 是 1～4 級；每週可以動用的次數 = 級數（週一歸零；公演爆的那一集另外多幾次）。
-// 動用兩種：打聽（ask）與帶話排隊（errand）。扣一次；打聽另外給一則線索或這一區的傳聞（有人註冊對應的效果才給，沒有就只有一句話）；
+// 動用兩種：打聽（ask）與帶話排隊（errand）。扣一次；打聽另外給一則線索或這一區的傳聞（有人註冊對應的效果才給，沒有就只有一句話）；帶話讓那一區第一個勢力好感 +errand.favor。給了什麼都寫進結果與摘要。
 // 每次動用擲一顆 d20 看有沒有做過頭：擲出 far.hit 以下（人氣 far.unseen_pop 以上而且這一週沒露面是 far.hit_unseen 以下）就中了——
 // went_too_far +1、報告帶觸發點 guard_trouble（where：誰的親衛隊、在哪一區）、那一區第一個勢力的敵對值 +far.hostility（效果 hostility，照區的倍率；沒有人註冊就略過）。
 // 骰面：deriveRng(state.rng, 'idol.guard/<誰>').int(1, 20)，報告帶 { op: 'rng', advance: 1 }。
@@ -66,6 +66,8 @@ export interface GuardPlan {
   faction: string | null
   /** 打聽給的效果（有人註冊才有）：定案的一行白話 */
   ask_lines: string[]
+  /** 帶話給的好感：定案的一行白話（那一區沒有勢力、沒有人註冊 favor、規則寫 0 時是空的） */
+  favor_lines: string[]
   hostility_lines: string[]
 }
 
@@ -82,6 +84,7 @@ export function planGuard(k: Kernel, state: GameState, who: string, what: GuardW
   const faction = districtFaction(k, state)
   const changes: Change[] = [{ op: 'idol.guard', who, used: 1, ...(far ? { far: 1 } : {}) }, { op: 'rng', advance: 1 }]
   const askLines: string[] = []
+  const favorLines: string[] = []
   const hostLines: string[] = []
   const ctx = effectCtx(k, state, { source: 'builtin', actor: who })
   // 打聽：照 ask.effects 的順序，第一個有人註冊而且格式合格的給一次
@@ -96,18 +99,18 @@ export function planGuard(k: Kernel, state: GameState, who: string, what: GuardW
       break
     }
   }
-  // 做過頭：那一區第一個勢力敵對值 +far.hostility
-  if (far && faction && rules.far.hostility > 0) {
-    const fx: Effect = { kind: 'hostility', key: faction, amount: rules.far.hostility }
-    if (validEffect(k, state, fx)) {
-      const res = k.effects.resolve([fx], ctx)
-      if (res.errors.length === 0) {
-        changes.push(...res.changes)
-        hostLines.push(...res.lines)
-      }
-    }
+  const give = (fx: Effect, into: string[]): void => {
+    if (!validEffect(k, state, fx)) return
+    const res = k.effects.resolve([fx], ctx)
+    if (res.errors.length > 0) return
+    changes.push(...res.changes)
+    into.push(...res.lines)
   }
-  return { changes, far, die, threshold, district, faction, ask_lines: askLines, hostility_lines: hostLines }
+  // 帶話：那一區第一個勢力好感 +errand.favor
+  if (what === 'errand' && faction && rules.errand.favor > 0) give({ kind: 'favor', key: faction, amount: rules.errand.favor }, favorLines)
+  // 做過頭：那一區第一個勢力敵對值 +far.hostility
+  if (far && faction && rules.far.hostility > 0) give({ kind: 'hostility', key: faction, amount: rules.far.hostility }, hostLines)
+  return { changes, far, die, threshold, district, faction, ask_lines: askLines, favor_lines: favorLines, hostility_lines: hostLines }
 }
 
 /**
@@ -122,14 +125,17 @@ export function useGuard(k: Kernel, state: GameState, input: GuardInput): Report
   const plan = planGuard(k, state, who, input.what)
   const left = usesLeft(k, state, who) - 1
   const lines: string[] = [input.what === 'ask' ? `${name}讓親衛隊去街上打聽了一圈。` : `${name}請親衛隊幫忙帶話、排隊跑腿。`]
-  if (plan.ask_lines.length > 0) lines.push('他們帶回來一則消息。')
+  const got = [...plan.ask_lines, ...plan.favor_lines].map((l) => (/[。！？]$/.test(l) ? l : `${l}。`)).join('')
+  if (plan.ask_lines.length > 0) lines.push(`他們帶回來一則消息。${got}`)
+  else if (plan.favor_lines.length > 0) lines.push(`話帶到了。${got}`)
+  else if (input.what === 'errand' && !plan.faction) lines.push('這一帶沒有哪一家要打招呼，話就帶到這裡。')
   else if (input.what === 'ask') lines.push('他們帶回來的多半是些閒話，沒有什麼能抓的。')
   if (plan.far) lines.push('不過他們做過頭了，場面有點難看，惹出了一點麻煩。')
   const beat: TimelineBeat = {
     layer: 'meat', actor: who, text: lines[0]!, tag: GUARD_ACTION,
-    data: { who, what: input.what, far: plan.far, die: plan.die, threshold: plan.threshold, left, district: plan.district, faction: plan.faction, went_too_far: guardRow(readIdol(state), who).went_too_far + (plan.far ? 1 : 0), effect_lines: [...plan.ask_lines, ...plan.hostility_lines] },
+    data: { who, what: input.what, far: plan.far, die: plan.die, threshold: plan.threshold, left, district: plan.district, faction: plan.faction, went_too_far: guardRow(readIdol(state), who).went_too_far + (plan.far ? 1 : 0), effect_lines: [...plan.ask_lines, ...plan.favor_lines, ...plan.hostility_lines] },
   }
-  const summary = `${GUARD_WHAT_NAME[input.what]}：${plan.far ? '做過頭了' : '辦妥了'}。這一週還能動用 ${left} 次。`
+  const summary = `${GUARD_WHAT_NAME[input.what]}：${plan.far ? '做過頭了' : '辦妥了'}。${got}這一週還能動用 ${left} 次。`
   return {
     kind: 'action', action: GUARD_ACTION, location: clone(state.location), actor: who, party: [], timeline: [beat], changes: plan.changes,
     outcome: { result: plan.far ? 'far' : 'ok', summary }, narration: { results: lines.slice(1) },

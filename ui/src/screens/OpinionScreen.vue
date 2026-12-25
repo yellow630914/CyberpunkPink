@@ -211,6 +211,8 @@ function leave(): void {
   e.opinion.dismissEnded()
   void router.push(returnTo(from.value, !!cv.value))
 }
+/** 回到這個階段開始：戰役收掉了，要選面，回副本那一頁，不停在這裡的「自己發起」（長局第二輪 L12 ⑫） */
+async function backToStage(): Promise<void> { if (await act(() => e.opinion.back())) leave() }
 const backName = computed(() => (returnTo(from.value, !!cv.value) === '/commission' ? '委託' : returnTo(from.value, !!cv.value) === '/' ? '主畫面' : '上一頁'))
 /** 剛開打（自己發起）：留在這一頁；沒有 from 的話記下這一頁是從哪裡來的 */
 function started(): void { hint.value = '' }
@@ -269,7 +271,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 
         <OpBribe v-if="v.pending === 'bribe'" :v="v" :busy="working" @answer="answerBribe" />
         <OpVisit v-if="v.pending === 'visit' || showVisitResult" :v="v" :busy="working" @resolve="resolveVisit" @dismiss="visitSeen = visitKey" />
-        <OpLost v-if="v.pending === 'lost'" :v="v" :busy="working" @retry="act(() => e.opinion.retry())" @back="act(() => e.opinion.back())" @accept="act(() => e.opinion.accept())" />
+        <OpLost v-if="v.pending === 'lost'" :v="v" :busy="working" @retry="act(() => e.opinion.retry())" @back="backToStage" @accept="act(() => e.opinion.accept())" />
 
         <div v-if="mode?.kind === 'move' && mode.move.links && mode.link === null" ref="linkBox" class="panel cut pad linkbar" data-link-pick>
           <b>{{ mode.move.name }}：選一個連動</b>

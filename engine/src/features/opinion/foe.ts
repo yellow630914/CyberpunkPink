@@ -11,6 +11,7 @@ import type { ActionId, Cell, OnceRule, PrActionEntry, War } from './model'
 import { CELL_NAME, prActions } from './model'
 import { boardVars, modsOf } from './mods'
 import type { Run } from './run'
+import { bothVoiceText, voiceText, windAwayText, windBackText } from './run'
 import type { WhenVars } from './when'
 import { whenHolds } from './when'
 
@@ -233,27 +234,27 @@ function perform(run: Run, id: ActionId, def: PrActionEntry, cost: number): bool
       if (react('foe.release', n).negated) return blocked('發稿', '被擋了下來')
       const cut = modsOf(w, 'foe_release', run.env)
       const voice = cut.length > 0 ? Math.min(n, ...cut.map((m) => m.amount ?? n)) : n
-      run.addVoice('foe', voice)
-      run.note(`對手發稿：聲量 +${voice}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.foe.release', data: { ...data, voice }, plain: '對手發了新聞稿。' })
+      const got = run.addVoice('foe', voice)
+      run.note(`對手發稿：${voiceText(voice, got)}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.foe.release', data: { ...data, voice: got }, plain: '對手發了新聞稿。' })
       return true
     }
     case 'deny': {
       const f = react('foe.deny', n)
       if (f.negated) return blocked('否認', '被擋了下來')
       if (f.reversed) {
-        run.addWind(n)
-        run.note(`對手否認：風向反過來往你這邊 ${n}。`, { tag: 'opinion.foe.deny', data: { ...data, wind: n, reversed: true }, plain: '對手的否認反而幫了你。' })
+        const got = run.addWind(n)
+        run.note(`對手否認：${windBackText(n, got)}。`, { tag: 'opinion.foe.deny', data: { ...data, wind: got, reversed: true }, plain: '對手的否認反而幫了你。' })
         return true
       }
-      run.addWind(-n)
-      run.note(`對手否認：風向往它那邊 ${n}。`, { tag: 'opinion.foe.deny', data: { ...data, wind: -n }, plain: '對手出面否認。' })
+      const got = run.addWind(-n)
+      run.note(`對手否認：${windAwayText(n, -got)}。`, { tag: 'opinion.foe.deny', data: { ...data, wind: got }, plain: '對手出面否認。' })
       return true
     }
     case 'mute': {
       if (shielded(run, 'mute')) return blocked(NAME.mute!, '被抵銷了')
       if (react('foe.mute', n).negated) return blocked(NAME.mute!, '被擋了下來')
-      run.addVoice('you', -n)
-      run.note(`對手降流：你的聲量 −${n}（你現在 ${w.voice.you}）。`, { tag: 'opinion.foe.mute', data: { ...data, voice: -n }, plain: '對手壓低了你這邊的流量。' })
+      const got = run.addVoice('you', -n)
+      run.note(`對手降流：你的${voiceText(-n, got)}（你現在 ${w.voice.you}）。`, { tag: 'opinion.foe.mute', data: { ...data, voice: got }, plain: '對手壓低了你這邊的流量。' })
       return true
     }
     case 'counter': {
@@ -263,12 +264,12 @@ function perform(run: Run, id: ActionId, def: PrActionEntry, cost: number): bool
       const f = react('foe.counter', push)
       if (f.negated) return blocked('反爆料', '被擋了下來')
       if (f.reversed) {
-        run.addWind(push)
-        run.note(`對手反爆料：風向反過來往你這邊 ${push}。`, { tag: 'opinion.foe.counter', data: { ...data, wind: push, reversed: true }, plain: '對手的反爆料反而幫了你。' })
+        const got = run.addWind(push)
+        run.note(`對手反爆料：${windBackText(push, got)}。`, { tag: 'opinion.foe.counter', data: { ...data, wind: got, reversed: true }, plain: '對手的反爆料反而幫了你。' })
         return true
       }
-      run.addWind(-push)
-      run.note(`對手反爆料：風向往它那邊 ${push}${extra > 0 ? '（你被拍過的東西太多，多推了一格）' : ''}。`, { tag: 'opinion.foe.counter', data: { ...data, wind: -push, ...(extra > 0 ? { fame: extra } : {}) }, plain: '對手丟出了反爆料。' })
+      const got = run.addWind(-push)
+      run.note(`對手反爆料：${windAwayText(push, -got)}${extra > 0 ? '（你被拍過的東西太多，多推了一格）' : ''}。`, { tag: 'opinion.foe.counter', data: { ...data, wind: got, ...(extra > 0 ? { fame: extra } : {}) }, plain: '對手丟出了反爆料。' })
       return true
     }
     case 'lawyer': {
@@ -301,35 +302,39 @@ function perform(run: Run, id: ActionId, def: PrActionEntry, cost: number): bool
       run.note('對手追擊：這一回合多佔一格。', { tag: 'opinion.foe.chase', data, plain: '對手加緊了攻勢。' })
       return true
     // ---- 鏡像對手（mimic）多出來的：玩家那邊的料、說法、手段、主播的技能 ----
-    case 'fuel':
-      run.addVoice('foe', n)
-      run.note(`對手打出一張料：聲量 +${n}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.foe.fuel', data: { ...data, voice: n }, plain: '對手亮出了一張料。' })
+    case 'fuel': {
+      const got = run.addVoice('foe', n)
+      run.note(`對手打出一張料：${voiceText(n, got)}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.foe.fuel', data: { ...data, voice: got }, plain: '對手亮出了一張料。' })
       return true
-    case 'line':
-      run.addWind(-n)
-      run.note(`對手打出一張說法：風向往它那邊 ${n}。`, { tag: 'opinion.foe.line', data: { ...data, wind: -n }, plain: '對手放出了一個說法。' })
+    }
+    case 'line': {
+      const got = run.addWind(-n)
+      run.note(`對手打出一張說法：${windAwayText(n, -got)}。`, { tag: 'opinion.foe.line', data: { ...data, wind: got }, plain: '對手放出了一個說法。' })
       return true
+    }
     case 'guard':
       w.foe_state.guard = w.round + 1
       run.note(`對手設防：你下一回合搶它的格子，防守 +${n}。`, { tag: 'opinion.foe.guard', data: { ...data, def: n }, plain: '對手替自己的格子設了防。' })
       return true
-    case 'shift':
-      run.addVoice('you', -n)
-      run.addVoice('foe', -n)
-      run.note(`對手轉移焦點：雙方的聲量各 −${n}（你 ${w.voice.you}、對手 ${w.voice.foe}）。`, { tag: 'opinion.foe.shift', data: { ...data, voice: -n }, plain: '對手把目光引到別處。' })
-      return true
-    case 'army': {
-      run.addVoice('foe', n)
-      const roll = run.rng.int(1, 20)
-      const bust = roll <= run.rules.army.risk
-      if (bust) run.addWind(run.rules.army.wind)
-      run.note(`對手放水軍：聲量 +${n}，擲 d20：${roll}${bust ? `，被拆穿了：風向往你這邊 ${run.rules.army.wind}` : ''}。`, { tag: 'opinion.foe.army', data: { ...data, voice: n, roll, bust }, plain: '對手放出了水軍。' })
+    case 'shift': {
+      const you = run.addVoice('you', -n)
+      const foe = run.addVoice('foe', -n)
+      run.note(`對手轉移焦點：${bothVoiceText(-n, you, foe)}（你 ${w.voice.you}、對手 ${w.voice.foe}）。`, { tag: 'opinion.foe.shift', data: { ...data, voice: you, foe_voice: foe }, plain: '對手把目光引到別處。' })
       return true
     }
-    case 'host':
-      run.addVoice('foe', n)
-      run.note(`對手上場造勢：聲量 +${n}，這一回合多佔一格。`, { tag: 'opinion.foe.host', data: { ...data, voice: n }, plain: '對手的主播親自上場了。' })
+    case 'army': {
+      const got = run.addVoice('foe', n)
+      const roll = run.rng.int(1, 20)
+      const bust = roll <= run.rules.army.risk
+      const back = bust ? run.addWind(run.rules.army.wind) : 0
+      run.note(`對手放水軍：${voiceText(n, got)}，擲 d20：${roll}${bust ? `，被拆穿了：${back !== 0 ? `風向往你這邊 ${back}` : '風向本來就推到你這邊的底了'}` : ''}。`, { tag: 'opinion.foe.army', data: { ...data, voice: got, roll, bust }, plain: '對手放出了水軍。' })
       return true
+    }
+    case 'host': {
+      const got = run.addVoice('foe', n)
+      run.note(`對手上場造勢：${voiceText(n, got)}，這一回合多佔一格。`, { tag: 'opinion.foe.host', data: { ...data, voice: got }, plain: '對手的主播親自上場了。' })
+      return true
+    }
     default:
       return false
   }

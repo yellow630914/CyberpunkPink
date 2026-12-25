@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vRevealAsk } from '../../lib/revealDetail'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -32,6 +32,8 @@ const traits = computed(() => (jobSel.value ? e.home.jobTraits(jobSel.value.id) 
 const factions = computed(() => e.home.factions())
 const hireOpts = (extra: Record<string, unknown> = {}) => ({ ...(alt.value ? { mode: 'alt' as const } : {}), ...(traits.value?.guard && faction.value ? { faction: faction.value } : {}), ...extra })
 const confirming = ref<string | null>(null)
+// 換了一局（讀檔）：上一局挑的人與選項收掉（fix-v016 S7）
+watch(() => `${e.newGameSeq}|${e.loadSeq}`, () => { who.value = ''; jobPick.value = ''; alt.value = false; faction.value = ''; confirming.value = null })
 const KIND: Record<string, string> = { lodger: '留宿', cohabit: '同居', contract: '契約人', staff: '家務', visitor: '訪客' }
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
 const odds = (o: { chance: number; dc: number; bonus: number; skill: string } | null): string => (o ? `成功率 ${pct(o.chance)}（DC ${o.dc}，加值 ${o.bonus}，${skillName(o.skill)}）` : '')

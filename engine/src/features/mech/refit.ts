@@ -13,12 +13,12 @@
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, clone, formatAmount, formatDuration, entryWho } from '../../core'
 import type { Pool } from './garage_common'
-import { checkDc, frameName, moneyBlock, passed, payPool, planCheck, planSync, rollOnce, rollSync, servicesHere } from './garage_common'
+import { checkDc, moneyBlock, passed, payPool, planCheck, planSync, rollOnce, rollSync, servicesHere } from './garage_common'
 import type { Service } from './garage_rules'
 import { SERVICE_NAME } from './garage_rules'
 import { pilotSync } from './loadout'
 import type { MechFrame } from './model'
-import { FRAME_KIND, OWNER, frameOf, mechRules } from './model'
+import { FRAME_KIND, OWNER, frameOf, frameWord, mechRules, plainFrameName } from './model'
 import type { MechMounts, MechUnit } from './own'
 import { CLEAR, mechOf, pilotMech, stateFor } from './own'
 import { hullMaxWith, hullMax } from './ownview'
@@ -195,7 +195,7 @@ export function refitDraft(k: Kernel, state: GameState, o: RefitOpts): ReportDra
   let now = m.durability_now
   if (m.state !== 'wrecked' && now > 0) now = Math.max(1, Math.min(p.maxAfter, now + Math.max(0, p.maxAfter - p.maxBefore)))
   changes.push({ op: 'mech.patch', id: m.id, patch: { mounts: p.mounts, broken, durability_now: now, state: m.state === 'wrecked' ? 'wrecked' : stateFor(now, p.maxAfter) } })
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   const itemName = (id: string): string => partInfo(k, id)?.name ?? (k.content.hasKind('mech_weapon') ? ((k.content.get('mech_weapon', id) as { name?: string } | undefined)?.name ?? id) : id)
   const text = o.item === null ? `${name}的${SLOT_NAME[o.slot]}第 ${o.index + 1} 格拆下${itemName(p.old!)}，收回背包（${formatDuration(p.minutes)}）。`
     : p.old === null ? `${name}的${SLOT_NAME[o.slot]}第 ${o.index + 1} 格裝上${itemName(o.item)}（${formatDuration(p.minutes)}）。`
@@ -335,8 +335,8 @@ export function upgradeDraft(k: Kernel, state: GameState, o: UpgradeOpts): Repor
   const max = hullMaxWith(k, state, m, trial)
   const now = Math.max(1, max - deficit)
   changes.push({ op: 'mech.patch', id: m.id, patch: { frame: next.id, grade: next.grade, mounts: resized.mounts, durability_now: now, state: stateFor(now, max) } })
-  const name = frameName(k, m)
-  const text = `${entryWho(state, m.pilot)}的${name}在${SERVICE_NAME[service]}升級成${next.name}（${next.grade} 級）：C$${formatAmount(col.money)}，用掉 ${filled.filled.length} 件零件，${formatDuration(minutes)}。`
+  const name = frameWord(k, m)
+  const text = `${entryWho(state, m.pilot)}的${name}在${SERVICE_NAME[service]}升級成${plainFrameName(next)}（${next.grade} 級）：C$${formatAmount(col.money)}，用掉 ${filled.filled.length} 件零件，${formatDuration(minutes)}。`
   const lines = [text, `升上去之後要同步 ${next.grade} 級才開得動。`]
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: by, text: lines[0]!, tag: UPGRADE_ACTION, data: { id: m.id, from: m.frame, to: next.id, money: col.money, minutes } }]
   for (const roll of rolls) beats.push({ layer: 'meat', actor: by, text: `機械：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'mech.roll', data: { degree: roll.degree } })
@@ -454,7 +454,7 @@ export function reframeDraft(k: Kernel, state: GameState, o: ReframeOpts): Repor
     }
     const empty: MechMounts = { weapons: Array(next.hardpoints[0]).fill(null), plates: Array(next.hardpoints[1]).fill(null), aux: Array(next.hardpoints[2]).fill(null) }
     changes.push({ op: 'mech.patch', id: m.id, patch: { frame: next.id, grade: next.grade, mounts: empty, broken: [], overhauled: false, durability_now: 0, state: 'wrecked', registered: CLEAR, echo: CLEAR, retry: CLEAR } })
-    lines.push(`${who}把核心接到新的骨架上：${cur.name}賣回 C$${formatAmount(sell)}，買下${next.name}（${next.grade} 級）C$${formatAmount(buy)}，同步接上了。新骨架是損毀的，要大修一次才能啟動。`)
+    lines.push(`${who}把核心接到新的骨架上：${plainFrameName(cur)}賣回 C$${formatAmount(sell)}，買下${plainFrameName(next)}（${next.grade} 級）C$${formatAmount(buy)}，同步接上了。新骨架是損毀的，要大修一次才能啟動。`)
   } else {
     changes.push({ op: 'mech.patch', id: m.id, patch: { retry: { ...(m.retry ?? {}), reframe: state.time.day } } })
     lines.push(`${who}試著把核心接到${next.name}上，同步沒接穩，核心退了回來。今天不能再試。`)

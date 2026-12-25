@@ -54,6 +54,8 @@ BASIS = {
     ('hotel', 'sleep'): 'SITES 16.3 旅館；DOWNTIME 2.3（零級據點 25%、20～40／晚）',
     ('studio', 'edit'): 'SITES 16.3 片場（剪輯）；MEDIA 3',
     ('theater', 'stage'): 'SITES 16.3 舞台與劇場；MEDIA 4.3a',
+    ('basement', 'stage'): 'SITES 16.3 地下室舞台；MEDIA 4.3a',
+    ('livehouse', 'stage'): 'SITES 16.3 live house；MEDIA 4.3a',
 }
 
 

@@ -1,6 +1,7 @@
 import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from '@engine/src'
 import type { ContentTag, GenderId, SaveRules } from '@engine/src'
 import { NET_BEAT_MARK, CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, RULES_ACTION, foldDigest, THEMES, themeOffTags } from '@engine/src'
+import { RULES_PACK } from '@engine/data'
 import { diffTableOf, enemyCoefOf, type DiffTable } from './difficulty'
 import { placeShort, tidyTitle } from './displayName'
 
@@ -309,6 +310,23 @@ export function withoutMeterReset(changes: readonly Change[]): Change[] {
   })
 }
 
+/** 規則表裡基本功的名字；沒給或查不到是空字串 */
+function skillName(id: string | undefined): string {
+  const e = id === undefined ? undefined : RULES_PACK.content.skill?.find((x) => x.id === id)
+  return typeof e?.name === 'string' ? e.name : ''
+}
+
+/** 時間軸是整場戰鬥的報告 */
+const WHOLE_BATTLE: ReadonlySet<string> = new Set(['battle.end', 'battle.abort'])
+
+/** 漲了是壞事的（敵對值、警戒、追蹤度、感載、餘韻、沉溺、成癮、帳單）：顏色反過來。「感載上限」漲了是好事，不算 */
+const BAD_WHEN_UP = /敵對值|警戒|追蹤度|感載(?!上限)|餘韻|沉溺|成癮|帳單/
+/** 變更列的一格：plus 是好的（綠）、minus 是壞的（警示色），照意思不照正負號（長局 L10：敵對值 +14 是綠的、下降是紅的） */
+export function changeChip(text: string): { text: string; kind?: 'plus' | 'minus' } {
+  const up = text.includes('+') ? true : text.includes('−') ? false : undefined
+  return up === undefined ? { text } : { text, kind: up !== BAD_WHEN_UP.test(text) ? 'plus' : 'minus' }
+}
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   // 標頭的地點用「做完之後在哪」：移動那一則寫抵達的地方，不寫出發地（報告的 location 是做之前的）
@@ -326,22 +344,21 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     summary: tidyTitle(report.outcome.summary),
     prose,
     // 變更列和標題（摘要）同一句的不再畫一次（0gp：裝備頁按「扣上」，標題「外套扣上了。」下面的小標籤又寫一次）
-    changes: legacyOr(report, describe(withoutMeterReset(report.changes))).filter((text) => text.trim() !== report.outcome.summary.trim()).map((text) => {
-      const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined
-      return kind ? { text, kind } : { text }
-    }),
+    changes: legacyOr(report, describe(withoutMeterReset(report.changes))).filter((text) => text.trim() !== report.outcome.summary.trim()).map(changeChip),
     notices: (report.clamps ?? []).filter((c) => c.path !== GATE_PATH).map((c) => c.notice),
   }
   const stays = (report.clamps ?? []).filter((c) => c.path === GATE_PATH).map((c) => c.notice)
   if (stays.length > 0) entry.stays = stays
-  const beat = report.timeline.find((b) => b.roll)
+  // 整場戰鬥收成的那一則（battle.end、打到一半不打的 battle.abort）時間軸是整場，第一顆骰只是開場或第一槍，不是結果：不放擲骰卡（長局 L10、L11；r54）
+  const beat = WHOLE_BATTLE.has(report.action ?? '') ? undefined : report.timeline.find((b) => b.roll)
   if (beat?.roll) {
     const r = beat.roll
     // 基本功 0 級時骰值沒有基本功那一項（核心濾掉 0 的加值），退回屬性名會把「機械」寫成「技術」：拍上帶了基本功名（commission.roll 的 data.skill_name；0i8）就用它
     const named = typeof beat.data?.skill_name === 'string' ? beat.data.skill_name : ''
     // 戰鬥的命中擲骰沒有基本功那一項（加值是武器、距離、瞄準）：拍的標籤是命中／落空／要害的就寫「命中」，不讓結果行只剩「1d20(16) + 5」（0ik⑩）
     const hitBeat = ['hit', 'miss', 'crit'].includes(beat.tag ?? '') && r.parts.some((p) => p.source === 'weapon' || p.source === 'range')
-    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '') || (hitBeat ? '命中' : '')
+    // 都沒有時照檢定自己記的基本功（0 級的加值被濾掉；例：派去內海的人擲的那一顆，只剩路數與人手）
+    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '') || (hitBeat ? '命中' : '') || skillName(r.skill)
     const hurt = r.parts.filter((p) => p.source === 'condition' && p.value < 0).map((p) => `${p.label} −${Math.abs(p.value)}`)
     entry.roll = {
       skill: label, die: r.natural, mod: r.parts.reduce((s, p) => s + p.value, 0), dc: r.dc,

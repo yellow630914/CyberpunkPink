@@ -3,8 +3,8 @@
 // 不 import 別的功能：甲板的 unit.ext.deck（{ grade, firewall, slots, constructs: [{ id, class, grade }] }）與內容種類 construct 只認格式。
 // unit.ext.net 是單位身上的資料（netcombat 寫、別人只認格式）：{ sync, sync_max, broken, admin?, tethered? }，這個功能另外用 shift、heavy、dice_loss 三個欄位。
 
-import type { BattleKernel, BattleUnit, ContentEntry, GameState, Kernel, RollPart, SyncGear } from '../../core'
-import { SYNC_GEARS, isRecord, isSyncGear, syncGearIndex } from '../../core'
+import type { BattleKernel, BattleState, BattleUnit, ContentEntry, GameState, Kernel, RollPart, SyncGear } from '../../core'
+import { SYNC_GEARS, battleEscortOf, isRecord, isSyncGear, syncGearIndex } from '../../core'
 
 export const OWNER = 'netcombat'
 export const RULE_KIND = 'netcombat_rule'
@@ -524,6 +524,12 @@ export function carryOf(u: BattleUnit): string[] {
 export function lentKitOf(state: Pick<GameState, 'actors'>, actor: string | undefined): string[] {
   const d = actor ? state.actors[actor]?.ext.deck : undefined
   return isRecord(d) && Array.isArray(d.kit) ? d.kit.filter(isText) : []
+}
+
+/** 這一場帶潛的人借給他的構裝（開戰設定的 origin.ext.escort；0dn）：打完就還，重創也不帶回現實（v0.1.6 S4）。沒有借是空陣列。 */
+export function lentByEscort(battle: Pick<BattleState, 'origin'>, actor: string | undefined): string[] {
+  const e = actor ? battleEscortOf(battle.origin) : null
+  return e && e.to.includes(actor!) ? e.constructs : []
 }
 
 /** 角色的狀況：重創的構裝還沒修好（直到睡一覺或付錢修；B028）。actor.ext 同名的鍵記是哪幾件。 */

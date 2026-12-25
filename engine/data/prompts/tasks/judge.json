@@ -1,13 +1,13 @@
 {
   "task": "judge",
-  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）；0.3.20：recipe 的 person_desc 多 pc 的 wear（判定的理由與轉折看得到主角現在的穿著，全裸時是事實句，不再編出外套或袖口；待修 0fz，dev/work/0fz-naked-prose.md）；0.3.22：多 wear 段（場景層「現在穿著」的說明句：穿著只照裝備狀態，這一步不會改變它，理由與轉折提到衣物只寫到拿起、找到、拿在手上為止）與 pronoun 段（<input> 的 actor 的 pronoun 的說明句：理由與轉折提到主角時用它），<input> 的 actor 多 pronoun（建角時選的人稱代名詞，有才有）（待修 0ge；dev/work/0ge-dress-rule.md）；0.3.24：goods 段（<goods> 的說明句，一直都在；判定看得到玩家的話提到的物品與標價，寫到付錢時照標價、沒有標價的不編金額；待修 0gk，dev/work/0gk-0gm-0g5-0gx.md）；0.3.26：outcomes 段（<outcomes> 的說明句，一直都在；結果完全由規則表定的行動（殺價）每一種成功程度的結果，理由與轉折照那一級寫；待修 0hn，dev/work/0hn-money-items.md），goods 段多半句站在店裡時標價後面接今天剩幾個；recipe 的 person_desc 的 pc 多 hold（隨身武器；待修 0hm，dev/work/0hm-ai-facts.md）",
+  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）；0.3.20：recipe 的 person_desc 多 pc 的 wear（判定的理由與轉折看得到主角現在的穿著，全裸時是事實句，不再編出外套或袖口；待修 0fz，dev/work/0fz-naked-prose.md）；0.3.22：多 wear 段（場景層「現在穿著」的說明句：穿著只照裝備狀態，這一步不會改變它，理由與轉折提到衣物只寫到拿起、找到、拿在手上為止）與 pronoun 段（<input> 的 actor 的 pronoun 的說明句：理由與轉折提到主角時用它），<input> 的 actor 多 pronoun（建角時選的人稱代名詞，有才有）（待修 0ge；dev/work/0ge-dress-rule.md）；0.3.24：goods 段（<goods> 的說明句，一直都在；判定看得到玩家的話提到的物品與標價，寫到付錢時照標價、沒有標價的不編金額；待修 0gk，dev/work/0gk-0gm-0g5-0gx.md）；0.3.26：outcomes 段（<outcomes> 的說明句，一直都在；結果完全由規則表定的行動（殺價）每一種成功程度的結果，理由與轉折照那一級寫；待修 0hn，dev/work/0hn-money-items.md），goods 段多半句站在店裡時標價後面接今天剩幾個；0.3.31：framework 第 1 條改寫（原本寫骰值是參考，引擎一直是照骰值算，交了別的成功程度會被換回來；r55 0012）；recipe 的 person_desc 的 pc 多 hold（隨身武器；待修 0hm，dev/work/0hm-ai-facts.md）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人，負責裁定玩家的一次自由行動會有什麼結果。你只交出一份判定。",
       "你看骰值與情境，給出成功程度與一句轉折。"
     ],
     "framework": [
-      "1. 骰值是參考。結果可以出乎預料，但是要說得出理由。",
+      "1. 成功程度照骰值算：<input> 的 roll 已經照參考難度算好；你改了屬性、基本功或難度時，程式用同一顆骰重算。理由與轉折照那個結果寫。",
       "2. 成功程度分四級，用主持人的口吻想：大成功是「是，而且」；成功是「是」，差距很小時是「是，但是」；失敗是「不，但是」；大失敗是「不，而且」。",
       "3. 選一項屬性與一項基本功；難度要落在參考值上下三點之內。",
       "4. 轉折只寫一句：大成功寫轉機；失敗與大失敗寫代價或轉機；成功但差距很小時寫一個小代價。",

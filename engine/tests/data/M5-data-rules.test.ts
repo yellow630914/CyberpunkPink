@@ -179,8 +179,11 @@ describe('M5-data-rules：事件範圍與設施', () => {
     const f = (id: string) => (facilityTypes as Array<Rec & { id: string }>).find((x) => x.id === id)!
     expect(f('studio').edit).toBe(true)
     expect(f('theater').stage).toEqual({ size: 'theater' })
-    // 公演的製作費表有這個大小
-    expect(Object.keys(DEFAULT_SHOWS.find((s) => s.id === 'concert')!.cost as Rec)).toContain('theater')
+    // fix-v016 S5：千本通的地下二階、機甲墳場的表演場，照自己的大小收場地費
+    expect(f('basement').stage).toEqual({ size: 'basement' })
+    expect(f('livehouse').stage).toEqual({ size: 'livehouse' })
+    // 公演的製作費表有這些大小
+    expect(Object.keys(DEFAULT_SHOWS.find((s) => s.id === 'concert')!.cost as Rec)).toEqual(expect.arrayContaining(['theater', 'basement', 'livehouse']))
   })
 })
 

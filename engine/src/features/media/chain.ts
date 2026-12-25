@@ -38,7 +38,7 @@ const MISS_TEXT: Record<Miss, string> = {
 }
 
 export const MARK_TEXT: Record<Mark, string> = {
-  crit: '拍到了要害的一擊', boss: '拍到首領倒下的那一刻', celebrity: '畫面裡有名人', hq: '畫面很清楚', live: '這一段直播過', lost: '是一段戰敗的畫面', adult: '是成人的畫面', self: '畫面裡有你自己', cut_short: '無人機被擊落，只錄到那一刻為止',
+  crit: '拍到了要害的一擊', boss: '拍到首領倒下的那一刻', celebrity: '畫面裡有名人', hq: '畫面很清楚', live: '這一段直播過', lost: '是一段輸了或撤退的畫面', adult: '是成人的畫面', self: '畫面裡有你自己', cut_short: '無人機被擊落，只錄到那一刻為止',
 }
 
 /** 這則紀錄現在能不能轉成素材：回傳完整的一句原因（轉得了是 null）。撤退或失敗收回的紀錄照樣能轉（使用者 2026-11-24）。rec 是同一份狀態已經讀好的那一則，沒給就現讀。 */

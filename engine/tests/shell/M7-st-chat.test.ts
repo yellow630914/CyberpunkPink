@@ -133,7 +133,7 @@ describe('messages 的排法與對話紀錄', () => {
     expect(r.messages[3]!.content).toBe(prose[1])
     const last = r.messages[4]!.content
     expect(last.startsWith('第三句\n\nL_TEXT\n\n<')).toBe(true)
-    inOrder(last, ['第三句', 'L_TEXT', '<mode>', '<results>', '<input>'])
+    inOrder(last, ['第三句', 'L_TEXT', '<mode>', '<results>'])
   })
 
   it('只取最後 5 份有正文的紀錄（和試跑的五樓一樣）；被收回的不算', async () => {

@@ -150,7 +150,7 @@ describe('W3-S5 掃橋的身分（LIFE 2.1、2.2 節；UI 3.11 節的第一步�
     const h = make({ inv: [{ id: 'fake_a', qty: 1 }] })
     h.state.meters.hostility = { f_alpha: 30 } as never
     scan(h, gate({ need_class: 'citizen' }))
-    expect(scanView(h.k, h.state)!.steps[0]!.note).toBe('你是市民，這裡要市民以上，符合。')
+    expect(scanView(h.k, h.state)!.steps[0]!.note).toBe('你的橋 ID 掃得過，這裡要市民以上，符合。')
   })
   it('設定壞掉（名字空白）→ 擋下、不開事件；沒有主角 → 擋下', () => {
     const g = make()

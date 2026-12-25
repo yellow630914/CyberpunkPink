@@ -225,11 +225,11 @@ function playTake(g: G): void {
 }
 
 /** 測試自己發一個接受戰敗的 activity.end（照 defeat 的格式：origin 是這件委託發起的那一場，result 是 { battle, event, kind, fails_commission, option }），併進一份 defeat.accept 的報告。 */
-function acceptStub(g: G, fails: boolean, over: Rec = {}): Report[] {
+function acceptStub(g: G, fails: boolean, over: Rec = {}, option = 'done'): Report[] {
   const run = runOf(g)
   const end = endActivity(g.k, {
     state: g.state, kind: 'defeat', id: 'b_stub', origin: { by: 'commission', ext: { commission: run.def.id, stage: run.stage, face: 'meat' }, ...over },
-    outcome: 'accept', result: { battle: 'b_stub', event: 'df_stub', kind: 'custom', fails_commission: fails, option: 'done' },
+    outcome: 'accept', result: { battle: 'b_stub', event: 'df_stub', kind: 'custom', fails_commission: fails, option },
   })
   return g.commit(attachActivityEnd({
     kind: 'event', action: 'defeat.accept', location: {}, party: [], timeline: [], changes: end.changes,
@@ -265,6 +265,22 @@ describe('評價（G16）：從 B 起算，四級', () => {
     expect(at([], 0, 100, 100)).toMatchObject({ rating: 'C', parts: { alert: -1, peak: -1, score: -2 } })
     expect(at([pass(1), pass(2)], 3, 60).rating).toBe('S')
     expect(at([pass(1)], 0, 100, 100).rating).toBe('C')
+  })
+})
+
+describe('長局第二輪 B12：階段軌帶選路時那一擲的結果', () => {
+  it('潛進去過了是 pass、沒過（照強攻走）是 fail；強攻沒有擲就不帶', () => {
+    const seen = new Set<string>()
+    for (let seed = 1; seed <= 40 && seen.size < 2; seed++) {
+      const { game } = setup({ seed, pc: { attrs: { reflex: 6 }, skills: { stealth: 2 } } })
+      enter(game)
+      face(game)
+      pick(game, 'duct')
+      const roll = runOf(game).route[0]!.roll!
+      expect(view(game).track[0]!.chose).toEqual({ face: 'meat', branch: 'duct', roll })
+      seen.add(roll)
+    }
+    expect([...seen].sort()).toEqual(['fail', 'pass'])
   })
 })
 
@@ -576,6 +592,27 @@ describe('戰敗被接受：不算失敗，留在這個階段的開頭繼續', (
     // 照常做完
     await fightHere(game)
     expect(runOf(game).stage).toBe(3)
+  })
+
+  it('決定⑥：付錢贖回、委託還在：主角與夥伴生命不到一半的補到一半，寫一行結果；到一半的不動；不是贖回的不補', () => {
+    const MAX_HP: Feature = { id: 'test_max_hp', install(k) { k.stats.defineStat({ id: 'max_hp', owner: 'test_max_hp', name: '生命上限', base: () => 41 }) } }
+    const down = (option: string) => {
+      const { game } = setup({ features: [MAX_HP] })
+      enter(game)
+      face(game)
+      pick(game, 'assault')
+      const hp = (id: string, to: number) => ({ op: 'actor.track', id, track: 'hp', delta: to - game.state.actors[id]!.hp })
+      commit(game, [hp(game.state.pc!, 1), hp('crew_1', 20), hp('crew_2', 21), hp('crew_3', 40)])
+      const [r] = acceptStub(game, false, {}, option)
+      return { hp: [game.state.pc!, 'crew_1', 'crew_2', 'crew_3'].map((id) => game.state.actors[id]!.hp), text: r!.narration!.results!.join('') }
+    }
+    const paid = down('ransom')
+    expect(paid.hp).toEqual([21, 21, 21, 40])
+    expect(paid.text).toContain('夥伴1的生命補到一半')
+    expect(paid.text).not.toContain('夥伴2')
+    const other = down('done')
+    expect(other.hp).toEqual([1, 20, 21, 40])
+    expect(other.text).not.toContain('補到一半')
   })
 
   it('連動「警戒不漲」的那一段：回到這一段開始的警戒，不是地圖上漲的', async () => {

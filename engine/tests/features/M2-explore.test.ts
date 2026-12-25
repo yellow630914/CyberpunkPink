@@ -80,6 +80,29 @@ function seedWhere(opts: Opts, want: (g: G) => boolean): number {
 }
 const result = (f: (g: G) => ReportDraft) => (g: G): string | null => { try { return f(g).outcome.result } catch { return null } }
 
+describe('長局第二輪 B20：交涉後放行的守衛', () => {
+  const next = (cover: 'talk' | 'stealth') => {
+    const { game } = setup({ ext: { stealth: true, cover, controlled: QUIET, guards: { G1: { foes: [foe()] } } } })
+    game.gridMove([6, 3])
+    game.gridMove('north') // (6,2)：G1 在左邊
+    expect(contactOf(game)).toMatchObject({ how: 'ask', by: 'G1' })
+    choose(game, 'pass')
+    return game
+  }
+  it('交涉過了、也選了繞過去：他站的那一格走得過去，不再跳卡；沒放行的時候照舊擋', () => {
+    const game = next('talk')
+    expect(game.gridMove('west').status).toBe('applied')
+    expect(at(game)).toEqual([5, 2])
+    expect(contactOf(game)).toBeUndefined()
+  })
+  it('潛行的繞過去不算：那一格照舊走不進去', () => {
+    const game = next('stealth')
+    const r = game.gridMove('west')
+    expect(r.status).not.toBe('applied')
+    expect(at(game)).toEqual([6, 2])
+  })
+})
+
 describe('監視器（SITES 12.5 節）', () => {
   it('在有監視器的區塊走三格警戒 +6；接管那一區之後再走不加', () => {
     const seed = seedWhere({ ext: { dc_base: 5 } }, (g) => { stand(g, 5, 7); return result((x) => useHere(x, 'seize'))(g) === 'done' })

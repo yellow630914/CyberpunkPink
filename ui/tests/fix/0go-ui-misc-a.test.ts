@@ -103,6 +103,11 @@ describe('0fd K11 路線不露內部代號', () => {
     expect(trackChose(node('back_s1'), (id) => id)).toBe('你：現實')
     expect(trackChose(node(), () => 'x')).toBe('你：現實')
   })
+  it('長局第二輪 B12：潛行、交涉沒過（照強攻走）寫明，過了的照舊', () => {
+    const rolled = (roll: 'pass' | 'fail'): TrackNode => { const n = node('sneak'); return { ...n, chose: { ...n.chose!, roll } } }
+    expect(trackChose(rolled('fail'), () => '潛進去')).toBe('你：現實・潛進去（沒成，改強攻）')
+    expect(trackChose(rolled('pass'), () => '潛進去')).toBe('你：現實・潛進去')
+  })
 })
 
 describe('原始碼層面的幾處（畫面行為在瀏覽器驗）', () => {

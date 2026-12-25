@@ -361,6 +361,95 @@
         "label": "成人檔的舞台",
         "help": "舞台 size 的陣列：哪些大小的舞台開得了成人檔。"
       }
+    },
+    "tickets": {
+      "type": "object",
+      "properties": {
+        "grades": {
+          "type": "object",
+          "properties": {
+            "flop": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "評價 翻車",
+                "help": "0～10。",
+                "readonly": true
+              }
+            },
+            "ok": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "評價 普通",
+                "help": "0～10。",
+                "readonly": true
+              }
+            },
+            "good": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "評價 好",
+                "help": "0～10。",
+                "readonly": true
+              }
+            },
+            "hit": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "評價 爆",
+                "help": "0～10。",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "flop",
+            "ok",
+            "good",
+            "hit"
+          ],
+          "x-cpp": {
+            "label": "評價的倍率",
+            "help": "四種評價各乘多少。"
+          }
+        },
+        "base": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "人氣 0 的底數",
+            "help": "0～10。",
+            "readonly": true
+          }
+        },
+        "pop_div": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "人氣除以多少",
+            "help": "1～1000。",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "grades",
+        "base",
+        "pop_div"
+      ],
+      "x-cpp": {
+        "label": "門票",
+        "help": "只有要站在舞台上的節目能寫。收入＝這個舞台的製作費原價 × 評價的倍率 ×（base ＋ 上鏡者的人氣 ÷ pop_div）。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。"
+      }
     }
   },
   "required": [
@@ -472,7 +561,17 @@
       "adult_sizes": [
         "basement",
         "livehouse"
-      ]
+      ],
+      "tickets": {
+        "grades": {
+          "flop": 0,
+          "ok": 0.5,
+          "good": 1,
+          "hit": 1.5
+        },
+        "base": 0.5,
+        "pop_div": 100
+      }
     }
   ]
 }

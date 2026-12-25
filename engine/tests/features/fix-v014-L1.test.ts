@@ -65,7 +65,7 @@ describe('L7-⑯：在家開車、叫車、被事件帶走，離開住處併進�
     // 抵達的請求照「到了之後」寫，不帶「在家裡」（出發那一份還沒提交時也一樣）
     expect(here(g, arrivalState(g.k, g.state, ds[1]!)!)).not.toContain(HERE_HOME_ROW)
     const first = g.commit(ds[0]!)
-    expect(lines(first)[0]).toMatch(new RegExp(`^vehicle\\.drive 你離開了${name}。你開著.+往天井市場。$`))
+    expect(lines(first)[0]).toMatch(new RegExp(`^vehicle\\.drive 你離開了${name}。你[開騎]著.+往天井市場。$`))
     expect(insideOf(g.state)).toBeNull()
     expect(g.state.maps.instances[map]).toBeUndefined()
     expect(g.state.location.block).toBe(block)
@@ -98,7 +98,7 @@ describe('L7-⑯：在家開車、叫車、被事件帶走，離開住處併進�
     g.commit(drive(g.k, g.state, TO)[0]!)
     g.commit(driveArrival(g.k, g.state, TO))
     const back = g.k.content.list<{ id: string }>('block').map((b) => b.id).find((b) => { try { return drive(g.k, g.state, b).length > 0 } catch { return false } })!
-    expect(g.commit(drive(g.k, g.state, back)[0]!)[0]!.outcome.summary).toMatch(/^你開著/)
+    expect(g.commit(drive(g.k, g.state, back)[0]!)[0]!.outcome.summary).toMatch(/^你[開騎]著/)
   })
 
   it('事件把人帶走：同一次提交沒有另外一份 home.left，家關掉；選了留下就還在屋裡', () => {

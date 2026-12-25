@@ -280,7 +280,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 186 | **開戰時追蹤度已經在上限 100，定位的倒數第 1 輪就開始**（`markStarting` 開一次、說一句話；剩下的輪數照 `locate_rounds`）；開戰時在 90～99 照舊：第 1 輪沒有倒數，第 2 輪的 +3 讓追蹤度變動、跨過門檻那一刻才開始（`crossings`）；降回 90 以下取消照舊（B026；使用者 2026-11-25）。不變式第 182 條（增援只在這一場跨過門檻才叫）不變 | CYBERSPACE 6.8 節；NETRUNNING 第 5 節 | `tests/features/B026-located-at-trace-cap.test.ts`；`tests/features/M3-fix-whitebox.test.ts`「B026」 |
 | 187 | **RAM 上限 = max(4, 4 + mod(智識)) ＋ 甲板、構裝、技能的加值**：「最少 4」只管公式那一行（`character` 的 `ram_max` 的 base 是 `Math.max(4, 4 + mod)`、不設 `min`），加值加在它上面；智識 8 加甲板 +2 是 6、智識 1 加甲板 +2 也是 6（B027；使用者 2026-11-25）。核心 `units.ts` 沒人註冊時的預設本來就是這個算法 | CYBERSPACE 6.3 節 | `tests/features/B027-ram-floor-eats-deck-bonus.test.ts`；`tests/features/M3-net.boundary.test.ts`「RAM 上限」 |
 | 188 | **重創（破損再中一次）記是哪一件，帶到下一場，直到修好**：戰後（`netcombat` 的 `battle.onEnd`）把單位的 `ext.net.carry`（重創破損的構裝 id；沒有構裝可破損、或輪到最後一件攻擊構裝，傷害骰少 1 顆記成 `'dice'`）寫回角色：狀況 `net_broken`（不變）加 `actor.ext.net_broken: string[]`（netcombat 自己的鍵）；下一場內海戰鬥開打（`unit.ready`，排在 sync 與 deck 之後）把記著的放進 `ext.net.broken`／`dice_loss`、`heavy` 為 true，開打的報告多一句說明；記的構裝現在沒裝著的留在 carry、原樣帶回去；有狀況而沒記是哪一件的，照武器、工具、防護的順序挑沒破損的第一件（沒有就傷害骰少 1 顆）；帶來的原樣帶回去不再寫；戰鬥裡 `net.fix` 修好的從 carry 拿掉，全修好戰後把狀況與 ext 拿掉。壞掉的資料（不是字串的陣列）讀成沒記（B028；使用者 2026-11-25） | CYBERSPACE 6.5 節 | `tests/features/B028-net-broken-not-carried.test.ts`；`tests/features/M3-fix-whitebox.test.ts`「B028」 |
-| 189 | **重創的修法有三種**：(1) 睡一覺：`netcombat` 聽 `rest.done`，種類是 `sleep` 時隊上每個帶 `net_broken` 的人狀況與 `actor.ext.net_broken` 全拿掉（喘口氣與副本階段之間的休息不算）；(2) 付錢修：`netcombat.repair`（`repairBlock`／`repairDraft`，報告 kind `action`）：站在設施種類的 `functions` 有 `repair_construct` 的地方（用條件 `at_facility` 問，沒有人登記就沒有修理服務）、不在戰鬥與網內，付現金：每件構裝價（內容 `construct.price`）的 `repair.pct` %（四捨五入）、最少 `repair.min`（規則表 `netcombat_rule.repair`，預設 10 與 1），沒寫價的與傷害骰少 1 顆的收最少價，可以只修一件、也可以全修，全修好把狀況拿掉；站在這種設施上列格子上的「修理構裝」（`k.grid.usesOf`，網內的地圖不列）；(3) 戰鬥裡改造師的除錯（`net.fix`） | CYBERSPACE 6.5 節；dev/adr/0018 M3 白箱修正批 | `tests/features/M3-fix-whitebox.test.ts`「B028：付錢修」 |
+| 189 | **重創的修法有三種**：(1) 睡一覺：`netcombat` 聽 `rest.done`，種類是 `sleep` 時隊上每個帶 `net_broken` 的人狀況與 `actor.ext.net_broken` 全拿掉（喘口氣與副本階段之間的休息不算）；(2) 付錢修：`netcombat.repair`（`repairBlock`／`repairDraft`，報告 kind `action`）：站在設施種類的 `functions` 有 `repair_construct` 的地方（用條件 `at_facility` 問，沒有人登記就沒有修理服務）、不在戰鬥與網內，付現金：每件構裝價（內容 `construct.price`）的 `repair.pct` %（四捨五入）、最少 `repair.min`（規則表 `netcombat_rule.repair`，預設 10 與 1），沒寫價的與傷害骰少 1 顆的收最少價，可以只修一件、也可以全修，全修好把狀況拿掉；站在這種設施上列格子上的「修理構裝」（`k.grid.usesOf`，網內的地圖不列）；(3) 戰鬥裡改造師的除錯（`net.fix`）；內海大街的備品庫有這項服務：人在網內（腳下是網內街區）時修理構裝與構裝體付帳戶，網外付現金（v0.1.6 S4） | CYBERSPACE 6.5 節；dev/adr/0018 M3 白箱修正批 | `tests/features/M3-fix-whitebox.test.ts`「B028：付錢修」 |
 | 190 | **餘韻在戰鬥外每十分鐘消一層**：`actor.ext.glow_at`（總分鐘數）是這個人的餘韻從哪一分鐘起算。`character` 的 `report.before`：報告讓某個人的餘韻增加（`actor.track afterglow`、delta 為正：戰鬥結束、場景結束、效果都一樣）就把他的起點記成這份報告結束的那一刻（含它自己推的時間，所以增加之後重新起算）；`time.passed`：餘韻大於 0 的人從起點到現在每滿 10 分鐘消一層（最少到 0），沒消完的起點往前推剛好消掉的那幾個十分鐘、消完的拿掉 `glow_at`；沒有起點的（開局就帶著、舊存檔）從這一次時間經過的起點算並補上起點。只有真的有人消了層或補了起點才接一份 `system` 報告（`character.afterglow`，句子不帶數字）。戰鬥的每一步不推時間，所以戰鬥中不消；睡覺與短休全消照舊（同一份報告裡的 `actor.track`）（B029；使用者 2026-11-25） | CORE_RULES 4.3 節；CYBERSPACE 4.1、6.7 節 | `tests/features/B029-afterglow-never-decays.test.ts`；`tests/features/M3-fix-whitebox.test.ts`「B029」 |
 | 191 | **潛入中放行換腳本**：`DIVE_ALLOW` 多 `commit:deck.scripts`，和換 SKIN 一致（`deck` 的 `scriptsBlock` 本來就只擋戰鬥中）；戰鬥中不行（「戰鬥中不能換腳本。」）；換構裝、換甲板、裝卸程式照舊擋（使用者 2026-11-25） | ITEMS 11.9 節；CYBERSPACE 4.3 節；NETRUNNING 第 3 節 | `tests/features/M3-fix-whitebox.test.ts`「潛入中換腳本」 |
 | 192 | **道具與腳本的格子目標 `slot` 是我方或敵方的格子**：現實 `combat/items.ts` 的 `itemTargets` 與 `netcombat/actions.ts` 的 `scriptAim` 一致：`slot`（煙霧彈 I～III）雙方各四格，`ally_slot` 只有我方、`foe_slot` 只有敵方；寫了 `also` 的（煙霧彈 III）相鄰的格兩方都列（選項的 `at` 指到哪一方，`for` 是同一方緊鄰的格）；立牌（`decoy`）寫 `slot` 時敵方的格灰掉並寫「立牌要放在我方的一格上。」（使用者 2026-11-25） | ITEMS 煙霧彈；COMBAT_SYSTEM 2.5 節 | `tests/features/M1-combat.test.ts`「煙霧彈（target: slot）」；`tests/features/M1-picks.test.ts`；`tests/features/M3-fix-whitebox.test.ts`「煙霧彈」 |
@@ -2281,8 +2281,8 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1620 | **設定的填表開關**：`forms` 收布林與 0／1、壞值當沒寫；沒寫的當開；舊的 `bg_flavor_shop`、`bg_flavor_roster`、`bg_npc_news` 是同名表的開關 | ADR 0027 第一節 | `tests/shell/M7-ai-wiring.test.ts`「不變式 1620：設定的填表開關」 |
 | 1621 | **REPORT_SELF 與 reportProse**：提交時 texts、forms 的 ref 是 `REPORT_SELF` 的換成這一份的 id，別的 ref 不動；散文槽回來之後那一份有正文，結果、摘要、回退步數不動；context 回 null、那一份不在了：不寫；AI 關著不發請求，畫面照舊顯示摘要 | ADR 0027 第三節 | `tests/shell/M7-ai-wiring.test.ts`「不變式 1621：代辦的 ref 寫 REPORT_SELF」 |
 | 1622 | **算關係問不問 AI**：自由行動時 NPC 只是在場（不是對象、不在隊伍）不問、走退路，判定與寫正文照常問；戰鬥結束的鏈這一場有具名的 NPC 打過才問 | ADR 0027 第四節 | `tests/core/M2-core-fix1.test.ts` 與 `tests/whitebox/shell-battle.whitebox.test.ts` 標「不變式 1622」的那一條 |
-| 1623 | **事件的開頭**（director 的散文槽 `event_open`，最多 600 字）：`event.open` 宣告 `texts [{ slot: 'event_open', ref: 自己 }]`；回來之後正文是 AI 寫的，摘要、時間軸、回退步數不動；`<report>` 是 `{ 開頭 }`，有登場的人多 `登場的人`；成人的事件走成人路由；setup 寫 `ai_open: false` 不宣告；AI 關著不寫 | AI_TASKS 3.12；PROMPTS 5.2；ADR 0027 第三節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1623」 |
-| 1624 | **中間人的開場**（fixer 的散文槽 `commission_pitch`，模式 pitch，最多 400 字）：`fixer.accept` 宣告；回來之後那一份有正文、結果那幾行不動；`<report>` 是中間人、委託的標題與簡報；等的時候委託被放棄了不寫 | AI_TASKS 3.17；ADR 0027 第三、七節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1624」 |
+| 1623 | **事件的開頭**（director 的散文槽 `event_open`，最多 600 字）：`event.open` 宣告 `texts [{ slot: 'event_open', ref: 自己 }]`；回來之後正文是 AI 寫的，摘要、時間軸、回退步數不動；`<report>` 是 `{ 開頭 }`，有登場的人多 `登場的人`；成人的事件走成人路由；setup 寫 `ai_open: false` 不宣告；AI 關著不寫；登場的人改放 `people`（id、名字），第一段有選了就開打的選項且只有一種勢力時多「在場的對手」（v0.1.6 S1） | AI_TASKS 3.12；PROMPTS 5.2；ADR 0027 第三節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1623」 |
+| 1624 | **中間人的開場**（fixer 的散文槽 `commission_pitch`，模式 pitch，最多 400 字）：`fixer.accept` 宣告；回來之後那一份有正文、結果那幾行不動；`<report>` 是中間人、委託的標題與簡報；等的時候委託被放棄了不寫；`<report>` 另有 `people`（中間人；v0.1.6 S1） | AI_TASKS 3.17；ADR 0027 第三、七節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1624」 |
 | 1625 | **委託的內容**（fixer 的讀表 `commission_gen`；分組 pr、大小 M；沒有 apply）：欄位 title ≤24、brief ≤300、stages 的列數＝階段數（name ≤16、line ≤60）；AI 關著回 `{ value: null, source: 'fallback' }`；請求帶 `<skeleton>`、`<fixer>`、`<template>`；接案帶 `gen` 只換標題、簡報、階段的名字與 `job.stage_lines`，其餘和不帶一樣；gen 過不了表照模板接、不丟錯 | AI_TASKS 3.17、4.3；PROMPTS 5.7；ADR 0027 第七節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1625」 |
 | 1626 | **戰敗的前半段**（defeat 的散文槽 `defeat_cliffhanger`，最多 600 字）：`defeat.pending` 宣告；回來之後正文是 AI 寫的、結果那幾行不動；戰敗事件的 `event.open` 不宣告（setup 帶 `ai_open: false`）；AI 關著照樣宣告、不寫 | AI_TASKS 3.14；ADR 0027 第三節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1626」 |
 | 1627 | **資料種類 commission**（fixer）：手上進行中的委託一件一行、帶標題；沒有是空的 | PROMPTS 3.2；ADR 0027 第六節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1627」 |
@@ -2933,7 +2933,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2201 | **npc 與 faction 的描述欄位**：`NPC_DESC_FIELDS`（外觀……認識，14 欄）與 `FACTION_DESC_FIELDS`（10 欄）照 DATA 1.4 節的順序；建議字數與上限（含台詞的句數、秘密的字數、認識的人的筆數與關係的字數）**只在編輯器提醒**（`descFieldNotes`：suggest、max 兩級），載入照收、送出時照配方的 `each` 截；載入只擋格式（字串、字串的陣列、秘密 `{ text, gate: { flags?, minSink? } }`、認識的人 `[{ npc: 'npc_…', rel }]`）與硬上限 `DESC_HARD_MAX` 4,000 字（一欄的總字數，字數用 `Array.from().length`），問題帶 `field`（內容種類的 `fieldProblems`）：**只丟那一欄**，玩家的包那一筆照收、拿掉那一欄，載入報告的那一列有 `dropped`、狀態 partial；內建的包與覆蓋照舊整批擋；**不看內容**（含任何字詞都不回錯） | DATA 1.4；ADR 0036；M7-plan 9.41 W10 (b) | `tests/core/M7-context-core.test.ts`「2201」 |
 | 2202 | **揭露 `gateHolds`**：旗標全部成立（undefined、false、0、空字串是不成立；`filter:no_x` 在篩選關掉 x 時成立）而且主角的沉溺到 `minSink`；和世界書的揭露同一套 `flagHolds` | ADR 0036；PROMPTS 9.4 | 同上「2202」 |
 | 2203 | **欄位表的 meta-schema**：`x-cpp.desc` 是布林、`x-cpp.suggest` 是正整數；寫錯被 `fieldTableProblems` 擋 | DATA 1.3 | 同上「2203」 |
-| 2204 | **場景層的挑法**：地點照 `where`（有給就不問 here），沒給照每個地點描述的 here（rank 小的在前）；人照「pc（配方的人那一類 fields 有 `pc` 才挑）→ 任務的 `who` → 看得到的人照距離再照 id」，主角不從 who 與格子挑；勢力照「任務給的 `factions` → 人的 links → 地點由內到外的 links」；同一筆只算一次，再取配方的筆數 | PROMPTS 3.5；work 第 3 項 | `tests/shell/M7-context-core.test.ts`「2204」 |
+| 2204 | **場景層的挑法**：地點照 `where`（有給就不問 here），沒給照每個地點描述的 here（rank 小的在前）；人照「pc（配方的人那一類 fields 有 `pc` 才挑）→ 任務的 `who` → 看得到的人照距離再照 id」，主角不從 who 與格子挑；勢力照「任務給的 `factions` → 人的 links → 地點由內到外的 links」；同一筆只算一次，再取配方的筆數；「看得到的人」那一段寫正文與潤色不用（v0.1.6 S1） | PROMPTS 3.5；work 第 3 項 | `tests/shell/M7-context-core.test.ts`「2204」 |
 | 2205 | **欄位與截字**：配方 `fields` 有列那個描述 kind 時只送列的欄位（沒登記的欄位略過）、沒列的 kind 不送；`adult` 的欄位只在成人路由送；一筆超過 `each` 時從最後一欄整欄拿掉，只剩第一欄時截到最後一個「。」；一類超過 `chars` 照順序拿掉後面整筆 | PROMPTS 3.5；work 第 3 項 | 同上「2205」 |
 | 2206 | **一筆一塊**：每一筆一個標籤（`<place id kind name>`、`<faction id name>`、`<person id name>`、`<lore name>`），沒有外層標籤；屬性值的 `"` `<` `>` 換成全形；描述的字原樣（含任何詞），台詞用「／」接 | 同上 | 同上「2206」 |
 | 2207 | **黏著（預設資料 `scene.cache` 開的任務）**：場景鍵（路由與 here）相同時，備忘裡的每一筆照原本的順序留著（這一次沒挑到也留、字照這一次重讀；讀不到了整個重排），新挑到的照固定的順序接在後面；鍵變了、合計超過 `chars`（世界書開著時加 `SCENE_LORE_CHARS` 4,000）或超過 `SCENE_MAX_BLOCKS` 12 塊時重排；最後一塊標快取斷點 | 同上；ADR 0036（照 Elondia） | 同上「2207」 |
@@ -4154,7 +4154,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 測試在 `engine/tests/shell/0bo-empty-results.test.ts`。
 
-| 2856 | **寫正文的請求不送空的 `<results>`**：沒有結果時送 `NO_RESULTS` 一句規則面的事實，`<input>` 拿掉空的 `results` 鍵；有結果時請求不變。**正文收回來只依形狀整理請求標籤**：頭尾、獨占一行或整段包住的標籤拿掉、正文照留；標籤夾在句中、包一小段或在反引號裡算這一次失敗，走既有重試與退路，不進日誌。不看內容主題、不篩選、不改寫正文本身 | PROMPTS.md 5.2 節；AI_TASKS 正文原文那一條 | `tests/shell/0bo-empty-results.test.ts` |
+| 2856 | **寫正文的請求不送空的 `<results>`**：沒有結果時送 `NO_RESULTS` 一句規則面的事實，`<input>` 拿掉空的 `results` 鍵；有結果時請求不變。**正文收回來只依形狀整理請求標籤**：頭尾、獨占一行或整段包住的標籤拿掉、正文照留；標籤夾在句中、包一小段或在反引號裡算這一次失敗，走既有重試與退路，不進日誌。不看內容主題、不篩選、不改寫正文本身（v0.1.6 S1 起寫正文的 `<input>` 只剩散文槽的 `max`） | PROMPTS.md 5.2 節；AI_TASKS 正文原文那一條 | `tests/shell/0bo-empty-results.test.ts` |
 
 ## 0bp（打工親密度不重複加；正文不照抄系統結果句、全用設定語言；dev/work/0bp-work-intimacy-dup.md；不變式 2857）
 
@@ -4390,8 +4390,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 ## 0dn（第一週 ④ 導師帶潛、沒有橋的在旁邊看；dev/work/0dn-week1-escort-dive.md；dev/adr/0099；不變式 2918～2921）
 
-| 2918 | **任務點的 netfight 寫了 `escort`，主角缺的只是甲板（有橋）而且帶潛的人換得到時，主角照樣上場**，開戰設定帶 `origin.ext.escort`、開戰那一拍寫明誰帶；沒有橋的照舊擋；換不到人時照 0dk 灰掉 | 使用者 2026-12-10；CYBERSPACE 2.3 | tests/features/0dn-week1-escort-dive.test.ts |
-| 2919 | **借來的位置只在這一場算數**：被帶的人在就位時拿到借來的構裝、防護、甲板等級與 RAM；打完之後身上照舊沒有甲板 | 使用者 2026-12-10 | tests/features/0dn-week1-escort-dive.test.ts |
+| 2918 | **任務點的 netfight 寫了 `escort`，主角缺的只是甲板（有橋）而且帶潛的人換得到時，主角照樣上場**，開戰設定帶 `origin.ext.escort`、開戰那一拍寫明誰帶；沒有橋的照舊擋；換不到人時照 0dk 灰掉；有甲板但沒裝武器構裝的主角只借武器構裝（v0.1.6 S4） | 使用者 2026-12-10；CYBERSPACE 2.3 | tests/features/0dn-week1-escort-dive.test.ts |
+| 2919 | **借來的位置只在這一場算數**：被帶的人在就位時拿到借來的構裝、防護、甲板等級與 RAM；打完之後身上照舊沒有甲板；借來的武器構裝破損不帶回現實（v0.1.6 S4） | 使用者 2026-12-10 | tests/features/0dn-week1-escort-dive.test.ts |
 | 2920 | **條件 `has_deck`：有自己的、租的或借的甲板時成立，一場的帶潛不算**；轉換器把「有／沒有 \`<不帶參數的條件>\`」讀成 true／false | 使用者 2026-12-10；DATA 14.5 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
 | 2921 | **`org_week1` ④ 兩個選項互斥**：有橋只看得到「下去打」（接 ④a，沒有甲板由中間人帶潛），沒有橋只看得到「在旁邊看中間人打」（直接成功、同樣的獎勵） | 使用者 2026-12-10；QUESTS 第一週 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
 | 2922 | **玩家看得到的資料文字沒有開發字**：規格引用、稽核編號、旗標名、匯入骨架字由轉換器（`tools/import/dev_text.py`）搬走；任務的搬到任務點的 `design_note`，其他種類記在 `out/player_text.devnotes.json`；誤判的白名單每筆寫理由 | 0dg 第 3 項 | tools/import/tests/test_0dm.py |
@@ -4587,7 +4587,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3112 | 「這一場的沉溺」那一行只在實際變動不是 0 時出現，類別用短名；沉溺被下限擋住時寫出下限與來源。 | 0hr | engine/tests/features/0hr-scene.test.ts |
 | 3113 | 正式包每一件成人道具都有 scene，成人場景的「道具」行動列得出來、用得出來。 | 0eo | engine/tests/features/0eo-toy-scene.test.ts |
 | 3114 | 正式包規格有風格標籤的飾品都有 style（頸、腿飾品帶 acc:neck／acc:leg）；背心的快取格 quick、外套的藏匿量 conceal／conceal_add 與免疫標籤穿上就算數。 | 0ep | engine/tests/features/0ep-gear-data.test.ts |
-| 3115 | 內海戰鬥「換構裝」沒破損的別的構裝只有一個時不出選項、按下去直接換；兩個以上才問換哪一個，檔位不夠的列出來灰掉寫原因（0kx-A 不變式 4241）。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3115 | 內海戰鬥「換構裝」沒破損的別的構裝只有一個時不出選項、按下去直接換；兩個以上才問換哪一個，檔位不夠的列出來灰掉寫原因（0kx-A 不變式 4241）。；三個以上構裝、手上那個還能用時一律列選項（v0.1.6 S4） | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3116 | 潛入的去處：人已經在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3117 | 潛入中「回到街上」「前往」「進去」灰掉並寫引擎的原因（先登出）；窄螢幕（720 以下）主畫面仍看得到回退與重擲。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3118 | 義體的零件數值鍵經核心的 partStatEffects 換成被動效果，只在好了、沒關掉、沒在休養的義體上給；義體畫面每一件列出它給的效果。 | 0em | engine/tests/core/0em-part-stats.test.ts |
@@ -5715,7 +5715,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4238 | 0kx-B：**有期限的義體鎖（臨檢、合約逾期）讓腦裡的甲板失效時，內海面的原因寫「暫時鎖住、約 N 小時後解開」，不寫授權鎖；沒有期限的才是授權鎖**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0ke-c.test.ts`（有期限的鎖寫暫時鎖住；授權鎖照舊）。 |
 | 4239 | 0kx-B：**掃橋的事件留下的素材紀錄標題用掃橋的名字，不露 `scan_<點>`**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
 | 4240 | 0kx-A：**自由行動與談判的「算關係」請求，`report.target` 是這一次行動指向的人（id、名字、稱呼）；隊上有別的隊友時 `cast` 照舊列兩個人，但 target 一定是對象，不是隊友；沒有對象的行動沒有這個鍵；AI 關著時親密度只算在對象身上**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a.test.ts`。 |
-| 4241 | 0kx-A：**內海「換構裝」：沒破損的別的構裝有兩個以上就出選項，檔位不夠（`min_gear`）的也列在選項裡、灰掉並寫「要深檔以上才能用（現在是標準檔）」；只有一個別的構裝時仍不出選項、直接換；破損的不算在內；不指定時跳過破損與檔位不夠的；行動說明寫「破損的、檔位不夠的跳過」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。（**改到既有不變式 3115（0i9 ①）**：原寫「換得過去的只有一個時不出選項」，改成「沒破損的別的構裝只有一個時不出選項」；4016（0ku-1，不指定時跳過）不變。） |
+| 4241 | 0kx-A：**內海「換構裝」：沒破損的別的構裝有兩個以上就出選項，檔位不夠（`min_gear`）的也列在選項裡、灰掉並寫「要深檔以上才能用（現在是標準檔）」；只有一個別的構裝時仍不出選項、直接換；破損的不算在內；不指定時跳過破損與檔位不夠的；行動說明寫「破損的、檔位不夠的跳過」**。（v0.1.6 S4：身上三個以上時照 3115 新的寫法） | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。（**改到既有不變式 3115（0i9 ①）**：原寫「換得過去的只有一個時不出選項」，改成「沒破損的別的構裝只有一個時不出選項」；4016（0ku-1，不指定時跳過）不變。） |
 | 4242 | 0kx-A：**世界編輯器複製任務線：它自己 `set_flags` 寫出來的旗標換成新 id 底下的名字，讀這些旗標的 `requires`／`text_if`／`exclusive` 等跟著換；只讀不寫的旗標與傳奇世界旗標（`lg_`、`end_`）原樣；原版不動；複製再複製不疊 `copy_copy`；兩份副本和原版的旗標集合沒有交集；不是任務線的種類不換任何字串**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
 | 4243 | 0kx-A：**冒號（：或 :）收尾的一行是引言，`endSentence`／`joinSentences` 不補句號：「箱子裡的東西是你的：」＋「比賽籌碼（大）」→「箱子裡的東西是你的：比賽籌碼（大）。」；其他沒標點的行照舊補「。」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
 | 4244 | 0kx-A：**委託副本裡，戰敗事件 `fails_commission` 為真：事件演完時錢、時間、旗標是事件之後的樣子，接受之後全部回到進副本之前（`commission.failed` 接在 `rewind` 後面），紀錄留著並標「已收回」；為假：接受之後事件的結果留下，委託還在、回到選分支；`defeatView().accept.fails_commission` 在演完時就是這個答案（畫面的後果欄照它寫）**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a-defeat.test.ts`。 |
@@ -5732,7 +5732,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4255 | 0kx-C：戰敗與戰鬥結算的地點標籤沒有副本時用核心的 `report.where` 答案。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4256 | 0kx-C：感載飄字負數寫「−N」、正數「+N」，不出現「+-N」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4257 | 0ky-A：**正式包戰敗事件 `df_arrest_hizakura` 第二段的收下禮物／簽契約／付罰金、`df_polluted_blacklace` 與 `df_polluted_deep` 第二段的三個選項、`df_lab_sanatorium` 第二段的四個選項、`df_exam_guestroom` 的「起床」，每一格結果都帶 `time 6`；劫囚、各事件第一段與 `df_duel_hiiragi` 不帶**。 | 0ky-A；dev/work/0ky-A.md | `tools/import/tests/test_0ky_a.py`、`engine/tests/features/0ky-a-defeat-time.test.ts`。（改到 4245：`df_arrest_hizakura` 的 time 由兩個 6 變四個 6，`0kx-a-defeat.test.ts` 的斷言同步改成 `[6, 6, 6, 6]`；其他 time 數字不變。） |
-| 4258 | 0kz：串流正文寫完之後，顯示它的視窗仍畫完整正文：即時正文被收掉、字存進報告的 narration 時，LogLiveText（show-text）、任務結果卡、事件結果卡、戰利品、略過場景的結果改畫存好的那一份，不退回結算句或摘要；寫作中、寫完、停掉、重寫、沒寫成、被收回各狀態都有對的畫面。自己另外畫存好正文的畫面（成人戰報、戰敗開頭、戰鬥回合小段）用 live-only，不重複。 | 0kz；dev/work/0kz.md | `ui/tests/fixui/0kz-live-text-stays.test.ts` |
+| 4258 | 0kz：串流正文寫完之後，顯示它的視窗仍畫完整正文：即時正文被收掉、字存進報告的 narration 時，LogLiveText（show-text）、任務結果卡、事件結果卡、戰利品、略過場景的結果改畫存好的那一份，不退回結算句或摘要；寫作中、寫完、停掉、重寫、沒寫成、被收回各狀態都有對的畫面。自己另外畫存好正文的畫面（成人戰報、戰敗開頭、戰鬥回合小段）用 live-only，不重複。；事件與任務的結果卡有正文時，結算句另以小字留在下面（v0.1.6 S2、S7） | 0kz；dev/work/0kz.md | `ui/tests/fixui/0kz-live-text-stays.test.ts` |
 | 4259 | 0ky-B：**`attack.hit` 的處理函式設 `out.negate` 時可以給 `out.negateLine = { text, tag?, data? }`：核心把它寫在命中那一拍後面，取代通用句「X 擋下了這一擊，沒有受到傷害。」；`tag` 沒寫是 `damage`；`data` 疊在 `target`、`type`、`amount: 0`、`negated: true`（與 `negated_by`）後面；好幾個處理函式都給時最後一個算數；沒給照舊是通用句**。 | 0ky-B；dev/work/0ky-B.md | `engine/tests/core/0ky-b.test.ts`「一」。 |
 | 4260 | 0ky-B：**被擋下的一擊不算要害：超過迴避很多也寫「命中。」、標籤 `hit`、`CheckRoll.degree` 是 `success`、`AttackResult.crit` 是 false、傷害骰不多擲要害那一顆、不重創；自然 20 照寫「自然 20！」；問 `attack.hit` 之前就擋下的（誘餌），掛點拿到的 `roll.crit` 已經是 false**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「一」。 |
 | 4261 | 0ky-B：**干擾武器（`jam` 特性）命中：紀錄是「命中。」接「<目標> 的<類>構裝被干擾，停用一個回合。」（標籤 `jam`，`data` 帶 `slot`、`by`、`negated`；兩類以上寫成一句「武器、防護構裝」、多帶 `slots`；`jam_turns` 大於 1 寫「停用 N 個回合」），不出現「要害！」「擋下了這一擊」；沒打中照舊；效果 `net.jam` 照舊自己記那一句**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「一之二」。 |
@@ -6202,10 +6202,44 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4725 | 付錢修少掉的骰子合成一筆，寫顆數 | r54 R3；使用者 2026-12-25；dev/work/fix-v015b.md R3 | `engine/tests/features/fix-v015b-R3.test.ts` |
 | 4726 | 買機甲的三條路線：畫面寫明先扣帳戶、不夠時整筆改用現金，紀錄寫實際從哪一種付 | r54 R3；使用者 2026-12-25；dev/work/fix-v015b.md R3 | `engine/tests/features/M6-mech-garage.test.ts`、`ui/tests/garage/M6-ui-garage.test.ts` |
 | 4727 | 社群發文的豔名預覽是乘過區倍率、夾到這一週剩餘的實際點數，寫「點」不寫「次」 | r54 R3；使用者 2026-12-25；dev/work/fix-v015b.md R3 | `engine/tests/features/M5-social.test.ts`、`ui/tests/social/M5-ui-social.test.ts` |
-| 4728 | 寫正文的 `<input>` 不放報告，報告只在 `<report>` | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4728 | 寫正文的 `<input>` 不放報告，報告只在 `<report>`；只剩散文槽的 `max` | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4729 | `continuity` 的「之後：」截時留最近的、照發生的順序寫；連著相同的併成「（×N）」；不列每週結算；上一段的結尾從完整的句子開始，找不到才照字數切 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4730 | 寫一份已經提交的報告時（`TaskPrompt.at`），前文不含它自己與排在它後面的報告 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4731 | 換錢被擋下時，算關係寫的共同記憶與那一行結果不收，好感與標籤照收 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4732 | 同名同身分的路人在 `here` 與 `<bystanders>` 併成一行「×N」 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4733 | 人在現實面副本裡（含兩段之間）時 `here` 不列「在：」與物價（3089、4421 的例外），改寫委託現場；站在目標格還沒做成時寫明人已經在那裡 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4734 | 副本裡站在目標格（★／T）按中間的「互動」（E），目標是動手或場景時做「這裡」那顆目標鈕的同一件事；做不了說引擎的原因；其餘照舊做腳下第一件能做的事 | 玩家回報 2026-12-25；長局 L11 | `ui/tests/commission/run-enter-goal.test.ts` |
+| 4735 | 寫正文與潤色的場景層只放主角與任務給的人，不拿看得到的人補；人在現實副本、那一段地圖沒開著時任何任務都不補 | dev/work/fix-v016.md S1 | `engine/tests/shell/fix-v016-S1-requests.test.ts` |
+| 4736 | 寫正文的 `<input>` 只有散文槽的 `max`；算關係只送 `<report>`、`<cast>`；`report.party` 是空的不送 | dev/work/fix-v016.md S1 | `engine/tests/shell/fix-v016-S1-requests.test.ts` |
+| 4737 | 守備照人數縮減那一句不進請求；`uncovered` 記的仍是原本結果的行號 | dev/work/fix-v016.md S1 | `engine/tests/shell/fix-v016-S1-requests.test.ts` |
+| 4738 | 現實副本裡的算回報不帶 `<places>`、`<facilities>`、`<prices>`；在自己的住處睡覺時不列屋外的人 | dev/work/fix-v016.md S1 | `engine/tests/shell/fix-v016-S1-requests.test.ts` |
+| 4739 | 戰鬥每回合小段的對面只列還在場的，退出的列在「已經不在場上」；內海戰鬥沒有人回答地點時地點是「內海」 | dev/work/fix-v016.md S1 | `engine/tests/shell/fix-v016-S1-requests.test.ts` |
+| 4740 | 有正在談的人時，給 AI 的無關記憶最多 2 筆；進名冊那一步的請求帶那個人的起始裝備 | dev/work/fix-v016.md S1 | `engine/tests/features/fix-v016-S1-lines.test.ts` |
+| 4741 | 多段事件換段時，下一段的文字在前一段（含場景）做完後自成一份報告；寫前一段正文時看不到它 | dev/work/fix-v016.md S2 | `engine/tests/features/fix-v016-S2-stage-text.test.ts` |
+| 4742 | 中間人在店裡、主角在同一間店的另一層時寫他在另一層；隊上有別人時投降寫「你們投降了」 | dev/work/fix-v016.md S2 | `engine/tests/features/fix-v016-S2.test.ts` |
+| 4743 | 寫了 `foes` 的戰敗事件，照勢力挑時也只在指名的敵人贏了才用；沒有別的可挑才例外 | dev/work/fix-v016.md S2 | `engine/tests/features/fix-v016-S2.test.ts` |
+| 4744 | 戰敗頁預告一樣的行併成一行，還能看事件時標明是「不看事件」的結果；整場戰鬥的紀錄不放擲骰卡 | dev/work/fix-v016.md S2 | `ui/tests/fixui/fix-v016-S2.test.ts` |
+| 4745 | 變更列的顏色照好壞，不照正負號（敵對值、警戒、感載、沉溺等上升是警示色） | dev/work/fix-v016.md S2 | `ui/tests/fixui/fix-v016-S2.test.ts` |
+| 4746 | 輿論戰的紀錄寫聲量與風向的實際變化；假料被拆穿只收回實際加的量 | dev/work/fix-v016.md S3 | `engine/tests/features/M5-opinion.test.ts` |
+| 4747 | 輿論戰打輸，同一個勢力的敵對值一場只加一次（取大的）；走輿論的階段，評價只看那一場的輸贏 | dev/work/fix-v016.md S3 | `engine/tests/features/M5-commission-opinion.test.ts` |
+| 4748 | 付錢贖回而委託繼續時，主角與夥伴生命不到上限一半的補到一半 | dev/work/fix-v016.md S3 | `engine/tests/features/M2-commission-close.test.ts` |
+| 4749 | 生成的委託不以中間人自己的勢力為目標，除非沒有別的可抽；替委託人出面的類型，簡報與議題寫委託人 | dev/work/fix-v016.md S3 | `engine/tests/features/M5-fixer-opinion.test.ts` |
+| 4750 | 交涉後放行的守衛不擋路，潛行的照擋 | dev/work/fix-v016.md S3 | `engine/tests/features/M2-explore.test.ts` |
+| 4751 | 同一件委託的 AI 簡報，重開中間人的店不重寫 | dev/work/fix-v016.md S3 | `ui/tests/gaps/M7-ui-gaps-ai.test.ts` |
+| 4752 | 內海戰的任務點：進得去的人都沒有能攻擊的構裝就擋，備忘錄寫同一句原因；休養中的甲板寫剩餘時間 | dev/work/fix-v016.md S4 | `engine/tests/features/fix-v016-S4.test.ts` |
+| 4753 | 線索事件用走到的那一刻判斷時段 | dev/work/fix-v016.md S4 | `engine/tests/features/0jr-board-leads.test.ts` |
+| 4754 | 路數線提示：立了 `org_done` 後一天最多一條、一條一次，記在 `ext.quest.told`；睡覺修好的重創寫進那一份紀錄 | dev/work/fix-v016.md S4 | `engine/tests/features/fix-v016-S4.test.ts` |
+| 4755 | 公演門票＝場地費原價 × 評價倍率 ×（0.5＋人氣÷100），預估與結果同一個數字；主角上鏡全拿、夥伴對半；不受成人檔、握手會與公司分攤影響；只有舞台節目能寫 `tickets` | dev/work/fix-v016.md S5 | `engine/tests/features/M5-channel-shows.test.ts` |
+| 4756 | 每一種 `stage.size` 在公演的製作費表都有價錢；擋住的原因不露大小代號 | dev/work/fix-v016.md S5 | `engine/tests/features/M5-channel-shows.test.ts` |
+| 4757 | 區域狀態把一間設施的店全關了，走到門口、按「進去」、要求前往都進不去，寫同一句原因；在那裡打工的人與內建事件不擋 | dev/work/fix-v016.md S5 | `engine/tests/features/0r-2-enter.test.ts` |
+| 4758 | 親衛隊帶話讓當地第一個勢力好感 +1 並寫進結果；人氣跨過親衛隊級距時同一份報告有一行 | dev/work/fix-v016.md S5 | `engine/tests/features/M5-idol.test.ts` |
+| 4759 | 有沒有甲板一律看 `deck_grade` 或背包裡帶 deck 標籤的東西；佔一格又有圖示的家具只畫圖示、名字留在說明 | dev/work/fix-v016.md S5 | `engine/tests/features/M2-npc-interact.test.ts` |
+| 4760 | 只寫區的牆報任務，標記只給有牆報板的街區；中間人在店時間不含同時段也可能在別處的 | dev/work/fix-v016.md S6 | `engine/tests/features/M6-quest-start.test.ts` |
+| 4761 | 任務點的字不直接印「某人在隊上時，…」，一律拆成 `text_if`；保護費殺價失敗不產生帳單 | dev/work/fix-v016.md S6 | `engine/tests/data/fix-v016-S6-content.test.ts` |
+| 4762 | 手機的地圖上面只留短的（狀態標籤、一行任務），方向鍵留在畫面裡 | dev/work/fix-v016.md S7 | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4763 | 固定在底下的階段底欄、紀錄條、直播目標、彈幕互相讓開；收播就清掉彈幕 | dev/work/fix-v016.md S7 | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4764 | 選項只寫「不論哪種結果都會扣」的錢；只有某些結果才扣的不寫 | dev/work/fix-v016.md S7 | `engine/tests/features/fix-v016-S7.test.ts` |
+| 4765 | 任務結果卡關掉後不因換頁再跳出；設定、存讀檔開著時，事件與任務小窗先讓開；有 AI 正文時任務結果卡仍留結算句 | dev/work/fix-v016.md S7 | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4766 | 戰敗的「剛才」離開畫面再回來還在，離開這次戰敗或讀檔就清 | dev/work/fix-v016.md S7 | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4767 | 委託的附帶條件不露代號；敵方的內海破損只在看得到時寫；迷宮館報名列出隊上沒甲板的人，只提醒不擋 | dev/work/fix-v016.md S7 | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4768 | 區域狀態讓店關門時，現在做得了的任務點（或開頭）在裡面的那一間照樣進得去（掛點 `world.enter_facility.allow`）；營業時間照舊擋 | v0.1.6；4757 的例外 | `engine/tests/features/fix-v016-quest-door.test.ts` |

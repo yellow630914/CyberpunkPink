@@ -4,7 +4,7 @@
 // 每個入口都是純函式：讀狀態、回傳報告草稿或畫面要的資料；不成立丟 ActionBlocked（原因是給玩家看的完整句子，一條一個條件）。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, inFacilityRoom, isRecord, meterOf, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, gridHere, inFacilityRoom, isRecord, meterOf, toMinutes } from '../../core'
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
@@ -275,10 +275,19 @@ export function fixerPronoun(k: Pick<Kernel, 'content'>, state: Pick<GameState, 
 
 /**
  * 中間人本人不在店裡（D17；SITES 17.4）：只有主角就站在她自己的店裡（設施的小地圖）才看，站在別人的店裡不看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡（營業時間：…）。」（店現在沒開、而且資料有營業時間才寫營業時間；店開著就寫她平常在店的時段，查不到就不加括號；0ji、0ll-D）。
+ * 她在店裡、主角站在同一間店的另一層：「<名字>在這棟樓的另一層（<那一層的名字>）。」（fix-v016 S2）。
  */
 export function fixerAway(k: Kernel, state: GameState, fixer: FixerEntry): string | null {
   if (!inFacilityRoom(k, state) || !atShopOf(k, state, fixer) || fixer.npc === '' || !k.conditions.kinds().includes('npc_here')) return null
-  if (k.conditions.test({ kind: 'npc_here', npc: fixer.npc }, { state, stats: k.stats, timeRules: k.timeRules })) return null
+  const here = (s: GameState): boolean => k.conditions.test({ kind: 'npc_here', npc: fixer.npc }, { state: s, stats: k.stats, timeRules: k.timeRules })
+  if (here(state)) return null
+  // 好幾層的店，人都在第一張圖（SITES 17.4）：主角上了樓，她其實還在店裡——換成站在那一層問一次，在就寫在另一層，不寫「不在店裡」（長局 L10 海棠樓）
+  const at = gridHere(k, state)
+  const first = at?.map.sheets[0]
+  if (at && first && first.id !== at.at.sheet) {
+    const [x, y] = first.cells?.[0]?.at ?? [0, 0]
+    if (here({ ...state, maps: { ...state.maps, at: { ...at.at, sheet: first.id, x, y } } })) return `${fixer.name ?? fixer.id}在這棟樓的另一層（${first.name ?? first.id}）。`
+  }
   // 營業時間只在店現在沒開的時候寫（0ll-D：店開著、只是她本人不在，寫營業時間會讓人以為是時間不對）；
   // 店開著（含一直開）、只是她本人不在：寫她平常在店的時段，不然地圖寫「全天」、這裡又說不在，玩家不知道什麼時候來（0jn）
   const hours = shopClosedReason(k, state, fixer) ? shopHoursText(k, fixer) : null

@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AiRequest, Change, Feature, ReportDraft } from '../../src'
 import { Game, MORE_TEXT_JOIN, REPORT_SELF, reportProse } from '../../src'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
-import { inputOf } from '../../src/shell/ai/fakeProvider'
+import { resultsOf } from '../../src/shell/ai/fakeProvider'
 import { IDLE_ROUNDS, WorkSet } from '../../src/shell/work'
 import { makeGame } from '../../src/testkit'
 
@@ -21,7 +21,7 @@ function gate() {
 
 /** 寫正文的回應：正文 + 每一行都寫到的 <covered>。 */
 const narrateWith = (text: string, extra: Partial<FakeReply> = {}) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `${text}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>`, ...extra }
 }
 

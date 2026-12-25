@@ -87,7 +87,7 @@ export function shopHoursText(k: Pick<Kernel, 'content' | 'timeRules'>, fixer: F
 
 /**
  * 店沒寫營業時間（一直開）、可是中間人本人現在不在時，她平常待在這間店的時段（「03:00～15:00、19:00～23:00」；0jn）：讀 npc 的出沒表裡
- * 這一塊街區、這一間設施的幾列，時段合起來；沒有出沒表、沒有對上這間店的列、或全天都在是 null。接在「現在不在店裡」後面，才不會和地圖寫的「全天」互相矛盾。
+ * 這一塊街區、這一間設施的幾列，時段合起來；沒有出沒表、沒有對上這間店的列、每一段都可能在別處、或全天都在是 null。接在「現在不在店裡」後面，才不會和地圖寫的「全天」互相矛盾。
  */
 export function presenceHoursText(k: Pick<Kernel, 'content' | 'timeRules'>, fixer: FixerEntry): string | null {
   const shop = shopOf(k, fixer)
@@ -95,10 +95,16 @@ export function presenceHoursText(k: Pick<Kernel, 'content' | 'timeRules'>, fixe
   const npc = k.content.get('npc', fixer.npc) as { haunts?: unknown } | undefined
   const rows = Array.isArray(npc?.haunts) ? npc!.haunts.filter(isRecord) : []
   const times = new Set<string>()
+  const elsewhere = new Set<unknown>()
   for (const h of rows) {
-    if (h.block !== shop.block || h.facility !== shop.marker) continue
+    if (h.block !== shop.block || h.facility !== shop.marker) {
+      if (Array.isArray(h.time)) for (const t of h.time) elsewhere.add(t)
+      continue
+    }
     if (!Array.isArray(h.time)) return null
     for (const t of h.time) if (typeof t === 'string') times.add(t)
   }
-  return times.size > 0 ? clockOf(k, [...times]) : null
+  // 同一段時間也可能在別的地方（出沒表抽一處）：那一段不算「平常在店裡」（v016-S6；瑪拉的早上與中午）
+  const sure = [...times].filter((t) => !elsewhere.has(t))
+  return sure.length > 0 ? clockOf(k, sure) : null
 }

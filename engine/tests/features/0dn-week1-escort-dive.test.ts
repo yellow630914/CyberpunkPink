@@ -298,13 +298,19 @@ describe('features/deck：借來的位置（origin.ext.escort）只在這一場�
     expect(u.weapons.map((w) => w.id)).toEqual(['cs_blade'])
   })
 
-  it('主角有自己的甲板（租的）：照自己的那一副，不裝借來的位置', () => {
+  it('主角有自己的甲板（租的）、沒裝武器構裝：照自己的那一副，只多借武器構裝，打完不留（v0.1.6 S4）', () => {
     const g = rig({ nodes: [netNode(ESCORT_FIXER)], deck: 'real', extra: [DECK_PACK], pc: { deck: { rental: { deck: 'dk_rent' }, slots: [] } } })
     open(g, 'n')
     act(g)
     const u = Object.values(g.state.battle!.units).find((x) => x.actor === 'pc')!
-    expect(u.ext.deck).toMatchObject({ grade: 1, firewall: 8, constructs: [] })
-    expect(battleEscortOf(g.state.battle!.origin)).toBeNull()
+    expect(u.ext.deck).toMatchObject({ grade: 1, firewall: 8 })
+    const lent = (u.ext.deck as { constructs: Array<{ id: string; class: string }> }).constructs
+    expect(lent.length).toBeGreaterThan(0)
+    expect(lent.every((c) => c.class === 'weapon')).toBe(true)
+    expect(u.weapons.map((w) => w.id)).toEqual(lent.map((c) => c.id))
+    expect(battleEscortOf(g.state.battle!.origin)).toMatchObject({ to: ['pc'] })
+    expect(JSON.stringify(g.state.reports.at(-2)) + JSON.stringify(g.state.reports.at(-1))).toContain('武器構裝，只在這一場算數。')
+    expect(g.state.actors.pc!.ext.deck).toEqual({ rental: { deck: 'dk_rent' }, slots: [] })
   })
 })
 

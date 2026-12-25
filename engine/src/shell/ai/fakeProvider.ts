@@ -55,6 +55,16 @@ export function sectionOf(req: AiRequest, tag: string): string | null {
   return m ? m[1]! : null
 }
 
+/** 請求裡已經定案的結果（<results> 一行一筆「n. …」）：寫正文與潤色不再另外送一份 JSON。沒有結果（只有一句說明）是空的；一筆裡有換行的接回上一筆。 */
+export function resultsOf(req: AiRequest): string[] {
+  const out: string[] = []
+  for (const line of (sectionOf(req, 'results') ?? '').split('\n')) {
+    if (line.startsWith(`${out.length + 1}. `)) out.push(line.slice(`${out.length + 1}. `.length))
+    else if (out.length > 0) out[out.length - 1] += `\n${line}`
+  }
+  return out
+}
+
 /** 請求裡機器讀的那一段 <input>（JSON）。不是 JSON 的（生圖的兩個任務：0ek-E 起照 ElondiaRPG 送文字）是空的物件。 */
 export function inputOf<T = Record<string, unknown>>(req: AiRequest): T {
   const raw = sectionOf(req, 'input')
@@ -129,8 +139,8 @@ export function goodReply(req: AiRequest): FakeReply {
       return { json: { items: (input.hint as Array<Record<string, unknown>>).map((e) => ({ ...e, from: { source: 'degree' } })) } }
     case 'narrate':
     case 'polish': {
-      const results = (input.results as string[]) ?? []
-      const body = req.task === 'polish' ? String(input.text) : `（假的服務商）${fakeHeadline(requestReport(req))}${results.join('，')}`
+      const results = resultsOf(req)
+      const body = req.task === 'polish' ? (sectionOf(req, 'text') ?? '') : `（假的服務商）${fakeHeadline(requestReport(req))}${results.join('，')}`
       return { text: `${body}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>` }
     }
     // 成人場景的任務（M4-core-scene-ai）：合規的自動回應。進場景照輸入給的性質（明寫的設定優先）；每回合選一個挑逗或主導（沒有就空的）；

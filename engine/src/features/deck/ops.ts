@@ -109,7 +109,7 @@ export function installDraft(k: Kernel, state: GameState, actor: string, item: s
   const block = installBlock(k, state, actor, item)
   if (block) throw new ActionBlocked(block)
   const slots = [...extOf(state, actor).slots, item]
-  return draftOf(state, actor, ACTION_INSTALL, [{ op: 'time', minutes: deckRules(k).swap_minutes }, ext(actor, extValue(state, actor, { slots }))], `裝上${itemName(k, item)}。`)
+  return draftOf(state, actor, ACTION_INSTALL, [{ op: 'time', minutes: deckRules(k).swap_minutes }, ext(actor, extValue(state, actor, { slots }))], `在甲板裝上${itemName(k, item)}。`)
 }
 
 export function removeBlock(k: Kernel, state: GameState, actor: string, item: string): string | null {
@@ -128,7 +128,7 @@ export function removeDraft(k: Kernel, state: GameState, actor: string, item: st
   const block = removeBlock(k, state, actor, item)
   if (block) throw new ActionBlocked(block)
   const slots = extOf(state, actor).slots.filter((id) => id !== item)
-  return draftOf(state, actor, ACTION_REMOVE, [{ op: 'time', minutes: deckRules(k).swap_minutes }, ext(actor, extValue(state, actor, { slots }))], `卸下${itemName(k, item)}。`)
+  return draftOf(state, actor, ACTION_REMOVE, [{ op: 'time', minutes: deckRules(k).swap_minutes }, ext(actor, extValue(state, actor, { slots }))], `從甲板卸下${itemName(k, item)}。`)
 }
 
 // ---- 腳本 ----

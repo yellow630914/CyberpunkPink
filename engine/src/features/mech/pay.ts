@@ -6,7 +6,7 @@
 
 import type { GameState, Kernel } from '../../core'
 import { deriveRng } from '../../core'
-import { frameOf, mechRules } from './model'
+import { frameOf, mechRules, plainFrameName } from './model'
 import { framePrice } from './parts'
 import { routePilots } from './routes'
 
@@ -46,7 +46,7 @@ export function answerPay(k: Kernel, ask: PayAsk): PayAnswer | undefined {
   if (!deriveRng(ask.state.rng, `mech/pay/${ask.seed}`).chance(r.chance)) return undefined
   const out = Math.max(1, Math.min(grade - 1, r.grade_cap, frame.grade))
   return {
-    by: 'mech', label: `一台${frame.name}（退役機，${out} 級，連核心，已大修）`, cash_pct: 0,
+    by: 'mech', label: `一台${plainFrameName(frame)}（退役機，${out} 級，連核心，已大修）`, cash_pct: 0,
     effects: [{ kind: 'mech_grant', frame: frame.id, grade: out, pilot: '$pc', where: 'yard', overhauled: true }],
   }
 }

@@ -17,7 +17,7 @@ import { failText } from '../lib/lifeView'
 import { bagEntries, withOtherKinds } from '../lib/gearView'
 import { giftEntries } from '../lib/wearers'
 import ItemInfo from '../components/ItemInfo.vue'
-import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
+import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, contractWithYou, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
 /**
@@ -38,7 +38,7 @@ const stage = computed(() => e.people.stage(props.npcId))
 const loyalty = computed(() => e.people.loyalty(props.npcId))
 const known = computed(() => (npc.value ? e.people.known().includes(props.npcId) : false))
 const bar = computed(() => affinityBar(affinity.value))
-const facts = computed(() => knownRows(npc.value!, rel.value?.known ?? [], e.people.look))
+const facts = computed(() => knownRows(npc.value!, rel.value?.known ?? [], e.people.look, contractWithYou(props.npcId, e.contract.held(), e.contract.bound()?.holder)))
 const rows = computed<InteractRow[]>(() => interactRows(e.people.interactions(props.npcId)))
 const log = computed(() => e.people.talkLog(props.npcId))
 const memories = computed(() => memoryRows(e.people.memoriesOf(props.npcId), e.people.look))
@@ -225,7 +225,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
           <ReasonButton sm :reason="callBlock ?? (callSame ? '稱呼沒有改。' : null)" data-call-save @go="saveCalls">存稱呼</ReasonButton>
         </div>
         <div v-if="known" class="mtr">
-          <div class="top"><span>親密度<Hint title="親密度">−100～100，0 是中線。階段：{{ stages.map((s) => `${s.name}＝${stageFull(s)}（${s.min} 起）`).join('、') }}。</Hint></span><b data-affinity>{{ affinity }}<small data-stage :title="`${stageFull(stage)}（${stage.min} 起）`">{{ stage.name }}（{{ stageFull(stage) }}）</small></b></div>
+          <div class="top"><span>親密度<Hint title="親密度">−100～100，0 是中線。階段：{{ stages.map((s) => `${s.name}＝${stageFull(s)}（${s.min} 起）`).join('、') }}。</Hint></span><b data-affinity>{{ affinity }} <small data-stage :title="`${stageFull(stage)}（${stage.min} 起）`">{{ stage.name }}（{{ stageFull(stage) }}）</small></b></div>
           <div class="cbar"><b :class="bar.side" :style="bar.side === 'pos' ? { left: '50%', width: bar.pct + '%' } : { right: '50%', width: bar.pct + '%' }" /></div>
         </div>
         <div v-else class="empty-note mt" data-stranger>還不認識{{ he }}。<button type="button" class="btn sm" @click="meet">認識{{ he }}</button></div>
@@ -242,7 +242,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 
       <section class="panel cut talkp">
         <div class="hd"><b>交談・{{ npc.name }}</b></div>
-        <div ref="convEl" class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和對方互動過。</div></div>
+        <div ref="convEl" class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有對話紀錄。</div></div>
         <div class="dock">
           <div v-if="pane === 'talk'" class="menu" data-menu>
             <div v-for="r in rows" :key="r.topic ?? r.kind" class="irow" :data-kind="r.kind" :data-topic="r.topic ?? undefined">

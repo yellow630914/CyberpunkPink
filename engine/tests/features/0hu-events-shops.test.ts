@@ -34,6 +34,8 @@ describe('A 下藥事件只在夜店與酒吧', () => {
 describe('B 貨櫃城雜貨有店員', () => {
   it.each([9, 13])('%i 點進店：櫃台是店員', (hour) => {
     const g = make(hour)
+    // 這一局的種子在舊港抽到火拼（雜貨關門，v0.1.6 起門也進不去）：這裡要看的是櫃台，把店門打開
+    g.k.hooks.on('world.enter_facility.allow', 'test_open', () => true)
     g.commit(arrive(g.k, g.state, 'b_oldport_container_city', 'E1'))
     g.commit(enterFacility(g.k as never, g.state, 'F5'))
     expect(counterOf(g.k, g.state)?.host).toEqual({ id: 'npcs:clerk:b_oldport_container_city:F5:host', name: '店員', kind: 'staff' })

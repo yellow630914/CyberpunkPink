@@ -14,10 +14,10 @@
 // 效果：net.jam、net.break、net.fix。
 
 import type { BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, Change, GameState, Kernel, RollPart } from '../../core'
-import { isRecord, modeOf, statusRuleOf, unitTag } from '../../core'
+import { entryWho, isRecord, modeOf, statusRuleOf, unitTag } from '../../core'
 import type { JamSlot } from './model'
 import { gearOk, jamParams, refreshConstructs } from './construct'
-import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructNameOf, constructsOf, ensureNet, isJamSlot, isJammed, jamStatus, lentKitOf, netOf } from './model'
+import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructNameOf, constructsOf, ensureNet, isJamSlot, isJammed, jamStatus, lentByEscort, lentKitOf, netOf } from './model'
 
 type Eff = Record<string, unknown>
 
@@ -136,14 +136,17 @@ export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: st
   }
   const pick = what !== 'dice'
   // 館方借的比賽版（actor.ext.deck.kit）：打完就收回，重創也不帶回現實、不叫玩家修（0lh-C）
-  const lent = lentKitOf(run.state, u.actor).includes(done.spared ?? what)
+  // 這一場帶潛的人借的（origin.ext.escort）也一樣
+  const kit = lentKitOf(run.state, u.actor).includes(done.spared ?? what)
+  const lent = kit || lentByEscort(run.battle, u.actor).includes(done.spared ?? what)
+  const lentText = kit ? '館方借的比賽版：打完收回，不用你修' : '借來的：打完就還，不用你修'
   if (was && !lent) {
     net.heavy = true
     net.carry = [...carryOf(u), what]
   }
   const text = pick
-    ? `${unitTag(u)} 的${constructLabel(name)}破損了${lent ? '，到戰鬥結束前用不了（館方借的比賽版：打完收回，不用你修）' : was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
-    : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${lent ? '（館方借的比賽版：打完收回，不用你修）' : was ? '（重創）' : ''}。`
+    ? `${unitTag(u)} 的${constructLabel(name)}破損了${lent ? `，到戰鬥結束前用不了（${lentText}）` : was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
+    : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${lent ? `（${lentText}）` : was ? '（重創）' : ''}。`
   run.say(text, 'break', { target: u.id, slot: what, heavy: was, ...(by ? { by: by.id } : {}) }, by)
   refreshConstructs(run.k, run.battle, u)
   return what
@@ -290,7 +293,7 @@ export function installJam(k: Kernel): void {
       if (u.side !== 'ally' || !u.actor || seen.has(u.actor) || !state.actors[u.actor] || !isRecord(u.ext.net)) continue
       seen.add(u.actor)
       // 館方借的比賽版不帶回去（打完收回，0lh-C）：不在重創的記帳裡
-      const lent = lentKitOf(state, u.actor)
+      const lent = [...lentKitOf(state, u.actor), ...lentByEscort(battle, u.actor)]
       const raw = carryOf(u)
       const carry = raw.filter((id) => !lent.includes(id))
       const had = carriedOf(state, u.actor)
@@ -315,6 +318,20 @@ export function installJam(k: Kernel): void {
 
   // 睡一覺：登出之後睡一覺，重創的構裝就修好了（CYBERSPACE 6.5 節）。喘口氣與副本階段之間的休息不算
   k.hooks.on('rest.done', OWNER, ({ state, kind }) => (kind === 'sleep' ? clearBroken(state, state.party) : undefined))
+
+  // 睡一覺修好了重創：寫進這一份睡覺的紀錄（上面那一條只給變更；v0.1.6 S4）
+  k.hooks.on('report.before', OWNER, ({ state, draft }) => {
+    if (draft.action !== 'rest.sleep') return
+    const lines = draft.changes.flatMap((c) => {
+      if (c.op !== 'actor.ext' || c.key !== BROKEN_EXT || c.value !== null || typeof c.id !== 'string') return []
+      const had = carriedOf(state, c.id)
+      if (had === null) return []
+      const names = had.filter((id) => id !== 'dice').map((id) => constructLabel(constructEntry(k, id)?.name ?? id)).join('、')
+      const what = [names || (had.length === 0 ? '破損的構裝' : ''), had.includes('dice') ? '內海裡少掉的傷害骰' : ''].filter(Boolean).join('、')
+      return [`${entryWho(state, c.id)}的${what}睡一覺都修好了。`]
+    })
+    return lines.length > 0 ? { changes: [], lines } : undefined
+  })
 
   // net.jam { slot?: 'weapon' | 'defense' | 'tool', turns? }：落在的人一類構裝停用（沒寫 slot 看玩家選的 pick.jam，再沒有就是武器）
   k.battle.effect('net.jam', OWNER, (ctx, e) => {

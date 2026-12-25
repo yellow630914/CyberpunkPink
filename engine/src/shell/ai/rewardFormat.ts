@@ -20,6 +20,7 @@ import { matchByName, textHas } from '../../core/util/script'
 import type { MoveSpot } from '../../features/world/names'
 import { movePlaces, moveSpots } from '../../features/world/names'
 import { localOffer } from '../../features/trade'
+import { inMeatRun } from './people'
 
 /** 算回報的兩種形式：一般的鏈（自由行動、可能進場景而沒進的那一步）與成人場景的收尾。 */
 export type RewardForm = 'general' | 'scene'
@@ -160,14 +161,14 @@ export interface RewardGood {
 }
 
 /**
- * 這裡買這樣東西的價錢（待修 0hn：使用者 2026-12-11 裁決，價錢由引擎定）：有狀態時照 trade 的 localOffer（站在店裡是店價與剩幾個，否則是這一區的街邊價），
+ * 這裡買這樣東西的價錢（待修 0hn：使用者 2026-12-11 裁決，價錢由引擎定）：有狀態時照 trade 的 localOffer（站在店裡是店價與剩幾個，否則是這一區的街邊價；人在委託的現實副本裡時不寫副本外那間店的貨架），
  * 查不到（沒有交易功能、預覽的範例狀態）照目錄價。
  */
 function offerOf(k: Pick<Kernel, 'content'>, state: GameState | undefined, id: string, catalog: unknown): Pick<RewardGood, 'price' | 'shop'> {
   if (state) {
     try {
       const o = localOffer(k as Kernel, state, id)
-      if (o) return { price: o.price, ...(o.shop ? { shop: { name: o.shop.name, left: o.shop.left } } : {}) }
+      if (o) return { price: o.price, ...(o.shop && !inMeatRun(k as Kernel, state) ? { shop: { name: o.shop.name, left: o.shop.left } } : {}) }
     } catch { /* 這一局沒有交易的內容：照目錄價 */ }
   }
   return isSafeInt(catalog) && catalog >= 0 ? { price: catalog } : {}

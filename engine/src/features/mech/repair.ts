@@ -15,10 +15,10 @@
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, clone, formatAmount, formatDuration, entryWho } from '../../core'
 import type { CheckPlan, Pool } from './garage_common'
-import { checkDc, frameName, gradeIndex, moneyBlock, passed, payPool, planCheck, rollOnce, servicesHere } from './garage_common'
+import { checkDc, gradeIndex, moneyBlock, passed, payPool, planCheck, rollOnce, servicesHere } from './garage_common'
 import type { Service } from './garage_rules'
 import { SERVICE_NAME } from './garage_rules'
-import { frameOf, mechRules, OWNER } from './model'
+import { OWNER, frameOf, frameWord, mechRules } from './model'
 import type { MechUnit } from './own'
 import { CLEAR, mechOf, mechsOf, seizedText, stateFor } from './own'
 import { hullMax } from './ownview'
@@ -212,7 +212,7 @@ export function repairDraft(k: Kernel, state: GameState, o: RepairOpts): ReportD
   const max = hullMax(k, state, m)
   const now = Math.min(max, m.durability_now + points)
   changes.push({ op: 'mech.patch', id: m.id, patch: { durability_now: now, state: stateFor(now, max) } })
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   const where = how === 'self' ? `${entryWho(state, by)}在自己的整備架` : `${entryWho(state, m.pilot)}的${name}送進${SERVICE_NAME[service]}`
   const text = how === 'self'
     ? `${where}修${name}：修了 ${points} 點，用掉 ${chunks} 件板材、材料 C$${formatAmount(col.money)}，花了 ${formatDuration(minutes)}${failed ? `（${failed} 次沒擲過，多花了時間）` : ''}。`
@@ -329,7 +329,7 @@ export function overhaulDraft(k: Kernel, state: GameState, o: OverhaulOpts): Rep
   if (col.money > 0) changes.push({ op: payPool(state.money, col.money, o.pay)!, delta: -col.money })
   const max = hullMax(k, state, m)
   changes.push({ op: 'mech.patch', id: m.id, patch: { overhauled: true, durability_now: max, state: 'intact', broken: [] } })
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   const where = how === 'self' ? '在自己的整備架' : `送進${SERVICE_NAME[service]}`
   const text = `${entryWho(state, m.pilot)}的${name}${where}大修：修理 C$${formatAmount(col.repair)}${col.weapons > 0 ? `、武器 C$${formatAmount(col.weapons)}` : ''}，用掉 ${filled.filled.filter((f) => f.by).length} 件零件${col.scraps > 0 ? `（其中 ${col.scraps} 件機甲殘件）` : ''}，${formatDuration(minutes)}。`
   const lines = [text, `${name}大修完了，耐久 ${max}／${max}，可以啟動。`]
@@ -379,7 +379,7 @@ export function patchDraft(k: Kernel, state: GameState, o: PatchOpts): ReportDra
     ...filled.changes, { op: 'rng', advance: 1 }, { op: 'time', minutes: rules.patch.minutes },
     { op: 'mech.patch', id: m.id, patch: { durability_now: now, state: stateFor(now, max), patched: true } },
   ]
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   const text = ok ? `${entryWho(state, by)}替${name}緊急處理，回了 ${gain} 點（${now}／${max}）。` : `${entryWho(state, by)}替${name}緊急處理，沒弄好，板材白用了。`
   const beats: TimelineBeat[] = [
     { layer: 'meat', actor: by, text, tag: PATCH_ACTION, data: { id: m.id, gain, ok } },

@@ -3,7 +3,7 @@
 //   睡一覺（rest.done 的 sleep，jam.ts 的 clearBroken）、戰鬥裡改造師的除錯（net.fix）、這裡：到有修理服務的地方付錢修。
 // 有修理服務的地方：設施種類（world 的 facility_type）的 functions 有 repair_construct（大街的構裝店「備品庫」這類；資料是內容，不在這裡寫）。
 // 價錢：那件構裝價（內容 construct 的 price）的 repair.pct %（規則表 netcombat_rule；預設 10），四捨五入，最少 repair.min；沒寫價的構裝、傷害骰少一顆的那一筆都收 repair.min。
-// 改狀態的入口照 features/deck 的樣子：repairBlock 回傳原因（能修是 null）、repairDraft 回傳報告草稿（不成立丟 ActionBlocked）。只用現金。
+// 改狀態的入口照 features/deck 的樣子：repairBlock 回傳原因（能修是 null）、repairDraft 回傳報告草稿（不成立丟 ActionBlocked）。在現實付現金；潛入中（大街的構裝店在網內）付帳戶，和網內的店一樣。
 // 報告（kind action）：netcombat.repair。
 
 import type { ContentEntry, GameState, GridUse, Kernel, ReportDraft } from '../../core'
@@ -21,6 +21,8 @@ export interface RepairRow {
   id: string
   name: string
   price: number
+  /** 'cred'：在網內付帳戶；沒寫是付現金 */
+  pay?: 'cred'
 }
 
 type FacilityTypeEntry = ContentEntry & { name?: unknown; functions?: unknown }
@@ -36,6 +38,9 @@ export function repairHere(k: Kernel, state: GameState): string | null {
   return null
 }
 
+/** 人在網內：現金晶片帶不進去，付帳戶（和網內的店一樣）。 */
+const inNetPay = (k: Kernel, state: GameState): boolean => k.activity.active(state).some((a) => a.kind === 'dive')
+
 /** 這一件的修理費：構裝價的 pct %（四捨五入），最少 min；沒寫價的收 min。 */
 export function repairPrice(k: Kernel, id: string): number {
   const rules = netcombatRules(k).repair
@@ -48,12 +53,13 @@ export function repairPrice(k: Kernel, id: string): number {
 export function repairRows(k: Kernel, state: GameState, actor: string): RepairRow[] {
   const ids = carriedOf(state, actor)
   if (ids === null) return []
-  if (!ids.length) return [{ id: 'unknown', name: '破損的構裝', price: netcombatRules(k).repair.min }]
+  const pay = inNetPay(k, state) ? { pay: 'cred' as const } : {}
+  if (!ids.length) return [{ id: 'unknown', name: '破損的構裝', price: netcombatRules(k).repair.min, ...pay }]
   const dice = ids.filter((id) => id === 'dice').length
   // 傷害骰少幾顆是同一件武器的事：合成一筆，價錢照顆數加起來
   return ids.filter((id, i) => id !== 'dice' || ids.indexOf(id) === i).map((id) => (id === 'dice'
-    ? { id, name: `破損的武器（傷害骰少 ${dice} 顆）`, price: repairPrice(k, id) * dice }
-    : { id, name: constructEntry(k, id)?.name ?? id, price: repairPrice(k, id) }))
+    ? { id, name: `破損的武器（傷害骰少 ${dice} 顆）`, price: repairPrice(k, id) * dice, ...pay }
+    : { id, name: constructEntry(k, id)?.name ?? id, price: repairPrice(k, id), ...pay }))
 }
 
 /** 現在能不能修（id 是只修那一件；沒寫是全修）：原因是完整的句子，能修是 null。 */
@@ -67,11 +73,12 @@ export function repairBlock(k: Kernel, state: GameState, actor: string, id?: str
   const chosen = id === undefined ? rows : rows.filter((r) => r.id === id)
   if (!chosen.length) return '那一件沒有破損。'
   const cost = chosen.reduce((n, r) => n + r.price, 0)
+  if (inNetPay(k, state)) return state.money.cred < cost ? `帳戶不夠：修理要 ${formatAmount(cost)}，帳戶裡只有 ${formatAmount(state.money.cred)}。` : null
   if (state.money.cash < cost) return `現金不夠：修理要 ${formatAmount(cost)}，手上只有 ${formatAmount(state.money.cash)}。`
   return null
 }
 
-/** 付錢修（id 是只修那一件；沒寫是全修）：付現金、拿掉修好的那幾筆；全修好了就把狀況也拿掉。 */
+/** 付錢修（id 是只修那一件；沒寫是全修）：付錢、拿掉修好的那幾筆；全修好了就把狀況也拿掉。 */
 export function repairDraft(k: Kernel, state: GameState, actor: string, id?: string): ReportDraft {
   const block = repairBlock(k, state, actor, id)
   if (block) throw new ActionBlocked(block)
@@ -81,7 +88,7 @@ export function repairDraft(k: Kernel, state: GameState, actor: string, id?: str
   // 記著的重創少了修好的那幾筆；一件都不剩就連狀況一起拿掉
   const left = id === undefined ? [] : (carriedOf(state, actor) ?? []).filter((x) => x !== id)
   const changes = [
-    { op: 'cash', delta: -cost },
+    { op: inNetPay(k, state) ? 'cred' : 'cash', delta: -cost },
     ...(left.length > 0
       ? [{ op: 'actor.ext', id: actor, key: BROKEN_EXT, value: left }]
       : [{ op: 'actor.condition', id: actor, condition: BROKEN_CONDITION, remove: true }, { op: 'actor.ext', id: actor, key: BROKEN_EXT, value: null }]),

@@ -28,7 +28,7 @@ function toRecords(): void { emit('close'); ui.openRoot('cut', { tab: 'records' 
     <div class="kv"><span>訂閱</span><b class="mono" data-settle-subs>{{ signed(entry.subs) }}</b></div>
     <div class="kv"><span>打賞</span><b class="mono" data-settle-tips>{{ entry.tips.toLocaleString('en-US') }}</b></div>
     <p v-if="card.memo.firstPerson" class="t-fine" data-settle-fp>這一場是第一人稱直播。</p>
-    <p v-if="entry.record" class="rec" data-settle-record>留下了一則紀錄<span v-if="entry.lost">（戰敗的畫面）</span>。<button type="button" class="lnk" data-settle-open @click="toRecords">到素材與剪片看看</button></p>
+    <p v-if="entry.record" class="rec" data-settle-record>留下了一則紀錄<span v-if="entry.lost">（輸了或撤退的畫面）</span>。<button type="button" class="lnk" data-settle-open @click="toRecords">到素材與剪片看看</button></p>
     <div class="go"><button type="button" class="btn sm pri" data-settle-close @click="emit('close')">知道了</button></div>
   </section>
 </template>

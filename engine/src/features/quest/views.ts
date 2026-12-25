@@ -12,7 +12,7 @@ import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { explainOnce } from './convert'
 import { facilityHint, npcHint } from './hint'
-import { availability, compiledNode, insideFacility, nodeList, waitForOf } from './nodes'
+import { NO_PLAY, availability, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -55,8 +55,8 @@ export const nameOf = (k: Kernel, kind: string, id: string): string => {
 const asRec = (v: unknown): Raw | null => (isRecord(v) ? v : null)
 
 /** 標記蓋在人身上時的 where：{ kind: 'npc', id, name }（name 是人名，不加「跟著」；日誌的 whereOf 才加）；有出沒表多一行 hint（0g9）。 */
-function npcWhere(k: Kernel, npc: string): QuestWhere {
-  const hint = npcHint(k, npc)
+function npcWhere(k: Kernel, npc: string, state: GameState): QuestWhere {
+  const hint = state.party.includes(npc) ? undefined : npcHint(k, npc)
   return { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc), ...(hint ? { hint } : {}) }
 }
 
@@ -137,7 +137,8 @@ export function whereOf(k: Kernel, at: unknown, state?: GameState): QuestWhere |
     case 'npc': {
       const id = pick('npc')
       if (!id) return null
-      const hint = npcHint(k, id)
+      // 他已經在隊上：作息說的是他平常在哪，現在跟著你走，不附（v0.1.6 S4）
+      const hint = state?.party.includes(id) ? undefined : npcHint(k, id)
       return { kind: 'npc', id, name: `跟著 ${nameOf(k, 'npc', id)}`, ...(hint ? { hint } : {}) }
     }
     case 'site': { const id = pick('site'); return id ? { kind: 'site', id, name: nameOf(k, 'site', id), ...floorExtras(k, 'site', id, at) } : null }
@@ -156,7 +157,7 @@ export interface OpenNodeView {
   allies?: Array<{ id: string; name: string }>
   /**
    * 開著、但現在還做不了（requires 暫時不成立：不在家、時間、親密度……）時，還缺什麼（引擎的說明句，一條一句接起來；0i2）。
-   * 只列非旗標的條件（旗標是前面的任務點，沒做完這一點不會開著）；沒有說明句的條件不列；做得了的點沒有這個欄位。
+   * 內海戰的任務點還會寫誰沒有橋、沒有甲板、沒裝武器構裝（v0.1.6 S4）。只列非旗標的條件（旗標是前面的任務點，沒做完這一點不會開著）；沒有說明句的條件不列；做得了的點沒有這個欄位。
    */
   waiting?: string
   /** 這一點是「等別處做完」（wait_for；0jn）：按它沒有用，waiting 是它在等什麼（例：打工那一班遇到的事件）；畫面可以在那件事發生的地方（打工視窗）提醒 */
@@ -214,6 +215,12 @@ const nodeOf = (e: QuestEntry, id: string): Raw | undefined => (Array.isArray(e.
 /** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。 */
 const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => c.kind === 'flag' || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
 
+/** 這一步的玩法現在做不了的原因（內海戰沒有橋、沒有甲板、沒裝武器構裝……；v0.1.6 S4）；玩法沒裝的不寫。 */
+function playWait(k: Kernel, state: GameState, c: ReturnType<typeof compiledNode>, blocked: ReadonlySet<string>): string | null {
+  const why = stepBlock(k, state, c, blocked)
+  return why === NO_PLAY ? null : why
+}
+
 /** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
 function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
   const out: NextNodeView[] = []
@@ -226,6 +233,8 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
     const why = failing.map((x) => explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
+    const play = playWait(k, state, c, blocked)
+    if (play) why.push(play.replace(/。$/, ''))
     const where = whereOf(k, n.at, state) ?? (homeFail ? HOME_WHERE : null)
     out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join('；'), ...(where ? { where } : {}) })
     if (out.length >= 2) break
@@ -313,7 +322,7 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         const where = whereOf(k, n.at, state) ?? (wait?.home ? HOME_WHERE : null)
         // 等別處立旗標才算做完的點（0jn wait_for）：還缺的就是它寫的那句話
         const waitFor = waitForOf(n)
-        const waiting = waitFor ? waitFor.text : wait?.why
+        const waiting = waitFor ? waitFor.text : [wait?.why, playWait(k, state, c, blocked)].filter(Boolean).join('；')
         open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where, ...(waiting ? { waiting } : {}), ...(waitFor ? { awaits: true as const } : {}), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
       }
       const next = open.length === 0 ? nextNodes(k, state, e, a, blocked) : []
@@ -356,6 +365,12 @@ export function questOrphans(state: Pick<GameState, 'ext'>): Array<{ quest: stri
 export interface BoardPost { quest: string; text: string; district: string; pinned?: string; since: number; block: string | null }
 
 const boardStart = (e: QuestEntry): Raw | null => (isRecord(e.start) && e.start.kind === 'board' ? e.start : null)
+
+/** 這塊街區有沒有牆報板。 */
+function hasBoard(k: Kernel, block: string): boolean {
+  const b = k.content.hasKind('block') ? (k.content.get('block', block) as { facilities?: unknown } | undefined) : undefined
+  return isRecord(b?.facilities) && Object.values(b.facilities).some((f) => isRecord(f) && isBoardType(k, f.type))
+}
 
 /** 一則牆報貼文貼在這個地方嗎：寫了 block 就比街區，沒寫就比區。 */
 function boardHere(start: Raw, place: QuestPlace): boolean {
@@ -521,7 +536,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
-          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
+          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc, state)
         }
         break
       }
@@ -532,7 +547,8 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         break
       }
       case 'board':
-        if (boardHere(s, place) && place.block !== undefined) where = { kind: 'board', id: place.block, name: nameOf(k, 'block', place.block) }
+        // 沒釘街區（整區的貼文）：只標這一區真的有牆報板的街區，不是每一塊都標（v016-S6）
+        if (boardHere(s, place) && place.block !== undefined && (typeof s.block === 'string' || hasBoard(k, place.block))) where = { kind: 'board', id: place.block, name: nameOf(k, 'block', place.block) }
         break
       case 'rogue':
         if (typeof s.rogue === 'string' && place.rogue_doors?.includes(s.rogue) && place.block !== undefined) where = { kind: 'rogue', id: s.rogue, name: nameOf(k, 'rogue_ai', s.rogue) }
@@ -560,7 +576,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
       if (at?.where === 'npc') {
         const npc = typeof at.npc === 'string' ? at.npc : ''
         const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
-        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
+        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc, state)
       } else {
         const w = whereOf(k, at, state)
         if (w && (w.kind !== 'net' || isNetPlace(k, w.id)) && placeIs(k, place, w, at)) where = w

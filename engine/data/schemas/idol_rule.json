@@ -451,6 +451,24 @@
         "help": "打聽的結果：這些效果有人註冊就給一個（照順序第一個合格的）"
       }
     },
+    "errand": {
+      "type": "object",
+      "properties": {
+        "favor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "favor",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "帶話",
+        "help": "帶話：那一區第一個勢力的好感 +favor（0 是不加）"
+      }
+    },
     "looks": {
       "type": "array",
       "items": {
@@ -543,6 +561,9 @@
           "clue",
           "rumor"
         ]
+      },
+      "errand": {
+        "favor": 1
       },
       "looks": [
         "還沒有人替你跑腿。",

@@ -36,7 +36,7 @@ import {
   stepMinutes, worldBlockAt, worldOf, worldProblems,
 } from './model'
 import { repairStreetPosition } from './repair'
-import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
+import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, doorReason, enterFacility, leaveFacility, roomInfo, shutReason } from './room'
 
 export { arrive, arriveReason, blockTrigger, doorRepairs, enterRuleReason, planArrive, withDoors } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
@@ -189,7 +189,7 @@ export function worldView(k: GridKernel, state: GameState): WorldView {
       const hours = hoursText(facilityHours(k, f), k.timeRules)
       return {
         marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...typeDesc(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}),
-        open, reason: open ? null : closedReason(hours), room: facilityRoomDef(k, block.id, marker) !== null, hours,
+        open, reason: shutReason(k, state, block.id, marker) ?? (open ? null : closedReason(hours)), room: facilityRoomDef(k, block.id, marker) !== null, hours,
       }
     }) : [],
     room: roomView(k, state, block),
@@ -330,8 +330,9 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   if (fac && marker && room) {
     // 開沒開照走到門口的時間算（0ls）：路上每一格都花時間，出發時還沒開、走到時開了就進得去（反過來也一樣）
     const at: GameState = { ...ctx.state, time: addMinutes(ctx.state.time, walkStepMinutes(k, ctx.state, block) * ctx.step) }
-    if (facilityOpen(k, at, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, at, marker.id)], relocates: true, leavesBehind: LEFT_BEHIND }
-    return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}` }
+    const why = doorReason(k, at, block.id, marker.id, fac)
+    if (why === null) return { changes, triggers, stop: true, followUps: [enterFacility(k, at, marker.id)], relocates: true, leavesBehind: LEFT_BEHIND }
+    return { changes, triggers, stop: true, line: `到了${fac.name}。${why}` }
   }
   if (fac && onFacility) {
     // 設施不擋路：路過的設施照走，只有停在最後一格才算到了（帶 enter_facility、設 location.facility）
@@ -366,14 +367,13 @@ function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
   }
   const fac = facilitiesOf(block)[marker.id]
   if (!fac) return []
-  const open = facilityOpen(ctx.k, ctx.state, fac)
   // 有小地圖的 F 是門：列一項「進去：<店名>」（打烊灰掉、帶營業時間）。人已經在店裡時，核心轉過來問的這一格（顧店的人用）不再列「進去」
   if (facilityRoomDef(ctx.k, block.id, marker.id) !== null) {
     if (inFacilityRoom(ctx.k, ctx.state)) return []
-    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? activityBlock(ctx, ENTER_USE) : closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
+    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: doorReason(ctx.k, ctx.state, block.id, marker.id, fac) ?? activityBlock(ctx, ENTER_USE) }]
   }
   // 一格的設施：開著不列任何事（各功能自己列），沒開列一項灰掉的
-  return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
+  return facilityOpen(ctx.k, ctx.state, fac) ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
 }
 
 /**
@@ -532,6 +532,8 @@ export const worldFeature: Feature = {
         if (!sheet || !markerOf(sheet, raw.at)) return [`${raw.block} 的版面上沒有 ${raw.at} 這個標記`]
         // 進一間現在沒開的店（0fp）：AI 與玩家要的擋下（原因寫營業時間；在這一間打工的人照樣進得去，和打烊請出去同一條）。內建的照寫的做
         const fac = facilitiesOf(b)[raw.at]
+        const shut = live && fac && !worksHere(k, live, b, raw.at, fac) ? shutReason(k, live, b.id, raw.at) : null
+        if (shut) return [bareReason(shut)]
         if (live && fac && !facilityOpen(k, live, fac) && !worksHere(k, live, b, raw.at, fac)) return [bareReason(`${fac.name}${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}`)]
         return []
       },

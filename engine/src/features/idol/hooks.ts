@@ -11,13 +11,14 @@
 //   activity.end      live（收播；內場直播不算）：開播的是偶像，記「這一週露過面」，熱度到 live.heat：人氣 +live.pop，到 live.hot_heat 改成 +live.hot_pop；
 //                     opinion、face.opinion（結束）：這一場用了不花點的水軍，扣這一週的動用次數一次（輿論戰的後果由 opinion 自己給，這裡不再加一遍）。
 //   report.before     一集節目（action channel.episode、觸發點 episode）的上鏡者是偶像：記「這一週露過面」。
+//   report.before     哪一份報告讓偶像的人氣往上跨過親衛隊的門檻（tiers）：結果多寫一行（排在最後問，別的掛鉤加的人氣也算進來）。
 //   away.jobs         出征（march.ts）：主角或隊伍裡親衛隊四級的偶像，對名冊上任何一個人多回一件 guard_march（free、錢照小委託同級）。
 //   report.before     派工的報告（action away.assign，那一拍帶 owner idol、job guard_march、ref 偶像的 id）：扣那位偶像這一週的動用次數一次。
 
 import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { effectCtx, isRecord, entryWho } from '../../core'
 import { MARCH_ID, marchAnswer } from './march'
-import { conditionHolds, guardTier, idolRules, isIdol, isSigned, popularityOf, POPULARITY, usesLeft } from './model'
+import { conditionHolds, guardTier, idolRules, isIdol, isSigned, popularityOf, POPULARITY, tierOfPopularity, usesLeft } from './model'
 
 // ---- 掛點的格式（只認用得到的欄位） ----
 
@@ -167,6 +168,24 @@ function builtinChanges(k: Kernel, state: GameState, who: string, fx: Effect[]):
   return res.errors.length > 0 ? [] : res.changes
 }
 
+/** 這一份變更讓哪些偶像的人氣往上跨過親衛隊的門檻：一人一行（一次跨過好幾級只寫最高那一級）。 */
+export function tierUpLines(k: Kernel, state: GameState, changes: readonly Change[]): string[] {
+  if (!k.meters.has(POPULARITY)) return []
+  const after = new Map<string, number>()
+  for (const c of changes) {
+    if (c.op !== 'meter' || c.kind !== POPULARITY || typeof c.key !== 'string') continue
+    const now = after.get(c.key) ?? popularityOf(k, state, c.key)
+    const next = typeof c.set === 'number' ? c.set : now + (typeof c.delta === 'number' ? c.delta : 0)
+    after.set(c.key, Math.min(100, Math.max(0, next)))
+  }
+  const rules = idolRules(k)
+  return [...after].flatMap(([who, pop]) => {
+    const tier = tierOfPopularity(rules, pop)
+    if (tier <= guardTier(k, state, who) || !Object.hasOwn(state.actors, who) || !isIdol(k, state, who)) return []
+    return [`${entryWho(state, who)}的人氣過了 ${rules.tiers[tier - 1]}，親衛隊升到 ${tier} 級：${rules.looks[tier] ?? ''}`]
+  })
+}
+
 export function installHooks(k: Kernel, owner: string): void {
   const on = onAny(k)
   on('channel.episode', owner, (p) => episodeAnswer(k, p as EpisodeAsk))
@@ -218,4 +237,10 @@ export function installHooks(k: Kernel, owner: string): void {
     const host = typeof trig?.where?.host === 'string' ? trig.where.host : draft.actor
     return host && isIdol(k, state, host) ? [{ op: 'idol.shown', who: host } as Change] : undefined
   })
+
+  // 人氣往上跨過 20、40、60、80：報告多寫一行（掉下來不寫）
+  k.hooks.on('report.before', owner, ({ state, draft }) => {
+    const lines = tierUpLines(k, state, draft.changes)
+    return lines.length > 0 ? { changes: [], lines } : undefined
+  }, 1000)
 }

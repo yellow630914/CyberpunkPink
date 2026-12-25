@@ -15,6 +15,8 @@ export const RULE_KIND = 'vehicle_rule'
 export const CLASSES = ['motorcycle', 'car', 'hover'] as const
 export type VehicleClass = (typeof CLASSES)[number]
 export const CLASS_SET: readonly string[] = CLASSES
+/** 種類給人看的名字 */
+export const CLASS_NAME: Readonly<Record<VehicleClass, string>> = { motorcycle: '機車', car: '汽車', hover: '浮空車' }
 
 export const CARGO_MAX = 60
 export const COVER_MAX = 200

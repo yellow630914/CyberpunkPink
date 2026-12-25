@@ -24,7 +24,7 @@ import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, countRows, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
+import { avatarTextFor, bystandersFor, countRows, inMeatRun, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -37,6 +37,7 @@ import { EXCHANGE_LINE, dropExchange, dropFailedPayments, goodsLines, normalizeR
 import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags, cleanStrayTail } from './proseTags'
+import { sentResults, withoutCutNote } from './ruleNotes'
 
 const STR = { type: 'string' } as const
 
@@ -487,6 +488,10 @@ export function proseFields(t: Pick<NarrateOutput, 'text' | 'uncovered' | 'unche
 }
 
 const json = (v: unknown) => JSON.stringify(v, null, 1)
+/** <report> 的內容：摘要不帶守備縮減那一句（ruleNotes.ts）；party 是空的就不帶這個鍵（隊伍在 people）。 */
+const reportJson = (report: Record<string, unknown>) => json(Object.fromEntries(Object.entries(report ?? {})
+  .filter(([key, v]) => !(key === 'party' && Array.isArray(v) && v.length === 0))
+  .map(([key, v]) => [key, key === 'summary' && typeof v === 'string' ? withoutCutNote(v) : v])))
 const numbered = (lines: string[]) => (lines.length ? lines.map((l, i) => `${i + 1}. ${l}`).join('\n') : NO_RESULTS)
 
 /**
@@ -495,12 +500,8 @@ const numbered = (lines: string[]) => (lines.length ? lines.map((l, i) => `${i +
  */
 export const NO_RESULTS = '這一步沒有另外定案的結果（沒有數值變化）：只照 report 的經過與摘要寫，不自己補收穫、損失或狀態的變化。report 很簡短時，正文就寫那一刻的畫面（兩三句，視角是「你」）；report 沒交代的去向與後果不用補，也不用說明正文怎麼寫。'
 
-/** <input> 的 JSON：<results> 已經在自己的段落，空的時候不再重複一個 `"results": []`（模型會把它讀成空的）。 */
-function inputJson<T extends { results: string[] }>(input: T): Omit<T, 'results'> | T {
-  if (input.results.length > 0) return input
-  const { results: _r, ...rest } = input
-  return rest
-}
+/** 寫正文與潤色的 <input>：報告、結果、開場的指示那些都在自己的段落，不再重複一次；只剩散文槽的字數上限（max）沒有別的地方寫，有才帶。 */
+const proseInputSection = (input: { max?: number }): Array<[string, string]> => (input.max !== undefined ? [['input', json({ max: input.max })]] : [])
 
 /**
  * 取出正文結尾的 <covered>，拿掉它，回傳正文與寫到的編號。沒有交就是 null。
@@ -570,8 +571,8 @@ function checkProse(raw: unknown, results: string[], max?: number): { ok: true; 
   const text = cleanBreakTags(tags.text).text
   if (!text) return { ok: false, errors: ['正文是空的'] }
   if (max !== undefined && Array.from(text).length > max) return { ok: false, errors: [`正文 ${Array.from(text).length} 字，超過這一格的 ${max} 字`] }
-  // 對照：少了哪一行，或沒有交 <covered>，標「沒寫到」。不算失敗、不改任何結果
-  const uncovered = results.map((_, i) => i + 1).filter((n) => !covered?.includes(n))
+  // 對照：少了哪一行，或沒有交 <covered>，標「沒寫到」。不算失敗、不改任何結果。<covered> 的編號是送出去的那幾行的，記下來的是原本結果的行號
+  const uncovered = sentResults(results).filter((_, i) => !covered?.includes(i + 1)).map((r) => r.n)
   const bar = anyOf(STATUS_BAR, text)
   const nums = anyOf(DICE_JARGON, text) || anyOf(MECHANIC_NUMBERS, text)
   const errors = [...(bar ? ['H10：正文不寫標題、狀態欄、系統訊息'] : []), ...(nums ? ['H4：擲骰、DC、傷害與生命、感載的數字不寫進文字，用描寫呈現'] : [])]
@@ -680,14 +681,15 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ['judgment', `${DEGREE_NAME[input.judgment.degree]}。${input.judgment.reason}${input.judgment.twist ? ` 轉折：${input.judgment.twist}` : ''}`],
         ['player', input.pending.input.text ?? ''],
         ['people', peopleLines(rewardPeopleOf(k, input))],
-        // 「前往」可以填的街區（0ec；dev/adr/0103）：玩家的話提到的、鄰街、這一區的，一行「id：名字」；沒有就不帶這一段
-        ...placesSection(rewardPlaces(k, input.state, input.pending?.input?.text)),
+        // 「前往」可以填的街區（0ec；dev/adr/0103）：玩家的話提到的、鄰街、這一區的，一行「id：名字」；沒有就不帶這一段。
+        // 人在委託的現實副本裡時，街區、店與物價都是副本外的，三段都不帶（r55 A2）
+        ...placesSection(inRun(k, input.state) ? [] : rewardPlaces(k, input.state, input.pending?.input?.text)),
         // 「前往」可以進的店與設施（0fp；dev/adr/0112）：這一區裡玩家的話提到的、現在這一塊的，一行「街區 id 標記：街區名的店名（種類）」；沒有就不帶這一段
-        ...spotsSection(rewardSpots(k, input.state, input.pending?.input?.text)),
+        ...spotsSection(inRun(k, input.state) ? [] : rewardSpots(k, input.state, input.pending?.input?.text)),
         // 話裡提到名字的物品（0fp）：玩家的原話、判定的理由與轉折，一行「id：名字（標價 N 元）」；沒有就不帶這一段
         ...goodsSection(goodsOfReward(k, input)),
         // 沒有標價的東西的價位參考（0gk）：<goods> 裡沒有任何一件有標價時，列內容裡最便宜的幾樣日常食物的標價；有才帶
-        ...pricesSection(goodsOfReward(k, input), rewardStaples(k, input.state)),
+        ...pricesSection(goodsOfReward(k, input), inRun(k, input.state) ? [] : rewardStaples(k, input.state)),
         // minutes：判定花的分鐘（0fp：時間已經算進去，time 只給另外多花的）
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
@@ -751,8 +753,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     schema: { name: 'submit_relationship', schema: RELATE_SCHEMA },
     build: (input) => isSceneRelate(input) ? sceneRelatePrompt(input) : ({
-      // 狀態不進請求：只送 cast 與 report（<input> 也一樣）
-      sections: [['report', json(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）'], ['input', json({ cast: input.cast, report: input.report })]],
+      // 狀態不進請求：只送 cast 與 report，各自一段（不再另外包成 <input> 重複一次）
+      sections: [['report', reportJson(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）']],
       who: input.cast.map((c) => c.id),
       ...saidPart(input.report.input, giftNoteOf(input.report)),
     }),
@@ -767,10 +769,10 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     build: (input) => ({
       on: [...(input.direction ? ['direction'] : []), ...(input.bystanders?.length ? ['bystanders'] : []), ...(input.story?.length ? ['story'] : []), ...(input.written !== undefined ? ['written'] : [])],
       sections: [
-        ['mode', modeLine(input.mode)], ['report', json(input.report)], ...(input.story?.length ? [['story', input.story.join('\n')] as [string, string]] : []),
+        ['mode', modeLine(input.mode)], ['report', reportJson(input.report)], ...(input.story?.length ? [['story', input.story.join('\n')] as [string, string]] : []),
         ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
         ...(input.written !== undefined ? [['written', input.written] as [string, string]] : []),
-        ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(inputJson(narrateInputJson(input)))],
+        ['results', numbered(sentResults(input.results).map((r) => r.text))], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ...proseInputSection(input),
       ],
       // 匯入的酒館預設要的這一步的 user 與 {{char}}（M7-st-chat；匯入沒有生效時不用）
       chat: stChatOf(k, input),
@@ -797,7 +799,12 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
       const { bystanders: _drop, outside: _out, at: _at, ...rest } = input
       return {
-        sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(inputJson(rest))]],
+        // 報告、前情、已經寫好的那一段（以前包在 <input> 裡）各自一段，和寫正文同一個寫法；原文與結果不再重複
+        sections: [
+          ['text', rest.text], ['report', reportJson(rest.report)], ...(rest.story?.length ? [['story', rest.story.join('\n')] as [string, string]] : []),
+          ...(rest.written !== undefined ? [['written', rest.written] as [string, string]] : []),
+          ['results', numbered(sentResults(rest.results).map((r) => r.text))], ...(rest.direction ? [['direction', rest.direction] as [string, string]] : []),
+        ],
         who: narrateWho(rest),
         chat: stChatOf(k, rest),
       }
@@ -863,6 +870,8 @@ export function settledOutcomes(k: Kernel, state: GameState, pending: ActionPend
   }
 }
 
+/** 人在委託的現實副本裡（people.ts 的 inMeatRun）；預覽的範例輸入沒有狀態時不算。 */
+const inRun = (k: Kernel, state: GameState | undefined): boolean => state !== undefined && inMeatRun(k, state)
 /** 算回報這一次的 <goods>（0fp）：玩家的原話、判定的理由與轉折提到名字的物品。請求的組裝與驗證（付的錢照標價）用同一份。 */
 const goodsOfReward = (k: Kernel, input: RewardInput): ReturnType<typeof rewardGoods> => rewardGoods(k, [input.pending?.input?.text, input.judgment?.reason, input.judgment?.twist], input.state)
 /** 算回報的 <prices>（0gk）：<goods> 裡沒有任何一件有標價時才帶；一行一筆，格式和 <goods> 一樣。 */
@@ -920,12 +929,6 @@ export function narrateWho(input: Pick<NarrateInput, 'report'>): string[] {
   if (isRecord(r.target)) add(r.target.id)
   if (Array.isArray(r.people)) for (const p of r.people) if (isRecord(p)) add(p.id)
   return out
-}
-
-/** 寫正文的 <input>：報告（report）與已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次（r54 R1-1）；outside、at 只給組提示詞用。 */
-function narrateInputJson(input: NarrateInput): Omit<NarrateInput, 'report' | 'written' | 'outside' | 'at'> {
-  const { report: _r, written: _w, outside: _o, at: _at, ...rest } = input
-  return rest
 }
 
 /**

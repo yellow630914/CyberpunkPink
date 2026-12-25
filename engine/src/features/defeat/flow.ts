@@ -211,6 +211,9 @@ const draft = (state: GameState, action: string, summary: string, result: string
   kind: 'event', action, location: clone(state.location), party: [], timeline: [], changes, outcome: { result, summary }, ...more,
 })
 
+/** 投降的那一句：投降是全隊的事，隊上有別人就寫「你們」（長局 L10：按投降的是隊友，畫面寫「你投降了」）。 */
+const surrenderText = (state: Pick<GameState, 'party' | 'pc'>): string => (state.party.some((id) => id !== state.pc) ? '你們投降了。' : '你投降了。')
+
 /** 選到的那一版的開頭（資料寫的靜態字）。版本沒寫 text 的（只換登場角色）用 default 的開頭（ADR 0056 1.1）。 */
 function openingOf(k: Pick<Kernel, 'content'>, pending: PendingDefeat): string {
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
@@ -227,10 +230,10 @@ function openingOf(k: Pick<Kernel, 'content'>, pending: PendingDefeat): string {
 export function openPending(k: Kernel, state: GameState, pending: PendingDefeat): { out: ReportDraft; next: PendingDefeat } {
   const options = optionsFor(k, state, pending)
   if (options.some((o) => o.blocks.length === 0)) {
-    return { out: draft(state, 'defeat.pending', pending.outcome === 'surrender' ? '你投降了。' : '你輸了。', 'defeat', []), next: { ...pending, held: true } }
+    return { out: draft(state, 'defeat.pending', pending.outcome === 'surrender' ? surrenderText(state) : '你輸了。', 'defeat', []), next: { ...pending, held: true } }
   }
   // 投降的人沒有倒下：先寫「你投降了」，再接開頭（開頭本身不寫誰倒下；r53 甲 3）
-  const opening = `${pending.outcome === 'surrender' ? '你投降了。' : ''}${openingOf(k, pending)}`
+  const opening = `${pending.outcome === 'surrender' ? surrenderText(state) : ''}${openingOf(k, pending)}`
   let lines = pending.lines
   // texts：前半段由 AI 寫（散文槽 defeat_cliffhanger；戰鬥打輸與入口兩條都走這裡）；結果那幾行（narration.results）永遠不動
   const out = draft(state, 'defeat.pending', opening, 'defeat', [], { narration: { results: lines }, texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] })

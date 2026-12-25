@@ -454,6 +454,44 @@ describe('三種牌（OPINION 4.3）', () => {
     expect(warOf(ok)!.wind).toBe(0)
     expect(warOf(ok)!.voice.you).toBe(5)
   })
+
+  it('長局第二輪 L12 ②：紀錄寫聲量與風向實際變了多少；到頂、到底、已經是 0 的寫明，不寫牌面的數字', () => {
+    const g = make()
+    begin(g, { grade: 3 })
+    const textOf = (d: ReportDraft | Report): string => d.timeline.find((b) => b.tag === 'opinion.play')!.text
+    const dataOf = (d: ReportDraft | Report): Record<string, number> => d.timeline.find((b) => b.tag === 'opinion.play')!.data as never
+    const one = (card: string, voice: { you: number; foe: number }, wind = 0): ReportDraft => {
+      W(g).hand = [card]; W(g).desk[0]!.ep = 9; W(g).voice = { ...voice }; W(g).wind = wind
+      return playCard(g.k, g.state, { index: 0 })
+    }
+    // 料 +3
+    expect(textOf(one('card_interview', { you: 2, foe: 0 }))).toContain('聲量 +3（你現在 5）')
+    const near = one('card_interview', { you: 9, foe: 0 })
+    expect(textOf(near)).toContain('聲量 +1（你現在 10）')
+    expect(dataOf(near).voice).toBe(1)
+    const full = one('card_interview', { you: 10, foe: 0 })
+    expect(textOf(full)).toContain('聲量已經到上限（你現在 10）')
+    expect(textOf(full)).not.toMatch(/聲量 \+/)
+    // 降流、轉移焦點
+    expect(textOf(one('card_mute', { you: 5, foe: 1 }))).toContain('對手的聲量 −1（對手現在 0）')
+    expect(textOf(one('card_mute', { you: 5, foe: 0 }))).toContain('對手的聲量已經是 0')
+    expect(textOf(one('card_shift', { you: 5, foe: 6 }))).toContain('雙方的聲量各 −2')
+    expect(textOf(one('card_shift', { you: 5, foe: 1 }))).toContain('你的聲量 −2、對手的聲量 −1')
+    // 風向 +1
+    expect(textOf(one('card_wind', { you: 0, foe: 0 }, 4))).toContain('風向 +1')
+    expect(textOf(one('card_wind', { you: 0, foe: 0 }, 5))).toContain('風向已經推到底')
+  })
+
+  it('長局第二輪 L12 ②：聲量快到頂時打的假料被拆穿，只收回這張牌實際加的', () => {
+    const pack: ContentPack = { id: 'fake', content: { opinion_card: [{ id: 'card_fake', name: '假料', kind: 'fuel', cost: 1, voice: 5, fake: true }] } }
+    const g = make({ packs: [pack] })
+    begin(g)
+    W(g).hand = ['card_fake']
+    W(g).voice.you = 8
+    const rolls = (d: ReportDraft): number => (d.timeline.find((b) => b.tag === 'opinion.roll')!.data as { roll: number }).roll
+    const bad = scanCursor(g, () => playCard(g.k, g.state, { index: 0 }), (d) => rolls(d) <= 6)
+    expect(warOf(bad)!.voice.you).toBe(8)
+  })
 })
 
 // ===================================================================================================================

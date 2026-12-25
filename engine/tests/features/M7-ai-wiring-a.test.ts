@@ -89,11 +89,11 @@ describe('不變式 1623：事件的開頭由 AI 改寫（director 的散文槽 
     expect(req[0]!.adult).toBeFalsy()
   })
 
-  it('有登場的人：<report> 多「登場的人」（名字的陣列）', async () => {
+  it('有登場的人：<report> 多 people（id 與名字；場景層照它挑人；L9 ⑤a）', async () => {
     const { game, fake } = eventGame({ fake: prose({ event_open: '安靠在牆上。' }) })
     openEvent(game, 'ev_ann')
     await game.textsIdle()
-    expect(JSON.parse(sectionOf(byMode(fake!.requestsFor('narrate'), 'event_open')[0]!, 'report')!)).toEqual({ 開頭: '安在巷口等你。', 登場的人: ['安'] })
+    expect(JSON.parse(sectionOf(byMode(fake!.requestsFor('narrate'), 'event_open')[0]!, 'report')!)).toEqual({ 開頭: '安在巷口等你。', people: [{ id: 'npc_ann', name: '安' }] })
   })
 
   it('成人的事件（adult: true）走成人路由', async () => {
@@ -202,7 +202,7 @@ describe('不變式 1624：中間人的開場 commission_pitch（fixer 的散文
     expect(game.k.texts.get('commission_pitch')).toMatchObject({ owner: 'fixer', narrate: { mode: 'pitch' }, limits: { text: { max: 400 } } })
   })
 
-  it('fixer.accept 宣告 texts；回來之後那一份有正文，結果那幾行不動；<report> 是中間人、委託的標題與簡報', async () => {
+  it('fixer.accept 宣告 texts；回來之後那一份有正文，結果那幾行不動；<report> 是中間人（與他本人）、委託的標題與簡報', async () => {
     const { game, fake, row } = fixerGame({ fake: prose({ pitch: '她把一張卡推過來，笑得很淡。' }) })
     const [r] = game.commit(accept(game.k, game.state, { id: row.id, fixer: FIXER }, { pay: 'cash' }))
     expect(r!.action).toBe('fixer.accept')
@@ -215,7 +215,7 @@ describe('不變式 1624：中間人的開場 commission_pitch（fixer 的散文
     const job = jobOf(game.state, row.id)
     const req = byMode(fake!.requestsFor('narrate'), 'pitch')
     expect(req).toHaveLength(1)
-    expect(JSON.parse(sectionOf(req[0]!, 'report')!)).toEqual({ 中間人: board(game.k, game.state, FIXER).name, 委託: job.title, 簡報: job.brief })
+    expect(JSON.parse(sectionOf(req[0]!, 'report')!)).toEqual({ 中間人: board(game.k, game.state, FIXER).name, 委託: job.title, 簡報: job.brief, people: [{ id: job.npc, name: '中間人老周' }] })
   })
 
   it('等的時候委託被放棄了：不寫（text.skip gone）', async () => {

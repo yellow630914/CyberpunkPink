@@ -464,7 +464,8 @@ function talkNode(k: Kernel, state: GameState, entry: QuestEntry, o: { remote?: 
   const text = `你找${who}談「${titleOfEntry(entry)}」的事：${hit.title}。`
   const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: NODE_TALK_TAG, data: { quest: entry.id, node: hit.id, npc: hit.npc } }
   const launch: Launch[] = [{ kind: QUEST_ACTIVITY, setup: { quest: entry.id, node: hit.id }, origin: { by: OWNER, ref: entry.id } }]
-  return draftOf(state, 'event', NODE_TALK_ACTION, 'talk', text, meetFirst(k, state, hit.npc), [beat], { launch })
+  // 接著開的視窗的字給寫正文的 <story>（和線的開頭同一個寫法；L12 0004：正文和視窗同時出現，請求裡沒有視窗的字）
+  return draftOf(state, 'event', NODE_TALK_ACTION, 'talk', text, meetFirst(k, state, hit.npc), [beat], { launch, ...storyPart(nodeStoryOf(k, state, entry.id, hit.id)) })
 }
 
 // ---- 四、board：牆報 ----

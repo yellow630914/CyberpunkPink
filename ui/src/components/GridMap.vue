@@ -122,6 +122,8 @@ const cells = computed(() => {
 const glyphCells = computed(() => cells.value.filter(c => c.v.glyph && c.f !== 'hidden'))
 const fogAt = (x: number, y: number) => (props.fog ? props.fog(x, y) : 'visible')
 const pathSet = computed(() => new Set(props.path.map(p => `${p.x},${p.y}`)))
+/** 家具佔的格子放不放得下圖示加名字（fix-v016 L9 ⑭）：佔一格的只畫圖示（名字在長按／滑過的說明與唸稿），窄到一格寬或一格高的縮圖示、拿掉內距 */
+const objFit = (o: MapObject): '' | 'one' | 'slim' => (Math.min(o.w, o.h) > 1 ? '' : Math.max(o.w, o.h) > 1 ? 'slim' : 'one')
 const visObjects = computed(() => props.objects.filter(o => {
   if (vp.value.on && (o.x + o.w <= span.value.x0 || o.x >= span.value.x1 || o.y + o.h <= span.value.y0 || o.y >= span.value.y1)) return false
   for (let dy = 0; dy < o.h; dy++) for (let dx = 0; dx < o.w; dx++) if (fogAt(o.x + dx, o.y + dy) !== 'hidden') return true
@@ -243,9 +245,9 @@ function over(e: MouseEvent) {
         <div v-for="c in glyphCells" :key="'gl-' + c.x + ',' + c.y" class="glb" :class="'f-' + c.f" :style="tokBox(c.x, c.y)" aria-hidden="true"><span class="gl" data-fac-glyph :data-gx="c.x" :data-gy="c.y">{{ c.v.glyph }}</span></div>
         <div v-for="a in areas.filter((x) => x.w && x.h)" :key="'box-' + a.id" class="area-box" data-area-box :style="{ ...box(a.x, a.y, a.w, a.h), '--ac': a.color }" />
         <div v-for="{ a, x, y } in areaTags" :key="a.id" class="area" :style="{ left: box(x, y).left, top: box(x, y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
-        <button v-for="o in visObjects" :key="o.id" type="button" class="obj" :class="[{ sel: o.selected }, o.ghost ? 'ghost-' + o.ghost : '', 'rot' + (o.rot ?? 0)]" :style="{ ...box(o.x, o.y, o.w, o.h), '--tone': o.tone }" :title="o.title ?? o.label" :aria-label="o.label" @click.stop="emit('object', o.id)">
-          <Icon v-if="o.icon" :id="o.icon" size="min(70%, 26px)" fit />
-          <span class="ol">{{ o.label }}</span>
+        <button v-for="o in visObjects" :key="o.id" type="button" class="obj" :class="[{ sel: o.selected }, o.ghost ? 'ghost-' + o.ghost : '', 'rot' + (o.rot ?? 0), objFit(o)]" :style="{ ...box(o.x, o.y, o.w, o.h), '--tone': o.tone }" :title="o.title ?? o.label" :aria-label="o.label" @click.stop="emit('object', o.id)">
+          <Icon v-if="o.icon" :id="o.icon" :size="objFit(o) === 'slim' ? 'min(50%, 16px)' : 'min(70%, 26px)'" fit />
+          <span v-if="!(o.icon && objFit(o) === 'one')" class="ol">{{ o.label }}</span>
         </button>
         <!-- 點棋子就是點它站的那一格（子網的巡邏站在通道上時，棋子不能把點擊吃掉）；自己那一顆照舊不做事；說明與鍵盤焦點留在棋子上 -->
         <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="tokBox(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="t.kind !== 'me' && emit('cell', { x: t.x, y: t.y })"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
@@ -361,6 +363,8 @@ function over(e: MouseEvent) {
 .area-box { position: absolute; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ac, var(--ink-2)) 70%, transparent); pointer-events: none; z-index: 5; }
 .area small { font-weight: 800; color: var(--ink-2); }
 .obj { position: absolute; pointer-events: auto; border: 0; padding: var(--space-1); margin: 0; background: color-mix(in srgb, var(--tone, var(--b)) 55%, var(--bg-1)); box-shadow: inset 0 0 0 2px var(--tone, var(--b)); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); overflow: hidden; cursor: pointer; z-index: 2; color: var(--ink); --o: var(--bg-term); }
+/* 一格寬或一格高的家具：內距與間隔都讓給圖示和名字 */
+.obj.one, .obj.slim { padding: 0; gap: 0; }
 .obj .ol { font-size: clamp(8px, .9vw, 10px); font-weight: 800; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obj.sel { box-shadow: inset 0 0 0 2px var(--a), 0 0 10px var(--a); z-index: 3; }
 .obj.ghost-ok { background: color-mix(in srgb, var(--ok) 35%, transparent); box-shadow: inset 0 0 0 2px var(--ok); z-index: 4; pointer-events: none; }

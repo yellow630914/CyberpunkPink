@@ -14,6 +14,8 @@ import SceneDebrief from '../../src/components/scene/SceneDebrief.vue'
 import SpoilsPanel from '../../src/components/combat/SpoilsPanel.vue'
 import SceneGate from '../../src/components/combat/SceneGate.vue'
 import QuestDialog from '../../src/dialogs/QuestDialog.vue'
+import questSrc from '../../src/dialogs/QuestDialog.vue?raw'
+import { useUi } from '../../src/stores/ui'
 import { logEntryOf } from '../../src/lib/engineView'
 import { FakeProvider } from '@engine/src'
 import { DRAFT, PACK } from '../commission/fixtures'
@@ -109,24 +111,47 @@ describe('不變式（4258～4258）：LogLiveText 與各視窗，寫完後仍�
     expect(d).toContain(P2)
     for (const t of res.texts) expect(d).not.toContain(`>${t}<`)
     expect(d).toContain('data-quest-ok')
+    // 正文換掉結算的字之後，引擎的結算句用小字留在正文下面（fix-v016 S7，和事件結果卡同一種做法）
+    const summary = eng.logEntry(eng.state.reports.find((r) => r.id === res.report)!).summary!
+    expect(summary).not.toBe('')
+    expect(d).toMatch(/data-result-summary/)
+    expect(d.indexOf(summary)).toBeGreaterThan(d.indexOf(P2))
     phase(e, res.report, 'none') // 收回、或沒寫成：回到結算句
     const none = await render(pinia, QuestDialog)
     for (const t of res.texts) expect(none).toContain(t)
+    expect(none).not.toContain('data-result-summary')
   })
 
-  it('事件結果卡（EventBody）：結果卡是選完當下的快照，寫完後仍畫存好的正文、不畫快照的摘要', async () => {
+  it('不變式（待編號）：任務結果卡按「好」之後收在 store：畫面重建（回標題再回來）不再跳出；設定、存讀檔開著時先讓出來', async () => {
+    const { e: eng, pinia } = await toLock(DRAFT_QUEST)
+    for (let i = 0; i < 40 && eng.quest.window() !== null; i++) expect((await eng.quest.act()).status).toBe('applied')
+    expect(await render(pinia, QuestDialog)).toContain('data-quest-ok')
+    const ui = useUi()
+    for (const n of ['settings', 'saves'] as const) { ui.openRoot(n); expect(await render(pinia, QuestDialog), n).not.toContain('data-quest-ok') }
+    ui.openRoot('bag')
+    expect(await render(pinia, QuestDialog)).toContain('data-quest-ok')
+    eng.quest.clearResult()
+    expect(await render(pinia, QuestDialog)).not.toContain('data-quest-ok')
+    expect(questSrc.match(/eng\.quest\.clearResult\(\)/g)).toHaveLength(2)
+  })
+
+  it('事件結果卡（EventBody）：結果卡是選完當下的快照，寫完後仍畫存好的正文、不把快照的摘要當正文畫（摘要以小字留在正文下面：fix-v016 S2 的 L9）', async () => {
     const { e, pinia } = await game()
     const card = logEntryOf({ id: 'r5', kind: 'event', time: { start: 0, end: 0 }, location: { district: 'x' }, changes: [], timeline: [], outcome: { result: 'ok', summary: '事件摘要一句。' }, action: 'event.choose' } as never)
     phase(e, 'r5', 'writing')
     const w = await render(pinia, EventBody, { result: card })
     expect(w).toContain(P1)
-    expect(w).not.toContain('事件摘要一句。')
+    expect(w).not.toContain('data-result-prose')
+    expect(w.indexOf('事件摘要一句。')).toBeGreaterThan(w.indexOf(P1))
     phase(e, 'r5', 'done')
     const d = await render(pinia, EventBody, { result: card })
     expect(d).toContain(P2)
-    expect(d).not.toContain('事件摘要一句。')
+    expect(d).not.toContain('data-result-prose')
+    expect(d.split('事件摘要一句。')).toHaveLength(2)
     phase(e, 'r5', 'none')
-    expect(await render(pinia, EventBody, { result: card })).toContain('事件摘要一句。')
+    const n = await render(pinia, EventBody, { result: card })
+    expect(n).toContain('data-result-prose')
+    expect(n.split('事件摘要一句。')).toHaveLength(2)
   })
 
   it('戰利品（SpoilsPanel）與略過場景的結果（SceneGate 用 LogLiveText）：寫完後正文還在', async () => {

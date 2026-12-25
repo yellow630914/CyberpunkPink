@@ -19,6 +19,8 @@ const v = computed(() => e.commission.view())
 const grid = computed(() => e.world.grid())
 const uses = computed(() => grid.value?.here.uses ?? [])
 const goal = computed(() => e.commission.goal())
+/** ★ 那一顆只在站到目標那一格上才列（r55：人在入口，「腳下」卻列著灰色的「★ 機械」）；版面沒有 ★ 的場景哪裡都能開，照列 */
+const goalHere = computed(() => !!goal.value && (goal.value.here === true || (goal.value.kind === 'scene' && goal.value.at === null)))
 const doors = computed(() => lockedNear(grid.value).map(at => e.commission.door(at)).filter((d): d is NonNullable<typeof d> => !!d))
 const master = computed(() => e.commission.master())
 const cameras = computed(() => (grid.value ? e.commission.cameras() : []))
@@ -50,9 +52,9 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
       <div v-if="grid?.here.marker" class="t-fine" data-here-marker>{{ grid.here.marker.name }}</div>
       <div class="list">
         <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="act(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
-        <ReasonButton v-if="goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}<small class="t-fine" data-check-note>（擲骰；沒過警戒會上升，可以再試）</small></ReasonButton>
-        <ReasonButton v-if="goal?.kind === 'scene'" :reason="e.commission.sceneBlock()" data-scene @go="act(() => e.commission.scene())">★ {{ goal.button ?? goal.text }}</ReasonButton>
-        <span v-if="!uses.length && goal?.kind !== 'check' && goal?.kind !== 'scene'" class="empty-note">這一格沒有可以做的事。</span>
+        <ReasonButton v-if="goalHere && goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}<small class="t-fine" data-check-note>（擲骰；沒過警戒會上升，可以再試）</small></ReasonButton>
+        <ReasonButton v-if="goalHere && goal?.kind === 'scene'" :reason="e.commission.sceneBlock()" data-scene @go="act(() => e.commission.scene())">★ {{ goal.button ?? goal.text }}</ReasonButton>
+        <span v-if="!uses.length && !(goalHere && (goal?.kind === 'check' || goal?.kind === 'scene'))" class="empty-note">這一格沒有可以做的事。</span>
       </div>
     </section>
 

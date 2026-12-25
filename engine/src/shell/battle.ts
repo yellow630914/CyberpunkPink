@@ -66,31 +66,41 @@ export function battleFoeOf(state: Pick<GameState, 'battle'> | undefined): { nam
  *   foes      敵方的單位名字（同名的合併成「名字 ×N」）
  *   sitting_out  隊伍裡沒有打這一場的人的名字（沒有上場的單位、或開戰時留在場外）
  * 讀的是任務鏈開始時的狀態（戰鬥還在，單位的 weapons 與 wield 是這一刻的）。沒有戰鬥是 undefined。純讀。
+ * now（每一回合的小段用；L9 ⑦b：逃走、倒下的敵人還列在對面）：fighters、foes 只列還在場上的，已經退出的寫在 gone（「名字（倒下）」，同名同樣退出的合併）。
  */
 export interface BattleLineup {
   fighters: Array<{ name: string; hold?: string }>
   foes: string[]
   sitting_out: string[]
+  /** 打到一半退出的人與怎麼退出的；問的是 now 才有 */
+  gone?: string[]
   /** 單位對到的角色（我方、敵方；寫正文的場景層用） */
   actors: string[]
 }
-export function battleLineup(state: Pick<GameState, 'battle' | 'party' | 'actors' | 'pc'> | undefined): BattleLineup | undefined {
+/** 退出戰鬥的方式怎麼寫（core/battle 的 out；沒列到的寫「離開」）。 */
+const GONE_NAME: Record<string, string> = { down: '倒下', burnout: '昏過去', subdued: '被制伏', surrendered: '投降', fled: '逃走', removed: '被帶走', jacked_out: '拔線離開', pinned: '被釘住' }
+const counted = (names: readonly string[]): string[] => {
+  const n = new Map<string, number>()
+  for (const x of names) n.set(x, (n.get(x) ?? 0) + 1)
+  return [...n].map(([name, c]) => (c > 1 ? `${name} ×${c}` : name))
+}
+export function battleLineup(state: Pick<GameState, 'battle' | 'party' | 'actors' | 'pc'> | undefined, o: { now?: boolean } = {}): BattleLineup | undefined {
   const b = state?.battle
   if (!b?.units) return undefined
   const units = Object.values(b.units)
   const took = (u: (typeof units)[number]): boolean => u.out !== 'absent'
-  const fighters = units.filter((u) => u.side === 'ally' && took(u)).map((u) => {
+  const here = (u: (typeof units)[number]): boolean => (o.now ? !u.out : took(u))
+  const fighters = units.filter((u) => u.side === 'ally' && here(u)).map((u) => {
     const w = u.weapons[u.wield]
     return { name: u.name, ...(w?.name ? { hold: w.name } : {}) }
   })
-  const counts = new Map<string, number>()
   // 同名的敵人照編號前的名字數（「保全 ×3」；0ky-B）
-  for (const u of units) if (u.side !== 'ally' && took(u)) counts.set(unitBaseName(u), (counts.get(unitBaseName(u)) ?? 0) + 1)
-  const foes = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name))
+  const foes = counted(units.filter((u) => u.side !== 'ally' && here(u)).map((u) => unitBaseName(u)))
+  const gone = o.now ? counted(units.filter((u) => u.out && took(u)).map((u) => `${unitBaseName(u)}（${GONE_NAME[u.out!] ?? '離開'}）`)) : undefined
   const played = new Set(units.filter((u) => u.side === 'ally' && took(u) && u.actor).map((u) => u.actor as string))
   const sitting_out = [...new Set(state!.party)].filter((id) => id !== state!.pc && !played.has(id) && state!.actors[id]).map((id) => state!.actors[id]!.name)
   const actors = [...new Set(units.filter((u) => took(u) && u.actor).map((u) => u.actor as string))]
-  return { fighters, foes, sitting_out, actors }
+  return { fighters, foes, sitting_out, ...(gone ? { gone } : {}), actors }
 }
 
 /** 算關係交出的（走了退路或略過是沒有）。 */
@@ -241,12 +251,13 @@ export function battleRoundProse(): TextSlotDef {
       if (quietRounds(state, report) > ROUND_PROSE_QUIET_MAX) return null
       const r = roundBeats(state, report)
       if (!r) return null
-      // 誰上場、對面是誰、誰沒上場（0hm；0ea 的「霜已經進去了」是這種每回合的小段）：有才有
-      const l = battleLineup(state)
+      // 誰上場、對面是誰、誰沒上場（0hm；0ea 的「霜已經進去了」是這種每回合的小段）：有才有。這一回合打完時還在場上的，已經退出的另外一行
+      const l = battleLineup(state, { now: true })
       return {
         回合: r.round, 經過: r.beats,
         ...(l && l.fighters.length > 0 ? { 我方: l.fighters.map((f) => (f.hold ? `${f.name}（手上：${f.hold}）` : f.name)) } : {}),
         ...(l && l.foes.length > 0 ? { 對面: l.foes } : {}),
+        ...(l?.gone && l.gone.length > 0 ? { 已經不在場上: l.gone } : {}),
         ...(l && l.sitting_out.length > 0 ? { 沒上場: l.sitting_out } : {}),
       }
     },

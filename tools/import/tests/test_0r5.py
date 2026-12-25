@@ -31,7 +31,7 @@ TEMPLATES = {
     'map_fac_hotel': ([9, 7], True, {'hotel': '櫃台'}),
     'map_fac_fixer': ([7, 5], True, {'fixer_shop': '看店的'}),
     'map_fac_casino': ([11, 7], True, {'casino': '莊家'}),
-    'map_fac_theater': ([11, 7], True, {'theater': '售票口'}),
+    'map_fac_theater': ([11, 7], True, {t: '售票口' for t in ['theater', 'basement', 'livehouse']}),
     'map_fac_garage': ([11, 7], False, {t: '技師' for t in ['gas_garage', 'vehicle_mod_shop', 'used_car_lot']}),
     'map_fac_pod': ([9, 6], True, {'pod_shop': '店員'}),
     'map_fac_bath': ([9, 6], True, {'bathhouse': '櫃台'}),
@@ -51,7 +51,7 @@ HOURS = {
     'gacha_hall': {'time': [*M, 'prime', 'late']}, 'pawn_shop': {'time': [*M, 'prime', 'late']}, 'furniture_store': {'time': M},
     'used_car_lot': {'time': M}, 'bone_yard': {'time': M}, 'sanatorium': {'time': M}, 'studio': {'time': M},
     'diner': {'time': ['dawn', *M, 'prime']}, 'club_bar': {'time': ['prime', 'late']}, 'doll_house': {'time': ['prime', 'late', 'dawn']},
-    'maid_cafe': {'time': [*M, 'prime']}, 'theater': {'time': ['afternoon', 'prime']}, 'casino': {'time': ['prime', 'late']},
+    'maid_cafe': {'time': [*M, 'prime']}, **{t: {'time': ['afternoon', 'prime']} for t in ['theater', 'basement', 'livehouse']}, 'casino': {'time': ['prime', 'late']},
     'arena': {'time': ['prime', 'late']}, 'training_site': {'time': [*M, 'prime']}, 'cash_exchange': {'time': ['prime', 'late']},
 }
 PL = ['prime', 'late']
@@ -154,11 +154,11 @@ class Types(unittest.TestCase):
             n += 1
             self.assertIs(self.types[t].get('map'), True, t)
             self.assertEqual(self.types[t].get('staff'), staff, t)
-        self.assertEqual(n, 43)   # 0if：多 adult_shop（成人用品店）；0ll-B：多 clinic_unlicensed、clinic_black
+        self.assertEqual(n, 45)   # 0if：多 adult_shop（成人用品店）；0ll-B：多 clinic_unlicensed、clinic_black；fix-v016：多 basement、livehouse
         for t in NO_MAP:
             self.assertNotIn('map', self.types[t], t)
             self.assertNotIn('staff', self.types[t], t)
-        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 43)
+        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 45)
 
     def test_hours(self):
         got = {k: t['hours'] for k, t in self.types.items() if 'hours' in t}

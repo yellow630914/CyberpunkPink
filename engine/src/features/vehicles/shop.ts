@@ -26,7 +26,9 @@ export const storeOf = (k: Pick<Kernel, 'content'>, state: GameState): VehicleSt
 export const NO_SUCH = '沒有這台車。'
 export const NEED_SHOP = '要在車店。'
 export const NEED_GARAGE = '要在修車廠。'
-export const short = (need: number): string => `帳戶不夠：要 ${formatMoney(need)}。`
+/** 買車、修車、改裝都只收帳戶：現金在哪裡換（trade 的銀行兌換；v0.1.6 S4）。 */
+export const BANK_HINT = '現金可以到內海的銀行分行存進帳戶。'
+export const short = (need: number): string => `帳戶不夠：要 ${formatMoney(need)}。${BANK_HINT}`
 
 const condCtx = (k: Pick<Kernel, 'stats' | 'timeRules'>, state: GameState) => ({ state, stats: k.stats, timeRules: k.timeRules })
 

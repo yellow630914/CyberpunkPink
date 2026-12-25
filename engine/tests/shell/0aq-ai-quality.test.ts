@@ -8,7 +8,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { ActionKindDef, AiEvent, AiRequest, Feature, Game, Provider, Report, ReportDraft, TokenTally } from '../../src'
-import { FakeProvider, THINKING_IDLE_MS, createKernel, foldChange, foldedUsageOf, inputOf, logUsage, normalizeReward, peopleLines, prepareAction, quoteFound, rewardOutput, rewardPeople, sectionOf } from '../../src'
+import { FakeProvider, THINKING_IDLE_MS, createKernel, foldChange, foldedUsageOf, inputOf, resultsOf, logUsage, normalizeReward, peopleLines, prepareAction, quoteFound, rewardOutput, rewardPeople, sectionOf } from '../../src'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
 import { fallbackNotice } from '../../src/shell/ai/chain'
 import { interactInput } from '../../src/features/npcs/interact'
@@ -343,7 +343,7 @@ describe('不變式 2830：收合時被收掉的報告的用量併進收它的�
     let release!: () => void
     const hold = new Promise<void>((res) => { release = res })
     const prose = '雨下得很大，霓虹在積水裡碎成一片一片的粉色。'
-    const narrate = (req: AiRequest): FakeReply => ({ text: `${prose}\n<covered>${(inputOf<{ results?: string[] }>(req).results ?? []).map((_, i) => i + 1).join(',')}</covered>`, hold })
+    const narrate = (req: AiRequest): FakeReply => ({ text: `${prose}\n<covered>${resultsOf(req).map((_, i) => i + 1).join(',')}</covered>`, hold })
     const { game: g } = makeGame({ fake: { byTask: { narrate: [narrate] } } })
     const r = await g.act({ kind: 'free', text: '我抬頭看那塊霓虹招牌' })
     expect(r.run.textDeferred).toBe(true)

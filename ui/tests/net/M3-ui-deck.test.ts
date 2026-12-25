@@ -278,3 +278,12 @@ describe('原始碼檢查', () => {
     expect(gameSrc).not.toMatch(/const deck = reactive/)
   })
 })
+
+describe('v0.1.6 S4：內海分頁看得到上一場留下的重創', () => {
+  it('寫哪一件破損、傷害骰少幾顆；沒有帶著就沒有這一句', async () => {
+    const { e, pinia } = start()
+    expect(clean(await render(pinia))).not.toContain('data-net-broken')
+    expect(e.commit({ summary: '重創', changes: [{ op: 'actor.condition', id: e.pc!.id, condition: 'net_broken' }, { op: 'actor.ext', id: e.pc!.id, key: 'net_broken', value: ['cs_b', 'dice', 'dice'] }] as never })).toBeNull()
+    expect(text(await render(pinia))).toContain('重創：「乙」破損、內海的傷害骰少 2 顆。睡一覺或到構裝店修理就好。')
+  })
+})

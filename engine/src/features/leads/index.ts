@@ -17,7 +17,7 @@
 // 不碰別的功能：事件只經登錄表的效果 event_seed 與觸發點；rumor 的退路只問登錄表；director.rumor 是 director 宣告的掛點。
 
 import type { Change, Condition, ContentEntry, Feature, GameState, GridUse, Kernel, ReportDraft, ReportTrigger } from '../../core'
-import { ContentError, formatAmount, formatCtx, hash32, inFacilityRoom, isRecord, modeOf, toMinutes } from '../../core'
+import { ContentError, addMinutes, districtMods, formatAmount, formatCtx, hash32, inFacilityRoom, isRecord, modeOf, toMinutes } from '../../core'
 import { buyBlock, informantDraft, sellsInfo } from './drafts'
 import { registerClue, registerCondition } from './effects'
 import { DONE_OP, expireDrafts, knowPlan, pickUnknown, registerOps, runEffects } from './know'
@@ -68,6 +68,17 @@ function eventOpens(k: Kernel, state: GameState, eventId: string, trigger: Recor
 
 /** 走到線索那一格、事件現在開不起來：只回這一句（不記 done，線索留著；0jr）。 */
 const NOT_NOW = '這裡現在沒什麼動靜，換個時間再來。'
+
+/**
+ * 走到這一格的那一刻的狀態（只有時間往後推）：走一段路的變更最後才套，ctx.state 還是出發時的，導演放行事件時用的是到達後的時間。
+ * 每格的分鐘數和 world 走格子的算法一樣（區的 step_minutes，沒寫 1；乘上區域狀態的 travel_mult、進位）。
+ */
+function arrived(k: Kernel, state: GameState, block: { id: string; district?: string }, step: number): GameState {
+  if (step <= 0) return state
+  const per = block.district && k.content.hasKind('district') ? k.content.get<ContentEntry & { step_minutes?: unknown }>('district', block.district)?.step_minutes : undefined
+  const minutes = Math.ceil((typeof per === 'number' && per >= 1 ? per : 1) * districtMods(k, state, { ...(block.district ? { district: block.district } : {}), block: block.id }).travel_mult)
+  return { ...state, time: addMinutes(state.time, minutes * step) }
+}
 
 /** 走到線索那一格找到的：記 done、stash 套效果、event 讓那件事件長出來（event_seed）並帶觸發點 lead。 */
 function found(k: Kernel, state: GameState, lead: LeadEntry, block: { id: string; district?: string }) {
@@ -128,7 +139,7 @@ export const leadsFeature: Feature = {
       const block = k.content.get<ContentEntry & { id: string; district?: string; map?: string }>('block', blockId)
       if (!block || block.map !== inst!.def) return
       const hit = leadsOnBlock(k, ctx.state, blockId).find((x) => x.cell[0] === ctx.at.x && x.cell[1] === ctx.at.y)
-      return hit ? found(k, ctx.state, hit.lead, block) : undefined
+      return hit ? found(k, arrived(k, ctx.state, block, ctx.step), hit.lead, block) : undefined
     })
 
     // 牆報板：這一區這一批有公開、還沒讀的線索貼文時，quest 的「看牆報」不灰掉（0jr）

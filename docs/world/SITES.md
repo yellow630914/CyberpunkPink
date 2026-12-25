@@ -1336,7 +1336,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | **二手車行**（⚠ 暫定，M7-data-rules） | `used_car_lot` | 買、賣（二手車：同款比新的便宜、跑得慢、車身舊）；賣自己的車 | 鏽帶東門外（28.1 節，0ij-B 暫定：設計書原本沒寫放在哪個街區；東門外已有加油站與卡車休息站，車族的圈子） | 白天 | [ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **載具改裝**（⚠ 暫定，M7-data-rules） | `vehicle_mod_shop` | 改造（裝與拆載具的改裝，每台最多 3 個） | 鏽帶薔薇驛 | 全天 | [ITEMS](../gear/ITEMS.md) 14.3 節、[STORY_QUESTS](STORY_QUESTS.md) 野薔薇「一家人」（改裝費 ×0.8） |
 | **整備坑** | `mech_yard` | 整備機甲（領走停在這裡的機甲、修理、大修、換裝、升級、挑這一週的殘骸；`mech_service: 'yard'`，同上補） | 鏽帶機甲墳場的拾荒者營地 | 全天 | [CRAFTING](../gear/CRAFTING.md) 15.3 節、[ITEMS](../gear/ITEMS.md) 14.6 節 |
-| **構裝店**（大街的「備品庫」；0gw，暫定） | `construct_store` | 買、賣（構裝：武器、防護、工具、構裝體；表價，登記的掃橋、許可的要出示許可）；修構裝體（設施欄位 `construct_shop: true`：送修與自己修，原廠修不必是構裝店） | 內海大街・商店街（13.3 節）的「備品庫」 | 全天（網內的店不打烊，13.1 節） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.2～11.4、11.6 節 |
+| **構裝店**（大街的「備品庫」；0gw，暫定） | `construct_store` | 買、賣（構裝：武器、防護、工具、構裝體；表價，登記的掃橋、許可的要出示許可）；修構裝（內海戰鬥裡壞掉的構裝與少掉的傷害骰）；修構裝體（設施欄位 `construct_shop: true`：送修與自己修，原廠修不必是構裝店） | 內海大街・商店街（13.3 節）的「備品庫」 | 全天（網內的店不打烊，13.1 節） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.2～11.4、11.6 節 |
 | **SKIN 店**（大街的「皮店」；網內，0ct） | `skin_shop` | 改化身（性別、外觀的詞條、加裝；設施欄位 `avatar: true`，[CYBERSPACE](../systems/CYBERSPACE.md) 4.3 節；資料由 `tools/import/sea_fixed.py` 照這一格補）；重設深海的塑形（CYBERSPACE 8.6 節）；SKIN 的貨架還沒接（店的貨另開單） | 內海大街・商店街的「皮店」（13.3 節） | 全天（網內的店不打烊） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.8 節 |
 | **蚌殼市的老攤**（暗礁，網內） | `clam_stall` | 水道圖（站在老攤上從「暗礁」買，不是「買」的貨架；`reef_chart: { price: 600, reach: wall }`，資料由 `tools/import/sea_fixed.py` 照 13.5 節補）；其他的貨還沒接（0cr 第二批） | 內海的鯨落（13.5 節） | 全天（網內的店不打烊） | 13.5 節、[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節 |
 
@@ -1366,7 +1366,9 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | **人偶館**（半夢、琉璃宮） | `doll_house` | 娛樂（成人）；打工；情報（清醒模式偷聽一則） | 四十二番街中城段・北、上城段 | 黃金時段到清晨 | [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 6 節、[DOWNTIME](../systems/DOWNTIME.md) 4.1 節 |
 | **女僕咖啡**（白手套） | `maid_cafe` | 娛樂；打工；委託（女僕公會的派遣與名冊） | 櫻町劇場通 | 上午到黃金時段 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[FIXER](../systems/FIXER.md) |
 | **片場**（第七棚） | `studio` | 打工（感官帶拍攝）；素材 | 四十二番街下城段 | 白天 | [MEDIA](../systems/MEDIA.md) 第 2 節、[DOWNTIME](../systems/DOWNTIME.md) 4.1 節 |
-| **舞台與劇場**（緋櫻劇場、地下二階、帝國座、墳場表演場、勞軍團的台） | `theater` | 娛樂；打工（固定的日子）；偶像的公演 | 櫻町劇場通與千本通、四十二番街上城段、鏽帶機甲墳場、蜂巢東側 | 依日子；多半在黃金時段 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[MEDIA](../systems/MEDIA.md) 4.3a 節 |
+| **舞台與劇場**（緋櫻劇場、帝國座、勞軍團的台） | `theater` | 娛樂；打工（固定的日子）；偶像的公演 | 櫻町劇場通、四十二番街上城段、蜂巢東側 | 依日子；多半在黃金時段 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[MEDIA](../systems/MEDIA.md) 4.3a 節 |
+| **地下室舞台**（地下二階） | `basement` | 娛樂；打工（固定的日子）；偶像的公演（場地費照地下室） | 櫻町千本通 | 依日子；多半在黃金時段 | [MEDIA](../systems/MEDIA.md) 4.3a 節 |
+| **live house**（墳場表演場） | `livehouse` | 娛樂；打工（固定的日子）；偶像的公演（場地費照 live house） | 鏽帶機甲墳場 | 依日子；多半在黃金時段 | [MEDIA](../systems/MEDIA.md) 4.3a 節 |
 | **賭場與遊戲中心**（胭脂堂的小賭場、賭船「福星」、西棟的地下賭局、接橋的格鬥機台、布丁的遊樂場） | `casino` | 娛樂；情報 | 四十二番街中城段・南、舊港碼頭、蜂巢西棟、櫻町千本通 | 夜晚；遊戲中心全天 | [CULTURE](CULTURE.md) 第 7 節 |
 | **感官擂台**（井） | `arena` | 戰鬥（照戰鬥規則，不是打工；`arena: { grades: [1, 2, 3] }`，場次的級別 1～3，資料由 `tools/import/facility.py` 照這一格補，0di）；下注 | 四十二番街中城段・南 | 夜晚 | [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 6 節 |
 
@@ -1432,6 +1434,8 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 人偶館 | `doll_house` | prime, late, dawn | — | 黃金時段～清晨 | |
 | 女僕咖啡 | `maid_cafe` | morning, noon, afternoon, prime | — | 上午～黃金時段 | |
 | 舞台與劇場 | `theater` | afternoon, prime | — | 下午～黃金時段 | 「依日子」表示不了，⚠ 暫定每天開；固定的日子寫在打工與事件上 |
+| 地下室舞台 | `basement` | afternoon, prime | — | 下午～黃金時段 | 同上 |
+| live house | `livehouse` | afternoon, prime | — | 下午～黃金時段 | 同上 |
 | 賭場與遊戲中心 | `casino` | prime, late | — | 黃金時段～深夜 | 遊戲中心見下表 |
 | 感官擂台 | `arena` | prime, late | — | 黃金時段～深夜 | 現有的一間是出入口，見下表 |
 | 訓練的地方 | `training_site` | morning, noon, afternoon, prime | — | 上午～黃金時段 | ⚠ 暫定（設計書寫「照各處」） |
@@ -1575,7 +1579,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 旅館 | `map_fac_hotel` | 9×7 | `hotel` | 櫃台 | 是 |
 | 中間人的店 | `map_fac_fixer` | 7×5 | `fixer_shop` | 看店的 | 是 |
 | 賭場 | `map_fac_casino` | 11×7 | `casino` | 莊家 | 是 |
-| 劇場 | `map_fac_theater` | 11×7 | `theater` | 售票口 | 是 |
+| 劇場 | `map_fac_theater` | 11×7 | `theater`、`basement`、`livehouse` | 售票口 | 是 |
 | 修車廠 | `map_fac_garage` | 11×7 | `gas_garage`、`vehicle_mod_shop`、`used_car_lot` | 技師 | 否 |
 | 潛艙店 | `map_fac_pod` | 9×6 | `pod_shop` | 店員 | 是 |
 | 澡堂 | `map_fac_bath` | 9×6 | `bathhouse` | 櫃台 | 是 |

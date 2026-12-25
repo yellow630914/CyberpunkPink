@@ -13,7 +13,7 @@ import { isRecord, reportProse } from '../../core'
 import type { BoardRow } from './board'
 import { board, fixerEntry } from './board'
 import type { Job } from './model'
-import { GEN_FORM, OWNER, PITCH_SLOT, jobsOf } from './model'
+import { GEN_FORM, OWNER, PITCH_SLOT, factionName, jobsOf, whoName } from './model'
 
 /** 標題、簡報、每一段名字與說明的字數上限（AI_TASKS 4.3）。 */
 export const GEN_TITLE_MAX = 24
@@ -48,6 +48,12 @@ export function genRowOf(k: Kernel, state: GameState, ctx: unknown): BoardRow | 
   }
 }
 
+/** 這件委託的區給人看的名字；查不到照 id。 */
+const districtName = (k: Kernel, id: string): string => {
+  const name = k.content.hasKind('district') ? k.content.get<{ id: string; name?: unknown }>('district', id)?.name : undefined
+  return typeof name === 'string' && name.trim() !== '' ? name : id
+}
+
 const stageNames = (job: Pick<Job, 'commission'>): string => job.commission.stages.map((s, i) => s.name ?? `第 ${i + 1} 段`).join('→')
 
 export function registerFixerAi(k: Kernel): void {
@@ -63,7 +69,8 @@ export function registerFixerAi(k: Kernel): void {
       const job = jobsOf(state).find((j) => j.id === id)
       // 做完、失敗的委託照寫（這份報告是接案那一刻的開場，紀錄還在；0bz：副本失敗不該讓它被丟掉）；放棄的（job 不在了）不寫
       if (!job) return null
-      return { 中間人: fixerName(k, job.fixer), 委託: job.title, 簡報: job.brief }
+      // people：開口的是中間人，場景層才有他的外觀（寫正文不拿旁邊的路人補；scene.ts）
+      return { 中間人: fixerName(k, job.fixer), 委託: job.title, 簡報: job.brief, ...(job.npc ? { people: [{ id: job.npc, name: whoName(k, state, job.npc) }] } : {}) }
     },
   }))
 
@@ -101,8 +108,8 @@ export function registerFixerAi(k: Kernel): void {
       const skeleton = {
         階段數: c.stages.length,
         階段: c.stages.map((s) => ({ 名字: s.name ?? '', 面: Object.keys(s.faces) })),
-        勢力: typeof c.target_faction === 'string' ? c.target_faction : null,
-        區: typeof c.district === 'string' ? c.district : null,
+        勢力: typeof c.target_faction === 'string' ? factionName(k, c.target_faction) : null,
+        區: typeof c.district === 'string' ? districtName(k, c.district) : null,
         // 只給有幾項，不放內容：玩家還沒看到
         未知幾項: offer.unknowns.length,
       }

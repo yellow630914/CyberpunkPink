@@ -11,7 +11,7 @@ import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { FILTERS, markTag, UNOPENED, affinityBar, descRows, factionOf, favorRows, heOf, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
+import { FILTERS, markTag, UNOPENED, affinityBar, contractWithYou, descRows, factionOf, favorRows, heOf, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
@@ -52,7 +52,7 @@ const whereLine = computed(() => {
   return w ? (w.here ? `現在在這一塊（${w.text}）` : `現在在${w.text}`) : null
 })
 const rel = computed(() => (sel.value ? e.people.rel(sel.value.id) : null))
-const facts = computed(() => (npc.value ? knownRows(npc.value, rel.value?.known ?? [], e.people.look) : []))
+const facts = computed(() => (npc.value ? knownRows(npc.value, rel.value?.known ?? [], e.people.look, !!sel.value && contractWithYou(sel.value.id, e.contract.held(), e.contract.bound()?.holder)) : []))
 const memories = computed(() => (sel.value ? memoryRows(e.people.memoriesOf(sel.value.id), e.people.look) : []))
 const news = computed(() => (sel.value ? newsRows(e.people.news(sel.value.id)) : []))
 /** 生成的人的細節（填表 flavor_roster）與 AI 寫的近況（npc_news）；沒有就不顯示 */
@@ -120,7 +120,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             <span class="aff" :aria-label="`親密度 ${n.affinity}`"><i :class="affinityBar(n.affinity).side" :style="{ width: affinityBar(n.affinity).pct + '%' }" /></span>
           </span>
           <span class="meta">
-            <b class="stage" data-stage>{{ n.stageName }}<span class="num mono">{{ n.affinity }}</span></b>
+            <b class="stage" data-stage>{{ n.stageName }} <span class="num mono">{{ n.affinity }}</span></b>
             <small v-if="n.member" class="mono">忠 {{ n.loyalty }}</small>
             <small v-if="n.owedToYou || n.youOwe"><span v-if="n.owedToYou" class="ok-t">欠你 {{ n.owedToYou }}</span><span v-if="n.owedToYou && n.youOwe">・</span><span v-if="n.youOwe" class="warn-t">你欠 {{ n.youOwe }}</span></small>
           </span>

@@ -10,6 +10,8 @@ import type { ActorId, GameState, Kernel, Launch, ReportDraft } from '../../core
 import { clone, contentAllowed, isRecord, meterOf, thenOf } from '../../core'
 import type { Goal, Nature, SceneSetup } from '../../features/scene'
 import { GOALS, GOAL_NAME, NATURE_FILTER, NATURE_NAME, startProblems, tendencyTagIds } from '../../features/scene'
+import { gearOf, kitAfterJoin } from '../../features/gear'
+import { afterStateOf } from './net'
 import { callsFor } from './people'
 import type { GateFixed, GateInput, GateOutput } from './sceneTasks'
 import { GATE_NATURES } from './sceneTasks'
@@ -36,11 +38,35 @@ export function castStateOf(k: Kernel, state: GameState, draft: ReportDraft): Ga
 }
 
 /**
- * 組提示詞讀的狀態（鏈開始時的那一份）加上這一份草稿剛生出來的人：注入資料 gender 才查得到他們（長局 L10、Q7），其餘照舊。沒有生人是 null。
+ * 組提示詞讀的狀態（鏈開始時的那一份）加上這一份草稿剛生出來的人：注入資料 gender 才查得到他們（長局 L10、Q7），
+ * 以及這一份草稿讓他進名冊的人身上的起始裝備（kitState），其餘照舊。都沒有是 null。
  */
 export function newcomerState(k: Kernel, state: GameState, draft: ReportDraft): GameState | null {
   const at = castStateOf(k, state, draft)
-  return at === state ? null : { ...state, actors: { ...at.actors, ...state.actors } }
+  const added = at === state ? null : { ...state, actors: { ...at.actors, ...state.actors } }
+  return kitState(k, state, draft, added ?? state) ?? added
+}
+
+/**
+ * 進名冊的那一步：起始裝備要等這一份套用之後才穿上（gear 的 report.after），寫這一步的請求讀不到，只剩人物卡的平常打扮，和馬上穿在身上的不是同一雙鞋（L10 ⑦d 的奈奈）。
+ * 只換那幾個人的 ext.gear 與背包。沒有人加入、沒有東西給是 null。
+ */
+function kitState(k: Kernel, state: GameState, draft: ReportDraft, base: GameState): GameState | null {
+  if (!k.features.includes('gear') || !draft.changes.some((c) => c.op === 'roster.join')) return null
+  try {
+    const after = clone(afterStateOf(k, state, draft))
+    const kit = kitAfterJoin(k, after, draft.changes)
+    if (!kit) return null
+    k.changes.applyAll(after, kit.flatMap((r) => r.changes))
+    const actors = { ...base.actors }
+    for (const c of draft.changes) {
+      const a = c.op === 'roster.join' && typeof c.who === 'string' ? actors[c.who] : undefined
+      if (a) actors[a.id] = { ...a, ext: { ...a.ext, gear: gearOf(after, a.id) } }
+    }
+    return { ...base, actors, inventory: after.inventory }
+  } catch {
+    return null
+  }
 }
 
 /** 這份報告有沒有要問 scene_gate 的場景（launch 的 scene 帶 gate: ai）。 */

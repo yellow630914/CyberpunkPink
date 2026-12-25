@@ -328,7 +328,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   const cleared = clearedText(changes)
   // 醒來的時段（0ht；中午睡也寫「醒來天亮了」）：寫進定案的結果，AI 關著時的固定句也一樣
   const wake = wakeText(fromMinutes(toMinutes(state.time) + length.minutes), k.timeRules)
-  lines.push(`你在${spot.name}睡了一覺（${spanText(length.minutes)}）${cleared ? `，${cleared}` : ''}。${wake}${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
+  // 睡在自己的住處寫明是自己的（L12 0572：請求只有設施名，正文寫成別人的地方）；查不到設施名時 spot.name 就是「自己的住處」
+  const sleptAt = spot.id === 'home' && spot.name !== '自己的住處' ? `自己的住處「${spot.name}」` : spot.name
+  lines.push(`你在${sleptAt}睡了一覺（${spanText(length.minutes)}）${cleared ? `，${cleared}` : ''}。${wake}${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
   for (const g of gained) lines.push(healLine(nameOf(state, g.id), g.hp, 'sleep', g.capped))
   const beats: TimelineBeat[] = lines.map((text, i) => ({
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.sleep' : 'rest.heal',

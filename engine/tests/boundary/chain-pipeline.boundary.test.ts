@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import type { AiRequest, ChainDef, ChainTemplate, NarrateOutput, ResolvedEffects, StepTemplate } from '../../src'
-import { ChainRun, FREE_ACTION_TEMPLATE, FakeProvider, Limiter, MAX_CONCURRENT_REQUESTS, TaskRegistry, inputOf, sectionOf, validateTemplate } from '../../src'
+import { ChainRun, FREE_ACTION_TEMPLATE, FakeProvider, Limiter, MAX_CONCURRENT_REQUESTS, TaskRegistry, inputOf, resultsOf, sectionOf, validateTemplate } from '../../src'
 import type { ProbeEvent } from '../../src'
 import { makeGame, observed, stateHash } from '../../src/testkit'
 
@@ -136,7 +136,7 @@ describe('邊界 AI_TASKS 2.2：判定與寫正文之間隔著程式；結果在
         ai: { ai: 1, clamp_asked },
         fake: { byTask: {
           reward: [{ json: { items: [{ kind: 'cash', amount: 500, from: { source: 'degree' } }] } }],
-          narrate: [(req: AiRequest) => ({ text: `你拿到 999999 元，還有一把神劍。\n<covered>${(inputOf<{ results: string[] }>(req).results).map((_, i) => i + 1).join(',')}</covered>` })],
+          narrate: [(req: AiRequest) => ({ text: `你拿到 999999 元，還有一把神劍。\n<covered>${resultsOf(req).map((_, i) => i + 1).join(',')}</covered>` })],
         } },
       })
       const r = await game.act({ kind: 'free', text: '我要錢' })

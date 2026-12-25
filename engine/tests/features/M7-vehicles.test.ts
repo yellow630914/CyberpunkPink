@@ -9,7 +9,7 @@
 // 搬進 tests/features 時可以把動態 import 換成一般的 import（路徑相同），型別照 VehiclesApi 對。
 //
 // 讀法（照這幾條寫的測試；工單的字面沒寫死的地方）：
-// - 「帳戶不夠：要 C$N。」的 N 照核心的 formatMoney（千分位：C$31,650）。
+// - 「帳戶不夠：要 C$N。」（後面接去哪裡換現金，v0.1.6 S4）的 N 照核心的 formatMoney（千分位：C$31,650）。
 // - 資料不見的車「不能選」「只能拿、不能放」：工單沒給原因句，這裡只要求擋下（有原因、不是 null）。
 // - 浮空車只有室外叫得進來（第三批第 4 條）：室內照核心的 indoorHere（地圖或圖寫 indoor: true；M7-gaps-core 補的）；這裡用一塊版面整份是室內的街區。
 // - 沒有編隊的人：車不會自己進戰鬥（第三批第 4 條）；這裡驗「開打時沒有任何一格帶 vehicle: 的 tag」。
@@ -320,7 +320,7 @@ describe('買（vehicle.buy）', () => {
     stand(g, 'b_a', AT.usedShop)
     refuse(g, 'buy', { id: 'vh_sedan' }, '這家店不賣銀狐轎車。')
     stand(g, 'b_a', AT.newShop)
-    refuse(g, 'buy', { id: 'vh_sedan' }, `帳戶不夠：要 ${formatMoney(31_650)}。`)
+    refuse(g, 'buy', { id: 'vh_sedan' }, `帳戶不夠：要 ${formatMoney(31_650)}。現金可以到內海的銀行分行存進帳戶。`)
     expect(st(g).owned).toEqual([])
   })
 })
@@ -383,8 +383,11 @@ describe('快速旅行（vehicle.drive）', () => {
     const c0 = cred(g)
     const reps = driveAll(g, 'b_b')
     expect(reps.map((r) => r.action)).toEqual(['vehicle.drive', 'vehicle.drive'])
-    expect(reps[0]!.outcome.summary).toBe('你開著銀狐轎車往霓虹巷。')
+    expect(reps[0]!.outcome.summary).toBe('你開著汽車「銀狐轎車」往霓虹巷。')
     expect(reps[1]!.outcome.summary).toBe('你到了霓虹巷。')
+    const m = rig({ vehicles: store([own('v1', 'vh_bike')], 'v1') })
+    stand(m, 'b_a')
+    expect(driveAll(m, 'b_b')[0]!.outcome.summary).toBe('你騎著機車「疾風機車」往霓虹巷。')
     expect(reps[0]!.triggers).toEqual([expect.objectContaining({ point: 'vehicle_drive', where: expect.objectContaining({ phase: 'depart', class: 'car' }) })])
     expect(reps[1]!.triggers).toEqual([expect.objectContaining({ point: 'vehicle_drive', where: expect.objectContaining({ phase: 'arrive', class: 'car', block: 'b_b', district: 'd_hive' }) })])
     expect(toMinutes(g.state.time) - t0).toBe(30)
@@ -694,7 +697,7 @@ describe('修理（vehicle.repair；暫定）', () => {
     refuse(g, 'repair', { uid: 'v1' }, '要在修車廠。')
     stand(g, 'b_a', AT.garage)
     refuse(g, 'repair', { uid: 'v2' }, '疾風機車沒有壞。')
-    refuse(g, 'repair', { uid: 'v1' }, `帳戶不夠：要 ${formatMoney(4_750)}。`)
+    refuse(g, 'repair', { uid: 'v1' }, `帳戶不夠：要 ${formatMoney(4_750)}。現金可以到內海的銀行分行存進帳戶。`)
     refuse(g, 'repair', { uid: 'v3' }, '這台車的資料不見了。')
   })
 })
@@ -725,7 +728,7 @@ describe('改裝（vehicle.mod；暫定）', () => {
     refuse(g, 'mod', { uid: 'v3', add: 'vm_turbo' }, '疾風機車被打爛了，要先修好。')
     refuse(g, 'mod', { uid: 'v1', add: 'vm_lift' }, '升力翼裝不上銀狐轎車。')
     refuse(g, 'mod', { uid: 'v1', add: 'vm_rack' }, '已經裝了車頂架。')
-    refuse(g, 'mod', { uid: 'v1', add: 'vm_turbo' }, `帳戶不夠：要 ${formatMoney(5_000)}。`)
+    refuse(g, 'mod', { uid: 'v1', add: 'vm_turbo' }, `帳戶不夠：要 ${formatMoney(5_000)}。現金可以到內海的銀行分行存進帳戶。`)
   })
 
   it('mod_discounts 的條件成立時照 mult 打折（2,040 × 0.8 ＝ 1,632 → 1,630）；不成立時原價；視圖的價與有沒有打折一致', () => {
@@ -825,7 +828,7 @@ describe('視圖（vehiclesView、stashView）', () => {
     const rows = shop.vehicles as Rec[]
     expect(rows.map((r) => r.id)).toEqual(['vh_bike', 'vh_sedan', 'vh_hover'])
     expect(rows[0]).toMatchObject({ name: '疾風機車', class: 'motorcycle', price: 8_000, trip_min: 20, cargo: 2, cover_hp: 20, mech_carry: false, seats: 2, why: null })
-    expect(rows[1]).toMatchObject({ mech_carry: true, traits: [{ id: 'smuggle' }], why: `帳戶不夠：要 ${formatMoney(31_650)}。` })
+    expect(rows[1]).toMatchObject({ mech_carry: true, traits: [{ id: 'smuggle' }], why: `帳戶不夠：要 ${formatMoney(31_650)}。現金可以到內海的銀行分行存進帳戶。` })
     expect(shop.mods).toEqual([])
   })
 })

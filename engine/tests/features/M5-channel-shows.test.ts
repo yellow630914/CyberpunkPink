@@ -813,9 +813,66 @@ describe('公演（MEDIA 4.3a）', () => {
     const pv = episodePreview(g.k, g.state, input)
     expect(pv.blocks).toEqual([])
     expect(pv.cost).toBe(800)
-    expect(episodePreview(g.k, g.state, { ...input, tier: 'edgy' }).blocks.join()).toContain('「公演」的擦邊檔只開得出來在這幾種舞台：basement、livehouse')
+    expect(episodePreview(g.k, g.state, { ...input, tier: 'edgy' }).blocks.join()).toContain('「公演」的擦邊檔只開得出來在這幾種舞台：地下室、live house（')
     setToy(g, { facility: 'fac_basement' })
     expect(episodePreview(g.k, g.state, { ...input, tier: 'adult' }).blocks).toEqual([])
+  })
+
+  it('門票（fix-v016 決定①）：場地的製作費原價 × 評價（0、0.5、1、1.5）×（0.5＋人氣÷100）；別的節目沒有', () => {
+    const g = make({ media: false })
+    const input: EpisodeInput = { show: 'concert', host: 'bud', materials: [] }
+    const tickets = (facility: string, pop: number): number[] => {
+      setToy(g, { facility })
+      setMeter(g, 'popularity', pop, 'bud')
+      return Object.values(episodePreview(g.k, g.state, input).results!).map((r) => r.tickets)
+    }
+    give(g, [{ op: 'flag', key: 'theater_ok', value: true }])
+    expect(tickets('fac_basement', 0)).toEqual([0, 25, 50, 75])
+    expect(tickets('fac_livehouse', 40)).toEqual([0, 135, 270, 405])
+    expect(tickets('fac_theater', 100)).toEqual([0, 600, 1200, 1800])
+    expect(episodePreview(g.k, g.state, input).tickets).toBe(true)
+    // 成人檔的打賞倍率不乘門票
+    expect(tickets('fac_basement', 20)).toEqual(Object.values(episodePreview(g.k, g.state, { ...input, tier: 'adult' }).results!).map((r) => r.tickets))
+    const talk = episodePreview(g.k, g.state, { show: 'talk', host: 'bud', materials: [addFootage(g)] })
+    expect([talk.tickets, talk.results!.hit.tickets]).toEqual([false, 0])
+  })
+
+  it('門票進錢照打賞：夥伴上鏡對半、主角上鏡全拿；結果與預估同一個數字、摘要列得出這一筆', () => {
+    const g = make({ media: false, facility: 'fac_livehouse' })
+    setMeter(g, 'popularity', 50, 'bud')
+    const input: EpisodeInput = { show: 'concert', host: 'bud', materials: [] }
+    const want = episodePreview(g.k, g.state, input).results!.good
+    expect([want.tickets, want.tickets_pc]).toEqual([300, 150])
+    const cred = g.state.money.cred
+    const r = air(g, input, 'good')
+    expect(g.state.money.cred).toBe(cred + want.tips_pc + 150)
+    expect(r.timeline[0]!.data).toMatchObject({ tickets: 300, tickets_pc: 150 })
+    expect(r.outcome.summary).toContain('門票 300')
+    give(g, [{ op: 'actor.ext', id: g.state.pc!, key: 'paths', value: idolPath }])
+    setMeter(g, 'popularity', 50, g.state.pc!)
+    expect(episodePreview(g.k, g.state, { show: 'concert', materials: [] }).results!.good).toMatchObject({ tickets: 300, tickets_pc: 300 })
+    const talk = air(g, { show: 'talk', host: 'bud', materials: [addFootage(g)] }, 'good')
+    expect(talk.timeline[0]!.data).not.toHaveProperty('tickets')
+    expect(talk.outcome.summary).not.toContain('門票')
+  })
+
+  it('門票的格式：缺一種評價、不是舞台的節目寫了，都擋下', () => {
+    const concert = DEFAULT_SHOWS.find((s) => s.id === 'concert')! as unknown as Rec
+    expect(concert.tickets).toEqual({ grades: { flop: 0, ok: 0.5, good: 1, hit: 1.5 }, base: 0.5, pop_div: 100 })
+    expect(showProblems({ ...concert, tickets: { ...concert.tickets, grades: { hit: 1 } } }).join()).toContain('tickets')
+    expect(showProblems({ ...concert, tickets: { ...concert.tickets, pop_div: 0 } }).join()).toContain('tickets')
+    expect(showProblems({ ...DEFAULT_SHOWS.find((s) => s.id === 'talk')!, tickets: concert.tickets } as unknown as Rec).join()).toContain('venue')
+    expect(DEFAULT_SHOWS.filter((s) => s.tickets).map((s) => s.id)).toEqual(['concert'])
+  })
+
+  it('報告的句子：公演寫在哪個舞台現場演出、幾小時、用上哪件料；別的節目寫時數與料（A 檔 0119）', () => {
+    const g = make({ facility: 'fac_basement' })
+    const ref = addFootage(g, { type: 'daily', title: '練舞室的一晚' })
+    const text = air(g, { show: 'concert', host: 'bud', materials: [ref] }, 'good').timeline[0]!.text
+    for (const part of ['站在地下室的舞台上現場演出', '前後 4 小時', '「練舞室的一晚」']) expect(text).toContain(part)
+    const news = air(g, { show: 'live_news', materials: [addFootage(g, { title: '街口的火拼' })] }, 'good').timeline[0]!.text
+    expect(news).toContain('前後 4 小時，用上「街口的火拼」')
+    expect(news).not.toContain('現場演出')
   })
 
   it('要有偶像的路數 1 階以上：主角只有主播的路數就開不了，原因是條件的說明句', () => {

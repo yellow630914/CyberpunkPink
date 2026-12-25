@@ -337,16 +337,16 @@ describe('0by 正式世界的資料：text_if 的形狀', () => {
     }
   }
 
-  it('有分支的點共 48 個、89 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45、0dp-3 加 23／46、0dp-7、0dp-5、0dp-5b 之後 35／64、0dp-6c 加 end_tape ④⑧⑨ 之後 38／71、0ja 母帶 ⑧ 加有／沒有 end_fest_arashi_secret 之後 38／73、0ja 畢業 ④ 加 hoko_message_carried 之後 38／74、0jb 加 fc_nora 3a、3b 之後 40／76、0me 加 org_oldport 4、fx_chihaya 2、fx_lu 4、cp_nana 3c、cp_rei 3a、cp_shiori 4 之後 46／86）', () => {
-    expect(rows).toHaveLength(48)
-    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(89)
+  it('有分支的點共 59 個、102 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45、0dp-3 加 23／46、0dp-7、0dp-5、0dp-5b 之後 35／64、0dp-6c 加 end_tape ④⑧⑨ 之後 38／71、0ja 母帶 ⑧ 加有／沒有 end_fest_arashi_secret 之後 38／73、0ja 畢業 ④ 加 hoko_message_carried 之後 38／74、0jb 加 fc_nora 3a、3b 之後 40／76、0me 加 org_oldport 4、fx_chihaya 2、fx_lu 4、cp_nana 3c、cp_rei 3a、cp_shiori 4 之後 46／86、fix-v016 S6 加「某人在隊上時」之後 59／102）', () => {
+    expect(rows).toHaveLength(59)
+    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(102)
   })
 
   it('每一段只有 requires 與 text；text 是乾淨的敘事（沒有反引號、代號、設計用語）', () => {
     for (const r of rows) {
       for (const it of r.items) {
         expect(Object.keys(it).sort(), r.where).toEqual(['requires', 'text'])
-        expect(Object.keys(it.requires).every((k) => ['flags', 'flags_any', 'flags_none'].includes(k)), r.where).toBe(true)
+        expect(Object.keys(it.requires).every((k) => ['flags', 'flags_any', 'flags_none', 'allies', 'all'].includes(k)), r.where).toBe(true)
         expect(it.text, r.where).not.toMatch(/`|[a-z]+_[a-z0-9_]+|DC|檢定|旗標|[+−]\s?\d/)
       }
     }

@@ -241,9 +241,10 @@ const swap: BattleActionDef = {
   cost: (view) => ({ ap: netcombatRules(view.k).ap.swap }),
   blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? ['其他的武器構裝都破損了。']
     : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id) || gearLockOf(u, w)) ? ['其他的武器構裝檔位不夠，現在換不上去（先在技能圈換檔）。'] : []),
-  // 沒破損的別的構裝只有一個時沒有東西可選：不出選項，介面直接送出（0i9；按下去要馬上換，不是先停在選單上）。
-  // 檔位不夠的構裝算在選項裡（0kx-A：要深檔的審判、懺悔被默默跳過，玩家看不到、也沒有地方指定）：它們灰掉並寫原因，所以有的時候要列出來
-  picks: (_v, u): BattlePick[] => (u.weapons.filter((w, i) => i !== u.wield && !brokenOf(u).includes(w.id)).length < 2 ? [] : [{
+  // 身上一共兩個時換過去的只有另一個、沒有東西可選：不出選項，介面直接送出（0i9；按下去要馬上換，不是先停在選單上）。
+  // 檔位不夠的構裝算在選項裡（0kx-A：要深檔的審判、懺悔被默默跳過，玩家看不到、也沒有地方指定）：它們灰掉並寫原因，所以有的時候要列出來。
+  // 三個以上時手上這一個還能用就列（破損的也算；v0.1.6 S4）：不列的話，換好之後再按一次會不問就換走、白花行動點
+  picks: (_v, u): BattlePick[] => (u.weapons.length < 3 || (brokenOf(u).includes(wielded(u)?.id ?? '') && u.weapons.filter((w) => !brokenOf(u).includes(w.id)).length < 2) ? [] : [{
     key: 'weapon', label: '換上哪一個', kind: 'choice', required: false,
     options: u.weapons.map((w, i) => ({ value: i, label: w.name, blocks: i === u.wield ? ['這一個已經拿在手上。'] : brokenOf(u).includes(w.id) ? ['這一個破損了，戰鬥結束前用不了。'] : gearLockOf(u, w) ? [gearLockOf(u, w)!] : [] })),
   }]),
@@ -442,7 +443,8 @@ const watch: BattleActionDef = {
     run.say(`${unitTag(u)} 進入監視：敵人一站上暴露的格子就攻擊。`, 'watch', { unit: u.id }, u)
   },
   aiScore: (view, u) => {
-    if (!wielded(u)) return null
+    // 近戰要貼到第 1 格才打得到：還在後面時不拿剩下的行動點監視（r54；長局第二輪 B25）
+    if (!wielded(u) || (isMelee(wielded(u)) && u.slot !== 1)) return null
     const foes = unitsOf(view.battle, otherSide(u.side))
     // 對面全部都已經站在暴露格時等不到人「站上」暴露格（fix-r52 E5；和現實的監視同一條）
     return foes.length > 0 && foes.some((t) => view.coverOf(t) > 0) && foes.every((t) => view.hitChance(u, t) < 35) ? 1.5 : null

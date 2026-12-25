@@ -254,7 +254,6 @@ export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string;
   { feature: 'netrun', key: 'deck', why: '帶著的腳本：讀 actor.ext.deck.scripts 的共用格式，扣的時候走 deck 的效果 deck_script_use（M3 審查應修 8；netrun/checks.ts）' },
   { feature: 'trade', key: 'deck', why: '賣構裝時裝在甲板槽上的不算備用：讀 actor.ext.deck.slots 的共用格式，只認格式（0ip-B；trade/model.ts）' },
   { feature: 'npcs', key: 'gear', why: '有自己裝備紀錄的人，描述不送內容寫死的穿著：只看 actor.ext.gear 有沒有（不讀內容；穿著由外殼照裝備寫；0gz①，npcs/describe.ts）' },
-  { feature: 'npcs', key: 'deck', why: '隊上有沒有人帶甲板（快駭讀橋的條件）：隊員的 actor.ext.deck 有等級（只認格式；npcs/interact.ts）' },
 ]
 
 /** 看起來是「一個角色」的接收者：actor、a、pc、patient、who、member、partner、person，或 ….actors[…]、….actors.<id>（可以帶 ! 或 ?）。 */

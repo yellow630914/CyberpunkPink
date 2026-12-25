@@ -18,7 +18,7 @@ import { bystandersPart, nextPart, proseFields, relateCastAnswers, storyPart } f
 import { afterStateOf, draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, inNetNow, leftOutside, narrateFrame, peopleFor, staysOut } from './ai/people'
 import { hereTimeRow } from './ai/promptData'
-import { arrivalState } from './arrival'
+import { proseState } from './arrival'
 import { NET_ACTIVITIES } from '../features/scene'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
@@ -132,7 +132,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
     ...storyPart(draft.narration?.story),
     ...(direction ? { direction } : {}),
     ...(outside.length > 0 ? { outside } : {}),
-    ...bystandersPart(bystandersFor(k, arrivalState(k, state, draft) ?? state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast])),
+    ...bystandersPart(bystandersFor(k, proseState(k, state, draft) ?? state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast])),
   }
 }
 
@@ -169,7 +169,8 @@ export function narratedChain(withGate = false): ChainDef {
     // 走進新的地方的那一份：寫正文讀的所在地是去處（和 draftChains 同一條；例 潛入裡走到另一個街區、登出回到身體）
     promptState: (step, ctx, state) => {
       const { draft } = ctx.input as NarratedInput
-      return (step.task === 'narrate' || step.task === 'polish' ? arrivalState(ctx.k, state, draft) : null) ?? newcomerState(ctx.k, state, draft)
+      const joined = newcomerState(ctx.k, state, draft)
+      return (step.task === 'narrate' || step.task === 'polish' ? proseState(ctx.k, state, draft, joined ?? state) : null) ?? joined
     },
     aiInput: (step, ctx) => {
       const { mode, draft } = ctx.input as NarratedInput

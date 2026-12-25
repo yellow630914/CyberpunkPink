@@ -12,7 +12,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { dyeOfColors } from '../../lib/craftView'
 import { hasMarks } from '../../lib/outsideView'
-import { LEGAL_NAME, grade, bumpScript, candidateLine, constructLines, deckSlot, pieceSlot, skinSlot, slotRows, slotsText, withWornSkin } from '../../lib/deckView'
+import { LEGAL_NAME, grade, brokenText, bumpScript, candidateLine, constructLines, deckSlot, pieceSlot, skinSlot, slotRows, slotsText, withWornSkin } from '../../lib/deckView'
 
 /**
  * 角色的「內海」分頁（UI 8.2 節，ITEMS 11.9 節、CYBERSPACE 4.2、4.3 節）：甲板、構裝槽、帶著的腳本、SKIN；右欄是網內的數字。
@@ -29,6 +29,8 @@ const view = computed(() => eng.deck.view())
 const nums = computed(() => eng.deck.numbers())
 const sync = computed(() => eng.deck.sync())
 const deck = computed(() => view.value?.deck ?? null)
+/** 上一場留下的內海重創（ext.net_broken）：哪幾件構裝破損、傷害骰少幾顆（v0.1.6 S4） */
+const broken = computed(() => brokenText(eng.deck.actor ? eng.state.actors[eng.deck.actor]?.ext.net_broken : undefined, (id) => eng.contentName('construct', id) ?? id))
 const rows = computed(() => (view.value ? slotRows(view.value) : []))
 /** 軟珊瑚留下的外觀變化（M6-deep-seas）：有記號才列重設；能不能做（要在 SKIN 店、不在深海）是引擎的 resetShapeBlock */
 const shaped = computed(() => hasMarks(eng.deep.view()))
@@ -125,6 +127,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
         </div>
       </div>
 
+      <p v-if="broken" class="warn-t" data-net-broken>{{ broken }}</p>
       <p class="h mt">構裝槽 {{ view ? slotsText(view) : '0' }}<Hint>構裝與快駭程式共用同一排槽。{{ swapNote }}</Hint></p>
       <div v-if="!deck?.has" class="cgrid" data-testid="slots-empty">
         <ItemSlot v-for="i in 4" :key="i" :item="null" slot-icon="ic-net_weapon" label="空" inert />
@@ -148,7 +151,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           <div class="list">
             <div v-for="c in view?.candidates" :key="c.item" class="row" :class="{ 'is-unavailable': !!reasonOf(c.block) }" :data-cand="c.item">
               <span class="ic"><ItemSlot :item="pieceSlot(c.piece)" size="sm" inert /></span>
-              <span class="nm">{{ c.piece.name }}<small>{{ candidateLine(c) }}</small><small v-if="c.block" class="why">{{ c.block }}</small><ItemInfo :id="c.item" fold data-cand-info /></span>
+              <span class="nm">{{ c.piece.name }}<small>{{ candidateLine(c) }}</small><small v-if="c.block" class="why">{{ c.block }}</small><small v-if="c.note" class="why" data-cand-note>{{ c.note }}</small><ItemInfo :id="c.item" fold data-cand-info /></span>
               <ReasonButton sm :pri="!reasonOf(c.block)" :reason="reasonOf(c.block)" @go="install(c.item)">裝上</ReasonButton>
             </div>
           </div>

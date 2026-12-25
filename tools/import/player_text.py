@@ -643,6 +643,44 @@ def split_branch_sentence(sent: str) -> tuple[str, list[dict]] | None:
     return lead, out
 
 
+# v016-S6：「潘妮在隊上時，她…」「喬不在隊上時，…」：名字查得到人（npc 的 name 完全相同）的，拆成 text_if（在隊上 allies；不在隊上 not in_party）；
+# 沒拆的話整句會直接印給隊上沒有這個人的玩家。；後面沒有自己的條件開頭時接在前一段；形狀不對回 None（整句不動）。
+_RE_BR_PARTY = re.compile(r'([^\s，。：；「」（）]{1,8}?)(不)?在隊上(?:時|的話)\s*[，：:]\s*')
+
+
+def split_party_sentence(sent: str, names: dict[str, str]) -> list[dict] | None:
+    out: list[dict] = []
+    for part in _split_top(sent.strip(), '；'):
+        part = part.strip()
+        if not part:
+            continue   # 句尾的括號搬走之後剩下的「；」
+        m = _RE_BR_PARTY.match(part)
+        if m and m.group(1) in names:
+            who = names[m.group(1)]
+            req = {'all': [{'kind': 'not', 'of': {'kind': 'in_party', 'who': who}}]} if m.group(2) else {'allies': [who]}
+            text = part[m.end():]
+            if not m.group(2):
+                text = re.sub(r'^[她他牠](?!們)', m.group(1), text)   # 條件拿掉之後要看得出是誰
+        elif out:
+            out[-1]['text'] = out[-1]['text'].rstrip('。') + '；' + part
+            continue
+        else:
+            return None
+        out.append({'requires': req, 'text': text})
+    if not out or not all(_branch_text_ok(b['text']) for b in out):
+        return None
+    return [{'requires': b['requires'], 'text': _end_sentence(b['text'])} for b in out]
+
+
+def _party_names(content: dict) -> dict[str, str]:
+    """名字 → npc id（同名的不收，不猜）。"""
+    seen: dict[str, list[str]] = {}
+    for e in content.get('npc', []):
+        if isinstance(e.get('name'), str) and e.get('id'):
+            seen.setdefault(e['name'], []).append(e['id'])
+    return {n: ids[0] for n, ids in seen.items() if len(ids) == 1}
+
+
 def _design_kind(s: str, extra: re.Pattern | None = None) -> str | None:
     """這一段有沒有設計內容：回類別（comment／tick／snake／quest_design），沒有回 None。
     extra：呼叫端另外給的設計字（0h1：任務點專用，見 _RE_QUEST_DESIGN）。"""
@@ -689,9 +727,10 @@ def _design_sentences(s: str) -> list[str]:
     return out
 
 
-def split_design_text(s: str, branches: list | None = None, extra: re.Pattern | None = None) -> tuple[str, list[tuple[str, str]]]:
+def split_design_text(s: str, branches: list | None = None, extra: re.Pattern | None = None, party: dict[str, str] | None = None) -> tuple[str, list[tuple[str, str]]]:
     """一段任務文字 → (留給玩家的敘事, [(類別, 搬走的原文)…])。類別：table、comment、tick、snake、degrade、quest_design。
-    branches 給了一個 list（0by）：形狀固定的「有 `旗標` 時，…」條件分支拆成 { requires, text } 加進去，不進搬走的清單；沒給時照舊整句搬走。"""
+    branches 給了一個 list（0by）：形狀固定的「有 `旗標` 時，…」條件分支拆成 { requires, text } 加進去，不進搬走的清單；沒給時照舊整句搬走。
+    party（名字 → npc id）也給了時，「某人在隊上時，…」同樣拆成分支。"""
     if not isinstance(s, str) or not s:
         return s, []
     moved: list[tuple[str, str]] = []
@@ -717,6 +756,11 @@ def split_design_text(s: str, branches: list | None = None, extra: re.Pattern | 
         if _RE_TABLE_STUB.match(sent):
             moved.append(('table', sent.strip()))
             continue
+        if branches is not None and party:
+            pb = split_party_sentence(sent, party)
+            if pb is not None:
+                branches.extend(pb)
+                continue
         k = _design_kind(sent, extra)
         if k is None:
             kept.append(sent)
@@ -878,6 +922,7 @@ def _quest_ending_note_pass(content: dict, notes: list, stat: dict) -> None:
 
 
 def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:
+    party = _party_names(content)
     for q in content.get('quest', []):
         for n in q.get('nodes', []):
             parts: list[str] = []
@@ -889,7 +934,7 @@ def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: lis
                 # 0gu：先拿掉 🔞 記號（只是作者的標記），再照舊拆設計內容
                 marked = strip_adult_mark(old)
                 # extra（隊友的反應）沒有 text_if 欄位：它的分支句照舊整句搬
-                new, moved = split_design_text(marked, None if prefix.startswith('〔額外') else branches, _RE_QUEST_DESIGN)
+                new, moved = split_design_text(marked, None if prefix.startswith('〔額外') else branches, _RE_QUEST_DESIGN, party)
                 if marked != old:
                     stat.setdefault('quest', {}).setdefault('🔞 記號拿掉', 0)
                     stat['quest']['🔞 記號拿掉'] += 1

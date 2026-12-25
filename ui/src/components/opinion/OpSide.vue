@@ -47,7 +47,7 @@ const sheet = ref(!isPhone())
       <span class="grow" />
       <Hint title="對手">對手每回合有一些公關點，照它的行動表發稿、否認、追擊、寄律師函、下架……；落後時會開價收買、找上門。強度越高，公關點越多。</Hint>
     </div>
-    <p v-if="v.foe.line" class="line" data-foe-line>「{{ v.foe.line }}」<small class="t-fine">——{{ v.foe.name }}的公關</small></p>
+    <p v-if="v.foe.line" class="line" data-foe-line>「{{ v.foe.line }}」<small class="t-fine">——{{ v.foe.name }}</small></p>
     <p v-if="v.foe.steps.length" class="t-fine" data-foe-steps>對手會做：<span v-for="(st, i) in v.foe.steps" :key="st.id" :data-foe-step="st.id">{{ i > 0 ? '、' : '' }}{{ st.label }}</span></p>
     <div v-if="v.foe.last.length" class="last" data-foe-last><small>上一步</small><span v-for="(l, i) in v.foe.last" :key="i">{{ l }}</span></div>
 

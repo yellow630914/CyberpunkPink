@@ -61,7 +61,7 @@ describe('潛入與登出那一步的寫正文請求', () => {
       expect(data, d.action).toContain(TEAM_IN)
       expect(data, d.action).not.toContain('奈奈（跟著你')
       expect(sectionOf(req, 'cast'), d.action).toMatch(/nana：奈奈（.*沒有橋，人在內海外面/)
-      expect(sectionOf(req, 'input')).not.toContain('"outside"')
+      expect(req.messages.map((m) => m.content).join('\n')).not.toContain('"outside"')
     }
     expect(hereTeamRow(g.state, g.k)).toBe('隊伍：奈奈、梅（跟著你一起行動）')
   })
