@@ -4645,6 +4645,7 @@
 | 名字 | 線 | 任務點 | base | 等級與位階 | 戰場 | 戰敗事件 |
 |---|---|---|---|---|---|---|
 | 封網令 | 大家 | ② 副歌之前 | `en_netvigil_censor` | II 首領 | 內海 | `bridge_lock` |
+| 戒律隊員（化身） | 大家 | ② 副歌之前 | `en_netvigil_trooper` | II 雜兵／III 雜兵 | 內海 | `bridge_lock` |
 | 六指琴 | 這杯我請 | ② 老船工阿海 | `en_rouge_collector` | II 精英 | 現實 | `debt_work` |
 | 收線的薇拉 | 絲 | ② 糖罐裡的小椿 | `en_ed_collector` | II 精英 | 現實 | `contract`（篩選關掉走 `ransom`） |
 | 登記簿 | 陛下 | ② 改成誓約（副本第三階段） | `en_ed_lace_concierge` | IV 首領 | 內海 | `pinned` |

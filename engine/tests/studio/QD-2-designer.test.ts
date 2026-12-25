@@ -153,6 +153,18 @@ describe('不變式 3743：任務設計師的目錄照玩家選的區切（desig
     }
   })
 
+  it('敵人（fix-v017）：設計師的 combat 一律是現實的戰鬥，蕾絲、程式、只有構裝的化身與掛在格上的一台不給挑（寫了就開不了戰）', () => {
+    const of = (id: string, key: string): unknown => { const e = winner('enemy', id); return e === undefined ? undefined : e[key] ?? (e.base ? of(e.base as string, key) : undefined) }
+    const seen = new Set<string>()
+    for (const d of all('district')) for (const e of designerCatalog(VIEW, { ...SETTINGS, districts: [d.id] }).enemies as Rec[]) {
+      seen.add(e.id)
+      expect(['lace', 'program'], e.id).not.toContain(of(e.id, 'kind'))
+      expect((of(e.id, 'position') as Rec | undefined)?.size, e.id).not.toBe('overlay')
+      expect(of(e.id, 'weapons') !== undefined || of(e.id, 'constructs') === undefined, e.id).toBe(true)
+    }
+    expect(seen.size).toBeGreaterThan(20)
+  })
+
   it('候選物品：消耗品、雜物、配件，等級不超過選的區；最多 30 筆', () => {
     const c = cat()
     expect(c.items.length).toBeGreaterThan(0)

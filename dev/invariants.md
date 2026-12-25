@@ -6259,3 +6259,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4782 | 平板與手機橫放的提示條只疊在頂列，不蓋地圖、方向鍵與欄位標題 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
 | 4783 | 沒有方向鍵的桌機，地圖也照剩下的高度量；標籤再多，「你」還是整個看得到 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
 | 4784 | 手機與平板的委託頁固定一個畫面高，讓出底下「任務進行中」那一列 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4785 | 正式包每一條任務線的戰鬥都開得了，戰場與人數和資料相符 | dev/work/fix-v017-net-foes.md | `engine/tests/data/fix-v017-fights-open.test.ts`、`fix-v017-net-foes.test.ts` |
+| 4786 | 固定委託每一個現實面、內海面的遭遇與增援，照副本等級與高一級都開得了；目標勢力在現實挑不到那個位階時，改挑沒有勢力的 | dev/work/fix-v017-net-foes.md | `engine/tests/data/fix-v017-fights-open.test.ts` |
+| 4787 | 事件的開戰指示、任務區域、擂台、深海、沉船、暗礁寫的敵人，都進得了那個戰場 | dev/work/fix-v017-net-foes.md | `engine/tests/data/fix-v017-fights-open.test.ts` |
+| 4788 | 任務設計師的敵人清單只列能在現實上場的 | dev/work/fix-v017-net-foes.md | `engine/tests/studio/QD-2-designer.test.ts` |
+| 4789 | 戰鬥開不起來或提交出錯時，畫面提示一句中文、不露內部 id，視窗留著、照常可以離開 | dev/work/fix-v017-net-foes.md | `ui/tests/quest/fix-v017-fight-refused.test.ts` |

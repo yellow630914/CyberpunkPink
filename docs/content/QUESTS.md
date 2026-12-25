@@ -4099,7 +4099,7 @@
    成功：設 `rg_everyone_hyped`。敘述：轉播站的聲量壓過了萬華鏡，公演那晚的場子滿了。
 5. **② 副歌之前**（`want_fight`）｜不寫 at｜條件：`rg_everyone_mio_ok`｜kind：`netfight`
    地點是樂園島演唱會場的同步中樞（伺服器掛在四十二番街上城，戰鬥照 II 級）。公演到第三首，貞網局要在副歌前封網。撐到第四回合結束或打倒封網令就算贏。
-   戰鬥：封網令 ×1（`en_netvigil_censor`，具名敵人，見下）、戒律隊員 ×2（`en_netvigil_trooper` 在內海的版本，II 級）。
+   戰鬥：封網令 ×1（`en_nm_rg_everyone_1`，具名敵人，見下）、戒律隊員 ×2（`en_nm_rg_everyone_2`，在內海的版本，見下）。等級：II。
    戰敗：`bridge_lock`。
    成功：設 `rg_everyone_want_done`；沉溺 +3；貞網局的敵對值 +5。
    失敗：設 `rg_everyone_want_fail`。敘述：公演照常結束、沒有同步，可以再試。
@@ -4122,9 +4122,16 @@
 
 - base `en_netvigil_censor`；II 級首領（四十二番街的伺服器，照 II 級的內海目標值；不照貞網局的等級範圍，2.1 節允許）。
 - 樣子：一個戴細框眼鏡、穿黑色制服大衣的見習審查官化身，手上的平板一直在倒數封網的秒數。
+- 武器：「封條」（手槍原型），神經，花 1 RAM，距離 1～4。「戒尺」（近戰原型），神經，花 1 RAM。
 - 招牌行動：「審查」（標記，友軍打他命中 +2，2 格）；「封網倒數」（每回合開始倒數 −1，倒數到 0 時對方整排被干擾一回合；打倒他的兩個隊員各讓倒數 +1，3 格）；低血大招「未經許可不得」（每場一次，對方一人被干擾，並且他的餘韻加一層，4 格）；控制保護照 4.5 節。
 - AI：prefer `netrunner`；focus 1.2；`never_flee`。倒數剩 1 的那一回合，他只守不攻。
 - 戰敗事件：`bridge_lock`（照貞網局的預設）。
+
+**具名敵人：戒律隊員（化身）**
+
+- base `en_netvigil_trooper`；II～III 級雜兵（制式的戒律隊員只在現實出場，這是他進內海的樣子；「門前」2b 的聖堂子網也用這一筆）。
+- 樣子：穿深灰色立領制服的化身，領口扣到最上面一顆，黑色面罩遮住下半張臉，手上的步槍是一段一段鎖鏈接成的。
+- 武器：「鎖鏈步槍」（步槍原型），神經，花 1 RAM。
 
 ---
 
@@ -4629,7 +4636,7 @@
    失敗：`time +2`。敘述：可以再試。
 4. **③ 安靜的一刻鐘**（`want`）｜不寫 at｜條件：`rg_hush_origin`｜kind：`netfight`
    地點是夜鶯在四十二番街的播報子網（照 II 級）。四十二番街的每一個招牌、每一台自動販賣機都在用林知更的聲音說話。噓要它們全部停一刻鐘。
-   戰鬥：啞鐘 ×1（`en_ng_silencer`，具名敵人，見下）、白蕾絲・播報型 ×2（`en_ng_lace_white`，制式，II 級；白蕾絲會叫人，追蹤度上升）。
+   戰鬥：啞鐘 ×1（`en_nm_rg_hush_1`，具名敵人，見下）、白蕾絲・播報型 ×2（`en_ng_lace_white`，制式，II 級；白蕾絲會叫人，追蹤度上升）。
    戰敗：`pinned`。
    成功：設 `rg_hush_want_done`；沉溺 +3；夜鶯的敵對值 +5；`district_state { district: kabuki42, state: blackout, hours: 1 }`。敘述：AUDIT-quests Q16；近似：整條街暗下來、安靜；「整條街都在聽」寫進正文。
    失敗：敘述：戰敗事件 `pinned`，可以再來。
@@ -4652,6 +4659,7 @@
 
 - base `en_ng_silencer`；II 級精英（四十二番街的子網，照 II 級的內海目標值）。
 - 樣子：一個沒有嘴的化身，胸口嵌著一口銅鐘，鐘舌被一圈蕾絲纏住。
+- 武器：「悶響」（手槍原型），神經，花 1 RAM，距離 1～4。「警棍」（近戰原型），神經，花 1 RAM。
 - 招牌行動：「噤聲」（照 base，命中時目標被干擾，2 格）；「斷訊」（照 base，反應，3 格）；「回音」（白蕾絲每叫來一個增援，他這回合退還 1 點行動點，2 格；具名敵人多給的那一個）。
 - AI：prefer `netrunner`；focus 1.2；flee_below 0.2。
 - 戰敗事件：`pinned`。
@@ -6130,7 +6138,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 打：成功：設 `rg_queen_pick_netfight`。敘述：在聖堂的子網打。
 2b. **聖堂的子網**｜at：同上｜條件：`rg_queen_pick_netfight`｜kind：`netfight`
    霜的化身帶著兩個戒律隊員擋在你面前。
-   戰鬥：霜（替身） ×1（`en_netvigil_agent`，III 級首領）、戒律隊員 ×2（`en_netvigil_trooper`，III 級）。戰敗：`bridge_lock`。
+   戰鬥：霜（替身） ×1（`en_netvigil_agent`，III 級首領）、戒律隊員 ×2（`en_nm_rg_everyone_2`，在內海的版本，資料寫在 `rg_everyone` 那條線）。等級：III。戰敗：`bridge_lock`。
    成功：設 `rg_queen_shuang_down`；貞網局的敵對值 +10。
    失敗：敘述：戰敗事件 `bridge_lock`，可以再來。
 3. **門**（③ 收尾）｜at：`block` 地下層・骨幹｜條件：`rg_queen_want`｜kind：`choice`

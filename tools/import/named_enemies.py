@@ -8,6 +8,7 @@
 
 寫法（ENEMIES 2.1、DATA 6.1）：`named: true`、`base` 指一個制式兵種，只寫和它不同的欄位；數值不寫絕對數字，設計書沒寫的沿用 base（暫定）。
  - 強度係數：引擎對 `named` 的精英與首領預設 ×1.3、少於四人的對決照對決的修正（engine/src/features/enemies/stats.ts），所以只有傳奇人物寫 `strength: 2`。
+ - 「武器：」（只有內海的）：base 只在現實出場、沒有構裝的，寫這一條才進得了內海 → `constructs`（fix-v017）。
  - 招牌行動寫 `{ name, text }`（還沒轉成技能的敘述）；「沿用 base」「照 base」的帶 base 的原句；寫不成名字加說明的句子收進「（原文備註）」一筆，不丟。
  - 輿論戰的具名對手（戰場是輿論、base 是 pr_…）不在這裡：它們是 pr_opponent 的內容（IMP-14、IMP-49）。
  - 戰敗事件寫「自訂」「考核」「織女的預設」的，沒有對應的戰敗事件可指：不寫 `defeat`，沿用 base 的（暫定；列進 unresolved）。
@@ -29,6 +30,7 @@ sys.path.insert(0, HERE)
 
 from lib import md, pack, schema, refs as refs_mod, q_parse  # noqa: E402
 import enemies as EN  # noqa: E402
+import enemies_net as NET  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ROSTER = 'docs/content/ENEMY_ROSTER.md'
@@ -215,7 +217,7 @@ def records_of(tail: list[tuple[int, str]]) -> list[dict]:
 
 
 def cut_labeled(text: str) -> dict[str, str]:
-    """把一筆的本文照標籤切開：desc（樣子）、sig（招牌行動）、ai、head（base 那一句）。"""
+    """把一筆的本文照標籤切開：desc（樣子）、sig（招牌行動）、ai、weap（內海的武器構裝）、head（base 那一句）。"""
     t = text
     out: dict = {}
     # base 那一句（到括號外的第一個句號）
@@ -232,7 +234,7 @@ def cut_labeled(text: str) -> dict[str, str]:
     out['head'] = t[:k]
     body = t[k + 1:]
     pos = {}
-    for lab, pat in (('desc', r'樣子[：:]'), ('sig', r'招牌(?:行動|招式)(?:[：:]|(?=沿用|照|「))'), ('ai', r'AI[：:]'), ('loot', r'掉落[：:]'), ('defeat', r'戰敗(?:事件)?(?:（[^）]*）)?\s*[：:`]')):
+    for lab, pat in (('desc', r'樣子[：:]'), ('sig', r'招牌(?:行動|招式)(?:[：:]|(?=沿用|照|「))'), ('ai', r'AI[：:]'), ('weap', r'武器[：:]'), ('loot', r'掉落[：:]'), ('defeat', r'戰敗(?:事件)?(?:（[^）]*）)?\s*[：:`]')):
         m = re.search(r'(?:^|[。；\s])(' + pat + ')', body)
         if m:
             pos[lab] = (m.start(1), m.end(1))
@@ -461,6 +463,13 @@ def build() -> dict:
                 e['kind'] = km.group(1)
             if re.search(r'humanoid[:：]\s*`?true', rec['text']):
                 e['humanoid'] = True
+            if cut.get('weap') and field_.startswith('內海'):
+                # base 是只在現實出場的兵種時，任務線寫「武器：」給他內海的構裝（寫法同 ENEMY_ROSTER 內海敵人的「武器」）；引擎不收沒有構裝的人進內海
+                cons, ci = NET.parse_constructs(cut['weap'], [], [])
+                if cons:
+                    e['constructs'] = cons
+                for cls, text, reason, _ in ci:
+                    note(cls, name, rec['line'], text, reason)
             if cut.get('desc'):
                 e['desc'] = cut['desc']
             sg = cut.get('sig', '')

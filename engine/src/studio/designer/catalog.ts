@@ -29,6 +29,24 @@ function winners(view: WorldView, kind: string): Rec[] {
 
 const row = (e: Rec, note: string): DesignerRow => ({ id: str(e.id), name: str(e.name) || str(e.id), note })
 
+/**
+ * 這個兵種能在現實的戰鬥裡上場嗎（設計師的 combat 一律是現實）：蕾絲、網內的程式與只寫了構裝的化身只在內海，掛在格上的（position.size 是 overlay）不能當單位，
+ * 寫了就開不了戰（features/enemies/stats.ts 的 wrongField 與 isOverlay）。沒寫的欄位照 base 的。
+ */
+function standsInMeat(all: ReadonlyMap<string, Rec>, e: Rec): boolean {
+  const of = (key: string): unknown => {
+    const seen = new Set<Rec>()
+    for (let at: Rec | undefined = e; at && !seen.has(at); at = all.get(str(at.base))) {
+      if (at[key] !== undefined) return at[key]
+      seen.add(at)
+    }
+    return undefined
+  }
+  const position = of('position')
+  if (['lace', 'program'].includes(str(of('kind'))) || (isRec(position) && position.size === 'overlay')) return false
+  return of('weapons') !== undefined || of('constructs') === undefined
+}
+
 const gradeOf = (e: Rec): number | undefined => (typeof e.grade === 'number' ? e.grade : undefined)
 
 /** 點名的人的描述（DATA 1.4 的描述欄位，有才寫）。 */
@@ -144,8 +162,9 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings): De
     if (n) personRows.push({ id, name: str(n.name) || id, text: personText(n) })
   }
 
-  const enemies: DesignerRow[] = winners(view, 'enemy')
-    .filter((e) => e.npc === undefined)
+  const foes = new Map(winners(view, 'enemy').map((e) => [str(e.id), e]))
+  const enemies: DesignerRow[] = [...foes.values()]
+    .filter((e) => e.npc === undefined && standsInMeat(foes, e))
     .filter((e) => Array.isArray(e.grades) && e.grades.some((g) => typeof g === 'number' && grades.has(g)))
     .filter((e) => e.faction === undefined || factions.has(str(e.faction)))
     .map((e) => row(e, str(e.rank)))

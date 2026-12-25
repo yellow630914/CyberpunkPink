@@ -102,6 +102,17 @@ class TestParsers(unittest.TestCase):
         cut = NE.cut_labeled(r[0]['text'])
         self.assertIn('審查官', cut['desc'])
 
+    def test_net_weapon_line_becomes_constructs(self):
+        """fix-v017：base 只在現實出場的，任務線寫「武器：」給他內海的構裝；不混進樣子與招牌行動。"""
+        tail = [(1, '**具名敵人：封網令**'), (2, ''), (3, '- base `en_netvigil_censor`；II 級首領。'), (4, '- 樣子：一個審查官。'),
+                (5, '- 武器：「封條」（手槍原型），神經，花 1 RAM，距離 1～4。「戒尺」（近戰原型），神經，花 1 RAM。'), (6, '- 招牌行動：「審查」（標記，2 格）。')]
+        cut = NE.cut_labeled(NE.records_of(tail)[0]['text'])
+        self.assertEqual(cut['desc'], '一個審查官。')
+        self.assertNotIn('封條', cut['sig'])
+        cons, issues = NE.NET.parse_constructs(cut['weap'], [], [])
+        self.assertEqual(issues, [])
+        self.assertEqual(cons, [{'id': 'c1', 'class': 'pistol', 'name': '封條', 'type': 'neural', 'ram': 1, 'range': [1, 4]}, {'id': 'c2', 'class': 'melee', 'name': '戒尺', 'type': 'neural', 'ram': 1}])
+
     def test_no_enemy_record_is_skipped(self):
         self.assertEqual(NE.records_of([(1, '**具名敵人**：無。')]), [])
 

@@ -19,7 +19,7 @@ import { lastPosOf, rememberCleared, resumePlace } from './resume'
 import type { GoalAt } from './goal'
 import { advanceOf } from './pay'
 import { achieved, goalAt, goalText, goalView, markerFor, skipStand, standingAt, starOf } from './goal'
-import { foeRef, planGuards, squadOf } from './guards'
+import { foeRef, guardFaction, planGuards, squadOf } from './guards'
 import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry } from './model'
 import {
   ACTIVITY, EXT, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, faceOf, gradeOf,
@@ -524,7 +524,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const { guards, post, second } = plan
   // 增援：詞條可以換勢力、改人數（0 是這一段沒有增援）；跟著這一段碰到的那一場，這一段一場都沒有就不另外生
   const reinforceN = Object.keys(guards).length > 0 ? (fx.reinforce?.count ?? rules.reinforce_count) : 0
-  const reinforceFaction = fx.reinforce?.faction ?? def.target_faction
+  const reinforceFaction = guardFaction(k, state, fx.reinforce?.faction ?? def.target_faction, grade, 'minion')
   const scoutedGuards = (run.setup.scouted?.guards ?? []).includes(n)
   const stealth = run.route.at(-1)?.stealth === true
   // 內海那邊接管了控制節點：連動寫明的控制區（或這張地圖全部的）進 ext.controlled，探索本來就認；是哪個連動接管的另寫 controlled_by

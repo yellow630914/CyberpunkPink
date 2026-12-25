@@ -49,6 +49,24 @@ export const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Ran
 })
 
 /**
+ * 這一位守衛照哪個勢力挑：那個勢力在現實挑不到這個位階的兵種（夜鶯的雜兵都是蕾絲，只在網內）、而沒有勢力的挑得到時，換成沒有勢力的（巡邏無人機那些）。
+ * 不換的話這一組一碰到就開不了戰。和事件的預設敵人（director 的 defaultFoes）、內海面挑不到時同一個退法；沒有人註冊 enemy_pick、兩個都挑不到時照原本的。
+ */
+export function guardFaction(k: Pick<Kernel, 'battle'>, state: GameState, faction: string, grade: number, rank: Rank): string {
+  const source = faction === 'none' ? undefined : k.battle.getUnitSource('enemy_pick')
+  if (!source) return faction
+  const ok = (f: string): boolean => {
+    try {
+      source({ from: 'enemy_pick', faction: f, grade, rank, seed: 'commission/check', stable: true }, { k: k.battle as never, state, side: 'foe', mode: 'meat', grade: grade as never, allyCount: 1 })
+      return true
+    } catch {
+      return false
+    }
+  }
+  return !ok(faction) && ok('none') ? 'none' : faction
+}
+
+/**
  * 一組守衛不能全部都不攻擊（護盾無人機、小天使、狗仔：誰也打不了誰；fix-v014 L3，和子網的 E5 同一個做法）：
  * 第一個帶著同組其他人的 UnitRef（mates），挑兵種時發現整組都不攻擊就把他換成會攻擊的。遭遇卡與開戰用同一份 UnitRef，看到的和打的是同一個。
  */
@@ -173,7 +191,7 @@ export interface GuardPlan {
  * 這一段（run.stage）現實面的守衛分站。grade 是敵人的等級（警戒滿了會比副本的等級高一級）；選路時的預覽不看等級，給副本的等級就好。
  * 縮減（scaleEncounter）照出戰人數，縮完再分站。
  */
-export function planGuards(k: NameKernel, state: GameState, run: Run, face: FaceDef, sheet: Sheet, grade: number): GuardPlan {
+export function planGuards(k: Pick<Kernel, 'content' | 'battle'>, state: GameState, run: Run, face: FaceDef, sheet: Sheet, grade: number): GuardPlan {
   const def = run.def
   const n = run.stage
   const fx = effectsFor(run, n)
@@ -189,7 +207,7 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
   // 執行時縮減（ENEMIES 第 13 節、dev/adr/0075）：預算是對四人的面算的，出戰人數不足四人時每少一人 −1.5 點；模板不改，這裡照人數砍尾巴
   const squad = squadOf(state)
   const scaled = scaleEncounter(wanted, noMain ? encounterPoints(fx.plus.map((p) => p.rank)) : encounterPoints((face.encounter ?? []) as Rank[]), squad)
-  const refs = scaled.foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 && !noMain ? face.attached as unknown[] | undefined : undefined, f.faction ?? def.target_faction))
+  const refs = scaled.foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 && !noMain ? face.attached as unknown[] | undefined : undefined, guardFaction(k, state, f.faction ?? def.target_faction, grade, f.rank)))
   // 詞條多一場遭遇：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放；同樣照人數縮減
   const second = fx.extra ? cells.find((c) => c.mark === 'G' && c.id !== post?.id && !blocked.has(c.id)) : undefined
   const guards: Record<string, GuardGroup> = {}
@@ -208,7 +226,7 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
     const extra = scaleEncounter(fx.extra.ranks.map((rank) => ({ rank })), encounterPoints(fx.extra.ranks), squad)
     extraCut = fx.extra.ranks.length - extra.foes.length
     guards.extra = {
-      foes: sureAttacker(extra.foes.map((f, i) => foeRef(def, n, grade, f.rank, `x${i + 1}`, undefined, faction))), faction, ...defaultGuardText(k, faction),
+      foes: sureAttacker(extra.foes.map((f, i) => foeRef(def, n, grade, f.rank, `x${i + 1}`, undefined, guardFaction(k, state, faction, grade, f.rank)))), faction, ...defaultGuardText(k, faction),
       members: [{ post: second.id, count: extra.foes.length }],
     }
   }

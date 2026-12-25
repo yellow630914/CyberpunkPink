@@ -38,6 +38,7 @@ import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
 import { itemInfoOf, type InfoNames, type ItemInfo } from '../lib/itemInfo'
 import { brandName as infoBrandName } from '../lib/displayName'
+import { STEP_BROKEN, playerReason } from '../lib/refusal'
 import { abilitiesOf, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
@@ -1025,7 +1026,7 @@ export const useEngine = defineStore('engine', () => {
       const pending = f()
       refreshSteps()
       const r = await pending
-      return { status: r.status, ...(r.reason !== undefined ? { reason: r.reason } : {}), ...(r.notices && r.notices.length > 0 ? { notices: r.notices } : {}), reports: r.reports ?? [] }
+      return { status: r.status, ...(r.reason !== undefined ? { reason: playerReason(r.reason) } : {}), ...(r.notices && r.notices.length > 0 ? { notices: r.notices } : {}), reports: r.reports ?? [] }
     } finally {
       clearInterval(timer)
       busy.value = false
@@ -1574,7 +1575,7 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 引擎擋下的原因：ChangeError 的訊息前面有「changes[0]（gear.quick）：」，去掉它只留引擎寫的那一句 */
   const reasonOf = (e: unknown): string | null => {
-    if (e instanceof ActionBlocked) return e.reason
+    if (e instanceof ActionBlocked) return playerReason(e.reason)
     if (e instanceof ChangeError) return e.problems.map((p) => p.replace(/^changes\[\d+\]（[^）]*）：/, '')).join('')
     if (e instanceof Error) return e.message
     return null
@@ -1921,6 +1922,16 @@ export const useEngine = defineStore('engine', () => {
   const queued: Queued[] = []
   /** 開新局、讀檔、回退、回到階段開始、重來戰鬥：狀態換了，留著的草稿都是舊的，全部丟掉 */
   const clearQueued = (): void => { queued.length = 0; clearMemos() }
+  /** run，提交時丟出來的例外也換成 refused 與一句話（fix-v017）：畫面按下去是「等結果、不是 applied 就提示原因」，例外往外丟的話那顆鈕就像沒反應。引擎的錯記到 console。 */
+  async function runDraft(f: Parameters<typeof run>[0]): Promise<ActOutcome> {
+    try {
+      return await run(f)
+    } catch (e) {
+      if (e instanceof ActionBlocked || e instanceof ChangeError) return { status: 'refused', reason: reasonOf(e) ?? STEP_BROKEN, reports: [] }
+      console.error(e)
+      return { status: 'refused', reason: STEP_BROKEN, reports: [] }
+    }
+  }
   /**
    * 把一份（或幾份）報告草稿交給引擎提交（走 commitNarrated：AI 關著就是一般的提交）。草稿做不出來（被擋下）回傳原因。
    * remake(i)：第 i 份草稿（i ≥ 1）若要留著等放行，放行時用它照當下狀態重做；沒給就用原來那一份。
@@ -1938,7 +1949,7 @@ export const useEngine = defineStore('engine', () => {
     let last: ActOutcome = { status: 'applied', reports: [] }
     const all: Report[] = []
     for (const [i, d] of drafts.entries()) {
-      const r = await run(() => game.commitNarrated(d, { mode: 'new', ...(label ? { label } : {}), ...(extra?.direction ? { direction: extra.direction } : {}) }))
+      const r = await runDraft(() => game.commitNarrated(d, { mode: 'new', ...(label ? { label } : {}), ...(extra?.direction ? { direction: extra.direction } : {}) }))
       last = r
       all.push(...r.reports)
       if (r.status !== 'applied') {
@@ -2066,7 +2077,7 @@ export const useEngine = defineStore('engine', () => {
       // 走路不經過 run()：任務鏈列的步驟複本與狀態在這裡同步（換鏈時拿舊步驟問新鏈的 U28 由 run() 的同步段處理，這裡不換鏈）。
       // 走成了的那一步引擎提交完就通知過（onCommit 已經 refresh；之後補上的正文、指南記號也各自通知），不再整份狀態複製第二遍（0bh）；被擋下的沒有提交，照舊刷新（狀態沒變，不算走路以外的變動）
       if (refreshed === seen) refresh(r.status === 'refused')
-      if (r.status === 'refused') return { ok: false, reason: r.reason ?? '現在走不了。' }
+      if (r.status === 'refused') return { ok: false, reason: r.reason ? playerReason(r.reason) : '現在走不了。' }
       return { ok: true }
     },
   }
