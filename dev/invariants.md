@@ -6245,3 +6245,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4768 | 區域狀態讓店關門時，現在做得了的任務點（或開頭）在裡面的那一間照樣進得去（掛點 `world.enter_facility.allow`）；營業時間照舊擋 | v0.1.6；4757 的例外 | `engine/tests/features/fix-v016-quest-door.test.ts` |
 | 4769 | 戰敗的開頭（`defeat_cliffhanger`）在事件視窗已經打開時，`<report>` 帶登場的人 `people`；動態牆與貼文改寫時，原文提到的內容人物與路人都在 `<names>`；「守備只剩 N 個」不進請求 | r56 A1、A6；dev/work/retest-r56.md | `engine/tests/features/fix-v016-r56.test.ts` |
 | 4770 | 選了戰敗多出來的選項（被贖回）而且委託不算失敗時，發起的人回的結果行接在摘要後面（紀錄頁不畫 `results`），治傷那一句看得到 | r56 C1；dev/work/retest-r56.md | `engine/tests/features/M2-defeat.test.ts` |
+| 4771 | 手機與平板上兩個以上的區域狀態與大事標籤收成一個鈕；收著的時候，街區、副本、子網地圖上的「你」與整組方向鍵同時看得到，和標籤數、直播無關 | r56 B；dev/work/retest-r56.md | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4772 | 手機上縮起來的直播目標不蓋住任何方向鍵 | r56 B | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4773 | 事件選項沒有金額門檻、但每種結果都扣的錢標成 `loss`（畫面寫「現金晶片 −N」）；同一段每個選項都一定扣同一個錢包的不寫；有門檻的照舊寫「付」 | r56 B；`director/pay.ts` | `engine/tests/features/fix-v016-S7.test.ts` |
+| 4774 | 有圖示的家具名字放不下就只畫圖示；有空位時房間標籤不蓋家具圖示 | r56 B；`ui/src/lib/areaLabel.ts` | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4775 | 戰敗事件還在選時，手機的三選一不固定在底部；可以接受結果時才固定 | r56 B | `ui/tests/fixui/fix-v016-S7.test.ts` |

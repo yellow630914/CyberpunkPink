@@ -103,14 +103,17 @@ async function retreat() {
   .rail { display: none; }
   .row1 .tag:not(.hot) { display: none; }
   .links { display: none; }
-  .alertbtn { flex: 1 1 140px; }
-}
-/* 手機橫放：抬頭排成一列，高度留給地圖；展開的與確認排在下面 */
-@media (--bp-phone-low) {
+  /* 「第幾段」和按鈕同一排，少一排讓給地圖；展開的說明、警戒明細與確認排在下面 */
   .rh { display: flex; flex-wrap: wrap; align-items: center; }
   .row1, .row2 { display: contents; }
   .grow { display: none; }
+  .stg { order: 1; }
+  .row2 > :not(.alertbtn, .trace) { order: 1; }
+  .alertbtn, .trace { flex: 1 1 140px; }
+  .rh > :not(.row1):not(.row2) { order: 2; flex: 1 1 100%; }
+}
+/* 手機橫放：抬頭排成一列，高度留給地圖；展開的與確認排在下面 */
+@media (--bp-phone-low) {
   .alertbtn, .trace { flex: 1 1 90px; min-width: 90px; }
-  .rh > :not(.row1):not(.row2) { order: 1; flex: 1 1 100%; }
 }
 </style>

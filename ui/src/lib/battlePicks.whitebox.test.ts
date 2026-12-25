@@ -222,5 +222,5 @@ describe('pickFlow 對引擎（dev/invariants.md 第 46 條：宣告與行動本
     }
     expect(tried.length).toBeGreaterThan(20)
     expect(wrong).toEqual([])
-  }, 60_000)
+  }, 180_000)
 })

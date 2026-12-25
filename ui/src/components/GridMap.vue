@@ -1,10 +1,11 @@
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import type { Point } from '../data/types'
 import Icon from './Icon.vue'
 import { useUi } from '../stores/ui'
-import { EDGE_SLACK, fitSpan, viewStart } from '../lib/mapViewport'
+import { EDGE_SLACK, fitRows, fitSpan, viewStart } from '../lib/mapViewport'
+import { labelSpot } from '../lib/areaLabel'
 import { isTouch, withKey } from '../lib/breakpoints'
 import { eatClick } from '../lib/pressTip'
 
@@ -79,6 +80,8 @@ const props = withDefaults(defineProps<{
   keys?: boolean
   /** 整張圖的高度上限（CSS 長度，例：「70dvh」）：寬度跟著縮，圖不會高過對話框 */
   fitHeight?: string
+  /** 有方向鍵的畫面（手機與觸控）：地圖加整組方向鍵要在捲動區的一頁裡看得到，放不下就縮小、再不夠就少畫幾列、跟著 center 捲動（lib/mapViewport 的 fitRows） */
+  fitView?: boolean
 }>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: () => (isTouch() ? '互動' : 'E'), keys: true, slack: EDGE_SLACK })
 
 const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'hover', p: Point | null): void; (e: 'press', p: Point): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
@@ -99,10 +102,16 @@ const PAD: Array<{ d: Point; t: string; a: string; c: string }> = [
 
 /** 視窗：vw × vh 格（小地圖是整張），原點 (ox, oy) 是左上那一格；沒給 viewport 就是整張、原點 0,0 */
 const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
-const vp = computed(() => {
+/** fitView 量到的地方（px）：放地圖的寬與高；還沒量、或沒有方向鍵是 0（不限制） */
+const room = ref({ w: 0, h: 0 })
+const base = computed(() => {
   const v = props.viewport
-  if (!v) return { on: false, vw: props.w, vh: props.h, ox: 0, oy: 0 }
-  const vw = fitSpan(props.w, Math.max(1, Math.floor(v.w)), props.slack), vh = fitSpan(props.h, Math.max(1, Math.floor(v.h)), props.slack)
+  return v ? { vw: fitSpan(props.w, Math.max(1, Math.floor(v.w)), props.slack), vh: fitSpan(props.h, Math.max(1, Math.floor(v.h)), props.slack) } : { vw: props.w, vh: props.h }
+})
+const fit = computed(() => fitRows(base.value.vw, base.value.vh, props.maxCell, room.value.w, room.value.h))
+const vp = computed(() => {
+  const { vw } = base.value, vh = fit.value.rows
+  if (!props.viewport && vh === props.h) return { on: false, vw, vh, ox: 0, oy: 0 }
   const c = props.center ?? { x: Math.floor(props.w / 2), y: Math.floor(props.h / 2) }
   return { on: true, vw, vh, ox: viewStart(c.x, props.w, vw), oy: viewStart(c.y, props.h, vh) }
 })
@@ -129,12 +138,29 @@ const visObjects = computed(() => props.objects.filter(o => {
   for (let dy = 0; dy < o.h; dy++) for (let dx = 0; dx < o.w; dx++) if (fogAt(o.x + dx, o.y + dy) !== 'hidden') return true
   return false
 }))
-/** 房間名寫在左上角；那一角捲出視窗、房間還看得到的，貼著視窗的邊寫 */
+/** 量到的一格邊長（px）、每個房間標籤的寬高（px）；還沒量是 0／沒有（標籤照原樣放左上角） */
+const cellPx = ref(0)
+const tagSize = ref<Record<string, { w: number; h: number }>>({})
+/** 圖示的大小（px）：下面 .obj 的 Icon 用的上限 */
+const ICON_PX = 26
+/** 房間名寫在左上角，讓開家具的圖示（lib/areaLabel）；那一角捲出視窗、房間還看得到的，貼著視窗的邊寫 */
 const areaTags = computed(() => {
   const { on, ox, oy, vw, vh } = vp.value
-  if (!on) return props.areas.map((a) => ({ a, x: a.x, y: a.y }))
-  return props.areas.flatMap((a) => (a.x + (a.w ?? 1) <= ox || a.x >= ox + vw || a.y + (a.h ?? 1) <= oy || a.y >= oy + vh ? [] : [{ a, x: Math.max(ox, a.x), y: Math.max(oy, a.y) }]))
+  return props.areas.flatMap((a) => {
+    const r = { x: a.x, y: a.y, w: a.w ?? 1, h: a.h ?? 1 }
+    if (on) {
+      if (r.x + r.w <= ox || r.x >= ox + vw || r.y + r.h <= oy || r.y >= oy + vh) return []
+      const x = Math.max(ox, r.x), y = Math.max(oy, r.y)
+      Object.assign(r, { x, y, w: Math.min(ox + vw, r.x + r.w) - x, h: Math.min(oy + vh, r.y + r.h) - y })
+    }
+    const size = tagSize.value[a.id], px = cellPx.value
+    if (!size || !px || !a.w || !props.objects.length) return [{ a, x: r.x, y: r.y }]
+    const { x, y } = labelSpot(r, { w: size.w / px, h: size.h / px }, props.objects.filter((o) => !o.ghost), ICON_PX / px)
+    return [{ a, x, y }]
+  })
 })
+/** 名字放不下的家具（有圖示的才收；fix-v016 S7 續）：只畫圖示，名字在說明與唸稿裡，不切成「和室…」 */
+const tight = ref<ReadonlySet<string>>(new Set())
 const visTokens = computed(() => props.tokens.filter(t => inSpan(t.x, t.y) && (t.kind === 'me' || fogAt(t.x, t.y) === 'visible')))
 const box = (x: number, y: number, w = 1, h = 1) => ({ left: `${((x - vp.value.ox) / vp.value.vw) * 100}%`, top: `${((y - vp.value.oy) / vp.value.vh) * 100}%`, width: `${(w / vp.value.vw) * 100}%`, height: `${(h / vp.value.vh) * 100}%` })
 /**
@@ -177,7 +203,8 @@ const wayMark = computed(() => {
 })
 const wrapMax = computed(() => {
   const px = vp.value.vw * props.maxCell + 'px'
-  return props.fitHeight ? `min(${px}, calc((${props.fitHeight}) * ${vp.value.vw} / ${vp.value.vh}))` : px
+  const cap = props.fitHeight ?? (fit.value.maxHeight === null ? undefined : `${Math.floor(fit.value.maxHeight)}px`)
+  return cap ? `min(${px}, calc((${cap}) * ${vp.value.vw} / ${vp.value.vh}))` : px
 })
 
 /**
@@ -186,6 +213,57 @@ const wrapMax = computed(() => {
  * 樣式另外用 overflow: clip（不能被程式或聚焦捲動；不支援的瀏覽器退回 hidden 加這個處理）。
  */
 const gm = ref<HTMLElement | null>(null)
+const wrap = ref<HTMLElement | null>(null)
+/** 往上找會捲動的那一層（地圖那一欄的捲動區） */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p
+  return document.documentElement
+}
+let scroller: HTMLElement | null = null
+/** 方向鍵底下留的空（px） */
+const FIT_FOOT = 8
+function measureRoom() {
+  const el = wrap.value, grid = gm.value, pad = el?.querySelector<HTMLElement>(':scope > .pad')
+  if (!props.fitView || !el || !grid || !scroller || !el.parentElement || el.offsetWidth === 0) return
+  const g = grid.getBoundingClientRect(), p = pad?.getBoundingClientRect()
+  // 沒有方向鍵（桌機），或方向鍵在地圖右邊（橫放的手機，高度另外由樣式管）：不限制
+  if (!p || p.height === 0 || p.top < g.bottom - 1) { if (room.value.h) room.value = { w: 0, h: 0 }; return }
+  const box = getComputedStyle(el.parentElement)
+  const w = el.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)
+  const top = g.top - scroller.getBoundingClientRect().top + scroller.scrollTop
+  const h = Math.max(1, Math.floor(scroller.clientHeight - top - (p.bottom - g.bottom) - FIT_FOOT))
+  if (Math.abs(h - room.value.h) > 1 || Math.abs(w - room.value.w) > 1) room.value = { w, h }
+}
+/** 量字：家具的名字放不放得下、房間標籤多大（只有家園的地圖有這兩種） */
+function measureLabels() {
+  const grid = gm.value
+  if (!grid || grid.clientWidth === 0 || (!props.areas.length && !props.objects.length)) return
+  const px = grid.clientWidth / vp.value.vw
+  if (Math.abs(px - cellPx.value) > 0.5) cellPx.value = px
+  const sizes: Record<string, { w: number; h: number }> = {}
+  for (const el of grid.querySelectorAll<HTMLElement>('.area[data-area]')) sizes[el.dataset.area!] = { w: el.offsetWidth + AREA_GAP, h: el.offsetHeight + AREA_GAP }
+  if (JSON.stringify(sizes) !== JSON.stringify(tagSize.value)) tagSize.value = sizes
+  const off = new Set<string>()
+  for (const el of grid.querySelectorAll<HTMLElement>('.obj .ol[data-fit]')) {
+    const o = el.parentElement!
+    if (el.scrollWidth > o.clientWidth || el.offsetHeight + ICON_LEAST > o.clientHeight) off.add(el.dataset.fit!)
+  }
+  if ([...off].join() !== [...tight.value].join()) tight.value = off
+}
+/** 標籤四周的空（.area 的 margin，兩邊合計，px）；家具裡圖示至少要的高（px） */
+const AREA_GAP = 4
+const ICON_LEAST = 14
+const measure = () => { measureRoom(); measureLabels() }
+let sizes: ResizeObserver | null = null
+onMounted(() => {
+  if (!wrap.value || typeof ResizeObserver === 'undefined') return
+  scroller = props.fitView ? scrollerOf(wrap.value) : null
+  sizes = new ResizeObserver(measure)
+  for (const el of [wrap.value, wrap.value.parentElement, scroller]) if (el) sizes.observe(el)
+  measure()
+})
+onUpdated(measureLabels)
+onBeforeUnmount(() => sizes?.disconnect())
 function resetScroll() {
   const el = gm.value
   if (el && vp.value.on && (el.scrollTop !== 0 || el.scrollLeft !== 0)) { el.scrollTop = 0; el.scrollLeft = 0 }
@@ -214,7 +292,7 @@ function over(e: MouseEvent) {
 </script>
 
 <template>
-  <div class="gm-wrap" data-judge-free :style="{ '--gm-max': wrapMax, '--gm-ratio': vp.vw / vp.vh }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
+  <div ref="wrap" class="gm-wrap" data-judge-free :style="{ '--gm-max': wrapMax, '--gm-ratio': vp.vw / vp.vh }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pick" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
       <div class="pan" :class="{ flat: !vp.on }" :style="panStyle" :data-press-own="ownPress">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' || c.v.quest ? c.v.title : undefined">
@@ -244,10 +322,10 @@ function over(e: MouseEvent) {
         <!-- 設施名字的第一個字：畫在棋子那一層的上面，有任務記號、有人站著都看得到（r48） -->
         <div v-for="c in glyphCells" :key="'gl-' + c.x + ',' + c.y" class="glb" :class="'f-' + c.f" :style="tokBox(c.x, c.y)" aria-hidden="true"><span class="gl" data-fac-glyph :data-gx="c.x" :data-gy="c.y">{{ c.v.glyph }}</span></div>
         <div v-for="a in areas.filter((x) => x.w && x.h)" :key="'box-' + a.id" class="area-box" data-area-box :style="{ ...box(a.x, a.y, a.w, a.h), '--ac': a.color }" />
-        <div v-for="{ a, x, y } in areaTags" :key="a.id" class="area" :style="{ left: box(x, y).left, top: box(x, y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
+        <div v-for="{ a, x, y } in areaTags" :key="a.id" class="area" :data-area="a.id" :style="{ left: box(x, y).left, top: box(x, y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
         <button v-for="o in visObjects" :key="o.id" type="button" class="obj" :class="[{ sel: o.selected }, o.ghost ? 'ghost-' + o.ghost : '', 'rot' + (o.rot ?? 0), objFit(o)]" :style="{ ...box(o.x, o.y, o.w, o.h), '--tone': o.tone }" :title="o.title ?? o.label" :aria-label="o.label" @click.stop="emit('object', o.id)">
-          <Icon v-if="o.icon" :id="o.icon" :size="objFit(o) === 'slim' ? 'min(50%, 16px)' : 'min(70%, 26px)'" fit />
-          <span v-if="!(o.icon && objFit(o) === 'one')" class="ol">{{ o.label }}</span>
+          <Icon v-if="o.icon" :id="o.icon" :size="objFit(o) === 'slim' && !tight.has(o.id) ? 'min(50%, 16px)' : 'min(70%, 26px)'" fit />
+          <span v-if="!(o.icon && objFit(o) === 'one')" class="ol" :class="{ off: o.icon && tight.has(o.id) }" :data-fit="o.icon ? o.id : undefined">{{ o.label }}</span>
         </button>
         <!-- 點棋子就是點它站的那一格（子網的巡邏站在通道上時，棋子不能把點擊吃掉）；自己那一顆照舊不做事；說明與鍵盤焦點留在棋子上 -->
         <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="tokBox(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="t.kind !== 'me' && emit('cell', { x: t.x, y: t.y })"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
@@ -366,6 +444,8 @@ function over(e: MouseEvent) {
 /* 一格寬或一格高的家具：內距與間隔都讓給圖示和名字 */
 .obj.one, .obj.slim { padding: 0; gap: 0; }
 .obj .ol { font-size: clamp(8px, .9vw, 10px); font-weight: 800; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 放不下的名字：留著量（版面換大時要知道放不放得下），不畫 */
+.obj .ol.off { position: absolute; visibility: hidden; max-width: none; }
 .obj.sel { box-shadow: inset 0 0 0 2px var(--a), 0 0 10px var(--a); z-index: 3; }
 .obj.ghost-ok { background: color-mix(in srgb, var(--ok) 35%, transparent); box-shadow: inset 0 0 0 2px var(--ok); z-index: 4; pointer-events: none; }
 .obj.ghost-bad { background: color-mix(in srgb, var(--danger) 35%, transparent); box-shadow: inset 0 0 0 2px var(--danger); z-index: 4; pointer-events: none; }

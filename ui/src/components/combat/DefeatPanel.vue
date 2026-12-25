@@ -122,7 +122,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
       </div>
     </div>
 
-    <div class="da-final" data-defeat-final>
+    <div class="da-final" :class="{ stick: accept && !accept.why }" data-defeat-final>
       <div class="bt-btns">
         <ReasonButton pri :reason="accept?.why" data-defeat-accept @go="acceptIt">{{ accept?.name ?? '接受結果' }}</ReasonButton>
         <HoldButton v-if="retryBtn" data-defeat-retry @fire="emit('retry')" @hint="(t) => (hint = t)">{{ retryBtn.name }}</HoldButton>
@@ -161,10 +161,11 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 .gloss dd { margin: 0 0 var(--space-2); }
 .lines { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); font-size: var(--fs-sm); }
 .da-final { display: grid; gap: var(--space-2); }
-/* 手機：面板直向排，三選一固定在底部 */
+/* 手機：面板直向排；事件演完、可以接受結果時三選一固定在底部。還在選的時候不固定，不蓋住事件的選項（fix-v016 S7 續） */
 @media (--bp-battle-phone) {
   .da-main { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .da-final { position: sticky; bottom: 0; z-index: 2; padding: var(--space-3) 0; background: var(--bg); box-shadow: 0 -2px 0 var(--line); }
+  .da-final.stick { position: sticky; bottom: 0; z-index: 2; }
+  .da-final { padding: var(--space-3) 0; background: var(--bg); box-shadow: 0 -2px 0 var(--line); }
   .da-final .bt-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .da-final .btn { min-height: 44px; padding-inline: var(--space-2); font-size: var(--fs-xs); white-space: normal; line-height: 1.25; }
 }

@@ -60,7 +60,7 @@ const style = computed(() => ({
 <template>
   <section v-if="s" ref="box" class="lw" :class="{ min }" :style="style" aria-label="直播目標" data-live-window>
     <header class="lw-bar" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
-      <b class="ttl">直播目標</b>
+      <b class="ttl"><span class="ttl-l">直播</span>目標</b>
       <span class="mono n" data-goal-count>{{ doneN }}／{{ s.goals.length }}</span>
       <span v-if="s.secret" class="tag warn sm" data-secret>偷播</span>
       <span class="grow" />
@@ -103,7 +103,12 @@ const style = computed(() => ({
 @media (--bp-phone) {
   /* 主畫面手機版底下有一排分頁：浮窗（縮成一條時也是）要在它上面，不能蓋住分頁（0ap U24；--mtabs-h 由主畫面設） */
   .lw { left: 12px; right: 12px; bottom: calc(12px + var(--mtabs-h, 0px) + var(--qbadge-h, 0px) + var(--foot-h, 0px)); width: auto; max-width: none; resize: none; max-height: 50vh; }
+  /* 縮成一條時：窄到放得進方向鍵右邊的空位（360 寬時剩 98px），不蓋住任何一顆；偷播的小標在頂列也有 */
   .lw.min { left: auto; }
+  .lw.min .ttl-l, .lw.min .tag { display: none; }
+  .lw.min .lw-bar { display: grid; grid-template-columns: auto auto; column-gap: var(--space-2); padding: var(--space-1) var(--space-2); }
+  .lw.min .grow { display: none; }
+  .lw.min .ic { grid-area: 1 / 2 / 3 / 3; }
   .lw-bar { cursor: default; }
 }
 </style>

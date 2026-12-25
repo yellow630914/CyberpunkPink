@@ -107,6 +107,8 @@ function fog(x: number, y: number): FogState {
 }
 const tokens = computed<MapToken[]>(() => (view.value && grid.value ? gridTokens(grid.value.people, grid.value.at, patrolTokens(view.value)).map(t => (t.id === 'me' ? { ...t, title: '你的化身' } : t)) : []))
 
+const meAt = computed<Point | null>(() => (grid.value ? { x: grid.value.at[0], y: grid.value.at[1] } : null))
+
 /** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   if (confirm.value) return false
@@ -248,7 +250,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         <OutsideHead :wreck="wreck" :deep="deepOn" />
         <EvergleamHead v-if="evgOn" :view="evgOn" />
         <SinkStrip v-if="isSink" :bars="sink" data-sink-panel />
-        <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的子網圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
+        <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的子網圖`" fit-view :center="meAt" @cell="onCell" @step="onStep" @enter="onEnter" />
         <div class="legend">
           <span v-for="k in LEGEND_ORDER" :key="k"><Icon :id="NODE_INFO[k]!.icon" :size="14" fit />{{ NODE_INFO[k]!.name }}<Hint :text="NODE_INFO[k]!.hint" /></span>
           <span><b class="lk">單</b>單向鏈路</span><span><b class="lk">斷</b>走過就斷</span><span><b class="lk">★</b>目標</span><span><b class="lk">✓</b>處理過了</span><span><b class="lk tk">巡</b>巡邏</span>
@@ -381,6 +383,11 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
   .sub[data-mtab="here"] .tool-sec { display: none; }
   .sub[data-mtab="tools"] .right > :not(.tool-sec) { display: none; }
   .logp { overflow: visible; }
+  /* 地圖與方向鍵要在一頁裡看得到：直播列排到地圖下面，分頁列放得下就和探索回合同一排（放不下才自己一排） */
+  .mapp { display: flex; flex-direction: column; }
+  .lbar { order: 1; margin: var(--space-3) 0 0; }
+  .mh { margin-bottom: var(--space-2); }
+  .mh > .tabs { flex: 0 1 auto; }
   .empty { margin: var(--space-3); }
   .screen { --mtabs-h: 64px; --foot-h: 40px; --live-foot: calc(var(--mtabs-h) + var(--foot-h) + var(--qbadge-h, 0px) + 60px); }
   .logstrip { position: relative; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }

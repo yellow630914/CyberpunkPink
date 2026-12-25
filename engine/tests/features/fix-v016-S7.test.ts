@@ -1,9 +1,10 @@
 // 測試：dev/work/fix-v016.md「S7 手機與小窗」的引擎部分：選項一定要付的錢（director/pay.ts）、迷宮館報名列出沒有甲板的人。
 import { describe, expect, it } from 'vitest'
 import PACK from '../../packs/base/pack.json'
-import { optionPay } from '../../src/features/director/pay'
+import { stagePays } from '../../src/features/director/pay'
 
-type Opt = Parameters<typeof optionPay>[0]
+type Opt = Parameters<typeof stagePays>[0][number]
+const optionPay = (o: Opt) => stagePays([o])[0]!
 const need = { kind: 'money', wallet: 'cash', min: 150 } as never
 const take = (n: number, kind = 'cash') => ({ kind, amount: -n })
 
@@ -22,6 +23,23 @@ describe('不變式（待編號）：選項只寫「選了一定要付」的錢'
   it('沒有金額門檻、或只是給錢的不寫', () => {
     expect(optionPay({ outcomes: { any: [take(150)] } } as Opt)).toEqual([])
     expect(optionPay({ need, outcomes: { any: [{ kind: 'cash', amount: 50 }] } } as Opt)).toEqual([])
+  })
+  it('沒有門檻、每一種結果都扣：同一段還有別的選項不一定扣同一個錢包的錢，就寫出來並標 loss', () => {
+    const coffee = { outcomes: { any: [take(20)] } } as Opt, leave = { outcomes: { any: [] } } as Opt
+    expect(stagePays([coffee, leave])).toEqual([[{ wallet: 'cash', amount: 20, loss: true }], []])
+    // 別的選項扣的是另一個錢包、或只有失敗才扣：也算「不一定扣」
+    expect(stagePays([coffee, { outcomes: { any: [take(5, 'cred')] } } as Opt])).toEqual([[{ wallet: 'cash', amount: 20, loss: true }], [{ wallet: 'cred', amount: 5, loss: true }]])
+    expect(stagePays([coffee, { check: ['negotiate', 12], outcomes: { success: [], fail: [take(9)] } } as unknown as Opt])[0]).toEqual([{ wallet: 'cash', amount: 20, loss: true }])
+    // 有門檻的照舊，不標 loss
+    expect(stagePays([{ need, outcomes: { any: [take(150)] } } as Opt, leave])[0]).toEqual([{ wallet: 'cash', amount: 150 }])
+  })
+  it('這一段每個選項都一定扣同一個錢包（被搶光）：不寫', () => {
+    expect(stagePays([{ outcomes: { any: [take(20)] } } as Opt, { outcomes: { any: [take(80)] } } as Opt])).toEqual([[], []])
+  })
+  it('正式內容：「請他喝杯咖啡」「買一張」寫得出來', () => {
+    const options = (id: string): Opt[] => ((PACK as unknown as { content: { event: Array<{ id: string; options: Opt[] }> } }).content.event.find((e) => e.id === id)!).options
+    expect(stagePays(options('ev_st_end_loosen_dump')).at(-1)).toEqual([{ wallet: 'cash', amount: 20, loss: true }])
+    expect(stagePays(options('ev_st_bridge_fake_pass')).flat()).toContainEqual({ wallet: 'cash', amount: 300, loss: true })
   })
   it('正式內容：有金額門檻的選項，寫出來的錢都不超過門檻；只有失敗才賠的（nt_end_drown_stall）不寫', () => {
     const found: Array<{ id: string; pay: number; min: number }> = []

@@ -107,7 +107,7 @@ function undoStep() {
       <div class="st hide-m bill-st">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日，會結算房租、義體訂閱、債務利息與薪水。付不起的項目，會依順序走下坡路。</Hint></div>
       <div v-if="cityEvents.length" class="st ce-top" data-status-city-events>
         <span v-for="c in cityEvents" :key="c.id" class="tag ce" :class="c.phase === 'on' ? 'warn' : ''" :title="eventTitle(c)" data-status-city-event>{{ c.phase === 'on' ? '進行中' : '預告' }}・{{ c.name }}<span class="ce-left">（{{ c.leftText }}）</span></span>
-        <span class="tag ce-n" :title="cityEvents.map((c) => `${c.name}（${c.leftText}）`).join('、')" aria-hidden="true">大事 {{ cityEvents.length }}</span>
+        <button type="button" class="tag ce-n" :title="cityEvents.map((c) => `${c.name}（${c.leftText}）`).join('、')" :aria-label="`大事 ${cityEvents.length} 件，打開城市地圖看`" data-status-city-open @click="ui.openRoot('city')">大事 {{ cityEvents.length }}</button>
       </div>
       <div class="st hide-t hos-st">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
     </div>
@@ -164,7 +164,7 @@ function undoStep() {
 .st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; min-width: 0; }
 .st b { color: var(--ink); font-weight: 800; }
 .ce-top { gap: var(--space-2); }
-.ce-top .tag.ce-n { display: none; }
+.ce-top .tag.ce-n { display: none; border: 0; font-family: inherit; cursor: pointer; }
 /* .tag 是 inline-flex，text-overflow 對它不生效（0ju-B：標籤被切掉沒有「…」）：這裡換成 block；title 有全文 */
 .ce-top .tag { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22em; }
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
@@ -190,7 +190,8 @@ function undoStep() {
 .status[data-tight~="12"] .info { flex: none; }
 .status[data-tight~="3"] .info { gap: var(--space-3); }
 .status[data-tight~="5"] .ce-n { display: block; }
-@media (--bp-phone) { .hide-m { display: none; } .ce-top { min-width: 7em; flex: 0 1 auto; overflow: hidden; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
+/* 手機：大事只寫件數（名字會被切成「預…」），點了開城市地圖看全部 */
+@media (--bp-phone) { .hide-m { display: none; } .ce-top .tag.ce { display: none; } .ce-top .tag.ce-n { display: block; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status:is(.back, :has(.ce-top)) .qs { flex: none; } .status.back .money-st { display: none; } }
 /* 橫放的手機很矮：只佔一排，快速存讀檔不另起一列 */
 @media (--bp-phone-low) { .status { flex-wrap: nowrap; } .qs { order: 0; flex: none; } }
 @media (--bp-touch) { .ibtn { width: 40px; } .qs { gap: var(--space-1); } .right { gap: var(--space-3); } }

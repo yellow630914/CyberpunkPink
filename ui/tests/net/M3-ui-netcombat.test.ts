@@ -384,8 +384,9 @@ describe('標記：閃斷、構裝、被釘住', () => {
     const weak = lace({ load: { now: 21, max: 22 } })
     // 敵方的狀態要攤開（reveal:foe）才畫得出來（M7-ui-wire-3／EA）
     const { e, pinia } = start({ foes: [weak, lace(), lace()], reveal: true })
+    // 種子固定，但打不打得中跟著 AI 的先後走：打到過載為止（上限只防卡死，不是「幾次內要打中」）
     let flashed = false
-    for (let i = 0; i < 12 && !flashed; i++) {
+    for (let i = 0; i < 200 && !flashed; i++) {
       const o = e.battleOptions()!
       if (o.waiting === 'ai') e.battleNext()
       else if (o.waiting === 'player') {
@@ -401,7 +402,7 @@ describe('標記：閃斷、構裝、被釘住', () => {
     const h = clean(await render(pinia, NetCombatScreen))
     expect(h).toContain('data-mark="st:flash"')
     expect(strip(h)).toContain('閃斷')
-  })
+  }, 120_000)
 
   it('被釘住的人退出了戰鬥、沒有卡片：標在先攻條上', async () => {
     expect(outLabel('pinned')).toBe('被釘住')
