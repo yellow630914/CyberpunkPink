@@ -6264,3 +6264,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4787 | 事件的開戰指示、任務區域、擂台、深海、沉船、暗礁寫的敵人，都進得了那個戰場 | dev/work/fix-v017-net-foes.md | `engine/tests/data/fix-v017-fights-open.test.ts` |
 | 4788 | 任務設計師的敵人清單只列能在現實上場的 | dev/work/fix-v017-net-foes.md | `engine/tests/studio/QD-2-designer.test.ts` |
 | 4789 | 戰鬥開不起來或提交出錯時，畫面提示一句中文、不露內部 id，視窗留著、照常可以離開 | dev/work/fix-v017-net-foes.md | `ui/tests/quest/fix-v017-fight-refused.test.ts` |
+| 4790 | 列得出任務線項目（任務點、牆報、敲門）的地圖頁——街區、要地、牆外——按下去都交給任務，不交給那一頁自己的 use | 大量實玩 Q3 | `ui/tests/quest/fix-v017-outside-knock.test.ts` |
