@@ -8,6 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { EngineLogEntry } from '../lib/engineView'
 import { POOL_NAME, rollMargin } from '../lib/lifeView'
+import type { EventView } from '@engine/src/features/director'
 import { withAdultMark } from '../lib/adultMark'
 
 /**
@@ -73,6 +74,8 @@ const FREE_NOT_DONE: Record<string, string> = {
 }
 function ok() { result.value = null; ui.eventResult = null; emit('dismiss') }
 const warn = (why: string) => ui.toast(why, 'warn')
+/** 選項會扣的錢（引擎 eventView 的 pay）：要付得起才選得了的寫「付 …」；直接扣的（loss）寫「現金晶片 −30」 */
+const payText = (pay: NonNullable<EventView['options'][number]['pay']>): string => pay.map((p) => `${p.loss ? '' : '付 '}${POOL_NAME[p.wallet]} ${p.loss ? '−' : ''}${p.amount.toLocaleString('en-US')}`).join('、').replace(/、付 /g, '、')
 </script>
 
 <template>
@@ -102,7 +105,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
           <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why ?? o.locked ?? undefined" :data-opt="o.id" @click="why ? warn(why) : o.locked ? warn(o.locked) : choose(o.id)">
             <span class="ot" :data-adult="o.scene ? '' : undefined">{{ withAdultMark(o.text, o.scene) }}</span>
             <small v-if="o.check" class="chk">{{ o.check.skill_name }}（{{ o.check.attr_name }}）對 DC {{ o.check.dc }}・成功率 {{ o.check.chance }}%・{{ o.check.roller_name }}擲<template v-if="o.check.assist">・隊友協力 +2</template></small>
-            <small v-if="o.pay" class="chk" data-opt-pay>付 {{ o.pay.map((p) => `${POOL_NAME[p.wallet]} ${p.amount.toLocaleString('en-US')}`).join('、') }}</small>
+            <small v-if="o.pay" class="chk" data-opt-pay>{{ payText(o.pay) }}</small>
             <small v-if="o.locked" class="why">{{ o.locked }}</small>
           </button>
         </div>

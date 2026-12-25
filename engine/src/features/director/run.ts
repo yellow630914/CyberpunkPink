@@ -37,7 +37,7 @@ import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcome
 import { allowedGenders, castForVersion, castSpecFor } from './cast'
 import type { ChainTarget } from './chainTarget'
 import type { OptionPay } from './pay'
-import { optionPay } from './pay'
+import { stagePays } from './pay'
 import { chainTargetOf } from './chainTarget'
 import type { EventEntry, ScopeEntry } from './model'
 import { castPresent, requiresOk, versionsOpen } from './model'
@@ -325,7 +325,7 @@ export interface OptionView {
     /** 成功率（%，成功與大成功） */
     chance: number
   }
-  /** 選了一定要付的錢（有金額門檻、而且每一種結果都扣；只有某些結果才扣的不寫）；沒有就沒有這一欄 */
+  /** 選了一定會扣的錢（每一種結果都扣才算；只有某些結果才扣的不寫）；沒有金額門檻的標 loss，這一段每個選項都一定扣的不寫（pay.ts）；沒有就沒有這一欄 */
   pay?: OptionPay[]
   /** 選了會結束這件事件（最後一段、寫了 ends，或結果裡有指示） */
   ends: boolean
@@ -353,6 +353,7 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
   if (!openEventOf(state)) return null
   const l = load(k, state)
   const options: OptionView[] = []
+  const shown: OptionDef[] = []
   const ids = idsOf(k, state, l.open)
   // 正文、選項的字、鎖著的原因裡的代號換成名字（M7-tuning-engine Q1：AI 關著時畫面看到的就是這份）
   const names = namesOf(k, state, l.open, ids)
@@ -369,10 +370,10 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
         bonus: checkParts(k.stats, state, plan.roller, { attr: plan.attr, skill: spec.skill, tags: plan.tags }, plan.situation).reduce((s, p) => s + p.value, 0), chance: chanceOf(k, state, plan),
       }
     }
-    const pay = optionPay(o)
-    if (pay.length > 0) view.pay = pay
     options.push(view)
+    shown.push(o)
   }
+  stagePays(shown).forEach((pay, i) => { if (pay.length > 0) options[i]!.pay = pay })
   const stageText = l.stage.text ?? ''
   const text = fillNames(l.open.stage === 0 ? [l.body.text, stageText].filter((t) => t.length > 0).join('\n') : stageText || l.body.text, names)
   return {
@@ -880,7 +881,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
 
 /**
  * 選一個選項：回傳報告草稿（純函式）。有檢定的先擲（誰擲、DC 見 planCheck；骰面從存檔的亂數導出，同一個狀態一定一樣），
- * 照成功程度結算那一組效果（內建的事件：照寫的算，錢照區的等級；結算不成立，例如付不出錢，丟 ActionBlocked 並寫出原因）。
+ * 照成功程度結算那一組效果（內建的事件：照寫的算，錢照區的等級；結算不成立丟 ActionBlocked 並寫出原因；錢不夠不算不成立，扣到 0 為止、報告帶提醒）。
  * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示（只開成人場景的不算：場景做完接下一段，4502），就收尾（event.close）：發 activity.end、清掉 open、
  * 把指示變成報告的 launch（fight 開戰鬥、chain 開另一件、start 開登記過而且在 startable 裡的活動、adult_scene 在成功程度對得上 when 而且有人登記 scene 時開場景）。
  */

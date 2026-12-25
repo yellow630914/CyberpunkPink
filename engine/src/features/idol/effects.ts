@@ -57,7 +57,7 @@ export function installEffects(k: Kernel): void {
       return { effect: to === 0 ? null : to === e.amount ? e : { ...e, amount: to } }
     },
     toChanges: (e, ctx) => [{ op: 'idol.guard', who: e.who ?? ctx.actor, bonus: e.amount }],
-    describe: (e, ctx) => `${entryWho(ctx.state, e.who ?? ctx.actor)}這一週${e.amount > 0 ? '能多動用' : '少了'}親衛隊${Math.abs(e.amount)}次。`,
+    describe: (e, ctx) => `${entryWho(ctx.state, e.who ?? ctx.actor)}這一週${e.amount > 0 ? '能多動用' : '少了'}親衛隊 ${Math.abs(e.amount)} 次。`,
   })
 }
 

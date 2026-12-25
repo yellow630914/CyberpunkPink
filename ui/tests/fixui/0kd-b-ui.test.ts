@@ -60,7 +60,7 @@ describe('0kd-B 3：收播結算卡離開那一頁就收掉', () => {
 })
 
 describe('0kd-B 4：★ 進行場景按鈕', () => {
-  it('沒走到 ★：按鈕灰掉並寫出引擎的原因（不是 reason 寫死成 null）', async () => {
+  it('沒走到 ★：腳下不列這顆按鈕（v0.1.6 起；以前灰掉寫原因），引擎照樣說得出原因', async () => {
     const stage1 = (OFFER_A.commission as Rec).stages[0].faces.meat as Rec
     const saved = structuredClone(stage1.goal)
     try {
@@ -73,9 +73,7 @@ describe('0kd-B 4：★ 進行場景按鈕', () => {
       const why = e.commission.sceneBlock()
       expect(why).toBeTruthy()
       const h = await html(pinia, RunTab)
-      const btn = /<button[^>]*data-scene[^>]*>/.exec(h)?.[0] ?? ''
-      expect(btn).toContain('aria-disabled="true"')
-      expect(btn).toContain(`title="${why}"`)
+      expect(h).not.toContain('data-scene')
     } finally { stage1.goal = saved }
   })
 })

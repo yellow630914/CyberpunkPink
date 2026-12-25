@@ -453,8 +453,9 @@ export function onDefeatAccepted(k: Kernel, state: GameState, origin: Origin, re
   if (!run || run.step !== 'play' || !mineOf(run, origin)) return undefined
   const located = result.located === true
   if (result.fails_commission === true) return failReturn(k, run, isRecord(result) ? clone(result) : {}, located)
-  const healed = result.option === RANSOM_OPTION ? ransomHeal(k, state) : { changes: [], lines: [] }
-  return { changes: [...continueChanges(k, state, run, located), ...healed.changes], lines: ['這一趟沒有失敗：你回到這個階段選分支之前，委託還在。', ...healed.lines] }
+  // 被贖回的摘要自己寫了「這一趟的委託還在」，這裡只補治傷那一句
+  const healed = result.option === RANSOM_OPTION ? ransomHeal(k, state) : null
+  return { changes: [...continueChanges(k, state, run, located), ...(healed?.changes ?? [])], lines: healed ? healed.lines : ['這一趟沒有失敗：你回到這個階段選分支之前，委託還在。'] }
 }
 
 /** 戰敗多出來的選項「被贖回」的 id（掛點 defeat.options，能力那邊登記的；這裡只認字串） */

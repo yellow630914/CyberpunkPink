@@ -632,7 +632,7 @@ describe('手機版：面板直向排、三選一固定在底部', () => {
     const media = deathSrc.match(/@media \(--bp-battle-phone\) \{([\s\S]*?)\n\}/)
     expect(media, '要有手機的 media').toBeTruthy()
     expect(media![1]).toMatch(/\.da-main \{ grid-template-columns: minmax\(0, 1fr\)/)
-    expect(media![1]).toMatch(/\.da-final \{[^}]*position: sticky; bottom: 0/)
+    expect(media![1]).toMatch(/\.da-final\.stick \{[^}]*position: sticky; bottom: 0/) // stick：可以接受結果時才固定（事件還在選時不蓋住選項）
     expect(deathSrc).toMatch(/\.da \{ min-width: 0; \}/)
     expect(deathSrc).toMatch(/overflow-wrap: anywhere/)
   })

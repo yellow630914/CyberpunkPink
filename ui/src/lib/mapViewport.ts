@@ -32,3 +32,17 @@ export const HOME_MIN_CELL = 32
 const HOME_PITCH = HOME_MIN_CELL + 2
 /** 家園地圖的視窗：寬 width、高 height 的地方放得下幾格；整張放得下時 fitSpan 畫整張 */
 export const homeViewport = (width: number, height: number): { w: number; h: number } => ({ w: Math.max(3, Math.floor(width / HOME_PITCH)), h: Math.max(3, Math.floor(height / HOME_PITCH)) })
+
+/** 縮小到這個邊長（px）還不夠，就改成少畫幾列、跟著人捲動 */
+export const FIT_MIN_CELL = 24
+const FIT_MIN_ROWS = 5
+/**
+ * 地圖加方向鍵要一次看得到（fix-v016 S7 續）：寬 width、高 height 的地方放 cols × rows 格。
+ * 放得下照原樣；差一點的縮小格子（回傳高度上限）；縮到 FIT_MIN_CELL 還不夠的，格子照原本的大小、少畫幾列。
+ */
+export function fitRows(cols: number, rows: number, maxCell: number, width: number, height: number): { rows: number; maxHeight: number | null } {
+  const cell = Math.min(maxCell, width / cols)
+  if (width <= 0 || height <= 0 || cell * rows <= height) return { rows, maxHeight: null }
+  if (height / rows >= Math.min(cell, FIT_MIN_CELL)) return { rows, maxHeight: height }
+  return { rows: Math.min(rows, Math.max(FIT_MIN_ROWS, Math.floor(height / cell))), maxHeight: null }
+}

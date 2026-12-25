@@ -1,5 +1,7 @@
 // 測試：dev/work/fix-v016.md「S7 手機與小窗」的畫面部分。版面（蓋住、點得到）在瀏覽器量過（390×844、768×1024、1280×800），這裡查樣式與資料。
 // 任務結果卡（結算句、關掉不再跳）在 0kz-live-text-stays.test.ts；迷宮館沒有甲板的人在引擎的 M3-maze.test.ts。
+import { labelSpot } from '../../src/lib/areaLabel'
+import { fitRows } from '../../src/lib/mapViewport'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -114,5 +116,48 @@ describe('不變式（待編號）：看得懂的字', () => {
     const h = await html(pinia, EventBody)
     expect(h).toContain('付 帳戶 1,300')
     expect(h.match(/data-opt-pay/g)).toHaveLength(1)
+    // 沒有金額門檻、直接扣的：寫成損失
+    e.event.view = () => ({ ...view, options: [{ ...view.options[0]!, pay: [{ wallet: 'cash', amount: 30, loss: true as const }] }] }) as never
+    const h2 = await html(pinia, EventBody)
+    expect(h2).toContain('現金晶片 −30')
+    expect(h2).not.toContain('付 現金晶片')
+  })
+})
+
+describe('S7 續：r56 重驗沒過的幾條（手機與住處地圖）', () => {
+  it('房間名讓開家具：左上角被佔就往右、往下找空的；整間都有家具時至少不蓋到圖示；真的沒有才放左上角', () => {
+    const room = { x: 2, y: 1, w: 4, h: 3 }, tag = { w: 1.8, h: 0.8 }
+    expect(labelSpot(room, tag, [], 0.7)).toEqual({ x: 2, y: 1, free: true })
+    expect(labelSpot(room, tag, [{ x: 2, y: 1, w: 1, h: 2 }], 0.7)).toEqual({ x: 3, y: 1, free: true })
+    expect(labelSpot(room, tag, [{ x: 2, y: 1, w: 4, h: 1 }], 0.7)).toEqual({ x: 2, y: 2, free: true })
+    // 一件 4 × 3 佔滿：圖示在正中間，左上角不蓋到它
+    expect(labelSpot(room, tag, [{ x: 2, y: 1, w: 4, h: 3 }], 0.7)).toEqual({ x: 2, y: 1, free: true })
+    expect(labelSpot({ x: 0, y: 0, w: 1, h: 1 }, tag, [{ x: 0, y: 0, w: 1, h: 1 }], 0.7)).toEqual({ x: 0, y: 0, free: false })
+  })
+  it('地圖加方向鍵要一頁看得到：放得下照原樣，差一點縮小格子，再不夠少畫幾列（至少 5 列）', () => {
+    expect(fitRows(11, 9, 36, 342, 300)).toEqual({ rows: 9, maxHeight: null })
+    expect(fitRows(11, 9, 36, 342, 250)).toEqual({ rows: 9, maxHeight: 250 })
+    expect(fitRows(11, 12, 36, 342, 220)).toEqual({ rows: 7, maxHeight: null })
+    expect(fitRows(11, 12, 36, 342, 60).rows).toBe(5)
+    // 還沒量到（SSR、桌機沒有方向鍵）：不限制
+    expect(fitRows(11, 12, 36, 0, 0)).toEqual({ rows: 12, maxHeight: null })
+  })
+  it('街區、副本、子網的地圖都套用；子網手機版的直播列排在地圖後面', () => {
+    const main = src('screens/MainScreen.vue'), sub = src('screens/SubnetScreen.vue')
+    expect(main.match(/<GridMap[^>]* fit-view /g)).toHaveLength(2)
+    expect(sub).toMatch(/<GridMap[^>]* fit-view :center="meAt"/)
+    expect(sub).toMatch(/\.lbar \{ order: 1;/)
+  })
+  it('狀態標籤兩個以上收成一個鈕；狀態列的大事在手機只寫件數、點了開城市地圖', () => {
+    const main = src('screens/MainScreen.vue'), bar = src('components/StatusBar.vue')
+    expect(main).toMatch(/v-if="tagCount > 1"[^>]*data-tags-toggle/)
+    expect(main).toMatch(/\.maphd\.folded :deep\(:is\(\.ds-tags, \.ce-tags\)\) \{ display: none; \}/)
+    expect(bar).toMatch(/data-status-city-open @click="ui\.openRoot\('city'\)"/)
+    expect(bar).toMatch(/\.ce-top \.tag\.ce \{ display: none; \} \.ce-top \.tag\.ce-n \{ display: block; \}/)
+  })
+  it('戰敗事件還在選的時候，底部的按鈕列不固定', () => {
+    const d = src('components/combat/DefeatPanel.vue')
+    expect(d).toContain(':class="{ stick: accept && !accept.why }"')
+    expect(d).not.toMatch(/\.da-final \{[^}]*sticky/)
   })
 })

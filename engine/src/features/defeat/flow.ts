@@ -377,7 +377,9 @@ export function chooseDefeatOption(k: Kernel, state: GameState, id: string): Rep
     result: { battle: pending.battle, event: pending.event, kind: kindOf(k, pending), version: pending.version, fails_commission: pending.fails_commission, option: option.id, ...netResult(pending), ...entryResult(pending) },
   })
   const lines = [...option.lines, ...end.lines]
-  return attachActivityEnd(draft(state, 'defeat.option', option.summary, option.id, [...option.changes, ...end.changes, ...closing(state, pending, [...option.changes, ...end.changes])], { narration: { results: lines } }), end)
+  // 紀錄頁只畫摘要與變更列，不畫 results：發起的人多做的事（贖回後治傷……）接在摘要後面（r56）
+  const summary = pending.fails_commission ? option.summary : `${option.summary}${end.lines.join('')}`
+  return attachActivityEnd(draft(state, 'defeat.option', summary, option.id, [...option.changes, ...end.changes, ...closing(state, pending, [...option.changes, ...end.changes])], { narration: { results: lines } }), end)
 }
 
 /** 內海的戰敗多交回去的三個欄位（現實的不帶，結果照舊）：發起的人（netrun）照這個收一趟。 */
