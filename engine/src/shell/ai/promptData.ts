@@ -12,12 +12,14 @@ import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
 import { segmentOf } from '../../core/util/time'
-import { runPlaceOf, runProgressOf } from '../../features/commission'
+import { LOG_CONTEXT_KEEP } from '../../core/state/archive'
+import { battlePlaceOf, runPlaceOf, runProgressOf } from '../../features/commission'
 import { insideOf } from '../../features/home'
 import { destination } from '../arrival'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { formatAmount } from '../../core/util/money'
+import type { ShellDataDef } from './recipe'
 import { rewardStaples } from './rewardFormat'
 import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, genderRows, genderWho, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, outsideWhy, peopleFor, profileFor, statusOf } from './people'
 
@@ -38,6 +40,43 @@ function leftPlace(k: Kernel, was: Partial<ReportLocation> | undefined, now: Par
   const block = k.content.get<{ id: string; name?: string; facilities?: Record<string, { name?: string }> }>('block', was.block)
   if (was.block !== now.block) return block?.name
   return was.facility && was.facility !== now.facility ? block?.facilities?.[was.facility]?.name : undefined
+}
+
+const TAIL_HEAD = '上一段的結尾'
+
+/** 每週的結算（敵對值衰減、帳單、社群、頻道、偶像）：和這一刻的事無關的數字，不進「之後：」（L9 ⑤f）。 */
+export const SETTLEMENT_ACTIONS: readonly string[] = ['security.decay', 'bill.settle', 'bill.due', 'bill.notice', 'social.weekly', 'channel.weekly', 'idol.weekly']
+
+/** 連著相同的幾行併成一行「（×N）」（L9 ⑤e：五行一樣的「警戒 +2／走了 1 格」）。 */
+function foldSame(rows: readonly string[]): string[] {
+  const out: Array<{ text: string; n: number }> = []
+  for (const text of rows) {
+    const last = out.at(-1)
+    if (last?.text === text) last.n++
+    else out.push({ text, n: 1 })
+  }
+  return out.map((x) => (x.n > 1 ? `${x.text}（×${x.n}）` : x.text))
+}
+
+const SENTENCE_END = new Set('。！？!?\n')
+const QUOTE_OPEN = '「『“', QUOTE_CLOSE = '」』”', CLOSERS = '」』”’）)'
+/** 一段正文的最後 max 個字，從切點後第一個完整的句子開始（L9 ⑤b；對白中間不算句子的開頭）；切點後找不到句子的開頭就照字數切。 */
+export function proseTail(text: string, max: number): string {
+  const chars = Array.from(text)
+  const cut = chars.length - max
+  if (cut <= 0) return text
+  let open = 0, ended = false
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i]!
+    if (ended && open === 0 && i >= cut && c.trim() !== '' && !CLOSERS.includes(c)) return chars.slice(i).join('')
+    if (c === '\n') open = 0
+    else if (QUOTE_OPEN.includes(c)) open++
+    else if (QUOTE_CLOSE.includes(c)) open = Math.max(0, open - 1)
+    // 句尾之後的引號、括號與空白還算同一句的尾巴
+    if (SENTENCE_END.has(c)) ended = true
+    else if (c.trim() !== '' && !CLOSERS.includes(c)) ended = false
+  }
+  return chars.slice(cut).join('')
 }
 
 export function hereTimeRow(s: GameState): string | undefined {
@@ -94,12 +133,14 @@ export function hereTeamRow(s: GameState, k?: Kernel, left?: readonly ActorId[])
 
 /**
  * `here` 的委託現場那一行（待修 0hm；0hf、0gc：副本在二樓的辦公室，正文卻寫成天井市場；月台市的事件寫在阿蓮雜貨門口）：
- * 現實面副本裡，主角的位置（上面的「在：」）還停在進副本前的街區與店，真正在的是副本那一張圖。沒在現實面副本裡沒有這一行。
+ * 現實面副本裡，主角的位置（state.location）還停在進副本前的街區與店，真正在的是副本那一張圖。沒在現實面副本裡沒有這一行。
+ * 有這一行時「在：」與物價不寫（L10 ⑦a：那是副本外的店）；上一段剛做完、下一段還沒開始時寫人還在那一段的圖裡（L10 ⑦c）。
  */
 export function hereRunRow(k: Kernel, s: GameState): string | undefined {
   try {
-    const at = runPlaceOf(k, s)
-    return at ? `委託現場：「${at.commission}」第 ${at.stage} 階段「${at.stageName}」，人在${at.place}裡（「在：」寫的是進副本前站的街區與店，不是現在的地方）` : undefined
+    const now = runPlaceOf(k, s)
+    const at = now ?? battlePlaceOf(k, s)
+    return at ? `委託現場：「${at.commission}」第 ${at.stage} 階段「${at.stageName}」${now ? '' : '剛做完'}，人${now ? '' : '還'}在${at.place}裡` : undefined
   } catch {
     return undefined
   }
@@ -118,7 +159,7 @@ export function hereRunProgressRow(k: Kernel, s: GameState): string | undefined 
     if (p.step === 'done') return `${head}，${p.total} 段都做完了`
     const parts = [head]
     if (p.step === 'face') parts.push(`第 ${p.stage} 段「${p.stageName}」還沒開始`)
-    else parts.push(`現在第 ${p.stage} 段「${p.stageName}」${p.goal ? `，這一段的目標：${p.goal.text.replace(/[。.]$/, '')}（${p.goal.done ? '已達成' : '還沒達成'}）` : ''}`)
+    else parts.push(`現在第 ${p.stage} 段「${p.stageName}」${p.goal ? `，這一段的目標：${p.goal.text.replace(/[。.]$/, '')}（${p.goal.done ? '已達成' : p.goal.here ? '人已經在那裡，還沒做成' : '還沒達成'}）` : ''}`)
     if (p.finished.length > 0) parts.push(`已做完：${names(p.finished)}`)
     parts.push(p.ahead.length > 0 ? `後面還剩：${names(p.ahead)}` : p.step === 'face' ? '這是最後一段' : '後面沒有了，這是最後一段')
     return parts.join('；')
@@ -143,13 +184,15 @@ function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly
  *   gender      主角、這一次涉及的人、隊伍、請求的字裡提到的人的性別與代稱，一人一行（Q7；people.ts 的 genderTextFor）：一般路由只有外觀性別，成人路由才有細節
  *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）；
  *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
+ *               人在現實面的副本裡時「在：」與物價換成「委託現場：」一行（人在哪一張圖）
  *               副本進行中時另有「委託進度：」一行（0la-B）：共幾段與段名、現在第幾段與目標、做完與後面還剩的段名
- *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
+ *   continuity  上一段正文的結尾（最多 300 字，從完整的句子開始）、之後沒寫成正文的紀錄（一份一行，連著相同的併成「（×N）」，不帶每週結算）；
+ *               截筆數與字數時留最近的，寫出來照發生的順序（arrange）。寫一份已經提交的報告時只到它之前（TaskPrompt.at）
  * 已經有人登記同一個種類（功能自己的版本）就不登記內建的。
  */
 export function registerBuiltinData(k: Kernel): void {
   const d = k.prompts.data
-  const define = (def: Parameters<typeof d.define>[0]): void => { if (!d.has(def.id)) d.define(def) }
+  const define = (def: ShellDataDef): void => { if (!d.has(def.id)) d.define(def) }
   define({
     id: 'actor', owner: 'shell', name: '主角摘要',
     rows: (s) => {
@@ -185,14 +228,14 @@ export function registerBuiltinData(k: Kernel): void {
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
       const home = net.places.length > 0 ? undefined : hereHomeRow(k, s)
-      // 物價（0hn）：現實世界的位置才有（在網內時不列）
-      const price = net.places.length > 0 ? undefined : herePriceRow(k, s)
       // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
       const team = hereTeamRow(s, k, q.outside)
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
+      // 物價（0hn）：現實世界的位置才有（在網內時不列）；人在副本裡時不列副本外的店價
+      const price = net.places.length > 0 || run ? undefined : herePriceRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)
-      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
+      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({
@@ -201,17 +244,19 @@ export function registerBuiltinData(k: Kernel): void {
       const reports = s.reports.filter((r) => !r.retracted && r.kind !== 'system')
       let at = -1
       for (let i = reports.length - 1; i >= 0; i--) if (reports[i]!.narration?.text) { at = i; break }
-      const tail = at >= 0 ? Array.from(reports[at]!.narration!.text!).slice(-300).join('') : ''
+      const tail = at >= 0 ? proseTail(reports[at]!.narration!.text!, 300) : ''
       // 上一段是對另一個人做的（0hm；0he：先對 A 談欠錢，再對 B 聊天，正文把 A 的事接到 B 身上）：標出那一段的對象，這一次的人不是他時 AI 才分得出來
       const prevTarget = at >= 0 ? reports[at]!.args?.target : undefined
       const prevName = typeof prevTarget === 'string' && prevTarget !== s.pc && !q.who.includes(prevTarget) ? s.actors[prevTarget]?.name : undefined
       // 上一段寫的是別的街區或別的店（4411；r49：到了四號塔，正文照著上一段寫成天井市場）：標出那一段在哪。走進新地方的那一份寫的是到了的地方（destination）
       const prevPlace = at >= 0 ? leftPlace(k, destination(reports[at]!) ?? reports[at]!.location, s.location) : undefined
       const notes = [...(prevName ? [`那一段寫的是${prevName}，不是這一次的人`] : []), ...(prevPlace ? [`那一段在${prevPlace}，現在已經離開那裡`] : [])]
-      // 沒寫成正文的紀錄：最近的在前（筆數照配方截，留下的是最近的那幾份）
-      const after = reports.slice(at + 1).map((r) => r.outcome.summary).filter((x) => x !== '').reverse()
-      return [...(tail ? [`上一段的結尾${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
+      // 沒寫成正文的紀錄：最近的在前（筆數與字數照配方截，留下的是最近的那幾份；寫出來的順序照 arrange）。只看封存一定留著的那幾份（LOG_CONTEXT_KEEP）
+      const after = foldSame(reports.slice(at + 1).filter((r) => r.outcome.summary !== '').slice(-LOG_CONTEXT_KEEP).filter((r) => !SETTLEMENT_ACTIONS.includes(r.action ?? '')).map((r) => r.outcome.summary)).reverse()
+      return [...(tail ? [`${TAIL_HEAD}${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
     },
+    // 「之後：」照發生的順序（r54 R1-2）；上一段的結尾照舊在最前面
+    arrange: (rows) => (rows[0]?.startsWith(TAIL_HEAD) ? [rows[0], ...rows.slice(1).reverse()] : [...rows].reverse()),
   })
 }
 

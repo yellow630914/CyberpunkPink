@@ -66,6 +66,15 @@ export function inputOf<T = Record<string, unknown>>(req: AiRequest): T {
   }
 }
 
+/** 請求裡寫正文的那一份報告（<report>，JSON；r54 R1-1 起 <input> 不再放第二份）。沒有是空的物件。 */
+export function requestReport<T = Record<string, unknown>>(req: AiRequest): T {
+  try {
+    return JSON.parse(sectionOf(req, 'report') ?? '{}') as T
+  } catch {
+    return {} as T
+  }
+}
+
 /**
  * 分鏡的自動回應（0ek-E：請求是文字）：<input> 的「[n] 」數出段數、「- id: …｜…｜主角／其他人」取可以登場的人（<rules> 有第一人稱鏡頭時不放主角，最多兩個）；
  * 重新分鏡（<task> 以「玩家要改一張」開頭）交一張不帶 after 的；玩家指定位置的照那幾個位置各一張；自動的照「1～N 個」（沒有寫是一張）畫最後那幾段。
@@ -121,7 +130,7 @@ export function goodReply(req: AiRequest): FakeReply {
     case 'narrate':
     case 'polish': {
       const results = (input.results as string[]) ?? []
-      const body = req.task === 'polish' ? String(input.text) : `（假的服務商）${fakeHeadline(input.report)}${results.join('，')}`
+      const body = req.task === 'polish' ? String(input.text) : `（假的服務商）${fakeHeadline(requestReport(req))}${results.join('，')}`
       return { text: `${body}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>` }
     }
     // 成人場景的任務（M4-core-scene-ai）：合規的自動回應。進場景照輸入給的性質（明寫的設定優先）；每回合選一個挑逗或主導（沒有就空的）；

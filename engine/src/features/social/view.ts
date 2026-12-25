@@ -7,7 +7,7 @@ import { FOLLOWERS, readSocial, socialRules } from './model'
 
 export interface SocialView {
   followers: number
-  /** 這一週：發了幾篇、豔名加了幾次、豔名每週的上限 */
+  /** 這一週：發了幾篇、豔名加了幾點、豔名每週的上限（點） */
   week: { posts: number; fame: number; fame_cap: number }
   /** 最近的貼文（新的在前） */
   posts: Post[]

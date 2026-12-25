@@ -4,7 +4,7 @@
 //   第 3 項  寫死「他」的引擎／UI 句子
 import { describe, expect, it } from 'vitest'
 import { FakeProvider, sectionOf } from '../../src'
-import { inputOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport } from '../../src/shell/ai/fakeProvider'
 import { DEAL_FAIL, DEAL_SUCCESS, dealInput, knows, npcOf } from '../../src/features/npcs'
 import { NO_ACTION_WHY } from '../../src/features/npcs/nearby'
 import { hintText } from '../../src/features/npcs/templates'
@@ -42,8 +42,8 @@ describe('0lc-B 第 1 項：對還不認識的人做大請託，對象是請託�
     await game.textIdle()
     const req = fake.requestsFor('narrate').at(-1)
     expect(req, '寫正文要問 AI').toBeDefined()
-    const input = inputOf<{ report: Rec }>(req!)
-    expect(input.report.target).toMatchObject({ id: M6_HEBO })
+    const report = requestReport<Rec>(req!)
+    expect(report.target).toMatchObject({ id: M6_HEBO })
   })
 })
 

@@ -20,7 +20,7 @@ import { exitDraft } from '../../src/features/home'
 import { acceptIntro, introView, questOpening, skipIntro } from '../../src/features/quest'
 import type { AiRequest } from '../../src/shell/ai/provider'
 import type { FakeProviderOpts } from '../../src/shell/ai/fakeProvider'
-import { FakeProvider, inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { NARRATE_MODES, NEXT_RULE, STORY_RULE } from '../../src/shell/ai/freeAction'
 import { OPENING_ACTION, OPENING_MODE, openingAnswers, openingInputOf, openingReports } from '../../src/shell/opening'
 import { makeGame } from '../../src/testkit'
@@ -85,7 +85,7 @@ function formalGame(seed: number, o: FormalOpts = {}): { g: Game; fake: FakeProv
 }
 
 const narrates = (fake: FakeProvider): AiRequest[] => fake.requestsFor('narrate')
-const reqReport = (req: AiRequest): ReqReport => inputOf<{ report: ReqReport }>(req).report
+const reqReport = (req: AiRequest): ReqReport => requestReport<ReqReport>(req)
 const byAction = (g: Game, action: string): Report[] => g.state.reports.filter((r) => r.action === action)
 /** 報告去掉錨（建角那一份）上開場白寫的東西（正文、併進來的報告、用量、思考），比「其他都沒變」用。 */
 function withoutOpening(reports: readonly Report[]): unknown {

@@ -41,7 +41,7 @@ const route = useRoute()
 const noQuick = computed(() => quickGate(eng, route.path).why)
 const eventTitle = (c: (typeof cityEvents.value)[number]): string => `${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`
 /** 放不下就照順序收（每一級收什麼在下面的樣式）：不切字、不掉到第二行。會折行的版面（直放的手機）不收 */
-const TIGHT_LEVELS = 11
+const TIGHT_LEVELS = 12
 const bar = ref<HTMLElement | null>(null)
 function fit(): void {
   const el = bar.value
@@ -96,7 +96,7 @@ function undoStep() {
   <header class="status" :class="{ back }" data-judge-free data-status-bar ref="bar">
     <button v-if="back" type="button" class="btn sm" @click="router.push(inGame ? '/' : '/title')">{{ inGame ? '← 主畫面' : '← 標題' }}</button>
     <div v-else class="logo"><Logo /><span class="hide-m brand">CYBERPUNK PINK</span></div>
-    <b v-if="title" class="ttl">{{ title }}</b>
+    <b v-if="title" class="ttl" :title="title">{{ title }}</b>
     <div v-if="inGame" class="info" data-status-info>
       <div class="sep hide-m" />
       <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m wk">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
@@ -183,10 +183,11 @@ function undoStep() {
 [data-skin="net"] .status { background: var(--bg-1); border-bottom: 3px solid var(--o); }
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
-/* 放不下時收東西的順序：遊戲名 → 大事剩幾天 → 星期與直線 → 第二個敵對的勢力 → 大事併成一個數字 → 街區名（留區） → 敵對值 → 帳單 → 大事 → 欠你的人情 → 靜音鈕（設定裡還有） */
+/* 放不下時收東西的順序：遊戲名 → 大事剩幾天 → 星期與直線 → 第二個敵對的勢力 → 大事併成一個數字 → 街區名（留區） → 敵對值 → 帳單 → 大事 → 欠你的人情 → 靜音鈕（設定裡還有） → 頁名切成「…」（全文在提示裡），時間與錢不縮 */
 .status[data-tight~="1"] .brand, .status[data-tight~="2"] .ce-left, .status[data-tight~="3"] :is(.wk, .sep), .status[data-tight~="4"] .hos + .hos,
 .status[data-tight~="5"] .ce, .status[data-tight~="6"] .blk, .status[data-tight~="7"] .hos-st, .status[data-tight~="8"] .bill-st, .status[data-tight~="9"] .ce-top,
 .status[data-tight~="10"] [data-favor-owed], .status[data-tight~="11"] .mute-btn { display: none; }
+.status[data-tight~="12"] .info { flex: none; }
 .status[data-tight~="3"] .info { gap: var(--space-3); }
 .status[data-tight~="5"] .ce-n { display: block; }
 @media (--bp-phone) { .hide-m { display: none; } .ce-top { min-width: 7em; flex: 0 1 auto; overflow: hidden; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }

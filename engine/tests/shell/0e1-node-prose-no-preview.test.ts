@@ -23,7 +23,7 @@ import { QUEST_ACTIVITY, actNode, openNode, questFeature } from '../../src/featu
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { NEXT_NODES_MAX, nextStory } from '../../src/features/quest/run'
 import { arrive } from '../../src/features/world'
-import { FakeProvider, inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { NEXT_RULE } from '../../src/shell/ai/freeAction'
 import { narrateInputOf } from '../../src/shell/narrated'
 import { makeGame } from '../../src/testkit'
@@ -107,9 +107,9 @@ describe.skipIf(!hasWeek4)('0e1 正式包：第一週 ④ 選「下去打」', (
     const r = await g.commitNarrated(d, { mode: 'new' })
     expect(r.status, r.reason).toBe('applied')
     await g.textIdle()
-    const req = fake.requestsFor('narrate').find((q) => inputOf<{ report?: Rec }>(q).report?.action === 'quest.node')!
+    const req = fake.requestsFor('narrate').find((q) => requestReport<Rec>(q).action === 'quest.node')!
     expect(req).toBeDefined()
-    const report = inputOf<{ report: ReqReport }>(req).report
+    const report = requestReport<ReqReport>(req)
     expect(report.summary).not.toContain('做完了')
     expect(report.next).toEqual(d.narration!.next)
     // 下一點只在 next（<report>），不在玩家讀過的 <story>
@@ -230,14 +230,14 @@ describe('0e1 最小資料：程式組的那一句與 narration.next', () => {
 })
 
 describe('0e1 最小資料：寫正文的請求', () => {
-  it('<report> 有 next（<input> 也有同一份）；system 有 NEXT_RULE；沒有 next 的草稿沒有這個鍵', async () => {
+  it('<report> 有 next；system 有 NEXT_RULE；沒有 next 的草稿沒有這個鍵', async () => {
     const { g, fake } = rig()
     const d = act(g, 'a', '下去打')
     fake.requests.length = 0
     expect((await g.commitNarrated(d, { mode: 'new' })).status).toBe('applied')
     await g.textIdle()
     const req = fake.requestsFor('narrate')[0]!
-    expect(inputOf<{ report: ReqReport }>(req).report.next).toEqual(d.narration!.next)
+    expect(requestReport<ReqReport>(req).next).toEqual(d.narration!.next)
     expect(sectionOf(req, 'report')).toContain('「第一場仗：下去打」')
     expect(req.system).toContain(NEXT_RULE)
     const plain: ReportDraft = { kind: 'social', action: 'toy.x', location: {}, party: [], timeline: [{ layer: 'meat', text: '一件事。' }], changes: [], outcome: { result: 'ok', summary: '一件事。' }, narration: { results: [] } }
@@ -257,7 +257,7 @@ describe('0e1 最小資料：寫正文的請求', () => {
     expect(r.status).not.toBe('refused')
     await g.textIdle()
     const req = fake.requestsFor('narrate')[0]!
-    expect(inputOf<{ report: ReqReport }>(req).report.next).toEqual(d.narration!.next)
+    expect(requestReport<ReqReport>(req).next).toEqual(d.narration!.next)
   })
 })
 

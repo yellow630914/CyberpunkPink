@@ -21,7 +21,7 @@ import { buildCreationReport, creationLimits } from '../../src/features/creation
 import type { CreationDraft } from '../../src/features/creation'
 import { characterFeature } from '../../src/features/character'
 import { equip, gearFeature, unequip } from '../../src/features/gear'
-import { FakeProvider, inputOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, inputOf, requestReport } from '../../src/shell/ai/fakeProvider'
 import { JUDGE_PRONOUN_RULE, JUDGE_WEAR_RULE, WEAR_RULE } from '../../src/shell/ai/freeAction'
 import { HERE_HOME_ROW, hereTimeRow } from '../../src/shell/ai/promptData'
 import { PC_WEAR_FIELD, WEAR_COAT_CLOSED, WEAR_COAT_OPEN, WEAR_NAKED, pronounOf, wearFor } from '../../src/shell/ai/people'
@@ -156,13 +156,14 @@ describe('不變式 3012：判定的 <input> 的 actor 帶 pronoun（建角選�
     expect(pronounOf(rig().game.state, 'nobody')).toBeUndefined()
   })
 
-  it('判定的請求：選了「她」就帶 pronoun；沒選或自訂沒有這個鍵（請求和以前相同）；寫正文的 <input> 不帶', async () => {
+  it('判定的請求：選了「她」就帶 pronoun；沒選或自訂沒有這個鍵（請求和以前相同）；寫正文的 <input> 與 <report> 不帶', async () => {
     const a = rig({ fake: true, profile: { pronoun: '她' } })
     await askFree(a.game, '看看四周')
     const input = inputOf<{ actor: Rec }>(a.fake!.requestsFor('judge').at(-1)!)
     expect(input.actor.pronoun).toBe('她')
     expect(input.actor.name).toBeDefined()
-    expect(JSON.stringify(inputOf(a.fake!.requestsFor('narrate').at(-1)!))).not.toContain('pronoun')
+    const last = a.fake!.requestsFor('narrate').at(-1)!
+    expect(JSON.stringify([inputOf(last), requestReport(last)])).not.toContain('pronoun')
     for (const profile of [undefined, { pronoun: '自訂' }]) {
       const b = rig({ fake: true, ...(profile ? { profile } : {}) })
       await askFree(b.game, '看看四周')

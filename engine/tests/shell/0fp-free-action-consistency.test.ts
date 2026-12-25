@@ -14,7 +14,7 @@ import type { ContentPack } from '../../src'
 import { effectCtx, inFacilityRoom, segmentOf, SEGMENT_IDS } from '../../src'
 import { PROMPT_DEFAULTS } from '../../data'
 import { arrive } from '../../src/features/world'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import type { FakeProvider } from '../../src/shell/ai/fakeProvider'
 import { GOODS_FLOW_RULE, NARRATE_PROMPT, REWARD_SPEND_RULE, REWARD_SPOT_RULE, REWARD_TIME_RULE, splitStuckMoves, stayPart } from '../../src/shell/ai/freeAction'
 import { rewardGoods, rewardOutput } from '../../src/shell/ai/rewardFormat'
@@ -85,7 +85,7 @@ describe('0fp C10：進一間店（同一塊街區、同一區的別塊街區）
     expect(game.state.location).toMatchObject({ block: 'fp_sweet', facility: 'F1' })
     expect(inFacilityRoom(game.k, game.state)).toBe(true)
     expect(r.reports[0]!.narration!.results).toContain('前往：糖街的糖罐')
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toBeUndefined()
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toBeUndefined()
   })
 
   it('同一區的別塊街區的店（C10 去半夢的後門）：人到了那一塊、站上那間店', async () => {
@@ -122,13 +122,13 @@ describe('0fp C10：進一間店（同一塊街區、同一區的別塊街區）
     const stuck = r.reports[0]!.narration!.results!.find((l) => l.startsWith('想前往糖罐，但沒去成：糖罐現在沒有開。營業時間：'))
     expect(stuck).toMatch(/。人還在原來的地方，沒有移動。$/)
     expect((r.run.steps.find((s) => s.id === 'reward')!.result as Rec).unreached).toEqual(['糖罐'])
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toEqual({ not_reached: ['糖罐'] })
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toEqual({ not_reached: ['糖罐'] })
   })
 
   it('沒有交前往：寫正文的 stay 有話裡提到的店名（這一區的店也算），正文只能寫留在原地', async () => {
     const { game, fake } = setup({ items: [] })
     await game.act({ kind: 'free', text: '去糖罐找一位熟客' })
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toEqual({ not_reached: ['糖罐'] })
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toEqual({ not_reached: ['糖罐'] })
     // 站在糖罐裡說「糖罐」：不算沒到
     expect(stayPart(game.k, { ...game.state, location: { ...game.state.location, facility: 'F1' } }, '在糖罐找一位熟客', [])).toEqual({})
   })
@@ -199,7 +199,7 @@ describe('0fp C10：時間——結果寫這一次總共花的，和時鐘一樣
     expect(results).toContain('時間：一共過了 2 小時 30 分鐘')
     expect(results.join('\n')).not.toContain('時間：過了')
     expect(minutesOf(game.state.time) - t0).toBe(150)
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.minutes).toBe(150)
+    expect(requestReport<Rec>(narrateReq(fake)).minutes).toBe(150)
     expect(inputOf<Rec>(rewardReq(fake)).minutes).toBe(90)
   })
 
@@ -209,7 +209,7 @@ describe('0fp C10：時間——結果寫這一次總共花的，和時鐘一樣
     const r = await game.act({ kind: 'free', text: '四處看看' })
     expect(r.reports[0]!.narration!.results!.join('\n')).not.toContain('時間：')
     expect(minutesOf(game.state.time) - t0).toBe(90)
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.minutes).toBe(90)
+    expect(requestReport<Rec>(narrateReq(fake)).minutes).toBe(90)
   })
 
   it('foldActionTime：幾筆 time 合成一行放在第一筆的位置；沒有 time、或對不到那一行，原樣回傳同一份', () => {

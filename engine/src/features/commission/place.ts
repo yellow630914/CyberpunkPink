@@ -96,8 +96,8 @@ export interface RunProgress {
   finished: string[]
   /** 後面還沒開始的段名（不含現在這一段） */
   ahead: string[]
-  /** 這一段的目標一句話與做到了沒有（step 是 play 才有） */
-  goal?: { text: string; done: boolean }
+  /** 這一段的目標一句話與做到了沒有（step 是 play 才有）；here 是人已經站在要動手的那一格、還沒做成（有才有） */
+  goal?: { text: string; done: boolean; here?: true }
 }
 
 export function runProgressOf(k: Kernel, state: GameState): RunProgress | undefined {
@@ -111,7 +111,7 @@ export function runProgressOf(k: Kernel, state: GameState): RunProgress | undefi
   let goal: RunProgress['goal']
   if (run.step === 'play') {
     const g = goalView(k, state, run)
-    goal = { text: g.text, done: g.done }
+    goal = { text: g.text, done: g.done, ...(g.here ? { here: true as const } : {}) }
   }
   return { commission: run.def.name ?? run.def.id, total, step: run.step, stage: cur, stageName: names[cur - 1] ?? '', names, finished, ahead, ...(goal ? { goal } : {}) }
 }

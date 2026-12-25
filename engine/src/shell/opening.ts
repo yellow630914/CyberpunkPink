@@ -104,6 +104,8 @@ export function openingInputOf(k: Kernel, state: GameState, covered: readonly Re
       ...(parts.next.length > 0 ? { next: parts.next } : {}),
     },
     results: covered.flatMap((r) => r.narration?.results ?? []),
+    // 合成的那幾份從錨開始排在後面：前文只到錨之前（r54 R1-3）
+    at: anchor.id,
     ...storyPart(parts.story),
     ...bystandersPart(bystandersFor(k, state, [...ids, ...state.party])),
   }

@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature } from '../../src'
 import { PROMPT_DEFAULTS } from '../../data'
-import { FakeProvider, inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { NARRATE_PROMPT, STAY_RULE, splitStuckMoves, stayPart } from '../../src/shell/ai/freeAction'
 import { effectCtx } from '../../src'
 import { makeGame } from '../../src/testkit'
@@ -71,7 +71,7 @@ describe('0ds 1：去不了的「前往」換成一行沒去成的結果', () =>
     expect(game.state.location).toMatchObject({ block: 'b_ok' })
     expect(r.reports[0]!.narration!.results!.join('\n')).not.toContain('沒去成')
     expect(sectionOf(narrateReq(fake), 'results')).not.toContain('沒去成')
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toBeUndefined()
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toBeUndefined()
   })
 
   it('不認得的街區 id 照舊整批退回重試（AI 寫錯，不是去不了）', async () => {
@@ -94,13 +94,13 @@ describe('0ds 2：寫正文的 report.stay', () => {
   it('玩家的話提到鯨落、位置沒變：report.stay.not_reached 有「鯨落」（就算算回報什麼都沒交）', async () => {
     const { game, fake } = setup({ json: { items: [] } })
     await game.act({ kind: 'free', text: '我前往鯨落' })
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toEqual({ not_reached: ['鯨落'] })
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toEqual({ not_reached: ['鯨落'] })
   })
 
   it('沒提到任何地方、或提到的就是現在站的街區：沒有這個鍵（請求和以前相同）', async () => {
     const { game, fake } = setup({ json: { items: [] } })
     await game.act({ kind: 'free', text: '看看四周' })
-    expect(Object.keys(inputOf<{ report: Rec }>(narrateReq(fake)).report)).not.toContain('stay')
+    expect(Object.keys(requestReport<Rec>(narrateReq(fake)))).not.toContain('stay')
     const { game: g2 } = setup({ json: { items: [] } })
     expect(stayPart(g2.k, g2.state, '我在潛艙店街看看', [])).toEqual({})
   })

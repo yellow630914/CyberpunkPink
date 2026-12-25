@@ -130,13 +130,14 @@ describe('B028：重創記是哪一件構裝，下一場帶進來、不能用（
     nextBattle(g)
     const run = liveRun(g)
     const pc = pcOf(g)
-    // 第一次輕（武器構裝先破：cs_tw_gun），第二次本來就有破損 = 重（下一個武器構裝：cs_tw_blade）
+    // 第一次輕（武器構裝先破：cs_tw_gun），第二次本來就有破損 = 重（指名光刃；先把槍當成沒壞，光刃才不是最後一件攻擊構裝）
     expect(breakOne(run, pc)).toBe('cs_tw_gun')
     expect(pc.ext.net).toMatchObject({ broken: ['cs_tw_gun'] })
     expect(carryOf(pc)).toEqual([])
-    expect(breakOne(run, pc)).toBe('cs_tw_blade')
+    ;(pc.ext.net as { broken: string[] }).broken = ['cs_tw_jam']
+    expect(breakOne(run, pc, undefined, 'cs_tw_blade')).toBe('cs_tw_blade')
     expect(carryOf(pc)).toEqual(['cs_tw_blade'])
-    expect(pc.ext.net).toMatchObject({ heavy: true, broken: ['cs_tw_gun', 'cs_tw_blade'] })
+    expect(pc.ext.net).toMatchObject({ heavy: true, broken: ['cs_tw_jam', 'cs_tw_blade'] })
     await jackOut(g)
     expect(conds(g)).toContain(BROKEN_CONDITION)
     expect(extOf(g)).toEqual(['cs_tw_blade'])
@@ -146,8 +147,8 @@ describe('B028：重創記是哪一件構裝，下一場帶進來、不能用（
     const { game: g } = makeNetBattleGame({ noBattle: true })
     nextBattle(g)
     const run = liveRun(g)
-    breakOne(run, pcOf(g))
-    breakOne(run, pcOf(g))
+    breakOne(run, pcOf(g), undefined, 'cs_tw_jam')
+    breakOne(run, pcOf(g), undefined, 'cs_tw_blade')
     await jackOut(g)
     const u = nextBattle(g)
     // 開打的報告交代了誰帶著沒修好的重創
@@ -158,10 +159,10 @@ describe('B028：重創記是哪一件構裝，下一場帶進來、不能用（
     // 破損的是近戰構裝：換上它，近戰攻擊灰掉並寫原因
     u.wield = u.weapons.findIndex((w) => w.id === 'cs_tw_blade')
     expect(g.k.battle.getAction('net_melee')!.blocks!(liveRun(g), u).join('')).toContain('破損')
-    // 又被重創一次：記在 carry 裡的有兩件
+    // 又被重創一次：槍是最後一件攻擊構裝，不壞、記成少一顆骰（fix-v015b R3）
     const again = liveRun(g)
-    expect(breakOne(again, pcOf(g))).toBe('cs_tw_gun')
-    expect(carryOf(pcOf(g))).toEqual(['cs_tw_blade', 'cs_tw_gun'])
+    expect(breakOne(again, pcOf(g))).toBe('dice')
+    expect(carryOf(pcOf(g))).toEqual(['cs_tw_blade', 'dice'])
   })
 
   it('帶進來的原樣帶回去：這一場沒有新的破損也沒有修，戰後不再寫（狀況與 ext 都不變）', async () => {

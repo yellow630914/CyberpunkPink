@@ -177,7 +177,7 @@ export interface UnitMark {
 const JAM_FALLBACK: Record<string, string> = { jam_weapon: '武器構裝停用', jam_defense: '防護構裝停用', jam_tool: '工具構裝停用' }
 
 /**
- * 一張卡片上的標記：閃斷（到那個狀態結束）、被停用的構裝、破損的槽、標記、重創、我方的檔位。
+ * 一張卡片上的標記：閃斷（到那個狀態結束）、被停用的構裝、破損的槽、少的傷害骰、標記、重創、我方的檔位。
  * 被釘住的人退出了戰鬥、沒有卡片，標在先攻條上（outLabel）。
  */
 export function unitMarks(cell: CellUnit, raw: BattleUnit | undefined, net: NetUnitView | undefined): UnitMark[] {
@@ -191,6 +191,7 @@ export function unitMarks(cell: CellUnit, raw: BattleUnit | undefined, net: NetU
     else if (id in JAM_FALLBACK) out.push({ key: `st:${id}`, text: cell.statuses[i] === id ? JAM_FALLBACK[id]! : cell.statuses[i]!, tone: 'warn' })
   })
   for (const b of net?.broken ?? []) out.push({ key: `broken:${b.id}`, text: `破損：${b.name}`, tone: 'warn' })
+  if (net?.diceLoss) out.push({ key: 'dice', text: `傷害骰 −${net.diceLoss}`, tone: 'warn', title: '受了破損：最後一件武器構裝不會壞，改成傷害骰變少。' })
   if (net?.heavy) out.push({ key: 'heavy', text: '重創', tone: 'warn', title: '這一場被重創過，結束時會留下狀況。' })
   const mark = raw ? markOf(raw) : undefined
   if (mark) out.push({ key: 'mark', text: `標記 +${mark.bonus}`, tone: 'info', title: '被標記：打他命中加值，直到他過載。' })

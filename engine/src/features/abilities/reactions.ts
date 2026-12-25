@@ -7,6 +7,7 @@ import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, Ker
 import { AREA_SPLASH_TAG, amount, FLASH, LOSE_TURN, isWounded, onField, unitsOf } from '../../core'
 import { colIn, layerOf } from './column'
 import { withStop } from './format'
+import { netWeaponBlocks } from './netweapon'
 import { heldGun, needsBlocks, rangeBlock, whenBlocks } from './conditions'
 import { requestMove } from './social'
 import { adminNeed, bumpUses, costOf, usageBlocks } from './use'
@@ -233,6 +234,8 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       if (trig.by && !byHolds(run, holder, trig.by, e)) continue
       if (whenBlocks(run, holder, m.when).length) continue
       if (!hasWork(run, holder, on, m, e, reach)) continue
+      // 只有一擊的反應（原樣奉還）：內海的武器構裝用不了就不觸發、不扣消耗
+      if (!m.react && netWeaponBlocks(run, holder, m).length) continue
       if (usageBlocks(run, holder, ab).length) continue
       const cost = costOf(run, holder, ab)
       if (spendsPcFavor(run, holder, cost) || !run.canAfford(holder, cost)) continue

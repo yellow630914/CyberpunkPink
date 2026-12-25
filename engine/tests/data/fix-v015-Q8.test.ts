@@ -140,8 +140,8 @@ describe('fix-v015 Q8：誰能當機師', () => {
     effect(g, { kind: 'mech_grant', frame: 'mf_salvager_1', pilot: '$pc' })
     const r = routeOffers(g.k, g.state)
     expect(r.pilots).toEqual([])
-    expect(r.yard.block).toBe('沒有還沒有機甲的機師。')
-    expect(bidBlock(g.k, g.state, { key: r.auction.offers[0]!.key })).toBe('沒有還沒有機甲的機師。')
+    expect(r.yard.block).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
+    expect(bidBlock(g.k, g.state, { key: r.auction.offers[0]!.key })).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
   })
 
   it('④ 任務寫好的機師照樣拿到；綁在沒有路數的人身上的舊機甲領得走、看得到', () => {

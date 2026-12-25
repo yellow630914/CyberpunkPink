@@ -15,7 +15,7 @@
 
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
-import type { PromptDataQuery } from '../../core/action/promptData'
+import type { PromptDataDef, PromptDataQuery } from '../../core/action/promptData'
 import { readGuard } from '../../core/util/clone'
 import { isRecord } from '../../core/util/sanitize'
 import { isSceneKind } from '../../core/action/describe'
@@ -122,6 +122,14 @@ export function fieldsOf(item: RecipeItem, tune: RecipeTune | undefined): Record
   return { ...(item.fields ?? {}), ...(tune?.fields ?? {}) }
 }
 
+/**
+ * 外殼內建的資料種類可以多給 arrange：照筆數與字數截完之後，留下的那幾筆寫進請求的順序（純函式）。
+ * rows 是「最該留的在前」；寫出來要照別的順序時用（continuity：截的時候留最近的，寫出來照發生的順序）。
+ */
+export interface ShellDataDef extends PromptDataDef {
+  arrange?(rows: readonly string[]): string[]
+}
+
 /** 照字數截：一行一筆照順序加，加上去會超過 chars 的那一筆與之後的都不要（每一行算它的字數加一個換行）。 */
 export function clipRows(rows: readonly string[], chars: number): string[] {
   const out: string[] = []
@@ -153,7 +161,8 @@ export function recipeData(k: Kernel, state: GameState, items: readonly RecipeIt
     const paths = changed?.() ?? []
     if (paths.length) throw new Error(`注入配方的資料 ${item.kind}（${def.owner}）直接改了狀態：${paths.join('、')}`)
     const list = clipRows((Array.isArray(rows) ? rows : []).filter((r): r is string => typeof r === 'string' && r.trim() !== '').slice(0, n), charsOf(item, tune[item.kind]))
-    if (list.length > 0) out.push([item.kind, list.join('\n')])
+    const arrange = (def as ShellDataDef).arrange
+    if (list.length > 0) out.push([item.kind, (arrange ? arrange(list) : list).join('\n')])
   }
   return out
 }

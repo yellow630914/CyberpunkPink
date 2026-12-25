@@ -130,7 +130,7 @@ const tabs = [{ id: 'mine', label: '發文' }, { id: 'feed', label: '動態牆' 
             </ul>
             <p v-if="preview.take.buzz" class="t-fine" data-buzz-preview>{{ preview.take.buzz.line }}</p>
           </div>
-          <p v-if="preview.fame" class="t-fine" data-fame>這一區（{{ e.social.districtName(preview.fame) }}）的豔名 +1（這週還能加 {{ fameLeft }} 次）</p>
+          <p v-if="preview.fame" class="t-fine" data-fame>這一區（{{ e.social.districtName(preview.fame) }}）的豔名 +{{ preview.fame_pts }}（這週發文最多還能加 {{ fameLeft }} 點）</p>
           <p class="t-fine" data-cost>會扣 1 次、花 {{ preview.minutes }} 分鐘</p>
         </div>
         <ReasonButton data-sfx="confirm" pri :reason="reason" data-post @go="doPost">發文</ReasonButton>

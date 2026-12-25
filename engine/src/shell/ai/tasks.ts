@@ -57,6 +57,11 @@ export interface TaskPrompt {
   said?: string
   /** 這一份寫的是內海時，沒跟進去、留在外面的隊友（注入配方的 here 與 cast 照它寫；沒給就照狀態算） */
   outside?: string[]
+  /**
+   * 這一份請求寫的是哪一份已經提交的報告（報告的 id；散文槽、開場白、重寫、續寫；r54 R1-3）：組提示詞時，那一份自己與排在它後面的報告都當作還沒有
+   * （前文只到它之前為止）。沒給、或日誌裡沒有這一份就照狀態
+   */
+  at?: string
   /** 這一次講的地方（M7-context-core；例：委託所在的區）：場景層的地點照它挑，不問 here。DescRef 是 { 描述的 kind, id } */
   where?: DescRef[]
   /** 這一次講的勢力（M7-context-core；例：對手）：場景層的勢力排在最前面（只給 id，照 rank 找第一個讀得到的 faction 描述） */

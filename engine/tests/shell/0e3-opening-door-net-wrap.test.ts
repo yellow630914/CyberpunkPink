@@ -21,7 +21,7 @@ import { diveDraft, unplugDraft } from '../../src/features/colony'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
-import { FakeProvider, inputOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport } from '../../src/shell/ai/fakeProvider'
 import { COVERED_RULE, NARRATE_MODES, NARRATE_PROMPT, NET_RULE, NET_WRAP_RULE, PROSE_OUTPUT } from '../../src/shell/ai/freeAction'
 import { netWrapOf } from '../../src/shell/ai/net'
 import { BUILTIN_REGEX, NET_MARK, effectiveRegex, processProse, wrapNet } from '../../src/shell/ai/regex'
@@ -194,13 +194,13 @@ describe('0e3 最小資料：寫正文走一次', () => {
     expect(stored.startsWith(`${NET_MARK}訊號是粉的。\n${NET_MARK}你往下沉。`)).toBe(true)
     const req = fake.requestsFor('narrate')[0]!
     expect(req.system).toContain(PROSE_OUTPUT)
-    expect(inputOf<{ report: { net?: Net } }>(req).report.net?.edge).toBeUndefined()
+    expect(requestReport<{ net?: Net }>(req).net?.edge).toBeUndefined()
   })
 
   it('跨界（enter）、模型沒包：不動（哪幾段在網內只有模型知道）；請求的 net 有 edge', async () => {
     const { fake, stored } = await writeOnce(false, flagTo(true), '你躺進艙裡。\n訊號是粉的。\n<covered></covered>')
     expect(stored).not.toContain(NET_MARK)
-    expect(inputOf<{ report: { net?: Net } }>(fake.requestsFor('narrate')[0]!).report.net?.edge).toBe('enter')
+    expect(requestReport<{ net?: Net }>(fake.requestsFor('narrate')[0]!).net?.edge).toBe('enter')
   })
 
   it('不在網內：模型寫了沒關的 <net> 也不動（和以前一樣）', async () => {

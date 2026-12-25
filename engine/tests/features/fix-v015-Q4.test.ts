@@ -1,8 +1,9 @@
 // v0.1.5 Q4（使用者 2026-12-24）：內海敵人的最後一件攻擊構裝不會壞，改成這一場傷害骰少 1 顆（以前壞了就整場不還手）。
-//   ① 只改敵人：我方、夥伴照舊會壞；敵人還有別的攻擊構裝時照舊壞一件
+// 我方後來也照同一份規則（使用者 2026-12-25；fix-v015b R3，我方的測試在 fix-v015b-R3.test.ts）。
+//   ① 還有別的攻擊構裝時照舊壞一件
 //   ② 只剩干擾的不算能還手：有傷害的那一件不壞
-//   ③ net.break 指名敵人的最後一件，一樣改成少 1 顆
-//   ④ 敵人的傷害骰最多少到一半，之後的破損不再少（不能換一種方式打不出傷害）
+//   ③ net.break 指名最後一件，一樣改成少 1 顆
+//   ④ 傷害骰最多少到一半，之後的破損不再少（不能換一種方式打不出傷害）
 //   ⑤ 敵方單位帶著上一場的重創開打也照這條
 //   ⑥ 只剩近戰的敵人往第 1 格走，走到就打
 // 不變式：4685～4689、4699。CYBERSPACE 6.5 節。
@@ -50,12 +51,12 @@ describe('Q4：敵人的最後一件攻擊構裝不壞', () => {
     expect(k.battle.getAction('net_attack')!.blocks!(run, f)).toEqual([])
   })
 
-  it('有兩件的敵人：先照舊壞一件，剩一件之後改成少骰；我方兩件都會壞', () => {
+  it('有兩件的敵人：先照舊壞一件，剩一件之後改成少骰；我方一樣', () => {
     const { run, a, f } = rig(ally([gun('g1'), gun('g2')]), foe([gun('c1'), blade('c2')]))
     expect([breakOne(run, f), breakOne(run, f)]).toEqual(['c1', 'dice'])
     expect(net(f)).toMatchObject({ broken: ['c1'], dice_loss: 1 })
-    expect([breakOne(run, a), breakOne(run, a)]).toEqual(['g1', 'g2'])
-    expect(net(a).dice_loss).toBeUndefined()
+    expect([breakOne(run, a), breakOne(run, a)]).toEqual(['g1', 'dice'])
+    expect(net(a)).toMatchObject({ broken: ['g1'], dice_loss: 1 })
   })
 
   it('只剩干擾不算能還手：有傷害的那一件不壞；干擾那一件排在前面就照舊壞', () => {
@@ -65,7 +66,7 @@ describe('Q4：敵人的最後一件攻擊構裝不壞', () => {
     expect([breakOne(y.run, y.f), breakOne(y.run, y.f)]).toEqual(['c1', 'dice'])
   })
 
-  it('net.break 指名敵人的最後一件：一樣少 1 顆；指名我方的照舊壞；沒裝著的不做', () => {
+  it('net.break 指名最後一件：一樣少 1 顆，我方也是；沒裝著的不做', () => {
     const { run, a, f } = rig(ally([gun('g')]), foe([gun('c1')]))
     const src = { kind: 'item' as const, id: 'x', name: 'x' }
     run.effects([{ op: 'net.break', slot: 'nope' }], { user: a, target: { unit: 'f1' }, source: src })
@@ -73,17 +74,16 @@ describe('Q4：敵人的最後一件攻擊構裝不壞', () => {
     run.effects([{ op: 'net.break', slot: 'c1' }], { user: a, target: { unit: 'f1' }, source: src })
     expect(net(f)).toMatchObject({ broken: [], dice_loss: 1 })
     run.effects([{ op: 'net.break', slot: 'g' }], { user: f, target: { unit: 'a1' }, source: src })
-    expect(net(a).broken).toEqual(['g'])
+    expect(net(a)).toMatchObject({ broken: [], dice_loss: 1 })
   })
 
-  it('傷害骰最多少到一半（5 顆剩 3 顆）：之後的破損不再少、紀錄寫少到底了；我方沒有這一條', () => {
+  it('傷害骰最多少到一半（5 顆剩 3 顆）：之後的破損不再少、紀錄寫少到底了；我方也是', () => {
     const { run, a, f } = rig(ally([gun('g')]), foe([gun('c1')]))
     expect(Array.from({ length: 4 }, () => breakOne(run, f))).toEqual(['dice', 'dice', null, null])
     expect(diceMod(run, f)).toBe(-2)
     expect(run.beats.at(-1)!.text).toContain('傷害骰已經少到底了')
-    breakOne(run, a)
-    for (let i = 0; i < 4; i++) breakOne(run, a)
-    expect(net(a)).toMatchObject({ broken: ['g'], dice_loss: 4 })
+    for (let i = 0; i < 5; i++) breakOne(run, a)
+    expect(net(a)).toMatchObject({ broken: [], dice_loss: 2 })
   })
 
   it('帶著上一場重創上場的敵方單位（記著那一件）：一樣不壞、改成少骰', () => {

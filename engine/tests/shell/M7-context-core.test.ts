@@ -12,7 +12,7 @@ import {
   SCENE_MAX_BLOCKS, SCENE_NOTE, SceneMemoStore, USER_PART_SEPARATOR, charsOf, eachOf, effectCtx, fieldsOf,
   joinSystem, markersInLayout, planScene, ruleSections, runTask, sanitizeRecipe, sanitizeRecipeTune,
 } from '../../src'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { makeActor, makeGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -633,7 +633,7 @@ describe('2215：描述與數字分開', () => {
     expect(g.game.k.prompts.data.get('cast')!.rows(g.game.state, q)).toEqual(['p_a：甲'])
     expect(g.game.k.prompts.data.get('actor')!.rows(g.game.state, q).some((r) => r.startsWith('外觀'))).toBe(false)
     expect((await g.game.act({ kind: 'free', text: '跟他聊聊', target: 'p_a' })).status).toBe('applied')
-    const people = inputOf<{ report: { people?: Rec[] } }>(lastReq(g, 'narrate')).report.people ?? []
+    const people = requestReport<{ people?: Rec[] }>(lastReq(g, 'narrate')).people ?? []
     expect(people.map((p) => p.id)).toEqual(expect.arrayContaining(['p_a']))
     for (const p of people) for (const key of Object.keys(p)) expect(['id', 'name', 'rel']).toContain(key)
   })

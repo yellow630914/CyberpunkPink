@@ -20,7 +20,7 @@ import { enterDraft, exitDraft } from '../../src/features/home'
 import { arrive } from '../../src/features/world'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import type { AiRequest } from '../../src/shell/ai/provider'
-import { FakeProvider, inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { STORY_RULE } from '../../src/shell/ai/freeAction'
 import { narrateInputOf } from '../../src/shell/narrated'
 import { makeBodyGame, makeGame, sceneCast, BODY_BLOCKS } from '../../src/testkit'
@@ -137,7 +137,7 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
 
   it('report.people 有任務的對象（小麥；還不是角色也照 npcs 查名字）；<bystanders> 沒有她', async () => {
     const { req } = await mugiRead(5)
-    const report = inputOf<{ report: ReqReport }>(req).report
+    const report = requestReport<ReqReport>(req)
     const ids = (report.people ?? []).map((p) => p.id)
     expect(ids).toContain('npc_xiaomai')
     expect(report.people!.find((p) => p.id === 'npc_xiaomai')!.name).toContain('小麥')
@@ -149,7 +149,7 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
     expect(d.outcome.summary).toContain('貼到你的身邊。')
     expect(d.outcome.summary).not.toMatch(/身邊親密度/)
     expect(d.outcome.summary).not.toMatch(/[^。！？」』）\s]親密度/)
-    expect(inputOf<{ report: ReqReport }>(req).report.summary).toBe(d.outcome.summary)
+    expect(requestReport<ReqReport>(req).summary).toBe(d.outcome.summary)
   })
 
   it('結局旗標換成 keep：讀到另一句，swap 的那句不在', async () => {
@@ -306,7 +306,7 @@ describe('0cn 門口相遇：接下來寫一小段正文（帶 start.text 與找
   }
   /** 這幾份報告的寫正文請求（散文槽等別的請求不算）。 */
   const narrateFor = (fake: FakeProvider, actions: string[]): AiRequest[] =>
-    fake.requestsFor('narrate').filter((q) => actions.includes(String(inputOf<{ report?: { action?: string } }>(q).report?.action ?? '')))
+    fake.requestsFor('narrate').filter((q) => actions.includes(String(requestReport<{ action?: string }>(q).action ?? '')))
   /** 在家裡出門（走玩家的路：commitNarrated，home.exit 路由到 daily）；出門彈出 org_hive 的開頭那一幕。 */
   async function exitHome(g: Game): Promise<void> {
     const r = await g.commitNarrated(exitDraft(g.k, g.state), { mode: 'new' })
@@ -334,7 +334,7 @@ describe('0cn 門口相遇：接下來寫一小段正文（帶 start.text 與找
     const story = sectionOf(req[0]!, 'story')!
     expect(story).toContain(hive.text as string)
     expect(story.startsWith('任務「蜂巢的開場」：')).toBe(true)
-    const people = inputOf<{ report: ReqReport }>(req[0]!).report.people ?? []
+    const people = requestReport<ReqReport>(req[0]!).people ?? []
     expect(people.map((p) => p.id)).toContain('npc_lian')
     expect(sectionOf(req[0]!, 'bystanders') ?? '').not.toContain('阿蓮')
     // 正文寫回 quest.start 那一份（假的服務商自動回答）

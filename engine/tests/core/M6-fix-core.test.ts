@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import type { Change, ContentPack, Effect, Feature, GameState, Kernel, MeterDef, ReportDraft } from '../../src'
 import {
   BATTLE_EVENTS, CONDITION_TEXT_MAX, ChangeError, ContentError, DEFAULT_RULES, ITEM_USES, MIGRATIONS, NPC_LIFE_CATCHUP_RANGE, NPC_LIFE_EVERY_RANGE, NPC_LIFE_INTIMATE_RANGE,
-  SAVE_VERSION, STATE_VERSION, clone, createKernel, effectCtx, endSentence, hullBacklashOf, inputOf, itemBlock, joinSentences, packSave, readGuard, sanitizeRules, saveMeta, sheetProblems, unpackSave,
+  SAVE_VERSION, STATE_VERSION, clone, createKernel, effectCtx, endSentence, hullBacklashOf, requestReport, itemBlock, joinSentences, packSave, readGuard, sanitizeRules, saveMeta, sheetProblems, unpackSave,
 } from '../../src'
 import { adultLookText, bodyText } from '../../src/features/creation'
 import { highlightHeat, highlightsOf } from '../../src/features/curtain/heat'
@@ -612,7 +612,7 @@ describe('第 12 項：寫正文的請求帶人物（report.people 只有 id、�
   } as ReportDraft)
   const peopleIn = (fake: { requestsFor(t: string): unknown[] }): Rec[] => {
     const req = fake.requestsFor('narrate').at(-1)!
-    return (inputOf<{ report: { people?: Rec[] } }>(req as never).report.people ?? [])
+    return (requestReport<{ people?: Rec[] }>(req as never).people ?? [])
   }
 
   // M7-context-core 第 8 項：描述與數字分開。report.people 只留 id、名字、關係；主角與夥伴的外觀改由外殼內建的 pc 描述（場景層）送，

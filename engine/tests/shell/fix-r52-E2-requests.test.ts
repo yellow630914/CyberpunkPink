@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PROMPT_DEFAULTS } from '../../data'
 import { meetNpc, mentionedIn } from '../../src/features/npcs'
 import type { AiRequest } from '../../src'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { makeActor, makeCityGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -25,7 +25,7 @@ function setup() {
   g.state.ext.favors = { owed_to_pc: [{ id: 'fv_1', who: RAY, size: 'small', at: { day: 1, hour: 1, minute: 0 } }], owed_by_pc: [], seq: 1 }
   const req = (task: string): AiRequest => t.fake!.requestsFor(task)[0]!
   const data = (task: string, kind: string): string => sectionOf(req(task), kind) ?? ''
-  const people = (): string[] => inputOf<Rec>(req('narrate')).report.people.map((p: Rec) => p.id)
+  const people = (): string[] => requestReport<Rec>(req('narrate')).people.map((p: Rec) => p.id)
   return { ...t, g, data, people }
 }
 const count = (text: string, word: string): number => text.split(word).length - 1

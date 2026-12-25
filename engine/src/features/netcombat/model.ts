@@ -486,9 +486,9 @@ export interface NetExt {
   shift?: boolean
   /** 這一場被重創過（破損又中一次）：結束時寫回角色 */
   heavy?: boolean
-  /** 沒有構裝可以破損的人、敵人的最後一件攻擊構裝：這一場傷害骰少幾顆 */
+  /** 沒有構裝可以破損的人、最後一件攻擊構裝：這一場傷害骰少幾顆 */
   dice_loss?: number
-  /** 戰後要帶回角色、直到修好的重創：構裝的 id（沒有構裝可以破損的，傷害骰少 1 顆記成 'dice'）；breakOne 重創時加、fixOne 修好時減，開打時從角色帶進來（B028） */
+  /** 戰後要帶回角色、直到修好的重創：構裝的 id（沒有構裝可以破損的、最後一件攻擊構裝，傷害骰少 1 顆記成 'dice'）；breakOne 重創時加、fixOne 修好時減，開打時從角色帶進來（B028） */
   carry?: string[]
   /** 開場的遮蔽級數（每一邊四格，索引 0 是第 1 格）：只有帶 net.cover_reset 的構裝的人才記（effects.ts；0km-FU3） */
   cover0?: Record<'ally' | 'foe', number[]>

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { AiRequest, ContentPack, Report, TimelineBeat } from '../../src'
-import { FakeProvider, inputOf } from '../../src'
+import { FakeProvider, requestReport } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { SceneLine, SceneRaw, SceneSetup } from '../../src/features/scene'
@@ -171,7 +171,7 @@ describe('不變式 2733：整場說過的話進結束的報告', () => {
       expect(end.input).toBe(`${A}\n${B}`)
       const narr = by(fake, 'narrate')
       expect(narr).toHaveLength(1)
-      expect(inputOf<{ report: Record<string, unknown> }>(narr[0]!).report.input).toBe(`${A}\n${B}`)
+      expect(requestReport<Record<string, unknown>>(narr[0]!).input).toBe(`${A}\n${B}`)
       const saidBeats = end.timeline.filter((b: TimelineBeat) => b.tag === 'scene.line' && b.data?.said !== undefined)
       expect(saidBeats.map((b) => b.data!.said)).toEqual([A, B])
       // 拍子的字照舊（沒有把原文塞進字裡）
@@ -187,7 +187,7 @@ describe('不變式 2733：整場說過的話進結束的報告', () => {
     await g.sceneFinish()
     await g.textIdle()
     expect(endOf(g).input).toBeUndefined()
-    expect('input' in inputOf<{ report: Record<string, unknown> }>(by(fake, 'narrate')[0]!).report).toBe(false)
+    expect('input' in requestReport<Record<string, unknown>>(by(fake, 'narrate')[0]!)).toBe(false)
   })
 
   it('被外面的事打斷（sceneInterrupt）也收：結束報告的 input 有之前說過的話', async () => {

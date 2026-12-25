@@ -330,7 +330,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 </template>
 
 <style scoped>
-.screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.screen { height: calc(100vh - var(--qbadge-h, 0px)); height: calc(100dvh - var(--qbadge-h, 0px)); display: flex; flex-direction: column; }
 .empty { margin: var(--space-5); display: grid; gap: var(--space-4); justify-items: start; }
 .sub { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); }
 .col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }

@@ -2946,6 +2946,8 @@ function reportNarrateInput(report: Report, mode: string): NarrateInput {
       ...nextPart(report.narration?.next),
     },
     results: [...(report.narration?.results ?? [])],
+    // 前文只到這一份之前：它自己的舊正文與之後發生的事不進「上一段」與「之後」（r54 R1-3）
+    at: report.id,
     ...storyPart(report.narration?.story),
   }
 }

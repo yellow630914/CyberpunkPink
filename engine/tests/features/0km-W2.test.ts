@@ -615,15 +615,17 @@ describe('area、jam_immune、vs_overlay 蓋在武器上', () => {
 
   it('jam_immune：武器被「停用武器」之後還能攻擊；沒寫的被擋；破損照舊', () => {
     const C = [gunC('w2_im', { jam_immune: true }), gunC('w2_no', {})]
-    const mk = (id: string) => {
-      const a = arena(setup([ally([{ id, class: 'weapon' }], [gun(id)])], [lace()]), C)
+    // 最後一件攻擊構裝不壞（fix-v015b R3），所以要看破損的那一次多帶一把
+    const mk = (id: string, more: string[] = []) => {
+      const ids = [id, ...more]
+      const a = arena(setup([ally(ids.map((x) => ({ id: x, class: 'weapon' })), ids.map((x) => gun(x)))], [lace()]), C)
       turnTo(a, 'a1')
       a.run().applyStatus(a.a(1), 'jam_weapon')
       return a
     }
     expect(blocksOf(mk('w2_im'), 'net_attack')).toEqual([])
     expect(blocksOf(mk('w2_no'), 'net_attack')).toEqual([expect.stringContaining('干擾停用')])
-    const b = mk('w2_im')
+    const b = mk('w2_im', ['w2_no'])
     breakOne(b.run(), b.a(1), undefined, 'w2_im')
     expect(blocksOf(b, 'net_attack')).toEqual([expect.stringContaining('破損')])
   })

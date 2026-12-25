@@ -56,7 +56,8 @@ export const TEXT_KIND: FillKind<TextSlotDef> = {
     const adult = def.adult?.(state, ref) === true
     if (def.narrate) {
       if (!proseLimitsOk(limits)) return { skip: 'bad_limits', error: `文字槽 ${def.id}：散文槽的 limits 只能有一欄 text，而且不能有 lines` }
-      const input: NarrateInput = { mode: def.narrate.mode, report: clone(inp.context), results: [], max: limits.text!.max }
+      // at：這一格寫的那一份報告（reportProse 的 ref 是報告的 id）；前文只到它之前（r54 R1-3）
+      const input: NarrateInput = { mode: def.narrate.mode, report: clone(inp.context), results: [], max: limits.text!.max, at: ref }
       return { task: PROSE_TASK, input, adult }
     }
     const input: TextInput = {
