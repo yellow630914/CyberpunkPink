@@ -6244,3 +6244,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4767 | 委託的附帶條件不露代號；敵方的內海破損只在看得到時寫；迷宮館報名列出隊上沒甲板的人，只提醒不擋 | dev/work/fix-v016.md S7 | `ui/tests/fixui/fix-v016-S7.test.ts` |
 | 4768 | 區域狀態讓店關門時，現在做得了的任務點（或開頭）在裡面的那一間照樣進得去（掛點 `world.enter_facility.allow`）；營業時間照舊擋 | v0.1.6；4757 的例外 | `engine/tests/features/fix-v016-quest-door.test.ts` |
 | 4769 | 戰敗的開頭（`defeat_cliffhanger`）在事件視窗已經打開時，`<report>` 帶登場的人 `people`；動態牆與貼文改寫時，原文提到的內容人物與路人都在 `<names>`；「守備只剩 N 個」不進請求 | r56 A1、A6；dev/work/retest-r56.md | `engine/tests/features/fix-v016-r56.test.ts` |
+| 4770 | 選了戰敗多出來的選項（被贖回）而且委託不算失敗時，發起的人回的結果行接在摘要後面（紀錄頁不畫 `results`），治傷那一句看得到 | r56 C1；dev/work/retest-r56.md | `engine/tests/features/M2-defeat.test.ts` |

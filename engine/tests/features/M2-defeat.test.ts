@@ -755,6 +755,14 @@ describe('被贖回選得了時，戰敗事件的開頭先不寫', () => {
     expect(acceptDefeat(g.k, g.state).outcome.summary).toBe(`${OPENING}\n你接受了這個結果。`)
   })
 
+  it('選了被贖回：發起的人多做的事（治傷那一句）接在摘要後面，紀錄頁看得到；委託算失敗的不接（r56）', async () => {
+    for (const fails of [false, true]) {
+      const heal: Feature = { id: 'heal_stub', install: (k) => void k.hooks.on('activity.end', 'heal_stub', ({ kind }) => (kind === 'defeat' ? { changes: [], lines: ['傷口處理過了。'] } : undefined)) }
+      const { g } = await play({ faction: 'hizakura', events: [df('df_h', { factions: ['hizakura'], fails_commission: fails }), df('df_generic', { default: true })], features: [ransomStub, heal] })
+      expect(chooseDefeatOption(g.k, g.state, 'ransom').outcome.summary).toBe(`你們被贖回來了，沒有經歷戰敗事件。${fails ? '' : '傷口處理過了。'}`)
+    }
+  })
+
   it('沒有別的路、或那條路現在選不了（錢不夠）：照舊，開頭寫在 defeat.pending', async () => {
     const poor: Feature = { id: 'poor_stub', install: (k) => void k.hooks.on('defeat.options', 'poor_stub', () => [{ id: 'ransom', name: '被贖回', desc: '', blocks: ['現金不夠。'], changes: [], lines: [], summary: '' }]) }
     for (const features of [[], [poor]]) {
