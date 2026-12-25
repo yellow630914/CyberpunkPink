@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleUnit } from '../../src'
 import { BattleRun, clone, endSentence, joinSentences } from '../../src'
-import { inputOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport } from '../../src/shell/ai/fakeProvider'
 import { copyEntry, renameQuestFlags } from '../../src/studio/world'
 import { dealInput, meetNpc } from '../../src/features/npcs'
 import { makeActor, makeCityGame, makeNetBattleGame } from '../../src/testkit'
@@ -52,7 +52,7 @@ describe('0kx-A 第 2 項：算關係的請求說明這一次行動指向誰', (
     await game.act({ kind: 'free', text: '和隊友聊聊' })
     await game.textIdle()
     const req = fake!.requestsFor('relate').at(-1)
-    if (req) expect(inputOf<{ report: Rec }>(req).report).not.toHaveProperty('target')
+    if (req) expect(requestReport<Rec>(req)).not.toHaveProperty('target')
   })
 
   it('AI 關著時親密度照規則表算在對象身上（隊友不動）', async () => {

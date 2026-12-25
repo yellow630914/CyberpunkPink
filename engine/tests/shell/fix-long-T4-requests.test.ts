@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PROMPT_DEFAULTS } from '../../data'
 import { npcsFeature, meetNpc } from '../../src/features/npcs'
 import type { AiRequest } from '../../src'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { hereTeamRow } from '../../src/shell/ai/promptData'
 import { rewardGoods } from '../../src/shell/ai/rewardFormat'
 import { makeActor, makeCityGame, makeGame } from '../../src/testkit'
@@ -35,7 +35,7 @@ describe('fix-long 5：問的人就在眼前、不在隊上，也沒有指定對
     await s.g.act({ kind: 'free', text: '街坊小周，你還記得我嗎？' })
     for (const t of ['judge', 'relate', 'narrate']) expect(s.data(t, 'relations'), t).toMatch(/街坊小周：親密度(?!.*不在場)/)
     expect(sectionOf(s.req('relate'), 'cast')).toContain(`${FRIEND}：街坊小周`)
-    expect(inputOf<Rec>(s.req('narrate')).report.people.map((p: Rec) => p.id)).toEqual([s.g.state.pc, FRIEND, MATE])
+    expect(requestReport<Rec>(s.req('narrate')).people.map((p: Rec) => p.id)).toEqual([s.g.state.pc, FRIEND, MATE])
     expect(sectionOf(s.req('narrate'), 'bystanders')).toBeNull()
   })
   it('看不到他：關係照給、寫明不在場，不進在場的人、算關係的名單', async () => {
@@ -44,7 +44,7 @@ describe('fix-long 5：問的人就在眼前、不在隊上，也沒有指定對
     await s.g.act({ kind: 'free', text: '跟隊友安聊街坊小周' })
     for (const t of ['judge', 'relate', 'narrate']) expect(s.data(t, 'relations'), t).toMatch(/街坊小周：親密度.*；不在場/)
     expect(sectionOf(s.req('relate'), 'cast')).not.toContain(FRIEND)
-    expect(inputOf<Rec>(s.req('narrate')).report.people.map((p: Rec) => p.id)).toEqual([s.g.state.pc, MATE])
+    expect(requestReport<Rec>(s.req('narrate')).people.map((p: Rec) => p.id)).toEqual([s.g.state.pc, MATE])
   })
 })
 
@@ -59,7 +59,7 @@ describe('fix-long 11：送禮的東西與附言', () => {
     const gift = { item: item.name, note }
     expect(inputOf<Rec>(s.req('judge')).action.gift).toEqual(gift)
     expect(inputOf<Rec>(s.req('relate')).report.gift).toEqual(gift)
-    expect(inputOf<Rec>(s.req('narrate')).report.gift).toEqual(gift)
+    expect(requestReport<Rec>(s.req('narrate')).gift).toEqual(gift)
     await s.g.act({ kind: 'free', text: '四處看看' })
     expect(inputOf<Rec>(s.fake!.requestsFor('judge')[1]!).action).not.toHaveProperty('gift')
   })

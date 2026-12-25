@@ -298,6 +298,15 @@ export function effectiveStyles(defaults: PromptDefaults, set: Promptset | null 
 }
 
 /**
+ * 寫一份已經提交的報告（TaskPrompt.at）時讀的狀態：那一份自己與之後的報告拿掉（r54 0061：事件的開頭那一段，前文帶了自己的開頭與還沒發生的下一步）。
+ * 沒有這一份就是原本的狀態。不改原本的狀態。
+ */
+function beforeReport(state: GameState | undefined, at: string | undefined): GameState | undefined {
+  const i = state && at !== undefined && Array.isArray(state.reports) ? state.reports.findIndex((r) => r.id === at) : -1
+  return state && i >= 0 ? { ...state, reports: state.reports.slice(0, i) } : state
+}
+
+/**
  * 組一份請求（見檔頭）。env 沒給就是沒有預設資料、沒有提示詞組、沒有狀態：任務照程式裡的退路文字送，沒有世界書與篩選的句子。
  * explain 是 AI 工坊的預覽：世界書也問沒送出去的條目（開關關著時也問，帶 off，回答一律當 idle）。只算、不寫場景備忘。
  */
@@ -325,7 +334,7 @@ export function composePrompt(
 
   const defaults = env?.defaults ?? EMPTY_PROMPT_DEFAULTS
   const set = env?.promptset ?? null
-  const state = env?.state
+  const state = beforeReport(env?.state, prompt.at)
   const keys = target === def.id ? [def.id] : [target, def.id]
   const on = new Set(prompt.on ?? [])
   const pick = <T>(f: (key: string) => T | undefined): T | undefined => {

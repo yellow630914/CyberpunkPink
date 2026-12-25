@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ReportDraft } from '../../src'
-import { inputOf } from '../../src'
+import { requestReport } from '../../src'
 import { narrateInputOf } from '../../src/shell/narrated'
 import { makeGame } from '../../src/testkit'
 
@@ -35,7 +35,7 @@ describe('不變式 2734：寫正文的 <report> 帶 input', () => {
     await game.textIdle()
     const req = fake!.requestsFor('narrate')
     expect(req).toHaveLength(1)
-    expect(inputOf<{ report: Record<string, unknown> }>(req[0]!).report.input).toBe(SAID)
+    expect(requestReport<Record<string, unknown>>(req[0]!).input).toBe(SAID)
     expect(game.state.reports.find((x) => x.action === 'toy.said')!.input).toBe(SAID)
   })
 
@@ -43,7 +43,7 @@ describe('不變式 2734：寫正文的 <report> 帶 input', () => {
     const { game, fake } = makeGame({ fake: true })
     await game.commitNarrated(draft(), { mode: 'new' })
     await game.textIdle()
-    expect('input' in inputOf<{ report: Record<string, unknown> }>(fake!.requestsFor('narrate')[0]!).report).toBe(false)
+    expect('input' in requestReport<Record<string, unknown>>(fake!.requestsFor('narrate')[0]!)).toBe(false)
   })
 
   it('moreText：續寫、重寫一份有 input 的報告，請求的 report.input 是那一份報告的 input；沒有 input 的報告不帶', async () => {
@@ -54,7 +54,7 @@ describe('不變式 2734：寫正文的 <report> 帶 input', () => {
     expect((await game.moreText(withSaid!.id, { mode: 'continue' })).status).toBe('applied')
     expect((await game.moreText(withSaid!.id, { mode: 'rewrite', direction: '寫得慢一點。' })).status).toBe('applied')
     expect((await game.moreText(plain!.id, { mode: 'continue' })).status).toBe('applied')
-    const reqs = fake!.requestsFor('narrate').map((q) => inputOf<{ report: Record<string, unknown> }>(q).report)
+    const reqs = fake!.requestsFor('narrate').map((q) => requestReport<Record<string, unknown>>(q))
     expect(reqs).toHaveLength(3)
     expect(reqs[0]!.input).toBe(SAID)
     expect(reqs[1]!.input).toBe(SAID)

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ActionInput, AiRequest, Game } from '../../src'
-import { FakeProvider, inputOf, prepareAction, sectionOf } from '../../src'
+import { FakeProvider, inputOf, requestReport, prepareAction, sectionOf } from '../../src'
 import { breathDraft, sleepDraft } from '../../src/features/rest'
 import { narrateInputOf } from '../../src/shell/narrated'
 import { gateTriggerLine, GOAL_HINT, NATURE_HINT } from '../../src/shell/ai/sceneTasks'
@@ -95,7 +95,7 @@ describe('2853：#28 寫正文的輸入帶視角與天數；規則寫明主角�
     await game.textIdle()
     const req = fake!.requestsFor('narrate')
     expect(req).toHaveLength(1)
-    const report = inputOf<{ report: Rec }>(req[0]!).report
+    const report = requestReport<Rec>(req[0]!)
     expect(report).toMatchObject({ protagonist: pc.name, pov: 'second', day: 1 })
     const results = sectionOf(req[0]!, 'results') ?? ''
     expect(results).toMatch(/睡了一覺/)
@@ -117,7 +117,7 @@ describe('2853：#28 寫正文的輸入帶視角與天數；規則寫明主角�
     await g.textIdle()
     const req = t.fake!.requestsFor('narrate')
     expect(req.length).toBeGreaterThan(0)
-    const report = inputOf<{ report: Rec }>(req[0]!).report
+    const report = requestReport<Rec>(req[0]!)
     expect(report.pov).toBe('second')
     expect(report.protagonist).toBe(g.state.actors[g.state.pc!]!.name)
     expect(typeof report.day).toBe('number')

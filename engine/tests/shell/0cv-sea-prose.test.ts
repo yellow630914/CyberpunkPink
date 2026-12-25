@@ -22,7 +22,7 @@ import { chooseOption, eventView } from '../../src/features/director'
 import { BEING_LINE } from '../../src/features/lure/net'
 import { WALL_WHAT } from '../../src/features/colony/net'
 import type { AiRequest } from '../../src/shell/ai/provider'
-import { FakeProvider, inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { NARRATE_MODES, NARRATE_PROMPT, NET_RULE } from '../../src/shell/ai/freeAction'
 import { netFrameOf } from '../../src/shell/ai/net'
 import { sceneHere } from '../../src/shell/ai/scene'
@@ -112,7 +112,7 @@ async function talk(g: Game, fake: FakeProvider): Promise<{ ai: { id: string; na
   const r = await g.commitNarrated(d, { mode: 'new' })
   expect(r.status, r.reason).toBe('applied')
   await g.textIdle()
-  const req = fake.requestsFor('narrate').filter((q) => inputOf<{ report?: ReqReport }>(q).report?.action === 'colony.talk')
+  const req = fake.requestsFor('narrate').filter((q) => requestReport<ReqReport>(q).action === 'colony.talk')
   expect(req).toHaveLength(1)
   return { ai, req: req[0]! }
 }
@@ -128,7 +128,7 @@ describe('0cv 正式包：渡口的搭話', () => {
     const { g, fake } = formalGame(5)
     toFerry(g)
     const { req } = await talk(g, fake)
-    const report = inputOf<{ report: ReqReport }>(req).report
+    const report = requestReport<ReqReport>(req)
     expect(report.net?.where).toContain(`渡口：${WALL_WHAT}`)
     expect(req.system).toContain(NET_RULE)
     // 報告是在 <report> 那一段送的（不只是 <input>）
@@ -139,7 +139,7 @@ describe('0cv 正式包：渡口的搭話', () => {
     const { g, fake } = formalGame(5)
     toFerry(g)
     const { ai, req } = await talk(g, fake)
-    const report = inputOf<{ report: ReqReport }>(req).report
+    const report = requestReport<ReqReport>(req)
     expect(report.people).toContainEqual({ id: ai.id, name: ai.name })
     expect(sectionOf(req, 'bystanders') ?? '').not.toContain(ai.name)
     const being = report.net?.beings?.find((b) => b.name === ai.name)
@@ -155,7 +155,7 @@ describe('0cv 正式包：渡口的搭話', () => {
     toFerry(g)
     const { req } = await talk(g, fake)
     const seen = gridPeople(g.k, g.state).filter((p) => p.role === 'rogue' && p.seen).map((p) => p.name)
-    const names = (inputOf<{ report: ReqReport }>(req).report.net?.beings ?? []).map((b) => b.name)
+    const names = (requestReport<ReqReport>(req).net?.beings ?? []).map((b) => b.name)
     for (const n of seen) expect(names).toContain(n)
   })
 

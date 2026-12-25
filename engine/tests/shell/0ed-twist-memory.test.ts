@@ -12,7 +12,7 @@ import type { ContentPack } from '../../src'
 import { PROMPT_DEFAULTS } from '../../data'
 import { memoriesOf } from '../../src/features/npcs'
 import { arrive } from '../../src/features/world'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import type { FakeProvider } from '../../src/shell/ai/fakeProvider'
 import type { Judgment } from '../../src/core/action/action'
 import { JUDGE_PLACES_RULE, placesSaid, settledJudgment, splitStuckMoves, withoutMemories } from '../../src/shell/ai/freeAction'
@@ -87,7 +87,7 @@ describe('0ed 1：前往被擋下——算回報的記憶不收，摘要不帶�
   it('寫正文照舊拿得到轉折（stay 與「沒去成」那一行守住「沒到」）', async () => {
     const { game, fake } = setup({ twist: TWIST, items: [moveTo('ed_whalefall', '我前往鯨落')] })
     await game.act({ kind: 'free', text: '我前往鯨落' })
-    const report = inputOf<{ report: Rec }>(narrateReq(fake)).report
+    const report = requestReport<Rec>(narrateReq(fake))
     expect(report.twist).toBe(TWIST)
     expect(report.stay).toEqual({ not_reached: ['鯨落'] })
     expect(sectionOf(narrateReq(fake), 'results')).toContain('沒去成')

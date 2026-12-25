@@ -15,7 +15,7 @@ import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { whereIs } from '../../src/features/npcs'
-import { FakeProvider, inputOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport } from '../../src/shell/ai/fakeProvider'
 import { NARRATE_MODES } from '../../src/shell/ai/freeAction'
 import { OPENING_MODE, openingInputOf, openingReports } from '../../src/shell/opening'
 import { awayNote, whereNowView } from '../../src/shell/whereabouts'
@@ -62,7 +62,7 @@ const meet = (g: Game, block: string): void => {
 type Person = { id: string; name: string; where?: string }
 const openingPeople = (fake: FakeProvider): Person[] => {
   const req = fake.requestsFor('narrate')[0]!
-  return inputOf<{ report: { people?: Person[] } }>(req).report.people ?? []
+  return requestReport<{ people?: Person[] }>(req).people ?? []
 }
 
 describe('0h9 whereNowView：某人此刻在哪', () => {

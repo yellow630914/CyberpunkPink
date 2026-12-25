@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { AiRequest, ContentPack, Report, ReportDraft, TimelineBeat } from '../../src'
-import { FOLD_OP, FOLD_TAG, FakeProvider, foldDigest, foldKey, foldedOf, inputOf } from '../../src'
+import { FOLD_OP, FOLD_TAG, FakeProvider, foldDigest, foldKey, foldedOf, requestReport } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import { plainHits } from '../../src/features/live/events'
@@ -132,7 +132,7 @@ describe('不變式 2749：成人場景進行中每一步照常進日誌、帶 f
       if (fake) {
         const narr = by(fake, 'narrate')
         expect(narr).toHaveLength(1)
-        expect(inputOf<{ report: { timeline: string[] } }>(narr[0]!).report.timeline[0]).toBe(opening)
+        expect(requestReport<{ timeline: string[] }>(narr[0]!).timeline[0]).toBe(opening)
       }
     })
   }
@@ -276,7 +276,7 @@ describe('不變式 2750：輿論戰進行中每一步帶 fold；收掉戰役的
     await g.textIdle()
     const narr = fake.requestsFor('narrate')
     expect(narr).toHaveLength(1)
-    expect(inputOf<{ report: { timeline: string[] } }>(narr[0]!).report.timeline[0]).toBe(texts[0])
+    expect(requestReport<{ timeline: string[] }>(narr[0]!).timeline[0]).toBe(texts[0])
   })
 
   it('沒贏、選「重來這一場」：回去之後日誌裡這一場只剩被收回的 opinion.retry（帶 report.fold、前面接整場的經過）', () => {

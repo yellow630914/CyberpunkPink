@@ -24,7 +24,7 @@ import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
+import { avatarTextFor, bystandersFor, countRows, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -334,6 +334,8 @@ export interface NarrateInput {
   max?: number
   /** 這一份寫的是內海時，沒跟進去、留在外面的隊友（actor id；narrated.ts 的 outsideOf）：只給注入資料的 here 與 cast，不進 <input>。有才有這個鍵 */
   outside?: string[]
+  /** 寫的是哪一份已經提交的報告（id；散文槽、開場白、重寫、續寫）：前文只到它之前（TaskPrompt.at），不進 <input>。有才有這個鍵 */
+  at?: string
 }
 
 /**
@@ -364,7 +366,7 @@ export const NARRATE_MODES: Readonly<Record<string, string>> = {
 export const modeLine = (mode: string): string => (Object.hasOwn(NARRATE_MODES, mode) ? `${mode}：${NARRATE_MODES[mode]}` : mode)
 
 /** <bystanders> 那一段的內容：一行一位「名字（身分）」，沒有身分只寫名字。 */
-export const bystanderLines = (list: ReadonlyArray<{ name: string; role?: string }>): string => list.map((b) => (b.role ? `${b.name}（${b.role}）` : b.name)).join('\n')
+export const bystanderLines = (list: ReadonlyArray<{ name: string; role?: string }>): string => countRows(list.map((b) => (b.role ? `${b.name}（${b.role}）` : b.name))).join('\n')
 
 /** 寫正文的 system 講 <bystanders> 的一句（一直都在：system 不隨請求變，M7-context-core；這一段有才有）。 */
 export const BYSTANDERS_RULE = '<bystanders>（有才有）是身邊沒參與這件事的人，只當背景：不讓他們說話或動作影響結果，不給他們任何結果。'
@@ -776,6 +778,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       who: narrateWho(input),
       ...saidPart(input.report?.input, giftNoteOf(input.report)),
       ...(input.outside ? { outside: input.outside } : {}),
+      ...(input.at !== undefined ? { at: input.at } : {}),
     }),
     // 報告在網內：模型沒包 <net> 的由引擎補（0e3；regex.ts 的 wrapNet）
     netWrap: (input) => netWrapOf(input.report),
@@ -792,7 +795,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     build: (input) => {
       // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
-      const { bystanders: _drop, outside: _out, ...rest } = input
+      const { bystanders: _drop, outside: _out, at: _at, ...rest } = input
       return {
         sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(inputJson(rest))]],
         who: narrateWho(rest),
@@ -919,9 +922,9 @@ export function narrateWho(input: Pick<NarrateInput, 'report'>): string[] {
   return out
 }
 
-/** 寫正文的 <input>：已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次；outside 只給注入資料。 */
-function narrateInputJson(input: NarrateInput): Omit<NarrateInput, 'written' | 'outside'> {
-  const { written: _w, outside: _o, ...rest } = input
+/** 寫正文的 <input>：報告（report）與已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次（r54 R1-1）；outside、at 只給組提示詞用。 */
+function narrateInputJson(input: NarrateInput): Omit<NarrateInput, 'report' | 'written' | 'outside' | 'at'> {
+  const { report: _r, written: _w, outside: _o, at: _at, ...rest } = input
   return rest
 }
 
@@ -1041,7 +1044,7 @@ function rewardWithout(k: Kernel, state: GameState, reward: ResolvedEffects, pic
  */
 function finalReward(ctx: ChainCtx): ResolvedEffects {
   const reward = ctx.draft.reward as ResolvedEffects
-  const rel = ctx.draft.relate as RelateOutput | undefined
+  const rel = settledRelate(ctx)
   const after = actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after
   const settled = rewardWithoutMemories(ctx.k, after, relatedPeople(rel).size === 0 ? reward : rewardAfterRelate(ctx.k, after, reward, rel), rel)
   const floored = withAffinityFloor(ctx.k, after, ctx.draft.roll as ActionPending, (ctx.draft.judge as JudgeOutput).judgment, ctx.draft.hint as Effect[], settled, rel)
@@ -1072,10 +1075,30 @@ export function withAffinityFloor(k: Kernel, state: GameState, pending: ActionPe
   return { ...settled, effects: [...settled.effects, ...r.effects], changes: [...settled.changes, ...r.changes], lines: [...settled.lines, ...r.lines] }
 }
 
+/**
+ * 這一次定案的算關係：算回報交的前往、換錢被擋下時，算關係寫的共同記憶也不收（變更與那一行；r54 R1-4：0026 奈奈記得一筆沒發生的轉帳）——
+ * 它和算回報同時跑，看到的判定是照「做成了」寫的（和 withoutMemories、settledJudgment 同一個理由）；這一步的記憶由報告的摘要記。
+ * 好感與關係標籤照收。
+ */
+function settledRelate(ctx: ChainCtx): RelateOutput | undefined {
+  const rel = ctx.draft.relate as RelateOutput | undefined
+  const reward = ctx.draft.reward as RewardResult | undefined
+  if (!rel || !(reward?.unreached?.length || reward?.exchange)) return rel
+  const lines = [...rel.lines]
+  const changes = rel.changes.filter((c) => {
+    if (c.op !== 'npcs.memory.add') return true
+    const line = ctx.k.effects.render({ kind: 'memory', text: c.text, weight: 1, who: c.who } as Effect, makeEffectCtx(ctx.k, ctx.state, { source: 'builtin' }))?.line
+    const at = line ? lines.indexOf(line) : -1
+    if (at >= 0) lines.splice(at, 1)
+    return false
+  })
+  return { ...rel, changes, lines }
+}
+
 /** 回報之外的定案結果：新的人、算關係（照這個順序；寫正文的 <results> 與報告的結果都這樣排）。 */
 function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: ReportForm[] } {
   const person = ctx.draft.person as NewPersonResult | undefined
-  const rel = ctx.draft.relate as RelateOutput | undefined
+  const rel = settledRelate(ctx)
   return {
     changes: [...(person?.changes ?? []), ...(rel?.changes ?? [])],
     lines: [...(person?.lines ?? []), ...(rel?.lines ?? [])],

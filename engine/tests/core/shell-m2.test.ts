@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { ActionKindEntry, Change, Feature, GameState, ReportDraft } from '../../src'
 import {
   ActionBlocked, ChangeError, DAILY_RULE, DEFAULT_TIME_RULES, FakeProvider, MAX_CROSSINGS, NARRATED_CHAIN, REST_KINDS, actionKindToDef, clone, commitReport,
-  countCrossings, createKernel, createStateKernel, crossings, dailyCrossings, fromMinutes, inputOf, restDone, sectionOf, snapshotText, toMinutes, unpackSave, weekdayOf, weeklyCrossings, weeklyRule,
+  countCrossings, createKernel, createStateKernel, crossings, dailyCrossings, fromMinutes, requestReport, restDone, sectionOf, snapshotText, toMinutes, unpackSave, weekdayOf, weeklyCrossings, weeklyRule,
 } from '../../src'
 import { BATTLE_SETUPS, TEST_ACTIVITY, TEST_COMBAT, TEST_SERIALIZE, makeBattleGame, makeGame, makeKernel, makeState, makeStateKernel, observed, playOut, stateHash, toyEnd, toyOf, toyStep } from '../../src/testkit'
 import { UNCHECKED_STATUS_BAR, modeLine } from '../../src/shell/ai/freeAction'
@@ -408,7 +408,7 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     const req = fake!.requestsFor('narrate')
     expect(req).toHaveLength(1)
     expect(sectionOf(req[0]!, 'mode')).toBe(modeLine('continue')) // 表裡有寫法的模式送「id：寫法」（dev/adr/0027 第三節）
-    expect(inputOf<{ report: { action: string; kind: string; timeline: string[]; summary: string } }>(req[0]!).report).toMatchObject({ action: 'trade.checkout', kind: 'deal', timeline: ['你付了錢。'], summary: 'trade.checkout。' })
+    expect(requestReport<{ action: string; kind: string; timeline: string[]; summary: string }>(req[0]!)).toMatchObject({ action: 'trade.checkout', kind: 'deal', timeline: ['你付了錢。'], summary: 'trade.checkout。' })
     expect(fake!.requests.map((x) => x.task)).toEqual(['narrate'])
   })
 
@@ -439,7 +439,7 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     await game.commitNarrated(spend(), { mode: 'new' })
     const req = fake!.requestsFor('narrate')
     expect(req.map((r) => r.adult)).toEqual([true, undefined])
-    expect(inputOf<{ report: { adult?: boolean } }>(req[0]!).report.adult).toBe(true)
+    expect(requestReport<{ adult?: boolean }>(req[0]!).adult).toBe(true)
     // 報告本身照樣帶 adult（紀錄裡看得到）、錢照樣扣
     expect(game.state.reports.at(-2)!.adult).toBe(true)
     expect(game.state.money.cash).toBe(400)

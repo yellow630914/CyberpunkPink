@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AiRequest, ContentPack, Feature, Kernel, Report } from '../../src'
 import type { SceneAdversary as SceneAdversaryName } from '../../src'
-import { ADULT_SOURCE_KEY, FakeProvider, SCENE_ADVERSARIES, SCENE_ADVERSARY_TASK, DEFAULT_AI_SETTINGS, inputOf, sanitizeAiSettings, sceneAdversary, sceneAiOf, sceneScript, sectionOf } from '../../src'
+import { ADULT_SOURCE_KEY, FakeProvider, SCENE_ADVERSARIES, SCENE_ADVERSARY_TASK, DEFAULT_AI_SETTINGS, inputOf, requestReport, sanitizeAiSettings, sceneAdversary, sceneAiOf, sceneScript, sectionOf } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { SceneRaw, SceneSetup } from '../../src/features/scene'
@@ -1099,13 +1099,13 @@ describe('玩家寫的稱呼與化身描述原樣進 AI 的角色資料（M4-fol
     const g = game({ fake, pc: { ext: AVATAR } as never })
     g.state.ext.npcs = REL as never
     expect((await g.commitNarrated(draftOf('meat'), { mode: 'new' })).status).toBe('applied')
-    const meat = inputOf<Record<string, any>>(by(fake, 'narrate')[0]!)
-    expect(meat.report.calls).toEqual([{ id: 'npc_ann', name: '安', call_them: '小安', call_me: '主人' }])
-    expect(meat.report).not.toHaveProperty('avatar')
+    const meat = requestReport<Record<string, any>>(by(fake, 'narrate')[0]!)
+    expect(meat.calls).toEqual([{ id: 'npc_ann', name: '安', call_them: '小安', call_me: '主人' }])
+    expect(meat).not.toHaveProperty('avatar')
     expect((await g.commitNarrated(draftOf('net'), { mode: 'new' })).status).toBe('applied')
-    const net = inputOf<Record<string, any>>(by(fake, 'narrate')[1]!)
-    expect(net.report.avatar).toBe('銀灰的長髮，右眼是一圈藍光。')
-    expect(net.report.calls).toHaveLength(1)
+    const net = requestReport<Record<string, any>>(by(fake, 'narrate')[1]!)
+    expect(net.avatar).toBe('銀灰的長髮，右眼是一圈藍光。')
+    expect(net.calls).toHaveLength(1)
   })
 })
 

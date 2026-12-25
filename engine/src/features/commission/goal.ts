@@ -29,6 +29,8 @@ export interface GoalView {
    */
   button?: string
   done: boolean
+  /** 人已經站在要動手的那一格、還沒做成（check、take 還沒拿到、scene）；有才有這個鍵（請求的委託進度用） */
+  here?: true
   /** ★（現實面、地圖開著才有；其餘是 null） */
   at: GoalAt | null
 }
@@ -246,9 +248,11 @@ export function goalView(k: Kernel, state: GameState, run: Run): GoalView {
   const mark = goal.kind === 'take' || goal.kind === 'reach' || goal.kind === 'check' ? markerFor(k, run, goal.at) : undefined
   const taken = goal.kind === 'take' && live && !!mark && usedAt(state, map!, mark.sheet, mark.marker)
   const here = (goal.kind === 'check' || goal.kind === 'reach') && live && !!mark && standingAt(state, map!, mark.sheet, mark.marker.at)
+  // 站在要動手的那一格（take：東西還沒拿到；scene：★ 那一格）
+  const spot = goal.kind === 'check' ? here : goal.kind === 'take' ? live && !taken && !!mark && standingAt(state, map!, mark.sheet, mark.marker.at) : goal.kind === 'scene' && live && !!star && standingAt(state, map!, star.sheet, star.at)
   const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && hasGuards(k, state, run), taken, here })
   const button = goal.kind === 'check' ? k.stats.skillName(goal.basic) : goal.kind === 'scene' ? (run.scene === 'failed' ? '再來一次' : '進行場景') : undefined
-  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, ...(button !== undefined ? { button } : {}), done, at: star })
+  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, ...(button !== undefined ? { button } : {}), done, ...(spot && !done ? { here: true as const } : {}), at: star })
   switch (goal.kind) {
     case 'fight': {
       if (!live) return view(false)

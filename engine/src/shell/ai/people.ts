@@ -457,15 +457,26 @@ export function bystandersFor(k: Kernel, state: GameState, exclude: readonly Act
   return bystandersOf(k, state, exclude).map((b) => ({ name: clip(b.name, PERSON_NAME_MAX), ...(b.role ? { role: clip(b.role, PERSON_ROLE_MAX) } : {}) }))
 }
 
-/** `here` 的「身邊」那幾行（主角以外看得到的人）：名字（身分；性別與代稱；現在的狀況）。listed 是已經在 gender 那一段列過的人，性別不重複寫。 */
+/** 一模一樣的幾行併成一行，寫「×N」，照第一次出現的順序（街上的路人各抽一次樣式，會抽到同名同身分的）。 */
+export function countRows(rows: readonly string[]): string[] {
+  const n = new Map<string, number>()
+  for (const r of rows) n.set(r, (n.get(r) ?? 0) + 1)
+  return [...n].map(([r, c]) => (c > 1 ? `${r} ×${c}` : r))
+}
+
+/** `here` 的「身邊」那幾行（主角以外看得到的人）：名字（身分；性別與代稱；現在的狀況）。一模一樣的併成一行（countRows）。listed 是已經在 gender 那一段列過的人，性別不重複寫。 */
 export function nearbyRows(k: Kernel, state: GameState, o: { adult?: boolean; listed?: readonly ActorId[] } = {}): string[] {
   const list = bystandersFor(k, state, state.pc ? [state.pc] : [])
   if (list.length === 0) return []
   const seen = gridPeople(k, state).filter((p) => p.seen && p.id !== state.pc)
-  return list.map((b) => {
-    const id = seen.find((p) => clip(p.name, PERSON_NAME_MAX) === b.name)?.id
+  // 同名的幾個人各對到自己那一個（性別、狀況不同的不會被併成同一行）
+  const used = new Set<ActorId>()
+  return countRows(list.map((b) => {
+    const same = seen.filter((p) => clip(p.name, PERSON_NAME_MAX) === b.name)
+    const id = (same.find((p) => !used.has(p.id)) ?? same[0])?.id
+    if (id !== undefined) used.add(id)
     const gender = id !== undefined && !o.listed?.includes(id) ? genderTextFor(k, state, id, o) : ''
     const notes = [...(b.role ? [b.role] : []), ...(gender ? [gender] : []), ...(id !== undefined ? statusOf(k, state, id) : [])]
     return notes.length > 0 ? `${b.name}（${notes.join('；')}）` : b.name
-  })
+  }))
 }

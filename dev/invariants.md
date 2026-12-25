@@ -6202,3 +6202,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4725 | 付錢修少掉的骰子合成一筆，寫顆數 | r54 R3；使用者 2026-12-25；dev/work/fix-v015b.md R3 | `engine/tests/features/fix-v015b-R3.test.ts` |
 | 4726 | 買機甲的三條路線：畫面寫明先扣帳戶、不夠時整筆改用現金，紀錄寫實際從哪一種付 | r54 R3；使用者 2026-12-25；dev/work/fix-v015b.md R3 | `engine/tests/features/M6-mech-garage.test.ts`、`ui/tests/garage/M6-ui-garage.test.ts` |
 | 4727 | 社群發文的豔名預覽是乘過區倍率、夾到這一週剩餘的實際點數，寫「點」不寫「次」 | r54 R3；使用者 2026-12-25；dev/work/fix-v015b.md R3 | `engine/tests/features/M5-social.test.ts`、`ui/tests/social/M5-ui-social.test.ts` |
+| 4728 | 寫正文的 `<input>` 不放報告，報告只在 `<report>` | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4729 | `continuity` 的「之後：」截時留最近的、照發生的順序寫；連著相同的併成「（×N）」；不列每週結算；上一段的結尾從完整的句子開始，找不到才照字數切 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4730 | 寫一份已經提交的報告時（`TaskPrompt.at`），前文不含它自己與排在它後面的報告 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4731 | 換錢被擋下時，算關係寫的共同記憶與那一行結果不收，好感與標籤照收 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4732 | 同名同身分的路人在 `here` 與 `<bystanders>` 併成一行「×N」 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4733 | 人在現實面副本裡（含兩段之間）時 `here` 不列「在：」與物價（3089、4421 的例外），改寫委託現場；站在目標格還沒做成時寫明人已經在那裡 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |

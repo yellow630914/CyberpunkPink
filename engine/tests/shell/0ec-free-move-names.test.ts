@@ -12,7 +12,7 @@ import type { Change, ContentPack } from '../../src'
 import { PROMPT_DEFAULTS } from '../../data'
 import { diveChange } from '../../src/features/dive'
 import { arrive } from '../../src/features/world'
-import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import type { FakeProvider } from '../../src/shell/ai/fakeProvider'
 import { rewardOutput } from '../../src/shell/ai/rewardFormat'
 import { CITY_PC, makeWorldGame } from '../../src/testkit'
@@ -86,7 +86,7 @@ describe('0ec 2：照 <places> 的 id 交的「前往」', () => {
     expect(fake!.requestsFor('reward')).toHaveLength(1)
     expect(game.state.location).toMatchObject({ district: 'tw_hive', block: 'tw_market' })
     expect(r.reports[0]!.narration!.results!.join('\n')).not.toContain('沒去成')
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toBeUndefined()
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toBeUndefined()
   })
 
   it('鯨落（ec_whalefall，網內）：一行「沒去成」、算回報只問一次、位置不變；寫正文的 <results> 帶著它', async () => {
@@ -97,7 +97,7 @@ describe('0ec 2：照 <places> 的 id 交的「前往」', () => {
     expect(game.state.location).toMatchObject({ block: 'tw_tower' })
     expect(r.reports[0]!.narration!.results).toContain(STUCK_WHALEFALL)
     expect(sectionOf(narrateReq(fake), 'results')).toContain('沒去成')
-    expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toEqual({ not_reached: ['鯨落'] })
+    expect(requestReport<Rec>(narrateReq(fake)).stay).toEqual({ not_reached: ['鯨落'] })
   })
 
   it('潛入中、身體躺在潛艙店：前往現實的鄰街換成一行「沒去成」（原因是先登出），位置不變、只問一次', async () => {

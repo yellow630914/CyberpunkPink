@@ -18,7 +18,7 @@ import { characterFeature } from '../../src/features/character'
 import { battlePlaceOf, runPlaceOf } from '../../src/features/commission'
 import { equip, gearFeature, heldOf } from '../../src/features/gear'
 import { npcsFeature } from '../../src/features/npcs'
-import { FakeProvider, inputOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport } from '../../src/shell/ai/fakeProvider'
 import { HERE_TEAM_NONE, hereRunRow, hereTeamRow } from '../../src/shell/ai/promptData'
 import { HOLD_NONE, holdFor, profileFor, relateFrame } from '../../src/shell/ai/people'
 import { battleLineup } from '../../src/shell/battle'
@@ -97,7 +97,7 @@ describe('不變式 3090：隊伍（誰是隊友）在請求裡', () => {
     const { game, fake } = rig({ fake: true, companion: true })
     await askFree(game, fake!)
     const req = fake!.requestsFor('narrate').at(-1)!
-    const people = (inputOf<{ report: { people?: Array<{ id: string }> } }>(req).report.people ?? []).map((p) => p.id)
+    const people = (requestReport<{ people?: Array<{ id: string }> }>(req).people ?? []).map((p) => p.id)
     expect(people).toContain('cp_mio')
     expect(personLines(req, 'cp_mio')).not.toBeNull()
   })
@@ -235,7 +235,7 @@ describe('不變式 3090：戰鬥結束的請求帶誰上場、對面是誰、�
     await game.finishBattle()
     await game.textIdle()
     const req = fake!.requestsFor('narrate').at(-1)!
-    const report = inputOf<{ report: Rec }>(req).report
+    const report = requestReport<Rec>(req)
     expect(report.fighters).toEqual([{ name: game.state.actors.pc!.name, hold: '空手' }].map((f) => expect.objectContaining({ name: f.name })))
     expect(report.sitting_out).toEqual(['澪'])
     expect(report.foes.length).toBeGreaterThan(0)
@@ -280,6 +280,6 @@ describe('不變式 3090：算關係的請求有時刻（記憶的天數不讓 A
     await game.textIdle()
     const reqs = fake!.requestsFor('relate')
     expect(reqs.length, '算關係要問 AI').toBeGreaterThan(0)
-    expect(inputOf<{ report: Rec }>(reqs.at(-1)!).report.time).toBe('第 1 天 11:26，中午')
+    expect(requestReport<Rec>(reqs.at(-1)!).time).toBe('第 1 天 11:26，中午')
   })
 })
