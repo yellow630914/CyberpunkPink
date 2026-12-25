@@ -223,10 +223,25 @@ function sceneBlocked(k: Pick<Kernel, 'hooks'>, state: GameState, o: OptionDef):
   return run.call(k.hooks, 'scene.start_block', { state, setup: o.adult_scene as Record<string, unknown> }).some((a) => typeof a.result === 'string' && a.result.trim() !== '')
 }
 
+/** 別的條件都成立、只差錢的選項：差哪個錢包的一句話；不是只差錢回 null。這種選項照樣列出來、灰掉（使用者 2026-12-25「錢不夠就不能選」）。 */
+function moneyShort(k: Kernel, state: GameState, need: OptionDef['need'], ids: Record<string, string>): string | null {
+  const list = need === undefined ? [] : Array.isArray(need) ? need : [need]
+  const isMoney = (c: Condition): boolean => c.kind === 'money' && typeof c.min === 'number' && c.max === undefined
+  if (!list.some(isMoney) || !needOk(k, state, list.filter((c) => !isMoney(c)), ids)) return null
+  const c = list.find((x) => isMoney(x) && !needOk(k, state, x, ids)) as (Condition & { wallet: 'cash' | 'cred' | 'total'; min: number }) | undefined
+  if (!c) return null
+  const [name, have] = c.wallet === 'cash' ? ['現金', state.money.cash] : c.wallet === 'cred' ? ['帳戶', state.money.cred] : ['帳戶加現金', state.money.cred + state.money.cash]
+  return `${name}不夠（要 ${c.min}，現在 ${have}）。`
+}
+
 /** 這個選項現在：看不看得到，看得到的話選不選得了、不能選的原因。 */
-function availability(k: Kernel, state: GameState, o: OptionDef, ids: Record<string, string>): { visible: boolean; reason: string | null } {
+function availability(k: Kernel, state: GameState, o: OptionDef, ids: Record<string, string>): { visible: boolean; reason: string | null; short?: true } {
   if (sceneBlocked(k, state, o)) return { visible: false, reason: null }
   if (needOk(k, state, o.need, ids)) return { visible: true, reason: null }
+  if (o.show_locked === undefined) {
+    const short = moneyShort(k, state, o.need, ids)
+    if (short !== null) return { visible: true, reason: short, short: true }
+  }
   if (o.show_locked === undefined || o.show_locked === false) return { visible: false, reason: null }
   return { visible: true, reason: typeof o.show_locked === 'string' ? o.show_locked : NOT_YET }
 }
@@ -357,6 +372,7 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
   const ids = idsOf(k, state, l.open)
   // 正文、選項的字、鎖著的原因裡的代號換成名字（M7-tuning-engine Q1：AI 關著時畫面看到的就是這份）
   const names = namesOf(k, state, l.open, ids)
+  const short = new Set<OptionDef>()
   for (const o of l.stage.options) {
     const a = availability(k, state, o, ids)
     if (!a.visible) continue
@@ -372,8 +388,10 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
     }
     options.push(view)
     shown.push(o)
+    if (a.short) short.add(o)
   }
-  stagePays(shown).forEach((pay, i) => { if (pay.length > 0) options[i]!.pay = pay })
+  // 錢不夠的已經在原因裡寫了要多少，不再寫一次
+  stagePays(shown).forEach((pay, i) => { if (pay.length > 0 && !short.has(shown[i]!)) options[i]!.pay = pay })
   const stageText = l.stage.text ?? ''
   const text = fillNames(l.open.stage === 0 ? [l.body.text, stageText].filter((t) => t.length > 0).join('\n') : stageText || l.body.text, names)
   return {
@@ -881,7 +899,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
 
 /**
  * 選一個選項：回傳報告草稿（純函式）。有檢定的先擲（誰擲、DC 見 planCheck；骰面從存檔的亂數導出，同一個狀態一定一樣），
- * 照成功程度結算那一組效果（內建的事件：照寫的算，錢照區的等級；結算不成立丟 ActionBlocked 並寫出原因；錢不夠不算不成立，扣到 0 為止、報告帶提醒）。
+ * 照成功程度結算那一組效果（內建的事件：照寫的算；結算不成立丟 ActionBlocked 並寫出原因；錢不夠不算不成立，扣到 0 為止、報告帶提醒）。
  * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示（只開成人場景的不算：場景做完接下一段，4502），就收尾（event.close）：發 activity.end、清掉 open、
  * 把指示變成報告的 launch（fight 開戰鬥、chain 開另一件、start 開登記過而且在 startable 裡的活動、adult_scene 在成功程度對得上 when 而且有人登記 scene 時開場景）。
  */

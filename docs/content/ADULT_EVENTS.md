@@ -498,7 +498,7 @@
 - **開場**：你撐不住靠著牆坐下，頭頂是一塊閃個不停的無料案內所燈箱。有人蹲在你旁邊，用手背拍了拍你的臉，問你還記不記得自己叫什麼。
 - **選項**：
   1. 讓他扶你去旅館坡休息（交涉 10）。成功：時間 +4、`$a` 的親密度 +3（在旅館坡短休）；失敗：他扶你進旅館後翻了你的口袋，現金 −150（原寫拿走一半、上限 C$300）。
-  2. 謝謝他，叫一台浮空計程車（付現金 40）：沒事。
+  2. 謝謝他，叫一台浮空計程車（付現金 40，`need: money { wallet: cash, min: 40 }`）：沒事。
   3. 讓他留下來（誘惑 10）。成功：`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`
 - **篩選**：選項 1 的失敗不帶成人內容。
 
@@ -511,7 +511,7 @@
 - **選項**：
   1. 掙脫回收員的手（格鬥 16）。成功：逃走（沒事）；失敗：`move { block: b_kabuki42_upper }`（被帶到琉璃宮的醫務室）、`chain { event: ev_ad_downed_42nd_eden_contract }`（回收員把一份抵醫藥費的契約放在床邊）。
   2. 說你有人來接（表演 13）。成功：她放手；失敗：`move { block: b_kabuki42_upper }`、`chain { event: ev_ad_downed_42nd_eden_contract }`（照選項 1 的失敗）。
-  3. 叫名冊上的人來，付錢讓{他}放人（付現金 300，`need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`）：沒事（{他}放人）。
+  3. 叫名冊上的人來，付錢讓{他}放人（付現金 300，`need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`，`need: money { wallet: cash, min: 300 }`）：沒事（{他}放人）。
   4. 叫名冊上的人來，欠{b.他}一個人情（`need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`）：`owed { who: $b, size: small }`（她放人）。
 - **篩選**：選項 1、2 失敗之後的契約是入口，標 `contract_dom` 與 `pc_unwilling`，寫在 `ev_ad_downed_42nd_eden_contract`。
 
@@ -534,7 +534,7 @@
 - **登場**：$a 特攻姬的隊員（女性，24 歲，木刀扛在肩上）。
 - **開場**：一雙鐵片雪駄停在你的臉旁邊，木刀的刀尖戳了戳你的肩膀。穿著刺繡長外套的年輕女子蹲下來，說倒在她們的巷子裡要交町費，交不出來就要用身體還。
 - **選項**：
-  1. 付町費（付現金 100）：特攻姬好感 +1。
+  1. 付町費（付現金 100，`need: money { wallet: cash, min: 100 }`）：特攻姬好感 +1。
   2. 跟她說你是被誰打倒的（街頭直覺 13）。成功：她要去討回來，特攻姬好感 +3、`start_commission {}`（小型，一起去教訓那個人）；失敗：她不信。
   3. 說你沒錢，問她能不能用身體還，讓她把你扛回小屋上床（誘惑 13）。成功：她把你扛回神社後面的小屋，`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 面對面, place_kind: 'private' }`
 - **版本**：選項 3：她是 A；百合（yuri）：照常（她本來就是女性，揪領子）。男性主角（masc）：照常。看對方：特攻姬是強勢型，有支配傾向，每個版本都由她主導。
@@ -560,7 +560,7 @@
 - **登場**：$a 野良（女性，獸化，貓或狗的耳與尾），三毛（nora 好感 40 以上時 ×2）。
 - **開場**：你在一個鐵皮屋裡醒過來，身上蓋著三條不同花色的毛毯，毛毯上黏滿了別人的毛。一個長著貓耳的女人盤腿坐在旁邊替你舔乾淨手上的傷口，她說屋頂的規矩是撿到的東西歸撿到的人。
 - **選項**：
-  1. 用現金換你自己（付現金 60）：野良好感 +1。
+  1. 用現金換你自己（付現金 60，`need: money { wallet: cash, min: 60 }`）：野良好感 +1。
   2. 跟她講道理（交涉 13）。成功：她放你走，`$a` 的親密度 +3；失敗：她把你的鞋子藏起來，時間 +2。
   3. 讓她「收養」你一晚，和她交纏在毛毯裡做愛（誘惑 10）。成功：`$a` 的親密度 +6、野良好感 +2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
   4. 用身上的一件東西換你自己（不擲）：`gear_take { group: carry }`、野良好感 +1（原寫一件 I 級的物品；拿走的是背包裡的一件，不限等級）。
@@ -575,7 +575,7 @@
 - **開場**：白色的救護車停在路邊，車頂的燈沒有開警笛。護理員把你搬上擔架，在你耳邊說會員等級只包到止血，要不要升級成全套的照護，她可以現在就簽。
 - **選項**：
   1. 只要止血（定力 10）。成功：生命 +10（原本「生命值 +一半」，沒有帳單）；失敗：被「順便」做了全套，`bill { amount: 400, name: '天使急救的全套照護', weeks: 1, pay: either }`。
-  2. 升級（付現金 200）：生命 +999、`wound_heal {}`、餘韻 −3、`$a` 的親密度 +3（生命值全滿、餘韻全消）。
+  2. 升級（付現金 200，`need: money { wallet: cash, min: 200 }`）：生命 +999、`wound_heal {}`、餘韻 −3、`$a` 的親密度 +3（生命值全滿、餘韻全消）。
   3. 問她全套照護包括什麼（誘惑 13）。成功：生命 +999、`wound_heal {}`、`bill { amount: 150, name: '天使急救的全套照護', weeks: 1, pay: either }`、`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 3：男性主角（masc）：照常，描寫帶聽診（護理員用聽診器替主角做全套檢查）。百合（yuri）：照常。
 - **篩選**：`tendency:護士`（扮相）相合時權重加成；夜課「聽診」與道具「心音」在這一場用得到。$a 是男娘時跟著 `femboy_partner`。
@@ -613,7 +613,7 @@
 - **登場**：$a 胭脂堂的跑腿（女性，旗袍與刺青）；奈奈在名冊上時 $a 是奈奈（×2）。
 - **開場**：你在一張竹蓆上醒來，旁邊的茶已經涼了，窗外是碼頭的吊車。替你蓋被子的人坐在門檻上數錢，她說這一晚的藥錢、床錢與她的時間，海棠樓都記在帳上了。
 - **選項**：
-  1. 當場付清（付現金 150）：胭脂堂好感 +1。
+  1. 當場付清（付現金 150，`need: money { wallet: cash, min: 150 }`）：胭脂堂好感 +1。
   2. 記帳：`owed { who: rouge, size: small }`。
   3. 問她能不能用陪她上床抵這筆帳（誘惑 13）。成功：帳一筆勾銷、`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 3：百合（yuri）、男性主角（masc）：照常。看對方：$a 是奈奈時她有支配傾向（算好的人情，由她主導，同 `ev_ad_bond_nana`）；是跑腿的人時照開場公式。
@@ -634,7 +634,7 @@
 - **選項**：
   1. 咬牙談完（定力 13）。成功：照常；失敗：感載 +10、`condition { id: cd_distracted, hours: 1 }`（分神）。
   2. 找藉口去洗手間，吞一顆冷卻劑（不擲，`need: any [ has_item { id: it_coolant_1 }, has_item { id: it_coolant_2 }, has_item { id: it_coolant_3 }, has_item { id: it_coolant_4 } ]`）：感載 −10、`condition { id: cd_dulled, hours: 1 }`（感官遲鈍）。
-  3. 去刀巷找人看看（義體學 9，付現金 200）。成功：`malware_clean { id: mw_heat_worm }`；失敗：只知道是發情蠕蟲，`malware_reveal { id: mw_heat_worm }`、旗標 `knows_worm`。
+  3. 去刀巷找人看看（義體學 9，付現金 200，`need: money { wallet: cash, min: 200 }`）。成功：`malware_clean { id: mw_heat_worm }`；失敗：只知道是發情蠕蟲，`malware_reveal { id: mw_heat_worm }`、旗標 `knows_worm`。
 - **篩選**：沒有進場景的選項。選項 3 的檢定只由主角擲（AUDIT-events E30：原本由別人擲，改成主角擲、DC 降 4，專業的人在旁邊做）。
 
 ### 發情蠕蟲發作（`ev_ad_mw_worm_onset`）
@@ -645,7 +645,7 @@
 - **開場**：感載的數字停在那裡不往下掉，過了一個小時開始自己往上爬。你的手指碰到什麼都覺得燙，連外套的布料擦過手臂都讓你停下腳步。
 - **選項**：
   1. 用冷卻劑壓下去（不擲，`need: any [ has_item { id: it_coolant_1 }, has_item { id: it_coolant_2 }, has_item { id: it_coolant_3 }, has_item { id: it_coolant_4 } ]`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset, text: 蠕蟲還在，之後還會再發作。 }`（之後再來一次這件）。
-  2. 去找改造師（義體學 12，付現金 300）。大成功：`malware_clean { id: mw_heat_worm }`、旗標 `worm_source`（知道是哪一件二手義體帶來的）；成功：`malware_clean { id: mw_heat_worm }`；失敗：只壓到潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；大失敗：`cyber_lock { slot: intimate, on: true, hours: 12 }`（義體的功能被鎖 12 小時）。
+  2. 去找改造師（義體學 12，付現金 300，`need: money { wallet: cash, min: 300 }`）。大成功：`malware_clean { id: mw_heat_worm }`、旗標 `worm_source`（知道是哪一件二手義體帶來的）；成功：`malware_clean { id: mw_heat_worm }`；失敗：只壓到潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；大失敗：`cyber_lock { slot: intimate, on: true, hours: 12 }`（義體的功能被鎖 12 小時）。
   3. 忍到它過去（定力 16）。成功：感載 +10，退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；失敗：感載 +40、餘韻 +1。
   4. 找一個人（誘惑 10）。成功：感載 −100、蠕蟲退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 4：玩家選：主角主導，或讓 $a 主導（主角在發情，兩條都說得通）；$a 是夥伴時，看那位的支配傾向。百合（yuri）、男性主角（masc）：`inherit` default，$a 照原本的性別，不另改。
@@ -658,7 +658,7 @@
 - **登場**：$a: { home: cohabit }（同居的人）。
 - **開場**：你回到家，看到{他}坐在浴室的地板上，把冷水開到最大淋在自己的手臂上。{他}說從昨天晚上開始橋就一直發燙，你看了一眼{他}的病歷，上面的惡意韌體和你的是同一個編號。
 - **選項**：
-  1. 兩個人一起去清（義體學 12，付現金 600）。成功：兩人都清除，`malware_clean { id: mw_heat_worm }`、`$a` 的親密度 +3；失敗：只清掉一個人的，`chain { event: ev_ad_mw_worm_spread_pick }`（接「只清得掉一個」）。
+  1. 兩個人一起去清（義體學 12，付現金 600，`need: money { wallet: cash, min: 600 }`）。成功：兩人都清除，`malware_clean { id: mw_heat_worm }`、`$a` 的親密度 +3；失敗：只清掉一個人的，`chain { event: ev_ad_mw_worm_spread_pick }`（接「只清得掉一個」）。
   2. 跟{他}坦白是你傳給{他}的（交涉 13）。成功：`$a` 的親密度 +2、`$a` 的忠誠 +2；失敗：`$a` 的親密度 −5、`$a` 的忠誠 −5。
   3. 兩個人一起熬過今晚（定力 13）。成功：兩人的蠕蟲都退回潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
 - **篩選**：$a 是指定的夥伴時跟著那位的性別篩選；被關掉時改抽下一位。選項 1 的檢定只由主角擲（AUDIT-events E30：原本由別人擲，改成主角擲、DC 降 4，專業的人在旁邊做）。引擎只記主角身上的惡意韌體，$a 那一份照敘述。
@@ -723,7 +723,7 @@
 - **選項**：
   1. 演一段吵架，讓對方以為你們要拆夥（表演 13）。成功：`commission_link { link: ease }`（下一件委託的某個階段，對方少派一隊人）；失敗：對方沒上當。
   2. 演一段枕邊話，把假地址說出來（誘惑 13）。成功：`commission_link { link: ease }`，對方的人會被引去那個假地址；失敗：說得太假，夜鶯系統敵對值 +2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: stall, circles: [[$pc, $a]], place_kind: 'private' }`
-  3. 算了，直接去清掉（義體學 9，付現金 200）。成功：`malware_clean { id: mw_bug_flower }`；失敗：只清掉一半，對方知道你發現了，夜鶯系統敵對值 +2。
+  3. 算了，直接去清掉（義體學 9，付現金 200，`need: money { wallet: cash, min: 200 }`）。成功：`malware_clean { id: mw_bug_flower }`；失敗：只清掉一半，對方知道你發現了，夜鶯系統敵對值 +2。
 - **篩選**：$a 照夥伴的性別篩選。`commission_link` 只在接下來 7 天內開始的委託生效。選項 3 的檢定只由主角擲（AUDIT-events E30：原本由別人擲，改成主角擲、DC 降 4，專業的人在旁邊做）。
 
 ---
@@ -789,7 +789,7 @@
 - **登場**：$a 藥頭（男娘，蜜糖會的邊緣人）。
 - **開場**：你已經兩天睡不好，手指一直在抖，喉嚨乾得喝多少水都沒用。鏽梯的轉角站著一個塗著亮粉眼影的男娘，他手上的小瓶子和你上次買的是同一個牌子，他說今天手頭緊的人可以用身體付。
 - **選項**：
-  1. 付錢買（付現金 80）：`drug { id: drug_honey }`（付錢買了立刻服一劑：戒斷暫停、成癮照加；drug_honey 已有 drug 欄位，DATA-2）。
+  1. 付錢買（付現金 80，`need: money { wallet: cash, min: 80 }`）：`drug { id: drug_honey }`（付錢買了立刻服一劑：戒斷暫停、成癮照加；drug_honey 已有 drug 欄位，DATA-2）。
   2. 不買，去糖罐的互助診所（定力 13）。成功：蜜糖會好感 +2、`condition { id: cd_suppressant, days: 7 }`（戒斷的效果減半一週）；失敗：你在半路又折回來，`chain { event: ev_ad_drug_honey_withdrawal_back }`（接「又折回來」）。
   3. 用身體付，讓他把你按在牆上做愛（誘惑 13）。成功：`item { id: drug_honey, qty: 1 }`（一瓶蜜）、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
   4. 搶走（格鬥 13）。成功：`item { id: drug_honey, qty: 1 }`、蜜糖會敵對值 +2；失敗：他的朋友從樓梯上下來，`fight { faction: honey, ranks: [minion] }`。
@@ -874,7 +874,7 @@
 - **登場**：$a: { gen: { gender: female, faction: [hizakura, kaleido] } }（企業保全的禮儀官，緋櫻重工或萬華鏡，選項 3 的敵對值寫 `$a.faction`，BP8；男性主角版本也是她）。
 - **開場**：你走出冠冕門不到五十公尺，一個戴白手套的保全擋在你面前，她的視線從你的領口慢慢移到你的鞋尖。她說冠冕區的公共空間有服裝規範，你可以選擇罰款，或跟她到旁邊的更衣室換一件。
 - **選項**：
-  1. 付罰款（付現金 150）：沒事。
+  1. 付罰款（付現金 150，`need: money { wallet: cash, min: 150 }`）：沒事。
   2. 披上外套，扣好（不擲，`need: wearing { slot: outer }`）：曝露度照扣上的算，沒事。
   3. 跟她爭（交涉 16）。成功：她讓你走，記下你的 ID，`hostility { key: $a.faction, amount: 1 }`（原本寫死緋櫻重工）；失敗：罰款加倍，現金 −300、`hostility { key: $a.faction, amount: 3 }`。
   4. 跟她去更衣室，被她壓在牆上，用手與口服侍她，換她不開罰單（誘惑 13）。成功：她不開罰單，`$a` 的親密度 +4，一張一次性的冠冕區憑證：`item { id: acc_pass_ring, qty: 1 }`。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: none, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'private' }`
@@ -1354,7 +1354,7 @@
 - **開場**：三個人從巷子的兩頭走過來，帶頭的那一個手上拿著一張列印出來的照片，照片上是你和你抓過的那位特攻姬。她說她們不在乎你做了什麼，她們在乎的是她回來之後一直不肯說。
 - **選項**：
   1. 打（不擲）：`fight { faction: tokko, ranks: [elite, minion, minion] }`（照那個勢力與這一區的等級）。
-  2. 賠一筆錢了事（交涉 13）。成功：現金 −1000、特攻姬敵對值 −5；失敗：現金 −1000，錢收了，沒事。
+  2. 賠一筆錢了事（交涉 13，`need: money { wallet: cash, min: 1000 }`）。成功：現金 −1000、特攻姬敵對值 −5；失敗：現金 −1000，錢收了，沒事。
   3. 說是她自己情願的（表演 16）。成功：她們半信半疑地走了，特攻姬敵對值 −2；失敗：`fight { faction: tokko, ranks: [elite, minion, minion] }`。
   4. 跟帶頭的人單獨談，用身體服侍她，換她們撤手（誘惑 16）。成功：特攻姬敵對值 −5、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 4：玩家選：主角主導，或讓 $a 主導。男性主角（masc）：`inherit` default，$a 照原本的性別，不另改。百合（yuri）：`inherit` default，照常。

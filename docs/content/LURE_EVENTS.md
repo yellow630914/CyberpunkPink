@@ -1735,7 +1735,7 @@
 - **選項**：
   - 當作沒聽到：`flag kiss_first_seen`。
   - 記下來：`memory { text: "刷牙時腦子裡那一句不是自己的早安" }`、`flag kiss_noticed`（之後去診所時，改造師一眼就知道是什麼）、`flag kiss_first_seen`。
-  - 去診所檢查（義體學 9，`need: money { wallet: total, min: 200 }`）：成功 `cash −200`、`malware_clean { id: mw_fairy_kiss }`、`flag kiss_first_seen`；失敗 `cash −200`、`flag kiss_first_seen`，改造師說還太淺，看不出來。
+  - 去診所檢查（義體學 9，`need: money { wallet: cash, min: 200 }`）：成功 `cash −200`、`malware_clean { id: mw_fairy_kiss }`、`flag kiss_first_seen`；失敗 `cash −200`、`flag kiss_first_seen`，改造師說還太淺，看不出來。
 - **篩選**：照 `$src`。診所的錢是暫定價、待平衡，不論成敗都付；「義體學 9」AUDIT-events E30：檢定只由主角擲，原本「由別人擲」改成主角擲、DC 降 4，專業的人在旁邊做。
 
 ### 他在說謊（`wa_kiss_latent_secret`）
@@ -1778,7 +1778,7 @@
 - **選項**：
   - 順著牠，替留下吻的那一位去做牠要的那件事（偷看一眼、說一句話，或把東西送到某個地方）：`sink +2`、`condition 精神好`（牠滿意了；一天，牠那一類的檢定 +2）。
   - 抗拒（定力 16）：大成功 `condition 心定`（原本「這一個階段推進慢一天」，引擎沒有這個效果）；成功 不變；失敗 `sink +1`、`load +10`；大失敗 `sink +1`、照順著牠的去做了，但沒有好處。
-  - 去找改造師清除（義體學 12，`need: money { wallet: total, min: 300 }`）：成功 `cash −300`、`malware_clean { id: mw_fairy_kiss }`，失去加值；失敗 `cash −300`、`load +10`，牠記住你了。
+  - 去找改造師清除（義體學 12，`need: money { wallet: cash, min: 300 }`）：成功 `cash −300`、`malware_clean { id: mw_fairy_kiss }`，失去加值；失敗 `cash −300`、`load +10`，牠記住你了。
   - 進自己的橋清掉它，要有甲板（介面 16）：成功 `malware_clean { id: mw_fairy_kiss }`；失敗 `sink +1`、`load +15`。
 - **篩選**：照 `$src`。選項 1 原本還有「`$src` 的標籤 +1」：效果要寫明是哪一個傾向，寫不出「留下吻的那一位的標籤」，先拿掉，見 BQ18。診所的錢是暫定價、不論成敗都付；「義體學 12」AUDIT-events E30：檢定只由主角擲，原本「由別人擲」改成主角擲、DC 降 4，專業的人在旁邊做。「要有甲板」寫不出條件（甲板沒有標籤），留在選項文字，見 BQ18。
 
@@ -1851,7 +1851,7 @@
 - **類型**：麻煩；重複間隔 10 天。
 - **開場**：`$b` 跟你說他最近常聽見一個聲音，語氣很溫柔，說的話和你最近說的很像。你知道那是誰的聲音。
 - **選項**：
-  - 帶他去清除（義體學 9，`need: money { wallet: total, min: 200 }`）：成功 `cash −200`、`affinity $b +3`，他清掉了；失敗 `cash −200`、`affinity $b +1`、`flag $b:fairy_kiss`，他身上的還在。
+  - 帶他去清除（義體學 9，`need: money { wallet: cash, min: 200 }`）：成功 `cash −200`、`affinity $b +3`，他清掉了；失敗 `cash −200`、`affinity $b +1`、`flag $b:fairy_kiss`，他身上的還在。
   - 告訴他那是什麼（交涉 13）：成功 `affinity $b +2`、他自己決定；失敗 `affinity $b −3`，他覺得是你害的。
   - 不說：`flag $b:fairy_kiss`；之後他的「NPC 自己的日子」可能長出溺感邊緣的事（NPC_SYSTEM 第 9 節）。
   - 和他一起聽那個聲音，兩個人靠在一起，和 `$b` 做愛：`sink +2`、`affinity $b +5`、`flag $b:fairy_kiss`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $b]]。
@@ -1863,7 +1863,7 @@
 - **類型**：機會；權重 5；重複間隔 10 天。
 - **開場**：改造師把你的橋接到螢幕上，指著一片粉色的影子說它已經長進去了，再拖下去拆不乾淨。她說今天可以試一次，代價不小，而且你會覺得少了一個朋友。
 - **選項**：
-  - 讓她清（義體學 15，`need: money { wallet: total, min: 600 }`）：大成功 `cash −600`、`malware_clean { id: mw_fairy_kiss }`、`sink −3`；成功 `cash −600`、`malware_clean { id: mw_fairy_kiss }`、`sink −2`；失敗 `cash −600`、`load +20`，吻還在；大失敗 `cash −600`、`load +20`、`sink +2`、`cyber_lock { slot: bridge, on: true, hours: 24 }`（橋的一項機能）。
+  - 讓她清（義體學 15，`need: money { wallet: cash, min: 600 }`）：大成功 `cash −600`、`malware_clean { id: mw_fairy_kiss }`、`sink −3`；成功 `cash −600`、`malware_clean { id: mw_fairy_kiss }`、`sink −2`；失敗 `cash −600`、`load +20`，吻還在；大失敗 `cash −600`、`load +20`、`sink +2`、`cyber_lock { slot: bridge, on: true, hours: 24 }`（橋的一項機能）。
   - 自己進橋清，要有甲板（介面 19）：成功 `malware_clean { id: mw_fairy_kiss }`、`sink −2`；失敗 `sink +2`、`load +20`。
   - 不清了：`sink +1`、`memory { text: "你決定留著牠給你的那一小片" }`（過牆之後見到牠時讀）。
 - **篩選**：照 `$src`。診所的錢是診所價的兩倍、暫定，不論成敗都付；「義體學 15」AUDIT-events E30：檢定只由主角擲，原本「由別人擲」改成主角擲、DC 降 4，專業的人在旁邊做。「要有甲板」寫不出條件，留在選項文字，見 BQ18。

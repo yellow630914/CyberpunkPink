@@ -6250,3 +6250,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4773 | 事件選項沒有金額門檻、但每種結果都扣的錢標成 `loss`（畫面寫「現金晶片 −N」）；同一段每個選項都一定扣同一個錢包的不寫；有門檻的照舊寫「付」 | r56 B；`director/pay.ts` | `engine/tests/features/fix-v016-S7.test.ts` |
 | 4774 | 有圖示的家具名字放不下就只畫圖示；有空位時房間標籤不蓋家具圖示 | r56 B；`ui/src/lib/areaLabel.ts` | `ui/tests/fixui/fix-v016-S7.test.ts` |
 | 4775 | 戰敗事件還在選時，手機的三選一不固定在底部；可以接受結果時才固定 | r56 B | `ui/tests/fixui/fix-v016-S7.test.ts` |
+| 4776 | 事件與戰敗事件裡，不論擲出什麼都會扣錢的選項，都有同一個錢包、同一個數（各結果裡最少的）的金額門檻；例外只有測試的 `NOT_PAYING` 名單 | dev/work/fix-v017-money-gate.md | `engine/tests/features/fix-v017-money-gate.pack.test.ts` |
+| 4777 | 身上 0 元、沒有夥伴、屬性最低時，有錢時選得了選項的每一段仍至少有一個選得了的（內容篩選全開與四種關法都驗） | dev/work/fix-v017-money-gate.md | `engine/tests/features/fix-v017-money-gate.pack.test.ts` |
+| 4778 | 沒寫 `show_locked`、別的條件都成立只差錢的選項照樣列出、灰掉，原因寫「現金不夠（要 N，現在 M）。」；還差別的條件的照舊不出現 | dev/work/fix-v017-money-gate.md | `engine/tests/features/fix-v017-money-gate.pack.test.ts` |
