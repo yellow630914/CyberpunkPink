@@ -109,7 +109,7 @@
 
 - 「收下禮物。」`id: gift` `malware { id: mw_bug_flower }`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽測試員的契約。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
-- 「付罰金。」`id: fine` `cred −1300`、`hostility kunlun +2`。
+- 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1300 }`；`cred −1300`、`hostility kunlun +2`。
 - 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d mid`、`hostility kunlun +8`、`trace +20`（在副本裡）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
 
 ##### masc
@@ -151,7 +151,7 @@
 **第二段：上架或出貨**。檢查結束時，展示間的燈已經關了，技師拿著一張單子下來，說織女的法務明天才上班，你可以選今晚怎麼過。
 
 - 「收下織女的『保固晶片』。」`id: warranty` `malware { id: mw_bug_flower }`、`time 10`、`move { block: b_sakuramachi_denki }`。
-- 「付損害賠償。」`id: pay` `cred −1000`、`hostility orihime +2`。
+- 「付損害賠償。」`id: pay` `need: money { wallet: cred, min: 1000 }`；`cred −1000`、`hostility orihime +2`。
 - 「被轉交給崑崙。」`id: transfer` `need: not money { wallet: cred, min: 1000 }`：`chain df_arrest_kunlun`（從崑崙的第一段開始）。
 - 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $d small`、`hostility orihime +3`；失敗：`owed $d mid`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
 
@@ -188,11 +188,11 @@
 
 **第一段：筆錄**。他說罰金照區的費率算，算出來的數字讓你自己看；你也可以打一通電話。
 
-- 「付罰金。」`id: fine` `ends: true` `cred −1000`、`hostility police −3`、`time 4`、`flag df:detained`；不進第二段。
+- 「付罰金。」`id: fine` `ends: true` `need: money { wallet: cred, min: 1000 }`；`cred −1000`、`hostility police −3`、`time 4`、`flag df:detained`；不進第二段。
 - 「跟督察談，把案子改小。」`id: talk` `ends: [critical, success]` 交涉 DC 13｜大成功：改成口頭警告，`hostility police −5`、`flag df:detained`，不進第二段；成功：罰金減半，付了就走，`cred −500`、`flag df:detained`；失敗：照原價，付不出就進第二段，`flag df:detained`；大失敗：他加一條妨礙公務，`hostility police +3`、`flag df:detained`。
 - 「讓督察換一種方式收。」`id: seduce` `ends: true` 誘惑 DC 13｜成功：他把證物袋推回給你，說今晚的筆錄可以寫得很短，`flag df:detained`；失敗：他收了你的好意，但罰單照開一半，`cred −500`、`flag df:detained`。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
-- 「打電話叫人來保。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`：`owed $d small`、`cred −500`、`time 4`、`flag df:detained`。
+- 「打電話叫人來保。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、`need: money { wallet: cred, min: 500 }`：`owed $d small`、`cred −500`、`time 4`、`flag df:detained`。
 
 **第二段：拘留夜**。付不出錢的人留兩天。半夜，值夜班的巡警打開你那一間的鐵門，說他可以替你把拘留的時數改短，條件你自己猜。
 
@@ -206,7 +206,7 @@
 
 **開場**：你被帶到拘留所的鐵椅上，雙手被銬在桌腳上，督察把你的橋 ID 唸了兩遍，說你跟巡警動手，罰金要加倍。值夜班的巡警站在門口，一直看著你被撕破的上衣。
 
-- **第一段**：`inherit default.stages.0`；patch：`{ fine: { outcomes: { any: [cred −2000, hostility police −3, time 4, flag df:detained] } }, seduce: { adult_scene: { circles: [[$pc, $a, $b]] } } }`
+- **第一段**：`inherit default.stages.0`；patch：`{ fine: { need: money { wallet: cred, min: 2000 }, outcomes: { any: [cred −2000, hostility police −3, time 4, flag df:detained] } }, seduce: { adult_scene: { circles: [[$pc, $a, $b]] } } }`
   - 註：付罰金那一項罰金加倍（`cred −2000`），其他照 default。
   - 註：「罰金加倍」：`any` 整格換掉，所以把原本的 `hostility police −3`、`time 4` 一起寫回去（只寫 `cred −2000` 會洗掉其他效果）。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：半夜，巡警帶著督察一起下來。
@@ -237,14 +237,14 @@
 **第一段：私了**。他們把你的現金晶片擺在儀表板上，數給你看。
 
 - 「讓他們把晶片拿走。」`id: give` `ends: true` 無檢定：`cash −650`、`move { block: br_kabuki42_back_alley }`（最近的橋接區：這一筆發生在四十二番街，取暗巷）；結束。
-- 「殺價。」`id: haggle` `ends: true` 交涉 DC 13｜成功：拿走一半，`cash −325`、`move { block: br_kabuki42_back_alley }`；失敗：全拿，還多收一枚當「油錢」，`cash −650`、`move { block: br_kabuki42_back_alley }`。
+- 「殺價。」`id: haggle` `ends: true` `need: money { wallet: cash, min: 325 }` 交涉 DC 13｜成功：拿走一半，`cash −325`、`move { block: br_kabuki42_back_alley }`；失敗：全拿，還多收一枚當「油錢」，`cash −650`、`move { block: br_kabuki42_back_alley }`。
 - 「說你身上沒錢，用身體付。」`id: body` `ends: [critical, success, fail]` 誘惑 DC 10｜大成功：他們收了，還把晶片退回一半，`fame （這一區） +2`；成功：照收；失敗：他們說一個人不夠（要兩個人都滿意）；大失敗：他們不收了，改成載你回分局，進第二段。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a, $b]]
 - 「趁他們吃東西時溜出車門。」`id: sneak` `ends: [critical, success]` 隱匿 DC 16｜成功：人走了，`hostility police +3`；失敗：門是鎖的，他們不太高興，私了的價錢翻倍。
 
 **第二段：載回分局**。巡邏車開上高架，駕駛說路還很長，副駕駛把後座的隔板拉開。
 
-- 「付雙倍的錢。」`id: double` `cash −1300`、`move { block: br_kabuki42_back_alley }`。
+- 「付雙倍的錢。」`id: double` `need: money { wallet: cash, min: 1300 }`；`cash −1300`、`move { block: br_kabuki42_back_alley }`。
 - 「讓他們在高架下的停車場先處理。」`id: garage` 無檢定：`time 2`、`move { block: br_kabuki42_back_alley }`。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]（標 `pc_unwilling`）
 - 「讓他們真的載你去分局。」`id: station` `chain df_police_cell`（從第一段開始，那一筆不能再轉交）。
@@ -298,7 +298,7 @@
 
 - 「接受夜鶯的『韌體更新』。」`id: update` `malware { id: mw_bug_flower }`、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽夜鶯的值班契約。」`id: contract` `contract_sign { holder: nightingale, type: work, days: 28 }`（管理級，四週；指令以「替機房值夜班、當蕾絲的測試對象」為主）、`flag bound_nightingale`、`hostility nightingale −10`。
-- 「付罰金。」`id: fine` `cred −1600`、`hostility nightingale +3`。
+- 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1600 }`；`cred −1600`、`hostility nightingale +3`。
 - 「讓靜音者替你改處置。」`id: bargain` 誘惑 DC 16｜成功：他在紀錄上寫你自己斷線逃了，`hostility nightingale −3`，直接走；失敗：他照樣收，但處置不改。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $b]]
 
@@ -440,7 +440,7 @@
 **第三段：醒來**。你醒在分館一樓的等候室，制服還穿在身上，有一位家屬在你旁邊哭。櫃台的人說手續都辦好了，你可以回家；如果想卸載，奉公課也有提供。
 
 - 「就這樣回家。」`id: home` `time 12`、`move { block: b_sakuramachi_dorms }`、`hostility hizakura −5`。
-- 「當場付卸載費。」`id: pay` `cred −4000`、`tuning_remove { id: tn_loyal_dog }`、`time 24`。
+- 「當場付卸載費。」`id: pay` `need: money { wallet: cred, min: 4000 }`；`cred −4000`、`tuning_remove { id: tn_loyal_dog }`、`time 24`。
 - 「自己走出去，不簽離館單。」`id: walk` 需要 `hk_keycard`。隱匿 DC 13｜成功：`move { block: b_sakuramachi_dorms }`，`hostility hizakura +3`，`flag hk_unregistered`（奉公課沒有你的安裝紀錄，之後找改造師拆的 DC −3）；失敗：被櫃台叫住，簽完單子才走。
 - 「替那位哭的家屬帶話進去。」`id: message` 無檢定：`flag hk_family_message`、`memory 替分館一樓哭的家屬帶了話`、`start_commission { type: ct_type_rescue, why: '奉公課分館的救人委託，目標勢力緋櫻' }`（原本寫成「之後能開」，近似成現在就放進中間人的指名委託；原本的 commission_gen 沒有這個效果，改用 start_commission 的 type 與 why）。
 
@@ -763,7 +763,7 @@
 
 **第二段：出院**。她送你到門口，問你要不要升級會員。
 
-- 「升級會員。」`id: upgrade` `cred −500`（新等級和舊等級週費的差額：設計書沒寫數字，近似成一週黃金會費 500，暫定）、`flag angel_upgrade`。
+- 「升級會員。」`id: upgrade` `need: money { wallet: cred, min: 500 }`；`cred −500`（新等級和舊等級週費的差額：設計書沒寫數字，近似成一週黃金會費 500，暫定）、`flag angel_upgrade`。
 - 「不升級，離開診所。」`id: home` 不寫 move（你自己決定接下來去哪：據點因人而異，沒有街區 id 可指）。
 - 「留下她的聯絡方式。」`id: contact` 交涉 DC 13｜成功：`roster_add $a`；失敗：她說規定不行，但把名字告訴你了（`memory 隊員把她的名字告訴了你`）。
 
@@ -816,7 +816,7 @@
 
 **開場**：你被帶到白色的房間裡，樓面經理坐在床邊，酒紅色套裝的裙擺壓在你的手上，手杖靠在她的膝邊，房間裡有成熟水果的味道。她說回收員太粗魯了，你的契約由她親自談。
 
-- **第一段**：`inherit default.stages.0`；patch：`{ stall: { adult_scene: { circles: [[$pc, $a]] } }, call: { outcomes: { any: [cred −3840, owed $d mid] } } }`；開場改成：她把契約的條款一條一條念給你聽，念一條就在你的手背上蓋一下她的印章戒指。
+- **第一段**：`inherit default.stages.0`；patch：`{ stall: { adult_scene: { circles: [[$pc, $a]] } }, call: { need: all [ any [ roster_has, has_favor { dir: owed_to_pc } ], money { wallet: cred, min: 3840 } ], outcomes: { any: [cred −3840, owed $d mid] } } }`；開場改成：她把契約的條款一條一條念給你聽，念一條就在你的手背上蓋一下她的印章戒指。
   - 註：「叫人來贖」的價錢 +20%：3200 × 1.2 = 3840（取整數）。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`；開場改成：示範橋權的時候她不用平板，她對著你的耳朵說指令。
 
@@ -848,7 +848,7 @@
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a, $b]]
 - 「不從。」`id: refuse` 定力 DC 16｜成功：她放棄教你，帳加兩成，付錢或叫人贖；失敗：課照上。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
-- 「叫人來贖。」`id: call` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`：`owed $d small`、`cred −1300`。
+- 「叫人來贖。」`id: call` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、`need: money { wallet: cred, min: 1300 }`：`owed $d small`、`cred −1300`。
 
 ##### masc
 
@@ -1028,7 +1028,7 @@
 
 **第二段：交換或勞役**。審問完的戰俘有兩條路：有人來付錢交換，或在基地裡做雜役抵罪。
 
-- 「等人來換。」`id: swap` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`：`cred −2000`、`owed $d mid`、`time 24`。
+- 「等人來換。」`id: swap` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、`need: money { wallet: cred, min: 2000 }`：`cred −2000`、`owed $d mid`、`time 24`。
 - 「做雜役，晚上到營房用身體服務，被軍士長與步兵做愛。」`id: labor` 無檢定：`time 120`；雜役包括晚上到營房「服務」。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「在雜役時偷看基地的配置。」`id: layout` 調查 DC 16｜成功：`flag sb_base_layout`（之後星旗前進基地的委託，踩點直接開一條路）；失敗：被軍士長逮到，`time +24`。
@@ -1370,8 +1370,8 @@
 **開場**：你被帶到舊港一間茶樓的二樓包廂，手腕用紅繩綁在酸枝椅的扶手上，桌上擺著一壺剛泡好的鐵觀音和你的終端機。紅棍坐在對面剝花生，用刀鞘把一張寫著數字的紅紙推到你面前。
 
 - **第一段：開價**。紅紙上寫著 3000，紅棍說這是規矩，也是看在你沒有先開槍的份上。
-  - 「照價付。」`id: pay` `ends: true` `need: money { wallet: total, min: 3000 }`；`cash −3000`、`time +4`、`favor rouge +1`（講規矩的人她們記得）。
-  - 「打電話叫人來贖。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`；`cash −1500`、`owed $d 中`、`time +6`。
+  - 「照價付。」`id: pay` `ends: true` `need: money { wallet: cash, min: 3000 }`；`cash −3000`、`time +4`、`favor rouge +1`（講規矩的人她們記得）。
+  - 「打電話叫人來贖。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、`need: money { wallet: cash, min: 1500 }`；`cash −1500`、`owed $d 中`、`time +6`。
   - 「跟她講價。」`id: haggle` `ends: [critical, success]` 交涉 DC 16。大成功：`cash −1500`、`favor rouge +2`、`memory $a 講價講得漂亮`。成功：`cash −2200`。失敗：進第二段。大失敗：進第二段（紅棍把紅紙換成 3600）。
   - 「說你付不起。」`id: cant` 效果：進第二段。
 - **第二段：抵帳**。紅棍把刀放回桌上，說錢不夠的部分可以用陪人上床抵，賭檔有一位熟客願意替你墊一部分，條件是今晚你陪他上床。茶樓的姐姐提著煙管進來，解開你一隻手腕上的紅繩，等你回答。
@@ -1412,7 +1412,7 @@
 
 - **第一段：誰付錢**。車隊長開的價是 2400，說荒地不收帳戶，要現金晶片，或是一個她信得過的人的一句話。
   - 「照價付。」`id: pay` `ends: true` `need: money { wallet: cash, min: 2400 }`；`cash −2400`、`move { block: b_rustbelt_east_gate }`、`time +6`。
-  - 「打電話叫人來贖。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`；`cash −1200`、`owed $d 中`、`time +10`、`move { block: b_rustbelt_east_gate }`。
+  - 「打電話叫人來贖。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、`need: money { wallet: cash, min: 1200 }`；`cash −1200`、`owed $d 中`、`time +10`、`move { block: b_rustbelt_east_gate }`。
   - 「替她們修車抵一部分。」`id: repair` `ends: [critical, success]` 機械 DC 16。大成功：（價錢降到 800）`cash −800`、`move { block: b_rustbelt_east_gate }`、`time +6`、`favor rose +2`，車隊長說下次可以搭她們的車。成功：（價錢降到 1400）`cash −1400`、`move { block: b_rustbelt_east_gate }`、`time +6`、`favor rose +1`。失敗：修了一整天，價錢沒降，`time +8`，進第二段。大失敗：把技工的車修壞了，`hostility rose +2`，進第二段。
   - 「說你不付。」`id: refuse` 效果：`chain df_stranded_rose_dustroad`。
 - **第二段：篝火**。入夜後驛站點起篝火，車族的人圍著火喝酒，驛站的老闆走過來，說差的那一筆他可以先墊，只要你今晚睡他的駕駛座。
@@ -1798,12 +1798,12 @@
 **開場**：你被按在櫻町一條巷子的鐵捲門前，臉頰貼著柏油，特攻服的白色下襬在你眼前晃。特攻隊長蹲下來，用木刀的刀尖抬起你的下巴，說輸了就要認，這是巷子的規矩。
 
 - **第一段：認不認**。後輩嚼著口香糖在旁邊拍照，隊員們圍成半圈。
-  - 「認錯。」`id: admit` `ends: true` 效果：`cash −400`、`flag tokko_banned_7d`、`rep −1`；隊長說好，下次別讓她看到你，事件結束。
+  - 「認錯。」`id: admit` `ends: true` `need: money { wallet: cash, min: 400 }` 效果：`cash −400`、`flag tokko_banned_7d`、`rep −1`；隊長說好，下次別讓她看到你，事件結束。
   - 「不認。」`id: deny` 定力 DC 16。成功：隊長笑了，說這個有骨氣，進第二段。失敗：木刀落在你的背上，`hp −6`，進第二段。
   - 「要求一騎打。」`id: duel` `ends: [critical, success]` 格鬥 DC 19。大成功：你打掉她的木刀，巷子裡安靜了；`favor tokko +3`、`rep +2`、不罰錢也不禁足，`memory $a 一騎打`。成功：打平，她收刀，`favor tokko +1`、`flag tokko_banned_7d`。失敗：`hp −8`，進第二段。大失敗：`hp −10`、`condition 瘀傷（一天）`，進第二段。
 - **第二段：教育**。隊長站起來，說不肯認錯的人要教到認為止；她叫人把鐵捲門拉起來，裡面是一間機車行，老闆從櫃台後面抬起頭，說用他的地方要算他一份。
   - 「讓她教，被隊長與在場的人輪流做愛。」`id: teach` 效果：`flag tokko_banned_7d`、`fame 櫻町 +2`、`favor tokko +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $d]] }`
-  - 「在這裡認錯。」`id: admit2` 效果：`cash −600`、`flag tokko_banned_7d`，隊長說晚了，加錢；事件結束。
+  - 「在這裡認錯。」`id: admit2` `need: money { wallet: cash, min: 600 }` 效果：`cash −600`、`flag tokko_banned_7d`，隊長說晚了，加錢；事件結束。
   - 「跟她說你只認她一個人。」`id: only` 誘惑 DC 16。成功：她把其他人趕出去，拉下鐵捲門，`affinity $a +3`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $a]] }`。失敗：她說你沒資格挑，效果同「讓她教」。
 
 ##### masc
@@ -1839,7 +1839,7 @@
 **開場**：你被帶到四十二番街的糖罐後間，躺在一張絨布沙發上，額頭敷著一條冰毛巾，姐妹們圍著你，香水的味道很濃。保鑣長坐在對面的扶手上，說這一場架在她的街上打壞了一間店的招牌，還嚇跑了一位熟客。
 
 - **第一段：訓話**。保鑣長說蜜糖會不追著人打，但打過了就要學。
-  - 「道歉，賠錢。」`id: apologize` `ends: true` 效果：`cash −800`、`flag honey_banned_7d`、`favor honey +1`；事件結束。
+  - 「道歉，賠錢。」`id: apologize` `ends: true` `need: money { wallet: cash, min: 800 }` 效果：`cash −800`、`flag honey_banned_7d`、`favor honey +1`；事件結束。
   - 「說你是被逼的。」`id: forced` `ends: [critical, success]` 交涉 DC 16。成功：她聽完，說下次先來找她，`cash −400`、`flag honey_banned_7d`，事件結束。失敗：她說理由誰都有，進第二段。
   - 「說你賠不起。」`id: broke` 效果：進第二段。
 - **第二段：賠罪**。被你嚇跑的那位熟客回來了，坐在沙發的另一頭。保鑣長說錢賠不起，就把他今晚沒玩到的補給他；姐妹們會在旁邊看著，免得你又亂來。
@@ -1880,7 +1880,7 @@
 **開場**：你被帶到櫻町一間地下劇場的後巷，背靠著貼滿公演海報的牆，臉上被人畫了兩道應援色的油彩。地下親衛隊長站在你面前，手上拿著一件推的法被，說你打擾了今晚的公演，要用推的方式道歉。
 
 - **第一段：道歉**。同擔們舉著螢光棒，把你圍在海報前面。
-  - 「對海報鞠躬道歉。」`id: bow` `ends: true` 效果：`cash −300`（罰買周邊，`item 偶像周邊一箱`）、`flag guard_banned_7d`；事件結束。
+  - 「對海報鞠躬道歉。」`id: bow` `ends: true` `need: money { wallet: cash, min: 300 }` 效果：`cash −300`（罰買周邊，`item 偶像周邊一箱`）、`flag guard_banned_7d`；事件結束。
   - 「說你也是她的粉絲。」`id: fan` `ends: [critical, success]` 表演 DC 13。大成功：你把今晚的歌一首一首唱出來，同擔們跟著打 call，隊長把法被披在你身上，`favor guard +2`、不禁足。成功：`cash −300`、不禁足。失敗：隊長說假粉比路人更可惡，進第二段。
   - 「罵回去。」`id: shout` `ends: [critical, success]` 威嚇 DC 16。成功：同擔們退了一步，`hostility guard +2`、`flag guard_banned_7d`，事件結束。失敗：進第二段。
 - **第二段：穿上法被**。隊長把法被丟給你，叫你穿上，說今晚推沒能做完的見面會，由你替她做完；同擔們排成一列，手上的螢光棒一閃一閃。
@@ -2525,7 +2525,7 @@
 **開場**：你被兩位女僕領進玻璃岸一間挑高的沙龍，腳下是拼花地板，牆上掛滿了用玻璃框裱起來的義體與舊武器。雇主坐在壁爐前的單人沙發上，看你的樣子和看牆上的收藏一樣，金章女僕把交貨單遞給他，退到門邊。
 
 - **第一段：收藏家**。雇主說你壞了他的事，他不打算報警，也不打算讓你白走；他問你身上哪一件義體最值得留下來。
-  - 「賠錢。」`id: pay` `ends: true` `need: money { wallet: total, min: 5000 }`；`cash −5000`、`flag private_employer_paid`，他讓女僕送你出門，事件結束。
+  - 「賠錢。」`id: pay` `ends: true` `need: money { wallet: cash, min: 5000 }`；`cash −5000`、`flag private_employer_paid`，他讓女僕送你出門，事件結束。
   - 「談。」`id: talk` `ends: [critical, success]` 交涉 DC 19。成功：你說動他，你替他做一件事抵帳，`start_commission { type: ct_type_escort, why: '雇主的私人委託，報酬抵帳' }`（類型暫取護送）、`roster_add $a`。失敗：進第二段。
   - 「什麼都不說。」`id: silent` 效果：進第二段。
 - **第二段：留下來的一晚**。雇主說錢他不缺，他缺的是有意思的東西；他叫金章女僕把你帶到壁爐前面，自己解開了袖扣。

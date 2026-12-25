@@ -931,6 +931,11 @@
       {
         "id": "tip",
         "text": "塞一個信封，說辛苦了。",
+        "need": {
+          "kind": "money",
+          "wallet": "cash",
+          "min": 100
+        },
         "outcomes": {
           "any": [
             {
@@ -1000,6 +1005,11 @@
       {
         "id": "swap",
         "text": "二話不說換一個新的。",
+        "need": {
+          "kind": "money",
+          "wallet": "cash",
+          "min": 200
+        },
         "outcomes": {
           "any": [
             {
@@ -1147,6 +1157,11 @@
       {
         "id": "refund",
         "text": "老實說，退訂金。",
+        "need": {
+          "kind": "money",
+          "wallet": "cash",
+          "min": 80
+        },
         "outcomes": {
           "any": [
             {
