@@ -1000,7 +1000,7 @@
    - 用面具說理婉拒（交涉 DC 16）：成功：設 `pth_performer_palace`；物品「五樓的絲」；失敗：設 `pth_performer_burned_fight`
 3c. **被看穿**｜同上｜條件：`pth_performer_burned_fight`｜kind：`combat`
    身分被看穿，你從後門逃。琉璃宮之後不讓你以人偶的身分進門。（工單 0in 設計備註：被看穿的那一條也算過這一點，只是沒有絲。）
-   戰鬥：看門人 ×2（`en_ed_doorman`）、禮賓蕾絲 ×1（`en_ed_lace_concierge`）。等級：II。戰敗：`contract`。
+   戰鬥：看門人 ×2（`en_ed_doorman`）、契約保全 ×1（`en_ed_contract_guard`）。等級：II。戰敗：`contract`。
    成功：設 `pth_performer_palace_burned`；伊甸園的敵對值 +10。
 4. **第零號**｜at：`block` 中城段・北（靜室）｜條件：`pth_performer_palace` 或 `pth_performer_palace_burned`；信譽有號｜kind：`check`
    你戴過了別人的臉、人偶的臉、和一張被看穿的臉。夢露帶你去靜室，把你這段時間的行為參數錄下來，做成一張只屬於你的面具。錄的時候要撐住，因為錄的機器會把你最想藏的那一面也讀進去。
@@ -3886,7 +3886,7 @@
    檢定：介面 DC 16。找到這艘船的登入口。
    成功：設 `rg_mommy_origin`；沉溺 +3；`rogue_mommy +1`；`memory { text: "葉明川說他太太出差，下週就回來" }`。
    失敗：設 `rg_mommy_lace`；`time +2`。敘述：路上撞上一群野生的白蕾絲，打完可以再試。
-2a. **野生的白蕾絲**｜at：同上｜條件：`rg_mommy_lace`｜kind：`combat`
+2a. **野生的白蕾絲**｜at：同上｜條件：`rg_mommy_lace`｜kind：`netfight`
    介面檢定失敗時路上撞上的一群白蕾絲；打完可以再回那艘船試一次。
    戰鬥：白蕾絲 ×2（`en_lace_white_lamp`，制式）。
    成功：敘述：打完可以再回那艘船試一次。
