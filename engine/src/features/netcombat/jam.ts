@@ -6,8 +6,8 @@
 //   （規則表 battle_status 要有，各一回合）。
 // 破損（內海的重創）：聽 wound，只在內海——目標多一個破損的槽：從裝著的構裝裡（unit.ext.deck.constructs）停用一件（攻擊者不選，
 //   照武器、工具、防護的順序挑還沒破損的第一件）；沒有構裝可以破損的人（沒有甲板資料的敵人）改成這一場傷害骰少 1 顆。
-//   敵人的最後一件攻擊構裝不壞，也改成傷害骰少 1 顆（使用者 2026-12-24；壞了他整場不能還手），指名那一件（net.break 的 slot）也一樣；
-//   敵人的傷害骰最多少一半（再少就打不穿高級的防護，換一種方式不還手）。我方、夥伴、館方借的比賽版照舊會壞。
+//   最後一件攻擊構裝不壞，也改成傷害骰少 1 顆（壞了整場不能還手），指名那一件（net.break 的 slot）也一樣；
+//   傷害骰最多少一半（再少就打不穿高級的防護）。敵我、夥伴、館方借的比賽版同一份規則（使用者 2026-12-24 先定敵人，2026-12-25 改成我方也一樣）。
 //   輕的到戰鬥結束；本來就有破損再中一次是重的：結束時寫回角色（狀況 net_broken 加上 actor.ext.net_broken 記是哪幾件，直到修好）。雜兵不算破損（核心已經改成多 1 顆骰，不發 wound）。
 //   帶到下一場（M3 白箱修正批，B028）：下一場內海戰鬥開打時，角色帶著 net_broken 的話，記下的那幾件放進 ext.net.broken（不能用；沒記是哪一件的，照武器、工具、防護的順序挑還沒破損的第一件）。
 //   修好：睡一覺（rest.done 的 sleep）全清；到有修理服務的地方付錢修（repair.ts）；戰鬥裡的 net.fix 也算（改造師的除錯）。
@@ -67,28 +67,32 @@ function weaponUse(u: BattleUnit, w: BattleWeapon): number {
   return w.traits.includes('jam') ? 1 : 2
 }
 
-/** 敵人的這一件壞了，剩下的有沒有一件和它一樣有用（只剩干擾的不算能還手）；沒有的話這一件不壞。我方一律照壞。 */
+/** 自己帶的武器構裝：坐著機體時 u.weapons 是機體的武器，自己的收在 hull.saved。 */
+const ownWeapons = (u: BattleUnit): BattleWeapon[] => u.hull?.saved?.weapons ?? u.weapons
+
+/** 這一件壞了，剩下的有沒有一件和它一樣有用（只剩干擾的不算能還手）；沒有的話這一件不壞。 */
 function lastWeapon(u: BattleUnit, id: string): boolean {
-  if (u.side !== 'foe') return false
-  const w = u.weapons.find((x) => x.id === id)
+  const list = ownWeapons(u)
+  const w = list.find((x) => x.id === id)
   if (!w) return false
   const broken = brokenOf(u)
-  return !u.weapons.some((x) => x.id !== id && !broken.includes(x.id) && weaponUse(u, x) >= weaponUse(u, w))
+  return !list.some((x) => x.id !== id && !broken.includes(x.id) && weaponUse(u, x) >= weaponUse(u, w))
 }
 
-/** 傷害骰還能不能再少一顆：敵人最多少到沒破損的武器裡最大那一把的一半（進位）；我方沒有這一條（核心最少擲 1 顆）。 */
+/** 傷害骰還能不能再少一顆：最多少到沒破損的武器裡最大那一把的一半（進位）；沒有武器的人不管（核心最少擲 1 顆）。 */
 function canLoseDie(u: BattleUnit, lost: number): boolean {
-  if (u.side !== 'foe' || !u.weapons.length) return true
+  const list = ownWeapons(u)
+  if (!list.length) return true
   const broken = brokenOf(u)
-  return lost < Math.floor(Math.max(0, ...u.weapons.filter((w) => !broken.includes(w.id)).map((w) => w.dice)) / 2)
+  return lost < Math.floor(Math.max(0, ...list.filter((w) => !broken.includes(w.id)).map((w) => w.dice)) / 2)
 }
 
 /**
  * 讓一個單位多一個破損的槽（沒有出聲、沒有重創的記帳；breakOne 與帶進戰鬥的重創共用）。id 有寫就破損那一件（沒裝著或已經破損的不做）；
- * 沒寫照武器、工具、防護的順序挑還沒破損的第一件；沒有構裝可以挑的人、輪到敵人最後一件攻擊構裝的，改成這一場傷害骰少 1 顆。
- * 回傳破損的構裝 id（傷害骰少了一顆是 'dice'，已經少到底的是 'floor'，什麼都沒變），沒做是 null。
+ * 沒寫照武器、工具、防護的順序挑還沒破損的第一件；沒有構裝可以挑的人、輪到最後一件攻擊構裝的，改成這一場傷害骰少 1 顆。
+ * 回傳破損的構裝 id（傷害骰少了一顆是 'dice'，已經少到底的是 'floor'，什麼都沒變；spared 是本來輪到、沒壞的那一件），沒做是 null。
  */
-function applyBreak(k: Pick<Kernel, 'content'>, u: BattleUnit, id?: string): { what: string; name: string } | null {
+function applyBreak(k: Pick<Kernel, 'content'>, u: BattleUnit, id?: string): { what: string; name: string; spared?: string } | null {
   const net = ensureNet(u)
   const broken = brokenOf(u)
   const equipped = constructsOf(k, u).filter((c) => !broken.includes(c.id))
@@ -106,14 +110,15 @@ function applyBreak(k: Pick<Kernel, 'content'>, u: BattleUnit, id?: string): { w
     return { what: pick.id, name: constructNameOf(k, u, pick.id) }
   }
   const lost = typeof net.dice_loss === 'number' ? net.dice_loss : 0
-  if (!canLoseDie(u, lost)) return { what: 'floor', name: '' }
+  const spared = pick ? { spared: pick.id } : {}
+  if (!canLoseDie(u, lost)) return { what: 'floor', name: '', ...spared }
   net.dice_loss = lost + 1
-  return { what: 'dice', name: '' }
+  return { what: 'dice', name: '', ...spared }
 }
 
 /**
  * 讓一個單位多一個破損的槽。id 有寫就破損那一件（沒裝著或已經破損的不做）；沒寫照武器、工具、防護的順序挑還沒破損的第一件；
- * 沒有構裝可以挑的人、輪到敵人最後一件攻擊構裝的，改成這一場傷害骰少 1 顆（敵人少到一半為止）。本來就有破損（或傷害骰已經少了）再中一次是重的：記下壞的是哪一件（ext.net.carry），戰後帶回角色（B028）。
+ * 沒有構裝可以挑的人、輪到最後一件攻擊構裝的，改成這一場傷害骰少 1 顆（少到一半為止）。本來就有破損（或傷害骰已經少了）再中一次是重的：記下壞的是哪一件（ext.net.carry），戰後帶回角色（B028）。
  * 回傳破損的構裝 id（傷害骰少了一顆是 'dice'），沒做是 null。
  */
 export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: string): string | null {
@@ -131,14 +136,14 @@ export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: st
   }
   const pick = what !== 'dice'
   // 館方借的比賽版（actor.ext.deck.kit）：打完就收回，重創也不帶回現實、不叫玩家修（0lh-C）
-  const lent = pick && lentKitOf(run.state, u.actor).includes(what)
+  const lent = lentKitOf(run.state, u.actor).includes(done.spared ?? what)
   if (was && !lent) {
     net.heavy = true
     net.carry = [...carryOf(u), what]
   }
   const text = pick
     ? `${unitTag(u)} 的${constructLabel(name)}破損了${lent ? '，到戰鬥結束前用不了（館方借的比賽版：打完收回，不用你修）' : was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
-    : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${was ? '（重創）' : ''}。`
+    : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${lent ? '（館方借的比賽版：打完收回，不用你修）' : was ? '（重創）' : ''}。`
   run.say(text, 'break', { target: u.id, slot: what, heavy: was, ...(by ? { by: by.id } : {}) }, by)
   refreshConstructs(run.k, run.battle, u)
   return what
@@ -161,7 +166,8 @@ export function fixOne(run: BattleRun, u: BattleUnit, id?: string): string | nul
   } else return null
   // 記著要帶回去的重創也跟著少一筆（修好了就不用再帶；B028）
   const carry = carryOf(u)
-  const at = carry.indexOf(what)
+  // 帶進來的那一件沒壞、改成少骰的（最後一件攻擊構裝）：記的是構裝的 id，補回骰子就是修好它
+  const at = carry.includes(what) || what !== 'dice' ? carry.indexOf(what) : carry.findIndex((x) => !brokenOf(u).includes(x) && constructsOf(run.k, u).some((c) => c.id === x))
   if (at >= 0) net.carry = carry.filter((_, i) => i !== at)
   if (brokenOf(u).length === 0 && !(typeof net.dice_loss === 'number' && net.dice_loss > 0)) delete net.heavy
   const name = what === 'dice' ? '' : constructNameOf(run.k, u, what)
@@ -211,7 +217,7 @@ export function installJam(k: Kernel): void {
 
   // 武器構裝自己的 do、on_attack（加上深檔的進階、全檔的終極）在 construct.ts 的 attack.after
 
-  // 修正：破損與干擾造成的數字（防護停用是防護當 0、破損或檔位不夠的防護構裝不算；破損的構裝不給 mods 是 features/deck 的修正自己看的；沒有構裝可以破損的人、敵人的最後一件攻擊構裝，是傷害骰少 1 顆）
+  // 修正：破損與干擾造成的數字（防護停用是防護當 0、破損或檔位不夠的防護構裝不算；破損的構裝不給 mods 是 features/deck 的修正自己看的；沒有構裝可以破損的人、最後一件攻擊構裝，是傷害骰少 1 顆）
   k.battle.modifier(OWNER, (q): RollPart[] => {
     if (q.view.mode.layer !== 'net') return []
     const u = q.unit
@@ -236,18 +242,23 @@ export function installJam(k: Kernel): void {
   })
 
   // 開打：角色帶著上一場的重創（狀況 net_broken）就放進這一場的破損（B028）。排在 sync 的 unit.ready 與 deck 的 unit.ready 之後（ext.net、ext.deck.constructs 都已經掛好）。
-  // 記是哪幾件的就破損那幾件（沒裝著的留在 carry、戰後原樣帶回去）；沒記是哪一件的，照武器、工具、防護的順序挑一件（沒有構裝可挑就傷害骰少 1 顆）
+  // 記是哪幾件的就破損那幾件（沒裝著的留在 carry、戰後原樣帶回去）；沒記是哪一件的，照武器、工具、防護的順序挑一件（沒有構裝可挑、只剩最後一件攻擊構裝就傷害骰少 1 顆）
   k.battle.on('unit.ready', OWNER, ({ run, unit }) => {
     if (run.mode.layer !== 'net' || !unit.actor) return
     const ids = carriedOf(run.state, unit.actor)
     if (ids === null) return
     const net = ensureNet(unit)
     net.carry = []
-    const list = ids.length ? ids : ([applyBreak(run.k, unit)?.what].filter((x): x is string => x !== undefined))
+    // 少到底的（floor）沒有東西可以記：狀況留著，戰後照舊帶回去
+    const first = ids.length ? undefined : applyBreak(run.k, unit)?.what
+    if (first === 'floor') net.heavy = true
+    const list = ids.length ? ids : first && first !== 'floor' ? [first] : []
     for (const id of list) {
       if (ids.length) {
-        if (id === 'dice') net.dice_loss = (typeof net.dice_loss === 'number' ? net.dice_loss : 0) + 1
-        else if (brokenOf(unit).includes(id)) continue
+        if (id === 'dice') {
+          const lost = typeof net.dice_loss === 'number' ? net.dice_loss : 0
+          if (canLoseDie(unit, lost)) net.dice_loss = lost + 1
+        } else if (brokenOf(unit).includes(id)) continue
         else applyBreak(run.k, unit, id)
       }
       net.carry = [...carryOf(unit), id]
@@ -259,10 +270,12 @@ export function installJam(k: Kernel): void {
   k.battle.on('battle.start', OWNER, ({ run }) => {
     if (run.mode.layer !== 'net') return
     for (const u of Object.values(run.battle.units)) {
-      if (u.side !== 'ally' || !u.actor || !brokenOf(u).length) continue
-      if (carryOf(u).every((id) => !brokenOf(u).includes(id))) continue
+      if (u.side !== 'ally' || !u.actor || !carryOf(u).length) continue
       const names = brokenOf(u).filter((id) => carryOf(u).includes(id)).map((id) => constructLabel(constructNameOf(run.k, u, id))).join('、')
-      run.say(`${unitTag(u)} 帶著上一場沒修好的重創：${names}破損了，這一場用不了。`, 'break', { target: u.id, carried: true }, u)
+      const lost = isRecord(u.ext.net) && typeof u.ext.net.dice_loss === 'number' ? u.ext.net.dice_loss : 0
+      const what = [names ? `${names}破損了，這一場用不了` : '', lost > 0 ? `這一場傷害骰少 ${lost} 顆` : ''].filter(Boolean).join('；')
+      if (!what) continue
+      run.say(`${unitTag(u)} 帶著上一場沒修好的重創：${what}。`, 'break', { target: u.id, carried: true }, u)
     }
   })
 
@@ -287,7 +300,7 @@ export function installJam(k: Kernel): void {
         if (had !== null && JSON.stringify(state.actors[u.actor]!.ext[BROKEN_EXT]) === JSON.stringify(carry)) continue
         changes.push({ op: 'actor.condition', id: u.actor, condition: BROKEN_CONDITION }, { op: 'actor.ext', id: u.actor, key: BROKEN_EXT, value: carry })
         // 寫出是哪幾件破損（0lf-B）：只寫「構裝破損」玩家不知道壞的是哪一件；沒記是哪一件的（舊資料）照舊。
-        // 'dice' 不是構裝（沒有構裝可以破損時傷害骰少 1 顆，記成 'dice'）：寫「傷害骰少 N 顆」，不當成構裝去查名字（0lh-C）
+        // 'dice' 不是構裝（沒有構裝可以破損、最後一件攻擊構裝，傷害骰少 1 顆，記成 'dice'）：寫「傷害骰少 N 顆」，不當成構裝去查名字（0lh-C）
         const names = carry.filter((id) => id !== 'dice').map((id) => constructLabel(constructNameOf(k, u, id))).join('、')
         const dice = carry.filter((id) => id === 'dice').length
         const what = [names ? `${names}破損` : '', dice ? `傷害骰少 ${dice} 顆` : ''].filter(Boolean).join('、')

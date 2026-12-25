@@ -65,7 +65,8 @@ describe('0ho：構裝名不包兩層（內海戰鬥的紀錄與修理）', () =
     startFight(g)
     const run = liveRun(g)
     breakOne(run, pcOf(g))
-    breakOne(run, pcOf(g))
+    // 再中一次是重的；指名工具（最後一件攻擊構裝不壞，改成少傷害骰，寫不出構裝名；fix-v015b R3）
+    expect(breakOne(run, pcOf(g), undefined, 'cs_tw_probe')).toBe('cs_tw_probe')
     const pcId = pcOf(g).id
     for (let i = 0; i < 80 && g.battle; i++) {
       const o = g.battleOptions()

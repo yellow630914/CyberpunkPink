@@ -118,6 +118,24 @@ describe('1 抬頭與預估', () => {
     expect(h0).toContain('aria-label="說明"')
   })
 
+  it('fix-v015b R3：豔名寫實際會加的點數與這一週還能加幾點，不是寫死 +1、次數', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    e.newGame({ seed: 9 })
+    e.setAi({ useAi: false })
+    expect(e.createCharacter(DRAFT)).toEqual([])
+    // 正式內容：所在的區辦祭典（豔名 ×1.5，算成 2 點）
+    const now = toMinutes(e.state.time)
+    expect(e.commit({ summary: '祭典', changes: [{ op: 'district.add', inst: { state: 'festival', district: e.state.location.district!, from: now, until: now + 1440, source: 'event' } }] as never })).toBeNull()
+    const a = footage(e, { type: 'intimate', self: true })
+    const line = async (): Promise<string> => inner(await render(pinia, SocialDialog, { source: a }), 'data-fame')
+    expect(e.social.preview(a)!.fame_pts).toBe(2)
+    expect(await line()).toContain('的豔名 +2（這週發文最多還能加 3 點）')
+    expect((await e.social.post(a)).status).toBe('applied')
+    expect(await line()).toContain('的豔名 +1（這週發文最多還能加 1 點）')
+  })
+
   it('沒有來源時「發文」是灰的、點了說的是引擎的原因', async () => {
     const { e, pinia } = setup()
     const h = await render(pinia, SocialDialog)

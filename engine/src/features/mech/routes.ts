@@ -74,6 +74,8 @@ export interface RouteOffer {
   price: number
   /** 拍賣：截止的總分鐘 */
   until?: number
+  /** 現在照這個價買會付哪一種錢（先帳戶，帳戶不夠整筆改用現金）；兩種都不夠是 null */
+  pay: Pool | null
   /** 這一筆現在買不了的原因；買得了是 null */
   block: string | null
   /** 拍賣：多次出價的現況（沒出過價沒有這一格；price 是目前的價）。對手的預算不給畫面 */
@@ -89,13 +91,15 @@ export interface RouteView {
 }
 
 export interface RouteOffers {
+  /** 沒有人可以接新機甲的原因（路線開著時，它的 block 也是這一句）；有人可以接是 null */
+  no_pilot: string | null
   pilots: Array<{ id: ActorId; name: string }>
   yard: RouteView
   retire: RouteView
   auction: RouteView
 }
 
-const NO_PILOT = '沒有還沒有機甲的機師。'
+const NO_PILOT = '你已經有機甲了，隊上也沒有別的機師可以接。'
 const armed = (k: Kernel, f: MechFrame): RouteOffer['weapons'] => stockWeapons(f).map((id) => ({ id, name: weaponName(k, id) }))
 
 function yardPool(k: Kernel): MechFrame[] {
@@ -137,7 +141,7 @@ function yardView(k: Kernel, state: GameState, pilots: number): RouteView {
   const rep = repBlock(k, state, r.rep_min, '墳場的人')
   const offers = yardWeek(k, state, week).map((f, i): RouteOffer => {
     const price = round(framePrice(f) * r.price_mult)
-    return { route: 'yard', key: String(i), frame: f.id, name: f.name, grade: f.grade, weapons: armed(k, f), price, block: sold.includes(i) ? '這一具這一週已經賣掉了。' : null }
+    return { route: 'yard', key: String(i), frame: f.id, name: f.name, grade: f.grade, weapons: armed(k, f), price, pay: payPool(state.money, price), block: sold.includes(i) ? '這一具這一週已經賣掉了。' : null }
   })
   return { block: pilots === 0 ? NO_PILOT : rep, offers }
 }
@@ -160,10 +164,10 @@ function retireView(k: Kernel, state: GameState, pilots: number): RouteView {
   if (!when.today) return { block: `退役標售只在每季第一個週五（下一次是第 ${when.next} 天）。`, offers: [] }
   const bought = offersOf(state).retire?.day === day
   const guarantee = guaranteeBlock(k, state)
-  const offers = r.pool.map((id) => frameOf(k, id)).filter((f): f is MechFrame => !!f && f.grade <= r.max_grade).map((f): RouteOffer => ({
-    route: 'retire', key: f.id, frame: f.id, name: f.name, grade: f.grade, weapons: [], price: round(framePrice(f) * r.price_mult),
-    block: bought ? '這一次標售已經標下一台了。' : guarantee,
-  }))
+  const offers = r.pool.map((id) => frameOf(k, id)).filter((f): f is MechFrame => !!f && f.grade <= r.max_grade).map((f): RouteOffer => {
+    const price = round(framePrice(f) * r.price_mult)
+    return { route: 'retire', key: f.id, frame: f.id, name: f.name, grade: f.grade, weapons: [], price, pay: payPool(state.money, price), block: bought ? '這一次標售已經標下一台了。' : guarantee }
+  })
   return { block: pilots === 0 ? NO_PILOT : null, offers }
 }
 
@@ -189,7 +193,7 @@ function auctionView(k: Kernel, state: GameState, pilots: number): RouteView {
     const p = auctionPrices(k, a.frame)
     const bid = a.bid
     return {
-      route: 'auction', key: a.id, frame: a.frame, name: f?.name ?? a.frame, grade: a.grade, weapons: [], price: p.start, until: a.until, block: f ? null : '這筆出價的骨架查不到。',
+      route: 'auction', key: a.id, frame: a.frame, name: f?.name ?? a.frame, grade: a.grade, weapons: [], price: p.start, pay: payPool(state.money, bid?.price ?? p.start), until: a.until, block: f ? null : '這筆出價的骨架查不到。',
       ...(bid ? { bid: { price: bid.price, top: bid.top, rounds: bid.rounds, rounds_left: Math.max(0, r.max_rounds - bid.rounds), out: bid.out === true } } : {}),
       next_bid: bid ? (bid.top === 'pc' ? null : bid.price + p.step) : p.floor,
     }
@@ -200,7 +204,7 @@ function auctionView(k: Kernel, state: GameState, pilots: number): RouteView {
 /** 三條備援路線現在列什麼、灰什麼（唯讀）。 */
 export function routeOffers(k: Kernel, state: GameState): RouteOffers {
   const pilots = routePilots(k, state)
-  return { pilots, yard: yardView(k, state, pilots.length), retire: retireView(k, state, pilots.length), auction: auctionView(k, state, pilots.length) }
+  return { no_pilot: pilots.length ? null : NO_PILOT, pilots, yard: yardView(k, state, pilots.length), retire: retireView(k, state, pilots.length), auction: auctionView(k, state, pilots.length) }
 }
 
 // ---- 買 ----
@@ -317,12 +321,15 @@ export function buyDraft(k: Kernel, state: GameState, o: BuyOpts): ReportDraft {
   }
   const unit = newUnit(state, frame, pilot, seq, o.route === 'retire' ? 'retired' : 'wreck', offer.weapons.map((w) => w.id))
   changes.push({ op: 'mech.put', unit, seq }, { op: 'mech.offers', offers })
-  if (price > 0) changes.push({ op: payPool(state.money, price, o.pay)!, delta: -price })
-  const head = o.route === 'yard' ? `${who}在墳場花 C$${formatAmount(price)} 買下一具${frame.name}殘骸（${frame.grade} 級），${offer.weapons.length ? `掛著${offer.weapons.map((w) => w.name).join('、')}` : '沒有武器'}，要重啟核心、大修才開得動。`
-    : o.route === 'retire' ? `${who}在退役標售標下一台${frame.name}（${frame.grade} 級）：C$${formatAmount(price)}，登記在案，沒有武器，整台給你。`
-      : `${who}在黑市拍下一具${frame.name}（${frame.grade} 級）：C$${formatAmount(price)}，核心殘響還在，沒有武器，要重啟、大修。`
+  // 錢只從一種付：指定的，沒指定就先帳戶、帳戶不夠整筆改用現金；紀錄寫明是哪一種
+  const pool = payPool(state.money, price, o.pay)!
+  if (price > 0) changes.push({ op: pool, delta: -price })
+  const paid = `C$${formatAmount(price)}${price > 0 ? `（${pool === 'cred' ? '從帳戶付' : '付現金'}）` : ''}`
+  const head = o.route === 'yard' ? `${who}在墳場花 ${paid} 買下一具${frame.name}殘骸（${frame.grade} 級），${offer.weapons.length ? `掛著${offer.weapons.map((w) => w.name).join('、')}` : '沒有武器'}，要重啟核心、大修才開得動。`
+    : o.route === 'retire' ? `${who}在退役標售標下一台${frame.name}（${frame.grade} 級）：${paid}，登記在案，沒有武器，整台給你。`
+      : `${who}在黑市拍下一具${frame.name}（${frame.grade} 級）：${paid}，核心殘響還在，沒有武器，要重啟、大修。`
   lines.unshift(head)
-  beats.unshift({ layer: 'meat', actor: pilot, text: head, tag: BUY_ACTION, data: { route: o.route, key: offer.key, frame: frame.id, pilot, price, id: unit.id } })
+  beats.unshift({ layer: 'meat', actor: pilot, text: head, tag: BUY_ACTION, data: { route: o.route, key: offer.key, frame: frame.id, pilot, price, pay: pool, id: unit.id } })
   return { kind: 'action', action: BUY_ACTION, location: clone(state.location), actor: state.pc ?? pilot, party: [], timeline: beats, changes, outcome: { result: 'bought', summary: lines.join('') }, narration: { results: lines } }
 }
 

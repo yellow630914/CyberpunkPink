@@ -159,7 +159,9 @@ describe('0lh-C：館方借的比賽版破損不叫玩家修（actor.ext.deck.ki
     const me = Object.values(run.battle.units).find((u) => u.actor === 'pc')!
     const first = breakOne(run, me)
     expect(first).toBe('cs_tw_gun')
-    expect(breakOne(run, me)).toBe('cs_tw_blade')
+    // 先把自己的那一把當成沒壞，指名借的那一件（最後一件攻擊構裝不壞，fix-v015b R3）
+    ;(me.ext.net as Rec).broken = ['cs_tw_jam']
+    expect(breakOne(run, me, undefined, 'cs_tw_blade')).toBe('cs_tw_blade')
     const text = run.beats.at(-1)!.text
     expect(text).toContain('館方借的比賽版：打完收回，不用你修')
     // 第二件以後破損也和第一件同一句（0lm-B：手槍那句多半句「到戰鬥結束前用不了」，其他沒有）
@@ -168,7 +170,9 @@ describe('0lh-C：館方借的比賽版破損不叫玩家修（actor.ext.deck.ki
     expect((me.ext.net as Rec).carry).toBeUndefined()
     expect((me.ext.net as Rec).heavy).toBeUndefined()
     // 自己的（不在 kit 裡）重創：照舊記、照舊寫
+    ;(me.ext.net as Rec).broken = ['cs_tw_jam']
     const third = breakOne(run, me)
+    expect(third).toBe('cs_tw_gun')
     expect(brokenOf(me)).toContain(third!)
     expect(run.beats.at(-1)!.text).toContain('登出之後也沒修好')
     expect((me.ext.net as Rec).carry).toEqual([third])

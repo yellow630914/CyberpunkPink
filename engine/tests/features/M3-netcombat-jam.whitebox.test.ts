@@ -74,7 +74,7 @@ describe('白箱 jam：破損與修理（CYBERSPACE 6.5 節；ITEMS 11.4 節）'
     const pc = pcOf(run)
     breakOne(run, pc)
     expect((pc.ext.net as Rec).heavy).toBeUndefined()
-    breakOne(run, pc)
+    breakOne(run, pc, undefined, 'cs_tw_jam')
     expect((pc.ext.net as Rec).heavy).toBe(true)
     expect(run.beats.at(-1)!.text).toMatch(/重創：登出之後也沒修好/)
     while (fixOne(run, pc) !== null) { /* 修到沒有 */ }

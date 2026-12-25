@@ -16,7 +16,7 @@ const ACTION = 'netcombat.repair'
 export const REPAIR_FUNCTION = 'repair_construct'
 const FACILITY_TYPE_KIND = 'facility_type'
 
-/** 要修的一筆：id 是構裝的 id（傷害骰少 1 顆的那一筆是 'dice'）。 */
+/** 要修的一筆：id 是構裝的 id（傷害骰少幾顆合成一筆，id 是 'dice'）。 */
 export interface RepairRow {
   id: string
   name: string
@@ -49,7 +49,11 @@ export function repairRows(k: Kernel, state: GameState, actor: string): RepairRo
   const ids = carriedOf(state, actor)
   if (ids === null) return []
   if (!ids.length) return [{ id: 'unknown', name: '破損的構裝', price: netcombatRules(k).repair.min }]
-  return ids.map((id) => ({ id, name: id === 'dice' ? '破損的構裝' : (constructEntry(k, id)?.name ?? id), price: repairPrice(k, id) }))
+  const dice = ids.filter((id) => id === 'dice').length
+  // 傷害骰少幾顆是同一件武器的事：合成一筆，價錢照顆數加起來
+  return ids.filter((id, i) => id !== 'dice' || ids.indexOf(id) === i).map((id) => (id === 'dice'
+    ? { id, name: `破損的武器（傷害骰少 ${dice} 顆）`, price: repairPrice(k, id) * dice }
+    : { id, name: constructEntry(k, id)?.name ?? id, price: repairPrice(k, id) }))
 }
 
 /** 現在能不能修（id 是只修那一件；沒寫是全修）：原因是完整的句子，能修是 null。 */

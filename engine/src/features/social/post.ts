@@ -115,6 +115,8 @@ export interface PostPreview extends Numbers {
   minutes: number
   /** 這一篇豔名會加在哪一區（不加是 null） */
   fame: string | null
+  /** 這一篇豔名實際加幾點（區的倍率、主角的加成都乘過，再夾到這一週剩下的；不加是 0） */
+  fame_pts: number
   /** 現在擋著的原因（發得了是 null） */
   block: string | null
   /** 這一篇的後果：語氣、每一列（人、勢力、人氣）、擅自發布、閒話（M7-post-social） */
@@ -128,9 +130,10 @@ export function postPreview(k: Kernel, state: GameState, ref: string, o: TakeOpt
   const rules = socialRules(k)
   const take = planTake(k, state, s, o)
   const n = numbersOf(k, state, rules, s.source, takeExtras(rules, take))
+  const fame = fameGain(k, state, s.source)
   return {
     ...n, ref: s.source.ref, kind: s.source.kind, title: s.source.title, text: postText(rules, s.source), minutes: rules.minutes,
-    fame: fameGain(k, state, s.source)?.district ?? null, block: postBlock(k, state, ref), take,
+    fame: fame?.district ?? null, fame_pts: fame?.points ?? 0, block: postBlock(k, state, ref), take,
   }
 }
 

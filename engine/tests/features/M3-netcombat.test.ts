@@ -664,7 +664,8 @@ describe('破損（內海的重創；CYBERSPACE 6.5 節）', () => {
   const equipped = () => DECK([{ id: 'cs_rifle_3', class: 'weapon' }, { id: 'cs_guard_4', class: 'defense' }, { id: 'cs_cooler', class: 'tool' }])
 
   it('自然 20 打我方：照武器、工具、防護的順序破損一件，那一件的行動灰掉；再中一次是第二件（重）', () => {
-    const a = arena(setup([ally(1, { weapons: [gun('cs_rifle_3')], ext: { net: NET(), deck: equipped() } })], [lace('elite')]))
+    // 身上另外有一把沒記在甲板上的：不然槍是最後一件攻擊構裝，不會壞（fix-v015b R3）
+    const a = arena(setup([ally(1, { weapons: [gun('cs_rifle_3'), gun('g2')], ext: { net: NET(), deck: equipped() } })], [lace('elite')]))
     const run = a.run()
     run.attack(a.f(1), a.a(1), { natural: 20, spend: 0 })
     expect(a.a(1).ext.net).toMatchObject({ broken: ['cs_rifle_3'] })
@@ -751,7 +752,7 @@ describe('破損（內海的重創；CYBERSPACE 6.5 節）', () => {
   })
 
   it('net.break 效果：指定一件或照順序；已經破損或沒裝著的指定不做', () => {
-    const a = arena(setup([ally(1, { ext: { net: NET(), deck: equipped() } })], [lace()]))
+    const a = arena(setup([ally(1, { weapons: [gun('cs_rifle_3'), gun('g2')], ext: { net: NET(), deck: equipped() } })], [lace()]))
     const run = a.run()
     const src = { kind: 'item' as const, id: 'x', name: 'x' }
     const on = { user: a.f(1), target: { unit: 'a1' }, source: src }
@@ -919,7 +920,7 @@ describe('和 features/deck 一起裝：角色進場', () => {
     run.attack(b.units.f1!, b.units.a1!, { natural: 20, spend: 0 })
     run.attack(b.units.f1!, b.units.a1!, { natural: 20, spend: 0 })
     expect(b.units.a1!.ext.net).toMatchObject({ heavy: true })
-    expect((b.units.a1!.ext.net as { broken: string[] }).broken.length).toBe(2)
+    expect((b.units.a1!.ext.net as { broken: string[]; dice_loss?: number })).toMatchObject({ broken: [expect.any(String)], dice_loss: 1 })
     b.result = { outcome: 'win', text: '測試。' }
     const end = endBattle(g.k, g.state)
     expect(end.changes).toContainEqual({ op: 'actor.condition', id: 'pc', condition: 'net_broken' })

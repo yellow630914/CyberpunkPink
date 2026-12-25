@@ -726,8 +726,8 @@ describe('備援路線二：退役標售與黑市拍賣', () => {
     expect(m(g)).toMatchObject({ frame: 'mf_mustang_3', overhauled: true, registered: true, state: 'intact', durability_now: 55, mounts: { weapons: [null, null] } })
     expect(m(g).echo).toBeUndefined()
     // 機師已經有一具了：沒有可以選的人
-    expect(routeOffers(g.k, g.state).retire.block).toBe('沒有還沒有機甲的機師。')
-    expect(buyBlock(g.k, g.state, { route: 'retire', key: 'mf_m40_2' })).toBe('沒有還沒有機甲的機師。')
+    expect(routeOffers(g.k, g.state).retire.block).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
+    expect(buyBlock(g.k, g.state, { route: 'retire', key: 'mf_m40_2' })).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
     const two = retire({ time: { day: FRI1, hour: 12, minute: 0 }, actors: [JOE], party: ['pc', 'joe'] })
     put(two, [{ op: 'meter', kind: 'affinity', key: 'npc_ann', delta: 50 }])
     run(two, buyDraft(two.k, two.state, { route: 'retire', key: 'mf_m40_2', pilot: 'pc' }))
@@ -794,6 +794,28 @@ describe('備援路線二：退役標售與黑市拍賣', () => {
   })
 })
 
+describe('fix-v015b R3：買機甲的錢從哪裡付', () => {
+  it('先帳戶；帳戶不夠整筆改用現金：清單寫會付哪一種，紀錄寫實際付的', () => {
+    const buy = (cred0: number, cash: number) => {
+      const g = rig({ here: 'fac_yard', cred: cred0, rep: 20 })
+      put(g, [{ op: 'cash', delta: cash - g.state.money.cash }])
+      const o = routeOffers(g.k, g.state).yard.offers[0]!
+      const before = { ...g.state.money }
+      const why = buyBlock(g.k, g.state, { route: 'yard', key: o.key })
+      if (why) return { pay: o.pay, why }
+      const r = run(g, buyDraft(g.k, g.state, { route: 'yard', key: o.key }))
+      return { pay: o.pay, text: r.outcome.summary, price: o.price, cred: before.cred - g.state.money.cred, cash: before.cash - g.state.money.cash }
+    }
+    const a = buy(100000, 100000)
+    expect(a).toMatchObject({ pay: 'cred', cred: a.price, cash: 0 })
+    expect(a.text).toContain('（從帳戶付）')
+    const b = buy(10, 100000)
+    expect(b).toMatchObject({ pay: 'cash', cred: 0, cash: b.price })
+    expect(b.text).toContain('（付現金）')
+    expect(buy(10, 10)).toMatchObject({ pay: null, why: expect.stringContaining('都不夠') })
+  })
+})
+
 describe('路線共同：機師是誰', () => {
   it('買的時候指定；已經有一具接著核心的、或在 routes.exclude 裡的不能選；全隊沒有可以選的人，路線不開', () => {
     const g = rig({ actors: [JOE, EXILE], party: ['pc', 'joe', 'exile'], here: 'fac_yard', cred: 100000, rep: 20, mechs: [unit({ id: 'm9', pilot: 'pc', core: 'core_9' })] })
@@ -804,9 +826,10 @@ describe('路線共同：機師是誰', () => {
     put(g, [{ op: 'mech.put', unit: unit({ id: 'm8', pilot: 'joe', core: 'core_8' }), seq: 9 }])
     const o = routeOffers(g.k, g.state)
     expect(o.pilots).toEqual([])
-    expect(o.yard.block).toBe('沒有還沒有機甲的機師。')
-    expect(o.auction.block).toBe('沒有還沒有機甲的機師。')
-    expect(reasonOf(() => buyDraft(g.k, g.state, { route: 'yard', key: '0' }))).toBe('沒有還沒有機甲的機師。')
+    expect(o.no_pilot).toBe(o.yard.block)
+    expect(o.yard.block).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
+    expect(o.auction.block).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
+    expect(reasonOf(() => buyDraft(g.k, g.state, { route: 'yard', key: '0' }))).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
   })
 })
 

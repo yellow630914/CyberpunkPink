@@ -16,6 +16,7 @@ import { applySet, withStop } from './format'
 import { instinctAction, registerInstinct, setupInstinct } from './instinct'
 import { treeTierOf } from './learn'
 import { featureTotal } from './mods'
+import { netWeaponBlocks } from './netweapon'
 import { startOnStart } from './onstart'
 import { ransomChanges, registerRansom } from './ransom'
 import { DISSECT_DAILY, DISSECT_TAG, dailyKindOf } from './daily'
@@ -504,7 +505,7 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
   const blocksOf = (v: BattleView, u: BattleUnit): string[] => {
     const m = colNow(v) ? effectiveMeat(v, u, ab) : undefined
     if (!m) return ['這個技能在這個戰場沒有效果。']
-    return [...usageBlocks(v, u, ab), ...gearBlocks(u, m), ...whenBlocks(v, u, m.when), ...(m.attack ? attackBlocks(u, m.attack, layerOf(v)) : []), ...benchBlocks(v, u, m)]
+    return [...usageBlocks(v, u, ab), ...gearBlocks(u, m), ...whenBlocks(v, u, m.when), ...(m.attack ? attackBlocks(u, m.attack, layerOf(v)) : []), ...netWeaponBlocks(v, u, m), ...benchBlocks(v, u, m)]
   }
   const actionTags = [...new Set(layers.flatMap((l) => [...(colOf(ab, l)?.action_tags ?? []), ...(colOf(ab, l)?.tags?.includes(OVERCLOCK) ? [OVERCLOCK] : [])]))]
   return {

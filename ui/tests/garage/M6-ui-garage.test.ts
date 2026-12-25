@@ -333,17 +333,37 @@ describe('備援路線與放哪', () => {
     expect(e.commit({ summary: '等到週五', changes: [{ op: 'time', minutes: ((4 - e.state.time.day) * 1440) }] as never })).toBeNull()
     expect(text(clean(await render(pinia, RoutesPanel)))).toContain('不帶武器')
   })
+  it('fix-v015b R3：寫明先扣帳戶、不夠整筆用現金；價錢的圖示照實際會付的那一種', async () => {
+    const { e, pinia } = start({ mech: null })
+    await stand(e, 'F2')
+    expect(e.commit({ summary: '信譽', changes: [{ op: 'meter', kind: 'rep', key: METER_NONE_KEY, delta: 60 }] as never })).toBeNull()
+    const icons = (h: string) => [...h.matchAll(/data-offer="yard[^>]*>[\s\S]*?class="money (acc|cash)"/g)].map((m) => m[1])
+    let h = clean(await render(pinia, RoutesPanel))
+    expect(text(h)).toContain('付款先扣帳戶；帳戶不夠，整筆改用現金。')
+    expect(icons(h)).toEqual(['acc', 'acc', 'acc'])
+    expect(e.commit({ summary: '換錢', changes: [{ op: 'cred', delta: 10 - e.money.cred }, { op: 'cash', delta: 60000 }] as never })).toBeNull()
+    h = clean(await render(pinia, RoutesPanel))
+    expect(icons(h)).toEqual(['cash', 'cash', 'cash'])
+    const cash0 = e.money.cash
+    const o = e.garage.routes()!.yard.offers[0]!
+    const res = e.garage.buy({ route: 'yard', key: o.key })
+    expect(res.why).toBeNull()
+    expect(res.lines[0]).toContain('（付現金）')
+    expect([e.money.cred, cash0 - e.money.cash]).toEqual([10, o.price])
+  })
   it('標售只在標售日；沒有可以當機師的人時整頁灰掉、原因句對', async () => {
     const { e, pinia } = start()
     await stand(e, 'F2')
     const r = e.garage.routes()!
     expect(r.pilots).toEqual([])
-    expect(r.yard.block).toBe('沒有還沒有機甲的機師。')
+    expect(r.yard.block).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
     expect(r.retire.block).toBeTruthy()
-    expect(e.garage.buyBlock({ route: 'yard', key: '0' })).toBe('沒有還沒有機甲的機師。')
+    expect(e.garage.buyBlock({ route: 'yard', key: '0' })).toBe('你已經有機甲了，隊上也沒有別的機師可以接。')
     const h = clean(await render(pinia, RoutesPanel))
     expect(h).toContain('data-no-pilot')
-    expect(text(h)).toContain('沒有還沒有機甲的機師。')
+    // 同一句只寫一次（fix-v015b R3）
+    expect(text(h).split('你已經有機甲了').length - 1).toBe(1)
+    expect(text(h)).toContain('你已經有機甲了，隊上也沒有別的機師可以接。')
   })
   it('車庫的入口在沒有自己的車庫時灰掉，原因是引擎的句子', async () => {
     const { e } = start()

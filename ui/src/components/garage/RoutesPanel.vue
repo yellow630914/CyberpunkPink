@@ -13,7 +13,7 @@ import type { RouteId, RouteOffer, RouteOffers } from '@engine/src/features/mech
 
 /**
  * 通用備援路線（ITEMS 14.6）：墳場修殘骸（這一週的三具）、退役標售（每季第一個週五、要有人擔保）、黑市拍賣（一筆出價與交涉）。
- * 買的時候指定機師（只列主角與有機師路數的隊友裡還沒有機甲的人）；沒有可以當機師的人時整頁灰掉，原因是引擎的句子。清單、日子、價錢、擔保夠不夠都是引擎的 routeOffers。
+ * 買的時候指定機師（只列主角與有機師路數的隊友裡還沒有機甲的人）；沒有可以當機師的人時整頁灰掉，原因是引擎的句子、只寫一次。清單、日子、價錢、擔保夠不夠都是引擎的 routeOffers。
  */
 const e = useEngine()
 const ui = useUi()
@@ -27,6 +27,7 @@ const ROUTES: Array<{ id: RouteId; name: string; hint: string }> = [
   { id: 'auction', name: '黑市拍賣', hint: '事件提供的一筆出價，一週內有效：可以交涉壓價。沒大修、不帶武器；買下之後，原本的主人勢力會更敵視你。' },
 ]
 const view = (id: RouteId): RouteOffers['yard'] | null => r.value?.[id] ?? null
+const hasOffers = computed(() => ROUTES.some((x) => view(x.id)?.offers.length))
 const blockOf = (o: RouteOffer): string | null => {
   if (!chosen.value && r.value?.pilots.length) return '先選機師。'
   const base = { route: o.route, key: o.key, pilot: chosen.value?.id, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) }
@@ -48,19 +49,20 @@ function buy(o: RouteOffer) {
   <div class="routes stack" data-routes>
     <section class="panel cut pad stack">
       <p class="h">機師<Hint>買的時候指定誰來接這具機甲的核心：你自己，或有機師路數的隊友，已經有機甲的不列。</Hint></p>
-      <p v-if="r && !r.pilots.length" class="blocking" data-no-pilot>沒有還沒有機甲的機師。</p>
+      <p v-if="r?.no_pilot" class="blocking" data-no-pilot>{{ r.no_pilot }}</p>
       <div v-else class="segs" role="radiogroup" aria-label="機師">
         <button v-for="p in r?.pilots ?? []" :key="p.id" type="button" role="radio" :aria-checked="pilot === p.id" :class="{ on: pilot === p.id }" :data-pilot="p.id" @click="pilot = p.id">{{ p.name }}</button>
       </div>
+      <p v-if="hasOffers" class="t-fine" data-pay-order>付款先扣帳戶；帳戶不夠，整筆改用現金。</p>
     </section>
     <section v-for="rt in ROUTES" :key="rt.id" class="panel cut pad stack" :data-route="rt.id">
       <p class="h">{{ rt.name }}<Hint>{{ rt.hint }}</Hint></p>
-      <p v-if="view(rt.id)?.block" class="blocking" :data-route-why="rt.id">{{ view(rt.id)!.block }}</p>
+      <p v-if="view(rt.id)?.block && view(rt.id)!.block !== r?.no_pilot" class="blocking" :data-route-why="rt.id">{{ view(rt.id)!.block }}</p>
       <template v-if="rt.id === 'auction' && view('auction')?.offers.length"><label class="t-fine"><input v-model="haggle" type="checkbox" data-haggle /> 出價時交涉壓價（沒談成照起標價）</label></template>
       <div v-for="o in view(rt.id)?.offers ?? []" :key="o.key" class="lrow offer" :data-offer="`${rt.id}:${o.key}`">
         <GradeBadge :grade="o.grade" />
         <span class="grow"><b>{{ withoutGradeMark(o.name, o.grade) }}</b><small data-offer-weapons>{{ offerWeapons(o) }}</small><small v-if="o.block">{{ o.block }}</small></span>
-        <MoneyTag kind="acc" :amount="o.price" :size="12" />
+        <MoneyTag :kind="o.pay === 'cash' ? 'cash' : 'acc'" :amount="o.price" :size="12" />
         <template v-if="o.route === 'auction'">
           <span v-if="o.bid" class="tag" :class="{ hot: o.bid.top === 'pc' }" data-bid-state>{{ o.bid.top === 'pc' ? '你領先' : '對手領先' }}・第 {{ o.bid.rounds }} 輪（還剩 {{ o.bid.rounds_left }}）</span>
           <ReasonButton sm :reason="e.garage.bidBlock(o.key)" data-bid @go="bid(o)">喊價<template v-if="o.next_bid != null"> {{ o.next_bid }}</template></ReasonButton>

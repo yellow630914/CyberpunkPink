@@ -415,6 +415,17 @@ describe('豔名（LEWD_SYSTEM 第 5 節；MEDIA 13.1）', () => {
     expect(soc(g).week).toEqual({ posts: 1, fame: 1 })
   })
 
+  it('fix-v015b R3：預覽寫的就是實際加的點數：照這一區的倍率，超過這一週剩下的就照剩下的', () => {
+    const g = make()
+    g.k.meters.get('fame')!.adjust = (_s, _key, n) => n * 2
+    const id = addFootage(g, { type: 'intimate', self: true, uses: 10 })
+    for (const [pts, total] of [[2, 2], [1, 3], [0, 3]] as const) {
+      expect(postPreview(g.k, g.state, id)!.fame_pts).toBe(pts)
+      doPost(g, id)
+      expect(meter(g, 'fame', 'test')).toBe(total)
+    }
+  })
+
   it('同一週第四篇不再加（每週最多 +3）；下一個週一重新算', () => {
     const g = make()
     const id = addFootage(g, { type: 'intimate', self: true, uses: 10 })

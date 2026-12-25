@@ -36,7 +36,7 @@ export interface NetUnitView {
   broken: Array<{ id: string; name: string }>
   /** 這一場被重創過（結束時會留下 net_broken） */
   heavy: boolean
-  /** 沒有構裝可以破損的人少的傷害骰顆數 */
+  /** 這一場傷害骰少幾顆（沒有構裝可以破損的人、最後一件攻擊構裝） */
   diceLoss: number
   /** 這一回合換過檔沒有（換過了不能再換）與還能換幾次 */
   shifted: boolean

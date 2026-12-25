@@ -390,7 +390,7 @@ const script: BattleActionDef = {
 
 // ---- 打牆、監視 ----
 
-/** 打牆做不到的原因（不看目標）：手上的武器構裝用不了（沒有、被干擾停用、破損）。近戰構裝也打得了（0dd），只是打哪一格有限制（wallReach）。 */
+/** 打牆做不到的原因（不看目標）：手上的武器構裝用不了（沒有、被干擾停用、破損）。近戰構裝也打得了（0dd），只是打哪一格有限制（wallReach）。技能也問這一份（abilities/netweapon.ts），這裡不要加別的條件。 */
 const wallBlocks = (u: BattleUnit): string[] => weaponBlocks(u)
 
 /** 近戰構裝打牆打不打得到這一格（照現實的打遮蔽，COMBAT_SYSTEM 2.1 節；0dd）：只打得到對方第 1 格，自己也要站在第 1 格。 */
