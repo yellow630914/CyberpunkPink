@@ -5204,7 +5204,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3727 | 0kd-B：「★ 進行場景」有引擎的 sceneBlock：沒走到 ★ 給原因、走到了是 null，和 playScene 的條件一致。 | 0kd | engine/tests/features/0kd-b.test.ts |
 | 3728 | 0kd-B：快速存檔寫不進瀏覽器時不假裝存好：格子維持原樣、警告玩家失敗與原因；寫得進去才算數。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
 | 3729 | 0kd-B：收播結算卡在玩家離開那一頁（換頁）時收掉；卡片出現不到 1 秒的自動換頁不算離開。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
-| 3730 | 0kd-B：「★ 進行場景」現在做不了時灰掉並寫引擎的原因，按了不會沒反應。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
+| 3730 | 0kd-B：「★ 進行場景」現在做不了時灰掉並寫引擎的原因，按了不會沒反應；人不在目標那一格時不列（v0.1.6 S3）。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
 | 3731 | fx-2：新提交的報告（不含讀檔與回退）把 game.fx 的特效提示交給播放器。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
 | 3732 | fx-2：播放器找不到目標元素就略過那一筆、不丟錯。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
 | 3733 | fx-2：戰鬥特效照屬性 × 動作 × 結果畫在單位卡上，範圍攻擊打 hits 裡的每一張。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
