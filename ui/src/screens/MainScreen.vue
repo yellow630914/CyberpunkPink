@@ -101,6 +101,8 @@ const flashStar = ref(false)
 function flash() { flashStar.value = false; void nextTick(() => { flashStar.value = true; setTimeout(() => { flashStar.value = false }, 1800) }) }
 const runView = computed(() => (runOn.value ? e.commission.view() : null))
 /** 階段框縮小成底下那一條（StageDialog 的 .bar，固定在畫面底）：主畫面在下面讓出它的高度，不蓋住下半截的按鈕列（0ir） */
+/** 手機點底部分頁：階段框還開著就先縮小，不然換了分頁還是被它蓋著 */
+function tapTab(id: Parameters<typeof pickTab>[0]): void { stageOpen.value = false; pickTab(id) }
 const stageBar = computed(() => !!runView.value && (runView.value.step === 'face' || runView.value.step === 'branch') && !stageOpen.value)
 /** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
 const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
@@ -690,7 +692,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
     <!-- 手機的地圖分頁看不到日誌：底下固定一條最新的一行，點了切到日誌分頁（0ac；桌機不顯示） -->
     <button v-if="mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip data-judge-free :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="showLatest"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
     <nav class="mtabs" data-judge-free aria-label="主畫面的分頁">
-      <button v-for="t in MOBILE_TABS" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="pickTab(t.id)">{{ t.n }}</button>
+      <button v-for="t in MOBILE_TABS" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="tapTab(t.id)">{{ t.n }}</button>
     </nav>
   <LiveLayer />
   <StageDialog v-if="runOn" v-model:open="stageOpen" />
@@ -702,7 +704,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 </template>
 
 <style scoped>
-.screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+/* --qbadge-h：窄畫面的「任務進行中」那一列排在最底下（QuestDialog），頁面讓出它的高度 */
+.screen { height: calc(100vh - var(--qbadge-h, 0px)); height: calc(100dvh - var(--qbadge-h, 0px)); display: flex; flex-direction: column; }
 .screen[data-stage-bar] .main { padding-bottom: calc(var(--space-4) + var(--stage-bar-h, 44px) + var(--space-3)); }
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr) 330px; gap: var(--space-4); padding: var(--space-4); }
 .col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
@@ -721,8 +724,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .lg.fac { background: var(--tile-fac); } .lg.door { background: var(--tile-fac); box-shadow: inset 0 0 0 2px var(--b); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--b); border-radius: 50%; } .lg.npc.near { box-shadow: 0 0 0 2px var(--a-hi); margin-right: var(--space-3); }
 .stages { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
 .stage { flex: 1; padding: var(--space-3) var(--space-3) var(--space-3); background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }
-.stage.done { background: #3A2B47; color: var(--ink-2); }
-.stage.now { background: var(--a); color: #fff; }
+.stage.done { background: var(--bg-3); color: var(--ink-2); }
+.stage.now { background: var(--a); color: var(--on-a); }
 .faces { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .faces i { width: 16px; height: 5px; border-radius: 2px; background: #ffffff22; }
 .faces i.m { background: var(--ink-2); } .faces i.n { background: var(--net); } .faces i.o { background: var(--ep); }

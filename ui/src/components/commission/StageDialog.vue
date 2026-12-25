@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GridMap from '../GridMap.vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -79,6 +79,12 @@ async function act(f: () => Promise<{ status: string; reason?: string }>): Promi
   return true
 }
 const chooseFace = (face: FaceId) => act(() => e.commission.chooseFace(face))
+/** 選了路，主要按鈕才黏到底下：剛點的那一列要是被它蓋到，捲回看得到的地方 */
+function pick(id: string, ev: MouseEvent): void {
+  sel.value = id
+  const row = ev.currentTarget as HTMLElement | null
+  void nextTick(() => row?.scrollIntoView?.({ block: 'nearest' }))
+}
 async function enter() {
   if (!sel.value) return
   const input = opFace.value
@@ -189,7 +195,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
         <!-- ③ 選路（輿論是準備） -->
         <p class="h">{{ opFace ? '③ 準備' : (hasAux ? '③' : '②') + ' 選路' }}：在{{ FACE_LABEL[chosen ?? 'meat'] }}怎麼走<Hint>強攻一定可以選。潛行與交涉要求基本功夠高，出發那一下才擲骰；由連動與踩點開出來的路另有標示；條件不夠的路變淡，並寫出原因。選了就不能換。</Hint></p>
         <div class="row-list" data-branches>
-          <button v-for="b in v.branches" :key="b.id" type="button" class="lrow br" :class="{ on: sel === b.id, 'is-unavailable': !!b.block }" :aria-disabled="!!b.block || undefined" :data-branch="b.id" @click="b.block ? ui.toast(b.block, 'warn') : (sel = b.id)" @mouseenter="hover = b.id" @mouseleave="hover = null" @focus="hover = b.id" @blur="hover = null">
+          <button v-for="b in v.branches" :key="b.id" type="button" class="lrow br" :class="{ on: sel === b.id, 'is-unavailable': !!b.block }" :aria-disabled="!!b.block || undefined" :data-branch="b.id" @click="b.block ? ui.toast(b.block, 'warn') : pick(b.id, $event)" @mouseenter="hover = b.id" @mouseleave="hover = null" @focus="hover = b.id" @blur="hover = null">
             <span class="bt" :class="b.mark">{{ branchChar(b.kind) }}</span>
             <span class="grow">
               <b>{{ b.name }}<small v-if="entryOf(b.id)" class="in" data-branch-entry>入口 {{ entryOf(b.id) }}</small></b>
@@ -206,7 +212,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
         <p v-if="guardNote" class="t-fine" data-guard-note>{{ guardNote }}</p>
         <PrepPanel v-if="opPrep" :prep="opPrep.prep" :pick="opPick" :face="{ setup: opPrep.setup, preview: opPrep.preview }" data-op-prep @update:pick="(p) => Object.assign(opPick, p)" />
         <p v-else-if="opFace" class="t-fine" data-op-prep-wait>選了一條路之後，這裡會顯示這一場輿論戰的準備。</p>
-        <div class="go">
+        <div class="go" :class="{ pin: sel }">
           <ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton>
           <ReasonButton pri :reason="sel ? (selBlock ?? opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '出發：進入這一段' }}</ReasonButton>
         </div>
@@ -254,14 +260,16 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 .bar { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--mtabs-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-dialog); box-sizing: border-box; min-height: var(--stage-bar-h, 44px); line-height: 1.4; padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--space-2)); border: 0; background: var(--a); color: var(--on-a); font: 800 var(--fs-ui, var(--fs-sm)) var(--font); cursor: pointer; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
 /* 手機：整頁的面板從底下拉上來，按鈕放大，沒開的面不顯示；預覽地圖放在上面 */
 @media (max-width: 960px) {
-  /* 地圖與圖例整塊留著（有底色，不透出後面的日誌），剩下的高度給面板；面板裡面捲，主要按鈕黏在底下 */
+  /* 地圖與圖例整塊留著（有底色，不透出後面的日誌），剩下的高度給面板；面板裡面捲。選好路之後主要按鈕才黏在底下：還沒選就黏著，會蓋住最後一張路線卡，點下去按到「出發」 */
   .ov { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; overflow: auto; }
   .pv { flex: none; background: var(--bg-1); opacity: 1; padding: var(--space-2); }
   .card { flex: 0 1 auto; min-height: 0; }
-  .card > .go { position: sticky; bottom: calc(-1 * var(--space-4)); z-index: 1; padding: var(--space-3) 0; background: var(--bg-1); }
+  .card:has(> .go.pin) { scroll-padding-bottom: 72px; }
+  .card > .go.pin { position: sticky; bottom: calc(-1 * var(--space-4)); z-index: 1; padding: var(--space-3) 0; background: var(--bg-1); box-shadow: 0 -2px 0 var(--line); }
 }
 @media (--bp-phone) {
-  .ov { padding: 0; gap: 0; }
+  /* 停在底部分頁列上面，不蓋住它（點分頁會先縮小這個框） */
+  .ov { padding: 0; gap: 0; bottom: calc(var(--mtabs-h, 0px) + env(safe-area-inset-bottom, 0px)); }
   .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: fx-sheet-up var(--dur-fast, .2s) ease-out; }
   /* 0i8：手機上預覽地圖只畫 26dvh 高，整張看得到；底色不透出後面的日誌，圖例不裁掉（v0.1.4 P3） */
   .pv { --pv-fit: 26dvh; }

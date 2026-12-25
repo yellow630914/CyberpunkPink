@@ -6191,3 +6191,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4714 | 讀檔、匯入之後的頁面由進行中的活動決定（輿論戰、網內、牆外、地點、主畫面），和原本在哪一頁無關 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
 | 4715 | 標題、開新局、編輯器、工坊不畫局裡自動打開的視窗（事件、任務、結算卡）；引擎裡那件事留著，回到遊戲再畫 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
 | 4716 | 就地詢問（`v-reveal-ask`）出現時，確認鈕捲到畫面內、按得到的地方 | r53 甲 7、9、丙；r51；dev/work/fix-v015.md Q5 | `ui/tests/fixui/fix-v015-Q5.test.ts` |
+| 4717 | 寬 1100 以下，「任務進行中」是頁面最底下的一列（不是浮層）；固定高度的整頁與浮在底部的小窗讀 `--qbadge-h` 讓出它 | r54 R2；dev/work/fix-v015b.md R2 | `ui/tests/fixui/fix-v015b-R2.test.ts` |
+| 4718 | 手機的階段對話框與收播結算卡停在底部分頁列上面；點分頁先縮小階段對話框 | r54 R2；dev/work/fix-v015b.md R2 | `ui/tests/fixui/fix-v015b-R2.test.ts` |
+| 4719 | 階段對話框的主要按鈕在選好路之後才黏在底下，還沒選時不蓋路線卡 | r54 R2；dev/work/fix-v015b.md R2 | `ui/tests/fixui/fix-v015b-R2.test.ts` |
+| 4720 | 頂列收到最後一級時縮的是頁名，時間與錢不縮、不被存讀檔鈕蓋住 | r54 R2；dev/work/fix-v015b.md R2 | `ui/tests/fixui/fix-v015b-R2.test.ts` |

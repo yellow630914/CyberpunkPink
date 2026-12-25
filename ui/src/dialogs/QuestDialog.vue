@@ -64,6 +64,7 @@ const mode = computed<'intro' | 'window' | 'result' | null>(() => {
 /** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
 // 0ki：成人場景進行中（和場景結束後的結算頁）不放：任務點等場景結束才結算（視窗是 wait），小卡浮在場景畫面上沒有用，也擋字
 const badge = computed(() => (win.value?.step === 'wait' && !eng.scene.active() && eng.scene.debrief() === null ? win.value : null))
+const badgeText = computed(() => (badge.value ? `任務進行中：${tidyTitle(badge.value.title)}（等這一步做完，才會接下去）` : ''))
 /**
  * 副本模式的主畫面（0ip-M）：上面的副本抬頭已經寫著這件委託在進行，小卡再浮在畫面下方正中，就蓋住中欄的自由行動框，還一直轉圈像卡在等 AI；那裡不放。
  * 沒有路由（單元測試）當不在主畫面。
@@ -90,7 +91,7 @@ const leave = () => go(() => eng.quest.leave())
 </script>
 
 <template>
-  <aside v-if="badge && !onRunBoard" class="qbadge" data-quest-wait-badge aria-live="polite"><span>任務進行中：{{ tidyTitle(badge.title) }}（等這一步做完，才會接下去）</span></aside>
+  <aside v-if="badge && !onRunBoard" class="qbadge" data-quest-wait-badge aria-live="polite" :title="badgeText"><span>{{ badgeText }}</span></aside>
   <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :free="mode === 'intro'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
     @close="closedResult = result!.seq">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完，才能做別的事；不想現在做，可以按「先放著」，任務點會一直開著。變灰的選項會寫出為什麼選不了。</Hint></template>
@@ -187,6 +188,11 @@ const leave = () => go(() => eng.quest.leave())
 .qbadge { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100vw - var(--space-5) * 2); bottom: calc(var(--space-5) + var(--stage-bar-h, 44px)); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
 /* 0i8：「任務等待中」原本貼在左下角，蓋住左欄的狀態列，也蓋住縮小後的階段底欄（左半截的字被擋掉）：往上讓出底欄的高度（--stage-bar-h）。
    0ik ⑩：後來放右下角，桌機蓋住右欄最下面的卡片（登出的說明、輔助面的人）；改放畫面下方正中（中欄，等任務判定時中欄的行動本來就是灰的） */
-/* 手機：底下有一列分頁（主畫面的 --mtabs-h 64px），提示條浮在分頁列上方，不蓋住它（0if；batch6 重驗） */
-@media (--bp-phone) { .qbadge { left: var(--space-3); right: var(--space-3); transform: none; bottom: calc(var(--mtabs-h, 64px) + var(--space-3) + var(--stage-bar-h, 44px) + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - var(--space-3) * 2); } }
+/* 窄畫面（手機、平板）：沒有空地可以浮，浮著一定蓋住按鈕（戰敗的選項、委託條、帳單）。改成排在頁面最底下的一列，不疊在任何東西上；
+   整頁固定高度的畫面（主畫面、子網）與浮在底部的小窗讀 --qbadge-h 讓出這一列。一行放不下就「…」，全文在提示裡 */
+@media (--bp-battle-phone) {
+  :global(:root:has(.qbadge)) { --qbadge-h: 36px; }
+  .qbadge { position: static; transform: none; box-sizing: border-box; height: var(--qbadge-h); max-width: none; padding-block: 0; pointer-events: auto; font-size: var(--fs-sm); box-shadow: inset 3px 0 0 var(--ap); }
+  .qbadge span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 </style>

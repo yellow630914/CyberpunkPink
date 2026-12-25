@@ -101,7 +101,7 @@ function close(ev?: MouseEvent) {
   .overlay.locked { padding: 0; }
   .overlay.locked .dlg { max-height: none; }
   /* 開場小窗停在底部分頁列的上面，不蓋住它（DialogHost 不在主畫面底下，--mtabs-h 取不到時用同一個高度） */
-  .overlay.free { --mtabs: var(--mtabs-h, 64px); place-items: end stretch; padding-bottom: calc(var(--mtabs) + env(safe-area-inset-bottom, 0px)); }
+  .overlay.free { --mtabs: var(--mtabs-h, 64px); place-items: end stretch; padding-bottom: calc(var(--mtabs) + var(--qbadge-h, 0px) + env(safe-area-inset-bottom, 0px)); }
   .free .dlg, .free .dlg.md { height: auto; max-height: 48dvh; }
   .dlg, .dlg.md, .dlg.xl { width: 100%; max-height: none; height: 100dvh; clip-path: none; }
   .back { display: inline-flex; }

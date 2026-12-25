@@ -169,12 +169,12 @@ describe('⑩ 畫面雜項', () => {
     expect(m).toContain('guardCells')
     expect(m).toMatch(/runFog = .*guardCells\.value\.has/)
   })
-  it('「任務等待中」徽章不蓋右欄：放畫面下方正中（手機照舊整條浮在分頁列上）', () => {
+  it('「任務等待中」徽章不蓋右欄：放畫面下方正中（窄畫面排在頁面最底下，見 fix-v015b-R2）', () => {
     const q = src('dialogs/QuestDialog.vue')
     const badge = q.split('\n').find((l) => l.startsWith('.qbadge {'))!
     expect(badge).toContain('left: 50%')
     expect(badge).not.toMatch(/right: var\(--space-5\)/)
-    expect(q).toMatch(/@media \(--bp-phone\) \{ \.qbadge \{[^}]*transform: none/)
+    expect(q).toMatch(/@media \(--bp-battle-phone\) \{[\s\S]*?\.qbadge \{ position: static; transform: none/)
   })
   it('帳單倒數看引擎說的下一次結算：週一 06:00 之前是 0 天（今天），結過之後才是 7 天', () => {
     setActivePinia(createPinia())
