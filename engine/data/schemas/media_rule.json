@@ -238,7 +238,7 @@
           "minimum": -5,
           "maximum": 5,
           "x-cpp": {
-            "label": "戰敗的畫面",
+            "label": "輸了或撤退的畫面",
             "readonly": true
           }
         },

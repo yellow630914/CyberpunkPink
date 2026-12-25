@@ -667,7 +667,9 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
             ent['advance'] = adv
     cm = re.search(r'附帶條件\*{0,2}\s*[：:](.*)', T)
     if cm:
-        conds = list(dict.fromkeys(re.findall(r'`([a-z_]+)`', cm.group(1).split('。')[0] if '`' in cm.group(1) else '')))
+        # 括號裡的說明與「設 `旗標`」不是條件的名字（v0.1.6：fc_blackspring_shown、master_copy 被當成條件）
+        line = re.sub(r'（[^（）]*）|設\s*`[^`]*`', '', cm.group(1)).split('。')[0]
+        conds = list(dict.fromkeys(re.findall(r'`([a-z_]+)`', line)))
         if conds:
             ent['conditions'] = conds
     gl = [g for g in dict.fromkeys(re.findall(r'`(goal_[a-z0-9_]+)`', T))]

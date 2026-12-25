@@ -713,7 +713,7 @@ export function qualityParts(k: Kernel, state: GameState, rec: RecordEntry, rule
   if (rec.marks.includes('hq')) add('高品質', q.hq)
   add('剪輯的功夫', team.edit)
   if (minutesNow(state) - rec.at > rules.old_days * DAY) add('紀錄放太久', q.old)
-  if (rec.marks.includes('lost')) add('戰敗的畫面', q.lost)
+  if (rec.marks.includes('lost')) add('輸了或撤退的畫面', q.lost)
   if (rec.retreat) add('撤退收回的', q.retreat)
   if (rec.bonus) add('收音的功夫', clamp(rec.bonus, 0, RECORD_BONUS_MAX))
   // 品質最高等於鏡頭的等級（I 級最高 1、V 級最高 5）；聚光燈（footage_cap）讓沒有主播的隊伍最高 3 的那個上限再往上
