@@ -19,6 +19,7 @@ import CurtainPanel from '../components/curtain/CurtainPanel.vue'
 import FallPanel from '../components/curtain/FallPanel.vue'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
+import LiveCut from '../components/live/LiveCut.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import OutsideHead from '../components/outside/OutsideHead.vue'
 import EvergleamHead from '../components/outside/EvergleamHead.vue'
@@ -39,6 +40,7 @@ import { gridTokens, passerLine, personCells } from '../lib/peopleView'
 import { endLineOf, evergleamOptions, evergleamUses, withTollGate } from '../lib/evergleamView'
 import ArtBackdrop from '../components/ArtBackdrop.vue'
 import { bgUrl, netBg } from '../lib/defaultArt'
+import { useMedia } from '../lib/useMedia'
 import type { Point } from '../data/types'
 
 /**
@@ -50,6 +52,7 @@ import type { Point } from '../data/types'
  */
 const e = useEngine()
 const ui = useUi()
+const phone = useMedia('--bp-phone')
 const g = useGame()
 const router = useRouter()
 
@@ -194,6 +197,8 @@ const subEl = ref<HTMLElement | null>(null)
 const logView = ref<LogHandle | null>(null)
 /** 手機的四個分頁（lib/useMobileTabs）：進子網先看地圖；走到遭遇旁邊、點過去停在有事可做的節點上，換到「這裡」 */
 const { tab: mobileTab, pick: pickTab, latest: showLatest } = useMobileTabs('map', subEl, logView)
+/** 收播後回到頂端，「你」與方向鍵看得到（橫放的窄手機按收播要捲一點） */
+watch(() => !!e.live.view().session, (on) => { if (!on && phone.value && subEl.value) subEl.value.scrollTop = 0 })
 watch(() => view.value?.near.map(n => n.id).join() ?? '', near => { if (near) mobileTab.value = 'here' })
 watch(() => !!view.value, on => { if (on) mobileTab.value = 'map' })
 const hereName = computed(() => view.value?.here.marker?.name ?? null)
@@ -228,12 +233,14 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
     <RunHeader v-if="view && runHead" class="runhd" data-subnet-runhead />
     <div v-if="view" ref="subEl" class="sub" data-subnet :data-mtab="mobileTab">
       <div class="col left">
-      <section class="panel cut pad mapp">
-        <LiveBar class="lbar" />
+      <section class="panel cut pad mapp mapfit">
+        <LiveBar class="lbar mapmore" :cut="!phone" />
+        <div class="mapinfo">
         <div class="mh">
           <Tabs :model-value="String(view.layer.index)" :tabs="layerTabs" @blocked="ui.toast('換層只能從閘門往下一層。', 'warn')" />
           <Hint title="子網地圖">點看得到或看過的格子，化身會照最短的路走過去；沒探索過的格子在迷霧裡。站上節點算一個探索回合。站上節點後，「這裡」會列出能做的事，不會自動執行<span class="by-key">；黃框那一個按 E 就會做</span>。遭遇站不上去，走到它旁邊再選要開戰還是潛行繞過。</Hint>
           <LiveGo v-if="netHost" />
+          <LiveCut v-if="phone" />
           <span class="rnd mono" data-round>探索回合 <b>{{ view.round }}</b></span>
         </div>
         <div v-if="fixed" class="digh" data-fixed>
@@ -250,6 +257,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         <OutsideHead :wreck="wreck" :deep="deepOn" />
         <EvergleamHead v-if="evgOn" :view="evgOn" />
         <SinkStrip v-if="isSink" :bars="sink" data-sink-panel />
+        </div>
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的子網圖`" fit-view :center="meAt" @cell="onCell" @step="onStep" @enter="onEnter" />
         <div class="legend">
           <span v-for="k in LEGEND_ORDER" :key="k"><Icon :id="NODE_INFO[k]!.icon" :size="14" fit />{{ NODE_INFO[k]!.name }}<Hint :text="NODE_INFO[k]!.hint" /></span>
@@ -400,7 +408,16 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 }
 /* 橫放的手機很矮：分頁列矮一點，高度留給內容 */
 @media (--bp-phone-low) {
-  .screen { --mtabs-h: 46px; }
+  .screen { --mtabs-h: 46px; position: relative; }
   .mtab { padding: var(--space-2) 0; }
+  /* 紀錄條和分頁列同一排：左邊是最新一則，右邊是四個分頁（每一頁都留著左邊，分頁的位置不跳） */
+  .mtabs { padding-left: 36%; }
+  .logstrip { position: absolute; left: 0; bottom: 0; width: 36%; height: var(--mtabs-h); align-items: center; z-index: calc(var(--z-sheet) + 1); }
+  .ls-meta { display: none; }
+  .screen { --foot-h: 0px; }
+  .sub { padding-block: var(--space-2); }
+  .mapp { display: grid; padding-block: var(--space-3); }
+  .mh > :deep([data-cut]) { order: -1; }
+  .runhd { margin-top: var(--space-2); }
 }
 </style>

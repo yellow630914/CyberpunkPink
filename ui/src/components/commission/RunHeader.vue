@@ -116,4 +116,10 @@ async function retreat() {
 @media (--bp-phone-low) {
   .alertbtn, .trace { flex: 1 1 90px; min-width: 90px; }
 }
+/* 窄的橫放（寬不到 780）：名字縮成「…」（地圖上面有全名）、主面收起來，才排得成一排 */
+@media (--bp-phone-low) and (max-width: 780px) {
+  .nm { flex: 1 1 64px; min-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row1 .tag { display: none; }
+  .alertbtn, .trace { flex-basis: 76px; min-width: 76px; }
+}
 </style>

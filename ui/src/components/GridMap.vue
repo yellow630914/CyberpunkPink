@@ -224,14 +224,15 @@ let scroller: HTMLElement | null = null
 const FIT_FOOT = 8
 function measureRoom() {
   const el = wrap.value, grid = gm.value, pad = el?.querySelector<HTMLElement>(':scope > .pad')
-  if (!props.fitView || !el || !grid || !scroller || !el.parentElement || el.offsetWidth === 0) return
-  const g = grid.getBoundingClientRect(), p = pad?.getBoundingClientRect()
-  // 沒有方向鍵（桌機），或方向鍵在地圖右邊（橫放的手機，高度另外由樣式管）：不限制
-  if (!p || p.height === 0 || p.top < g.bottom - 1) { if (room.value.h) room.value = { w: 0, h: 0 }; return }
+  if (!props.fitView || !el || !grid || !el.parentElement || grid.offsetWidth === 0) return
+  scroller ??= scrollerOf(el)
+  const g = grid.getBoundingClientRect(), p = pad?.getBoundingClientRect(), hasPad = !!p && p.height > 0
+  // 手機橫放：這一層是 display: contents，地圖、方向鍵、說明並排（base.css 的 .mapfit）；高度只看地圖自己，寬度扣掉方向鍵與說明那一欄（--map-side）
+  const style = getComputedStyle(el), beside = style.display === 'contents'
   const box = getComputedStyle(el.parentElement)
-  const w = el.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)
+  const w = el.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - (beside ? (hasPad ? p.width : 0) + (parseFloat(style.getPropertyValue('--map-side')) || 0) : 0)
   const top = g.top - scroller.getBoundingClientRect().top + scroller.scrollTop
-  const h = Math.max(1, Math.floor(scroller.clientHeight - top - (p.bottom - g.bottom) - FIT_FOOT))
+  const h = Math.max(1, Math.floor(scroller.clientHeight - top - (hasPad && !beside ? p.bottom - g.bottom : 0) - FIT_FOOT))
   if (Math.abs(h - room.value.h) > 1 || Math.abs(w - room.value.w) > 1) room.value = { w, h }
 }
 /** 量字：家具的名字放不放得下、房間標籤多大（只有家園的地圖有這兩種） */
@@ -292,7 +293,7 @@ function over(e: MouseEvent) {
 </script>
 
 <template>
-  <div ref="wrap" class="gm-wrap" data-judge-free :style="{ '--gm-max': wrapMax, '--gm-ratio': vp.vw / vp.vh }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
+  <div ref="wrap" class="gm-wrap" data-judge-free :class="{ fitv: fitView }" :style="{ '--gm-max': wrapMax, '--gm-ratio': vp.vw / vp.vh, '--gm-room': room.w ? `${room.w}px` : undefined }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pick" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
       <div class="pan" :class="{ flat: !vp.on }" :style="panStyle" :data-press-own="ownPress">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' || c.v.quest ? c.v.title : undefined">
@@ -355,9 +356,13 @@ function over(e: MouseEvent) {
 /* 橫放的手機很矮：整張圖不高過畫面的一大半，方向鈕排在圖的右邊 */
 @media (--bp-phone-low) {
   .gm-wrap { --gm-fit: min(var(--gm-max), calc(62dvh * var(--gm-ratio))); max-width: var(--gm-fit); }
-  .gm-wrap:has(> .pad) { display: flex; align-items: center; gap: var(--space-5); max-width: calc(var(--gm-fit) + 3 * 52px + 2 * var(--space-2) + 3 * var(--space-5)); } /* 方向鈕（連 .pad 的左右內距）＋間距 */
+  .gm-wrap:not(.fitv):has(> .pad) { display: flex; align-items: center; gap: var(--space-5); max-width: calc(var(--gm-fit) + 3 * 52px + 2 * var(--space-2) + 3 * var(--space-5)); } /* 方向鈕（連 .pad 的左右內距）＋間距 */
   .gm-wrap > .gm { flex: 1; min-width: 0; }
   .gm-wrap > .pad { flex: none; margin-top: 0; }
+  /* 照地方量大小的（街區、副本、子網、家園）：圖、方向鍵、說明三塊並排，排法在 base.css 的 .mapfit */
+  .gm-wrap.fitv { display: contents; }
+  .fitv > .gm { grid-area: map; width: min(var(--gm-max), var(--gm-room, 100vw)); }
+  .fitv > .pad { grid-area: keys; justify-self: start; padding: 0; }
 }
 .gm.vp { overflow: hidden; overflow: clip; display: block; }
 .gm.vp .pan { position: absolute; left: 0; top: 0; transition: transform var(--dur-fast) linear; will-change: transform; }

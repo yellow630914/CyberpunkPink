@@ -105,6 +105,9 @@ watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(eng.waitingActi
 <style scoped>
 .toasts { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: var(--z-toast); display: grid; gap: var(--space-3); width: min(420px, calc(100vw - 24px)); pointer-events: none; }
 .toasts.with-intro { left: var(--space-5); top: 64px; transform: none; width: min(420px, 45vw); }
+/* 平板與手機橫放：放到最上面，只疊在頂列上，不蓋住地圖、方向鍵與欄位的標題（v0.1.7） */
+@media (--bp-map-narrow) and (min-width: 721px) { .toasts, .toasts.with-intro { top: var(--space-1); } }
+@media (--bp-phone-low) { .toasts, .toasts.with-intro { top: var(--space-1); } }
 .toast { background: #120D19; color: #F3E9FF; box-shadow: inset 3px 0 0 #45D6C5, 4px 4px 0 #0E0A14; padding: var(--space-4) var(--space-5); font-size: var(--fs-ui); font-weight: 700; }
 .toast.warn { box-shadow: inset 3px 0 0 #FF8A5C, 4px 4px 0 #0E0A14; }
 </style>

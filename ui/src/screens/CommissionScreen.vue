@@ -194,4 +194,6 @@ const typeName = computed(() => (shown.value ? e.contentName('commission_type', 
 .torun span:nth-of-type(1) { flex: 1; color: var(--ink-2); font-size: var(--fs-sm); }
 .go-arrow { color: var(--a); font-weight: 900; }
 @media (max-width: 720px) { .wrap { padding: var(--space-3); } }
+/* 手機與平板：頁面固定一個畫面高、內容自己捲，底下那一列「任務進行中」（--qbadge-h）一直看得到 */
+@media (--bp-battle-phone) { .screen { min-height: 0; height: calc(100vh - var(--qbadge-h, 0px)); height: calc(100dvh - var(--qbadge-h, 0px)); } .wrap { min-height: 0; overflow: auto; } }
 </style>

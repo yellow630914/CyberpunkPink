@@ -6253,3 +6253,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4776 | 事件與戰敗事件裡，不論擲出什麼都會扣錢的選項，都有同一個錢包、同一個數（各結果裡最少的）的金額門檻；例外只有測試的 `NOT_PAYING` 名單 | dev/work/fix-v017-money-gate.md | `engine/tests/features/fix-v017-money-gate.pack.test.ts` |
 | 4777 | 身上 0 元、沒有夥伴、屬性最低時，有錢時選得了選項的每一段仍至少有一個選得了的（內容篩選全開與四種關法都驗） | dev/work/fix-v017-money-gate.md | `engine/tests/features/fix-v017-money-gate.pack.test.ts` |
 | 4778 | 沒寫 `show_locked`、別的條件都成立只差錢的選項照樣列出、灰掉，原因寫「現金不夠（要 N，現在 M）。」；還差別的條件的照舊不出現 | dev/work/fix-v017-money-gate.md | `engine/tests/features/fix-v017-money-gate.pack.test.ts` |
+| 4779 | 手機橫放時，街區、副本、子網、住處的地圖與整組方向鍵並排，說明只排在方向鍵旁邊或下面；說明再長，「你」與方向鍵都不被推出畫面 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4780 | 手機橫放時，紀錄條和分頁列同一排，不另外佔高度；分頁的位置不隨分頁改變 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4781 | 手機的子網，收播鈕在地圖上面那一列、只有一顆；能不能收與原因照引擎；收播後回到頂端 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4782 | 平板與手機橫放的提示條只疊在頂列，不蓋地圖、方向鍵與欄位標題 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4783 | 沒有方向鍵的桌機，地圖也照剩下的高度量；標籤再多，「你」還是整個看得到 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4784 | 手機與平板的委託頁固定一個畫面高，讓出底下「任務進行中」那一列 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
