@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AiRequest, Change, Feature, ReportDraft } from '../../src'
 import { DEGREES, FakeProvider, JUDGING_BLOCK, REPORT_SELF, modeLine, reportProse, sectionOf, shownText } from '../../src'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
-import { goodReply, inputOf } from '../../src/shell/ai/fakeProvider'
+import { goodReply, resultsOf } from '../../src/shell/ai/fakeProvider'
 import { makeGame, observed, stateHash } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
 
@@ -18,7 +18,7 @@ function gate() {
 
 /** 寫正文的回應：正文 + 每一行都寫到的 <covered>。 */
 const narrateWith = (text: string, extra: Partial<FakeReply> = {}) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `${text}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>`, ...extra }
 }
 
@@ -302,7 +302,7 @@ describe('不變式 1948：停止（stopText）留下已經寫的字，不進存
     expect(reportOf(game, id).narration?.text).toBe(PROSE_B)
     const reqs = fake!.requestsFor('narrate')
     expect(reqs).toHaveLength(2)
-    expect(inputOf(reqs[1]!)).toEqual(inputOf(reqs[0]!))
+    for (const tag of ['mode', 'report', 'results']) expect(sectionOf(reqs[1]!, tag), tag).toBe(sectionOf(reqs[0]!, tag))
   })
 })
 

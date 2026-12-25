@@ -296,7 +296,7 @@ export interface OpinionBuild {
 }
 
 /**
- * 組一件委託的 opinion_setup 骨架。scores 是已經挑好的分數列；strength 是這件委託的 opinion_setup.opponent 的強度。
+ * 組一件委託的 opinion_setup 骨架。factionName 是議題名稱寫的那一個（守方與替委託人出面的是委託人，其餘是目標勢力）。scores 是已經挑好的分數列；strength 是這件委託的 opinion_setup.opponent 的強度。
  * defaults 是共用的結果連動（內容裡 id 是 op_major、op_minor、op_lost 的 commission_link；M7-engine-followups-4）：模板的 results 沒寫的那一種用它。
  */
 export function buildOpinionSetup(o: {

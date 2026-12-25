@@ -12,7 +12,6 @@ import { framePrice, repairCoef } from './parts'
 import { traitIds } from './traits'
 
 export const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
-export const frameName = (k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame'>): string => frameOf(k, m.frame)?.name ?? m.frame
 
 const round = (n: number): number => Math.round(n + 1e-9)
 /** 級（1～5）換成表的位置。 */

@@ -274,6 +274,8 @@ export interface QuestStore {
   skipped: Record<string, number>
   /** 牆報貼文第一次成立的總分鐘（每天 08:00 更新） */
   posted: Record<string, number>
+  /** 出身的中間人在動態上提過的路數線：線的 id → 那時的總分鐘（tips.ts；v0.1.6 決定⑨）；一條都沒提過就沒有這個欄位 */
+  told?: Record<string, number>
   /** 日誌的流水號 */
   seq: number
   /** 開著的任務點視窗；沒有視窗就沒有這個欄位 */
@@ -348,6 +350,8 @@ export function readStore(state: Pick<GameState, 'ext'>): QuestStore {
   }
   s.skipped = numMap(raw.skipped)
   s.posted = numMap(raw.posted)
+  const told = numMap(raw.told)
+  if (Object.keys(told).length > 0) s.told = told
   s.seq = isSafeInt(raw.seq) ? raw.seq : s.log.reduce((m, x) => Math.max(m, x.seq), 0)
   const w = readWindow(raw['window'])
   if (w) s.window = w

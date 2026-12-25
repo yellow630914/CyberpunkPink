@@ -272,18 +272,18 @@ describe('M2-data-rules：商店與設施的種類', () => {
     expect(row('cold_storage')).toMatchObject({ cash: 'only', temper: 1, grade_max: 4 })
   })
 
-  it('設施的種類：id 不重複、不含斜線、每一種有名字與功能；功能只用 DATA 第 12 節的十一個', () => {
+  it('設施的種類：id 不重複、不含斜線、每一種有名字與功能；功能只用 DATA 第 12 節的十二個', () => {
     const g = game()
     const ids = g.k.content.list('facility_type').map((f) => f.id)
     expect(new Set(ids).size).toBe(ids.length)
-    const FUNCTIONS = ['buy', 'sell', 'work', 'rest', 'heal', 'modify', 'info', 'job_board', 'train', 'travel', 'dive']
+    const FUNCTIONS = ['buy', 'sell', 'work', 'rest', 'heal', 'modify', 'info', 'job_board', 'train', 'travel', 'dive', 'repair_construct']
     for (const f of facilityTypes as Array<{ id: string; name: string; functions: string[] }>) {
       expect(f.id).not.toContain('/')
       expect(f.name).toMatch(/\S/)
       for (const fn of f.functions) expect(FUNCTIONS, `${f.id}.${fn}`).toContain(fn)
     }
     // 41 種加 M4 補的無照診所與黑診所（clinic.grade：unlicensed、black；M4-data-rules）
-    expect(ids).toHaveLength(48) // 48：另加 IMP-19 DOC-AW 的地標 landmark（AW11）；47：另加 IMP-19 的工作場所 workplace（AT6）；46：另加 M7-data-rules 的二手車行與載具改裝；44：另加 M6-data-rules 的構裝店 construct_store
+    expect(ids).toHaveLength(50) // 50：另加 fix-v016 的 basement、livehouse（公演的舞台）；48：另加 IMP-19 DOC-AW 的地標 landmark（AW11）；47：另加 IMP-19 的工作場所 workplace（AT6）；46：另加 M7-data-rules 的二手車行與載具改裝；44：另加 M6-data-rules 的構裝店 construct_store
   })
 })
 

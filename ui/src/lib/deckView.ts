@@ -90,3 +90,15 @@ export function bumpScript(list: Array<{ item: string; qty: number }>, item: str
   else if (by > 0) out.push({ item, qty: 1 })
   return out.filter((s) => s.qty > 0)
 }
+
+/**
+ * 身上帶著的內海重創寫成一句（ext.net_broken：破損的構裝 id，'dice' 是傷害骰少 1 顆）；沒有帶著是 null。修法照引擎（睡一覺、付錢修）。
+ */
+export function brokenText(raw: unknown, nameOf: (id: string) => string): string | null {
+  if (!Array.isArray(raw)) return null
+  const ids = raw.filter((x): x is string => typeof x === 'string')
+  const names = ids.filter((x) => x !== 'dice').map((id) => `「${nameOf(id)}」`).join('、')
+  const dice = ids.filter((x) => x === 'dice').length
+  const what = [names ? `${names}破損` : '', dice ? `內海的傷害骰少 ${dice} 顆` : ''].filter(Boolean).join('、')
+  return `重創：${what || '構裝破損'}。睡一覺或到構裝店修理就好。`
+}

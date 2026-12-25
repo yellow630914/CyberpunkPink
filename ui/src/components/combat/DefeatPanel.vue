@@ -7,7 +7,6 @@ import LogLiveText from '../LogLiveText.vue'
 import SceneGate from './SceneGate.vue'
 import DirectionField from '../scene/DirectionField.vue'
 import { DEFEAT_NAME, TIER_HINT, TIER_NAME, asking, choiceGroups, commissionKept, consequences, defeatStory, defeatStoryId, glossaryFor } from '../../lib/afterBattleView'
-import type { EngineLogEntry } from '../../lib/engineView'
 import { defeatNetRows } from '../../lib/netView'
 import { useEngine } from '../../stores/engine'
 
@@ -23,7 +22,6 @@ defineProps<{ /** 戰鬥畫面回報的原因（重來、回到階段被擋下�
 const emit = defineEmits<{ (e: 'leave'): void; (e: 'retry'): void; (e: 'stage'): void }>()
 const engine = useEngine()
 const hint = ref('')
-const evResult = ref<EngineLogEntry | null>(null)
 
 const v = computed(() => engine.defeatFlow.view())
 const groups = computed(() => (v.value ? choiceGroups(v.value) : null))
@@ -89,7 +87,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
         <DirectionField v-model="engine.defeatFlow.direction" :live="engine.scene.route() !== 'pure'" label="想怎麼發生（選填）" hint="寫給 AI 的寫法指令：照它寫戰敗事件的經過與文風。它不會改變結果與任何數字；事件每走一步，這一格寫的字就跟著送一次。" data-defeat-direction />
 
         <section v-if="showEvent" class="da-event" data-defeat-event-body>
-          <EventBody v-model:result="evResult" />
+          <EventBody v-model:result="engine.defeatFlow.result" />
         </section>
         <SceneGate />
 
@@ -112,7 +110,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
           <dl class="rows"><template v-for="r in [...cons.now.rows, ...netRows]" :key="r.k + r.v"><dt>{{ r.k }}</dt><dd :class="r.tone">{{ r.v }}</dd></template></dl>
           <small v-if="cons.now.note" class="t-fine" data-defeat-phase-note>{{ cons.now.note }}</small>
           <template v-if="cons.now.lines.length">
-            <small class="t-fine">接受的話會發生</small>
+            <small class="t-fine" data-defeat-lines-title>{{ cons.now.linesTitle }}</small>
             <ul class="lines" data-defeat-lines><li v-for="(l, i) in cons.now.lines" :key="i">{{ l }}</li></ul>
             <dl v-if="glossary.length" class="gloss" data-defeat-glossary><template v-for="g in glossary" :key="g.term"><dt>{{ g.term }}</dt><dd>{{ g.text }}</dd></template></dl>
           </template>

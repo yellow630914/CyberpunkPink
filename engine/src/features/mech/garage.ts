@@ -7,11 +7,11 @@
 
 import type { ActorId, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone } from '../../core'
-import { atGarage, frameName, hasGarage, homeInstalled, nameOf, servicesHere } from './garage_common'
+import { atGarage, hasGarage, homeInstalled, nameOf, servicesHere } from './garage_common'
 import type { Service } from './garage_rules'
 import { pilotSync } from './loadout'
 import type { MechFrame } from './model'
-import { durationOf, frameOf, mechRules } from './model'
+import { durationOf, frameOf, frameWord, mechRules } from './model'
 import type { MechState, MechUnit, MechWhere } from './own'
 import { STATE_NAME, mechOf, seizedText, upkeepCutBy } from './own'
 import { hullMax, mechStateOf } from './ownview'
@@ -60,7 +60,7 @@ export function garageDraft(k: Kernel, state: GameState, o: GarageOpts): ReportD
   if (why) throw new ActionBlocked(why)
   const m = mechOf(state, o.id)!
   const who = nameOf(state, m.pilot)
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   const text = o.to === 'garage' ? `${who}把${name}放進家裡的車庫。` : `${who}把${name}從車庫帶出來，摺起來背在背上。`
   return {
     kind: 'action', action: GARAGE_ACTION, location: clone(state.location), actor: m.pilot, party: [],

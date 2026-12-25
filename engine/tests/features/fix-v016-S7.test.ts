@@ -1,0 +1,47 @@
+// 測試：dev/work/fix-v016.md「S7 手機與小窗」的引擎部分：選項一定要付的錢（director/pay.ts）、迷宮館報名列出沒有甲板的人。
+import { describe, expect, it } from 'vitest'
+import PACK from '../../packs/base/pack.json'
+import { optionPay } from '../../src/features/director/pay'
+
+type Opt = Parameters<typeof optionPay>[0]
+const need = { kind: 'money', wallet: 'cash', min: 150 } as never
+const take = (n: number, kind = 'cash') => ({ kind, amount: -n })
+
+describe('不變式（待編號）：選項只寫「選了一定要付」的錢', () => {
+  it('沒有檢定、門檻加扣錢：寫那一筆；扣的是哪個錢包照效果', () => {
+    expect(optionPay({ need, outcomes: { any: [take(150)] } } as Opt)).toEqual([{ wallet: 'cash', amount: 150 }])
+    expect(optionPay({ need: [need], outcomes: { any: [take(150, 'cred')] } } as Opt)).toEqual([{ wallet: 'cred', amount: 150 }])
+  })
+  it('有檢定：每一種成功程度都扣才寫，寫最少的那一筆', () => {
+    const check = ['negotiate', 'charm', 14]
+    expect(optionPay({ need, check, outcomes: { success: [take(100)], fail: [take(150)] } } as Opt)).toEqual([{ wallet: 'cash', amount: 100 }])
+    expect(optionPay({ need, check, outcomes: { success: [], fail: [take(150)] } } as Opt)).toEqual([])
+    expect(optionPay({ need, check, outcomes: { success: [take(150)], fail: [] } } as Opt)).toEqual([])
+    expect(optionPay({ need, check, outcomes: { critical: [], success: [take(150)], fail: [take(150)] } } as Opt)).toEqual([])
+  })
+  it('沒有金額門檻、或只是給錢的不寫', () => {
+    expect(optionPay({ outcomes: { any: [take(150)] } } as Opt)).toEqual([])
+    expect(optionPay({ need, outcomes: { any: [{ kind: 'cash', amount: 50 }] } } as Opt)).toEqual([])
+  })
+  it('正式內容：有金額門檻的選項，寫出來的錢都不超過門檻；只有失敗才賠的（nt_end_drown_stall）不寫', () => {
+    const found: Array<{ id: string; pay: number; min: number }> = []
+    const quiet: string[] = [] // 有門檻、有某一種結果會扣錢，但不是每一種都扣：不寫
+    const walk = (o: unknown, id: string): void => {
+      if (Array.isArray(o)) { for (const x of o) walk(x, id); return }
+      if (typeof o !== 'object' || o === null) return
+      const r = o as Record<string, unknown>
+      const m = r.need ? ([r.need].flat() as Array<Record<string, unknown>>).find((c) => c.kind === 'money') : undefined
+      if (m && r.outcomes) {
+        const pay = optionPay(r as never)
+        for (const p of pay) found.push({ id, pay: p.amount, min: m.min as number })
+        if (pay.length === 0) quiet.push(id)
+      }
+      for (const v of Object.values(r)) walk(v, id)
+    }
+    const content = (PACK as unknown as { content: Record<string, Array<{ id: string }>> }).content
+    for (const kind of Object.keys(content)) if (kind.includes('event')) for (const e of content[kind]!) walk(e, e.id)
+    expect(found.length).toBeGreaterThan(20)
+    for (const f of found) expect(f.pay, f.id).toBeLessThanOrEqual(f.min)
+    expect(quiet).toContain('nt_end_drown_stall')
+  })
+})

@@ -519,16 +519,50 @@ describe('評價與後果', () => {
     expect(hostilityOf(g, 'nora')).toBe(3)
   })
 
-  it('B071：對手勢力就是目標勢力：兩筆各加（共 +6，不合併）；對手沒有勢力（null）只加目標勢力', () => {
+  it('B071：對手勢力就是目標勢力：只加一次（+3，取大的一筆；使用者 2026-12-25）；對手沒有勢力（null）只加目標勢力', () => {
     const { game: g } = setup()
     enter(g)
     playOp(g, 'lost', { faction: 'hizakura' })
-    expect(hostilityOf(g)).toBe(6)
+    expect(hostilityOf(g)).toBe(3)
+    const big = setup({ content: [PACK, { id: 'rule_pack', content: { commission_rule: [{ id: 'default', op_enemy_hostility: 5 }] } } as never] }).game
+    enter(big)
+    playOp(big, 'lost', { faction: 'hizakura' })
+    expect(hostilityOf(big)).toBe(5)
     const h = setup().game
     enter(h)
     playOp(h, 'lost', { faction: null })
     expect(hostilityOf(h)).toBe(3)
     expect(hostilityOf(h, 'nora')).toBe(0)
+  })
+
+  it('長局第二輪 L12 ⑪：選路時交涉過了、那一場輿論戰卻輸了：評價不算這一段；贏了照算一次', () => {
+    const at = (outcome: string): number => {
+      const { game: g } = setup()
+      enter(g)
+      playOp(g, outcome, {}, 'talk')
+      const run = runOf(g)
+      return rate({ ...run, route: run.route.map((r) => (r.stage === 1 ? { ...r, kind: 'talk', roll: 'pass' } : r)) } as never, DEFAULT_COMMISSION_RULES, 0, 0).parts.stealth
+    }
+    expect(at('lost')).toBe(0)
+    expect(at('draw')).toBe(0)
+    expect(at('minor')).toBe(1)
+  })
+
+  it('長局第二輪 L12 ⑨：開場表沒寫階段的連動後面每一場都算：還有沒開打的輿論戰就不是「用掉了」，並列出是第幾階段', () => {
+    const { game: g } = setup()
+    enter(g)
+    playOp(g, 'major')
+    const row = () => view(g).links.find((l) => l.id === 'op_major')!
+    expect(row()).toMatchObject({ used: false, opinion_stages: [2, 3] })
+    face(g)
+    expect(row().opinion_stages).toEqual([2, 3])
+    pick(g)
+    // 第 2 階段開打了：剩第 3 階段那一場
+    expect(row()).toMatchObject({ used: false, opinion_stages: [3] })
+    endOp(g, 'draw', { you: 5, foe: 5 })
+    face(g)
+    pick(g)
+    expect(row()).toMatchObject({ used: true, opinion_stages: [] })
   })
 
   it('B071：同一個階段重打（取代記錄）輸兩次，各輸一場各加一次（每一場輸掉的都算）；沒有 faction 欄位的舊交回不丟例外', () => {

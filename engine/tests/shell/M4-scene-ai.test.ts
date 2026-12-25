@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AiRequest, ContentPack, Feature, Kernel, Report } from '../../src'
 import type { SceneAdversary as SceneAdversaryName } from '../../src'
-import { ADULT_SOURCE_KEY, FakeProvider, SCENE_ADVERSARIES, SCENE_ADVERSARY_TASK, DEFAULT_AI_SETTINGS, inputOf, requestReport, sanitizeAiSettings, sceneAdversary, sceneAiOf, sceneScript, sectionOf } from '../../src'
+import { resultsOf, ADULT_SOURCE_KEY, FakeProvider, SCENE_ADVERSARIES, SCENE_ADVERSARY_TASK, DEFAULT_AI_SETTINGS, inputOf, requestReport, sanitizeAiSettings, sceneAdversary, sceneAiOf, sceneScript, sectionOf } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { SceneRaw, SceneSetup } from '../../src/features/scene'
@@ -480,7 +480,7 @@ describe('收尾的算回報（reward）：交易的場景', () => {
     expect(g.state.money.cash).toBe(cash + 20)
     expect(lastReport(g).narration!.results!.join('')).toMatch(/20/)
     // 場景結算的報酬進了報告，寫正文收到它（<results> 有這一行）
-    expect(inputOf<Record<string, any>>(by(fake, 'narrate')[0]!).results.join('')).toMatch(/20/)
+    expect(resultsOf(by(fake, 'narrate')[0]!).join('')).toMatch(/20/)
     // 算回報讀的是摘要版（一般路由）：這一段是私下的時間
     const req = by(fake, 'reward')[0]!
     expect(req.adult).not.toBe(true)

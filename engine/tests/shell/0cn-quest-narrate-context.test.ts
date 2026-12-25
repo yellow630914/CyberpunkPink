@@ -20,7 +20,7 @@ import { enterDraft, exitDraft } from '../../src/features/home'
 import { arrive } from '../../src/features/world'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import type { AiRequest } from '../../src/shell/ai/provider'
-import { FakeProvider, inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { STORY_RULE } from '../../src/shell/ai/freeAction'
 import { narrateInputOf } from '../../src/shell/narrated'
 import { makeBodyGame, makeGame, sceneCast, BODY_BLOCKS } from '../../src/testkit'
@@ -126,8 +126,8 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
     expect(story).not.toContain(KEEP_LINE)
     expect(story!.split('\n')).toContain('你選了「請她念給你聽」')
     expect(story).toContain('結果：她念到第三行就停下來，貼到你的身邊。')
-    // 機器讀的 <input> 也有同一份（一行一段）
-    expect(inputOf<{ story?: string[] }>(req).story).toEqual(story!.split('\n'))
+    // 不另外送一份 <input>（fix-v016 S1）
+    expect(sectionOf(req, 'input')).toBeNull()
     // 報告上留著（從報告重寫要用）
     const rep = g.state.reports.find((x) => x.action === d.action && x.outcome.summary === d.outcome.summary)!
     expect(rep.narration?.story).toEqual(story!.split('\n'))
@@ -231,7 +231,6 @@ describe('0cn 最小資料：narration.story 與 <story>', () => {
     await game.textIdle()
     const req = fake!.requestsFor('narrate')[0]!
     expect(sectionOf(req, 'story')).toBeNull()
-    expect('story' in inputOf(req)).toBe(false)
     expect(req.system).toContain(STORY_RULE)
     // 空字串的段落當作沒有
     const blank = narrateInputOf(game.k, game.state, { ...plain, narration: { results: [], story: ['', '  '] } }, 'new')

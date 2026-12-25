@@ -12,7 +12,7 @@ export const FACILITY_ICON: Readonly<Record<string, string>> = {
   gas_garage: 'ic-fac_gas', used_car_lot: 'ic-fac_usedcar', vehicle_mod_shop: 'ic-fac_modshop', mech_yard: 'ic-fac_garage', construct_store: 'ic-fac_construct', clam_stall: 'ic-fac_clam',
   clinic: 'ic-fac_clinic', tuning_clinic: 'ic-fac_clinic', sanatorium: 'ic-fac_clinic', aid_clinic: 'ic-fac_clinic', clinic_unlicensed: 'ic-fac_clinic', clinic_black: 'ic-fac_clinic', mission: 'ic-fac_shrine',
   pod_shop: 'ic-fac_netcafe', hotel: 'ic-fac_hotel', bathhouse: 'ic-fac_bath', diner: 'ic-fac_food', club_bar: 'ic-fac_bar', doll_house: 'ic-fac_doll', maid_cafe: 'ic-fac_maid',
-  studio: 'ic-fac_studio', theater: 'ic-fac_theater', casino: 'ic-fac_casino', arena: 'ic-fac_arena',
+  studio: 'ic-fac_studio', theater: 'ic-fac_theater', basement: 'ic-fac_theater', livehouse: 'ic-fac_theater', casino: 'ic-fac_casino', arena: 'ic-fac_arena',
   fixer_shop: 'ic-fac_fixer', notice_board: 'ic-fac_board', police_station: 'ic-fac_police', training_site: 'ic-fac_training',
   transit_stop: 'ic-fac_stop', cash_exchange: 'ic-fac_exchange', shrine: 'ic-fac_shrine', landmark: 'ic-fac_landmark', workplace: 'ic-fac_work',
 }

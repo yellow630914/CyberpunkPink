@@ -16,7 +16,7 @@
 
 import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, battleEntrants, battleEntryBlock, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -33,10 +33,11 @@ import { forStory, noAdultMark, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
-  alliesMissing, alliesReason, availability, compiledNode, currentMapKind, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry, waitForOf,
+  alliesMissing, alliesReason, availability, compiledNode, currentMapKind, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, lackText, netArmed, netOutWhy, nodeAction, nodeList, optionVisible, playBlock, stepBlock, titleOfEntry, waitForOf,
 } from './nodes'
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
+import { nextTip, tipNote } from './tips'
 import { applyPosted, nameOf, whereOf } from './views'
 
 export { currentMapKind } from './nodes'
@@ -500,10 +501,9 @@ function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlyS
   if (l.c.kind === 'choice') {
     const visible = l.c.options.filter((o) => optionVisible(k, state, o, blocked))
     if (visible.length === 0) return '現在沒有可以選的。'
-    const reasons = visible.map((o) => playBlock(k, state, o.action, o.raw))
-    return reasons.every((r) => r !== null) ? reasons[0]! : null
+    return stepBlock(k, state, l.c, blocked)
   }
-  const why = playBlock(k, state, nodeAction(l.c), l.c.raw)
+  const why = stepBlock(k, state, l.c, blocked)
   if (why) return why
   // 傳奇終幕：現在選不出版本（when 讀了計數器以外的東西、剛好都不成立又沒有預設版）就灰掉
   if (l.c.variants && pickVariant(k, state, l.c.variants) === null) return NO_VARIANT
@@ -711,14 +711,15 @@ function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
  * 我方是隊上上得了這個戰場的人（核心的 battleEntrants；0dk）：內海只帶有橋、有甲板的，其餘留在外面（out，開戰那一拍寫出來）；
  * 現實沒有門檻，等於整隊。一個都上不了時 playBlock 早就擋下，這裡再擋一次（同一句）。
  * netfight 寫了 escort（0dn；dev/adr/0099）：沒有甲板的主角由帶的人帶潛照樣上場（escorted），借來的位置寫進開戰設定的 origin.ext.escort
- * （核心 BattleEscort；features/deck 在 unit.ready 裝到單位上，只在這一場）。主角本來就有甲板時不帶潛、不寫。
+ * （核心 BattleEscort；features/deck 在 unit.ready 裝到單位上，只在這一場）。主角本來就有甲板時不帶潛；甲板上沒裝武器構裝的，一樣寫進 escort.to，只借武器構裝（v0.1.6 S4）。
  */
 function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null } {
   const spec = kind === 'netfight' ? escortOf(k, state, raw) : null
   const entrants = battleEntrants(k, state, state.party, fightMode(kind)!, escortEntryOpts(state, spec))
-  if (entrants.in.length === 0 && entrants.out.length > 0) throw new ActionBlocked(entrants.out.map((x) => x.why).join(''))
-  const escort: BattleEscort | null = spec && entrants.escorted?.length
-    ? { by: spec.by, to: [...entrants.escorted], grade: spec.grade, firewall: spec.firewall, constructs: [...spec.constructs] }
+  if (entrants.in.length === 0 && entrants.out.length > 0) throw new ActionBlocked(kind === 'netfight' ? netOutWhy(k, state, entrants.out) : entrants.out.map((x) => x.why).join(''))
+  const lendTo = spec ? [...(entrants.escorted ?? []), ...entrants.in.filter((id) => id === state.pc && !entrants.escorted?.includes(id) && !netArmed(k, state, id))] : []
+  const escort: BattleEscort | null = spec && lendTo.length > 0
+    ? { by: spec.by, to: lendTo, grade: spec.grade, firewall: spec.firewall, constructs: [...spec.constructs] }
     : null
   const c = isRecord(raw[kind]) ? raw[kind] as Raw : {}
   const foes: Array<Record<string, unknown>> = []
@@ -815,10 +816,17 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   return retryDraft(k, state, l, opt, `${DEGREE_NAME[roll.degree]}。`, hours, undefined, run)
 }
 
-/** 這一次沒成功、任務點還開著的那一份報告（沒寫 fail 與 fail.retry 共用）。 */
+/** 同一個任務點（同一個選項）先前沒成功、再試過幾次：從紀錄數，紀錄被收掉的不算。 */
+function retriesBefore(state: GameState, l: Loaded, opt: CompiledOption | null): number {
+  const same = (d: unknown): boolean => isRecord(d) && d.quest === l.entry.id && d.node === l.c.id && (d.option ?? null) === (opt?.label ?? null)
+  return state.reports.filter((r) => !r.retracted && r.action === ACT_ACTION && r.outcome.result === 'retry' && r.timeline.some((b) => same(b.data))).length
+}
+
+/** 這一次沒成功、任務點還開著的那一份報告（沒寫 fail 與 fail.retry 共用）。第二次起寫第幾次（L11：撐住連線擲了 5 次，請求每一次都一樣）。 */
 function retryDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, head: string, hours: number | null, text: string | undefined, run: Run): ReportDraft {
   const spent = hours === null || hours <= 0 ? '' : `花了 ${hours} 小時，`
-  return draft(state, ACT_ACTION, 'retry', joinSentences([`${head}${stepLabel(k, state, l, opt)}，這一次沒成功，${spent}可以再試一次。`, ...(text !== undefined ? [text] : [])]), run)
+  const nth = retriesBefore(state, l, opt) + 1
+  return draft(state, ACT_ACTION, 'retry', joinSentences([`${head}${stepLabel(k, state, l, opt)}，${nth > 1 ? `第 ${nth} 次` : '這一次'}沒成功，${spent}可以再試一次。`, ...(text !== undefined ? [text] : [])]), run)
 }
 
 declare module '../../core' {
@@ -886,8 +894,8 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
     if (variant && a) a.picked[l.c.id] = variant.id
   })
   const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
-  const outs = stayOut.map((x) => `${entryWho(state, x.id)}${x.lack}，這一場留在外面。`).join('')
-  const carried = escort ? escort.to.map((id) => `${escort!.by}帶${entryWho(state, id)}潛，借來的構裝槽只在這一場算數。`).join('') : ''
+  const outs = stayOut.map((x) => `${kind === 'netfight' ? lackText(k, state, x) : `${entryWho(state, x.id)}${x.lack}`}，這一場留在外面。`).join('')
+  const carried = escort ? escort.to.map((id) => (battleEntryBlock(k, state, id, 'net') ? `${escort!.by}帶${entryWho(state, id)}潛，借來的構裝槽只在這一場算數。` : `${escort!.by}借${entryWho(state, id)}武器構裝，只在這一場算數。`)).join('') : ''
   const text = `${opt ? endSentence(causeOfOption(state, opt.label, k) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}`
   run.story.push(...nodeStory(k, state, l, opt))
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
@@ -1122,6 +1130,7 @@ const flagOn = (state: Pick<GameState, 'flags'>, name: string): boolean => {
  *   3. 期限到了：on_expire 是 wait → 這一次作廢；是結果 → 結算它（close: true 才關掉那一點）。日誌一筆 deadline。
  *   4. 線上全部的點都做完或關了、而且沒有走到結局 → 線 closed（why：期限關的是 expired，其餘 missed）。
  *   5. 牆報貼文第一次成立的時間（每天 08:00 跨過時更新）。
+ *   6. 路數線的地點提示（tips.ts）：做完出身任務之後一天提一條，記進 told。
  * 開著視窗的任務點不動（先做完那一步）。線的標籤被關掉（W35）整條不動。沒有任何變化就沒有草稿。
  */
 export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 'rewind' | 'retracted'>): ReportDraft[] {
@@ -1131,21 +1140,23 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
   const store0 = peekStore(state)
   const advanced = toMinutes(report.time.end) > toMinutes(report.time.start)
   const crossings = advanced ? dailyCrossings(report.time.start, report.time.end) : []
-  if (Object.keys(store0.active).length === 0 && crossings.length === 0 && !store0.window) return []
+  const now = nowMinutes(state)
+  const tip = nextTip(k, state, store0, now)
+  if (Object.keys(store0.active).length === 0 && crossings.length === 0 && !store0.window && tip === null) return []
 
   const rules = questRules(k)
-  const now = nowMinutes(state)
   const day = state.time.day
   // 工作台要整份複製狀態，每走一步都會到這裡：有東西要套才開（v0.1.5 Q6）。還沒開之前沒有任何變更，要讀的就是現在的狀態
   let made = null as Run | null
   const bench = (): Run => (made ??= new Run(k, state, false))
-  const seen = { nodes: false, closed: false, deadline: false, posted: false }
+  const seen = { nodes: false, closed: false, deadline: false, posted: false, told: false }
   const intents: Intent[] = []
 
   // ---- 一、二、三（wait）、五：只動進度，合成一個變更 ----
   const s = readStore(state)
   let changed = false
   if (s.window && !own(s.active, s.window.quest)) { delete s.window; changed = true }
+  if (tip !== null) { s.told = { ...(s.told ?? {}), [tip]: now }; changed = true; seen.told = true }
   if (crossings.length > 0 && applyPosted(k, state, s, crossings[crossings.length - 1]!)) { changed = true; seen.posted = true }
   for (const qid of Object.keys(s.active)) {
     const entry = questEntry(k, qid)
@@ -1252,9 +1263,9 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
 
   const run = made
   if (!run || run.changes.length === 0) return []
-  const only = seen.posted && !seen.nodes && !seen.closed && !seen.deadline
+  const only = (seen.posted || seen.told) && !seen.nodes && !seen.closed && !seen.deadline
   const action = seen.deadline ? DEADLINE_ACTION : seen.closed ? CLOSED_ACTION : seen.nodes ? SEEN_ACTION : POSTED_ACTION
-  const summary = only ? '牆報上換了新的貼文。' : seen.deadline ? '有任務點的期限到了。' : seen.closed ? '有任務點錯過了，不會再開。' : '任務日誌有了新的進度。'
+  const summary = only ? `${seen.posted ? '牆報上換了新的貼文。' : ''}${seen.told ? tipNote(k, state) : ''}` : seen.deadline ? '有任務點的期限到了。' : seen.closed ? '有任務點錯過了，不會再開。' : '任務日誌有了新的進度。'
   const lines = [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))]
   return [{
     kind: 'system', action, location: clone(state.location), actor: pc, party: [], timeline: run.beats, changes: run.changes,

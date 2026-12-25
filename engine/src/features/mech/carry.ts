@@ -10,7 +10,7 @@
 
 import type { Change, ContentEntry, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, isNetMapKind } from '../../core'
-import { OWNER, frameOf } from './model'
+import { OWNER, frameOf, frameWord } from './model'
 import type { MechUnit } from './own'
 import { CLEAR, mechOf, mechsOf, seizedText } from './own'
 
@@ -75,7 +75,7 @@ export function unstowBlock(k: Kernel, state: GameState, id: string): string | n
 function moveDraft(k: Kernel, state: GameState, id: string, action: string, block: string | null, to: MechUnit['where'], text: (who: string, frame: string) => string): ReportDraft {
   if (block) throw new ActionBlocked(block)
   const unit = mechOf(state, id)!
-  const summary = text(nameOf(state, unit.pilot), frameName(k, unit))
+  const summary = text(nameOf(state, unit.pilot), frameWord(k, unit))
   return {
     kind: 'action', action, location: clone(state.location), actor: unit.pilot, party: [],
     timeline: [{ layer: 'meat', actor: unit.pilot, text: summary, tag: action }],

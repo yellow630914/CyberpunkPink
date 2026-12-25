@@ -163,6 +163,10 @@ describe('W2-F3 中間人的店的營業時間（LIFE 1.1、SITES 16.6；0in⑤�
     expect(presenceHoursText(fakeK({}, { haunts: [...rows, { block: 'b1', facility: 'F1' }] }), fixer)).toBeNull()
     expect(presenceHoursText(fakeK({}, { haunts: [{ block: 'b0', facility: 'F1', time: ['late'] }] }), fixer)).toBeNull()
     expect(presenceHoursText(fakeK({}), fixer)).toBeNull()
+    // 同一段時間也可能在別處的不算（v016-S6）；每一段都可能在別處是 null
+    const mara = [{ block: 'b1', facility: 'F1', time: ['morning', 'noon'] }, { block: 'b0', facility: 'F8', time: ['morning', 'noon'] }]
+    expect(presenceHoursText(fakeK({}, { haunts: [...mara, { block: 'b1', facility: 'F1', time: ['prime'] }] }), fixer)).toBe('19:00～23:00')
+    expect(presenceHoursText(fakeK({}, { haunts: mara }), fixer)).toBeNull()
   })
 })
 

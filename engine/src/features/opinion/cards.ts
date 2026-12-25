@@ -8,7 +8,7 @@ import type { Cell, OpinionRules, Seat, War, WarCard } from './model'
 import { CELL_NAME, CELLS, PLAY_ACTION, cardCatalog, isCell, opinionRules as opinionRulesOf, readWar } from './model'
 import type { Env } from './mods'
 import { DEFAULT_ENV, modHas, modSum, modsOf } from './mods'
-import { Run, credOf } from './run'
+import { Run, bothVoiceText, credOf, voiceText, windText } from './run'
 
 export type ResolvedCard = WarCard
 
@@ -195,7 +195,10 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
   // 這一場打過幾張假料（結果那一拍的 fakes；直播目標 opinion_win_with_fake 看它，M7-engine-G BL1）
   if (c.fake) w.moves_used['war:fake'] = (w.moves_used['war:fake'] ?? 0) + 1
   let busted = false
+  /** 這張牌實際加的聲量或推的風向（假料被拆穿時收回的就是這個數） */
   let pushed = 0
+  /** 說法把風向往對手那邊推（道歉） */
+  let away = false
   const face = faceOf(rules, w, c, run.env)
   if (face) {
     // 用掉的 card_mod 拿掉（next 與 turn 都只管這一回合；打出去的這一張算進「這回合第幾張」）
@@ -207,33 +210,35 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
 
   if (c.kind === 'fuel') {
     const n = face!.n
-    run.addVoice('you', n)
-    run.note(`${head}：聲量 +${n}（你現在 ${w.voice.you}）。`, { tag: 'opinion.play', data: { ...data, voice: n }, plain: `你打出「${c.name}」，聲勢起來了。`, ...(who ? { actor: who } : {}) })
+    const got = run.addVoice('you', n)
+    pushed = got
+    run.note(`${head}：${voiceText(n, got)}（你現在 ${w.voice.you}）。`, { tag: 'opinion.play', data: { ...data, voice: got }, plain: `你打出「${c.name}」，聲勢起來了。`, ...(who ? { actor: who } : {}) })
   } else if (c.kind === 'line') {
     const base = face!.n
-    const n = run.pushWind(base)
-    pushed = n
-    run.note(`${head}：風向 ${n >= 0 ? '+' : '−'}${Math.abs(n)}（風向現在 ${w.wind >= 0 ? '+' : ''}${w.wind}）。`, { tag: 'opinion.play', data: { ...data, wind: n }, plain: `你打出「${c.name}」，風向偏了過來。`, ...(who ? { actor: who } : {}) })
+    const { want, got } = run.pushWind(base)
+    pushed = got
+    away = want < 0
+    run.note(`${head}：${windText(want, got)}（風向現在 ${w.wind >= 0 ? '+' : ''}${w.wind}）。`, { tag: 'opinion.play', data: { ...data, wind: got }, plain: `你打出「${c.name}」，風向偏了過來。`, ...(who ? { actor: who } : {}) })
   } else if (c.means === 'guard') {
     const cell = input.cell as Cell
     w.cells[cell].guard = w.round
     run.note(`${head}：替「${CELL_NAME[cell]}」設防，這一回合對手搶不了。`, { tag: 'opinion.play', data: { ...data, cell }, plain: `你替一格設了防。`, ...(who ? { actor: who } : {}) })
   } else if (c.means === 'mute') {
-    run.addVoice('foe', -rules.mute)
-    run.note(`${head}：對手的聲量 −${rules.mute}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.play', data: { ...data, foe_voice: -rules.mute }, plain: `你壓住了對手的流量。`, ...(who ? { actor: who } : {}) })
+    const got = run.addVoice('foe', -rules.mute)
+    run.note(`${head}：對手的${voiceText(-rules.mute, got)}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.play', data: { ...data, foe_voice: got }, plain: `你壓住了對手的流量。`, ...(who ? { actor: who } : {}) })
   } else if (c.means === 'shift') {
-    run.addVoice('you', -rules.shift)
-    run.addVoice('foe', -rules.shift)
-    run.note(`${head}：雙方的聲量各 −${rules.shift}（你 ${w.voice.you}、對手 ${w.voice.foe}）。`, { tag: 'opinion.play', data: { ...data, you_voice: -rules.shift, foe_voice: -rules.shift }, plain: `你把大家的目光引到別處。`, ...(who ? { actor: who } : {}) })
+    const you = run.addVoice('you', -rules.shift)
+    const foe = run.addVoice('foe', -rules.shift)
+    run.note(`${head}：${bothVoiceText(-rules.shift, you, foe)}（你 ${w.voice.you}、對手 ${w.voice.foe}）。`, { tag: 'opinion.play', data: { ...data, you_voice: you, foe_voice: foe }, plain: `你把大家的目光引到別處。`, ...(who ? { actor: who } : {}) })
   } else {
     // 水軍：聲量 +3，擲一次 d20，5 以下被拆穿（風向 −1、公信力 −3）；被動 free_army：每場第一張不花點，拆穿的門檻改成 n
-    run.addVoice('you', rules.army.voice)
+    const got = run.addVoice('you', rules.army.voice)
     // 被拆穿的範圍：bust_narrow（入骨）縮小，最少 0
     const narrow = modSum(w, 'bust_narrow', run.env)
     const risk = Math.max(0, (free ? (modsOf(w, 'free_army', run.env)[0]?.amount ?? rules.army.risk) : rules.army.risk) - narrow)
     if (free) w.moves_used['war:free_army'] = (w.moves_used['war:free_army'] ?? 0) + 1
     const roll = run.rng.int(1, 20)
-    run.note(`${head}${free ? '（這一場第一張水軍，不花點）' : ''}：聲量 +${rules.army.voice}。擲 d20：${roll}。`, { tag: 'opinion.play', data: { ...data, voice: rules.army.voice, roll, risk, ...(free ? { free: true } : {}) }, plain: `你放出了水軍。`, ...(who ? { actor: who } : {}) })
+    run.note(`${head}${free ? '（這一場第一張水軍，不花點）' : ''}：${voiceText(rules.army.voice, got)}。擲 d20：${roll}。`, { tag: 'opinion.play', data: { ...data, voice: got, roll, risk, ...(free ? { free: true } : {}) }, plain: `你放出了水軍。`, ...(who ? { actor: who } : {}) })
     if (roll <= risk) {
       busted = true
       bust(run, `水軍被拆穿了`, rules.army.wind, rules.army.cred)
@@ -246,25 +251,25 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
     run.note(`假料的真假：擲 d20：${roll}。`, { tag: 'opinion.roll', data: { card: id, roll, risk: rules.fake.risk } })
     if (roll <= Math.max(0, rules.fake.risk - modSum(w, 'bust_narrow', run.env))) {
       busted = true
-      if (c.kind === 'fuel') run.addVoice('you', -face!.n)
+      if (c.kind === 'fuel') run.addVoice('you', -pushed)
       else run.addWind(-pushed)
       bust(run, `「${c.name}」被拆穿了：這張牌無效`, rules.fake.wind, rules.fake.cred)
     }
   }
 
   // 對手的 when 看的計數（M7-engine-followups-5 AC5 (a)）：這一回合出了幾張哪一種（turn: 每回合清掉）、整場的假料與水軍（war:）
-  countPlay(w, c, pushed)
+  countPlay(w, c, away)
 
   const summary = run.beats.map((b) => b.text).join('')
   return run.draft(PLAY_ACTION, busted ? 'busted' : 'played', summary)
 }
 
 /** 出一張牌記進 when 的計數：you_line（往它那邊推的另記 you_apology）、you_fuel、you_fake、you_army、you_mute、you_shift；假料與水軍也記整場的。 */
-function countPlay(w: War, c: { kind: string; means?: string; fake?: boolean }, pushed: number): void {
+function countPlay(w: War, c: { kind: string; means?: string; fake?: boolean }, away: boolean): void {
   const bump = (key: string) => { w.moves_used[key] = (w.moves_used[key] ?? 0) + 1 }
   if (c.kind === 'line') {
     bump('turn:you_line')
-    if (pushed < 0) bump('turn:you_apology')
+    if (away) bump('turn:you_apology')
   }
   if (c.kind === 'fuel') bump('turn:you_fuel')
   if (c.fake) { bump('turn:you_fake'); bump('war:you_fake') }
@@ -282,11 +287,11 @@ function bust(run: Run, what: string, wind: number, cred: number): void {
     run.note(`${what}，但掉的是那個假身分：不扣公信力，風向也沒有反推（假身分的保護還剩 ${run.w.bust_shield} 次）。`, { tag: 'opinion.bust', data: { shielded: true, left: run.w.bust_shield }, plain: `${what}，掉的是假身分，沒有留下痕跡。` })
     return
   }
-  run.addWind(-wind)
+  const got = run.addWind(-wind)
   const has = run.k.meters.has('credibility')
   if (has) {
     run.changes.push({ op: 'meter', kind: 'credibility', key: '_', delta: -cred })
     run.cred = Math.max(0, run.cred - cred)
   }
-  run.note(`${what}：風向 −${wind}${has ? `、公信力 −${cred}` : ''}。`, { tag: 'opinion.bust', data: { wind: -wind, ...(has ? { cred: -cred } : {}) }, plain: `${what}，風向跟著轉了。` })
+  run.note(`${what}：${windText(-wind, got)}${has ? `、公信力 −${cred}` : ''}。`, { tag: 'opinion.bust', data: { wind: got, ...(has ? { cred: -cred } : {}) }, plain: `${what}，風向跟著轉了。` })
 }

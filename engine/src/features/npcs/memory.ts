@@ -116,9 +116,13 @@ export function daysIn(state: Pick<GameState, 'time'>, text: string | undefined)
   return out
 }
 
+/** 有正在談的人時，和他無關的記憶最多給幾筆。 */
+export const OTHERS_WITH_FOCUS = 2
+
 /**
  * 給 AI 的共同記憶，最該給的在前（取前幾筆由配方決定，所以任何長度的前段都要平均）：
  * - 正在談的人（不在隊上的在場的人、話裡提到的人；都沒有就是 who 的第一個）和其餘的人（隊友）輪流各一筆：隊友什麼事都在場，不輪流的話會把對象的記憶擠掉。
+ *   有正在談的人時，和他無關的（只有隊友參與的）最多 OTHERS_WITH_FOCUS 筆：以前補滿整份，一串都標著「對象沒參與」（L9 ⑤i）。
  * - 話裡指明哪一天的（daysIn），那一天的先拿。其餘每一邊照 8.2 節的分數；分三段（一天內、三天內、更早），拿了一筆，下一筆先拿更早的那一段，不會全是最近的事。
  * - 同一刻、同一群人的第二筆（一件事記了兩次）排到最後。
  */
@@ -155,7 +159,7 @@ export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { w
     return [...out, ...again.map((r) => r.m)]
   }
   const a = queue(focus, new Set())
-  const b = queue(rest, focus)
+  const b = queue(rest, focus).slice(0, lead.length > 0 ? OTHERS_WITH_FOCUS : undefined)
   const out: Memory[] = []
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if (a[i]) out.push(a[i]!)
@@ -631,7 +635,7 @@ export function registerMemory(k: Kernel): void {
     toChanges: (e, ctx): Change[] => [{
       op: 'npcs.memory.add', where: whereOf(ctx.state.location), who: sortedUnique(e.who), text: e.text.trim(), weight: e.weight ?? 2, ...(e.pinned ? { pinned: true } : {}),
     }],
-    describe: (e) => `記下了一件事：${clip(e.text.trim(), 40)}`,
+    describe: (e) => `記下了一件事：${e.text.trim()}`,
   })
 
   k.hooks.on('report.before', OWNER, ({ state, draft }) => {

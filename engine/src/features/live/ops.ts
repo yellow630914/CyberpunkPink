@@ -164,6 +164,6 @@ export function installOps(k: Kernel): void {
       l.session = null
       l.log = [...l.log, JSON.parse(JSON.stringify(c.entry)) as Settled].slice(-liveRules(k).log_keep)
     }),
-    describe: (c) => (c.entry.lost === true ? '收播了（戰敗的畫面）。' : '收播了。'),
+    describe: (c) => (c.entry.lost === true ? '收播了（輸了或撤退的畫面）。' : '收播了。'),
   })
 }

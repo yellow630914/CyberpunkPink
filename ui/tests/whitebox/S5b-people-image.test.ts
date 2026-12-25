@@ -22,8 +22,11 @@ describe('人物（UI 11、3.16 節；NPC_SYSTEM）', () => {
     expect(none.map((r) => [r.key, r.unknown])).toEqual([['tendency', true], ['bridge', true], ['contract', true], ['secret', true]])
     const all = P.knownRows({ bridge: null } as never, ['tendency:none', 'bridge', 'contract', 'secret:名字', 'recent:b1', 'recent:d9'], look)
     expect(all.map((r) => r.unknown)).toEqual([false, false, false, false, false])
-    expect(all.map((r) => r.value)).toEqual(['沒有特別的傾向', '沒有橋', '讀到了（詳情在契約面板）', '名字', '最近去過糖罐街；最近去過區d9'])
+    expect(all.map((r) => r.value)).toEqual(['沒有特別的傾向', '沒有橋', '讀到了', '名字', '最近去過糖罐街；最近去過區d9'])
     expect(P.knownRows({} as never, ['tendency:none', 'tendency:bold'], look)[0]!.value).toBe('#bold')
+    // fix-v016：你是當事人（持約人，或你簽給了他）才指到契約面板
+    expect(P.knownRows({} as never, ['contract'], look, true)[2]!.value).toBe('讀到了（詳情在契約面板）')
+    expect([P.contractWithYou('a', [{ id: 'a' }], null), P.contractWithYou('a', [{ id: 'b' }], { npc: 'a' }), P.contractWithYou('a', [{ id: 'b' }], { npc: 'b' }), P.contractWithYou('a', [], undefined)]).toEqual([true, true, false, false])
   })
   it('互動與傳訊的列：沒有 DC、沒有成功率時留空；任務話題認得出線', () => {
     const v = (o: object) => ({ kind: 'k', name: 'n', ok: false, reason: '原因', dc: null, mods: [], chance: null, needs: null, ...o })
@@ -165,7 +168,7 @@ describe('成人場景的編排（UI 10 節；0bj：等 AI 時停得下來）', 
     expect(go(rep({ solo: true, pace: 3, fit: 1 }))).toMatchObject({ solo: true, pace: 3, rows: [] })
     expect(go(rep({ fit: 5 }))!.rows).toEqual([{ id: '', name: '對方', fit: 5, rating: '評5', affinity: null }])
     const one = go(rep({ fit: 5 }, [{ op: 'actor.ext', key: 'sex_record', id: 'tmp_4_a' }, { op: 'meter', kind: 'affinity', key: 'tmp_4_a', delta: 2 }], { narration: { text: '一\n\n\n二 ', results: ['r'], thinking: { judge: 'j' } } }))
-    expect([one.rows[0], one.text, one.changes.map((c) => c.kind), one.thinking]).toEqual([{ id: 'tmp_4_a', name: '對方', fit: 5, rating: '評5', affinity: 2 }, ['一', '二'], ['plus', 'minus'], { judge: 'j' }])
+    expect([one.rows[0], one.text, one.changes.map((c) => c.kind), one.thinking]).toEqual([{ id: 'tmp_4_a', name: '對方', fit: 5, rating: '評5', affinity: 2 }, ['一', '二'], ['plus', 'plus'], { judge: 'j' }]) // 沉溺往下是好事：照意思上色（fix-v016 S2）
     expect(go(rep({ pairs: { a: { fit: 3, rating: '好', affinity: 1 }, b: {} } })).rows).toEqual([{ id: 'a', name: 'a', fit: 3, rating: '好', affinity: 1 }, { id: 'b', name: 'b', fit: 0, rating: '評0', affinity: 0 }])
     expect([V.plainNotice('別的'), V.plainNotice('「真心」是往回拉的，方向和給的 +2 對不上，這一筆記成「其他」。'), V.plainNotice('「癮」是往下推的，方向和給的 -2 對不上，這一筆記成「其他」。')].map((x) => /沉溺原本標成/.test(x))).toEqual([false, true, true])
   })

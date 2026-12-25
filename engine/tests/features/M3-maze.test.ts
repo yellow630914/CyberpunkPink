@@ -218,6 +218,15 @@ describe('報名：組別、押金、能用的構裝', () => {
     expect(rows[2]!.block).toMatch(/甲板/)
   })
 
+  it('要用自己甲板的組別列出隊上沒有甲板的人（報得了名，只是提醒）；館方發甲板的組別不列（fix-v016 S7）', () => {
+    const g = setup({ ownDeck: true, slots: ['cs_g1'] })
+    commit(g, [{ op: 'actor.ext', id: 'c1', key: 'deck', value: { slots: [], scripts: [] } }])
+    const rows = brackets(g.k, g.state)
+    expect(rows.find((r) => r.id === 'open')).toMatchObject({ noDeck: ['同伴1'], block: null })
+    expect(rows.find((r) => r.id === 'rookie')).not.toHaveProperty('noDeck')
+    expect(brackets(...((x) => [x.k, x.state] as const)(setup({ ownDeck: true }))).find((r) => r.id === 'open')).not.toHaveProperty('noDeck')
+  })
+
   it('新手組：付押金、替隊上每個人租比賽甲板、開一趟 netrun（三層、等級 I、origin.by 是 maze、region 整筆是這一區）', () => {
     const g = setup()
     expect(g.k.stats.stat(g.state, 'pc', 'deck_grade')).toBe(0)

@@ -21,6 +21,18 @@ declare module '../../core' {
 
 export const credOf = (k: Pick<Kernel, 'meters'>, state: GameState): number => (k.meters.has('credibility') ? meterOf(k, state, 'credibility') : 50)
 
+const signed = (n: number): string => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
+/** 聲量加減寫成字：寫實際變了多少；本來就在上限（或 0）、一點都沒動的寫明，不寫牌面的數字（長局第二輪 L12 ②） */
+export const voiceText = (want: number, got: number): string => (got !== 0 || want === 0 ? `聲量 ${signed(got)}` : want > 0 ? '聲量已經到上限' : '聲量已經是 0')
+/** 風向加減寫成字：同一個寫法；推不動了寫「已經推到底」 */
+export const windText = (want: number, got: number): string => (got !== 0 || want === 0 ? `風向 ${signed(got)}` : '風向已經推到底')
+/** 雙方的聲量一起扣（轉移焦點）：兩邊實際扣的一樣就寫「各」，不一樣分開寫 */
+export const bothVoiceText = (want: number, you: number, foe: number): string => (you === want && foe === want ? `雙方的聲量各 ${signed(want)}` : `你的${voiceText(want, you)}、對手的${voiceText(want, foe)}`)
+/** 對手把風向往它那邊推 want 格、實際 got 格 */
+export const windAwayText = (want: number, got: number): string => (got !== 0 || want === 0 ? `風向往它那邊 ${got}` : '風向已經推到底')
+/** 對手的行動弄巧成拙，風向反過來往你這邊推 */
+export const windBackText = (want: number, got: number): string => (got !== 0 || want === 0 ? `風向反過來往你這邊 ${got}` : '風向本來就推到你這邊的底了')
+
 export class Run {
   readonly rules: OpinionRules
   readonly w: War
@@ -61,25 +73,29 @@ export class Run {
 
   // ---- 兩個數字 ----
 
-  addVoice(who: Who, n: number): void {
-    this.w.voice[who] = clamp(this.w.voice[who] + n, 0, this.rules.voice_max)
+  /** 回傳實際變了多少（0～上限之內；到頂、到 0 的那一截不算）：紀錄寫的是這個數。 */
+  addVoice(who: Who, n: number): number {
+    const was = this.w.voice[who]
+    this.w.voice[who] = clamp(was + n, 0, this.rules.voice_max)
+    return this.w.voice[who] - was
   }
 
-  /** 風向：正的偏你。 */
-  addWind(n: number): void {
-    this.w.wind = clamp(this.w.wind + n, -this.rules.wind_max, this.rules.wind_max)
+  /** 風向：正的偏你。回傳實際推了幾格（推到底的那一截不算）。 */
+  addWind(n: number): number {
+    const was = this.w.wind
+    this.w.wind = clamp(was + n, -this.rules.wind_max, this.rules.wind_max)
+    return this.w.wind - was
   }
 
-  /** 你這邊推風向（牌、招、反應）：每回合第一次往你這邊推時，被動 wind_first 多推幾格。回傳實際推的格數。 */
-  pushWind(n: number): number {
+  /** 你這邊推風向（牌、招、反應）：每回合第一次往你這邊推時，被動 wind_first 多推幾格。回傳要推的格數（want）與實際推的（got）。 */
+  pushWind(n: number): { want: number; got: number } {
     let amount = n
     if (n > 0) {
       const first = (this.w.moves_used['turn:wind_first'] ?? 0) === 0
       this.w.moves_used['turn:wind_first'] = (this.w.moves_used['turn:wind_first'] ?? 0) + 1
       if (first) amount += modSum(this.w, 'wind_first', this.env)
     }
-    this.addWind(amount)
-    return amount
+    return { want: amount, got: this.addWind(amount) }
   }
 
   // ---- 牌庫 ----

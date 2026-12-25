@@ -9,7 +9,7 @@ import LiveGo from '../live/LiveGo.vue'
 import AlertBreakdown from './AlertBreakdown.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FACE_LABEL, gradeRoman, hasNetStage, linkKind, scaleName, traceText } from '../../lib/commissionView'
+import { FACE_LABEL, conditionNames, gradeRoman, hasNetStage, linkKind, scaleName, traceText } from '../../lib/commissionView'
 
 /**
  * 副本抬頭（UI 7.4.2 節）：第一行委託名、地點、等級、類型、主面、附帶條件、縮小的階段軌、第幾段；
@@ -48,7 +48,7 @@ async function retreat() {
       <span v-if="v.place" class="tag" data-run-place>{{ v.place }}</span>
       <span class="tag">{{ gradeRoman(v.grade) }}</span><span class="tag">{{ typeName }}</span><span class="tag">{{ scaleName(v.scale) }}</span>
       <span class="tag hot">主面 {{ FACE_LABEL[v.main] }}</span>
-      <span v-for="c in v.conditions" :key="c" class="tag warn-t">{{ c }}</span>
+      <span v-for="c in conditionNames(v.conditions)" :key="c" class="tag warn-t">{{ c }}</span>
       <span class="grow" />
       <div class="rail" data-run-rail><StageTrack :track="v.track" :branch-name="branchName" /></div>
       <button type="button" class="stg" data-run-stage :aria-expanded="railOpen" @click="railOpen = !railOpen">第 {{ Math.min(v.stage, v.stages) }}／{{ v.stages }} 段</button>

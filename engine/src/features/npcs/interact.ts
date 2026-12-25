@@ -246,12 +246,9 @@ export function shieldOf(rules: InteractRules, n: Npc): number {
   return Math.max(rules.read.tiers[n.kind], ...n.flags.map((x) => (Object.hasOwn(rules.read.flag_tiers, x) ? rules.read.flag_tiers[x]! : 0)))
 }
 
-/** 隊上有沒有人帶甲板：隊員的 ext.deck 有等級，或主角背包裡有帶 deck 標籤的東西。 */
-export function hasDeck(k: Pick<Kernel, 'content'>, state: GameState): boolean {
-  const onParty = state.party.some((id) => {
-    const d = state.actors[id]?.ext.deck
-    return isRecord(d) && typeof d.grade === 'number' && Number.isFinite(d.grade)
-  })
+/** 隊上有沒有人帶甲板：隊員的衍生數值 deck_grade 大於 0（和潛入、委託同一個讀法），或主角背包裡有帶 deck 標籤的東西。 */
+export function hasDeck(k: Pick<Kernel, 'content' | 'stats'>, state: GameState): boolean {
+  const onParty = k.stats.hasStat('deck_grade') && state.party.some((id) => k.stats.stat(state, id, 'deck_grade') > 0)
   return onParty || state.inventory.some((s) => s.qty > 0 && (k.content.get<ContentEntry & { tags?: string[] }>('item', s.id)?.tags ?? []).includes('deck'))
 }
 

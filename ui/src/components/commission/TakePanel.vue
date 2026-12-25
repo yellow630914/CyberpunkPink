@@ -6,7 +6,7 @@ import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FACE_CLASS, FACE_ICON, gradeRoman, repGainText, scaleName } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, conditionNames, gradeRoman, repGainText, scaleName } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 
 /**
@@ -46,20 +46,17 @@ watch(introOpen, (o) => { if (!o) refusal.value = '' })
 /**
  * AI 寫的委託內容（M7-ai-wiring-a）：簡報打開時問一次引擎的讀表 commission_gen（標題、簡報、各階段一句）。
  * 沒有 AI（或沒成）value 是 null，就照模板；接案時把拿到的值帶給引擎，引擎再驗一次。字原樣顯示，不審核。
- * 每件委託問一次、結果記在這裡；序號防止換卡之後舊的回答蓋上來。
+ * 每件委託問一次，結果留在 stores/engine 的 fixer.askGen／genOf：關掉再打開是同一份，不重寫。沒寫成的，這一次開著時不一直問。
  */
-interface Gen { value: { title: string; brief: string; stages: Array<{ name: string; line: string }> } | null; source: 'ai' | 'fallback'; problems?: string[] }
-const gens = ref<Record<string, Gen | 'loading'>>({})
-const genOf = computed<Gen | 'loading' | null>(() => (row.value ? gens.value[row.value.id] ?? null : null))
-async function loadGen(id: string, fixer: string) {
-  if (gens.value[id] !== undefined) return
-  gens.value = { ...gens.value, [id]: 'loading' }
-  const r = await e.fixer.gen({ id, fixer })
-  if (fixer !== props.fixerId) return
-  gens.value = { ...gens.value, [id]: { value: r.value as Gen['value'], source: r.source, ...(r.problems ? { problems: r.problems } : {}) } }
+const genOf = computed(() => (row.value ? e.fixer.genOf(row.value.id) : null))
+const tried = new Set<string>()
+function loadGen(id: string, fixer: string): void {
+  const key = `${e.newGameSeq}|${e.loadSeq}|${id}`
+  if (tried.has(key)) return
+  tried.add(key)
+  void e.fixer.askGen({ id, fixer })
 }
-watch(row, (r) => { if (r && !r.block) void loadGen(r.id, props.fixerId) }, { immediate: true })
-watch(() => props.fixerId, () => { gens.value = {} })
+watch(row, (r) => { if (r && !r.block) loadGen(r.id, props.fixerId) }, { immediate: true })
 const gen = computed(() => { const g = genOf.value; return g && g !== 'loading' ? g.value : null })
 
 const placeName = (id: string | null | undefined): string => (id ? e.contentName('district', id) ?? id : '？')
@@ -103,7 +100,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
       <div class="row-list">
         <button v-for="o in board.offers" :key="o.id" type="button" class="lrow offer" :class="{ on: row?.id === o.id, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-offer="o.id" @click="o.block ? ui.toast(o.block, 'warn') : pick(o.id)">
           <span class="fc" :class="o.brief.main ? FACE_CLASS[o.brief.main as FaceId] : 'x'">{{ o.brief.main ? FACE_ICON[o.brief.main as FaceId] : '？' }}</span>
-          <span class="grow"><b>{{ o.offer.title }}</b><small>{{ gradeRoman(o.brief.grade) }}・{{ scaleName(o.brief.scale) }}・{{ o.brief.stages }} 階段<template v-if="o.brief.conditions.length">・{{ o.brief.conditions.join('、') }}</template></small><small v-if="o.brief.extra_label" data-extra-card>另外：{{ o.brief.extra_label }}</small><small v-if="o.block" class="warn-t">{{ o.block }}</small></span>
+          <span class="grow"><b>{{ o.offer.title }}</b><small>{{ gradeRoman(o.brief.grade) }}・{{ scaleName(o.brief.scale) }}・{{ o.brief.stages }} 階段<template v-if="conditionNames(o.brief.conditions).length">・{{ conditionNames(o.brief.conditions).join('、') }}</template></small><small v-if="o.brief.extra_label" data-extra-card>另外：{{ o.brief.extra_label }}</small><small v-if="o.block" class="warn-t">{{ o.block }}</small></span>
           <MoneyTag kind="cash" :amount="o.offer.reward" :size="13" />
         </button>
       </div>
@@ -116,7 +113,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
           <div class="kv"><span>目標</span><b>{{ row.brief.target_name ?? '沒有特定的勢力' }}</b></div>
           <div class="kv"><span>地點</span><b>{{ placeName(row.brief.district) }}</b></div>
           <div class="kv"><span>主面</span><b>{{ row.brief.main_name ?? '？' }}</b></div>
-          <div class="kv"><span>條件</span><b :class="{ 'warn-t': row.brief.conditions.length > 0 }" data-brief-conditions>{{ row.brief.conditions.length ? row.brief.conditions.join('、') : '沒有附帶條件' }}</b></div>
+          <div class="kv"><span>條件</span><b :class="{ 'warn-t': conditionNames(row.brief.conditions).length > 0 }" data-brief-conditions>{{ conditionNames(row.brief.conditions).length ? conditionNames(row.brief.conditions).join('、') : '沒有附帶條件' }}</b></div>
         </div>
         <p v-if="genOf === 'loading'" class="t-fine" data-gen-loading>AI 正在替這件案子寫簡報……</p>
         <p v-else-if="gen" class="gen-title" data-gen-title>{{ gen.title }}<small class="tag">AI 寫的</small></p>

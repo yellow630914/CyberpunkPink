@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Feature, GameState, Kernel, Report } from '../../src'
-import { Game, archiveEntryOf } from '../../src'
+import { resultsOf, Game, archiveEntryOf } from '../../src'
 import { PROMPT_DEFAULTS, RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
@@ -20,7 +20,7 @@ import { exitDraft } from '../../src/features/home'
 import { acceptIntro, introView, questOpening, skipIntro } from '../../src/features/quest'
 import type { AiRequest } from '../../src/shell/ai/provider'
 import type { FakeProviderOpts } from '../../src/shell/ai/fakeProvider'
-import { FakeProvider, inputOf, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
+import { FakeProvider, requestReport, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { NARRATE_MODES, NEXT_RULE, STORY_RULE } from '../../src/shell/ai/freeAction'
 import { OPENING_ACTION, OPENING_MODE, openingAnswers, openingInputOf, openingReports } from '../../src/shell/opening'
 import { makeGame } from '../../src/testkit'
@@ -140,7 +140,7 @@ describe('0cw 正式包：開局的幾則日誌合成一份開場白', () => {
     }
     expect(rep.timeline).toContain('你進了四號塔的單位。')
     // 定案的結果：進門那一份的
-    expect(inputOf<{ results: string[] }>(req).results).toEqual(byAction(g, 'home.enter')[0]!.narration!.results)
+    expect(resultsOf(req)).toEqual(byAction(g, 'home.enter')[0]!.narration!.results)
     // <story>：出身的一句話、玩家寫的背景（一字不改）
     const story = sectionOf(req, 'story')!
     expect(story).toContain(HIVE_LINE)

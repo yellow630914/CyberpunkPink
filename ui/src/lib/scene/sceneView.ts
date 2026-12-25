@@ -1,6 +1,7 @@
 import { DIRECTION_MAX } from '@engine/src'
 import type { Report } from '@engine/src'
 import type { ActionOption, ChoiceOption, PartView, PersonView, Preview, PreviewLoad, ScenePair, ScenePick, SceneOptions, SceneView } from '@engine/src/features/scene'
+import { changeChip } from '../engineView'
 import { END_NAME } from '@engine/src/features/scene'
 
 /**
@@ -201,10 +202,7 @@ export function debriefOf(report: Report, describe: (c: Report['changes']) => st
     solo,
     rows,
     results: [...(report.narration?.results ?? [])],
-    changes: describe(report.changes).map((text) => {
-      const kind = text.includes('+') ? ('plus' as const) : text.includes('−') ? ('minus' as const) : undefined
-      return kind ? { text, kind } : { text }
-    }),
+    changes: describe(report.changes).map(changeChip),
     text: report.narration?.text ? report.narration.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [],
     notices: (report.clamps ?? []).map((c) => plainNotice(c.notice)),
   }

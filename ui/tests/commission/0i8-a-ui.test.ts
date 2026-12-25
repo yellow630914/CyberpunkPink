@@ -65,11 +65,14 @@ describe('0i8 預覽地圖：攻與談共用同一個入口格', () => {
 })
 
 describe('0i8 連動：效果用掉了、後面還有路', () => {
-  const row = (o: Partial<Parameters<typeof linkWhere>[0]>) => ({ id: 'l', name: '找到藏款', type: 'open', from: 1, face: 'net', stage: 1, effect: {}, used: true, route_stages: [], ...o }) as Parameters<typeof linkWhere>[0]
+  const row = (o: Partial<Parameters<typeof linkWhere>[0]>) => ({ id: 'l', name: '找到藏款', type: 'open', from: 1, face: 'net', stage: 1, effect: {}, used: true, route_stages: [], opinion_stages: [], ...o }) as Parameters<typeof linkWhere>[0]
   it('用掉了而且後面的階段還有借它走的路：分開講；沒有路就只說用掉了；沒用掉不加', () => {
     expect(linkWhere(row({ route_stages: [2] }))).toContain('效果用掉了；第 2 階段還能借它走一條路')
     expect(linkWhere(row({ route_stages: [] }))).toContain('（用掉了）')
     expect(linkWhere(row({ used: false, route_stages: [2] }))).not.toContain('用掉')
+    // 長局第二輪 L12 ⑨：後面還有會算它的輿論戰，列出是哪幾場；自己另有效果的那一階段照寫
+    expect(linkWhere(row({ used: false, opinion_stages: [2, 3] }))).toBe('第 1 階段・內海面拿到，對第 2、3 階段的輿論戰')
+    expect(linkWhere(row({ used: false, stage: 2, effect: { stage: 2, alert_start: -5 }, opinion_stages: [3] }))).toContain('第 2 階段、第 3 階段的輿論戰')
   })
 })
 

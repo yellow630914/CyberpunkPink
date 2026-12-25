@@ -37,6 +37,8 @@ export interface DeckSourceAnswer {
   ram?: { max?: number; regen?: number }
   cooling?: number
   ready: boolean
+  /** 休養中（ready 是 false）：還要幾分鐘 */
+  left?: number
 }
 
 /** 內容種類 deck 的一筆；沒有人定義那個種類（沒裝 features/deck）或查不到是 undefined。 */
@@ -74,6 +76,7 @@ function answer(piece: CyberPiece, id: string, name: string, grade: number, n: {
  */
 export function deckSourceOf(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId): DeckSourceAnswer | undefined {
   const now = nowOf(state)
+  const resting = (piece: CyberPiece): { left?: number } => (isReady(piece, now) || piece.ready_at === undefined ? {} : { left: piece.ready_at - now })
   // 頭的重創讓腦裡的甲板損壞（COMBAT_SYSTEM 第 6 節；P46）：cyberLive 把它當成 off
   for (const piece of cyberLive(state, actor)) {
     if (piece.slot !== 'brain' || piece.off) continue
@@ -81,16 +84,16 @@ export function deckSourceOf(k: Pick<Kernel, 'content'>, state: GameState, actor
     if (piece.kind_of === 'deck') {
       const e = deckContentOf(k, piece.bp)
       if (!e) continue
-      return answer(piece, e.id, e.name, e.grade, { slots: count(e.slots), firewall: count(e.firewall), ram_max: count(e.ram?.max), ram_regen: count(e.ram?.regen), cooling: count(e.cooling) }, ready)
+      return { ...answer(piece, e.id, e.name, e.grade, { slots: count(e.slots), firewall: count(e.firewall), ram_max: count(e.ram?.max), ram_regen: count(e.ram?.regen), cooling: count(e.cooling) }, ready), ...resting(piece) }
     }
     const bp = blueprintEntry(k, piece.bp)
     if (!bp?.deck) continue
     const stats = productOf(k.content, piece.bp, piece)?.stats ?? {}
     const d = bp.deck
-    return answer(piece, piece.bp, bp.name, bp.grade, {
+    return { ...answer(piece, piece.bp, bp.name, bp.grade, {
       slots: count(num(d.slots) + num(stats.slots)), firewall: count(num(d.firewall) + num(stats.firewall)),
       ram_max: count(num(d.ram?.max) + num(stats.ram_max)), ram_regen: count(num(d.ram?.regen) + num(stats.ram_regen)), cooling: count(num(d.cooling) + num(stats.cooling)),
-    }, ready)
+    }, ready), ...resting(piece) }
   }
   return undefined
 }

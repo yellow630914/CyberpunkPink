@@ -23,12 +23,12 @@ describe('0h9④：沒有標記時的下一步', () => {
       { id: 'q2', title: '舊事', summary: '', line: 'main' as never, status: 'done', since: null, day: 3, new: false, seen: true, open: [{ node: 'z', title: '不列', where: { kind: 'block', id: 'b', name: 'b' } }], done: [], missed: [] },
     ],
   }]
-  it('進行中的、有寫在哪的任務點才列；形狀同地圖標記（回報點）；緊的標紅；完成的不列', () => {
+  it('進行中的任務點都列（沒寫在哪的也列，v0.1.6 S4）；形狀同地圖標記（回報點）；緊的標紅；完成的不列', () => {
     const rows = nextStepMarkers(log())
-    expect(rows.map((m) => m.node)).toEqual(['n1', 'n3'])
+    expect(rows.map((m) => m.node)).toEqual(['n1', 'n2', 'n3'])
     expect(rows[0]).toMatchObject({ quest: 'q1', role: 'report', status: 'active', title: '琥珀的桌子：去半夢' })
     expect(rows[0]!.where.hint).toBe('平常：19:00～03:00 在半夢')
-    expect(rows[1]!.status).toBe('urgent')
+    expect(rows[2]!.status).toBe('urgent')
   })
   it('最多 NEXT_STEPS_MAX 列；沒有任務是空的', () => {
     const many: QuestLogGroup[] = [{ line: 'main' as never, name: '主線', quests: [{ ...log()[0]!.quests[0]!, open: Array.from({ length: 9 }, (_, i) => ({ node: `n${i}`, title: `t${i}`, where: { kind: 'block' as const, id: 'b', name: 'b' } })) }] }]

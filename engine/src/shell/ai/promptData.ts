@@ -14,13 +14,16 @@ import { isRecord } from '../../core/util/sanitize'
 import { segmentOf } from '../../core/util/time'
 import { LOG_CONTEXT_KEEP } from '../../core/state/archive'
 import { battlePlaceOf, runPlaceOf, runProgressOf } from '../../features/commission'
-import { insideOf } from '../../features/home'
+import type { Base } from '../../features/home'
+import { basesHere, furnDef, insideOf, readHome } from '../../features/home'
+import { CLASS_NAME as VEHICLE_CLASS_NAME, activeOf, modSlotsOf, readVehicles, vehicleEntry } from '../../features/vehicles'
 import { destination } from '../arrival'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { formatAmount } from '../../core/util/money'
 import type { ShellDataDef } from './recipe'
 import { rewardStaples } from './rewardFormat'
+import { withoutCutNote } from './ruleNotes'
 import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, genderRows, genderWho, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, outsideWhy, peopleFor, profileFor, statusOf } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
@@ -92,10 +95,40 @@ export function hereTimeRow(s: GameState): string | undefined {
  * 出門是玩家自己在家的畫面上走出大門的事（home.exit），這一步結束時人還在屋裡，玩家說要出門就寫到準備好、站在門前為止。不列禁止清單（0bq）。
  */
 export const HERE_HOME_ROW = '在家裡：人在自己住處的室內，不在街上；下面的區與街區是這間屋子所在的外頭。走出大門是玩家自己在家的畫面上做的事，這一步結束時人還在屋裡：玩家說要出門，寫到準備好、站在門前為止'
-export function hereHomeRow(k: Kernel, s: GameState): string | undefined {
-  // 要真的站在家的地圖上：人已經被帶到別的地方、家還沒關的時候不算（事件把人帶走的那一份、抵達的那一份）
-  const inside = k.features.includes('home') ? insideOf(s) : null
-  return inside && (!s.maps.at || s.maps.at.map === inside.map) ? HERE_HOME_ROW : undefined
+/** 屋裡擺出來的家具最多列幾種。 */
+const HOME_FURNITURE_MAX = 8
+/** 住處裡擺出來的家具（L12 0053、0085、0153：在家睡覺的正文自己編家具）：同名的算一種；成人的家具只在成人路由列。 */
+function homeFurnitureRow(k: Kernel, b: Base | undefined, adult: boolean): string | undefined {
+  if (!b) return undefined
+  if (b.furniture.length === 0) return '屋裡沒有擺家具'
+  const names = [...new Set(b.furniture.flatMap((f) => { const d = furnDef(k, f.item); return d && (adult || !d.adult) ? [d.name] : [] }))]
+  return names.length > 0 ? `屋裡有：${names.slice(0, HOME_FURNITURE_MAX).join('、')}${names.length > HOME_FURNITURE_MAX ? `等 ${names.length} 種` : ''}` : undefined
+}
+
+/**
+ * 主角人在自己的住處時的那幾行。進了家的門、在家的地圖上：HERE_HOME_ROW 與屋裡的家具（要真的站在家的地圖上：人已經被帶到別的地方、家還沒關的時候不算，
+ * 例 事件把人帶走的那一份、抵達的那一份）。人在住處的位置上、沒有格子（睡在自己的住處；arrival.ts 的 proseState）：寫住處的名字與家具。
+ * 站在住處那一格、還沒進門：寫一行還沒進門（L9 ③）。都不是是空的。
+ */
+export function hereHomeRows(k: Kernel, s: GameState, adult = false): string[] {
+  if (!k.features.includes('home') || !s.location) return []
+  const furniture = (b: Base | undefined): string[] => { const row = homeFurnitureRow(k, b, adult); return row ? [row] : [] }
+  const inside = insideOf(s)
+  if (inside) return !s.maps.at || s.maps.at.map === inside.map ? [HERE_HOME_ROW, ...furniture(readHome(s).bases[inside.base])] : []
+  const b = basesHere(s)[0]
+  if (!b) return []
+  const name = k.content.get<{ id: string; name?: unknown }>('residence', b.residence)?.name
+  const called = `自己的住處${typeof name === 'string' && name.trim() !== '' ? `「${name}」` : ''}`
+  if (s.maps.at || b.locked) return [`${called}就在這裡，人還沒進門`]
+  return [`在家裡：人在${called}的室內，不在街上`, ...furniture(b)]
+}
+
+/** 主角現在開的車與它的種類（L11：請求只有車名，八段正文把機車寫成汽車）；沒有車是 undefined。 */
+export function hereVehicleRow(k: Kernel, s: GameState): string | undefined {
+  if (!k.features.includes('vehicles')) return undefined
+  const o = activeOf(k, readVehicles(s, modSlotsOf(k)))
+  const v = o ? vehicleEntry(k, o.id) : undefined
+  return o && v ? `你的車：${v.name}（${VEHICLE_CLASS_NAME[v.class]}${o.wrecked ? '；打爛了，開不了' : ''}）` : undefined
 }
 
 /**
@@ -185,6 +218,7 @@ function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly
  *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）；
  *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
  *               人在現實面的副本裡時「在：」與物價換成「委託現場：」一行（人在哪一張圖）
+ *               在自己的住處時多屋裡的家具、站在住處那一格還沒進門時多一行；有車時多「你的車：」一行（種類）；都不在網內與副本裡才有（車只看網內）
  *               副本進行中時另有「委託進度：」一行（0la-B）：共幾段與段名、現在第幾段與目標、做完與後面還剩的段名
  *   continuity  上一段正文的結尾（最多 300 字，從完整的句子開始）、之後沒寫成正文的紀錄（一份一行，連著相同的併成「（×N）」，不帶每週結算）；
  *               截筆數與字數時留最近的，寫出來照發生的順序（arrange）。寫一份已經提交的報告時只到它之前（TaskPrompt.at）
@@ -227,15 +261,16 @@ export function registerBuiltinData(k: Kernel): void {
       const near = nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q) })
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
-      const home = net.places.length > 0 ? undefined : hereHomeRow(k, s)
       // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
       const team = hereTeamRow(s, k, q.outside)
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
+      const home = net.places.length > 0 || run ? [] : hereHomeRows(k, s, q.adult)
+      const car = net.places.length > 0 ? undefined : hereVehicleRow(k, s)
       // 物價（0hn）：現實世界的位置才有（在網內時不列）；人在副本裡時不列副本外的店價
       const price = net.places.length > 0 || run ? undefined : herePriceRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)
-      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
+      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(car ? [car] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({
@@ -252,7 +287,9 @@ export function registerBuiltinData(k: Kernel): void {
       const prevPlace = at >= 0 ? leftPlace(k, destination(reports[at]!) ?? reports[at]!.location, s.location) : undefined
       const notes = [...(prevName ? [`那一段寫的是${prevName}，不是這一次的人`] : []), ...(prevPlace ? [`那一段在${prevPlace}，現在已經離開那裡`] : [])]
       // 沒寫成正文的紀錄：最近的在前（筆數與字數照配方截，留下的是最近的那幾份；寫出來的順序照 arrange）。只看封存一定留著的那幾份（LOG_CONTEXT_KEEP）
-      const after = foldSame(reports.slice(at + 1).filter((r) => r.outcome.summary !== '').slice(-LOG_CONTEXT_KEEP).filter((r) => !SETTLEMENT_ACTIONS.includes(r.action ?? '')).map((r) => r.outcome.summary)).reverse()
+      // 戰鬥還在打時，這一場的每一步不列：每一回合與結算的那一份自己就寫著經過（r55 A1；打完之後每一步收成一份）
+      const steps = new Set(s.battle?.steps ?? [])
+      const after = foldSame(reports.slice(at + 1).filter((r) => r.outcome.summary !== '' && !steps.has(r.id)).slice(-LOG_CONTEXT_KEEP).filter((r) => !SETTLEMENT_ACTIONS.includes(r.action ?? '')).map((r) => withoutCutNote(r.outcome.summary))).reverse()
       return [...(tail ? [`${TAIL_HEAD}${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
     },
     // 「之後：」照發生的順序（r54 R1-2）；上一段的結尾照舊在最前面

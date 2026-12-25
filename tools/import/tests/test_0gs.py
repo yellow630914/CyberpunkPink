@@ -21,7 +21,7 @@ EXPECT = {
     'aid_clinic': ['detox'], 'apparel_shop': ['craft', 'dye'], 'construct_store': ['construct_shop'], 'cyber_shop': ['craft'],   # construct_store：0gw 補了 SITES 16.1 的列，construct_shop 由規則包帶回
     'fan_stall': ['bodywork', 'craft', 'unreg_desk'],
     'gun_shop': ['craft'], 'hotel': ['sleep'], 'mission': ['therapy'], 'pod_shop': ['sleep'], 'sanatorium': ['bodywork', 'therapy'],
-    'studio': ['edit'], 'theater': ['stage'], 'tuning_clinic': ['tuning'],
+    'studio': ['edit'], 'theater': ['stage'], 'basement': ['stage'], 'livehouse': ['stage'], 'tuning_clinic': ['tuning'],
 }
 
 

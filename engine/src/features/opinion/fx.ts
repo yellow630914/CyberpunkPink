@@ -12,6 +12,7 @@ import { effectsText, reactNeed } from './describe'
 import type { Cell, Seat } from './model'
 import { CELL_NAME, FREE_ADJ_TURN, MARK_WAR, isCell, linkName } from './model'
 import type { Run } from './run'
+import { voiceText, windText } from './run'
 import { livePassives, markOn, modVars, modsOf } from './mods'
 import { whenHolds } from './when'
 
@@ -145,19 +146,17 @@ export function applyEffects(run: Run, effects: OpEffect[], cx: FxCtx, flags: Fx
     switch (e.kind) {
       case 'voice': {
         const n = e.amount as number
-        run.addVoice('you', n)
-        lines.push(`你的聲量 ${sign(n)}（現在 ${w.voice.you}）`)
+        lines.push(`你的${voiceText(n, run.addVoice('you', n))}（現在 ${w.voice.you}）`)
         break
       }
       case 'foe_voice': {
         const n = e.amount as number
-        run.addVoice('foe', n)
-        lines.push(`對手的聲量 ${sign(n)}（現在 ${w.voice.foe}）`)
+        lines.push(`對手的${voiceText(n, run.addVoice('foe', n))}（現在 ${w.voice.foe}）`)
         break
       }
       case 'wind': {
-        const got = run.pushWind(e.amount as number)
-        lines.push(`風向 ${sign(got)}（現在 ${w.wind >= 0 ? '+' : ''}${w.wind}）`)
+        const { want, got } = run.pushWind(e.amount as number)
+        lines.push(`${windText(want, got)}（現在 ${w.wind >= 0 ? '+' : ''}${w.wind}）`)
         break
       }
       case 'draw': {
@@ -252,16 +251,16 @@ export function applyEffects(run: Run, effects: OpEffect[], cx: FxCtx, flags: Fx
         if (free.length > 0) {
           const chosen = e.pick === true ? (cx.input?.link !== undefined && free.includes(cx.input.link) ? cx.input.link : free[0]!) : undefined
           if (chosen !== undefined) w.moves_used[`war:link:${chosen}`] = (w.moves_used[`war:link:${chosen}`] ?? 0) + 1
-          run.addVoice('you', e.amount as number)
-          lines.push(`${chosen !== undefined ? `選了前面拿到的「${linkName(run.k, chosen)}」，` : ''}把前面階段拿到的連動再用一次，聲量 +${e.amount as number}（現在 ${w.voice.you}）`)
+          const got = run.addVoice('you', e.amount as number)
+          lines.push(`${chosen !== undefined ? `選了前面拿到的「${linkName(run.k, chosen)}」，` : ''}把前面階段拿到的連動再用一次，${voiceText(e.amount as number, got)}（現在 ${w.voice.you}）`)
         } else {
           const el = e.else as { skill: string; dc: number; pass: number | OpEffect[]; fail: number | OpEffect[] }
           const r = rollOf(run, cx.actor, el.skill, el.dc)
           run.note(`${cx.src}：沒有連動可以用，改擲一次${el.skill === 'd20' ? '' : '檢定'}：骰 ${String(r.data.roll)}，合計 ${String(r.data.total)} 對 ${el.dc}，${r.pass ? '成功' : '失敗'}。`, { tag: 'opinion.roll', data: { ...r.data, pass: r.pass } })
           const side = r.pass ? el.pass : el.fail
           if (typeof side === 'number') {
-            run.addVoice('you', side)
-            lines.push(`${r.pass ? '成功' : '失敗'}，聲量 ${sign(side)}（現在 ${w.voice.you}）`)
+            const got = run.addVoice('you', side)
+            lines.push(`${r.pass ? '成功' : '失敗'}，${voiceText(side, got)}（現在 ${w.voice.you}）`)
           } else {
             lines.push(r.pass ? '成功' : '失敗')
             applyEffects(run, side, cx, flags, lines, depth + 1)

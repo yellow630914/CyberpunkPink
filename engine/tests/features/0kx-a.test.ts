@@ -7,8 +7,8 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleUnit } from '../../src'
-import { BattleRun, clone, endSentence, joinSentences } from '../../src'
-import { inputOf, requestReport } from '../../src/shell/ai/fakeProvider'
+import { sectionOf, BattleRun, clone, endSentence, joinSentences } from '../../src'
+import { requestReport } from '../../src/shell/ai/fakeProvider'
 import { copyEntry, renameQuestFlags } from '../../src/studio/world'
 import { dealInput, meetNpc } from '../../src/features/npcs'
 import { makeActor, makeCityGame, makeNetBattleGame } from '../../src/testkit'
@@ -41,10 +41,11 @@ describe('0kx-A 第 2 項：算關係的請求說明這一次行動指向誰', (
     await game.textIdle()
     const req = fake!.requestsFor('relate').at(-1)
     expect(req, '算關係要問 AI').toBeDefined()
-    const input = inputOf<{ cast: Array<{ id: string }>; report: Rec }>(req!)
-    expect(input.cast.map((c) => c.id)).toEqual(expect.arrayContaining([FRIEND, MATE]))
-    expect(input.report.target).toMatchObject({ id: FRIEND })
-    expect(input.report.target.id).not.toBe(MATE)
+    const cast = sectionOf(req!, 'cast')!.split('\n').map((l) => l.split('：')[0])
+    const report = requestReport<Rec>(req!)
+    expect(cast).toEqual(expect.arrayContaining([FRIEND, MATE]))
+    expect(report.target).toMatchObject({ id: FRIEND })
+    expect(report.target.id).not.toBe(MATE)
   })
 
   it('沒有對象的行動（自由行動）：report 沒有 target 這個鍵，請求和以前一樣', async () => {

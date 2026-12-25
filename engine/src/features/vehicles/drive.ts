@@ -7,7 +7,7 @@ import type { GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, districtMods, districtStatesAt, effectCtx } from '../../core'
 import { activityBlock, draftOf, storeOf } from './shop'
 import type { OwnedVehicle, VehicleEntry } from './model'
-import { GONE, activeOf, ruleOf, specOfEntry, vehicleEntry, wreckedText } from './model'
+import { CLASS_NAME, GONE, activeOf, ruleOf, specOfEntry, vehicleEntry, wreckedText } from './model'
 
 export const DRIVE_POINT = 'vehicle_drive'
 
@@ -93,7 +93,7 @@ export function drive(k: Kernel, state: GameState, block: string): ReportDraft[]
   const d = driving(k, state)!
   const from = { ...(state.location.district ? { district: state.location.district } : {}), ...(state.location.block ? { block: state.location.block } : {}) }
   const depart = draftOf(
-    state, 'vehicle.drive', [{ op: 'time', minutes: q.minutes }], 'departed', `你開著${d.v.name}往${q.blockName}。`,
+    state, 'vehicle.drive', [{ op: 'time', minutes: q.minutes }], 'departed', `你${d.v.class === 'motorcycle' ? '騎' : '開'}著${CLASS_NAME[d.v.class]}「${d.v.name}」往${q.blockName}。`,
     { triggers: [{ point: DRIVE_POINT, where: { phase: 'depart', class: d.v.class, ...from } }], data: { block: q.block, minutes: q.minutes } },
   )
   return [depart, driveArrival(k, state, block)]

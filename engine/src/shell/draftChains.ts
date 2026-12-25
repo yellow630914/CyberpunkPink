@@ -27,7 +27,7 @@ import { applyGate, castStateOf, eventGateInput, hasAiGate, newcomerState } from
 import type { NarratedInput } from './narrated'
 import { narrateInputOf } from './narrated'
 import { leftOutside, relateFrame } from './ai/people'
-import { arrivalState, entersNewPlace } from './arrival'
+import { entersNewPlace, proseState } from './arrival'
 
 /** 一條草稿鏈的寫法。 */
 export interface DraftChainSpec {
@@ -158,7 +158,8 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
     // 走進新的地方的那一份：寫正文與潤稿讀的所在地（{{district}}、{{block}}、{{facility}}）是去處（0lm-B）
     promptState: (step, ctx, state) => {
       const { draft } = inputOf(ctx)
-      return (step.task === 'narrate' || step.task === 'polish' ? arrivalState(ctx.k, state, draft) : null) ?? newcomerState(ctx.k, state, draft)
+      const joined = newcomerState(ctx.k, state, draft)
+      return (step.task === 'narrate' || step.task === 'polish' ? proseState(ctx.k, state, draft, joined ?? state) : null) ?? joined
     },
     aiInput: (step, ctx) => {
       const { draft, mode, direction } = inputOf(ctx)

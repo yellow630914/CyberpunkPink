@@ -852,6 +852,25 @@ describe('6 委託副本的輿論面', () => {
     expect(after3.step).toBe('face')
   })
 
+  it('長局第二輪 L12 ⑫：在輿論戰頁按「回到這個階段開始」之後回到副本那一頁，不停在「自己發起」', async () => {
+    const { e, pinia } = await depart()
+    for (let stage = 1; stage <= 2; stage++) { await e.commission.chooseFace('opinion'); await e.commission.chooseBranch('assault'); await e.opinion.concede() }
+    await e.commission.chooseFace('opinion')
+    await e.commission.chooseBranch('assault')
+    await e.opinion.concede()
+    expect(av(e).pending).toBe('lost')
+    const r = routerOf()
+    await r.push('/opinion?from=/commission')
+    await r.isReady()
+    const m = mountHeadless(OpinionScreen, {}, [pinia, r])
+    try {
+      await m.setup().backToStage()
+      for (let i = 0; i < 20; i++) await new Promise((res) => setTimeout(res, 0))
+      expect(e.commission.view()).toMatchObject({ stage: 3, step: 'face' })
+      expect(r.currentRoute.value.path).toBe('/commission')
+    } finally { m.unmount() }
+  })
+
   it('重來這一場：回到開戰前、副本的 replay 再開一次（新的一場、第一回合）；接受結果：委託失敗、結算卡寫敗', async () => {
     const { e } = await depart()
     for (let stage = 1; stage <= 2; stage++) { await e.commission.chooseFace('opinion'); await e.commission.chooseBranch('assault'); await e.opinion.concede() }

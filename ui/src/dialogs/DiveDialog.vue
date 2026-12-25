@@ -113,6 +113,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
             <span class="grow"><b>{{ b.name }}（{{ roman(b.grade) }}）</b>
               <small>押金 <MoneyTag kind="cash" :amount="b.deposit" />・破關獎金 <MoneyTag kind="cash" :amount="b.prize" />（乘評價）</small>
               <small data-rule>{{ bracketRule(b) }}</small>
+              <small v-if="b.noDeck" class="why" data-no-deck>{{ b.noDeck.join('、') }}沒有甲板，進去用不了構裝。</small>
               <small v-if="b.block" class="why" data-why>{{ b.block }}</small></span>
             <ReasonButton data-sfx="confirm" sm pri :reason="b.block" :data-enroll="bracketKey(b)" @go="mazeEnter(b)">報名</ReasonButton>
           </div>

@@ -1,5 +1,5 @@
 // 0i9（dev/work/0i9-batch4-rework.md）：batch4 複驗沒過的返工。不變式 3115～3117：
-//   ① 3115 內海「換構裝」換得過去的只有一個時不出選項（介面按下去直接換）；有兩個以上才問換哪一個；
+//   ① 3115 內海「換構裝」只有兩個構裝、或手上的破損了只剩一個換得過去時不出選項（介面按下去直接換）；其餘問換哪一個（v0.1.6 S4 改）；
 //   ② 3116 潛入的去處：人已經站在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」；
 //   ③ 3117 站在店裡（現實）潛入中，「回到街上」「前往」「進去」項目灰掉並寫引擎的原因（0r-2-enter.test.ts 另有一條）。
 import { describe, expect, it } from 'vitest'
@@ -22,11 +22,13 @@ describe('0i9 ①：net_swap 的選項', () => {
   }
   const picks = (g: ReturnType<typeof setup>['g'], pc: BattleUnit, run: BattleRun) => g.k.battle.getAction('net_swap')!.picks!(run, pc)
 
-  it('三個構裝：問換哪一個；破損一個剩一個可換：不問；兩個構裝：不問，直接換到另一個', () => {
+  it('三個構裝：問換哪一個；別的破損一個照樣問（手上這一個灰掉，再按一次不會多換一次，v0.1.6 S4）；手上這一個破損、只剩一個可換：不問，直接換過去', () => {
     const { g, pc, run } = setup()
     expect(pc.weapons.length).toBe(3)
     expect(picks(g, pc, run)).toHaveLength(1)
     pc.ext.net = { ...(pc.ext.net as object), broken: [pc.weapons[1]!.id] }
+    expect(picks(g, pc, run)[0]!.options.map((o) => o.blocks.length > 0)).toEqual([true, true, false])
+    pc.ext.net = { ...(pc.ext.net as object), broken: [pc.weapons[0]!.id, pc.weapons[1]!.id] }
     expect(picks(g, pc, run)).toEqual([])
     const r = g.battleOptions()!.actions.find((a) => a.id === 'net_swap')!
     expect(r.picks).toEqual([])

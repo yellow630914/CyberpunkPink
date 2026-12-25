@@ -122,7 +122,7 @@ function classProblem(setup: ScanSetup, cls: IdentityClass): string | null {
   const need = setup.need_class
   const needRank = Math.max(need ? rankOf(need) : 0, setup.strength >= 1 ? rankOf('citizen') : 0)
   if (rankOf(cls) >= needRank) return null
-  if (need && rankOf(need) > rankOf(cls)) return `這裡要${CLASS_NAME[need]}${need === 'member' ? '' : '以上'}的身分才進得去，你是${CLASS_NAME[cls]}，被攔了下來。`
+  if (need && rankOf(need) > rankOf(cls)) return `這裡要${CLASS_NAME[need]}${need === 'member' ? '' : '以上'}的身分才進得去，${cls === 'citizen' ? '你的橋 ID 不是' : `你是${CLASS_NAME[cls]}`}，被攔了下來。`
   return `你是${CLASS_NAME[cls]}，沒有橋 ID 可以掃，進不了要掃橋的地方。`
 }
 
@@ -472,7 +472,7 @@ export function scanView(k: Kernel, state: GameState): ScanView | null {
 
   const identity: ScanStepView = {
     id: 'identity', name: '身分', state: p.classOk ? 'pass' : 'attention',
-    note: p.classReason ?? `你是${CLASS_NAME[p.cls]}${setup.need_class ? `，這裡要${CLASS_NAME[setup.need_class]}${setup.need_class === 'member' ? '' : '以上'}，符合。` : '，進得去。'}`,
+    note: p.classReason ?? `${p.cls === 'citizen' ? '你的橋 ID 掃得過' : `你是${CLASS_NAME[p.cls]}`}${setup.need_class ? `，這裡要${CLASS_NAME[setup.need_class]}${setup.need_class === 'member' ? '' : '以上'}，符合。` : '，進得去。'}`,
   }
   const hostility: ScanStepView = !setup.faction
     ? { id: 'hostility', name: '敵對值', state: 'na', note: '這個點沒有哪個勢力在看你。' }

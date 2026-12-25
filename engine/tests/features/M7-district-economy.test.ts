@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Effect, GameState, Kernel, ReportDraft } from '../../src'
 import { districtStateView, effectCtx, toMinutes } from '../../src'
-import { arrive } from '../../src/features/world'
+import { arrive, worldView } from '../../src/features/world'
 import { buyBlock, facilityShut, quote, shopBlock, shopView } from '../../src/features/trade'
 import { hourlyWage } from '../../src/features/work'
 import { cyberRules, usedMalwareChance } from '../../src/features/cyberware'
@@ -138,6 +138,11 @@ describe('M7-district-economy：店關門與店的畫面（1504）', () => {
     put(g, 't_shut', 'tw_hive')
     expect(where()).toBe(SHUT)
     expect(facilityShut(g.k, g.state, stall.block, '沒有這個')).toBeNull()
+    // 進門問的掛點（world.enter_facility；fix-v016 L9 ③）回同一句，world 的設施清單也講它
+    const answers = (facility: string) => g.k.hooks.run('world.enter_facility', { state: g.state, block: stall.block, facility }).map((h) => h.result).filter(Boolean)
+    expect(answers(stall.facility)).toEqual([SHUT])
+    expect(answers('沒有這個')).toEqual([])
+    expect(worldView(g.k, g.state).facilities.find((f) => f.marker === stall.facility)!.reason).toBe(SHUT)
   })
 
   it('types 只關那一種設施的店（黑市）：市場的商行（fac_shop）照開', () => {

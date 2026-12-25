@@ -448,7 +448,7 @@ export const SOURCES_M5_SUPPLEMENT: Record<string, string> = {
   fixer_rule: 'M5：opinion（生成帶輿論面的委託：強度、分數列、議題類型的素材、踩點的開場、直播目標；M5-fixer-opinion、OPINION 3.2、5.1 節）',
   event_rule: 'M5：startable（指示 start 可以開的活動；M5-opinion-desk）',
   event_scope: 'M5：live（EVENTS 3.3 節直播那一列：live_mid 35%；V16 的 channel：episode 20%、channel_week 30%；home 補 weekly 與 shop_trouble）',
-  facility_type: 'M5：studio 的 edit（剪輯設備；MEDIA 第 3 節）、theater 的 stage（公演的舞台大小；MEDIA 4.3a 節、V20）。示範值',
+  facility_type: 'M5：studio 的 edit（剪輯設備；MEDIA 第 3 節）、theater、basement、livehouse 的 stage（公演的舞台大小；MEDIA 4.3a 節、V20；後兩種是 fix-v016 補的）。示範值',
   rest_rule: 'M5：deposit_weeks、lock_weeks、rent_order 搬到 home_rule（DOWNTIME 7.2、5.1 節）；睡一覺的回復率（home_rates）留在這裡',
 }
 

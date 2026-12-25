@@ -545,3 +545,45 @@ describe('0i9：有別的活動（潛入）擋著時，進店、出店、前往�
     expect(uses(g)).toEqual([{ id: 'world.leave', name: '回到街上', block: '你的意識在網內，身體躺在潛艙店。先登出。' }])
   })
 })
+
+// ===================================================================================================================
+
+describe('進門也問今天有沒有開（掛點 world.enter_facility；fix-v016 L9 ③）', () => {
+  /** 別的功能（真的由 trade 回答：區域狀態把裡面的店全關了）的替身：旗標 shut 寫的那一間今天沒開。 */
+  const SHUT: Feature = {
+    id: 'test_shut',
+    install(k) {
+      k.hooks.on('world.enter_facility', 'test_shut', ({ state, block, facility }) => (state.flags.shut === `${block}/${facility}` ? '火拼：阿蓮雜貨今天沒開門。' : undefined))
+    },
+  }
+  const WHY = '火拼：阿蓮雜貨今天沒開門。'
+  const shutGame = (): G => {
+    const g = world({ features: [worldFeature, SHUT, WORKS] })
+    go(g, 'b_market', 'E1')
+    g.commit(sys([{ op: 'flag', key: 'shut', value: 'b_market/F1' }]))
+    return g
+  }
+
+  it('走到門口：停在門上、不進店，寫出原因；站在門上「進去」灰掉、同一句；別間照開', () => {
+    const g = shutGame()
+    const rs = g.gridMove([1, 1]).reports
+    expect(byAction(rs, 'world.enter')).toBeUndefined()
+    expect(byAction(rs, 'grid.move')!.outcome.summary).toContain(`到了阿蓮雜貨。${WHY}`)
+    expect(rooms(g)).toEqual([])
+    expect(uses(g)).toEqual([expect.objectContaining({ id: 'world.enter', block: WHY })])
+    expect(() => enterFacility(g.k, g.state)).toThrow(WHY)
+    expect(worldView(g.k, g.state).facilities.map((f) => [f.marker, f.reason === WHY])).toEqual([['F1', true], ['F2', false], ['F3', false], ['F4', false]])
+    g.commit(sys([{ op: 'flag', key: 'shut', value: false }]))
+    expect(uses(g)).toEqual([expect.objectContaining({ id: 'world.enter', block: null })])
+    expect(g.commit(enterFacility(g.k, g.state))[0]!.outcome.summary).toBe('走進阿蓮雜貨。')
+  })
+
+  it('玩家要的前往（效果 move）一樣擋；在這一間打工的人與內建的事件照樣進得去', () => {
+    const g = shutGame()
+    const errors = (source: 'player' | 'builtin') => g.k.effects.validate([{ kind: 'move', block: 'b_market', at: 'F1' }], effectCtx(g.k, g.state, { source }))
+    expect(errors('player').join()).toContain('火拼：阿蓮雜貨今天沒開門')
+    expect(errors('builtin')).toEqual([])
+    g.commit(sys([{ op: 'flag', key: 'job', value: 'fac_shop' }]))
+    expect(errors('player')).toEqual([])
+  })
+})

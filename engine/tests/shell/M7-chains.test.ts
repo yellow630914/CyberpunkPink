@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, Change, Feature, Report, ReportDraft } from '../../src'
 import {
-  BATTLE_ROUND_SLOT, ChainRouteRegistry, DEAL_CHAIN, DRAFT_CHAIN_SPECS, NARRATE_MODES, Probe, draftTemplate, entersNewPlace, modeLine, relateCastAnswers, roundBeats, sectionOf, validateTemplate,
+  BATTLE_ROUND_SLOT, ChainRouteRegistry, DEAL_CHAIN, DRAFT_CHAIN_SPECS, NARRATE_MODES, Probe, draftTemplate, entersNewPlace, modeLine, relateCastAnswers, requestReport, roundBeats, sectionOf, validateTemplate,
 } from '../../src'
 import { BATTLE_SETUPS, TEST_COMBAT, makeActor, makeGame, observed, testMeter } from '../../src/testkit'
 
@@ -258,9 +258,9 @@ describe('不變式 1757：草稿鏈的算關係', () => {
     expect(r.status).toBe('applied')
     expect(r.run.steps.map((s) => s.id)).toEqual(['gate', 'setup', 'relate', 'text', 'apply'])
     expect(stepOf(r, 'gate')?.status).toBe('skipped')
-    const input = JSON.parse(sectionOf(fake!.requestsFor('relate')[0]!, 'input')!) as Rec
-    expect((input.cast as Rec[]).map((c) => c.id)).toEqual(['n1', 'n2'])
-    expect(input.report).toMatchObject({ action: 'toy.event', summary: 'toy.event。' })
+    const req = fake!.requestsFor('relate')[0]!
+    expect(sectionOf(req, 'cast')!.split('\n').map((l) => l.split('：')[0])).toEqual(['n1', 'n2'])
+    expect(requestReport(req)).toMatchObject({ action: 'toy.event', summary: 'toy.event。' })
     const rep = r.reports[0]!
     expect(rep.changes).toContainEqual(expect.objectContaining({ op: 'meter', kind: 'affinity', key: 'n2', delta: 8 }))
     expect(rep.narration!.results).toEqual(['toy.event 的結果', '親密度（路人乙）：+8', '記住了：一起看完了那場騷動。'])
@@ -297,8 +297,7 @@ describe('不變式 1758：自由行動的人選多 relate.cast 的回答', () =
     const spy: Feature = { id: 'spy', install: (k) => k.hooks.on('relate.cast', 'spy', (q) => { seen.push({ action: q.action, input: q.input, draft: q.draft }); return undefined }) }
     const { game, fake } = make({ features: [TOY, NPCS, spy], fake: { byTask: { relate: [reply] } } })
     await game.act({ kind: 'free', text: '和他聊聊', target: 'n1' })
-    const input = JSON.parse(sectionOf(fake!.requestsFor('relate')[0]!, 'input')!) as Rec
-    expect((input.cast as Rec[]).map((c) => c.id)).toEqual(['n1', 'n2'])
+    expect(sectionOf(fake!.requestsFor('relate')[0]!, 'cast')!.split('\n').map((l) => l.split('：')[0])).toEqual(['n1', 'n2'])
     expect(seen[0]).toEqual({ action: 'free', input: expect.objectContaining({ kind: 'free', target: 'n1' }), draft: undefined })
   })
 })

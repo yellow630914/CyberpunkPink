@@ -29,6 +29,7 @@ import type { Orphan } from './model'
 import { installLegend } from './legend'
 import { LEAVE_ACTION, SEEN_ACTION, installRun } from './run'
 import { installStart } from './start'
+import { installTips } from './tips'
 import { SKIP_ACTION, installTriggers } from './triggers'
 
 export { COUNTER_DELTA_MAX, DEFAULT_COUNTERS, DEFAULT_PREFIXES, DEFAULT_STORY_RULES, LINES, LINE_NAME, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, introOf, isFlagName, prefixOf, questEntries, questEntry, questOf, questRules, storyFlag } from './model'
@@ -127,6 +128,8 @@ export const questFeature: Feature = {
 
     // 期限、互斥、第一次看到、整條線停住、牆報第一次成立的時間：run.ts 的 report.after（installRun）
     installRun(k)
+    // 路數線的地點提示（v0.1.6 決定⑨）：回答動態牆的 social.feed（tips.ts）
+    installTips(k)
     // 任務的報告這一次的對象（0cn；dev/adr/0091）：外殼寫正文的 people 與 <bystanders> 的排除、草稿鏈的算關係都問 relate.cast
     k.hooks.on('relate.cast', OWNER, (q) => {
       const ids = questCast(k, q.state, q.draft)

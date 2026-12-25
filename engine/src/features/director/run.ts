@@ -36,6 +36,8 @@ import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import { allowedGenders, castForVersion, castSpecFor } from './cast'
 import type { ChainTarget } from './chainTarget'
+import type { OptionPay } from './pay'
+import { optionPay } from './pay'
 import { chainTargetOf } from './chainTarget'
 import type { EventEntry, ScopeEntry } from './model'
 import { castPresent, requiresOk, versionsOpen } from './model'
@@ -323,6 +325,8 @@ export interface OptionView {
     /** 成功率（%，成功與大成功） */
     chance: number
   }
+  /** 選了一定要付的錢（有金額門檻、而且每一種結果都扣；只有某些結果才扣的不寫）；沒有就沒有這一欄 */
+  pay?: OptionPay[]
   /** 選了會結束這件事件（最後一段、寫了 ends，或結果裡有指示） */
   ends: boolean
   /** 結果可能開成人場景 */
@@ -365,6 +369,8 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
         bonus: checkParts(k.stats, state, plan.roller, { attr: plan.attr, skill: spec.skill, tags: plan.tags }, plan.situation).reduce((s, p) => s + p.value, 0), chance: chanceOf(k, state, plan),
       }
     }
+    const pay = optionPay(o)
+    if (pay.length > 0) view.pay = pay
     options.push(view)
   }
   const stageText = l.stage.text ?? ''
@@ -949,6 +955,26 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   }
 }
 
+/**
+ * 換到下一段之後接著的那一份（B9；長局 L9）：下一段的文字進紀錄，之後的請求（continuity 的「之後：」）才看得到玩家在視窗裡讀過的這一段。
+ * 自己一份、排在選完的那一份（或場景收尾）後面：選完那一份的正文只寫到選完為止，不提前帶到這一段（4730）。
+ * 動作沿用 event.open（只是把這一段打開：日誌照開頭那一層顯示、不進 NPC 的記憶），拍的標籤是 event.stage、不宣告 event_open，AI 不另寫。
+ * 下一段沒有文字的（視窗沿用開頭的字）不寫。
+ */
+function stageDraft(k: Kernel, state: GameState): ReportDraft[] {
+  const open = openEventOf(state)
+  if (!open || open.stage === 0) return []
+  const l = load(k, state)
+  const text = fillNames(l.stage.text ?? '', namesOf(k, state, l.open, idsOf(k, state, l.open)))
+  if (text.trim() === '') return []
+  return [{
+    kind: 'event', action: 'event.open', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
+    timeline: [{ layer: 'meat', text, tag: 'event.stage', data: { event: l.open.event, version: l.open.version, stage: l.open.stage } }],
+    changes: [], outcome: { result: 'stage', summary: text },
+    ...(l.entry.adult === true ? { adult: true } : {}),
+  }]
+}
+
 // ---- 自由回應 ----
 
 /** 這一份報告是不是自由行動那條鏈做出來的（核心的 free_action；寫正文的 narrated 不算）。 */
@@ -1019,6 +1045,8 @@ export const eventRunFeature: Feature = {
     k.hooks.on('activity.end', EVENT_RUN_OWNER, ({ kind, origin }) => (kind === 'scene' && origin.ext?.event_open === true ? { changes: [{ op: RESUME }] } : undefined))
     // 問過 scene_gate 決定不進場景（launch 被拿掉）：沒有場景要等，直接接下一段
     k.hooks.on('report.before', EVENT_RUN_OWNER, ({ draft }) => (draft.action === 'event.choose' && !draft.launch?.some((x) => x.kind === 'scene') ? [{ op: RESUME }] : undefined))
+    // 換到下一段了（選完沒有場景、或場景做完放開；兩條都帶 RESUME）：下一段的文字接著寫進紀錄（B9）
+    k.hooks.on('report.after', EVENT_RUN_OWNER, ({ state, report }) => (report.changes.some((c) => c.op === RESUME) ? stageDraft(k, state) : undefined))
     // 事件開著時玩家直接做了自由行動：那一份自由行動的摘要最前面先交代「你沒有照選項做」（0ll-F；r46 錯 15：以前是收尾那一份才說，排在擲骰結果後面）
     k.hooks.on('report.before', EVENT_RUN_OWNER, ({ state, draft }) => {
       if (!openEventOf(state) || !isFreeActionDraft(state, draft)) return

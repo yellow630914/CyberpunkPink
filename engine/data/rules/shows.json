@@ -149,6 +149,16 @@
       "mic",
       "light"
     ],
+    "tickets": {
+      "grades": {
+        "flop": 0,
+        "ok": 0.5,
+        "good": 1,
+        "hit": 1.5
+      },
+      "base": 0.5,
+      "pop_div": 100
+    },
     "on_grade": {
       "flop": [
         {

@@ -4,7 +4,7 @@
 //   第 3 項  寫死「他」的引擎／UI 句子
 import { describe, expect, it } from 'vitest'
 import { FakeProvider, sectionOf } from '../../src'
-import { inputOf, requestReport } from '../../src/shell/ai/fakeProvider'
+import { requestReport } from '../../src/shell/ai/fakeProvider'
 import { DEAL_FAIL, DEAL_SUCCESS, dealInput, knows, npcOf } from '../../src/features/npcs'
 import { NO_ACTION_WHY } from '../../src/features/npcs/nearby'
 import { hintText } from '../../src/features/npcs/templates'
@@ -31,9 +31,10 @@ describe('0lc-B 第 1 項：對還不認識的人做大請託，對象是請託�
     await game.textIdle()
     const req = fake.requestsFor('relate').at(-1)
     expect(req, '算關係要問 AI').toBeDefined()
-    const input = inputOf<{ cast: Array<{ id: string }>; report: Rec }>(req!)
-    expect(input.cast.map((c) => c.id)).toEqual(expect.arrayContaining([M6_HEBO, MATE]))
-    expect(input.report.target).toMatchObject({ id: M6_HEBO })
+    const cast = sectionOf(req!, 'cast')!.split('\n').map((l) => l.split('：')[0])
+    const report = requestReport<Rec>(req!)
+    expect(cast).toEqual(expect.arrayContaining([M6_HEBO, MATE]))
+    expect(report.target).toMatchObject({ id: M6_HEBO })
   })
 
   it('4292 還不認識的人：寫正文的請求 report.target 是他', async () => {

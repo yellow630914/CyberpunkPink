@@ -1,15 +1,13 @@
 // 待修 0bo（dev/work/0bo-empty-results.md）：真 AI 長局，寫正文時 <results> 是空的，模型回後設說明被當成正文寫進日誌，另一次正文殘留 </results>。
-//   一、沒有結果時不送空的 <results>：送一句規則面的事實（NO_RESULTS）；<input> 的 JSON 也不留 "results": []。
+//   一、沒有結果時不送空的 <results>：送一句規則面的事實（NO_RESULTS）；不再另外送一份 <input>（fix-v016 S1：每一段都已經在自己的段落）。
 //   二、正文收回來之後：請求用過的標籤殘留的拿掉；整段在講請求的格式（提到 <results> 之類）算這一次失敗，走重試或退路，不寫進日誌。
 // 只用形狀判斷（出現請求的標籤名），不看內容主題。全部用假的服務商，不打真的 API。
 // 不變式 2856。
 
 import { describe, expect, it } from 'vitest'
 import type { AiRequest, ReportDraft } from '../../src'
-import { META_ERROR, NO_RESULTS, cleanRequestTags, inputOf, sectionOf } from '../../src'
+import { META_ERROR, NO_RESULTS, cleanRequestTags, sectionOf } from '../../src'
 import { BATTLE_SETUPS, TEST_COMBAT, makeGame, playOut } from '../../src/testkit'
-
-type Rec = Record<string, any>
 
 const draft = (results?: string[]): ReportDraft => ({
   kind: 'action', action: 'toy.walk', location: {}, party: [], timeline: [{ layer: 'meat', text: '走了一段路' }], changes: [],
@@ -21,28 +19,28 @@ const textOf = (game: ReturnType<typeof makeGame>['game']): string | undefined =
 
 // =================================================================================================================================
 describe('0bo-1：沒有結果時給 AI 一句規則面的事實，不送空的 <results>', () => {
-  it('寫正文的請求：results 是空的 → <results> 是 NO_RESULTS，<input> 沒有 results 這個鍵', () => {
+  it('寫正文的請求：results 是空的 → <results> 是 NO_RESULTS，沒有 <input>', () => {
     const { game } = makeGame({})
     const req = game.prompts.preview('narrate', { mode: 'new', report: { action: '走路' }, results: [] } as never, {}).request
     const results = sectionOf(req, 'results')!
     expect(results).toBe(NO_RESULTS)
     expect(results).not.toMatch(/^（沒有）$|^\s*$/)
     expect(results).toMatch(/沒有數值變化/)
-    expect(Object.keys(inputOf<Rec>(req))).not.toContain('results')
+    expect(sectionOf(req, 'input')).toBeNull()
   })
 
-  it('有結果時照舊：編號一行一筆，<input> 仍帶 results', () => {
+  it('有結果時照舊：編號一行一筆，不在 <input> 重複', () => {
     const { game } = makeGame({})
     const req = game.prompts.preview('narrate', { mode: 'new', report: { action: '走路' }, results: ['拿到 5 元', '關係變好'] } as never, {}).request
     expect(sectionOf(req, 'results')).toBe('1. 拿到 5 元\n2. 關係變好')
-    expect(inputOf<Rec>(req).results).toEqual(['拿到 5 元', '關係變好'])
+    expect(sectionOf(req, 'input')).toBeNull()
   })
 
   it('潤色同一個規矩', () => {
     const { game } = makeGame({})
     const req = game.prompts.preview('polish', { mode: 'polish', report: {}, results: [], text: '原文。' } as never, {}).request
     expect(sectionOf(req, 'results')).toBe(NO_RESULTS)
-    expect(Object.keys(inputOf<Rec>(req))).not.toContain('results')
+    expect(sectionOf(req, 'input')).toBeNull()
   })
 
   it('commitNarrated：草稿沒有結果（沒有 narration、或 results 是空陣列）→ 請求送 NO_RESULTS，不是空的', async () => {
@@ -52,7 +50,7 @@ describe('0bo-1：沒有結果時給 AI 一句規則面的事實，不送空的 
       await game.textIdle()
       const req = narrateOf(fake!.requestsFor('narrate'))
       expect(sectionOf(req, 'results')).toBe(NO_RESULTS)
-      expect(Object.keys(inputOf<Rec>(req))).not.toContain('results')
+      expect(sectionOf(req, 'input')).toBeNull()
     }
   })
 

@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { FakeProvider, goodReply, inputOf } from '@engine/src'
+import { FakeProvider, goodReply, resultsOf } from '@engine/src'
 import type { AiRequest, FakeReply } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
 import { tidySummary } from '../../src/lib/logWindow'
@@ -26,7 +26,7 @@ async function render(pinia: ReturnType<typeof createPinia>, comp: Component, pr
   return (await renderToString(app)).replace(/<!--[\s\S]*?-->/g, '')
 }
 const narrate = (extra: Partial<FakeReply> = {}) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `雨下得很大。\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>`, ...extra }
 }
 function setup(provider: FakeProvider) {

@@ -17,7 +17,7 @@ import { atHome, gearBonus } from './gear'
 import type { Grade, Role, TierId } from './model'
 import { CREDIBILITY, GRADES, GRADE_NAME, RECO, ROLES, ROLE_NAME, SUBS, TIER_IDS, TIER_NAME, channelRules, isText, readChannel } from './model'
 import type { ShowEntry } from './shows'
-import { acceptedTypes, gearOf, showOf, showsOf, typeText } from './shows'
+import { acceptedTypes, gearOf, showOf, showsOf, stageSizeName, typeText } from './shows'
 import { actorName, busyReason, mediaTier } from './staff'
 
 export const EPISODE_ACTION = 'channel.episode'
@@ -194,6 +194,13 @@ export function stageHere(k: Kernel, state: GameState): StageInfo | null {
   return null
 }
 
+/** 現在這座舞台所在的那一間的名字（街區資料；例：地下二階）；查不到寫設施種類的名字。 */
+function stagePlace(k: Kernel, state: GameState, stage: StageInfo): string {
+  const { block, facility } = state.location
+  const f = block && facility && k.content.hasKind('block') ? (k.content.get<ContentEntry & { facilities?: Record<string, { name?: unknown } | undefined> }>('block', block)?.facilities?.[facility])?.name : undefined
+  return isText(f) ? f : stage.name
+}
+
 // ---- 素材庫 ----
 
 /** 素材庫裡還能用的料；沒有人回答 media.materials（沒裝 media）是 null。 */
@@ -327,7 +334,7 @@ function showBlocks(k: Kernel, state: GameState, show: ShowEntry, tier: TierId, 
   if (adult) {
     if (!tagsAllowed(state.rules, rules.tiers[tier].tags)) out.push(`${TIER_NAME[tier]}檔的題材被你在內容篩選關掉了。`)
     if (show.adult_needs_media && host !== null && Object.hasOwn(state.actors, host) && mediaTier(k, state, host) < 1) out.push(`沒有媒體型技能（主播、偶像的路數）的人，開不出「${show.name}」的${TIER_NAME[tier]}檔。`)
-    if (show.adult_sizes && stage && !show.adult_sizes.includes(stage.size)) out.push(`「${show.name}」的${TIER_NAME[tier]}檔只開得出來在這幾種舞台：${show.adult_sizes.join('、')}（你在${stage.name}）。`)
+    if (show.adult_sizes && stage && !show.adult_sizes.includes(stage.size)) out.push(`「${show.name}」的${TIER_NAME[tier]}檔只開得出來在這幾種舞台：${show.adult_sizes.map(stageSizeName).join('、')}（你在${stage.name}）。`)
   }
   if (show.venue === 'stage') {
     if (!stage) out.push(`「${show.name}」要站在舞台上（地下室、live house、劇場……），你現在不在舞台上。`)
@@ -335,7 +342,7 @@ function showBlocks(k: Kernel, state: GameState, show: ShowEntry, tier: TierId, 
   }
   if (withCost) {
     const cost = costOf(show, stage)
-    if (cost === null) out.push(stage ? `${stage.name}（${stage.size}）沒有訂價，開不了「${show.name}」。` : `「${show.name}」要先站上舞台才知道製作費。`)
+    if (cost === null) out.push(stage ? `${stage.name}這種舞台沒有訂價，開不了「${show.name}」。` : `「${show.name}」要先站上舞台才知道製作費。`)
     else {
       const pay = payFromBudget(state, payable(cost, askCostMult(k, state, show, tier, host, stage)))
       if ('block' in pay) out.push(pay.block)
@@ -409,7 +416,7 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
     const pay = payFromBudget(state, plan.cost)
     if ('block' in pay) { costBlock = pay.block; plan.blocks.push(pay.block) }
     else { plan.pay = pay.changes; plan.paid = pay.paid }
-  } else if (show.venue !== 'stage' || stage) plan.blocks.push(stage ? `${stage.name}（${stage.size}）沒有訂價，開不了「${show.name}」。` : `「${show.name}」沒有訂價。`)
+  } else if (show.venue !== 'stage' || stage) plan.blocks.push(stage ? `${stage.name}這種舞台沒有訂價，開不了「${show.name}」。` : `「${show.name}」沒有訂價。`)
 
   // 料
   const lib = library(k, state)
@@ -546,10 +553,25 @@ export interface EpisodeResult {
   tips: number
   /** 其中進主角口袋的（主角上鏡全拿、夥伴上鏡對半；V18） */
   tips_pc: number
+  /** 門票（節目有 tickets 的才有，現在只有公演；不受成人檔、握手會與公司分攤的製作費影響） */
+  tickets: number
+  /** 其中進主角口袋的（和打賞一樣：主角上鏡全拿、夥伴上鏡對半） */
+  tickets_pc: number
   /** 業配另外進那個金主公帳的錢 */
   plug_pay: number
   /** 節目、掛點的 on_grade 與豔名的效果（這一局有人註冊的、驗過格式的） */
   effects: Effect[]
+}
+
+const POPULARITY = 'popularity'
+/** 上鏡的人現在的人氣（偶像的量表；這一局沒有這個量表是 0）。 */
+const popularityOf = (k: Kernel, state: GameState, who: string): number => (k.meters.has(POPULARITY) ? meterOf(k, state, POPULARITY, who) : 0)
+
+/** 這一集的門票：這個舞台的製作費原價 × 評價的倍率 ×（base ＋ 人氣 ÷ pop_div）。 */
+function ticketsOf(k: Kernel, state: GameState, plan: Plan, grade: Grade): number {
+  const t = plan.show!.tickets
+  if (!t || plan.cost_base === null) return 0
+  return Math.floor(plan.cost_base * t.grades[grade] * (t.base + popularityOf(k, state, plan.host!) / t.pop_div) + 1e-9)
 }
 
 const scaleTrunc = (n: number): number => Math.sign(n) * Math.floor(Math.abs(n) + 1e-9)
@@ -577,11 +599,12 @@ function resultOf(k: Kernel, state: GameState, plan: Plan, grade: Grade): Episod
   const reco = tier.reco !== 0 && !readChannel(state).week.adult_reco ? tier.reco : 0
   const ad = Math.floor(views * rules.ad.unit * (credNow / rules.ad.cred_div) * tier.ad + 1e-9)
   const tips = Math.floor(views * rules.tip_rate * tier.tips * plan.tips_mult + 1e-9)
-  const tipsPc = host === state.pc ? tips : Math.floor(tips / 2)
+  const share = (n: number): number => (host === state.pc ? n : Math.floor(n / 2))
+  const tickets = ticketsOf(k, state, plan, grade)
   const fx: Effect[] = [...(plan.on_grade[grade] ?? [])]
   if (host === state.pc && tier.fame > 0) fx.push({ kind: 'fame', amount: tier.fame })
   return {
-    grade, name: GRADE_NAME[grade], views, subs, cred, cred_parts: credParts.filter((p) => p.value !== 0), reco, fame: host === state.pc ? tier.fame : 0, ad, tips, tips_pc: tipsPc,
+    grade, name: GRADE_NAME[grade], views, subs, cred, cred_parts: credParts.filter((p) => p.value !== 0), reco, fame: host === state.pc ? tier.fame : 0, ad, tips, tips_pc: share(tips), tickets, tickets_pc: share(tickets),
     plug_pay: plan.plug?.pay ?? 0, effects: checkedEffects(k, state, fx, host),
   }
 }
@@ -629,6 +652,8 @@ export interface EpisodePreview {
   risk: { risk: number; chance: number } | null
   /** 掛點回的說明句 */
   lines: string[]
+  /** 這個節目賣不賣門票（預覽要不要列那一筆） */
+  tickets?: boolean
   /** 播完可以直接開輿論戰（獨家） */
   scoop: boolean
   /**
@@ -667,7 +692,7 @@ export function episodePreview(k: Kernel, state: GameState, input: EpisodeInput)
     brought: plan.brought.map((b) => ({ ...b, name: actorName(state, b.who) })), roll: plan.roll, gear: plan.gear,
     chance: rollOk ? gradeChances(plan.roll!.bonus, plan.roll!.dc) : null,
     results: rollOk ? (Object.fromEntries(GRADES.map((g) => [g, resultOf(k, state, plan, g)])) as Record<Grade, EpisodeResult>) : null,
-    options: plan.options, risk: plan.risk, lines: plan.lines, scoop: plan.show?.scoop === true && plan.materials.length > 0,
+    options: plan.options, risk: plan.risk, lines: plan.lines, tickets: plan.show?.tickets !== undefined, scoop: plan.show?.scoop === true && plan.materials.length > 0,
     events: episodeEvents(k, state, plan),
   }
 }
@@ -721,7 +746,8 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   if (res.subs !== 0) changes.push({ op: 'meter', kind: SUBS, key: '_', delta: res.subs })
   if (credTotal !== 0) changes.push({ op: 'meter', kind: CREDIBILITY, key: '_', delta: credTotal })
   if (res.reco !== 0) changes.push({ op: 'meter', kind: RECO, key: '_', delta: res.reco })
-  if (res.tips_pc > 0) changes.push({ op: 'cred', delta: res.tips_pc })
+  const purse = res.tips_pc + res.tickets_pc
+  if (purse > 0) changes.push({ op: 'cred', delta: purse })
   if (res.ad > 0) changes.push({ op: 'channel.budget', pool: 'own', cred: res.ad })
   if (plan.plug && res.plug_pay > 0) changes.push({ op: 'channel.budget', pool: plan.plug.faction, cred: res.plug_pay, quota: Math.floor((res.plug_pay * rules.quota_pct) / 100) })
   changes.push({ op: 'channel.week', episodes: 1, ...(res.reco !== 0 ? { adult_reco: true } : {}) })
@@ -733,7 +759,8 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   if (effects) changes.push(...effects.changes)
 
   const hostName = entryWho(state, host)
-  const lines: string[] = [`你開了一集「${show.name}」${plan.tier !== 'all' ? `（${TIER_NAME[plan.tier]}檔）` : ''}，由${hostName}上鏡。`, GRADE_LINE[grade]]
+  const lines: string[] = [`你開了一集「${show.name}」${plan.tier !== 'all' ? `（${TIER_NAME[plan.tier]}檔）` : ''}，由${hostName}上鏡${show.venue === 'stage' && plan.stage ? `，站在${stagePlace(k, state, plan.stage)}的舞台上現場演出` : ''}，前後 ${Math.round(plan.minutes / 6) / 10} 小時${plan.materials.length > 0 ? `，用上${plan.materials.map((m) => `「${m.title}」`).join('、')}` : ''}。`, GRADE_LINE[grade]]
+  if (res.tickets > 0) lines.push('賣出去的門票進了帳。')
   if (res.ad > 0 || res.tips > 0) lines.push(`${res.ad > 0 ? '廣告帶來了一筆收入' : ''}${res.ad > 0 && res.tips > 0 ? '，' : ''}${res.tips > 0 ? '觀眾打賞了一些' : ''}。`)
   if (plan.plug) lines.push('你順便替金主掛了一則業配。')
   if (exposed) lines.push('藏在裡頭的假料被人拆穿了。')
@@ -742,12 +769,12 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   if (consent && consent.charged.length > 0) lines.push(`${consent.charged.map((c) => c.name).join('、')}沒有同意被拍，你卻把對方播了出去，對方對你的印象變差了。`)
   const scoop = show.scoop === true ? plan.materials[0]?.ref : undefined
   const data: Record<string, unknown> = {
-    show: show.id, tier: plan.tier, host, grade, views: res.views, subs: res.subs, cred: credTotal, cred_parts: res.cred_parts, reco: res.reco, fame: res.fame, ad: res.ad, tips: res.tips, tips_pc: res.tips_pc,
+    show: show.id, tier: plan.tier, host, grade, views: res.views, subs: res.subs, cred: credTotal, cred_parts: res.cred_parts, reco: res.reco, fame: res.fame, ad: res.ad, tips: res.tips, tips_pc: res.tips_pc, ...(show.tickets ? { tickets: res.tickets, tickets_pc: res.tickets_pc } : {}),
     plug: plan.plug?.faction ?? null, plug_pay: res.plug_pay, cost: plan.cost, ...(plan.cost !== null && plan.cost_base !== null && plan.cost_base !== plan.cost ? { cost_base: plan.cost_base, company: plan.cost_base - plan.cost } : {}), minutes: plan.minutes, materials: plan.materials.map((m) => m.ref), staff: plan.brought.map((b) => b.role),
     options: [...(input.options ?? [])], effect_lines: effects?.lines ?? [], exposed, ...(consent ? { consent } : {}), ...(die !== null ? { risk_die: die } : {}), ...(scoop !== undefined ? { scoop } : {}),
   }
   const beat: TimelineBeat = { layer: 'meat', actor: host, text: lines[0]!, roll, tag: EPISODE_ACTION, data }
-  const summary = `「${show.name}」${plan.tier !== 'all' ? `（${TIER_NAME[plan.tier]}檔）` : ''}：${GRADE_NAME[grade]}。觀看 ${money(res.views)}，訂閱 ${res.subs >= 0 ? '+' : '−'}${money(Math.abs(res.subs))}，廣告 ${money(res.ad)}，打賞 ${money(res.tips)}。`
+  const summary = `「${show.name}」${plan.tier !== 'all' ? `（${TIER_NAME[plan.tier]}檔）` : ''}：${GRADE_NAME[grade]}。觀看 ${money(res.views)}，訂閱 ${res.subs >= 0 ? '+' : '−'}${money(Math.abs(res.subs))}，廣告 ${money(res.ad)}，打賞 ${money(res.tips)}${show.tickets ? `，門票 ${money(res.tickets)}` : ''}。`
   return {
     kind: 'broadcast', action: EPISODE_ACTION, location: clone(state.location), actor: host, party: [], timeline: [beat], changes,
     outcome: { result: grade, summary }, narration: { results: lines.slice(1) },

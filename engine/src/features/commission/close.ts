@@ -58,9 +58,10 @@ export interface RatingParts {
  * 事件讓雇主不滿（commission_mod 的 client_upset，M7-engine-I GH-11）再 −1（rating_parts.client）。
  */
 export function rate(run: Run, rules: CommissionRules, alert: number, peak: number, net: NetRules = DEFAULT_NET_RULES): { rating: Rating; parts: RatingParts } {
-  // 潛行或交涉成功的階段，加上走了輿論而且贏了的階段（大勝、小勝；同一個階段只算一次）
+  // 潛行或交涉成功的階段，加上走了輿論而且贏了的階段（大勝、小勝；同一個階段只算一次）。
+  // 走輿論的階段只看輿論戰的輸贏：選路時的交涉過了、那一場卻沒贏，不算（長局第二輪 L12 ⑪）
   const won = (run.opinion ?? []).filter((o) => o.outcome === 'major' || o.outcome === 'minor').map((o) => o.stage)
-  const stealth = new Set([...run.route.filter((r) => r.roll === 'pass').map((r) => r.stage), ...won]).size
+  const stealth = new Set([...run.route.filter((r) => r.roll === 'pass' && r.face !== 'opinion').map((r) => r.stage), ...won]).size
   const links = run.links.length >= rules.rating_links ? 1 : 0
   const high = alert >= rules.rating_alert || (run.trace ?? 0) >= rules.rating_alert ? -1 : 0
   const top = peak >= rules.rating_peak || (run.net_peak ?? 0) >= net.rating_trace_peak ? -1 : 0
@@ -358,7 +359,7 @@ const forcedLoss = (result: Record<string, unknown>): boolean => result.bribed !
  *     major  給 op_major（副本有寫才給）；小勝以上的 gives 由里程碑給。
  *     minor  給 op_minor；同上（這一面的 gives 是 major_only 的連動時不給：要大勝才拿得到）。
  *     draw   什麼都不給（連這一面的 gives 也不給）。
- *     lost   給 op_lost（有寫才給）、警戒 +op_lost_alert、目標勢力的敵對值 +op_lost_hostility、輸給的那個對手勢力的敵對值 +op_enemy_hostility；不給 gives。
+ *     lost   給 op_lost（有寫才給）、警戒 +op_lost_alert、目標勢力的敵對值 +op_lost_hostility、輸給的那個對手勢力的敵對值 +op_enemy_hostility（和目標勢力是同一個時只加一次，取大的；使用者 2026-12-25）；不給 gives。
  *   最後一個階段（V37）：major、minor 標成做完（接里程碑與 finish）；其餘（opinion 先給過三選一，交回來的就是被接受的）照「戰敗被接受而且算失敗」：留記號、回到入口；輸的話對手勢力的敵對值 +op_enemy_hostility 也照加（回去之後那一份 commission.failed 才加，FailedMark.foe）。
  *   被收買、被帶走（result.bribed、result.captured）：不論哪個階段都照上一條失敗；被帶走本來還要先開戰敗事件，做不到（要 defeat 開一個不是從戰鬥來的入口），先只回到入口。
  */
@@ -394,16 +395,12 @@ export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: strin
     next.peak = Math.max(next.peak, next.alert)
     if (next.alert > before) lines.push(`委託的警戒 +${next.alert - before}。`)
     const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
-    if (faction !== null && rules.op_lost_hostility > 0 && k.effects.has(HOSTILITY_EFFECT)) {
-      const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: faction, amount: rules.op_lost_hostility }], effectCtx(k, state, { source: 'builtin' }))
-      if (res.errors.length === 0) {
-        changes.push(...res.changes)
-        lines.push(...res.lines)
-      }
-    }
-    // 對手勢力另外加（和目標勢力是同一個勢力時兩筆各加，不合併）
-    if (foeHostile !== null && k.effects.has(HOSTILITY_EFFECT)) {
-      const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: foeHostile.faction, amount: foeHostile.amount }], effectCtx(k, state, { source: 'builtin' }))
+    // 目標勢力與輸給的對手勢力各加一次；兩個是同一個勢力時只加一次，取大的那一筆（使用者 2026-12-25；以前兩筆都加）
+    const hostile = new Map<string, number>()
+    if (faction !== null && rules.op_lost_hostility > 0) hostile.set(faction, rules.op_lost_hostility)
+    if (foeHostile !== null) hostile.set(foeHostile.faction, Math.max(hostile.get(foeHostile.faction) ?? 0, foeHostile.amount))
+    if (k.effects.has(HOSTILITY_EFFECT)) for (const [key, amount] of hostile) {
+      const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key, amount }], effectCtx(k, state, { source: 'builtin' }))
       if (res.errors.length === 0) {
         changes.push(...res.changes)
         lines.push(...res.lines)
@@ -456,7 +453,27 @@ export function onDefeatAccepted(k: Kernel, state: GameState, origin: Origin, re
   if (!run || run.step !== 'play' || !mineOf(run, origin)) return undefined
   const located = result.located === true
   if (result.fails_commission === true) return failReturn(k, run, isRecord(result) ? clone(result) : {}, located)
-  return { changes: continueChanges(k, state, run, located), lines: ['這一趟沒有失敗：你回到這個階段選分支之前，委託還在。'] }
+  const healed = result.option === RANSOM_OPTION ? ransomHeal(k, state) : { changes: [], lines: [] }
+  return { changes: [...continueChanges(k, state, run, located), ...healed.changes], lines: ['這一趟沒有失敗：你回到這個階段選分支之前，委託還在。', ...healed.lines] }
+}
+
+/** 戰敗多出來的選項「被贖回」的 id（掛點 defeat.options，能力那邊登記的；這裡只認字串） */
+const RANSOM_OPTION = 'ransom'
+
+/** 付錢被贖回、委託還在（使用者 2026-12-25）：主角與召集來的夥伴，生命不到上限一半的補到一半（進位）；到一半的不動。沒有 max_hp 這個數值的世界不補。 */
+function ransomHeal(k: Kernel, state: GameState): { changes: Change[]; lines: string[] } {
+  if (!k.stats.hasStat('max_hp')) return { changes: [], lines: [] }
+  const names: string[] = []
+  const changes: Change[] = []
+  for (const id of new Set([...(state.pc ? [state.pc] : []), ...state.party])) {
+    const a = state.actors[id]
+    if (!a) continue
+    const half = Math.ceil(k.stats.stat(state, id, 'max_hp') / 2)
+    if (a.hp >= half) continue
+    changes.push({ op: 'actor.track', id, track: 'hp', delta: half - a.hp })
+    names.push(a.name)
+  }
+  return { changes, lines: names.length > 0 ? [`贖回來的人替你們處理過傷口：${names.join('、')}的生命補到一半。`] : [] }
 }
 
 /**

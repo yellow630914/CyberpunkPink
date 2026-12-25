@@ -170,6 +170,8 @@ const netNote = computed(() => (netPlace.value ? netPlaceNote(netPlace.value) : 
 function toNet() { if (netPlace.value) void router.push(netPlace.value.page); else if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const netBackLabel = computed(() => (netPlace.value?.page === '/outside' ? '回到牆外' : '回到子網'))
 const mainEl = ref<HTMLElement | null>(null)
+/** 手機：地圖上面「這一塊的任務」先收成一行，方向鍵才留在畫面裡 */
+const stripOpen = ref(false)
 const logView = ref<LogHandle | null>(null)
 /** 手機的四個分頁（lib/useMobileTabs）：換分頁的捲動在那裡；下一步要在別的分頁做時，下面這幾條帶過去 */
 const { tab: mobileTab, pick: pickTab, latest: showLatest, arrive } = useMobileTabs('log', mainEl, logView)
@@ -187,6 +189,9 @@ const freeText = ref('')
 
 // ---- 街區格子（引擎的 gridView 與 worldView） ----
 const { w, grid, qLayout, pAt, fog, baseCell, cellView, tokens, me, walk } = useBlockGrid()
+/** 平板的右欄自己捲：換了地方（進出設施、換街區）就回到頂端，不停在上一個地方捲到的位置（fix-v016 S7） */
+const rightEl = ref<HTMLElement | null>(null)
+watch(() => [w.value.facility?.marker, w.value.room?.marker, w.value.block?.id, homeOn.value].join('|'), () => { if (rightEl.value) rightEl.value.scrollTop = 0 }, { flush: 'post' })
 const ride = computed(() => e.transit.ride())
 /** 地點背景（0kl）：搭車時是全景；人在牆外沒有街區圖、在家的地圖裡不鋪；其餘照區、街區與店查 lib/defaultArt 的對照表 */
 const artSrc = computed(() => {
@@ -571,15 +576,15 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
             <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ hoursShown(placeTitle(w).hours!) }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
-            <DistrictStateTags :rows="districtRows" :district="w.district?.id" />
-            <CityEventTags :rows="cityEventRows" />
+            <DistrictStateTags :rows="districtRows" :district="w.district?.id" fold />
+            <CityEventTags :rows="cityEventRows" fold />
             <span class="grow" />
             <button type="button" class="btn sm" :title="withKey('區域地圖', 'M')" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後「這裡」會列出能做的事，不會自動執行；黃框的是預設選項<span class="by-key">，按 E 就會做</span>。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在「這裡」，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去做預設選項會開啟選站畫面。區域地圖<span class="by-key">（M）</span>可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。<span class="by-key">鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</span></Hint>
           </div>
           <WayLine v-if="way" :way="way" :shut="destShut" @cancel="e.world.setDestination(null)" />
           <CustomsFold v-if="customs" :text="customs" />
-          <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
+          <div v-if="qLayout.unplaced.length" class="qstrip" :class="{ shown: stripOpen }" data-quest-strip><button type="button" class="qs-sum" :aria-expanded="stripOpen" data-quest-strip-toggle @click="stripOpen = !stripOpen">這一塊的任務（{{ qLayout.unplaced.length }}）<span aria-hidden="true">{{ stripOpen ? '▴' : '▾' }}</span></button><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />
           <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :way="wayAt" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <!-- 人在牆外：街區圖是現實的（引擎記的所在是走進網內之前的接入點），不畫；說人在哪、怎麼回去（0il） -->
@@ -630,7 +635,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       </div>
 
       <!-- 右欄 -->
-      <div class="col right">
+      <div ref="rightEl" class="col right">
         <RunHere v-if="runOn" />
         <template v-else>
         <NearbyPeople v-if="!homeBuild" />
@@ -709,6 +714,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 /* --qbadge-h：窄畫面的「任務進行中」那一列排在最底下（QuestDialog），頁面讓出它的高度 */
 .screen { height: calc(100vh - var(--qbadge-h, 0px)); height: calc(100dvh - var(--qbadge-h, 0px)); display: flex; flex-direction: column; }
 .screen[data-stage-bar] .main { padding-bottom: calc(var(--space-4) + var(--stage-bar-h, 44px) + var(--space-3)); }
+/* 窄畫面：階段底欄與手機的紀錄條都固定在底下，直播的目標與彈幕讓出它們的高度（--foot-h） */
+@media (--bp-map-narrow) { .screen { --strip-h: 0px; --bar-now: 0px; --foot-h: calc(var(--strip-h) + var(--bar-now)); --live-foot: calc(var(--foot-h) + var(--qbadge-h, 0px)); } .screen[data-stage-bar] { --bar-now: calc(var(--stage-bar-h, 44px) + var(--space-3)); } }
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr) 330px; gap: var(--space-4); padding: var(--space-4); }
 .col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
 .mtools { display: none; }
@@ -723,6 +730,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--ram); border-radius: 50%; }
 .qstrip { margin-bottom: var(--space-3); }
 .qstrip .h { margin: 0 0 var(--space-3); }
+.qs-sum { display: none; }
 .lg.fac { background: var(--tile-fac); } .lg.door { background: var(--tile-fac); box-shadow: inset 0 0 0 2px var(--b); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--b); border-radius: 50%; } .lg.npc.near { box-shadow: 0 0 0 2px var(--a-hi); margin-right: var(--space-3); }
 .stages { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
 .stage { flex: 1; padding: var(--space-3) var(--space-3) var(--space-3); background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }
@@ -789,7 +797,14 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .logstrip { position: relative; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
   .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
   .ls-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .screen { --mtabs-h: 64px; }
+  .screen { --mtabs-h: 64px; --live-foot: calc(var(--mtabs-h) + var(--foot-h, 0px) + var(--qbadge-h, 0px) + 60px); }
+  .screen:has(.logstrip) { --strip-h: 40px; }
+  .screen[data-stage-bar] .main { padding-bottom: var(--space-4); margin-bottom: calc(var(--stage-bar-h, 44px) + var(--space-4)); }
+  .screen[data-stage-bar]:has(.logstrip) .main { margin-bottom: 0; }
+  .screen[data-stage-bar] .logstrip { margin-bottom: calc(var(--stage-bar-h, 44px) + var(--space-4)); }
+  .qstrip .h, .qstrip:not(.shown) :deep(.qlist) { display: none; }
+  .qs-sum { display: flex; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 36px; align-items: center; padding: var(--space-2) var(--space-4); border: 0; border-radius: 10px; background: var(--bg-2); color: var(--ink); font: 800 var(--fs-sm) var(--font); cursor: pointer; }
+  .qstrip.shown .qs-sum { margin-bottom: var(--space-3); }
   /* 分頁列一定要點得到（0ap U24）：疊在日誌條與別的浮層之上，每一格至少 44px 高 */
   .mtabs { position: relative; z-index: var(--z-sheet); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
   .mtab { min-height: 44px; display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }

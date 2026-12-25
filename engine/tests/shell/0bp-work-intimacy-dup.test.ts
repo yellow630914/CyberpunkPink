@@ -24,8 +24,7 @@ const PACK: ContentPack = { id: 'bp', content: { job: [ROLE_JOB] } as unknown as
 
 /** relate 的假回應：照 <cast> 的第一個人回 amount（有 tag／memory 就一起給）。 */
 const relateGives = (amount: number, extra: Rec = {}) => (req: AiRequest): FakeReply => {
-  const input = JSON.parse(sectionOf(req, 'input')!) as Rec
-  return { json: { items: [{ id: input.cast[0].id, amount, ...extra }] } }
+  return { json: { items: [{ id: sectionOf(req, 'cast')!.split('：')[0], amount, ...extra }] } }
 }
 const make = (relate: (req: AiRequest) => FakeReply, ai: Rec = { ai: 1 }) => {
   const t = makeWorldGame({ content: [PACK], seed: 5, pc: CITY_PC, fake: { byTask: { relate: [relate, relate, relate] } }, ai })
@@ -108,7 +107,7 @@ describe('0bp L7、L5：寫正文的規則（提示詞 0.3.7）', () => {
   }
 
   it('版本 0.3.7 或之後（0.3.8 起 0bq 另外鎖）', () => {
-    expect(['0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16', '0.3.17', '0.3.18', '0.3.19', '0.3.20', '0.3.21', '0.3.22', '0.3.23', '0.3.24', '0.3.25', '0.3.26', '0.3.27', '0.3.28', '0.3.29', '0.3.30']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16', '0.3.17', '0.3.18', '0.3.19', '0.3.20', '0.3.21', '0.3.22', '0.3.23', '0.3.24', '0.3.25', '0.3.26', '0.3.27', '0.3.28', '0.3.29', '0.3.30', '0.3.31']).toContain(PROMPT_DEFAULTS.version)
   })
 
   it('L5：narrate 的規則寫明正文與對白全用{{language}}、不夾整句或片語的外語（專有名詞、招呼、口頭禪除外）；請求裡的{{language}}換成繁體中文', () => {

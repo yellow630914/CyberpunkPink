@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { Actor, AiRequest, Change, Feature, FormDef, FormFields, ReportDraft, TextSlotDef } from '../../src'
 import {
   FORM_FILL_ACTION, FormRegistry, MORE_TEXT_JOIN, NARRATE_MODES, NO_RESULTS, Probe, PromptDataRegistry, RELATE_MEMORY_MAX, REPORT_SELF, TEXT_FILL_ACTION, checkFormOut, clipRows, countOf, fakeForm,
-  formChangeProblems, formFieldsProblems, formOn, formTaskInput, inputOf, modeLine, relateCast, relateCheck, reportProse, sanitizeAiSettings, sanitizeRecipe, sanitizeRecipeTune, sectionOf,
+  formChangeProblems, formFieldsProblems, formOn, formTaskInput, inputOf, modeLine, relateCast, relateCheck, reportProse, requestReport, sanitizeAiSettings, sanitizeRecipe, sanitizeRecipeTune, sectionOf,
 } from '../../src'
 import { BATTLE_SETUPS, TEST_COMBAT, makeActor, makeGame, observed, stateHash, testMeter } from '../../src/testkit'
 
@@ -496,7 +496,7 @@ describe('不變式 1613、1614：Game.moreText（續寫、重寫一份報告的
     expect(req.meta).toMatchObject({ chain: 'more_text', step: 'continue' })
     expect(sectionOf(req, 'written')).toBe(old)
     expect(sectionOf(req, 'mode')).toBe(modeLine('continue'))
-    expect(JSON.parse(sectionOf(req, 'input')!).written).toBeUndefined()
+    expect(sectionOf(req, 'input')).toBeNull()
     const now = game.state.reports.find((x) => x.id === report.id)!
     expect(now.narration!.text!.startsWith(`${old}${MORE_TEXT_JOIN}`)).toBe(true)
     expect(now.narration!.results).toEqual(results)
@@ -560,10 +560,9 @@ describe('不變式 1615：算關係，一般的鏈（自由行動）', () => {
     expect(r.status).toBe('applied')
     expect(r.run.steps.find((s) => s.id === 'relate')).toMatchObject({ status: 'done' })
     const req = fake!.requestsFor('relate')[0]!
-    const input = JSON.parse(sectionOf(req, 'input')!) as Rec
-    expect(Object.keys(input).sort()).toEqual(['cast', 'report'])
-    expect((input.cast as Rec[]).map((c) => c.id)).toEqual(['n1'])
-    expect(input.report).toMatchObject({ input: '和他聊聊' })
+    // 兩樣各自一段，不再另外包成 <input> 重複一次（fix-v016 S1）
+    expect(sectionOf(req, 'input')).toBeNull()
+    expect(requestReport(req)).toMatchObject({ input: '和他聊聊' })
     expect(sectionOf(req, 'cast')).toBe('n1：路人甲')
     const changes = r.reports[0]!.changes
     expect(changes).toContainEqual(expect.objectContaining({ op: 'meter', kind: 'affinity', key: 'n1', delta: 8 }))

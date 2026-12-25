@@ -171,7 +171,8 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
       timeline.push(rollBeat(r, `打開${marker.name}`, { marker: marker.id, dc: dc + 2 }, k))
       changes.push(rngChange)
       ok = passed(r)
-      summary = ok ? `你打開了${marker.name}。` : `${marker.name}沒打開。`
+      // 保險箱裡沒有放東西（報酬在委託結算給）：照實寫，不讓人以為漏了「得到…」（r55）
+      summary = ok ? `你打開了${marker.name}，裡面沒有值得帶走的東西。` : `${marker.name}沒打開。`
     }
   }
   if (ok) {

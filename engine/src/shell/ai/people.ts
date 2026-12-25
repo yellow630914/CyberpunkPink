@@ -30,6 +30,7 @@ import { avatarOf } from '../../features/deck'
 import { PRONOUN_OF_GENDER } from '../../features/director'
 import { bareOf, gearFeature, gearOf, heldOf } from '../../features/gear'
 import { bridgeless, callNamesOf, mentionedIn, npcDescOf, npcOf, npcSame, npcView } from '../../features/npcs'
+import { battlePlaceOf, readRun } from '../../features/commission'
 import { readRun as readNetrun } from '../../features/netrun'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
@@ -63,6 +64,24 @@ export const leftOutside = (k: Pick<Kernel, 'activity'>, state: GameState): Acto
 /** 留在內海外面的原因。 */
 export const outsideWhy = (state: GameState, id: ActorId): string => (bridgeless(state, id) ? '沒有橋' : '沒有甲板')
 
+/** 人在委託的現實副本裡（這一段剛做完、下一段還沒開始也算）：state.location 還是進副本前的店，那裡的貨架與街區都不在手邊。 */
+export function inMeatRun(k: Kernel, state: GameState): boolean {
+  try {
+    return battlePlaceOf(k, state) !== undefined
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 人在委託的現實副本裡，但這一段的地圖沒有開著（選好面還沒進去、剛做完還沒出發去下一段）：格子上的位置還是副本外的街區，那裡的人不在身邊（r55 0020、0021）。
+ */
+export function offGridInRun(k: Kernel, state: GameState): boolean {
+  if (!inMeatRun(k, state)) return false
+  const run = readRun(state)
+  return !(run?.step === 'play' && run.map !== undefined && state.maps.at?.map === run.map)
+}
+
 /**
  * 話裡提到、人就在這裡的認識的人（exclude 是已經算進來的人；照話裡提到的順序）：問的是他時，他就是在場的人。
  * 隊友跟著主角，提到就算在場（留在艙外的不算）；不在隊上的人要看得到（不因為提到名字就變成在場）。
@@ -73,6 +92,7 @@ export function saidHere(k: Kernel, state: GameState, text: string | undefined, 
   const outside = leftOutside(k, state)
   const ids = mentionedIn(k, state, text).filter((id) => !exclude.includes(id) && !outside.includes(id) && (mate(id) ? state.actors[id] !== undefined : state.actors[id]?.role === 'npc'))
   if (ids.every(mate)) return ids
+  if (offGridInRun(k, state)) return ids.filter(mate)
   if (gridHere(k, state) === null) return ids.filter((id) => mate(id) || npcSame(k, state, id))
   const seen = new Set(gridPeople(k, state).filter((p) => p.seen).map((p) => p.id))
   return ids.filter((id) => mate(id) || seen.has(id))
@@ -451,9 +471,10 @@ export const PERSON_ROLE_MAX = 20
 
 /**
  * 寫正文的 <bystanders>（dev/adr/0023 P10）：核心 bystandersOf 的結果（看得到的、不在 exclude 裡的、依距離最多 4 位），名字與身分截在上限內。
- * exclude 是呼叫的人給的（主角、隊伍、報告裡做事的人與對象）。沒有人是空陣列；呼叫的人非空才放進輸入。
+ * exclude 是呼叫的人給的（主角、隊伍、報告裡做事的人與對象）。沒有人是空陣列；呼叫的人非空才放進輸入。人在副本裡、那一段的地圖沒開著時也是空的（offGridInRun）。
  */
 export function bystandersFor(k: Kernel, state: GameState, exclude: readonly ActorId[]): Array<{ name: string; role?: string }> {
+  if (offGridInRun(k, state)) return []
   return bystandersOf(k, state, exclude).map((b) => ({ name: clip(b.name, PERSON_NAME_MAX), ...(b.role ? { role: clip(b.role, PERSON_ROLE_MAX) } : {}) }))
 }
 

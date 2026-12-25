@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AiRequest, Change, Feature, ReportDraft } from '../../src'
 import type { FakeReply, FakeScriptEntry } from '../../src/shell/ai/fakeProvider'
-import { goodReply, inputOf } from '../../src/shell/ai/fakeProvider'
+import { goodReply, resultsOf } from '../../src/shell/ai/fakeProvider'
 import type { Game } from '../../src'
 import { makeGame, stateHash } from '../../src/testkit'
 
@@ -18,7 +18,7 @@ function gate() {
 }
 /** 寫正文的回應：miss 是故意漏寫的那幾行。 */
 const prose = (text: string, extra: Partial<FakeReply> = {}, miss: number[] = []) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `${text}\n<covered>${results.map((_, i) => i + 1).filter((n) => !miss.includes(n)).join(',')}</covered>`, ...extra }
 }
 const down = Array.from({ length: 6 }, () => ({ networkError: '斷線' }))

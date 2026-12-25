@@ -18,7 +18,7 @@ import {
   PERSON_DESC_MAX, PERSON_HOLD_MAX, PERSON_NAME_MAX, PERSON_WEAR_MAX, avatarTextFor, bystandersFor, callsFor, holdFor, narrateFrame, originFixerName, originFixerRole, peopleFor, personFor,
   profileFor, pronounOf, relateFrame, wearFor,
 } from '../../src/shell/ai/people'
-import { hereHomeRow, herePriceRow, hereRunProgressRow, hereRunRow, hereTeamRow, hereTimeRow } from '../../src/shell/ai/promptData'
+import { hereHomeRows, herePriceRow, hereRunProgressRow, hereRunRow, hereTeamRow, hereTimeRow } from '../../src/shell/ai/promptData'
 import { narrateNetOf, netFrameOf, netPlaceLine, netReportPart, netWhoOf, netWrapOf } from '../../src/shell/ai/net'
 import {
   REWARD_PEOPLE_MAX, askedQty, dropFailedPayments, goodsLines, normalizeReward, peopleLines, reconcileSpend, rewardGoods, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines,
@@ -156,7 +156,7 @@ describe('PROMPTS 3.2：注入的資料（主角、出場的人、所在地、�
     expect(rowsOf(g, 'here', empty)).toEqual([])
     expect(hereTimeRow({} as never)).toBeUndefined()
     expect(hereTeamRow({ ...g.state, party: ['pc', 'gone'] } as never)).toContain('沒有隊友')
-    expect([hereRunRow(g.k, g.state), hereRunProgressRow(g.k, g.state), hereHomeRow(g.k, g.state), herePriceRow(g.k, empty as never)]).toEqual([undefined, undefined, undefined, undefined])
+    expect([hereRunRow(g.k, g.state), hereRunProgressRow(g.k, g.state), hereHomeRows(g.k, g.state), herePriceRow(g.k, empty as never)]).toEqual([undefined, undefined, [], undefined])
   })
 
   it('所在的街區、店查不到名字：只寫代號，沒有空的括號', () => {

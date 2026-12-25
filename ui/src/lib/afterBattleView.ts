@@ -74,7 +74,7 @@ export function choiceGroups(v: DefeatViewInfo): DefeatChoices {
 export const asking = (v: DefeatViewInfo): boolean => v.step === 'ask'
 
 export interface Row { k: string; v: string; tone?: 'bad' | 'ok' }
-export interface Cell { title: string; rows: Row[]; lines: string[]; /** 事件演到一半或演完時，代替「接受的話會發生」那幾行預告的一句說明（0ik ⑤） */ note?: string }
+export interface Cell { title: string; rows: Row[]; lines: string[]; /** 那幾行預告上面的小標（有 lines 才有） */ linesTitle?: string; /** 事件演到一半或演完時，代替「接受的話會發生」那幾行預告的一句說明（0ik ⑤） */ note?: string }
 
 /**
  * 後果兩格。第一格是這一次接受的話會怎樣（引擎的 accept：委託失敗或繼續、錢最多被拿多少、裝備、同行的人、不演版的每一行結果）；
@@ -100,7 +100,17 @@ export function consequences(v: DefeatViewInfo, inCommission: { name: string } |
   // 演的時候與演完之後不再列它，改說一句現在是怎麼回事；現金與裝備那幾列是引擎照現在的狀態算的，照常列
   const fails = inCommission !== null && a.fails_commission
   const phase = v.skipped ? null : v.step === 'playing' ? (fails ? PLAYING_FAIL_NOTE : PLAYING_NOTE) : v.step === 'played' ? (fails ? PLAYED_FAIL_NOTE : PLAYED_NOTE) : null
-  return { now: { title: '這一次的後果', rows, lines: phase ? [] : a.lines, ...(phase ? { note: phase } : {}) }, kept }
+  return { now: { title: '這一次的後果', rows, lines: phase ? [] : foldLines(a.lines), ...(phase ? { note: phase } : a.lines.length > 0 ? { linesTitle: v.skipped ? SKIPPED_LINES : ASK_LINES } : {}) }, kept }
+}
+/** 預告那幾行的小標：不演的這一次就是接受的結果；還能看事件的時候，它只是「不看事件」的結果（引擎照每一段的第一個選項預演），看了就照選的走（長局 L10：預告 6 小時、選別的是 72 小時） */
+export const SKIPPED_LINES = '接受的話會發生'
+export const ASK_LINES = '不看事件的話會發生（看事件的話，照你在事件裡選的走）'
+
+/** 一樣的行併成一行「…（×N）」，排在第一次出現的地方（每一段的效果各自一行，兩段都加同一種就重複；長局 L10） */
+export function foldLines(lines: readonly string[]): string[] {
+  const count = new Map<string, number>()
+  for (const l of lines) count.set(l, (count.get(l) ?? 0) + 1)
+  return [...count].map(([l, n]) => (n > 1 ? `${l}（×${n}）` : l))
 }
 /** 事件演到一半、演完的時候，後果格那一句 */
 export const PLAYING_NOTE = '戰敗事件正在演：每一步的結果照你的選擇，演完才算數；一開始預告的幾行已經不準了。'

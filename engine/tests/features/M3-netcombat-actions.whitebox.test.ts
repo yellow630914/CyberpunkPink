@@ -175,6 +175,22 @@ describe('白箱 netcombat：監視的自動攻擊（CYBERSPACE 6.3 節「監視
     expect(act(g, 'net_attack').auto!(run, pc, near)).toBe(false)
   })
 
+  it('net_watch：近戰而且不在第 1 格的 AI 不拿剩下的行動點監視（r54；長局第二輪 B25）；在第 1 格或遠程照舊', () => {
+    const g = game()
+    const run = runOf(g)
+    const pc = allyOf(run, 'pc')
+    const def = act(g, 'net_watch')
+    const view = Object.create(run, { coverOf: { value: () => 1 }, hitChance: { value: () => 10 } }) as typeof run
+    pc.wield = 1
+    pc.slot = 2
+    expect(def.aiScore!(view, pc, null)).toBeNull()
+    pc.slot = 1
+    expect(def.aiScore!(view, pc, null)).toBe(1.5)
+    pc.wield = 0
+    pc.slot = 2
+    expect(def.aiScore!(view, pc, null)).toBe(1.5)
+  })
+
   it('net_watch：手上是近戰構裝記成近戰監視、遠程記成攻擊監視；已經在監視再選灰掉；AI 在對面都打不中時才想監視', () => {
     const g = game()
     const run = runOf(g)
@@ -229,8 +245,8 @@ describe('白箱 netcombat：回填與換構裝的錯誤（CYBERSPACE 6.3 節的
     ;(pc.ext.net as Rec).broken = pc.weapons.map((w) => w.id).filter((_, i) => i !== pc.wield)
     expect(def.blocks!(run, pc)).toEqual(['其他的武器構裝都破損了。'])
     throwsBlocked(() => def.run!(run, pc, null, {} as never), /其他的武器構裝都破損了/)
-    // 換得過去的只剩一個（第 0 個破損、拿著第 1 個）：不出選項，按下去直接換（0i9，不變式 3115）
-    ;(pc.ext.net as Rec).broken = [pc.weapons[0]!.id]
+    // 手上的（第 1 個）也破損、換得過去的只剩一個：不出選項，按下去直接換（0i9，不變式 3115；v0.1.6 S4 改）
+    ;(pc.ext.net as Rec).broken = [pc.weapons[0]!.id, pc.weapons[1]!.id]
     pc.wield = 1
     expect(def.picks!(run, pc)).toEqual([])
     // 換得過去的有兩個以上：picks 的選項標出拿著的與破損的

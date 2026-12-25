@@ -21,7 +21,8 @@ const on = computed(() => view.value.on)
 const chat = computed(() => view.value.session?.chat ?? [])
 /** 已經飄過的 AI 彈幕（新寫好的才立刻飄一次，之後只是輪流取用） */
 const seenChat = new Set<string>()
-let wasOn = on.value
+// 收播就把還在飛的收掉，不留在結算卡與下一個畫面上（fix-v016 S7）
+watch(on, (now) => { if (!now) dm.value?.clear() }, { flush: 'post' })
 let lastMet = view.value.session?.goals.filter((g) => g.met).length ?? 0
 
 /** AI 的字換掉預寫的句子（有 AI 寫的就用它，字之外的樣子——打賞、熱——照原本的） */
@@ -36,7 +37,7 @@ watch(() => e.feed.seq, () => {
   const nowOn = on.value
   // 背景填字自己的那份報告不再觸發補字（補不成的格子不會繞圈）
   if (nowOn && reports.some((r) => r.action !== 'text.fill')) void e.ai.fill('stream_chat', e.live.chatRefs())
-  if (nowOn || wasOn) {
+  if (nowOn) {
     const flies = reactionsOf(liveEventsOf(reports, e.battle))
     for (const r of reports) {
       const flat = flatTagOfAction(r.action)
@@ -47,7 +48,6 @@ watch(() => e.feed.seq, () => {
     if (met > lastMet) { const f = reactTo('goal', true); if (f) flies.push(f) }
     for (const f0 of flies.slice(0, 6)) { const f = withChat(f0); dm.value?.push(f.text, f.kind) }
   }
-  wasOn = nowOn
   lastMet = view.value.session?.goals.filter((g) => g.met).length ?? 0
 }, { flush: 'post' })
 
@@ -73,5 +73,7 @@ defineExpose({ push: (text: string, kind?: 'hot' | 'gift') => dm.value?.push(tex
 
 <style scoped>
 .live-layer { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; }
+/* 有底部分頁列的手機畫面（主畫面、子網）：彈幕飛在分頁列、紀錄條與縮成一條的目標上面，不蓋住它們（--live-foot 由畫面設） */
+.live-layer :deep([data-danmaku]) { bottom: var(--live-foot, 0px); }
 .live-layer :deep([data-live-window]) { pointer-events: auto; }
 </style>

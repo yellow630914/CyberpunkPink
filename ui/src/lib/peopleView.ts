@@ -67,8 +67,11 @@ export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n
 export interface KnownRow { key: string; label: string; value: string; unknown: boolean }
 const UNKNOWN = '？？？'
 
-/** 已知的事：傾向、橋參數、契約、秘密各一格，讀到了寫內容，沒讀到寫問號；讀過的近況另列 */
-export function knownRows(npc: Npc, facts: string[], look: PeopleLook): KnownRow[] {
+/** 這一份契約有沒有你一份（你是持約人，或你簽給了對方）：有的才開得了契約面板 */
+export const contractWithYou = (npcId: string, held: Array<{ id: string }>, holder: { npc?: string } | null | undefined): boolean => held.some((h) => h.id === npcId) || holder?.npc === npcId
+
+/** 已知的事：傾向、橋參數、契約、秘密各一格，讀到了寫內容，沒讀到寫問號；讀過的近況另列。contractPanel：這個人的契約開得了面板（contractWithYou） */
+export function knownRows(npc: Npc, facts: string[], look: PeopleLook, contractPanel = false): KnownRow[] {
   const parsed = facts.map((f) => ({ f, p: parseFact(f) })).filter((x) => x.p !== null)
   const of = (kind: string) => parsed.filter((x) => x.p!.kind === kind)
   const rows: KnownRow[] = []
@@ -84,7 +87,7 @@ export function knownRows(npc: Npc, facts: string[], look: PeopleLook): KnownRow
     const b = npc.bridge
     rows.push({ key: 'bridge', label: '橋參數', value: b ? BRIDGE_PARAMS.map((p) => `${statName(`bridge_${p}`)} ${b[p]}`).join('・') : '沒有橋', unknown: false })
   }
-  rows.push(of('contract').length ? { key: 'contract', label: '契約', value: '讀到了（詳情在契約面板）', unknown: false } : { key: 'contract', label: '契約', value: UNKNOWN, unknown: true })
+  rows.push(of('contract').length ? { key: 'contract', label: '契約', value: contractPanel ? '讀到了（詳情在契約面板）' : '讀到了', unknown: false } : { key: 'contract', label: '契約', value: UNKNOWN, unknown: true })
   const secrets = of('secret')
   rows.push(secrets.length ? { key: 'secret', label: '秘密', value: secrets.map((x) => x.p!.arg!).join('、'), unknown: false } : { key: 'secret', label: '秘密', value: UNKNOWN, unknown: true })
   const recent = of('recent')

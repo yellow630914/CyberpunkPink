@@ -9,7 +9,7 @@ import type { useEpisodeDraft } from '../../lib/useEpisodeDraft'
 import { GRADE_COLOR, GRADE_ORDER, GRADE_TEXT, money, pctText, signed } from '../../lib/channelView'
 
 /**
- * 中欄下半：預覽與開拍（UI 6.2、MEDIA 4.4）。算式一項一項（沒有媒體型技能的 +3 用橘字）、難度、四種評價各自的機率與結果（觀看、訂閱、打賞、廣告）、這一集的其他影響；
+ * 中欄下半：預覽與開拍（UI 6.2、MEDIA 4.4）。算式一項一項（沒有媒體型技能的 +3 用橘字）、難度、四種評價各自的機率與結果（觀看、訂閱、打賞、公演的門票、廣告）、這一集的其他影響；
  * 全部讀引擎的 episodePreview。開拍之後顯示結果：評價的色塊、擲了多少、每一項變化。獨家播完多一顆「直接開戰」（連到輿論戰的準備）。
  */
 const props = defineProps<{ view: Extract<ChannelView, { open: true }>; draft: ReturnType<typeof useEpisodeDraft> }>()
@@ -50,6 +50,7 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
         <small :data-views="g">觀看 {{ money(pv.results[g].views) }}</small>
         <small :data-subs="g">訂閱 {{ signed(pv.results[g].subs) }}</small>
         <small :data-tips="g">打賞 {{ money(pv.results[g].tips) }}</small>
+        <small v-if="pv.tickets" :data-tickets="g">門票 {{ money(pv.results[g].tickets) }}</small>
         <small :data-ad="g">廣告 {{ money(pv.results[g].ad) }}</small>
         <small class="more" :data-more="g">公信力 {{ signed(pv.results[g].cred) }}<template v-if="pv.results[g].fame">・豔名 +{{ pv.results[g].fame }}</template><template v-if="pv.results[g].reco">・推薦權重 {{ signed(pv.results[g].reco) }}</template></small>
       </div>
@@ -70,6 +71,7 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
       <div class="kv"><span>公信力</span><b data-result-cred>{{ signed(num('cred')) }}</b></div>
       <div class="kv"><span>廣告（進預算）</span><b data-result-ad>{{ money(num('ad')) }}</b></div>
       <div class="kv"><span>打賞</span><b data-result-tips>{{ money(num('tips')) }}（你拿到 {{ money(num('tips_pc')) }}）</b></div>
+      <div v-if="typeof data.tickets === 'number'" class="kv"><span>門票</span><b data-result-tickets>{{ money(num('tickets')) }}（你拿到 {{ money(num('tickets_pc')) }}）</b></div>
       <div v-if="num('fame')" class="kv"><span>豔名</span><b>{{ signed(num('fame')) }}</b></div>
       <div v-if="num('reco')" class="kv"><span>推薦權重</span><b>{{ signed(num('reco')) }}</b></div>
       <p v-if="data.exposed" class="warn-t" data-exposed>藏在裡頭的假料被人拆穿了。</p>

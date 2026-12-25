@@ -271,6 +271,10 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
             if m.group(1) != '無名':   # 「信譽無名」不寫（AUDIT-quests Q15：開頭第一次檢查就成立）
                 add('rep', {'min': REP_WORDS[m.group(1)]})
             continue
+        m = re.match(r'^信譽\s*' + _N + r'$', seg_n)
+        if m:   # 直接寫數字（不照階；v0.1.6 S4，機師線 ④）：`rep` 鍵只收階，數字用核心的條件
+            req.setdefault('all', []).append({'kind': 'rep', 'min': to_int(m.group('n'))})
+            continue
         m = re.match(r'^(?:(?P<w>[一-鿿A-Za-z·]{1,8}?)(?:的)?)?(?:和(?P<w2>[一-鿿A-Za-z·]{1,8}?)的)?親密度\s*(?:≥|>=|至少)?\s*' + _N + r'\s*(?:以上)?$', seg_n)
         if m:
             who = m.group('w2') or m.group('w') or ''

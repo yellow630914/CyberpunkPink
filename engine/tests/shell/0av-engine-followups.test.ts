@@ -12,7 +12,7 @@ import {
   sameSentence, sanitizeJudgment, sentenceInLine,
 } from '../../src'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
-import { inputOf } from '../../src/shell/ai/fakeProvider'
+import { resultsOf } from '../../src/shell/ai/fakeProvider'
 import { chooseOption, directorFeature, eventRunFeature, eventView } from '../../src/features/director'
 import { arrive, worldFeature, worldView } from '../../src/features/world'
 import { worldBlockAt } from '../../src/features/world/model'
@@ -30,7 +30,7 @@ const PROSE = '雨下得很大，霓虹在積水裡碎成一片一片的粉色�
 const PROSE_B = '巷口的自動販賣機吐出一罐熱咖啡，罐身印著已經倒閉的公司標誌。'
 /** 寫正文的回應：正文 + 每一行都寫到的 <covered>。 */
 const narrateWith = (text: string, extra: Partial<FakeReply> = {}) => (req: AiRequest): FakeReply => {
-  const results = inputOf<{ results?: string[] }>(req).results ?? []
+  const results = resultsOf(req)
   return { text: `${text}\n<covered>${results.map((_, i) => i + 1).join(',')}</covered>`, ...extra }
 }
 /** 假的服務商算一次請求的輸入 token（和 FakeProvider 的 done 事件同一個算法）。 */

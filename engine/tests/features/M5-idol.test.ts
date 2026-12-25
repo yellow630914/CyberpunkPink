@@ -72,6 +72,7 @@ function toy(o: Opts): Feature {
       k.content.defineKind({ kind: 'district', owner: 'idol_toy', validate: () => [] })
       const def = (kind: string, name: string, extra: Rec = {}) => k.meters.define({ kind, owner: 'idol_toy', name, min: 0, max: 100, start: 0, keyed: 'none', ...extra } as never)
       def('hostility', '敵對值', { keyed: 'faction' })
+      def('favor', '好感', { keyed: 'faction', start: 10 })
       if (!o.noChannelMeters) def('credibility', '公信力', { start: 50 })
       if (!o.noSubs && !o.noChannelMeters) def('subs', '訂閱', { max: Infinity })
       if (!o.noAbility) {
@@ -255,6 +256,48 @@ describe('動用與做過頭（V42）', () => {
     const e = make({ clue: true })
     setPop(e, 20)
     expect(useGuard(e.k, e.state, { what: 'errand' }).changes.some((x) => x.op === 'flag')).toBe(false)
+  })
+
+  it('打聽把線索寫進結果與摘要；帶話讓當地第一個勢力好感 +1（規則表 errand.favor），結果與摘要寫得出來；沒有勢力的地方照實說（fix-v016 決定⑤）', () => {
+    const c = make({ clue: true })
+    setPop(c, 80)
+    guardDie(c, 'pc', (n) => n > 3)
+    const ask = c.commit(useGuard(c.k, c.state, { what: 'ask' }))[0]!
+    expect(ask.narration!.results!.join()).toContain('你得到一則線索。')
+    expect(ask.outcome.summary).toContain('你得到一則線索。')
+    guardDie(c, 'pc', (n) => n > 3)
+    const r = c.commit(useGuard(c.k, c.state, { what: 'errand' }))[0]!
+    expect(meter(c, 'favor', 'f_alpha')).toBe(11)
+    expect(meter(c, 'favor', 'f_beta')).toBe(10)
+    expect(r.narration!.results!.join()).toContain('好感（阿爾法）：+1')
+    expect(r.outcome.summary).toContain('好感（阿爾法）：+1')
+    expect(r.timeline[0]!.data!.effect_lines).toEqual(['好感（阿爾法）：+1'])
+    guardDie(c, 'pc', (n) => n > 3)
+    c.commit(useGuard(c.k, c.state, { what: 'ask' }))
+    expect(meter(c, 'favor', 'f_alpha')).toBe(11)
+    const bare = make({ noFactions: true })
+    setPop(bare, 20)
+    guardDie(bare, 'pc', (n) => n > 3)
+    expect(useGuard(bare.k, bare.state, { what: 'errand' }).narration!.results!.join()).toContain('沒有哪一家')
+    const off = make({ rules: { errand: { favor: 0 } } })
+    setPop(off, 20)
+    off.commit(useGuard(off.k, off.state, { what: 'errand' }))
+    expect(meter(off, 'favor', 'f_alpha')).toBe(10)
+    expect([DEFAULT_IDOL_RULES.errand, ruleProblems({ errand: { favor: 1.5 } }).length]).toEqual([{ favor: 1 }, 1])
+  })
+
+  it('人氣往上跨過 20、40、60、80 時報告多寫一行；沒跨過、往下掉、不是偶像的不寫（fix-v016）', () => {
+    const g = make()
+    const lineOf = (changes: Change[]): string => (give(g, changes)[0]!.narration?.results ?? []).join('')
+    const by = (delta: number, key = 'pc'): Change[] => [{ op: 'meter', kind: 'popularity', key, delta } as Change]
+    expect(lineOf(by(19))).toBe('')
+    expect(lineOf([...by(-1), ...by(2)])).toContain('人氣過了 20，親衛隊升到 1 級：十幾個熟面孔。')
+    expect(lineOf(by(3))).toBe('')
+    expect(lineOf(by(-5))).toBe('')
+    expect(lineOf(by(50))).toContain('人氣過了 60，親衛隊升到 3 級')
+    expect(lineOf(by(99))).toContain('人氣過了 80，親衛隊升到 4 級')
+    expect(lineOf(by(30, 'fan'))).toBe('')
+    expect(lineOf(by(20, 'bud'))).toContain('夥伴的人氣過了 20')
   })
 
   it('做過頭：固定骰子 2 中、3 不中；中了 went_too_far +1、報告帶 guard_trouble、那一區第一個勢力敵對值 +1', () => {
@@ -524,7 +567,7 @@ describe('握手會（整合：真的 channel 開公演）', () => {
     expect(toMinutes(g.state.time) - t0).toBe(480)
     expect(pop(g)).toBe(10 + 6 + 2) // 公演爆 +6、握手會 +2
     expect(g.state.actors.pc!.load).toBe(5)
-    expect(g.state.money.cred - cred0).toBe(Math.floor(3000 * 0.02 * 1.5)) // 製作費從頻道的預算付，打賞進主角的口袋
+    expect(g.state.money.cred - cred0).toBe(Math.floor(3000 * 0.02 * 1.5) + 100 * 1.5 * 0.6) // 製作費從頻道的預算付，打賞與門票進主角的口袋（握手會的倍率不乘門票）
     // M5 收尾修正批乙 13①：選了握手會，報告多帶 handshake 觸發點（channel 把答案裡的 triggers 接上）
     expect(r.triggers).toEqual([
       { point: 'episode', where: expect.objectContaining({ show: 'concert', host: 'pc' }) },

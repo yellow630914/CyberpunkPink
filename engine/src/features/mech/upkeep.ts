@@ -8,9 +8,9 @@
 // 掛點 bill.collect、bill.settled 是 features/bills 宣告的：這裡只認名字與格式，不 import。
 
 import type { Change, GameState, Kernel } from '../../core'
-import { billableAt, frameName, mondayOf, nameOf, upkeepAmount } from './garage_common'
+import { billableAt, mondayOf, nameOf, upkeepAmount } from './garage_common'
 import { spiritLines, spiritSettled } from './spirit'
-import { frameOf, mechRules, OWNER } from './model'
+import { OWNER, frameOf, frameWord, mechRules } from './model'
 import { mechsOf } from './own'
 import { mechStateOf, hullMax } from './ownview'
 import type { MechUnit } from './own'
@@ -49,7 +49,7 @@ export function upkeepLines(k: Kernel, state: GameState, week: number): UpkeepLi
     if (!billableAt(k, state, m, monday)) continue
     const amount = upkeepAmount(k, m)
     if (amount <= 0) continue
-    const name = frameName(k, m)
+    const name = frameWord(k, m)
     const coef = frameOf(k, m.frame)?.repair_coef ?? 1
     out.push({
       id: upkeepId(m.id), owner: OWNER, name: m.pilot === state.pc ? `${name}整備` : `${nameOf(state, m.pilot)}的${name}整備`, kind: 'due', amount, order: rules.upkeep_order, pay: 'cred',

@@ -21,6 +21,9 @@ const warm = (g: Game, id: string = M6_HEBO): void => {
 
 type Rec = Record<string, any>
 
+/** <cast> 的 id（一行「id：名字」）。 */
+const castIds = (req: AiRequest): string[] => sectionOf(req, 'cast')!.split('\n').map((l) => l.split('：')[0]!)
+
 describe('不變式 2838：打工第一次上班才生的雇主，算關係看得到他（待修 #26）', () => {
   const ROLE_JOB: Rec = {
     id: 'j_aw_shop', name: '顧店', facility: 'fac_shop', district: 'tw_hive', wage: 10, pay: 'cash',
@@ -41,8 +44,7 @@ describe('不變式 2838：打工第一次上班才生的雇主，算關係看�
     const boss = jobStateOf(game.state, 'j_aw_shop').employer!
     expect(boss).toMatch(/^emp_/)
     expect(r.run.steps.find((s) => s.id === 'relate')?.status).not.toBe('skipped')
-    const input = JSON.parse(sectionOf(fake!.requestsFor('relate')[0]!, 'input')!) as Rec
-    expect((input.cast as Rec[]).map((c) => c.id)).toEqual([boss])
+    expect(castIds(fake!.requestsFor('relate')[0]!)).toEqual([boss])
   })
 
   it('第二次上班（他已經在狀態裡）照舊算他', async () => {
@@ -50,14 +52,12 @@ describe('不變式 2838：打工第一次上班才生的雇主，算關係看�
     await game.commitNarrated(shift(game.k, game.state, 'j_aw_shop', 2), { mode: 'new' })
     await game.commitNarrated(shift(game.k, game.state, 'j_aw_shop', 2), { mode: 'new' })
     const boss = jobStateOf(game.state, 'j_aw_shop').employer!
-    const input = JSON.parse(sectionOf(fake!.requestsFor('relate')[1]!, 'input')!) as Rec
-    expect((input.cast as Rec[]).map((c) => c.id)).toEqual([boss])
+    expect(castIds(fake!.requestsFor('relate')[1]!)).toEqual([boss])
   })
 
   it('算關係交的雇主變更接在生人之後套用：第一次上班 AI 給他 +3 與一句記憶，記憶接在生人之後、親密度只有班自己的那一筆（0bp）', async () => {
     const reply = (req: AiRequest): FakeReply => {
-      const input = JSON.parse(sectionOf(req, 'input')!) as Rec
-      return { json: { items: [{ id: input.cast[0].id, amount: 3, memory: '她看你把貨架理得很整齊。' }] } }
+      return { json: { items: [{ id: castIds(req)[0], amount: 3, memory: '她看你把貨架理得很整齊。' }] } }
     }
     const { game } = make({ byTask: { relate: [reply] } })
     const r = await game.commitNarrated(shift(game.k, game.state, 'j_aw_shop', 2), { mode: 'new' })

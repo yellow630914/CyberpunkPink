@@ -287,10 +287,10 @@
     },
     "brief": {
       "type": "string",
-      "pattern": "^(?=.*\\S)[^{}]*(\\{(faction|district|place|fixer)\\}[^{}]*)*$",
+      "pattern": "^(?=.*\\S)[^{}]*(\\{(faction|employer|district|place|fixer)\\}[^{}]*)*$",
       "x-cpp": {
         "label": "簡介",
-        "help": "一句帶空格的話：可以用 {faction}、{district}、{place}、{fixer}。",
+        "help": "一句帶空格的話：可以用 {faction}（目標）、{employer}（委託人）、{district}、{place}、{fixer}。",
         "widget": "longtext"
       }
     },

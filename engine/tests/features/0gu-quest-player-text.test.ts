@@ -81,10 +81,10 @@ describe('0gu：選項帶的標籤不是整條線的標籤', () => {
 })
 
 describe('0gw：構裝店 construct_store', () => {
-  it('正式包有 construct_store，功能與規則包一致（買、賣、construct_shop）', () => {
+  it('正式包有 construct_store，功能與規則包一致（買、賣、修理構裝、construct_shop）', () => {
     const t = FORMAL.content.facility_type!.find((x) => x.id === 'construct_store')
     expect(t).toBeTruthy()
-    expect(t!.functions).toEqual(['buy', 'sell'])
+    expect(t!.functions).toEqual(['buy', 'sell', 'repair_construct'])
     expect(t!.construct_shop).toBe(true)
   })
 })

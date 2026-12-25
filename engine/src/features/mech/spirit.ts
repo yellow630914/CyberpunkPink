@@ -11,9 +11,9 @@
 // 掛點 bill.collect、bill.settled 是 features/bills 宣告的：這裡只認名字與格式，不 import。
 
 import type { BattleUnit, Change, GameState, Kernel, RollPart } from '../../core'
-import { billableAt, frameName, mondayOf, nameOf, spiritAmount, spiritBranded, spiritLapsed, weekOf } from './garage_common'
+import { billableAt, mondayOf, nameOf, spiritAmount, spiritBranded, spiritLapsed, weekOf } from './garage_common'
 import { framePrice } from './parts'
-import { ensureExt, frameOf, isMech, mechExt, mechRules, OWNER, readyOf } from './model'
+import { OWNER, ensureExt, frameOf, frameWord, isMech, mechExt, mechRules, readyOf } from './model'
 import { mechOf, mechsOf } from './own'
 import type { MechUnit } from './own'
 import { hullTraits } from './traits'
@@ -55,7 +55,7 @@ export function spiritLines(k: Kernel, state: GameState, week: number): SpiritLi
     if (!billableAt(k, state, m, monday)) continue
     const amount = spiritAmount(k, m)
     if (amount <= 0) continue
-    const name = frameName(k, m)
+    const name = frameWord(k, m)
     out.push({
       id: spiritId(m.id), owner: OWNER, name: m.pilot === state.pc ? `${name}器靈訂閱` : `${nameOf(state, m.pilot)}的${name}器靈訂閱`, kind: 'due', amount, order: rules.spirit_order, pay: 'cred',
       detail: `骨架價 ${framePrice(frameOf(k, m.frame))} × ${Math.round(rules.spirit_rate * 10000) / 100}%`,
@@ -113,7 +113,7 @@ export function spiritSub(k: Kernel, state: GameState, m: MechUnit): SpiritSubVi
   const weekly = spiritAmount(k, m)
   if (weekly <= 0) return undefined
   const week = weekOf(k, state) + 1
-  const name = frameName(k, m)
+  const name = frameWord(k, m)
   return {
     name: m.pilot === state.pc ? `${name}器靈訂閱` : `${nameOf(state, m.pilot)}的${name}器靈訂閱`, weekly, owed: m.spirit_owed ?? 0,
     next_due: spiritLines(k, state, week).find((l) => l.id === spiritId(m.id))?.amount ?? 0, next_at: mondayOf(k, week),

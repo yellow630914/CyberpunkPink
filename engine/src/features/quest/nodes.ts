@@ -2,8 +2,8 @@
 // 把資料裡的一個任務點「編譯」成執行器要的樣子（條件、結果、選項、隊友、標籤），算「這一點現在開不開著」「站的地方對不對」「還缺哪些隊友」。
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
-import type { ActorId, BattleEntryOpts, Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { battleEntrants, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import type { ActorId, BattleEntryBlock, BattleEntryOpts, Condition, ContentEntry, GameState, Kernel } from '../../core'
+import { NO_BRIDGE_LACK, battleEntrants, entryWho, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -253,10 +253,28 @@ export function escortOf(k: Kernel, state: GameState, raw: Raw | null | undefine
 /** 問 battleEntrants 時的選項：這一步寫了帶潛（換得到人）就帶主角（一位帶一位，和 deck.lend 一樣只帶一個人）。 */
 export const escortEntryOpts = (state: GameState, escort: EscortSpec | null): BattleEntryOpts => (escort && state.pc ? { escort: [state.pc as ActorId] } : {})
 
+/** 上不了內海的人缺什麼（「你沒有甲板」）：甲板裝上了、還在休養的寫還要多久（掛點 deck.source 的回答，只認格式；v0.1.6 S4）。 */
+export function lackText(k: Kernel, state: GameState, x: BattleEntryBlock): string {
+  const who = entryWho(state, x.id)
+  if (x.lack !== NO_BRIDGE_LACK) {
+    const src = (k.hooks.run.bind(k.hooks) as unknown as (name: string, payload: unknown) => Array<{ result: unknown }>)('deck.source', { state, actor: x.id })[0]?.result
+    const left = isRecord(src) && src.ready === false && typeof src.left === 'number' ? src.left : 0
+    if (left > 0) return `${who}的甲板還在休養，還要 ${left >= 60 ? `${Math.ceil(left / 60)} 小時` : `${left} 分鐘`}`
+  }
+  return `${who}${x.lack}`
+}
+/** 一個都上不了內海時的原因：每個人一句接起來。 */
+export const netOutWhy = (k: Kernel, state: GameState, out: readonly BattleEntryBlock[]): string => out.map((x) => `${lackText(k, state, x)}，不能在內海戰鬥。`).join('')
+
+/** 這個人在內海打得了人嗎（條件 has_deck 的 weapon，甲板的功能註冊；沒有人註冊當作可以）。 */
+export const netArmed = (k: Kernel, state: GameState, actor: string): boolean =>
+  !k.conditions.kinds().includes('has_deck') || k.conditions.test({ kind: 'has_deck', weapon: true } as unknown as Condition, { state, stats: k.stats, timeRules: k.timeRules, actor })
+
 /**
  * 這個動作現在做不做得了（玩法與人）：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有），
  * 但隊上要有人進得了內海（核心的 battleEntrants：有橋、有甲板；0dk，dev/adr/0097，CYBERSPACE 2.3 節）——一個都進不去時原因是每個人那一句接起來。
- * netfight 寫了 escort（0dn）：沒有甲板的主角由帶的人帶潛，照樣進得去（raw 是這一步的任務點或選項；沒給照沒寫 escort 算）。
+ * 進得去的人一件武器構裝都沒裝也擋（進去只能拔線；v0.1.6 S4）。
+ * netfight 寫了 escort（0dn）：沒有甲板的主角由帶的人帶潛、有甲板沒裝武器構裝的借武器構裝，照樣進得去（raw 是這一步的任務點或選項；沒給照沒寫 escort 算）。
  * 其餘一定做得了。沒問題是 null。「這裡」的灰掉、視窗的 locked、actNode 都讀它。
  */
 export function playBlock(k: Kernel, state: GameState, kind: string | null, raw?: Raw | null): string | null {
@@ -264,8 +282,12 @@ export function playBlock(k: Kernel, state: GameState, kind: string | null, raw?
     if (!k.activity.get(kind)) return NO_PLAY
   }
   if (kind === 'netfight') {
-    const e = battleEntrants(k, state, state.party, 'net', escortEntryOpts(state, escortOf(k, state, raw)))
-    if (e.in.length === 0 && e.out.length > 0) return e.out.map((x) => x.why).join('')
+    const spec = escortOf(k, state, raw)
+    const e = battleEntrants(k, state, state.party, 'net', escortEntryOpts(state, spec))
+    if (e.in.length === 0 && e.out.length > 0) return netOutWhy(k, state, e.out)
+    if (e.in.length > 0 && !e.in.some((id) => (spec !== null && id === state.pc) || netArmed(k, state, id))) {
+      return e.in.length === 1 ? `${entryWho(state, e.in[0]!)}的甲板上沒有裝武器構裝，不能在內海戰鬥。` : '進得了內海的人甲板上都沒有裝武器構裝，不能在內海戰鬥。'
+    }
   }
   return null
 }
@@ -279,4 +301,11 @@ export function optionVisible(k: Kernel, state: GameState, o: CompiledOption, bl
   if (alliesMissing(state, o.allies).length > 0) return false
   if (!tagsAllowed(state.rules, o.tags)) return false
   return !o.flags.some((f) => blocked.has(f))
+}
+
+/** 這一步的動作現在做不了的原因（playBlock）：choice 是看得到的選項每一個都做不了時的第一個原因；做得了是 null。 */
+export function stepBlock(k: Kernel, state: GameState, c: CompiledNode, blocked: ReadonlySet<string>): string | null {
+  if (c.kind !== 'choice') return playBlock(k, state, nodeAction(c), c.raw)
+  const reasons = c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => playBlock(k, state, o.action, o.raw))
+  return reasons.length > 0 && reasons.every((r) => r !== null) ? reasons[0]! : null
 }

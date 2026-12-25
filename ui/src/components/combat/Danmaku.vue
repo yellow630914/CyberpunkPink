@@ -37,8 +37,10 @@ function push(text: string, kind?: Fly['kind']) {
   const w = setTimeout(() => { timers.delete(w); queued--; go() }, start - now)
   timers.add(w)
 }
+/** 收掉畫面上的與排著隊的（收播時用） */
+function clear(): void { timers.forEach(clearTimeout); timers.clear(); queued = 0; items.value = []; laneFree.fill(0) }
 onBeforeUnmount(() => timers.forEach(clearTimeout))
-defineExpose({ push })
+defineExpose({ push, clear })
 </script>
 
 <template>

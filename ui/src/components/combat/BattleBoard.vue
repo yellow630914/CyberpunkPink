@@ -54,11 +54,11 @@ const escort = computed(() => escortNote(engine.battle))
 
 /**
  * 一張卡片上的標記（引擎給的：閃斷、被停用的構裝、破損、標記、檔位）；只有內海才有。
- * 藏起來的敵人也畫（0kw）：讀的是畫面看到的那一份——狀態已經被引擎篩成我方放的，檔位與破損只有我方有（netBattle 只列我方），標記是我方打上去的
+ * 藏起來的敵人也畫（0kw）：讀的是畫面看到的那一份——狀態已經被引擎篩成我方放的，檔位只有我方有（netBattle 只列我方），標記是我方打上去的；敵方的破損看得到的才寫
  */
 function marksOf(u: CellUnit): UnitMark[] {
   if (!isNet.value) return []
-  return unitMarks(u, battle.value?.units[u.id], net.value?.units.find((x) => x.unit === u.id))
+  return unitMarks(u, battle.value?.units[u.id], net.value?.units.find((x) => x.unit === u.id), (id) => engine.contentName('construct', id))
 }
 /** 斷路標記的說明（引擎的規則：到第 until 輪結束前，這一格換不了位、補不進來） */
 function cutLabel(until: number): string {

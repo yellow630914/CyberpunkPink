@@ -7,7 +7,7 @@ import { useReportText } from '../lib/useReportText'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { EngineLogEntry } from '../lib/engineView'
-import { rollMargin } from '../lib/lifeView'
+import { POOL_NAME, rollMargin } from '../lib/lifeView'
 import { withAdultMark } from '../lib/adultMark'
 
 /**
@@ -81,6 +81,8 @@ const warn = (why: string) => ui.toast(why, 'warn')
       <p class="h">{{ view ? '剛才' : '結果' }}</p>
       <template v-if="!resultHasLive"><p v-for="(p, i) in result.prose" :key="i" class="prose" :data-no-convert="result.hasText ? '' : undefined" data-result-prose>{{ p }}</p></template>
       <LogLiveText :report-id="result.id" :thinking="result.thinking" show-text />
+      <!-- 正文換掉摘要之後，引擎的結算句（感載、狀態、生命這些沒有變更列的）用小字留在下面（長局 L9） -->
+      <p v-if="(resultHasLive || result.hasText) && result.summary" class="t-fine sum" data-result-summary>{{ result.summary }}</p>
       <div v-if="result.roll" class="roll" data-roll>
         <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）<template v-if="result.roll.hurt">・{{ result.roll.hurt.join('、') }}</template></span>
       </div>
@@ -100,6 +102,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
           <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why ?? o.locked ?? undefined" :data-opt="o.id" @click="why ? warn(why) : o.locked ? warn(o.locked) : choose(o.id)">
             <span class="ot" :data-adult="o.scene ? '' : undefined">{{ withAdultMark(o.text, o.scene) }}</span>
             <small v-if="o.check" class="chk">{{ o.check.skill_name }}（{{ o.check.attr_name }}）對 DC {{ o.check.dc }}・成功率 {{ o.check.chance }}%・{{ o.check.roller_name }}擲<template v-if="o.check.assist">・隊友協力 +2</template></small>
+            <small v-if="o.pay" class="chk" data-opt-pay>付 {{ o.pay.map((p) => `${POOL_NAME[p.wallet]} ${p.amount.toLocaleString('en-US')}`).join('、') }}</small>
             <small v-if="o.locked" class="why">{{ o.locked }}</small>
           </button>
         </div>
@@ -129,6 +132,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
 .free { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
 .free input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }
 .free input::placeholder { color: var(--ink-3); }
+.sum { margin: 0 0 var(--space-3); color: var(--ink-3); overflow-wrap: anywhere; }
 .result { margin-bottom: var(--space-4); padding: var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--a); min-width: 0; }
 .roll { border-left: 3px solid var(--a); padding-left: var(--space-3); margin: var(--space-3) 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .chg { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 800; }

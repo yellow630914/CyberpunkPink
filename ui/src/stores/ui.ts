@@ -52,6 +52,9 @@ export const useUi = defineStore('ui', () => {
 
   const top = computed(() => stack.value[stack.value.length - 1] ?? null)
 
+  /** 設定或存讀檔開著（底下那一層也算）：自己跳出來的事件、任務視窗等它關掉再出現 */
+  const systemOpen = computed(() => stack.value.some((d) => d.name === 'settings' || d.name === 'saves'))
+
   function open(name: DialogName, props: Record<string, unknown> = {}) {
     const entry = { id: seq++, name, props }
     if (stack.value.length >= 2) stack.value.splice(stack.value.length - 1, 1, entry)
@@ -107,5 +110,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
+  return { stack, top, systemOpen, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
 })

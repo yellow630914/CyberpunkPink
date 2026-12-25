@@ -594,7 +594,7 @@ describe('掃橋', () => {
       scan(g, gate({ need_class: 'member' }))
       expect(ids(g)).toEqual(['proceed', 'turn_back'])
       const o = eventView(g.k, g.state)!.options
-      expect(o[0]!.locked).toBe('這裡要社員的身分才進得去，你是市民，被攔了下來。')
+      expect(o[0]!.locked).toBe('這裡要社員的身分才進得去，你的橋 ID 不是，被攔了下來。')
       expect(scanView(g.k, g.state)!.steps[0]).toMatchObject({ id: 'identity', state: 'attention' })
       expect(() => choose(g, 'proceed')).toThrow('被攔了下來')
       choose(g, 'turn_back')

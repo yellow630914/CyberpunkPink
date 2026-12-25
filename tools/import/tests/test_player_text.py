@@ -289,6 +289,24 @@ class QuestTextIf(unittest.TestCase):
         self.assertEqual(br, [])
         self.assertEqual(len(moved), 1)
 
+    def test_party_sentence(self):
+        # v016-S6：「某人在隊上時，…」拆成 text_if；查不到人的名字不動
+        c = {'npc': [{'id': 'npc_jo', 'name': '喬'}, {'id': 'npc_p', 'name': '潘妮'}], 'quest': [{'id': 'q', 'nodes': [
+            {'id': '1', 'text': '十分鐘。潘妮在隊上時，她舉牌子。', 'success': {'text': '喬在隊上的話，她點頭。'}},
+            {'id': '2', 'text': '喬在隊上時，她走進來；喬不在隊上時，黛比託你帶話。'},
+            {'id': '3', 'text': '路人在隊上時，他笑。'},
+            {'id': '4', 'text': '潘妮在隊上時，她問你；'}]}]}
+        pt._quest_design_note_pass(c, [], {}, None)
+        n = c['quest'][0]['nodes']
+        self.assertEqual(n[0]['text'], '十分鐘。')
+        self.assertEqual(n[0]['text_if'], [{'requires': {'allies': ['npc_p']}, 'text': '潘妮舉牌子。'}])
+        self.assertEqual(n[0]['success'], {'text_if': [{'requires': {'allies': ['npc_jo']}, 'text': '喬點頭。'}]})
+        self.assertNotIn('text', n[1])
+        self.assertEqual(n[1]['text_if'], [{'requires': {'allies': ['npc_jo']}, 'text': '喬走進來。'},
+                                           {'requires': {'all': [{'kind': 'not', 'of': {'kind': 'in_party', 'who': 'npc_jo'}}]}, 'text': '黛比託你帶話。'}])
+        self.assertEqual(n[2], {'id': '3', 'text': '路人在隊上時，他笑。'})
+        self.assertEqual(n[3]['text_if'][0]['text'], '潘妮問你。')
+
     def test_pass_writes_text_if_after_text_and_not_in_extra(self):
         content = {'quest': [{'id': 'q', 'nodes': [{
             'id': '1', 'title': 'T', 'kind': 'choice', 'text': '敘事。有 `x_y` 時，她說好；沒有時，她說不好。',
@@ -319,7 +337,7 @@ class QuestTextIf(unittest.TestCase):
         self.assertNotIn('design_note', n)
 
     def test_formal_pack_text_if_shape(self):
-        """正式包：text_if 只有 requires（flags／flags_any／flags_none）與乾淨的 text；text 與 design_note 都不再留已拆出的句子。"""
+        """正式包：text_if 只有 requires（flags／flags_any／flags_none／allies／all）與乾淨的 text；text 與 design_note 都不再留已拆出的句子。"""
         with open(PACK, encoding='utf-8') as f:
             quests = json.load(f)['content']['quest']
         nodes = clauses = 0
@@ -337,7 +355,7 @@ class QuestTextIf(unittest.TestCase):
                     nodes += 1
                     clauses += len(items)
                     for it in items:
-                        ok = set(it) == {'requires', 'text'} and set(it['requires']) <= {'flags', 'flags_any', 'flags_none'} \
+                        ok = set(it) == {'requires', 'text'} and set(it['requires']) <= {'flags', 'flags_any', 'flags_none', 'allies', 'all'} \
                             and it['text'].strip() != '' and not pt._RE_TICK_ANY.search(it['text']) and not pt._RE_SNAKE.search(it['text']) \
                             and not pt._RE_BR_DESIGN.search(it['text']) and not pt._RE_COMMENT.search(it['text'])
                         if not ok:
@@ -345,8 +363,8 @@ class QuestTextIf(unittest.TestCase):
                     if where == '' and h.get('text') and pt.split_branch_sentence(h['text']):
                         bad.append((q['id'], n['id'], 'text 還留著分支句'))
         self.assertEqual(bad, [])
-        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；0dp-3 加 oth_tower9 ⑪「那盞燈」（1 個點、1 段）→ 23 個點、46 段；0dp-5 加 oth_graduation ①④⑤⑦⑧（5 個點、6 段）→ 28 個點、52 段；0dp-7 加 oth_dolly ⑤「傳教所的後門」（1 個點、1 段）→ 29 個點、53 段；0dp-5b 加 oth_blast（6 個點、11 段）→ 35 個點、64 段；0dp-6c 加 end_tape ④⑧⑨（3 個點、7 段）→ 38 個點、71 段；0ja 母帶 ⑧ 加有／沒有「end_fest_arashi_secret」兩段（同一個點）→ 38 個點、73 段；0ja 畢業 ④ 加「hoko_message_carried」一段（同一個點）→ 38 個點、74 段；0jb 加 fc_nora 3a、3b「三毛送食物進九號塔」各一段（2 個點、2 段）→ 40 個點、76 段；第三波內容修正（0me、0mf）把寫在註記裡的分支改成照條件顯示 → 48 個點、89 段；改轉換器或設計書時跟著改
-        self.assertEqual((nodes, clauses), (48, 89))
+        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；0dp-3 加 oth_tower9 ⑪「那盞燈」（1 個點、1 段）→ 23 個點、46 段；0dp-5 加 oth_graduation ①④⑤⑦⑧（5 個點、6 段）→ 28 個點、52 段；0dp-7 加 oth_dolly ⑤「傳教所的後門」（1 個點、1 段）→ 29 個點、53 段；0dp-5b 加 oth_blast（6 個點、11 段）→ 35 個點、64 段；0dp-6c 加 end_tape ④⑧⑨（3 個點、7 段）→ 38 個點、71 段；0ja 母帶 ⑧ 加有／沒有「end_fest_arashi_secret」兩段（同一個點）→ 38 個點、73 段；0ja 畢業 ④ 加「hoko_message_carried」一段（同一個點）→ 38 個點、74 段；0jb 加 fc_nora 3a、3b「三毛送食物進九號塔」各一段（2 個點、2 段）→ 40 個點、76 段；第三波內容修正（0me、0mf）把寫在註記裡的分支改成照條件顯示 → 48 個點、89 段；fix-v016 S6 加「某人在隊上時」與槿的第二段 → 59 個點、102 段；改轉換器或設計書時跟著改
+        self.assertEqual((nodes, clauses), (59, 102))
 
     def test_formal_pack_known_examples(self):
         with open(PACK, encoding='utf-8') as f:

@@ -127,6 +127,12 @@ def convert_shops(doc, out: str = OUT) -> dict:
                         unresolved.append(unres('shop', sid, 'ref', bsrc[b['id']]['line'], i, '店名對應的貨不存在或沒有定價，不上架（dict/shop_places.json extras）', hold=True))
                 if have:
                     e['fixed'] = have
+                # 逐間寫的成品（v0.1.6 S4：二手甲板行的入門甲板），接在基本款的成品後面
+                for i in (ex or {}).get('fixed_products', []):
+                    if i not in bps:
+                        unresolved.append(unres('shop', sid, 'ref', bsrc[b['id']]['line'], i, '店名對應的成品設計圖不存在，不上架（dict/shop_places.json extras）', hold=True))
+                    elif i not in e.get('fixed_products', []):
+                        e['fixed_products'] = [*e.get('fixed_products', []), i]
             # 快駭程式上架（0ku-QH）：dict 的 quickhacks 逐間寫（鍵是「街區/設施」），寫成 fixed_quickhacks；沒有定價的不上架
             qh = p.get('quickhacks', {}).get(f'{b["id"]}/{fid}')
             if qh:

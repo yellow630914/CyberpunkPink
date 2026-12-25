@@ -21,6 +21,8 @@ const STUBS: Feature = {
   id: 'test_stubs',
   install(k: Kernel) {
     for (const kind of ['district', 'block', 'path']) k.content.defineKind({ kind, owner: 'test', validate: () => [] })
+    // 甲板的等級（真的由 deck 定義；裝在義體欄位裡，不寫在 ext.deck）
+    k.stats.defineStat({ id: 'deck_grade', owner: 'test', name: '甲板等級', min: 0, base: (s, a) => Number(s.actors[a]?.ext.toy_deck ?? 0) })
   },
 }
 
@@ -88,7 +90,7 @@ const make = (o: Opts = {}) => {
   const { game, fake } = makeGame({
     features: o.features ?? ALL_FEATURES, content: [pack], seed: 7,
     // 主角：帶一台甲板（隊上有人帶甲板才讀得了橋）、背包裡有幾件禮物
-    pc: { ext: { deck: { grade: 2 } }, ...(o.pc ?? {}) },
+    pc: { ext: { toy_deck: 2 }, ...(o.pc ?? {}) },
     patch: { time: { day: 3, hour: 10, minute: 0 }, inventory: [{ id: 'it_flower', qty: 2 }, { id: 'it_bread', qty: 1 }, { id: 'it_black', qty: 1 }, { id: 'it_junk', qty: 1 }] },
     ...(o.fake !== undefined ? { fake: o.fake } : {}),
   })
@@ -604,6 +606,10 @@ describe('快駭讀橋（6.4 節）', () => {
     // M6-people：不在這裡排在「沒有橋」前面（nearBlock 在每一種互動的最前面問）
     expect(row(h.g, 'npc_far', 'npc_read_bridge').reason).toBe('遠方的人不在這裡。')
     expect(row(h.g, 'npc_ann', 'npc_read_bridge').ok).toBe(true)
+    // 舊的紀錄 ext.deck 不算數，看的是衍生數值 deck_grade（fix-v016 L9 ⑯）
+    const old = make({ pc: { ext: { deck: { grade: 2 } } } })
+    know(old.g, 'npc_ann', 0)
+    expect(row(old.g, 'npc_ann', 'npc_read_bridge').reason).toBe('隊上沒有人帶甲板，沒辦法讀橋。')
     // 背包裡有帶 deck 標籤的東西也算
     const i = make({ pc: { ext: {} }, content: () => undefined })
     i.g.state.inventory.push({ id: 'it_deck', qty: 1 })

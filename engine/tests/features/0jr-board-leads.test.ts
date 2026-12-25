@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, ContentPack, Effect, GameState, MarkerDef } from '../../src'
-import { weekNumberOf } from '../../src'
+import { addMinutes, weekNumberOf } from '../../src'
 import type { Game } from '../../src/shell/game'
 import { cityEventsView } from '../../src/features/cityevent'
 import { openEventOf } from '../../src/features/director'
@@ -107,5 +107,22 @@ describe('0jr-A 2. 線索事件現在開不起來：回一句話，不記 done�
     expect(openEventOf(g.state)?.event).toBe('ev_jr_night')
     expect(readLeads(g.state).done[LEAD.id]).toBeDefined()
     expect(ok.map((r) => `${r.outcome.summary}${r.narration?.results?.join('') ?? ''}${r.timeline.map((b) => b.text).join('')}`).join('')).not.toContain('換個時間再來')
+  })
+
+  // v0.1.6 S4（C 二 2「握手請求」）：開不開得起來照走到的時間算，不是出發的時間；以前記了 done、事件卻開不出來
+  it('出發時還在時段裡、走到時過了時段：回「換個時間再來」，不記 done，線索留著', () => {
+    const g = makeWorldGame({ seed: 7, content: [pack], pc: CITY_PC, patch: { money: { cred: 500, cash: 300 } } }).game
+    const nightAt = (plus: number): boolean => g.k.conditions.test({ kind: 'time', segment: NIGHT } as never, { state: { ...g.state, time: addMinutes(g.state.time, plus) }, stats: g.k.stats, timeRules: g.k.timeRules } as never)
+    for (let i = 0; i < 40 && !poolOf(g.k, g.state, 'tw_hive', weekNumberOf(g.state.time)).some((c) => c.lead === LEAD.id); i++) passTime(g, 1440)
+    const cell = poolOf(g.k, g.state, 'tw_hive', weekNumberOf(g.state.time)).find((c) => c.lead === LEAD.id)!
+    for (let i = 0; i < 48 && !nightAt(0); i++) passTime(g, 60)
+    for (let i = 0; i < 24 && nightAt(60); i++) passTime(g, 60)
+    for (let i = 0; i < 60 && nightAt(1); i++) passTime(g, 1)
+    expect([nightAt(0), nightAt(1)]).toEqual([true, false])
+    standAt(g, 'tw_market', 'E1')
+    const said = walkTo(g, cell.place!.cell).map((r) => `${r.outcome.summary}${r.narration?.results?.join('') ?? ''}${r.timeline.map((b) => b.text).join('')}`).join('')
+    expect(said).toContain('這裡現在沒什麼動靜，換個時間再來。')
+    expect(openEventOf(g.state)).toBeFalsy()
+    expect(readLeads(g.state).done[LEAD.id]).toBeUndefined()
   })
 })

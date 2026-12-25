@@ -211,7 +211,7 @@ describe('對話畫面與互動選單（引擎的 interactions）', () => {
     // 階段是引擎的：和另一個引擎讀同一份存檔算的一樣
     const g = oracle(e)
     expect(e.people.stage('npc_day')).toEqual(affinityStage(meterOf(g.k, g.state, 'affinity', 'npc_day')))
-    expect(strip(await html(pinia, TalkDialog, { npcId: 'npc_day' }))).toContain(`${after}${e.people.stage('npc_day').name}`)
+    expect(strip(await html(pinia, TalkDialog, { npcId: 'npc_day' }))).toContain(`${after} ${e.people.stage('npc_day').name}`)
     // 第二次聊天：照樣能聊，但不再加親密度；畫面有提示
     expect(e.people.interactions('npc_day').find((r) => r.kind === 'npc_chat')!.note).toBe(CHAT_DONE_NOTE)
     expect(strip(await html(pinia, TalkDialog, { npcId: 'npc_day' }))).toContain('不會再加親密度')

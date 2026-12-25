@@ -23,13 +23,13 @@ import { buyBlock, buyDraft, modBlock, modDraft, modPrice, pickBlock, pickDraft,
 import { stashBlock, stashDraft, stashView } from './stash'
 import { vehiclesView } from './view'
 import {
-  CLASS_SET, DEFAULT_VEHICLE_RULE, EXT, MOD_EFFECT_KEYS, MOD_KIND, OLD_FIELDS, OWNER, RULE_KIND, SHOP_KIND, VEHICLE_KIND,
+  CLASS_NAME, CLASS_SET, DEFAULT_VEHICLE_RULE, EXT, MOD_EFFECT_KEYS, MOD_KIND, OLD_FIELDS, OWNER, RULE_KIND, SHOP_KIND, VEHICLE_KIND,
   activeOf, mechCarryOf, modProblems, modSlotsOf, readVehicles, ruleOf, ruleProblems, shopProblems, specOf, vehicleEntry, vehicleProblems,
 } from './model'
-import type { VehicleEntry, VehicleModEntry, VehicleShopEntry } from './model'
+import type { VehicleClass, VehicleEntry, VehicleModEntry, VehicleShopEntry } from './model'
 
 export {
-  DEFAULT_VEHICLE_RULE, activeOf, readVehicles, specOf,
+  CLASS_NAME, DEFAULT_VEHICLE_RULE, activeOf, modSlotsOf, readVehicles, specOf, vehicleEntry,
   buyBlock, buyDraft, sellBlock, sellDraft, pickBlock, pickDraft, repairBlock, repairDraft, modBlock, modDraft, modPrice, repairHere, shopHere,
   stashBlock, stashDraft, stashView, drive, driveArrival, driveBlock, driveQuote, driveTargets, vehiclesView, DRIVE_POINT,
 }
@@ -130,7 +130,7 @@ export const vehiclesFeature: Feature = {
         const v = vehicleEntry(k, o.id)
         return !!v && (c.class === undefined || v.class === c.class)
       }),
-      describe: (c) => (c.class === undefined ? '要有一台車' : `要有一台${c.class === 'motorcycle' ? '機車' : c.class === 'car' ? '汽車' : '浮空車'}`),
+      describe: (c) => (c.class === undefined ? '要有一台車' : `要有一台${CLASS_NAME[c.class as VehicleClass]}`),
     })
     k.conditions.register<Condition>({
       kind: 'has_vehicle', owner: OWNER, validate: () => [],

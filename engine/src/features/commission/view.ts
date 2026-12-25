@@ -32,7 +32,7 @@ export interface TrackNode {
   /** 揭開時：這個階段可選的面 */
   faces?: Face[]
   /** 做完或進行中的階段：選了什麼 */
-  chose?: { face: Face; branch?: string }
+  chose?: { face: Face; branch?: string; /** 選路時擲了（潛行、交涉）：過了沒有；fail 是照強攻走（長局第二輪 B12） */ roll?: 'pass' | 'fail' }
 }
 
 export interface LinkRow {
@@ -45,8 +45,10 @@ export interface LinkRow {
   /** 對第幾階段生效 */
   stage: number
   effect: LinkEffect
-  /** 已經用在哪個階段了（生效的那個階段已經開始） */
+  /** 用掉了：生效的那個階段已經開始，後面也沒有還會算它的輿論戰（opinion_stages 是空的） */
   used: boolean
+  /** 開場表（from_links）有這條連動、還沒開打的輿論戰在第幾階段：沒有指定階段的一列，後面每一場都算（長局第二輪 L12 ⑨） */
+  opinion_stages: number[]
   /** 還在前面等著用這條連動開出來的路的階段（分支寫了 need.link 的、還沒走到或正在選路的階段；效果用掉了路還在，畫面要分開講；0i8） */
   route_stages: number[]
   /** 大勝才給（M7-engine-followups-5 HE1；連動寫了 major_only 才帶） */
@@ -199,7 +201,7 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     return {
       index: n, name: stageName(run.def, n), state: st, known, decisive: n === total,
       ...(known ? { faces: Object.keys(s.faces) as Face[] } : {}),
-      ...(route ? { chose: { face: route.face, branch: route.branch } } : n === stage && run.face ? { chose: { face: run.face } } : {}),
+      ...(route ? { chose: { face: route.face, branch: route.branch, ...(route.roll ? { roll: route.roll } : {}) } } : n === stage && run.face ? { chose: { face: run.face } } : {}),
     }
   })
   const alertNow = run.step === 'play' && run.face === 'meat' && run.map && state.maps.instances[run.map] ? meterOf(k, state, 'alert', run.map) : run.alert
@@ -208,7 +210,11 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     const def = run.def.links[l.id]
     const target = def?.effect?.stage ?? (l.aux ? l.from : l.from + 1)
     const route_stages = done ? [] : run.def.stages.flatMap((st, i) => i + 1 >= stage && Object.values(st.faces).some((f) => f?.branches.some((b) => b.need && 'link' in b.need && b.need.link === l.id)) ? [i + 1] : [])
-    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done), route_stages, ...(def?.major_only ? { major_only: true as const } : {}) }
+    // 開場表的列：寫了 stage 的只在那一場算，沒寫的後面每一場都算（run.ts 的 opinionOf）。這一段已經選好輿論的路就是開打了
+    const rows = (run.def.opinion_setup?.from_links ?? []).filter((r) => r.link === l.id)
+    const ahead = (n: number): boolean => !done && n >= l.from + (l.aux ? 0 : 1) && (n > stage || (n === stage && (run.step === 'face' || (run.step === 'branch' && run.face === 'opinion'))))
+    const opinion_stages = rows.length === 0 ? [] : run.def.stages.flatMap((st, i) => (st.faces.opinion && ahead(i + 1) && rows.some((r) => r.stage === undefined || r.stage === i + 1) ? [i + 1] : []))
+    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: opinion_stages.length === 0 && (target < stage || (target === stage && run.step !== 'face' && !done)), opinion_stages, route_stages, ...(def?.major_only ? { major_only: true as const } : {}) }
   })
   const breatheWhy = breatheBlock(state, run) ?? k.activity.blockOf(state, 'commit:commission.breathe')
   const retreatWhy = k.activity.blockOf(state, 'commit:commission.retreat')

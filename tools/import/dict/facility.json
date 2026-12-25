@@ -3,8 +3,8 @@
     "name": "facility",
     "tool": "手寫（IMP-3-slice-a；IMP-3b 拿掉 names）",
     "purpose": "SITES 16 設施總表「功能」欄的中文詞→functions 的代碼。",
-    "functions": "功能詞→代碼：DATA 12 的 functions 清單（buy、sell、work、rest、heal、modify、info、job_board、train、travel、dive）對 SITES 16 表「功能」欄的詞：買、賣、打工、休息、治療、改造、情報、委託、學、交通、潛入內海。欄裡的其他詞（修護甲、代工、娛樂、戰鬥、下注……）沒有代碼，不轉，列在 unresolved。",
-    "prefix": "「買」「賣」開頭的詞（買、賣二手義體、賣廢料、賣家具……）照 buy、sell；其他詞要完全相同才算（打工、休息、治療、改造、學、情報、委託、交通、潛入內海）。",
+    "functions": "功能詞→代碼：DATA 12 的 functions 清單（buy、sell、work、rest、heal、modify、info、job_board、train、travel、dive、repair_construct）對 SITES 16 表「功能」欄的詞：買、賣、打工、休息、治療、改造、情報、委託、學、交通、潛入內海、修構裝。欄裡的其他詞（修護甲、代工、娛樂、戰鬥、下注……）沒有代碼，不轉，列在 unresolved。",
+    "prefix": "「買」「賣」開頭的詞（買、賣二手義體、賣廢料、賣家具……）照 buy、sell；其他詞要完全相同才算（打工、休息、治療、改造、學、情報、委託、交通、潛入內海、修構裝）。",
     "ids": "設施 id 讀 SITES 16 表的 id 欄（IMP-3b；L2），這份字典不再放「設施名→id」。"
   },
   "functions": {
@@ -18,7 +18,8 @@
     "情報": "info",
     "委託": "job_board",
     "交通": "travel",
-    "潛入內海": "dive"
+    "潛入內海": "dive",
+    "修構裝": "repair_construct"
   },
   "prefix": {
     "買": "buy",

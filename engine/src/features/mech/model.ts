@@ -423,6 +423,16 @@ export const hullGrade = (u: Pick<BattleUnit, 'hull'>): number => {
 export function frameOf(k: Pick<BattleKernel, 'content'>, id: string): MechFrame | undefined {
   return k.content.hasKind(FRAME_KIND) ? k.content.get<MechFrame>(FRAME_KIND, id) : undefined
 }
+/** 名字尾巴的等級記號（「回收者 I」）和這一台的等級相同時拿掉：句子自己會寫「（1 級）」，不重複，也不會和後面的中文黏在一起。 */
+export function plainFrameName(frame: { name: string; grade: number }): string {
+  const mark = ` ${['', 'I', 'II', 'III', 'IV', 'V'][frame.grade] ?? ''}`
+  return mark.length > 1 && frame.name.endsWith(mark) ? frame.name.slice(0, -mark.length).trimEnd() : frame.name
+}
+/** 接在句子裡的機體名字（「回收者修滿了」）；清單上單獨列出來的用 frameName，留著等級記號分得出哪一台。 */
+export function frameWord(k: Pick<BattleKernel, 'content'>, m: { frame: string }): string {
+  const f = frameOf(k, m.frame)
+  return f ? plainFrameName(f) : m.frame
+}
 
 export function weaponDefOf(k: Pick<BattleKernel, 'content'>, id: string): MechWeaponDef | undefined {
   return k.content.hasKind(WEAPON_KIND) ? k.content.get<MechWeaponDef>(WEAPON_KIND, id) : undefined

@@ -34,7 +34,7 @@ export function clockText(k: Pick<Kernel, 'timeRules'>, segments: readonly unkno
 }
 
 /** 星期的字（「週六」「週五、週六」）；沒寫或七天都有是空字串。 */
-function weekdayText(days: unknown): string {
+export function weekdayText(days: unknown): string {
   if (!Array.isArray(days)) return ''
   const set = [...new Set(days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6))].sort((a, b) => a - b)
   return set.length === 0 || set.length === 7 ? '' : set.map((d) => WEEKDAY_TEXT[d]).join('、')

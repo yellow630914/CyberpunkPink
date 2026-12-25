@@ -15,6 +15,7 @@ import { itemInfoOf, type InfoNames } from '../../src/lib/itemInfo'
 import { lineFacts, outTextWidth, regionLayout, stationLabel, stopLabel } from '../../src/lib/mapView'
 import { netBattleLeaveTo } from '../../src/lib/netrunView'
 import { nextStepMarkers } from '../../src/lib/questNext'
+import { markerToast } from '../../src/lib/questView'
 import { effectText } from '../../src/lib/bodyView'
 import stageSrc from '../../src/components/commission/StageDialog.vue?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
@@ -42,9 +43,11 @@ describe('穿戴與背包', () => {
 
 describe('任務下一步與內海回頭', () => {
   const group = (next: Array<{ node: string; title: string; why: string; where?: unknown }>): QuestLogGroup[] => [{ id: 'g', name: 'g', quests: [{ id: 'q1', title: '任務一', status: 'active', open: [], next } as never] } as never]
-  it('nextStepMarkers：沒有開著的點、下一步有 where（回家）時列成一列；沒有 where 的不列', () => {
+  it('nextStepMarkers：沒有開著的點、下一步有 where（回家）時列成一列；沒有 where 的也列，點了說還沒有固定的地方（v0.1.6 S4：「骨架」只差信譽）', () => {
     const list = nextStepMarkers(group([{ node: '3', title: '隔間', why: '要在自己的住處', where: { kind: 'home', id: 'main', name: '回家' } }, { node: '4', title: '別的', why: '時間還沒到' }]))
-    expect(list).toHaveLength(1)
+    expect(list).toHaveLength(2)
+    expect(markerToast(list[1]!)).toBe('這一步還沒有固定的地方。')
+    expect(list[1]!.title).toContain('別的（還缺：時間還沒到）')
     expect(list[0]!.where).toMatchObject({ kind: 'home' })
     expect(list[0]!.title).toContain('隔間')
   })

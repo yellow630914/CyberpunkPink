@@ -79,9 +79,9 @@ describe('0hi 4：跨街區的下一步', () => {
     expect(rows[0]!.title).toBe('記憶卡：把卡放進讀卡機（還缺：要在自己的住處）')
     expect(nextStepMarkers(log(), 4, new Set(['q1/5'])).map((m) => m.node)).toEqual(['4'])
   })
-  it('日誌的任務點轉成標記；沒寫在哪的不轉', () => {
+  it('日誌的任務點轉成標記；沒寫在哪的地點是空的', () => {
     const q = log()[0]!.quests[0]!
     expect(markerOfOpen(q, q.open[0]!)).toMatchObject({ quest: 'q1', node: '4', role: 'report', status: 'active' })
-    expect(markerOfOpen(q, { node: 'z', title: 'z', where: null })).toBeNull()
+    expect(markerOfOpen(q, { node: 'z', title: 'z', where: null }).where.name).toBe('')
   })
 })

@@ -58,7 +58,7 @@ describe('fix-long 11：送禮的東西與附言', () => {
     await s.g.act({ kind: 'npc_gift', target: FRIEND, item: item.id, note } as never)
     const gift = { item: item.name, note }
     expect(inputOf<Rec>(s.req('judge')).action.gift).toEqual(gift)
-    expect(inputOf<Rec>(s.req('relate')).report.gift).toEqual(gift)
+    expect(requestReport<Rec>(s.req('relate')).gift).toEqual(gift)
     expect(requestReport<Rec>(s.req('narrate')).gift).toEqual(gift)
     await s.g.act({ kind: 'free', text: '四處看看' })
     expect(inputOf<Rec>(s.fake!.requestsFor('judge')[1]!).action).not.toHaveProperty('gift')

@@ -7,6 +7,7 @@
 //   地點  每個功能回答自己管的、主角現在所在的網內地點（潛入、網內的區、深海的海域、群落……），照 rank 外到內排；
 //         寫正文的報告多 net.where（一行「名字：是什麼」），場景層的地點只用回答帶的 ref（sceneHere），注入資料的 here 寫網內的地點。
 //   存在  回答 who 裡網內的存在（流竄 AI）：名字與幾行設定，進寫正文的 net.beings；這一份的對象（relate.cast 回的）也列進 people。
+// 內海的戰鬥正在打、沒有人回答地點時（任務直接開的內海戰，不經潛入），補一個地點「內海」（NET_BATTLE_PLACE），衣服、武器、物價才不會照現實給。
 // 沒有功能回答（最小資料、不在網內）時什麼都不加，請求和以前逐位元組相同。字原樣照抄（內容與玩家寫的字不篩選、不改寫；只截長度）。
 
 import type { GameState, ReportDraft } from '../../core/types'
@@ -53,6 +54,12 @@ export interface NetFrame {
   edge?: NetEdge
 }
 
+/** 內海的戰鬥正在打，沒有功能回答人在哪時的地點（任務的內海戰鬥直接開打，沒有潛入、也沒有一趟行程）。 */
+export const NET_BATTLE_PLACE: Readonly<NetPlace> = { rank: 10, name: '內海', what: '網路空間：這一場在網內打，意識在網內，身體留在現實' }
+const inNetBattle = (state: GameState): boolean => state.battle?.mode === 'net'
+/** 沒有人會回答 ai.net、也不在內海的戰鬥裡：不用問。 */
+const noNet = (k: Kernel, state: GameState): boolean => k.hooks.owners('ai.net').length === 0 && !inNetBattle(state)
+
 /** 沒有人回答時的結果（每次一份新的）。 */
 const emptyNet = (): NetFrame => ({ places: [], refs: [], beings: [] })
 
@@ -83,7 +90,7 @@ function beingsOf(owner: string, v: unknown): NetBeing[] {
  * 地點照 rank 排（穩定排序：同 rank 照功能安裝的順序）；ref 去重；存在照 who 的順序排、同一個 id 只留第一個、最多 NET_BEINGS_MAX 位。
  */
 export function netFrameOf(k: Kernel, state: GameState, q: { draft?: ReportDraft; who?: readonly string[] } = {}): NetFrame {
-  if (k.hooks.owners('ai.net').length === 0) return emptyNet()
+  if (noNet(k, state)) return emptyNet()
   const who = [...new Set((q.who ?? []).filter(isText))]
   const changed = k.strict ? readGuard(state) : null
   const answers = k.hooks.run('ai.net', { state, ...(q.draft ? { draft: q.draft } : {}), who })
@@ -98,6 +105,7 @@ export function netFrameOf(k: Kernel, state: GameState, q: { draft?: ReportDraft
     if (r.place !== undefined) places.push(placeOf(owner, r.place))
     if (r.beings !== undefined) for (const b of beingsOf(owner, r.beings)) if (!found.has(b.id)) found.set(b.id, b)
   }
+  if (places.length === 0 && inNetBattle(state)) places.push({ ...NET_BATTLE_PLACE })
   const sorted = places.map((p, i) => ({ p, i })).sort((a, b) => a.p.rank - b.p.rank || a.i - b.i).map((x) => x.p)
   const refs: DescRef[] = []
   for (const p of sorted) if (p.ref && !refs.some((r) => r.kind === p.ref!.kind && r.id === p.ref!.id)) refs.push({ ...p.ref })
@@ -157,7 +165,7 @@ export function netWhoOf(k: Kernel, state: GameState, ids: readonly string[]): s
 
 /** 寫正文用的 netFrameOf：who 是 ids 接著身邊看得到的人（netWhoOf）。沒有人回答 ai.net 時不算 who（不排全圖的人）。 */
 export function narrateNetOf(k: Kernel, state: GameState, o: { draft?: ReportDraft; ids: readonly string[] }): NetFrame {
-  if (k.hooks.owners('ai.net').length === 0) return emptyNet()
+  if (noNet(k, state)) return emptyNet()
   return netFrameOf(k, state, { ...(o.draft ? { draft: o.draft } : {}), who: netWhoOf(k, state, o.ids) })
 }
 
@@ -186,7 +194,7 @@ export function afterStateOf(k: Kernel, state: GameState, draft: ReportDraft): G
  * 沒有人回答 ai.net 時不複製狀態、不排人。草稿沒有變更時只問一次。
  */
 export function draftNetOf(k: Kernel, state: GameState, draft: ReportDraft, ids: readonly string[]): NetFrame {
-  if (k.hooks.owners('ai.net').length === 0) return emptyNet()
+  if (noNet(k, state)) return emptyNet()
   const after = afterStateOf(k, state, draft)
   const end = narrateNetOf(k, after, { draft: clone(draft), ids })
   if (after === state) return end

@@ -279,13 +279,15 @@ export function installWalk(k: GridKernel, owner: string): void {
     return effect
   })
 
-  // 走格規則：遭遇卡待選時任何一格都先決定要不要動手；守衛站的那一格走不進去（SITES 12.5 節「一次走好幾格」）
+  // 走格規則：遭遇卡待選時任何一格都先決定要不要動手；守衛站的那一格走不進去，交涉後放行的除外（SITES 12.5 節「一次走好幾格」）
   k.grid.stepRule(owner, (ctx, x, y) => {
     if (isNetMapKind(ctx.map.kind) || isHomeMapKind(ctx.map.kind) || isRideMapKind(ctx.map.kind)) return null
     if (!ctx.state.maps.instances[ctx.at.map]) return null
     const ext = extOf(ctx.state, ctx.at.map)
     if (contactOf(ext)) return CONTACT_PENDING
     const u = blockerAt(ctx, ext, x, y)
+    // 交涉過了、也擺擺手讓你過去的那一個：他站的那一格走得過去（唯一的通道被他擋著時不是死路；長局第二輪 B20）
+    if (u && ext.stealth === true && ext.cover === 'talk' && strList(ext.waved).includes(u.marker.id)) return null
     return u ? `${groupName(u.group, u.marker)}擋在那裡。` : null
   })
 

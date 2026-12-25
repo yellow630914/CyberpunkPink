@@ -2,7 +2,7 @@
 import { tidyTitle } from '../lib/displayName'
 import { hintShown } from '../lib/hoursShown'
 import { withAdultMark, withoutAdultMark } from '../lib/adultMark'
-import { computed, inject, ref } from 'vue'
+import { computed, inject } from 'vue'
 import { routeLocationKey } from 'vue-router'
 import { inRunMode } from '../lib/runMode'
 import Dialog from '../components/Dialog.vue'
@@ -42,10 +42,9 @@ const resultHasLive = useReportText(() => result.value?.report).has
 const resultReport = computed(() => (result.value ? eng.state.reports.find((r) => r.id === result.value!.report) : undefined))
 const resultStory = computed(() => questStoryLines(resultReport.value))
 const resultTexts = computed(() => (result.value?.texts ?? []).filter((t) => !(resultStory.value.length > 0 && isPlainDone(t))))
-const resultChanges = computed(() => (resultReport.value ? eng.logEntry(resultReport.value).changes : []))
-
-// 結果卡能關：記下關掉的是哪一筆
-const closedResult = ref(0)
+/** 結果卡那一份報告轉成日誌的卡：變更列，以及有 AI 正文時留在正文下面的結算句（和事件的結果卡 EventBody 同一種做法；fix-v016 S7） */
+const resultEntry = computed(() => (resultReport.value ? eng.logEntry(resultReport.value) : null))
+const resultChanges = computed(() => resultEntry.value?.changes ?? [])
 
 /** 和戰鬥畫面、成人場景（0jd：結果小窗不疊在開場確認上，場景結束後再出現）、事件視窗、戰敗的畫面搶不到：那些在最上面時讓出來 */
 // 0jn：場景結束後的結算頁（等玩家按「繼續」）還開著時也讓出來——不然結果小窗疊在結算頁上，沒按繼續就擋住字
@@ -53,12 +52,12 @@ const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.scene
 // 「等待中」不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：開出去的玩法（委託編輯台、輿論戰頁、戰鬥……）本身就是眼前的畫面，
 // 視窗蓋在它們上面會擋操作；改成角落一張不吃點擊的小卡（badge）
 const mode = computed<'intro' | 'window' | 'result' | null>(() => {
-  if (elsewhere.value) return null
+  if (elsewhere.value || ui.systemOpen) return null
   // 0ji：開頭小視窗不蓋在中間人的店上面；0jn（使用者決定）：改成不蓋全畫面遮罩的小窗（Dialog free），店開著也照樣出現、店的選項照樣點得到
   // 0jn：備忘錄開著時也先不跳（兩個視窗疊在一起，備忘錄被切成兩半露在後面）；關掉備忘錄再出現
   if (intro.value) return ui.top?.name === 'memo' ? null : 'intro'
   if (win.value) return win.value.step === 'wait' ? null : 'window'
-  if (result.value && result.value.seq > closedResult.value) return 'result'
+  if (result.value) return 'result'
   return null
 })
 /** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
@@ -93,7 +92,7 @@ const leave = () => go(() => eng.quest.leave())
 <template>
   <aside v-if="badge && !onRunBoard" class="qbadge" data-quest-wait-badge aria-live="polite" :title="badgeText"><span>{{ badgeText }}</span></aside>
   <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :free="mode === 'intro'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
-    @close="closedResult = result!.seq">
+    @close="eng.quest.clearResult()">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完，才能做別的事；不想現在做，可以按「先放著」，任務點會一直開著。變灰的選項會寫出為什麼選不了。</Hint></template>
 
     <!-- 街區開頭那一幕 -->
@@ -113,9 +112,10 @@ const leave = () => go(() => eng.quest.leave())
         <p v-if="!resultStory.length && !resultTexts.length" class="text">這一步做完了。</p>
       </template>
       <LogLiveText :report-id="result!.report" show-text />
+      <p v-if="resultHasLive && resultEntry?.summary" class="t-fine sum" data-result-summary>{{ resultEntry.summary }}</p>
       <ul v-if="resultChanges.length" class="chg" data-quest-result-changes><li v-for="(c, i) in resultChanges" :key="i" :class="c.kind">{{ c.text }}</li></ul>
       <p v-if="result!.ended" class="end">這條任務線走完了。</p>
-      <div class="acts"><button type="button" class="btn pri" data-quest-ok @click="closedResult = result!.seq">好</button></div>
+      <div class="acts"><button type="button" class="btn pri" data-quest-ok @click="eng.quest.clearResult()">好</button></div>
     </div>
 
     <!-- 任務點 -->
@@ -164,6 +164,7 @@ const leave = () => go(() => eng.quest.leave())
 .text { margin: 0; font-size: var(--fs-md); line-height: 1.7; white-space: pre-wrap; }
 .note { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
 .hint { margin: 0; padding: var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ep); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
+.sum { margin: 0; color: var(--ink-3); overflow-wrap: anywhere; }
 .end { margin: 0; color: var(--ok); font-weight: 800; }
 .chg { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 800; }
 .chg .plus { color: var(--ok); } .chg .minus { color: var(--warn); }

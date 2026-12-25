@@ -128,6 +128,8 @@ export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state
         const dry = pool.filter((x) => x.net !== true)
         if (dry.length > 0) pool = dry
       }
+      // 指名敵人的（foes）和種類那一層同一個規矩：指名的贏了才用（r54：沒有席次在場也抽到席次的家臣錄）
+      pool = byFoes(pool, o.winners ?? [])
       const open = pool.filter(usableSelf)
       const e = among(open.length > 0 ? open : pool, o.roll)
       if (e) return { entry: e, tier: 'faction' }

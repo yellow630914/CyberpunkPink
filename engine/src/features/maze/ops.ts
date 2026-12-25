@@ -56,6 +56,8 @@ export interface BracketRow {
   maxGrade: number
   /** 館方發的比賽甲板（有的話這一組一律租它） */
   deck?: string
+  /** 這一組要用自己的甲板時，隊上沒有甲板的人（名字）：報得了名，只是進去之後他用不了構裝；沒有就沒有這一欄 */
+  noDeck?: string[]
   /** 現在報不了的原因（一條一個條件；能報是空的） */
   blocks: string[]
   block: string | null
@@ -162,9 +164,10 @@ export function brackets(k: Kernel, state: GameState): BracketRow[] {
   const rows: BracketRow[] = []
   for (const id of bracketIds(rules)) {
     const b = rules.brackets[id]!
+    const noDeck = !b.deck && k.stats.hasStat('deck_grade') ? partyOf(state).filter((a) => k.stats.stat(state, a, 'deck_grade') <= 0).map((a) => state.actors[a]!.name) : []
     for (const g of b.grades) {
       const blocks = enterBlocks(k, state, id, g.grade)
-      rows.push({ id, name: b.name, grade: g.grade, deposit: g.deposit, prize: g.prize, own: b.own, maxGrade: b.max_grade, ...(b.deck ? { deck: b.deck } : {}), blocks, block: blocks.length ? blocks.join('') : null })
+      rows.push({ id, name: b.name, grade: g.grade, deposit: g.deposit, prize: g.prize, own: b.own, maxGrade: b.max_grade, ...(b.deck ? { deck: b.deck } : {}), ...(noDeck.length ? { noDeck } : {}), blocks, block: blocks.length ? blocks.join('') : null })
     }
   }
   return rows

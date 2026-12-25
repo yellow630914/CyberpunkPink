@@ -115,6 +115,8 @@ export interface BodyRepairRow {
   factory: number | null
   dc: number
   minutes: number
+  /** 'cred'：在網內付帳戶；沒寫是付現金 */
+  pay?: 'cred'
 }
 
 /** 這個角色要修的構裝體（打爛了、背包裡還有、查得到內容的）。 */
@@ -126,7 +128,7 @@ export function bodyRepairRows(k: Kernel, state: GameState, actor: string): Body
     const e = bodyEntry(k, id)
     if (!e || countItem(state.inventory, id) < 1) continue
     const shop = bodyRepairPrice(k, id)
-    out.push({ id, name: e.name, grade: e.grade, shop, self: bodySelfPrice(k, id), factory: factoryHere(k, state, e.brand) ? Math.round(shop * factoryMult) : null, dc: bodySelfDc(k, state, id), minutes })
+    out.push({ id, name: e.name, grade: e.grade, shop, self: bodySelfPrice(k, id), factory: factoryHere(k, state, e.brand) ? Math.round(shop * factoryMult) : null, dc: bodySelfDc(k, state, id), minutes, ...(inNetPay(k, state) ? { pay: 'cred' as const } : {}) })
   }
   return out
 }
@@ -135,13 +137,17 @@ function activityBlock(k: Kernel, state: GameState): string | null {
   for (const a of k.activity.active(state)) {
     if (a.kind === 'battle') return '戰鬥中不能修構裝體。'
     if (a.kind === 'face.net' || a.kind === 'netrun') return '人在網內，不能修構裝體。'
-    if (a.kind === 'dive') return '潛入中，不能修構裝體。'
+    // 大街的構裝店與原廠都在網內：腳下是網內的街區時 dive 放行，腳下是現實的街才擋
+    if (a.kind === 'dive' && k.activity.blockOf(state, `commit:${BODY_REPAIR_ACTION}`)) return '潛入中，不能修構裝體。'
   }
   return k.activity.blockOf(state, `commit:${BODY_REPAIR_ACTION}`)
 }
 
 const HOW_NAME: Record<RepairHow, string> = { shop: '送修', self: '自己修', factory: '原廠修' }
 const costOf = (row: BodyRepairRow, how: RepairHow): number => (how === 'shop' ? row.shop : how === 'self' ? row.self : (row.factory ?? 0))
+
+/** 人在網內：現金晶片帶不進去，付帳戶（和網內的店一樣）。 */
+const inNetPay = (k: Kernel, state: GameState): boolean => k.activity.active(state).some((a) => a.kind === 'dive')
 
 /** 現在修不了的原因（一條一句，照順序回第一條）；修得了是 null。id 沒寫是第一件打爛的。 */
 export function bodyRepairBlock(k: Kernel, state: GameState, actor: string, how: RepairHow, id?: string): string | null {
@@ -155,6 +161,7 @@ export function bodyRepairBlock(k: Kernel, state: GameState, actor: string, how:
   if (!row) return '那一件構裝體沒有打爛。'
   if (how === 'factory' && row.factory === null) return `這裡不是「${row.name}」的原廠。`
   const cost = costOf(row, how)
+  if (inNetPay(k, state)) return state.money.cred < cost ? `帳戶不夠：${HOW_NAME[how]}要 ${formatAmount(cost)}，帳戶裡只有 ${formatAmount(state.money.cred)}。` : null
   if (state.money.cash < cost) return `現金不夠：${HOW_NAME[how]}要 ${formatAmount(cost)}，手上只有 ${formatAmount(state.money.cash)}。`
   return null
 }
@@ -171,26 +178,28 @@ export function bodyRepairDraft(k: Kernel, state: GameState, actor: string, how:
   const rules = bodyRepairRules(k)
   const cost = costOf(row, how)
   const name = state.actors[actor]!.name
+  const pool = inNetPay(k, state) ? 'cred' : 'cash'
+  const paid = `${formatAmount(cost)}${pool === 'cred' ? '（帳戶）' : ' 現金'}`
   if (how === 'factory') {
-    const summary = `${name}把${bodyLabel(row.name)}送回原廠，付了 ${formatAmount(cost)} 現金，當場修好了。這一件在原廠登記過了。`
+    const summary = `${name}把${bodyLabel(row.name)}送回原廠，付了 ${paid}，當場修好了。這一件在原廠登記過了。`
     const registered = extOf(state, actor).registered ?? []
     return {
       kind: 'action', action: BODY_REPAIR_ACTION, location: clone(state.location), actor, party: [],
       timeline: [{ layer: 'meat', actor, text: summary, tag: BODY_REPAIR_ACTION, data: { id: row.id, how, cost } }],
       changes: [
-        { op: 'cash', delta: -cost },
+        { op: pool, delta: -cost },
         { op: 'actor.ext', id: actor, key: 'deck', value: extValue(state, actor, { wrecked: wreckedOf(state, actor).filter((w) => w !== row.id), registered: registered.includes(row.id) ? registered : [...registered, row.id] }) },
       ],
       outcome: { result: 'repaired', summary }, narration: { results: [summary] },
     }
   }
-  const changes: Change[] = [{ op: 'time', minutes: rules.minutes }, { op: 'cash', delta: -cost }]
+  const changes: Change[] = [{ op: 'time', minutes: rules.minutes }, { op: pool, delta: -cost }]
   const beats: TimelineBeat[] = []
   let fixed = true
   let result = 'repaired'
   let summary: string
   if (how === 'shop') {
-    summary = `${name}把${bodyLabel(row.name)}送進構裝店，付了 ${formatAmount(cost)} 現金，過了一夜修好了。`
+    summary = `${name}把${bodyLabel(row.name)}送進構裝店，付了 ${paid}，過了一夜修好了。`
     beats.push({ layer: 'meat', actor, text: summary, tag: BODY_REPAIR_ACTION, data: { id: row.id, how, cost } })
   } else {
     const roll = rollCheck(k.stats, state, { actor, attr: SELF_ATTR, skill: SELF_SKILL, dc: row.dc, purpose: `${BODY_REPAIR_ACTION}/${row.id}`, tags: ['body_repair'] })
@@ -198,8 +207,8 @@ export function bodyRepairDraft(k: Kernel, state: GameState, actor: string, how:
     fixed = roll.degree === 'critical' || roll.degree === 'success'
     result = fixed ? 'repaired' : 'failed'
     summary = fixed
-      ? `${name}在構裝店的工作台前忙了一夜，${bodyLabel(row.name)}修好了（付了 ${formatAmount(cost)} 現金）。`
-      : `${name}在構裝店的工作台前忙了一夜，${bodyLabel(row.name)}還是沒修好：錢照扣（${formatAmount(cost)} 現金），隔天再試。`
+      ? `${name}在構裝店的工作台前忙了一夜，${bodyLabel(row.name)}修好了，付了 ${paid}。`
+      : `${name}在構裝店的工作台前忙了一夜，${bodyLabel(row.name)}還是沒修好：錢照扣，付了 ${paid}，隔天再試。`
     beats.push({ layer: 'meat', actor, text: summary, tag: BODY_REPAIR_ACTION, data: { id: row.id, how, cost, degree: roll.degree, dc: row.dc } })
     beats.push({ layer: 'meat', actor, text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'deck.roll', data: { degree: roll.degree } })
   }
