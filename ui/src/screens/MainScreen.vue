@@ -148,7 +148,7 @@ async function onRunEnter() {
   const goal = e.commission.goal()
   const act = runEnter(runGrid.value, goal, goal?.kind === 'check' ? e.commission.checkBlock() : goal?.kind === 'scene' ? e.commission.sceneBlock() : null)
   if ('say' in act) { ui.toast(act.say, 'warn'); return }
-  const r = await (act.do === 'check' ? e.commission.check() : act.do === 'scene' ? e.commission.scene() : e.commission.use(act.id))
+  const r = await (act.do === 'use' ? e.commission.use(act.id) : act.do === 'check' ? e.commission.check() : e.commission.scene())
   if (r.status === 'refused' || r.status === 'busy') ui.toast(r.reason ?? '現在做不了。', 'warn')
 }
 /** 「委託」那一格（主畫面）：副本進行中留在主畫面、打開抬頭的階段軌；沒有副本照舊去委託頁 */
