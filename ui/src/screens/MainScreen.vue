@@ -61,7 +61,7 @@ import StageDialog from '../components/commission/StageDialog.vue'
 import ContactCard from '../components/commission/ContactCard.vue'
 import { inRunMode } from '../lib/runMode'
 import { buildRunLayers, guardPostAt } from '../lib/runLayers'
-import { mapCell, markLegend, runCellKind } from '../lib/commissionView'
+import { mapCell, markLegend, runCellKind, runEnter } from '../lib/commissionView'
 import { useHomeBoard } from '../lib/useHomeBoard'
 import ArtBackdrop from '../components/ArtBackdrop.vue'
 import { BRIDGE_BG, bgUrl, placeBg } from '../lib/defaultArt'
@@ -143,11 +143,13 @@ async function onRunCell(p: Point) {
   runGo([p.x, p.y])
 }
 const onRunStep = (d: Point) => runGo(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
+/** 中間的「互動」（E）：站在 ★（圖上的 T）而目標是動手或場景，就做「這裡」那顆 ★ 鈕的同一件事（那一格沒有 uses）；其餘做腳下第一件能做的事 */
 async function onRunEnter() {
-  const u = runGrid.value?.here.uses.find(x => !x.block)
-  if (!u) { ui.toast(runGrid.value?.here.uses[0]?.block ?? '這一格沒有可以做的事。', 'warn'); return }
-  const r = await e.commission.use(u.id)
-  if (r.status === 'refused') ui.toast(r.reason ?? '現在做不了。', 'warn')
+  const goal = e.commission.goal()
+  const act = runEnter(runGrid.value, goal, goal?.kind === 'check' ? e.commission.checkBlock() : goal?.kind === 'scene' ? e.commission.sceneBlock() : null)
+  if ('say' in act) { ui.toast(act.say, 'warn'); return }
+  const r = await (act.do === 'check' ? e.commission.check() : act.do === 'scene' ? e.commission.scene() : e.commission.use(act.id))
+  if (r.status === 'refused' || r.status === 'busy') ui.toast(r.reason ?? '現在做不了。', 'warn')
 }
 /** 「委託」那一格（主畫面）：副本進行中留在主畫面、打開抬頭的階段軌；沒有副本照舊去委託頁 */
 function openCommission() {

@@ -1,6 +1,6 @@
 import type { GridView } from '@engine/src'
 import { BLOCKED_CELL, SCENERY_CELL } from './worldView'
-import type { AuxResult, CommissionView, LinkRow, TrackNode } from '@engine/src/features/commission'
+import type { AuxResult, CommissionView, GoalView, LinkRow, TrackNode } from '@engine/src/features/commission'
 
 /**
  * 委託畫面（M2-ui-commission）的整理：把引擎給的檢視變成畫面要的字與樣式。
@@ -236,3 +236,18 @@ export function ratingPartRows(parts: { stealth?: number; links?: number; alert?
 export const stageNamed = (n: number, name: string): boolean => name !== '' && name !== `第 ${n} 階段`
 /** 「第 N 階段・名字」；沒有自己的名字就只寫一次 */
 export const stageTitle = (n: number, name: string): string => (stageNamed(n, name) ? `第 ${n} 階段・${name}` : `第 ${n} 階段`)
+
+/** 副本裡按「互動」（E）要做的事：目標（動手、場景）、腳下的一件 use，或做不了的原因。 */
+export type RunEnter = { do: 'check' | 'scene' } | { do: 'use'; id: string } | { say: string }
+
+/** 站在 ★ 上、目標是動手或場景而且還沒做成：先做目標（goalBlock 是引擎的原因）；目標做不了就看腳下別的 use，都沒有才說原因。 */
+export function runEnter(grid: Pick<GridView, 'sheet' | 'at' | 'here'> | null, goal: Pick<GoalView, 'kind' | 'done' | 'at'> | null, goalBlock: string | null): RunEnter {
+  const star = goal?.at
+  const onStar = !!grid && !!star && grid.sheet === star.sheet && grid.at[0] === star.at[0] && grid.at[1] === star.at[1]
+  const kind = onStar && !goal.done && (goal.kind === 'check' || goal.kind === 'scene') ? goal.kind : null
+  if (kind && !goalBlock) return { do: kind }
+  const uses = grid?.here.uses ?? []
+  const u = uses.find((x) => !x.block)
+  if (u) return { do: 'use', id: u.id }
+  return { say: (kind ? goalBlock : null) ?? uses[0]?.block ?? '這一格沒有可以做的事。' }
+}
