@@ -9,7 +9,7 @@
 import type { Change, GameState, Kernel } from '../../core'
 import { feedView } from './feed'
 import { installTake } from './take'
-import { FEED_TEXT_KEEP, EXT, OWNER, REMARK_MAX, readSocial, remarkCount, socialValue } from './model'
+import { FEED_TEXT_KEEP, EXT, OWNER, REMARK_MAX, readSocial, remarkCount, socialRules, socialValue } from './model'
 import type { FeedSource } from './model'
 
 export const POST_SLOT = 'post_text'
@@ -21,8 +21,12 @@ export const FEED_TEXT_MAX = 60
 
 const SOURCE_NAME: Record<FeedSource, string> = { acquaintance: '認識的人', celebrity: '名人', rumor: '城市傳聞', witness: '路人目擊', party: '當事人' }
 
-/** 一段字裡出現了哪些遊戲裡已知的角色名字（原本的字引用的名字，AI 重寫時也可以用）。 */
-const namesIn = (state: GameState, text: string): string[] => Object.values(state.actors).map((a) => a.name).filter((n) => n.length >= 2 && text.includes(n))
+/** 一段字裡出現了哪些已知的名字（原本的字引用的名字，AI 重寫時也可以用）：這一局的角色、內容裡還沒登場的人（路數線提示要找的人）、動態牆的路人（r56：「黛比·瑞德」被改成「那一位」、「小凜」被改成「朋友」）。 */
+const namesIn = (k: Kernel, state: GameState, text: string): string[] => [
+  ...Object.values(state.actors).map((a) => a.name),
+  ...(k.content.hasKind('npc') ? k.content.list('npc').map((n) => String(n.name ?? '')) : []),
+  ...socialRules(k).feed.passerby,
+].filter((n) => n.length >= 2 && text.includes(n))
 
 const pcName = (state: GameState): string[] => (state.pc && state.actors[state.pc] ? [state.actors[state.pc]!.name] : [])
 
@@ -43,7 +47,7 @@ export function installAi(k: Kernel): void {
       if (!p) return null
       return {
         context: { 來源: p.kind === 'clip' ? '一支剪好的片' : '一段素材', 標題: p.title, 原本的貼文: p.text, 留言的句數: remarkCount(p.likes) },
-        names: [...new Set([...pcName(state), ...namesIn(state, `${p.title}\n${p.text}`)])],
+        names: [...new Set([...pcName(state), ...namesIn(k, state, `${p.title}\n${p.text}`)])],
       }
     },
     adult: (state, ref) => readSocial(state).posts.find((x) => x.id === ref)?.adult === true,
@@ -70,7 +74,7 @@ export function installAi(k: Kernel): void {
       const whoName = typeof who === 'string' && who !== '' ? who : undefined
       return {
         context: { 來源: SOURCE_NAME[p.source], ...(whoName ? { 發的人: whoName } : {}), 原本的貼文: p.text },
-        names: [...new Set([...(whoName ? [whoName] : []), ...pcName(state), ...namesIn(state, p.text)])],
+        names: [...new Set([...(whoName ? [whoName] : []), ...pcName(state), ...namesIn(k, state, p.text)])],
       }
     },
     apply(state, ref, out) {
