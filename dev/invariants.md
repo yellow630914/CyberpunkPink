@@ -6208,3 +6208,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4731 | 換錢被擋下時，算關係寫的共同記憶與那一行結果不收，好感與標籤照收 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4732 | 同名同身分的路人在 `here` 與 `<bystanders>` 併成一行「×N」 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
 | 4733 | 人在現實面副本裡（含兩段之間）時 `here` 不列「在：」與物價（3089、4421 的例外），改寫委託現場；站在目標格還沒做成時寫明人已經在那裡 | r54 R1；長局 L9～L12；dev/work/fix-v015b.md R1 | `engine/tests/shell/fix-v015b-R1-requests.test.ts` |
+| 4734 | 副本裡站在目標格（★／T）按中間的「互動」（E），目標是動手或場景時做「這裡」那顆目標鈕的同一件事；做不了說引擎的原因；其餘照舊做腳下第一件能做的事 | 玩家回報 2026-12-25；長局 L11 | `ui/tests/commission/run-enter-goal.test.ts` |
