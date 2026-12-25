@@ -47,6 +47,7 @@ export {
   acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, doorLines, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, questOpening, reopenIntro, rogueDoorOf, skippedIntros, skipIntro, talkQuest, topicRows,
 } from './triggers'
 export type { IntroView, SkippedIntro, TopicRow } from './triggers'
+import { questMarkers } from './views'
 export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'
 export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, NextNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
@@ -130,6 +131,9 @@ export const questFeature: Feature = {
     installRun(k)
     // 路數線的地點提示（v0.1.6 決定⑨）：回答動態牆的 social.feed（tips.ts）
     installTips(k)
+    // 這間店因為區域狀態（火拼……）關門時，現在做得了的任務點在裡面就照樣進得去（world 的掛點，照名字掛）：第一天就可能火拼，開場任務不能等它兩到五天
+    ;(k.hooks.on as unknown as (name: string, owner: string, fn: (p: { state: GameState; block: string; facility: string }) => boolean | undefined) => void).call(
+      k.hooks, 'world.enter_facility.allow', OWNER, ({ state, block, facility }) => questMarkers(k, state, { block, facility }).length > 0 || undefined)
     // 任務的報告這一次的對象（0cn；dev/adr/0091）：外殼寫正文的 people 與 <bystanders> 的排除、草稿鏈的算關係都問 relate.cast
     k.hooks.on('relate.cast', OWNER, (q) => {
       const ids = questCast(k, q.state, q.draft)

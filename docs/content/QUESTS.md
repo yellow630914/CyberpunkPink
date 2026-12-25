@@ -835,7 +835,7 @@
    檢定：醫療 DC 19。
    成功：設 `pth_ripper_exam_med`。
 4b. **執照考試・實作**｜同上｜條件：`pth_ripper_exam_med`｜kind：`check`
-   澄在隊上時，他問你考題，你可以把筆記給他。
+   輪到你考實作了，考官站在手術台旁邊等你。澄在隊上時，他問你考題，你可以把筆記給他。
    檢定：義體學 DC 16。
    成功：設 `pth_ripper_end_license`；澄在隊上時：澄親密度 +5。
 4c. **開店**｜at：`block` 蜂巢（縫縫診所）｜條件：`pth_ripper_pick_clinic`｜kind：`story`
@@ -7930,7 +7930,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 替野良說話（交涉 DC 13）：成功：設 `fc_lonestar_patrol`；野良好感 +5。敘述：黛比放人，並記住了你。失敗：設 `fc_lonestar_patrol`。敘述：兩邊都不高興。
    - 不插手，讓隊員繼續盤查：成功：設 `fc_lonestar_patrol`
 2. **喬**（`jo`）｜at：`block` 蜂巢・東側（酒吧「彈殼」）｜條件：`fc_lonestar_patrol`；孤星連好感 30 以上｜kind：`choice`
-   喬在隊上時，她第一次在黛比還在的時候走進彈殼，黛比放下杯子；喬不在隊上時，黛比託你帶一句話給喬。
+   黛比坐在彈殼的吧檯邊，面前放著一杯酒。喬在隊上時，她第一次在黛比還在的時候走進彈殼，黛比放下杯子；喬不在隊上時，黛比託你帶一句話給喬。
    選項：
    - 讓兩個人把話說完（交涉 DC 16；`in_party { who: npc_jo }`）：成功：設 `fc_lonestar_jo_met`；喬親密度 +5；黛比親密度 +10；孤星連好感 +5；失敗：設 `fc_lonestar_jo_met`；孤星連好感 +5。敘述：喬沒聽完就走了。
    - 帶一句話給喬（`not in_party { who: npc_jo }`）：成功：設 `fc_lonestar_message`；孤星連好感 +5。敘述：你答應替黛比把話帶到。

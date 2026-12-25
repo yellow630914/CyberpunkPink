@@ -578,6 +578,12 @@ describe('進門也問今天有沒有開（掛點 world.enter_facility；fix-v01
     expect(g.commit(enterFacility(g.k, g.state))[0]!.outcome.summary).toBe('走進阿蓮雜貨。')
   })
 
+  it('有人說非讓他進去不可（world.enter_facility.allow；任務點在裡面）：照開，只解除今天沒開的原因', () => {
+    const g = shutGame()
+    g.k.hooks.on('world.enter_facility.allow', 'test_allow', ({ facility }) => facility === 'F1' || undefined)
+    expect(g.gridMove([1, 1]).reports.map((r) => r.action)).toContain('world.enter')
+  })
+
   it('玩家要的前往（效果 move）一樣擋；在這一間打工的人與內建的事件照樣進得去', () => {
     const g = shutGame()
     const errors = (source: 'player' | 'builtin') => g.k.effects.validate([{ kind: 'move', block: 'b_market', at: 'F1' }], effectCtx(g.k, g.state, { source }))

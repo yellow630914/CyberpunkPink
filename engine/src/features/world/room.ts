@@ -18,12 +18,15 @@ declare module '../../core' {
      * facility 是設施的標記。world 進門的每一條路（走到門口、站在門上「進去」、AI 與玩家要的前往）都問；沒有人回答就當沒事。
      */
     'world.enter_facility': [{ state: GameState; block: string; facility: string }, string | void]
+    /** 有人說今天沒開之後才問：有沒有非讓他進去不可的理由（現在做得了的任務點在裡面）。有人回答 true 就照開；只解除 world.enter_facility 的原因，營業時間照舊。 */
+    'world.enter_facility.allow': [{ state: GameState; block: string; facility: string }, boolean | void]
   }
 }
 
 /** 掛點 world.enter_facility 的回答裡第一個今天沒開的原因；沒有是 null。 */
 export function shutReason(k: Pick<GridKernel, 'hooks'>, state: GameState, block: string, facility: string): string | null {
-  return k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
+  const why = k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
+  return why !== null && k.hooks.run('world.enter_facility.allow', { state, block, facility }).some((h) => h.result === true) ? null : why
 }
 
 /** 這間店現在進不去的原因（完整的句子）：別的功能說今天沒開（區域狀態……）先講，其次是營業時間；進得去是 null。 */
