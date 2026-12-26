@@ -4,6 +4,7 @@ import { titleOf } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
 import { useEditor } from '../../stores/editor'
 import UnsavedConfirm from './UnsavedConfirm.vue'
+import { SERIES_DESIGN_OPEN } from '../../lib/seriesGate'
 
 /** 左欄：這一種的清單（引擎 listEntries；一次 50 筆，「載入更多」再加一批；有分組欄位才給分組）。 */
 const ed = useEditor()
@@ -33,7 +34,8 @@ function add() { ed.guard(() => { ed.add() }) }
     <div class="go left">
       <ReasonButton free sm :reason="addReason" @go="add">新增</ReasonButton>
       <ReasonButton free sm reason="還沒有開放。">用 AI 生成</ReasonButton>
-      <ReasonButton v-if="ed.kind === 'quest' && ed.editable" free sm data-design-start @go="ed.designOpen = true">請 AI 起草一條</ReasonButton>
+      <ReasonButton v-if="ed.kind === 'quest' && ed.editable" free sm data-design-start @go="ed.seriesOpen = false; ed.designOpen = true">請 AI 起草一條</ReasonButton>
+      <ReasonButton v-if="SERIES_DESIGN_OPEN && ed.kind === 'quest' && ed.editable" free sm data-series-start @go="ed.seriesOpen = true">請 AI 起草一個系列</ReasonButton>
     </div>
     <UnsavedConfirm />
     <template v-for="(it, i) in ed.page.items" :key="it.id">

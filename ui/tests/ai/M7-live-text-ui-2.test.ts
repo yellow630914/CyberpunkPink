@@ -640,7 +640,7 @@ describe('不變式 2024：哪些按鈕免鎖是明說的（data-judge-free）�
   it('用到 <ReasonButton free 的只有編輯器、生圖、AI 工坊、來源編輯、開新局、指南：都不是送行動給引擎的畫面', () => {
     const using = Object.entries(src).filter(([, s]) => /<ReasonButton free /.test(s)).map(([k]) => rel(k)).sort()
     expect(using).toEqual([
-      'components/ImageSourceEditor.vue', 'components/ModelSourceEditor.vue', 'components/editor/EntryList.vue', 'components/editor/PackIoPanel.vue', 'components/editor/QuestDesignPanel.vue',
+      'components/ImageSourceEditor.vue', 'components/ModelSourceEditor.vue', 'components/editor/EntryList.vue', 'components/editor/PackIoPanel.vue', 'components/editor/QuestDesignPanel.vue', 'components/editor/SeriesDesignPanel.vue', 'components/editor/SeriesItems.vue', 'components/editor/SeriesPlace.vue',
       'components/image/IllustrateBar.vue', 'components/image/PortraitFrame.vue', 'components/workshop/CheckPane.vue', 'components/workshop/ComparePage.vue',
       'components/workshop/SetsPage.vue', 'components/workshop/TrialPanel.vue', 'dialogs/GuideDialog.vue', 'dialogs/SceneSplitDialog.vue', 'screens/NewGameScreen.vue', 'screens/WorldEditorScreen.vue',
     ])

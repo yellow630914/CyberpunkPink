@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { DESIGNER_SCENE_NATURES, DESIGNER_SCENE_ROLES, DESIGNER_SCENE_WHEN } from '@engine/src'
 import type { DesignerCatalog, DesignerEnding, DesignerNode, DesignerOption } from '@engine/src'
-import { NATURE_NAME, ROLE_NAME } from '@engine/src/features/scene'
-import { GENDER_OPTIONS } from '../../lib/engineView'
-import { SCENE_WHEN_NAME, intOf, optionsOf, optionsWith } from '../../lib/designView'
+import { intOf, optionsWith } from '../../lib/designView'
+import DesignScene from './DesignScene.vue'
 
 /**
  * 設計面板裡一個任務點（或它的一個選項）寫好的內容（SD-2；UI 15.2.4）：文字、檢定、戰鬥、結果、結局、場景。
@@ -20,7 +18,6 @@ const ends = computed(() => props.endings.map(e => ({ id: e.key, name: e.title }
 const hasCheck = computed(() => props.side.check.attr !== '')
 const hasFight = computed(() => props.side.fight.foes.length > 0)
 const setFoe = (i: number, patch: { en?: string; n?: number }): void => set({ fight: { ...props.side.fight, foes: props.side.fight.foes.map((f, j) => (j === i ? { ...f, ...patch } : f)) } })
-const setScene = (patch: Record<string, string>): void => set({ scene: { ...props.side.scene!, ...patch } as DesignerNode['scene'] })
 </script>
 
 <template>
@@ -44,15 +41,7 @@ const setScene = (patch: Record<string, string>): void => set({ scene: { ...prop
         <label class="f"><span class="k">之後</span><select class="inp" :value="side.fail_ends" data-f="fail-ends" @change="set({ fail_ends: val($event) })"><option value="">{{ side.fail === '' ? '可以再試' : '接著做下去' }}</option><option v-for="o in optionsWith(ends, side.fail_ends)" :key="o.id" :value="o.id">結局：{{ o.name }}</option></select></label>
       </template>
     </template>
-    <template v-if="side.scene">
-      <label class="f"><span class="k">成人場景</span><select class="inp" :value="side.scene.when" data-f="scene" @change="setScene({ when: val($event) })"><option v-for="o in optionsOf(DESIGNER_SCENE_WHEN, SCENE_WHEN_NAME)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-      <template v-if="side.scene.when !== ''">
-        <label class="f"><span class="k">性質</span><select class="inp" :value="side.scene.nature" @change="setScene({ nature: val($event) })"><option v-for="o in optionsOf(DESIGNER_SCENE_NATURES, NATURE_NAME)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-        <label class="f"><span class="k">主角的身分</span><select class="inp" :value="side.scene.role" @change="setScene({ role: val($event) })"><option v-for="o in optionsOf(DESIGNER_SCENE_ROLES, ROLE_NAME)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-        <label class="f"><span class="k">對象</span><select class="inp" :value="side.scene.partner" @change="setScene({ partner: val($event) })"><option value="">臨時遇到的人</option><option v-for="o in optionsWith(catalog.npcs, side.scene.partner)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-        <label v-if="side.scene.partner === ''" class="f"><span class="k">對象的性別</span><select class="inp" :value="side.scene.partner_gender" @change="setScene({ partner_gender: val($event) })"><option value="">不指定</option><option v-for="o in GENDER_OPTIONS" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-      </template>
-    </template>
+    <DesignScene v-if="side.scene" :scene="side.scene" :catalog="catalog" @change="set({ scene: $event })" />
   </div>
 </template>
 

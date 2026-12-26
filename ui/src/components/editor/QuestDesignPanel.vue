@@ -6,16 +6,16 @@ import {
   CONTENT_TAGS, CONTENT_TAG_INFO, DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES,
   assembleDesign, designReady, designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems, editNodes, editOutline, editRewards, recutDesign, startDesign, winnerOf,
 } from '@engine/src'
-import type { DesignerBeat, DesignerRunOpts, DesignerSettings, DesignerStage, QuestDesign } from '@engine/src'
+import type { DesignerRunOpts, DesignerSettings, DesignerStage, QuestDesign } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
 import UnsavedConfirm from './UnsavedConfirm.vue'
+import DesignBeats from './DesignBeats.vue'
 import DesignNodes from './DesignNodes.vue'
 import DesignRewards from './DesignRewards.vue'
 import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
 import { useWorkshop } from '../../stores/workshop'
 import { useUi } from '../../stores/ui'
-import { BEAT_KIND_NAME as KIND_NAMES } from '../../lib/designView'
 import { textKey } from '../../i18n/script'
 
 /**
@@ -31,7 +31,6 @@ const ui = useUi()
 
 const PREFIX_NAMES: Record<string, string> = { oth: '其他', fx: '中間人', cp: '夥伴', fc: '勢力' }
 const STAGES: Array<[DesignerStage, string]> = [['outline', '大綱'], ['nodes', '任務點'], ['rewards', '報酬']]
-const BEAT_KINDS = Object.keys(KIND_NAMES)
 const STATUS_TEXT: Record<string, string> = { todo: '還沒跑', done: '跑好了', failed: '沒過', stale: '要重跑' }
 
 const form = ed.designForm
@@ -108,26 +107,6 @@ const rest = (): Promise<void> => run(o => eng.prompts.design.rest(ed.ctx, ed.pa
 const rewards = (): Promise<void> => run(o => eng.prompts.design.rest(ed.ctx, ed.packId, now(), { ...o, only: 'rewards' }))
 const fix = (): Promise<void> => run(o => eng.prompts.design.fix(ed.ctx, ed.packId, now(), o))
 const cancel = (): void => ed.cancelDesign()
-
-// ---- 大綱的修改（改完用引擎的 editOutline；後面的稿會標成要重跑） ----
-function change(fn: (beats: DesignerBeat[]) => void): void {
-  const d = design.value
-  if (!d?.outline) return
-  const o = JSON.parse(JSON.stringify(d.outline)) as typeof d.outline
-  fn(o.beats)
-  ed.design = editOutline(d, o)
-}
-const setBeat = (i: number, key: 'title' | 'kind' | 'gist', v: string): void => change(b => { (b[i] as unknown as Record<string, string>)[key] = v })
-function drop(i: number): void {
-  change((b) => {
-    const gone = b[i]!.key
-    b.splice(i, 1)
-    for (const x of b) x.after = x.after.filter(k => k !== gone)
-  })
-}
-function move(i: number, by: -1 | 1): void {
-  change((b) => { const j = i + by; if (j < 0 || j >= b.length) return; const t = b[i]!; b[i] = b[j]!; b[j] = t })
-}
 
 /** 組起來、整條檢查一次（改過內容之後才要；剛跑完的已經檢查過） */
 function check(): void { if (design.value) ed.design = assembleDesign(ed.ctx, ed.packId, design.value) }
@@ -268,19 +247,7 @@ const wholeIssues = computed<string[]>(() => {
       <div v-if="design.outline" class="outl" data-design-outline-box>
         <p class="h">大綱：{{ design.outline.title }}</p>
         <p class="note">{{ design.outline.summary }}</p>
-        <div v-for="(b, i) in design.outline.beats" :key="b.key" class="beat" data-design-beat>
-          <span class="mono k">{{ i + 1 }}</span>
-          <input class="inp" :value="b.title" aria-label="標題" @change="setBeat(i, 'title', ($event.target as HTMLInputElement).value)" />
-          <select class="inp" :value="b.kind" aria-label="種類" @change="setBeat(i, 'kind', ($event.target as HTMLSelectElement).value)">
-            <option v-for="k in BEAT_KINDS" :key="k" :value="k">{{ KIND_NAMES[k] }}</option>
-          </select>
-          <textarea class="inp gist" rows="2" :value="b.gist" aria-label="這一點要做什麼" @change="setBeat(i, 'gist', ($event.target as HTMLTextAreaElement).value)" />
-          <span class="acts">
-            <button type="button" class="btn sm" aria-label="上移" :aria-disabled="i === 0 ? 'true' : undefined" @click="move(i, -1)">↑</button>
-            <button type="button" class="btn sm" aria-label="下移" :aria-disabled="i === design.outline.beats.length - 1 ? 'true' : undefined" @click="move(i, 1)">↓</button>
-            <button type="button" class="btn sm" aria-label="刪掉" @click="drop(i)">刪</button>
-          </span>
-        </div>
+        <DesignBeats :outline="design.outline" @change="ed.design = editOutline(design, $event)" />
       </div>
 
       <div class="go">
@@ -333,14 +300,10 @@ const wholeIssues = computed<string[]>(() => {
 .chk { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .outl { display: grid; gap: var(--space-2); }
-.beat { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-2); align-items: start; padding: var(--space-3); background: var(--bg-2); }
-.beat .gist { grid-column: 2 / -1; resize: vertical; }
-.beat .acts { grid-column: 2 / -1; display: flex; gap: var(--space-2); }
 .stages { display: grid; gap: var(--space-2); }
 .stage { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-3); background: var(--bg-2); }
 .stage[data-status='done'] { box-shadow: inset 3px 0 0 var(--ok); }
 .stage[data-status='failed'] { box-shadow: inset 3px 0 0 var(--danger); }
 .stage[data-status='stale'] { box-shadow: inset 3px 0 0 var(--warn); }
 .stage .iss { flex-basis: 100%; font-size: var(--fs-sm); color: var(--danger); overflow-wrap: anywhere; }
-@media (--bp-phone) { .beat { grid-template-columns: minmax(0, 1fr); } .beat .gist, .beat .acts { grid-column: auto; } }
 </style>
