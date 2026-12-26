@@ -131,14 +131,15 @@ describe('白箱 結算與接受結果（COMBAT_SYSTEM 8.3、8.4 節；dev/adr/0
     expect(reports[1]!.outcome.summary).toBe('只有一種寫法。')
   })
 
-  it('接受結果：摘要只寫「你接受了這個結果。」（沒有發起的委託，0kg）；事件不在內容裡丟錯；效果有問題在載入時就丟錯並寫出哪一件', async () => {
+  it('接受結果：摘要只寫「你接受了這個結果。」（沒有發起的委託，0kg）；事件不在內容裡也接受得了；效果有問題在載入時就丟錯並寫出哪一件', async () => {
     const { game } = await lose([ev({ id: 'df_ok2', factions: ['nora'], versions: { default: { text: '無事。', effects: [] } } })])
     const [r] = game.commit(acceptDefeat(game.k, game.state))
     expect(r!.outcome.summary).toBe('你接受了這個結果。')
     expect(r!.narration!.results).toEqual([])
     const lost = await lose([ev({ id: 'df_ok3', factions: ['nora'] })])
     lost.game.state.ext.defeat = { ...(defeatOf(lost.game.state) as object), event: 'df_gone' }
-    expect(() => acceptDefeat(lost.game.k, lost.game.state)).toThrow(/戰敗事件 df_gone 不在內容裡/)
+    // 等著接受時那一件不在了（世界包被拿掉）：接受得了，寫一句沒有結果可以結算；以前丟錯，人就卡住（v0.1.7 SD-3）
+    expect(JSON.stringify(acceptDefeat(lost.game.k, lost.game.state).narration)).toContain('沒有')
     // 效果的種類沒有人註冊（沒裝提供它的功能）：載入時就被擋下，訊息指出是哪一件事件（M4-followups；以前要等到接受那一步才丟錯）
     await expect(lose([ev({ id: 'df_bad', factions: ['nora'], versions: { default: { text: '壞的。', effects: [{ kind: 'no_such_effect' }] } } })])).rejects.toThrow(/defeat_event\/df_bad/)
   })

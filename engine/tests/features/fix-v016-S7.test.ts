@@ -13,9 +13,9 @@ describe('不變式（待編號）：選項只寫「選了一定要付」的錢'
     expect(optionPay({ need, outcomes: { any: [take(150)] } } as Opt)).toEqual([{ wallet: 'cash', amount: 150 }])
     expect(optionPay({ need: [need], outcomes: { any: [take(150, 'cred')] } } as Opt)).toEqual([{ wallet: 'cred', amount: 150 }])
   })
-  it('有檢定：每一種成功程度都扣才寫，寫最少的那一筆', () => {
+  it('有檢定：每一種成功程度都扣才寫，寫最少的那一筆，會多付的寫到多少（v0.1.7 F19）', () => {
     const check = ['negotiate', 'charm', 14]
-    expect(optionPay({ need, check, outcomes: { success: [take(100)], fail: [take(150)] } } as Opt)).toEqual([{ wallet: 'cash', amount: 100 }])
+    expect(optionPay({ need, check, outcomes: { success: [take(100)], fail: [take(150)] } } as Opt)).toEqual([{ wallet: 'cash', amount: 100, up_to: 150 }])
     expect(optionPay({ need, check, outcomes: { success: [], fail: [take(150)] } } as Opt)).toEqual([])
     expect(optionPay({ need, check, outcomes: { success: [take(150)], fail: [] } } as Opt)).toEqual([])
     expect(optionPay({ need, check, outcomes: { critical: [], success: [take(150)], fail: [take(150)] } } as Opt)).toEqual([])
