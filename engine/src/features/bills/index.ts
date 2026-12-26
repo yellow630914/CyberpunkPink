@@ -10,15 +10,17 @@
 //   掛鉤  time.passed（順序 10）：週一 06:00 的結算、週日 20:00 的提醒；人在副本裡（commission 活動進行中）先記成到期，出來之後的下一次才結（G3）
 //   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 的補繳房租用）
 //   效果  bill：{ item, amount }（這一週那一項加減，不超過那一項的一半）或 { name, amount, weeks, pay }（加一個新的項目）；
-//         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）
+//         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）；
+//         debt_contract：{}（把帳單欠的全部簽成一份債務契約，帳單這一邊銷掉；回收員事件的「簽字」用）
 //   條件  bill_overdue { min }：欠繳週數不少於 min（預設 1）
+//   掛點（導演宣告的）director.bind：回收員那一件的 $debt 是現在真的欠多少
 //         bill_item { name }：有一筆叫這個名字的臨時項目正在付（玩家停掉的不算）；事件用它「已經有這筆帳單就不再出」、home 用它算保護費的看門
 //   狀態  state.ext.bills（形狀見 model.ts 的 BillsState）；旗標 bill_overdue（欠繳週數）、bill_step（下坡走到哪一步）給事件與之後的功能接
 // 報告：bill.settle（downtime；每一項付了多少、欠多少，帶觸發點 weekly { overdue }）、bill.notice（週日晚上的提醒，不擋）、bill.set（玩家改設定）、bill.due（人在副本裡先記著）。
 // 對外：billPreview、setBill、settleDraft、weeklyDrafts、planWeek、currentLines、readBills、billRules、overdueWeeks。
 //
 // 付不出來的後果（M4-followups；settle.ts 的 stepEffects）：欠繳第 1 週發效果 cyber_lock { on: true, why: 'debt' }（不給選擇器）、補繳之後 { on: false, why: 'debt' }、
-//   第 4 週起發 contract_sign { holder: 規則表 debt_faction（預設 eden）, type: 'debt', debt: 欠的總額 }；效果沒人註冊就照舊只留旗標（bill_step）與觸發點。bill.settled 的行多 why（stopped、grace）。
+//   第 4 週起排事件 hm_door_eden_recovery（event_seed ＋ 觸發點 bill_recovery）讓回收員上門，不自動簽（v0.1.7 F18）；效果沒人註冊就照舊只留旗標（bill_step）與觸發點。bill.settled 的行多 why（stopped、grace）。
 //
 // 不在這裡（DOWNTIME 第 5 節）：四個快捷的檔位（只有倍率）、換門鎖的後果（只留旗標與觸發點）、
 // 帳戶被凍結、洗錢補差額、債的還款。
@@ -26,8 +28,8 @@
 import type { Change, Condition, Effect, EffectCtx, EffectStepCtx, Feature, GameState, Kernel } from '../../core'
 import { clone, effectLevel, formatAmount, isSafeInt, moneyCap, toMinutes } from '../../core'
 import type { Debt, ExtraItem, PayWith, Pool } from './model'
-import { EXT, OWNER, PAY_WITH, RULE_KIND, WEEKS_MAX, billRules, currentLines, debtPayOf, isText, readBills, ruleProblems, weeksText } from './model'
-import { weeklyDrafts } from './settle'
+import { EXT, OWNER, PAY_WITH, RECOVERY_EVENT, RULE_KIND, WEEKS_MAX, billRules, currentLines, debtPayOf, isText, owedTotal, readBills, ruleProblems, weeksText } from './model'
+import { bound, signDebt, weeklyDrafts } from './settle'
 import { pendingAnswer } from './pending'
 
 export { DEFAULT_BILL_RULES, STEPS, STEP_TEXT, billPreview, billRules, blankBills, collectLines, currentLines, nextMondayMinutes, planWeek, readBills, weekOf } from './model'
@@ -225,6 +227,22 @@ export const billsFeature: Feature = {
       },
       describe: (e) => `一筆新的債：${e.amount}（週利率 ${Math.round(e.rate * 1000) / 10}%）`,
     })
+
+    // 簽字（v0.1.7 F18）：帳單欠的全部寫成一份債務契約，金額是當下真的欠款；沒有欠、身上已經有管理級的契約就整筆拿掉
+    k.effects.register<Effect>({
+      kind: 'debt_contract', owner: OWNER, ai: false,
+      validate: (raw) => Object.keys(raw).filter((f) => !['kind', 'asked'].includes(f)).map((f) => `${f}：沒有這個欄位（金額與債主照帳單）`),
+      clamp(e, ctx: EffectStepCtx) {
+        if (owedTotal(readBills(ctx.state)) <= 0) return { effect: null, note: { from: 0, to: null, notice: '帳單現在沒有欠款，沒有東西要簽。' } }
+        if (bound(k, ctx.state)) return { effect: null, note: { from: 0, to: null, notice: '你身上已經有一份管理級的契約了，這一份沒有簽成。' } }
+        return { effect: e }
+      },
+      toChanges: (_e, ctx) => signDebt(k, ctx.state)?.changes ?? [],
+      describe: (_e, ctx) => signDebt(k, ctx.state)?.lines.join('') ?? '什麼也沒有簽。',
+    })
+    // 回收員那一件的 $debt：現在真的欠多少（導演宣告的掛點，只認名字與格式）
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('director.bind', OWNER, (({ state, event }: { state: GameState; event: { id: string } }) =>
+      (event.id === RECOVERY_EVENT ? { debt: String(owedTotal(readBills(state))) } : undefined)) as never)
 
     // ---- 條件：帳單有沒有欠（EVENTS 2.2 節） ----
     k.conditions.register<Condition & { min?: number }>({

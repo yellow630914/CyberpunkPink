@@ -220,6 +220,9 @@ function guaranteeOwed(k: Kernel, d: DirectorState): Set<string> {
   return new Set(k.content.list<EventEntry>(EVENT_KIND).filter((e) => e.guarantee_once === true && !done.includes(e.id)).map((e) => e.id))
 }
 
+/** 帳單結算那一份帶的討債觸發點（features/home 的 debtBefore 發的）。 */
+export const isDebt = (t: ReportTrigger): boolean => t.point === 'weekly' && t.where?.debt === true
+
 function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[] {
   const { k, state, d } = run
   const out: Candidate[] = []
@@ -258,21 +261,24 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
         }
       }
     }
+    // 每個週一的討債（weekly 帶 debt）必有一件（使用者 2026-12-02；v0.1.7 F18）：只在寫了 where.debt 的事件裡抽，不看範圍的冷卻與每天上限，手上有事就延後
+    const debt = isDebt(trigger)
     for (const scope of scopes) {
       const prob = scope.triggers[trigger.point]
       if (prob === undefined || got.has(scope.id)) continue
-      if (!scopeOpen(d, run.commission, scope, pass.at)) continue
+      if (!debt && !scopeOpen(d, run.commission, scope, pass.at)) continue
+      if (debt && !allowedHere(run, scope)) continue
       // 所有亂數用「存檔種子＋時間＋觸發點＋範圍」：回退之後重來會得到同樣的結果
       const rng = deriveRng(state.rng, `director/${now}/${trigger.point}/${scope.id}`)
       if (!rng.chance(prob)) continue
       // 篩選後一件都沒有：當作沒發生，不吃冷卻。已經當成「長出來」放行的這一回合不再抽第二次
       const taken = out.filter((c) => c.forced)
       const exclude = taken.length > 0 ? new Set([...queued, ...taken.map((c) => c.event.id)]) : queued
-      const weighted = weightedPool(k, state, scope, trigger.point, pass.at, trigger.where, exclude, pooled(run, scope, trigger.point))
+      const weighted = weightedPool(k, state, scope, trigger.point, pass.at, trigger.where, exclude, pooled(run, scope, trigger.point)).filter((x) => !debt || x.e.where?.debt !== undefined)
       if (weighted.length === 0) continue
       const pick = rng.weighted(weighted, (x) => x.w)
       got.add(scope.id)
-      out.push({ scope, event: pick.e, trigger: trigger.point, ...(pick.tokens ? tokenField(pick.tokens) : tokens) })
+      out.push({ scope, event: pick.e, trigger: trigger.point, ...(debt ? { forced: true } : {}), ...(pick.tokens ? tokenField(pick.tokens) : tokens) })
     }
   }
   return out

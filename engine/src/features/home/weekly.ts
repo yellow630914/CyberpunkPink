@@ -298,6 +298,8 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
  */
 export function debtBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; triggers: ReportTrigger[]; lines: string[] } | undefined {
   if (draft.action !== 'bill.settle') return undefined
+  // 這一週來的是要你簽契約的回收員（帳單排的）：一般的討債不再來一件（v0.1.7 F18）
+  if ((draft.triggers ?? []).some((t) => t.point === 'bill_recovery')) return undefined
   const h = readHome(state)
   const home = h.main ? h.bases[h.main] : undefined
   if (!home) return undefined

@@ -34,7 +34,7 @@
 import type { Feature, GameState, Kernel, Report, ReportTrigger } from '../../core'
 import { ContentError, dailyCrossings, toMinutes, weeklyCrossings } from '../../core'
 import type { Pass } from './flow'
-import { runPasses } from './flow'
+import { isDebt, runPasses } from './flow'
 import { CAST_TRIGGERS } from './body'
 import { installChains } from './chains'
 import { installPreview } from './preview'
@@ -86,7 +86,6 @@ export type { Tokens } from './tokens'
  */
 function turnTriggers(k: Kernel, reports: readonly Report[]): ReportTrigger[] {
   const crossedMonday = reports.some((r) => weeklyCrossings(r.time.start, r.time.end, k.timeRules).length > 0)
-  const isDebt = (t: ReportTrigger): boolean => t.point === 'weekly' && t.where?.debt === true
   const all = reports.flatMap((r) => r.triggers ?? [])
   return [...all.filter(isDebt), ...all.filter((t) => !isDebt(t) && !(crossedMonday && t.point === 'weekly'))]
 }

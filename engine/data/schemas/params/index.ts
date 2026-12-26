@@ -43,6 +43,7 @@ import effectCyberLock from './effect/cyber_lock.json'
 import effectCyberTake from './effect/cyber_take.json'
 import effectCyberUnlock from './effect/cyber_unlock.json'
 import effectDebt from './effect/debt.json'
+import effectDebtContract from './effect/debt_contract.json'
 import effectDeckKit from './effect/deck_kit.json'
 import effectDeckRental from './effect/deck_rental.json'
 import effectDeckScriptUse from './effect/deck_script_use.json'
@@ -426,6 +427,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCyberTake as ParamTable,
   effectCyberUnlock as ParamTable,
   effectDebt as ParamTable,
+  effectDebtContract as ParamTable,
   effectDeckKit as ParamTable,
   effectDeckRental as ParamTable,
   effectDeckScriptUse as ParamTable,

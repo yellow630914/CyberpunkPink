@@ -127,6 +127,7 @@
       "rest": 0.2,
       "weekly": 1,
       "shop_trouble": 1,
+      "bill_recovery": 0,
       "npc_life": 0.5
     },
     "priority": 3,

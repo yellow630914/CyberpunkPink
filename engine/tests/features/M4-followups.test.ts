@@ -524,27 +524,34 @@ describe('帳單：付不出來的後果（DOWNTIME 5.2 節）發效果', () => 
     expect(callsOf(ok)).toEqual([])
   })
 
-  it('欠繳第 4 週起：發 contract_sign { holder: 規則表的債主, type: debt, debt: 欠的總額 }；第 3 週併成債之後總額是債的本金', () => {
+  it('欠繳第 4 週起：不自動簽（v0.1.7 F18）；效果 debt_contract 才簽 { holder: 規則表的債主, type: debt, debt: 欠的總額 }，簽成帳單這一邊銷掉', () => {
     const g = billGame()
     for (const n of [1, 2, 3]) billWeek(g, n)
-    expect(callsOf(g, 'contract_sign')).toEqual([])
     expect(readBills(g.state).debts[0]!.principal).toBe(1500)
     billWeek(g, 4) // 第 4 週：債的本金 1500 ＋ 這一週沒付的（房租 500 加債息 75）
-    expect(callsOf(g, 'contract_sign')).toEqual([{ kind: 'contract_sign', holder: 'f_alpha', type: 'debt', debt: 2075 }])
+    expect(callsOf(g, 'contract_sign')).toEqual([])
+    expect(readBills(g.state).overdue).toBe(4)
+    expect(g.state.flags.bill_step).toBe('contract')
+    const fx = () => g.k.effects.resolve([{ kind: 'debt_contract' }] as Effect[], effectCtx(g.k, g.state, { source: 'builtin' }))
+    const r = fx()
+    expect(r.errors).toEqual([])
+    g.commit(draft(r.changes, 'test.sign'))
+    expect(callsOf(g, 'contract_sign').at(-1)).toEqual({ kind: 'contract_sign', holder: 'f_alpha', type: 'debt', debt: 2075 })
     expect(g.state.flags.signed_for_debt).toBe(2075)
-    // 簽成了：帳單這一邊銷掉、欠繳歸零、鎖住的解開（v0.1.7 F16；不變式（待編號））；再欠是新的一輪
     expect(readBills(g.state)).toMatchObject({ arrears: 0, debts: [], overdue: 0 })
     expect(g.state.flags.bill_overdue).toBeUndefined()
     expect(g.state.flags.bill_step).toBeUndefined()
     expect(callsOf(g, 'cyber_lock').at(-1)).toEqual({ kind: 'cyber_lock', on: false, why: 'debt' })
+    // 沒有欠的時候整筆拿掉
+    expect(fx()).toMatchObject({ errors: [], changes: [] })
     billWeek(g, 5)
-    expect(callsOf(g, 'contract_sign')).toHaveLength(1)
     expect(readBills(g.state)).toMatchObject({ overdue: 1, arrears: 500 })
   })
 
   it('債主是規則表 bill_rule 的 debt_faction，沒寫是伊甸園', () => {
     const g = billGame({ rule: { debt_faction: undefined } })
     for (const n of [1, 2, 3, 4]) billWeek(g, n)
+    g.k.effects.resolve([{ kind: 'debt_contract' }] as Effect[], effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(callsOf(g, 'contract_sign')[0]!.holder).toBe('eden')
   })
 

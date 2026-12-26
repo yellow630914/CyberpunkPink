@@ -5,7 +5,7 @@
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, crossings, effectCtx, fromMinutes, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { BillLine, PlanLine, SettledLine, WeekPlan } from './model'
-import { STEPS, STEP_TEXT, billPreview, billRules, currentLines, planWeek, readBills, writeBills } from './model'
+import { RECOVERY_EVENT, RECOVERY_POINT, STEPS, STEP_TEXT, billPreview, billRules, currentLines, owedTotal, planWeek, readBills, writeBills } from './model'
 
 // ---- 掛點（兩邊不互相 import：型別用 declare module 補在核心的掛點表上；別的功能直接 hooks.on 這兩個名字） ----
 
@@ -39,42 +39,54 @@ function lineText(l: PlanLine): string {
 
 const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0)
 
-// ---- 付不出來的下坡路：鎖義體、簽契約（DOWNTIME 5.2 節）----
-// 效果是別的功能註冊的（cyber_lock 在 cyberware、contract_sign 在 contract）：查得到才發，查不到就照舊只立旗標（bill_step）。
+// ---- 付不出來的下坡路：鎖義體、回收員上門（DOWNTIME 5.2 節）----
+// 效果是別的功能註冊的（cyber_lock 在 cyberware、contract_sign 在 contract、event_seed 在 director）：查得到才發，查不到就照舊只立旗標（bill_step）。
 // 鎖義體：第 1 週（欠繳週數剛成為 1）發 cyber_lock { on: true, why: 'debt' }，不給選擇器，由 cyberware 挑「照槽順序第一件非橋的」；
 // 補繳之後（這一週付清、之前有欠）發 cyber_lock { on: false, why: 'debt' }，解開所有因為債停著的。
-// 簽契約：第 4 週起（每一週）發 contract_sign { holder: 債主, type: 'debt', debt: 欠的總額 }；債主是規則表 bill_rule 的 debt_faction（預設伊甸園）；
-// 已經有管理級的契約時 contract 自己會落空並提醒。欠的總額 = 沒併進債的欠款 + 所有債的本金（結算之後）。
+// 回收員：第 4 週起（每一週）用 event_seed 排 RECOVERY_EVENT，報告帶觸發點 RECOVERY_POINT，那一次結帳後就放行（手上有事就延後，過了就等下一次回家或休息）；
+// 不自動簽，簽不簽由玩家在事件裡選（v0.1.7 F18）。身上已經有管理級的契約就不排。簽字是效果 debt_contract（index.ts），走下面的 signDebt。
 export const DEBT_LOCK_WHY = 'debt'
 
-function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameState): { changes: Change[]; lines: string[]; signed: boolean } {
+/** 身上有沒有管理級的契約（條件 contract 由 contract 註冊；沒裝就是沒有）。 */
+export const bound = (k: Kernel, state: GameState): boolean => k.conditions.kinds().includes('contract')
+  && k.conditions.test({ kind: 'contract', side: 'bound' }, { state, stats: k.stats, timeRules: k.timeRules, ...(state.pc ? { actor: state.pc } : {}) })
+
+/**
+ * 把帳單欠的全部簽成一份債務契約（債主照規則表 debt_faction，預設伊甸園；金額是現在真的欠款）。簽成了，帳單這一邊銷掉，
+ * 不然契約與帳單各收一次（F16）：欠款與債清空、欠繳歸零、因為欠債鎖住的解開。沒有欠、沒裝契約、簽不成是 null。
+ */
+export function signDebt(k: Kernel, state: GameState): { changes: Change[]; lines: string[] } | null {
+  const b = readBills(state)
+  const debt = owedTotal(b)
+  if (debt <= 0 || !k.effects.has('contract_sign')) return null
+  const res = k.effects.resolve([{ kind: 'contract_sign', holder: billRules(k).debt_faction, type: 'debt', debt }], effectCtx(k, state, { source: 'builtin' }))
+  if (res.errors.length > 0 || res.changes.length === 0) return null
+  const changes: Change[] = [...res.changes, writeBills({ ...b, arrears: 0, debts: [], overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null }]
+  const lines = [...res.lines, `帳單欠的 ${debt} 都寫進了契約，帳單這一邊不再欠。`]
+  if (k.effects.has('cyber_lock')) {
+    const signed = clone(state)
+    k.changes.applyAll(signed, changes)
+    const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, signed, { source: 'builtin' }))
+    if (off.errors.length === 0) { changes.push(...off.changes); lines.push(...off.lines) }
+  }
+  return { changes, lines }
+}
+
+function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameState): { changes: Change[]; lines: string[]; recovery: boolean } {
   const wants: Array<Record<string, unknown>> = []
   const before = readBills(state).overdue
   if (plan.overdue === 1 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: true, why: DEBT_LOCK_WHY })
   if (plan.overdue === 0 && before > 0 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY })
-  if (plan.overdue >= STEPS.length && k.effects.has('contract_sign')) {
-    const debt = plan.next.arrears + sum(plan.next.debts.map((d) => d.principal))
-    if (debt > 0) wants.push({ kind: 'contract_sign', holder: billRules(k).debt_faction, type: 'debt', debt })
-  }
-  const out: { changes: Change[]; lines: string[]; signed: boolean } = { changes: [], lines: [], signed: false }
-  // 一筆一筆各自解：一筆格式不對（債主不在內容裡）不連累另一筆
+  const recovery = plan.overdue >= STEPS.length && owedTotal(plan.next) > 0 && k.effects.has('event_seed') && k.content.hasKind('event') && k.content.has('event', RECOVERY_EVENT) && !bound(k, after)
+  if (recovery) wants.push({ kind: 'event_seed', id: RECOVERY_EVENT })
+  const out: { changes: Change[]; lines: string[]; recovery: boolean } = { changes: [], lines: [], recovery }
+  // 一筆一筆各自解：一筆格式不對不連累另一筆
   for (const want of wants) {
     // 效果照「這一週的變更都套上去之後」的狀態解：義體的變更是整份 ext 一起寫，照結算前的狀態解會把前面訂閱與保養記下的欠款蓋掉（0es）
-    const res = k.effects.resolve([want], effectCtx(k, after, { source: 'builtin' }))
+    const res = k.effects.resolve([want as never], effectCtx(k, after, { source: 'builtin' }))
     if (res.errors.length > 0) continue
     out.changes.push(...res.changes)
-    out.lines.push(...res.lines)
-    if (want.kind !== 'contract_sign' || res.changes.length === 0) continue
-    // 簽成了：欠的全部進了契約，帳單這一邊銷掉（不然契約與帳單各收一次；v0.1.7 F16），和付清同一個樣子——欠繳歸零、因為欠債鎖住的解開
-    out.signed = true
-    const b = readBills(after)
-    out.changes.push(writeBills({ ...b, arrears: 0, debts: [], overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null })
-    out.lines.push(`帳單欠的 ${String(want.debt)} 都寫進了契約，帳單這一邊不再欠。`)
-    if (!k.effects.has('cyber_lock')) continue
-    const signedState = clone(after)
-    k.changes.applyAll(signedState, out.changes)
-    const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, signedState, { source: 'builtin' }))
-    if (off.errors.length === 0) { out.changes.push(...off.changes); out.lines.push(...off.lines) }
+    out.lines.push(...res.lines.filter((x) => x.length > 0))
   }
   return out
 }
@@ -118,7 +130,7 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
     ...step.lines.map((text): TimelineBeat => ({ layer: 'meat', text, tag: 'bill.step' })),
   ]
   return draftOf(state, 'bill.settle', changes, plan.short ? 'short' : 'paid', parts.join(''), {
-    timeline, narration: { results: lines }, triggers: [{ point: 'weekly', where: { overdue: step.signed ? 0 : plan.overdue } }],
+    timeline, narration: { results: lines }, triggers: [{ point: 'weekly', where: { overdue: plan.overdue } }, ...(step.recovery ? [{ point: RECOVERY_POINT, where: { overdue: plan.overdue } }] : [])],
   })
 }
 

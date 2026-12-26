@@ -201,6 +201,7 @@
 | `dress` | 把指定的衣物換到主角、夥伴或契約人身上並鎖住那幾格，到期限自動換回（2.4.2 節；暫定，M6 實作） | **內建專用、不給 AI**（`ai: false`，定案）。理由見 2.4.2 節末 |
 | `evergleam_sediment` | 永晝園：站的這一格擲一份沉積，在歡迎回來廳那一層拿到的每一件記一筆帳（CYBERSPACE 8.9 節；M6-evergleam） | **內建專用、不給 AI**（`ai: false`），只有永晝園的檔案庫節點用，沒有別的欄位 |
 | `undress` | 解除一道 `dress` 的鎖（可指定是誰的），原本的換回來（2.4.2 節；暫定，M6 實作） | 同上，內建專用 |
+| `debt_contract {}` | 把帳單現在欠的全部簽成一份債務契約，帳單這一邊銷掉（[DOWNTIME](DOWNTIME.md) 5.2 節；v0.1.7 F18） | 金額與債主照帳單，沒有欄位；沒有欠、或身上已經有管理級的契約時整筆拿掉並提醒。**內建專用、不給 AI** |
 | `event_seed { id, p?, seq?, text?, tokens? }` | 讓資料裡的一件事件「長出來」。**`tokens`**（選填，0js-A）：`{ 代號: 值 }`（1～4 個，例 `{ a: $a }`，登場角色換成 id）記在那一筆上，放行時當觸發點的代號帶過去，cast 寫 `gen` 的那一位就是同一個人（他還在場、性別對得上）；用在歡場代班「那位編輯」每一班是同一位（那個選項要讓他升格，例 `meet { npc: $a }`，否則事件結束時臨時角色被清掉）。**`text`**（選填，0iw-A，使用者 2026-12-16）：給玩家看的一句話（不能是空白，200 字以內），這一筆成立時（擲中，或那件本來就已經排著）它就是這一筆的結果行，進報告的結果（`narration.results`）與摘要，介面照一般的結果行顯示；沒擲中不寫（事情不會發生）。用在失敗支把「之後會發生什麼」告訴玩家，例：歡場代班談不成「這一班沒談出結果，下一班那位編輯還會再來。」。`p` 沒寫是 1，照固定亂數擲（存檔種子＋事件 id＋`seq`，沒寫 `seq` 用報告的序號；同一份報告裡要對同一件擲好幾次的呼叫者請帶 `seq` 錯開，例如 `later` 那一筆的序號）；中了記進導演的 `seeded: [{ id, since }]`。**下一次那件事件的觸發點出現時直接放行一次**：略過範圍的機率、範圍冷卻與範圍每日上限；`requires`、`where`、`when`、內容篩選、城裡每日的擋住型上限照查；**`repeat_days` 不查**（0hi 實測：上一次放過的那一件被 `event_seed` 重新排上，7 天內會被 `repeat_days` 擋住、這一次等於白排；現在照「長出來就放行一次」略過，暫定）。擋住型的事件仍只開一個視窗，這一回合別的活動進行中或已經放過一件時，留在 `seeded` 等下一次；不擋的通知照放。放行一次就從 `seeded` 拿掉；`requires` 不成立時不出現、留著；一直沒有觸發的不過期（存檔裡留著）。已經在 `seeded` 的同一件不重複記；沒擲中的整筆拿掉，沒有提醒 | `ai: false`、沒寫 `text` 時沒有白話（看不見的機制），內建專用：AI 事件與「我要做別的」不能用（整批驗證不過）。`id` 要是資料裡查得到的事件（暫定，M6-director-seams；W42） |
 | `later { after_hours \| at, npc, life?, feed?, state?, flags?, event?, requires?, repeat_days?, effects?, tags? }` | 排一個延遲的世界結果：到時間才獨立生效（近況、貼文、狀況、旗標、長出事件）。格式、範圍與規則見 [DATA](DATA.md) 第 4 節 `later`；排的時間照 CORE_RULES 7.4 節的時段（暫定，M6-later） | `ai: false`、沒有白話，內建專用：AI 事件與「我要做別的」不能用（整批驗證不過） |
 | `feed { who, as, text, delay_hours?, audience?, adult?, tags? }` | 發一則動態牆的貼文，`delay_hours` 從現在算起；只有氛圍，不改任何狀態。格式見 [DATA](DATA.md) 第 4 節 `feed`，讀法見 [MEDIA](MEDIA.md) 13.2 節（暫定，M6-later） | `ai: false`、沒有白話，內建專用，同 `later` |
@@ -428,6 +429,7 @@
 | `colony_stall` | 在渡口看攤子（範圍 `rogue_ai`；`where` 是 `{ site }`）。範圍 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點 |
 | `work` | 打工每做完一班（在自己的店工作也帶，`where.own_shop` 是店的種類） |
 | `shop_trouble` | 店面營收大失敗的那一週，帳單結算之後（範圍是家園，4.6 節；M5-shop，暫定） |
+| `bill_recovery` | 欠繳滿 4 週的那一次結帳（掛在 `bill.settle` 上，`where` 是 `{ overdue }`；v0.1.7 F18）。範圍 `home` 的機率是 0：只有帳單用 `event_seed` 排上的回收員那一件放行 |
 | `sleep_out` | 露宿醒來（算街頭範圍，機率 25%） |
 | `home` | 回到據點；在據點待滿 3 小時 |
 | `daily` | 每天 08:00 一次（契約的排程、流竄 AI、NPC 自己的日子長出來的事） |
@@ -580,7 +582,7 @@
 | 內海的公開區（港灣、大街、樂園島） | `enter_floor`（走進與走動；M7-engine-G）；登入那一刻的事照舊 `login` | `` `where: { face: net, region: harbor｜avenue｜paradise }` ``（大街 `avenue`、港灣 `harbor`、樂園島 `paradise`） | 子網與內海 |
 | 迷宮館、沉船帶、暗礁、環礁、子網 | `enter_floor` | `` `where: { face: net, region: …, fixed? , faction? }` `` | 子網與內海 |
 | 深海 | `deep_sea` | `` `where: { face: net, region: deep, sea, state, depth }` `` | 子網與內海 |
-| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``；上門的勢力用 `$visit` 指 | 家園 |
+| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``（一定來一件：不看範圍的冷卻與每天上限，只抽寫了 `debt` 的，手上有事就延後；回收員來的那一週不來，v0.1.7 F18）；上門的勢力用 `$visit` 指 | 家園 |
 | 委託副本內 | `stage`、`pressure`、`trace` | `` `where: { face, kind, stage, last }` ``；那家企業用 `$faction` 指 | 委託副本內 |
 | 契約 | `order`、`holder_order`、`released`、`overdue`、`rule`、`ask_order`、`negotiate`、`daily`、`home` | `` `where: { order, holder, relation, faction, npc }` ``（`overdue` 多 `penalty`、`rule` 多 `rule`、`at`；4.5 節）；持約人或契約人用 `$a`、他的勢力用 `$faction` 指（M7-engine-H） | 契約指令 |
 | 打工 | `work` | 等切片 C（BL5）；那份工作的雇主寫登場角色 `{ trigger: employer }`（M7-engine-H BO1；生成的雇主 `employer_role` 也是同一位，M7-small-6） | 打工 |

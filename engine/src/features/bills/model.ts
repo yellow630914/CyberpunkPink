@@ -415,8 +415,17 @@ export function planWeek(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeR
 /** 欠繳週數對到下坡路的哪一格（FIXER 第 4 節的四步）：1 鎖義體、2 討債人上門、3 債權賣給伊甸園、4 以後要求簽契約。 */
 export const STEPS = ['lock', 'collector', 'debt', 'contract'] as const
 export const STEP_TEXT: Record<(typeof STEPS)[number], string> = {
-  lock: '鎖義體：帶授權鎖的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '被要求簽契約',
+  lock: '鎖義體：帶授權鎖的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '債主的人上門，要你簽契約',
 }
+
+// ---- 回收員（DOWNTIME 5.2 節第 4 週起；v0.1.7 F18，使用者 2026-12-26）----
+
+/** 來要簽契約的那一件事件（資料裡沒有就不排）。 */
+export const RECOVERY_EVENT = 'hm_door_eden_recovery'
+/** 它的觸發點：帶在 bill.settle 那份報告上。範圍 home 的機率是 0（event_scopes.json；和線索的 lead 同一個辦法），只有 event_seed 排上的那一件放行。 */
+export const RECOVERY_POINT = 'bill_recovery'
+/** 帳單一共欠多少：還沒併成債的欠款 ＋ 所有債的本金。 */
+export const owedTotal = (b: Pick<BillsState, 'arrears' | 'debts'>): number => b.arrears + b.debts.reduce((n, d) => n + d.principal, 0)
 
 // ---- 預覽 ----
 
