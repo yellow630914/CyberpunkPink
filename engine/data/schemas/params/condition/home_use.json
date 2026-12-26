@@ -19,7 +19,7 @@
       "minLength": 1,
       "x-cpp": {
         "label": "住處",
-        "help": "住處的 id、main（家，預設）或 here（人所在的那一處）。"
+        "help": "住處的 id、main（家，預設）、here（人所在的那一處）或 any（自己的任何一處）。"
       }
     }
   },

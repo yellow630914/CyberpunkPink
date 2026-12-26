@@ -33,11 +33,16 @@ export interface GridView {
   people: Array<Pick<PersonHere, 'id' | 'name' | 'at' | 'role' | 'by' | 'dist' | 'near'>>
 }
 
+/** gridView 的選項：PeopleOpt，加上站的那一格沒有標記時要列的事（外殼給：這一塊、這一間的任務點；v0.1.7 C3）。沒給就是空的。 */
+export interface GridViewOpt extends PeopleOpt {
+  placeUses?: () => GridUse[]
+}
+
 /**
  * 給畫面的：現在這一張圖看過的格子、站的位置、這一格能做的事、四個方向能不能走、看得到的人。
  * o.people：同一份狀態已經算好的 gridPeople（0cc；見 PeopleOpt），沒給就自己算；結果一樣。
  */
-export function gridView(k: GridKernel, state: GameState, o: PeopleOpt = {}): GridView | null {
+export function gridView(k: GridKernel, state: GameState, o: GridViewOpt = {}): GridView | null {
   const here = gridHere(k, state)
   if (!here) return null
   const { sheet, at, sheetState } = here
@@ -47,7 +52,7 @@ export function gridView(k: GridKernel, state: GameState, o: PeopleOpt = {}): Gr
   const people = peopleIn(k, state, o).filter((p) => p.seen).map((p) => ({ id: p.id, name: p.name, at: [p.at[0], p.at[1]] as [number, number], ...(p.role ? { role: p.role } : {}), by: p.by, dist: p.dist, near: p.near }))
   return {
     map: at.map, sheet: at.sheet, name: sheet.def.name, kind: here.map.kind, size: [sheet.w, sheet.h], at: [at.x, at.y], sight: sightHere(k, here), cells,
-    here: { marker, uses: marker ? k.grid.listUses(here, marker) : [], ...(zone ? { zone } : {}) },
+    here: { marker, uses: marker ? k.grid.listUses(here, marker) : (o.placeUses?.() ?? []), ...(zone ? { zone } : {}) },
     moves: Object.fromEntries(Object.entries(GRID_DIRS).map(([dir, [dx, dy]]) => [dir, passBlock(here, at.x + dx, at.y + dy)])) as Record<GridDir, string | null>,
     people,
   }

@@ -138,7 +138,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
         <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還會給一樣東西。現金欄寫的已經是談出來的最終數字，交涉與三種付法都已算在這個數字上。東西會在做完、結算的時候給你。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
         <p v-if="row.haggled" class="t-fine" data-haggled>這件委託已經談過一輪了。</p>
         <p v-if="noteShown.length" class="roll" data-note>{{ noteShown.join(' ') }}</p>
-        <p class="h">付款<Hint>會顯示三種付法各自能到手多少、要付出什麼代價。</Hint></p>
+        <p class="h">付款<Hint>會顯示三種付法各自付多少報酬（還沒扣抽成與分紅）、要付出什麼代價。</Hint></p>
         <div class="grid2" style="--col-min: 190px">
           <button v-for="p in row.pay" :key="p.id" type="button" class="lrow pay" :class="{ on: payNow?.id === p.id, 'is-unavailable': !!p.block }" :aria-disabled="!!p.block || undefined" :data-pay="p.id" @click="p.block ? ui.toast(p.block, 'warn') : choosePay(p.id)">
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.cost }}</small><small v-if="p.block" class="warn-t">{{ p.block }}</small></span>
@@ -179,7 +179,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
       <section class="panel cut pad" v-if="row">
         <p class="h">帳目</p>
         <div class="kv"><span>會惹到的勢力</span><b>{{ row.brief.target_name ?? '沒有' }}</b></div>
-        <div class="kv"><span>選的付法到手</span><b v-if="payNow"><MoneyTag :kind="payNow.wallet === 'cred' ? 'acc' : 'cash'" :amount="payNow.amount" :size="13" /></b><b v-else>—</b></div>
+        <div class="kv"><span>扣掉抽成與分紅，估計實拿<Hint title="估計實拿">照現在的隊伍算：先扣中間人的抽成，再付出場費，剩下的由拿分紅的人均分，你拿兩份。隊伍換了人、評價不同，結算時的數字會不一樣。</Hint></span><b v-if="payNow" data-pay-net><MoneyTag :kind="payNow.wallet === 'cred' ? 'acc' : 'cash'" :amount="payNow.net" :size="13" /></b><b v-else>—</b></div>
         <p v-if="payNow?.hostility" class="t-fine warn-t">{{ payNow.cost }}</p>
       </section>
     </aside>

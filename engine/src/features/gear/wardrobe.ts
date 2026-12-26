@@ -14,6 +14,7 @@ import { WEAR_SLOTS, clone, countItem, isRecord, toMinutes } from '../../core'
 import type { Gear, LockUntil, StashEntry, WardrobeLock } from './model'
 import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, LENT_ACC_PREFIX, blueprintOf, clothingBlueprint, clothingStack, fitQuick, gearOf, lentUid, quickCapacity, stackOf, sumQty, wearsOnAccessorySlot, wornStack } from './model'
 import { pieceLook, styleSpec } from './look'
+import { slotsTaken } from './numbers'
 
 type Rec = Record<string, unknown>
 
@@ -685,6 +686,8 @@ export interface DressView {
   slots: DressSlotView[]
   /** 手上帶著的（主手、副手、近戰；0gz③：名冊要看得到夥伴的槍）。不受穿著鎖管 */
   carry: Array<{ slot: string; item: string; name: string }>
+  /** 被別的東西佔著的攜帶格（摺起來背著的機甲）：那一格的武器留在背包、戰鬥裡不帶（carry 裡還記著，放下機甲就回來）。name 給玩家看（fix-v017 F14） */
+  taken: Array<{ slot: string; by: string; name: string }>
   locks: Array<{ id: string; by: string; by_name: string; slots: string[]; until: string; reason: string; after: 'return' | 'keep'; since: number; seq: number; lent: string[] }>
   stash: Array<{ slot: string; item: string; name: string; lock: string }>
 }
@@ -707,6 +710,7 @@ export function dressView(k: Kernel, state: GameState, actor: ActorId): DressVie
   return {
     actor, slots,
     carry: Object.entries(g.carry ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string').map(([slot, item]) => ({ slot, item, name: pieceName(k, state, item) })),
+    taken: slotsTaken(k, state, actor).map((t) => ({ slot: t.slot, by: t.by, name: t.name })),
     locks: (g.locks ?? []).map((l) => ({ id: l.id, by: l.by, by_name: byName(k, state, l.by, actor), slots: [...l.slots], until: untilPhrase(l.until), reason: lockReason(k, state, actor, l), after: l.after, since: l.since, seq: l.seq, lent: [...l.lent] })),
     stash: (g.stash ?? []).map((e) => ({ slot: e.slot, item: e.item, name: pieceName(k, state, e.item), lock: e.lock })),
   }

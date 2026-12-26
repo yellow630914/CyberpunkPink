@@ -26,6 +26,18 @@
         "help": "0～14 的整數；沒寫是那件大事的預告天數（announce_days，預設 3）。"
       }
     },
+    "cooldown_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650,
+      "x-cpp": {
+        "label": "冷卻天數",
+        "onlyWhen": {
+          "end": "absent"
+        },
+        "help": "這一次改用幾天的冷卻，0 是不看冷卻；沒寫照那件大事自己的。"
+      }
+    },
     "end": {
       "type": "boolean",
       "enum": [
@@ -33,7 +45,7 @@
       ],
       "x-cpp": {
         "label": "提早結束",
-        "help": "只能寫 true：提早結束進行中的大事（或取消預告），記下結束的日子（之後冷卻）。寫了就不能寫 delay_days。"
+        "help": "只能寫 true：提早結束進行中的大事（或取消預告），記下結束的日子（之後冷卻）。寫了就不能寫 delay_days、cooldown_days。"
       }
     }
   },

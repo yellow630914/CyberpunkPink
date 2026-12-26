@@ -19,7 +19,7 @@ import type { Drop } from './crew'
 import { GUEST_ACTION, endChanges, endVisits } from './guests'
 import { askCondition, nameOf, tagShift } from './lodge'
 import type { Base } from './model'
-import { EXT, concealOf, homeRules, readHome, rentCreditor, writeHome } from './model'
+import { EXT, GUARD_BILL, concealOf, homeRules, readHome, rentCreditor, staffJob, writeHome } from './model'
 import { draftOf } from './draft'
 import { jobValue, nightRoom, peopleWhere, weekOf } from './people'
 import { roomsInfo } from './rooms'
@@ -53,6 +53,17 @@ export interface VisitOdds {
   rolls: 1 | 2
 }
 
+/**
+ * 付著保護費（事件開的帳單「看門的保護費」；條件 bill_item，bills 登記，沒裝就沒有）：和請了看門的一樣減幾（staff_job guard 的效果值，15）。
+ * 停付、帳單沒了就不減。家裡同時請了看門的不疊加（取大的）。使用者 2026-12-26 決定 19。
+ */
+function paidGuard(k: Kernel, state: GameState): number {
+  if (!k.conditions.kinds().includes('bill_item')) return 0
+  if (!k.conditions.test({ kind: 'bill_item', name: GUARD_BILL }, { state, stats: k.stats, timeRules: k.timeRules })) return 0
+  const e = staffJob(k, 'guard')?.effect
+  return e?.key === 'guard' ? e.value ?? 0 : 0
+}
+
 /** 這一處（家）這一週上門的機率與式子的每一項；不是家、沒有勢力或敵對值的量表是 null。 */
 export function visitOddsFor(k: Kernel, state: GameState, b: Base): VisitOdds | null {
   if (!b.home || !k.meters.has('hostility') || !k.content.hasKind('faction')) return null
@@ -65,7 +76,7 @@ export function visitOddsFor(k: Kernel, state: GameState, b: Base): VisitOdds | 
   }
   if (!best) return null
   const conceal = concealOf(k, b)
-  const guard = jobValue(k, state, b, 'guard')
+  const guard = Math.max(jobValue(k, state, b, 'guard'), paidGuard(k, state))
   const eff = best.v + best.bonus
   const raw = eff - r.visit_base - conceal * r.visit_conceal - guard
   const exposed = b.exposed_to.includes(best.id)

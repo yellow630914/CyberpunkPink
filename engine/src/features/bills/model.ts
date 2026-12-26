@@ -60,6 +60,10 @@ export interface ExtraItem {
   pay: PayWith
 }
 
+/** 效果 bill 的 weeks 最多幾週；寫滿就是「一直收，直到玩家停付」（保護費），給玩家看的句子不寫週數。 */
+export const WEEKS_MAX = 520
+export const weeksText = (weeks: number): string => (weeks >= WEEKS_MAX ? '每週付，直到你停付' : `${weeks} 週`)
+
 export interface BillsState {
   /** 欠繳週數：有沒付的項目就 +1，付清歸零 */
   overdue: number

@@ -239,7 +239,7 @@ const swap: BattleActionDef = {
   id: 'net_swap', owner: OWNER, name: SWAP_NAME, desc: '把手上拿的武器構裝換成另一個；不指定的話換到下一個能用的（破損的、檔位不夠的跳過）。',
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
   cost: (view) => ({ ap: netcombatRules(view.k).ap.swap }),
-  blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? ['其他的武器構裝都破損了。']
+  blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? [u.weapons.length === 2 && !brokenOf(u).includes(wielded(u)?.id ?? '') ? '身上另一個武器構裝破損了，手上這個還能用。' : '其他的武器構裝都破損了。']
     : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id) || gearLockOf(u, w)) ? ['其他的武器構裝檔位不夠，現在換不上去（先在技能圈換檔）。'] : []),
   // 身上一共兩個時換過去的只有另一個、沒有東西可選：不出選項，介面直接送出（0i9；按下去要馬上換，不是先停在選單上）。
   // 檔位不夠的構裝算在選項裡（0kx-A：要深檔的審判、懺悔被默默跳過，玩家看不到、也沒有地方指定）：它們灰掉並寫原因，所以有的時候要列出來。

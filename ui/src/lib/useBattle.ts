@@ -182,7 +182,8 @@ export function useBattle(opts: BattleOpts) {
   }
   // 不是從這一頁換的局（讀檔、存檔視窗的重來與回到階段開始）：換了一場就重建紀錄；讀進來的局沒有戰鬥就離開，不停在空的戰鬥頁
   watch(() => [engine.battle?.steps[0] ?? null, engine.loadSeq] as const, ([id, load], [, was]) => {
-    if (id && id !== shownBattle) { resetSel(); lines.value = []; hint.value = ''; restoreLines(); scheduleAi() }
+    // 讀檔之後戰鬥的 id 可能和原本那一場一樣（讀回同一場的前面）：照讀進來的重建，不留讀檔前的紀錄（v0.1.7 E-12c）
+    if (id && (id !== shownBattle || load !== was)) { resetSel(); lines.value = []; hint.value = ''; restoreLines(); scheduleAi() }
     else if (!id && load !== was && !engine.pendingDefeat) leave()
   })
   // engine.battle 每次更新都是新物件（背景正文寫回、圖畫好也會）：內容真的變了才清掉選到一半的行動

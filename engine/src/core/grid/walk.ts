@@ -13,6 +13,7 @@ import { passBlock } from './pass'
 import type { GridCtx, GridEffect, GridFollowUp, GridKernel, GridSheetCtx } from './registry'
 // 下面兩個模組也 import 這個檔（循環）：只在函式裡呼叫，載入時不用
 import { facilityRoomDef } from './facility'
+import { FIXED_NET_TRAPS } from './gen'
 import { isBlockMapHere } from './people'
 
 export class GridBlocked extends Error {
@@ -173,6 +174,20 @@ function roomDoors(k: GridKernel, state: GameState, start: { sheet: Sheet; insta
   return out
 }
 
+/**
+ * 尋路要先繞開的陷阱（v0.1.7 F13；CYBERSPACE 8.1 節）：這一張圖上看得到（走過、看過的格子）的警報節點與迴圈碎片，不是終點 to 的（'x,y'）。
+ * 沒看過的不算（繞路會洩漏它在哪）；踩過的那一格已經改回地板，不在裡面。
+ */
+function knownTraps(start: { sheet: Sheet; sheetState: SheetState }, to: readonly [number, number]): string[] {
+  const out: string[] = []
+  start.sheetState.seen.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '1' && !(x === to[0] && y === to[1]) && FIXED_NET_TRAPS.includes(start.sheet.kindAt(x, y))) out.push(pointKey(x, y))
+    }
+  })
+  return out
+}
+
 /** 走到擋路的格子前停下時，擋路的那一格與原因（gridWalk 的回傳；dev/adr/0111 第一節）。 */
 export interface GridWalkBlocked {
   /** 擋路的那一格（例：鎖著的門）：人停在它前一格 */
@@ -199,7 +214,7 @@ function unreachableReason(sheet: Sheet, from: { x: number; y: number }, dest: {
 
 /**
  * 走一段路：一個方向（走一格），或一個目的地（照最短路一格一格走）。走不過去丟 GridBlocked，附原因。
- * 走一個目的地、站的是主角所在街區的圖時，先把「有小地圖、不是終點」的店門 F 當成走不過去找一次路，沒有路才照原本的（SITES 17.3；0r）；
+ * 走一個目的地、站的是主角所在街區的圖時，先把「有小地圖、不是終點」的店門 F 當成走不過去找一次路，沒有路才照原本的（SITES 17.3；0r）；看得到的陷阱（警報節點、迴圈碎片）也一樣先繞；
  * 一個方向的一步不繞。進店是 world 在走上 F 時做的（0r-2），核心只負責繞路。
  * 目的地照放行規則找不到路時（dev/adr/0111 第一節；SITES 12.5 節「門鎖」「一次走好幾格」）：改照「門都打得開」（lockPass）再找一次，
  * 沿那條路一格一格走、停在第一個放行規則不放行的格子前一格，回傳 blocked（那一格與原因），摘要是「走了 N 格。<原因>」；
@@ -224,8 +239,8 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     const pass = (x: number, y: number, from?: { x: number; y: number }) => why(x, y, from) === null
     const from = { x: pos.x, y: pos.y }
     const dest = { x: to[0], y: to[1] }
-    // 路過不被拉進店（0r；SITES 17.3）：有小地圖、不是終點的 F 先當成走不過去找一次；沒有路才照原本的
-    const avoid = roomDoors(k, state, start, to)
+    // 路過不被拉進店（0r；SITES 17.3）：有小地圖、不是終點的 F 先當成走不過去找一次；沒有路才照原本的；看得到的陷阱一樣（點的就是那一格照走）
+    const avoid = new Set([...roomDoors(k, state, start, to), ...knownTraps(start, to)])
     const route = (ok: PassFn) => (avoid.size ? sheet.findPath(from, dest, (x, y, f) => !avoid.has(pointKey(x, y)) && ok(x, y, f)) : null) ?? sheet.findPath(from, dest, ok)
     const found = route(pass)
     if (found) path = found.slice(1)

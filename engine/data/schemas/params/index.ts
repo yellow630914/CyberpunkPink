@@ -246,6 +246,7 @@ import conditionAuctionMember from './condition/auction_member.json'
 import conditionAvatar from './condition/avatar.json'
 import conditionAwayOut from './condition/away_out.json'
 import conditionBeast from './condition/beast.json'
+import conditionBillItem from './condition/bill_item.json'
 import conditionBillOverdue from './condition/bill_overdue.json'
 import conditionBridge from './condition/bridge.json'
 import conditionBuzz from './condition/buzz.json'
@@ -630,6 +631,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionAvatar as ParamTable,
   conditionAwayOut as ParamTable,
   conditionBeast as ParamTable,
+  conditionBillItem as ParamTable,
   conditionBillOverdue as ParamTable,
   conditionBridge as ParamTable,
   conditionBuzz as ParamTable,

@@ -53,6 +53,7 @@ import type { JudgingView, LiveText } from './live'
 import { judgingOf, shownText } from './live'
 import type { FillTrack } from './filler'
 import type { SceneInput, SceneSetup } from '../features/scene'
+import { questPlaceUses } from '../features/quest/triggers'
 import { sceneAct, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip } from '../features/scene'
 import type { BattleEndInput } from './battle'
 import { BATTLE_ROUND_SLOT, battleEndChain, battleRoundProse, clipBeats } from './battle'
@@ -60,6 +61,7 @@ import { RENAMED_CHAINS, draftChains } from './draftChains'
 import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
+import { castOfReport, lineOfReport } from './ai/flow'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { dealChain, freeActionChain, nextPart, registerFreeActionTasks, storyPart } from './ai/freeAction'
 import { OPENING_MODE, openingCovered, openingInputOf, openingReports } from './opening'
@@ -935,7 +937,8 @@ export class Game {
     const o: CommitOptions = typeof opts === 'string' ? { label: opts } : opts
     // 鏈還在跑的時候不能插進別的提交：那條鏈的每一步都是照開始時的狀態算的
     if (this.last?.run.status === 'running') throw new Error('上一條任務鏈還在跑。')
-    const before = o.attach ? null : clone(this.state)
+    // 淺複本就夠（v0.1.7 E-13）：提交（commitAtomic）在複製的那一份上做，成功才整份換進來，現在這幾塊從此沒有人再改
+    const before: GameState | null = o.attach ? null : { ...this.state }
     const reports = this.commitWithLaunch(draft, o.turn !== false)
     this.abandonPaused()
     if (reports.some((r) => r.rewind)) this.afterRewind()
@@ -1035,7 +1038,8 @@ export class Game {
     const block = this.blockOf(`${kind}.start`, undefined, { kind, setup, ...(origin ? { origin } : {}) })
     if (block) throw new ActionBlocked(block)
     if (this.last?.run.status === 'running') throw new Error('上一條任務鏈還在跑。')
-    const before = clone(this.state)
+    // 淺複本就夠，同 commitNow
+    const before: GameState = { ...this.state }
     const reports = commitAtomic(this.k, this.state, (tx) => {
       const made = this.launchIn(tx, { kind, setup, ...(origin ? { origin } : {}) })
       if (made.length > 0) made.push(...this.launchTurn(tx, made[0]!, made, made))
@@ -1724,7 +1728,9 @@ export class Game {
   private reportInput(report: Report, mode: string): NarrateInput {
     const covered = openingCovered(this.state, report)
     if (covered) return openingInputOf(this.k, this.state, covered, mode === 'new' ? OPENING_MODE : mode)
-    return reportNarrateInput(report, mode)
+    // 對象與任務線（v0.1.7 B1、B9）：重寫、續寫和第一次寫一樣帶得到對象的設定
+    const cast = castOfReport(this.k, this.state, report), line = lineOfReport(report)
+    return { ...reportNarrateInput(report, mode), ...(cast.length > 0 ? { cast } : {}), ...(line ? { line } : {}) }
   }
 
   /**
@@ -2403,9 +2409,9 @@ export class Game {
 
   // ---- 格子地圖（MIGRATION E 的 grid、specialMaps；dev/adr/0012） ----
 
-  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事、四個方向能不能走。不在格子地圖上是 null。o.people 見核心的 PeopleOpt（0cc）。 */
+  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事（沒有標記的格子是這一塊、這一間的任務點）、四個方向能不能走。不在格子地圖上是 null。o.people 見核心的 PeopleOpt（0cc）。 */
   gridView(o: PeopleOpt = {}): GridView | null {
-    return gridView(this.k, this.state, o)
+    return gridView(this.k, this.state, { ...o, placeUses: () => questPlaceUses(this.k, this.state) })
   }
 
   /** 開一份地圖的實例並站進去（留一步回退）。回傳實例的 id。 */

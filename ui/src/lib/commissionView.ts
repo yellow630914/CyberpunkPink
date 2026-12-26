@@ -230,7 +230,7 @@ export function netFalloutLine(f: CommissionView['close']['fallout'], factionNam
 // ---- 評價的明細（UI-ENGINE-I-1） ----
 
 const RATING_PART_LABEL: Array<[key: 'stealth' | 'links' | 'alert' | 'peak' | 'client', label: string]> = [
-  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒或追蹤度最後偏高'], ['peak', '警戒或追蹤度到過上限'], ['client', '雇主不滿'],
 ]
 /**
  * 預估評價的每一項加減（引擎的 CloseForecast.parts，即 rate 的 rating_parts）：只列不是 0 的項；client（事件讓雇主不滿，−1）引擎保證 client_upset 為真時有。

@@ -61,7 +61,7 @@ function buy(o: RouteOffer) {
       <template v-if="rt.id === 'auction' && view('auction')?.offers.length"><label class="t-fine"><input v-model="haggle" type="checkbox" data-haggle /> 出價時交涉壓價（沒談成照起標價）</label></template>
       <div v-for="o in view(rt.id)?.offers ?? []" :key="o.key" class="lrow offer" :data-offer="`${rt.id}:${o.key}`">
         <GradeBadge :grade="o.grade" />
-        <span class="grow"><b>{{ withoutGradeMark(o.name, o.grade) }}</b><small data-offer-weapons>{{ offerWeapons(o) }}</small><small v-if="o.block">{{ o.block }}</small></span>
+        <span class="grow"><b>{{ withoutGradeMark(o.name, o.grade) }}</b><small data-offer-weapons>{{ offerWeapons(o) }}</small><small data-offer-need>要同步 {{ o.grade }} 級<template v-if="chosen">・{{ chosen.name }} {{ chosen.sync }} 級<span v-if="chosen.sync < o.grade" class="warn-t">（不夠）</span></template><template v-if="o.overhaul">・大修約 {{ o.overhaul.toLocaleString('en-US') }}</template><template v-if="o.parts">，另要零件 {{ o.parts.count }} 件（最便宜約 {{ o.parts.price.toLocaleString('en-US') }}）</template></small><small data-offer-keep>每週整備費 {{ o.upkeep.toLocaleString('en-US') }}・背在身上會佔主武器格</small><small v-if="o.block">{{ o.block }}</small></span>
         <MoneyTag :kind="o.pay === 'cash' ? 'cash' : 'acc'" :amount="o.price" :size="12" />
         <template v-if="o.route === 'auction'">
           <span v-if="o.bid" class="tag" :class="{ hot: o.bid.top === 'pc' }" data-bid-state>{{ o.bid.top === 'pc' ? '你領先' : '對手領先' }}・第 {{ o.bid.rounds }} 輪（還剩 {{ o.bid.rounds_left }}）</span>

@@ -11,6 +11,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { useEngine } from '../stores/engine'
+import { REP_TIER_MIN } from '@engine/src'
 import { listTrees } from '../lib/skillView'
 import BodyTab from './character/BodyTab.vue'
 import NetTab from './character/NetTab.vue'
@@ -62,6 +63,8 @@ function raiseBasic(id: string, name: string) {
 const me = computed(() => eng.partyRows().find((m) => m.me) ?? null)
 /** 角色卡（名字、出身、街頭信譽、特質、六屬性）讀引擎的主角；還沒有主角時才用示意的舊資料 */
 const card = computed(() => eng.characterCard())
+/** 街頭信譽下一階要幾分；已經是最高階沒有（v0.1.7 E-5c） */
+const nextRep = computed(() => REP_TIER_MIN.find((min) => min > ch.value.rep))
 const ch = computed(() => card.value ?? { name: g.character.name, origin: g.character.origin, rep: g.character.rep, repTitle: g.character.repTitle, traits: g.character.traits, attrs: g.character.attrs.map((a) => ({ id: a.name, name: a.name, base: a.base, eff: a.eff, src: a.src ?? null })) })
 /** 體悟：和成人分頁的夜課同一份（引擎的 nightList） */
 const insight = computed(() => eng.night.list()?.insight ?? 0)
@@ -78,7 +81,7 @@ const sinkNow = computed(() => eng.body.sink())
         <PortraitFrame v-if="eng.state.pc" :subject="{ kind: 'player', id: eng.state.pc }" :name="ch.name" class="pf-card" />
         <div class="kv"><span>歷練點</span><b style="color: var(--ap)" data-xp>{{ myXp }}</b></div>
         <div class="kv"><span>體悟</span><b style="color: var(--a)" data-card-insight>{{ insight }}</b></div>
-        <div class="kv"><span>街頭信譽</span><b>{{ ch.rep }}・{{ ch.repTitle }}</b></div>
+        <div class="kv"><span>街頭信譽</span><b>{{ ch.rep }}・{{ ch.repTitle }}<small v-if="nextRep" class="t-fine" data-next-rep>（下一階 {{ nextRep }}）</small></b></div>
         <GuardPanel />
         <HpBar v-if="me" label="生命" :hp="me.hp[0]" :max="me.hp[1]" :blur="eng.body.painBlind()" class="mt keep" data-card-hp />
         <TrackBar v-else label="生命" :value="g.character.hp[0]" :max="g.character.hp[1]" color="var(--hp)" class="mt keep" />

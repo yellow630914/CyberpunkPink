@@ -1,0 +1,27 @@
+{
+  "of": "condition",
+  "kind": "bill_item",
+  "label": "正在付的帳單",
+  "help": "有一筆叫這個名字的臨時帳單正在付（事件開的保護費、分期；玩家停掉的不算）。",
+  "description": "出處：DOWNTIME 7.8；使用者 2026-12-26 決定 19；欄位照 engine/src/features/bills/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "帳單的名字",
+        "help": "和 bill 效果寫的 name 一樣。"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "examples": [
+    {
+      "kind": "bill_item",
+      "name": "看門的保護費"
+    }
+  ]
+}

@@ -22,7 +22,7 @@
 // M5-home-furnish 多的（DOWNTIME 7.4～7.7、第 8 節；UI 第 12 節；dev/adr/0020 第十節、V47～V49、V59）：
 //   家具  物品的 furniture 欄位（furn.ts）、擺放與檢查（place.ts：placeCheck、place、move、rotate、pickUp）、房間的用途（rooms.ts：roomsView、setRoomUse；用途照規則表 home_rule.uses 推）、
 //         舒適度（comfort.ts：comfortView 的拆解）、儲物（stash.ts：stashView、stashPut、stashTake、stashCash）、站在家具旁邊能做的事（uses.ts：hereUses）
-//   條件  at_home 的 use（這一處有一間房現在的用途是它）、home_use { use, base? }（這一處〔不寫是家〕有這種用途的房間，不問人在不在）、home_has_item { item, qty?, base? }（人在的那一處〔沒有是家〕的箱子裡有這個東西）
+//   條件  at_home 的 use（這一處有一間房現在的用途是它）、home_use { use, base? }（這一處〔不寫是家；'any' 是自己的任何一處〕有這種用途的房間，不問人在不在）、home_has_item { item, qty?, base? }（人在的那一處〔沒有是家〕的箱子裡有這個東西）
 //   效果  home_take { item, qty }：從箱子拿走用掉（只有內建的來源能用）
 //   衍生數值  home_beds（床位）、home_comfort（舒適度）；對 sleep_recover_pct、load_cap 加 provider；對 studio_slots 校正（有攝影間 1、沒有 0：channel 的基礎是有住處就 1，沒有攝影間時這裡減 1）
 //   檢定修正  基本功 composure 的檢定（睡得好之後 +1）
@@ -237,18 +237,19 @@ export const homeFeature: Feature = {
       },
       describe: (c) => `要在自己的${c.base === 'main' ? '家' : '住處'}${c.level_min !== undefined && c.level_min > 0 ? `（${c.level_min} 級以上）` : ''}${c.use !== undefined ? `，而且有一間房是${useName(k, c.use)}` : ''}`,
     })
-    // home_use：這一處（不寫 base 是家，'here' 是人所在的那一處，寫 id 是那一處）有一間房現在的用途是 use；不問人在不在（遠端也能問「家有沒有接入室」）
+    // home_use：這一處（不寫 base 是家，'here' 是人所在的那一處，'any' 是自己的任何一處〔家或安全屋〕，寫 id 是那一處）有一間房現在的用途是 use；不問人在不在（遠端也能問「家有沒有接入室」）
     k.conditions.register<Condition & { use: string; base?: string }>({
       kind: 'home_use', owner: OWNER,
       validate: (raw) => [
         ...(isText(raw.use) ? [] : ['use 要是房間用途的 id']),
-        ...(raw.base === undefined || isText(raw.base) ? [] : ["base 要是住處的 id、'main'（家，預設）或 'here'（人所在的那一處）"]),
+        ...(raw.base === undefined || isText(raw.base) ? [] : ["base 要是住處的 id、'main'（家，預設）、'here'（人所在的那一處）或 'any'（自己的任何一處）"]),
       ],
       test(c, { state }: ConditionCtx) {
+        if (c.base === 'any') return Object.values(readHome(state).bases).some((b) => hasUse(k, state, b, c.use))
         const b = condBase(state, c.base, 'main')
         return !!b && hasUse(k, state, b, c.use)
       },
-      describe: (c) => `${c.base === 'here' ? '這個住處' : '家'}要有一間房是${useName(k, c.use)}`,
+      describe: (c) => `${c.base === 'here' ? '這個住處' : c.base === 'any' ? '自己的任何一處住處' : '家'}要有一間房是${useName(k, c.use)}`,
     })
     // home_has_item：人所在的那一處（不寫 base；沒有就是家）的箱子裡有這個東西（在家組裝時箱子算背包的延伸，DOWNTIME 7.7；craft 接上去是 M5-home-links）
     k.conditions.register<Condition & { item: string; qty?: number; base?: string }>({

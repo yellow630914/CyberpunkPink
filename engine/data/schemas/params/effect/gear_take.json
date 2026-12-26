@@ -2,7 +2,7 @@
   "of": "effect",
   "kind": "gear_take",
   "label": "拿走裝備",
-  "help": "把主角身上或背包裡的一件裝備整件拿走（戰敗拿走裝備用）。group、slot、uid 至少寫一個，寫了幾個就是同時符合的。AI 與玩家要的不能用。",
+  "help": "把主角身上或背包裡的裝備拿走（戰敗拿走裝備用）。group、slot、uid 至少寫一個，寫了幾個就是同時符合的全部拿走；one 開著時只拿其中一件。AI 與玩家要的不能用。",
   "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/gear/take.ts、engine/src/features/gear/dress.ts 的檢查函式。",
   "type": "object",
   "properties": {
@@ -22,7 +22,9 @@
         },
         "requiredWhen": {
           "slot": "absent",
-          "uid": "absent"
+          "uid": "absent",
+          "tag": "absent",
+          "legal": "absent"
         }
       }
     },
@@ -33,7 +35,9 @@
         "help": "那一組的格位 id；要是該組有的格位。",
         "requiredWhen": {
           "group": "absent",
-          "uid": "absent"
+          "uid": "absent",
+          "tag": "absent",
+          "legal": "absent"
         }
       }
     },
@@ -45,8 +49,75 @@
         "help": "成品的 uid（飾品是物品的 id）。",
         "requiredWhen": {
           "group": "absent",
-          "slot": "absent"
+          "slot": "absent",
+          "tag": "absent",
+          "legal": "absent"
         }
+      }
+    },
+    "one": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "只拿一件",
+        "help": "先拿背包裡沒裝備的那一件；沒有才拿裝備著的，主武器最後。沒寫是全部拿走。"
+      }
+    },
+    "tag": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "物品標籤",
+        "help": "只拿帶這個標籤的東西裡的一件；要和「只拿一件」一起用。"
+      }
+    },
+    "legal": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "free",
+            "register",
+            "permit",
+            "banned"
+          ],
+          "x-cpp": {
+            "label": "一種",
+            "labels": {
+              "free": "自由",
+              "register": "登記",
+              "permit": "許可",
+              "banned": "違禁"
+            }
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "free",
+              "register",
+              "permit",
+              "banned"
+            ],
+            "x-cpp": {
+              "labels": {
+                "free": "自由",
+                "register": "登記",
+                "permit": "許可",
+                "banned": "違禁"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "幾種的陣列（任一個）"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "help": "只拿這種合法性的東西裡的一件；要和「只拿一件」一起用。"
       }
     }
   },
@@ -55,6 +126,11 @@
     {
       "kind": "gear_take",
       "group": "worn"
+    },
+    {
+      "kind": "gear_take",
+      "group": "carry",
+      "one": true
     }
   ]
 }

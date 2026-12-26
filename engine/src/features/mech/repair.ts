@@ -24,6 +24,7 @@ import { CLEAR, mechOf, mechsOf, seizedText, stateFor } from './own'
 import { hullMax } from './ownview'
 import type { Filled, Need } from './parts'
 import { brandLock, fillNeeds, missingText, repairCoef, weaponPrice } from './parts'
+import { partShops } from './sources'
 
 export const REPAIR_ACTION = 'mech.repair'
 export const OVERHAUL_ACTION = 'mech.overhaul'
@@ -248,6 +249,8 @@ export interface OverhaulColumn {
 
 export interface OverhaulQuote {
   id: string
+  /** 背包裡缺的零件（兩欄一樣）哪裡有賣：店名帶地點，最多三處；不缺、或內容沒有這種店是空的（fix-v017 F14） */
+  buy_at: string[]
   self: OverhaulColumn
   shop: OverhaulColumn
 }
@@ -284,6 +287,17 @@ function overhaulColumn(k: Kernel, state: GameState, m: MechUnit, how: 'self' | 
   return { how, service, points, repair, weapons, money, parts: filled.filled, scraps: filled.scraps, minutes: days * 1440, check, block }
 }
 
+/** 還沒買下的殘骸送修大修要多少錢（給備援路線的清單；零件不算在內）。 */
+export function overhaulCost(k: Kernel, state: GameState, m: MechUnit, service: 'yard' | 'shop'): number {
+  return overhaulColumn(k, state, m, 'shop', service, m.pilot, undefined, [service], '還沒買下。').money
+}
+
+/** 還沒買下的殘骸大修要幾件零件、照最便宜的買齊約多少（不看背包；查不到價的那幾件不算）。 */
+export function overhaulParts(k: Kernel, state: GameState, m: MechUnit): { count: number; price: number } {
+  const needs = overhaulNeeds(k, m, hullMax(k, state, m))
+  return { count: needs.length, price: fillNeeds(k, { inventory: [] }, needs).filled.reduce((n, f) => n + (f.price ?? 0), 0) }
+}
+
 export interface OverhaulOpts {
   id: string
   service?: Service
@@ -298,7 +312,8 @@ export function overhaulQuote(k: Kernel, state: GameState, id: string, by: Actor
   const c = commonBlock(k, state, id, OVERHAUL_ACTION, by)
   const pre = 'why' in c ? c.why : overhaulWhy(m)
   const shopService = (['shop', 'yard', 'factory'] as Service[]).find((s) => here.includes(s) && !(s === 'factory' && m.registered !== true)) ?? (['shop', 'yard', 'factory'] as Service[]).find((s) => here.includes(s)) ?? 'shop'
-  return { id, self: overhaulColumn(k, state, m, 'self', 'rack', by, pay, here, pre), shop: overhaulColumn(k, state, m, 'shop', shopService, by, pay, here, pre) }
+  const shop = overhaulColumn(k, state, m, 'shop', shopService, by, pay, here, pre)
+  return { id, buy_at: partShops(k, shop.parts.filter((p) => p.by === null).map((p) => p.need)), self: overhaulColumn(k, state, m, 'self', 'rack', by, pay, here, pre), shop }
 }
 
 /** 大修一具。不成立丟 ActionBlocked。報告 mech.overhaul。 */

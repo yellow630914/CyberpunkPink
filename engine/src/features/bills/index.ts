@@ -12,6 +12,7 @@
 //   效果  bill：{ item, amount }（這一週那一項加減，不超過那一項的一半）或 { name, amount, weeks, pay }（加一個新的項目）；
 //         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）
 //   條件  bill_overdue { min }：欠繳週數不少於 min（預設 1）
+//         bill_item { name }：有一筆叫這個名字的臨時項目正在付（玩家停掉的不算）；事件用它「已經有這筆帳單就不再出」、home 用它算保護費的看門
 //   狀態  state.ext.bills（形狀見 model.ts 的 BillsState）；旗標 bill_overdue（欠繳週數）、bill_step（下坡走到哪一步）給事件與之後的功能接
 // 報告：bill.settle（downtime；每一項付了多少、欠多少，帶觸發點 weekly { overdue }）、bill.notice（週日晚上的提醒，不擋）、bill.set（玩家改設定）、bill.due（人在副本裡先記著）。
 // 對外：billPreview、setBill、settleDraft、weeklyDrafts、planWeek、currentLines、readBills、billRules、overdueWeeks。
@@ -25,7 +26,7 @@
 import type { Change, Condition, Effect, EffectCtx, EffectStepCtx, Feature, GameState, Kernel } from '../../core'
 import { clone, effectLevel, formatAmount, isSafeInt, moneyCap, toMinutes } from '../../core'
 import type { Debt, ExtraItem, PayWith, Pool } from './model'
-import { EXT, OWNER, PAY_WITH, RULE_KIND, billRules, currentLines, debtPayOf, isText, readBills, ruleProblems } from './model'
+import { EXT, OWNER, PAY_WITH, RULE_KIND, WEEKS_MAX, billRules, currentLines, debtPayOf, isText, readBills, ruleProblems, weeksText } from './model'
 import { weeklyDrafts } from './settle'
 import { pendingAnswer } from './pending'
 
@@ -74,7 +75,7 @@ export const billsFeature: Feature = {
       op: 'bills.extra', owner: OWNER,
       validate: (_s, c) => [
         ...(isText(c.name) ? [] : ['name 要是文字']), ...(isSafeInt(c.amount) && c.amount > 0 ? [] : ['amount 要是大於 0 的整數']),
-        ...(isSafeInt(c.weeks) && c.weeks > 0 && c.weeks <= 520 ? [] : ['weeks 要是 1～520 的整數']), ...((PAY_WITH as readonly unknown[]).includes(c.pay) ? [] : ['pay 只能是 cred、cash 或 either']),
+        ...(isSafeInt(c.weeks) && c.weeks > 0 && c.weeks <= WEEKS_MAX ? [] : ['weeks 要是 1～520 的整數']), ...((PAY_WITH as readonly unknown[]).includes(c.pay) ? [] : ['pay 只能是 cred、cash 或 either']),
       ],
       apply(state, c) {
         const b = readBills(state)
@@ -82,7 +83,7 @@ export const billsFeature: Feature = {
         b.extras.push({ id: `x${b.seq}`, name: c.name, amount: c.amount, weeks: c.weeks, pay: c.pay })
         store(state, b)
       },
-      describe: (c) => `新的帳單項目：${c.name} ${c.amount}，${c.weeks} 週`,
+      describe: (c) => `新的帳單項目：${c.name} ${c.amount}，${weeksText(c.weeks)}`,
     })
     k.changes.register<Change & { item: string; until: number }>({
       op: 'bills.grace', owner: OWNER,
@@ -148,7 +149,7 @@ export const billsFeature: Feature = {
         }
         if (!isText(raw.name)) p.push('新的項目要有 name')
         if (isSafeInt(raw.amount) && raw.amount <= 0) p.push('新的項目的 amount 要大於 0')
-        if (!(isSafeInt(raw.weeks) && raw.weeks >= 1 && raw.weeks <= 520)) p.push('新的項目的 weeks 要是 1～520 的整數')
+        if (!(isSafeInt(raw.weeks) && raw.weeks >= 1 && raw.weeks <= WEEKS_MAX)) p.push('新的項目的 weeks 要是 1～520 的整數')
         if (!(PAY_WITH as readonly unknown[]).includes(raw.pay)) p.push('新的項目的 pay 只能是 cred、cash 或 either')
         // 格式的底線（B037）：金額乘週數也要是安全整數，不然之後累進欠款會溢位。AI 與開著時玩家要的那條路由 budget 把金額縮成上限，所以不在這裡擋
         if (isSafeInt(raw.amount) && isSafeInt(raw.weeks) && !Number.isSafeInteger(raw.amount * raw.weeks) && effectLevel({ ...raw, kind: 'bill' }, ctx) !== 'cap') p.push('新的項目的 amount 乘上 weeks 太大了，要是安全整數')
@@ -186,7 +187,7 @@ export const billsFeature: Feature = {
         ? [{ op: 'bills.tweak', item: e.item, delta: e.amount }]
         : [{ op: 'bills.extra', name: e.name, amount: e.amount, weeks: e.weeks, pay: e.pay }]),
       describe(e, ctx) {
-        if (e.item === undefined) return `帳單：新增${e.name}（${e.amount}，${e.weeks} 週）`
+        if (e.item === undefined) return `帳單：新增${e.name}（${e.amount}，${weeksText(e.weeks ?? 1)}）`
         const name = currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? '這一項'
         return `帳單：${name} 這一週 ${sign(e.amount)}`
       },
@@ -230,6 +231,15 @@ export const billsFeature: Feature = {
       kind: 'bill_overdue', owner: OWNER,
       validate: (raw) => (raw.min === undefined || (isSafeInt(raw.min) && raw.min >= 1) ? [] : ['min 要是大於 0 的整數']),
       test: (c, ctx) => readBills(ctx.state).overdue >= (c.min ?? 1),
+    })
+    // 有一筆叫這個名字的臨時項目正在付（保護費、分期）：玩家停掉的不算（v0.1.7 F8；使用者 2026-12-26 決定 19）
+    k.conditions.register<Condition & { name: string }>({
+      kind: 'bill_item', owner: OWNER,
+      validate: (raw) => (isText(raw.name) ? [] : ['name 要是帳單項目的名字']),
+      test(c, ctx) {
+        const b = readBills(ctx.state)
+        return b.extras.some((x) => x.name === c.name && !b.stopped.includes(x.id))
+      },
     })
 
     // ---- 結算（順序 10：帳單 10、敵對值的消退 12、名冊的每週 14、NPC 自己的日子 16、導演 20） ----

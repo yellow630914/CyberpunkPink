@@ -57,4 +57,6 @@ export interface LogArchive {
    * 回退撤銷的那幾筆連同用量一起拿掉（和沒封存的報告一樣），回到快照收回的照舊算。完整的帳（失敗的請求、背景沒寫回去的）在瀏覽器的用量統計
    */
   usage: TokenTally
+  /** 只有快照存成的文字裡有（entries 是空的）：那一刻封存到第幾筆（core/state/archive.ts 的 holdArchive） */
+  held?: number
 }

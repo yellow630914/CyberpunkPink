@@ -13,8 +13,8 @@ import { blankState } from '../core/state/blank'
 import { isRunId } from '../core/state/run'
 import { battleProblems, mapPlaceProblems, underageAt, validateActor } from '../core/state/coreChanges'
 import { sanitizeRules } from '../core/state/saveRules'
-import { clone } from '../core/util/clone'
-import { logArchiveProblems } from '../core/state/archive'
+import { clone, isShared } from '../core/util/clone'
+import { holdArchive, logArchiveProblems, sealArchive } from '../core/state/archive'
 import { isRecord } from '../core/util/sanitize'
 import { formatTime, isValidTime } from '../core/util/time'
 import type { ImageVersionMeta } from './image/types'
@@ -156,16 +156,37 @@ export function saveMeta(state: GameState, kind: SaveMeta['kind'], savedAt: stri
 
 /** 存成文字。images 是要帶著的圖（0ek-E，M1；沒給或是空的就不帶）。 */
 export function packSave(state: GameState, meta: SaveMeta, images?: readonly SaveImage[]): string {
-  return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, meta, state, ...(images?.length ? { images: [...images] } : {}) } satisfies SaveFile)
+  const rest = images?.length ? `,"images":${JSON.stringify(images)}` : ''
+  return `{"format":${JSON.stringify(SAVE_FORMAT)},"version":${JSON.stringify(SAVE_VERSION)},"meta":${JSON.stringify(meta)},"state":${stateText(state)}${rest}}`
+}
+
+/** 封存的一筆寫成的文字，照那一筆的物件記著（凍結的內容不會變；回退、整理、讀檔之後沿用的是同一筆）。 */
+const entryTexts = new WeakMap<object, string>()
+
+function entryText(e: object): string {
+  let text = entryTexts.get(e)
+  if (text === undefined) entryTexts.set(e, text = JSON.stringify(e))
+  return text
+}
+
+/** 狀態寫成文字：和 JSON.stringify(state) 逐字相同，只有日誌的封存用記著的那幾筆（v0.1.7 E-13：每走一步都存檔，封存佔存檔的三分之一以上）。 */
+function stateText(state: GameState): string {
+  const archive = state.logArchive
+  if (!isShared(archive)) return JSON.stringify(state)
+  const text = `{${Object.entries(archive).map(([k, v]) => `${JSON.stringify(k)}:${k === 'entries' ? `[${archive.entries.map(entryText).join(',')}]` : JSON.stringify(v)}`).join(',')}}`
+  // 照欄位的順序分成前後兩段，中間接上封存的文字
+  const keys = Object.keys(state)
+  const at = keys.indexOf('logArchive')
+  const part = (from: number, to: number): string => JSON.stringify(Object.fromEntries(keys.slice(from, to).map((k) => [k, (state as unknown as Record<string, unknown>)[k]]))).slice(1, -1)
+  return `{${[part(0, at), `"logArchive":${text}`, part(at + 1, keys.length)].filter((x) => x !== '').join(',')}}`
 }
 
 /**
  * 某一個狀態存成一份快照的文字（快照裡不再包快照：存的那一份 snapshots 是空的）。k.serialize 就是它（Game 建好時注入；dev/adr/0016 第二節），
- * 戰鬥開打前的快照也用它。不改傳進來的狀態。
+ * 戰鬥開打前的快照也用它。不改傳進來的狀態。日誌的封存只記到第幾筆，不整份抄進去（holdArchive）。
  */
 export function snapshotText(state: GameState): string {
-  const copy = clone(state)
-  copy.snapshots = []
+  const copy: GameState = { ...state, snapshots: [], logArchive: holdArchive(state) }
   return packSave(copy, saveMeta(copy, 'snapshot', ''))
 }
 
@@ -293,6 +314,9 @@ export function unpackSave(raw: string, opts: UnpackOpts = {}): Unpacked {
   if (problems.length) return { ok: false, error: `存檔壞了（${problems.slice(0, 3).join('；')}）。` }
   const young = underageAt(state)
   if (young.length) return { ok: false, error: `存檔裡有低於 18 的年齡（${young.slice(0, 3).join('、')}）：所有角色都是成年人，整筆不讀。` }
+  // 封存讀進來就收成唯讀的共用份：之後每一步複製狀態不再逐筆複製它
+  const loaded = state as unknown as GameState
+  loaded.logArchive = sealArchive(loaded.logArchive)
   const meta = isRecord(d.meta) ? (d.meta as unknown as SaveMeta) : saveMeta(state as unknown as GameState, 'manual', '')
   // 帶著的圖（0ek-E，M2）：只看形狀，壞的筆丟掉、一筆都不剩就沒有這個欄位
   const images = sanitizeSaveImages(d.images)

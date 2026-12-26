@@ -502,7 +502,7 @@ export function tableEffects(k: Cx, state: GameState, kind: InteractKind, n: Npc
   const ok = degree === 'critical' || degree === 'success'
   switch (kind) {
     case 'npc_chat':
-      // 每人每天只有第一次加親密度（大失敗照扣）
+      // 每人每天只有第一次聊成功加親密度（沒進展的不算一次；大失敗照扣）
       if (degree === 'fumble') aff(rules.chat.fumble)
       else if (ok && !doneToday(state, n.id).includes('chat')) {
         aff(degree === 'critical' ? rules.chat.critical : rules.chat.success)
@@ -878,7 +878,8 @@ export function installInteract(k: Kernel): void {
     const did = (what: string): void => void out.push({ op: 'npcs.did', npc: id, what, day })
     const flag = (key: string): void => void out.push({ op: 'flag', key, value: day })
     switch (kind) {
-      case 'npc_chat': did('chat'); break
+      // 聊成了才算今天聊過（v0.1.7 F8）：第一次沒進展就記下來的話，同一天之後聊成功、大成功都不加親密度
+      case 'npc_chat': if (ok) did('chat'); break
       case 'npc_gift': did('gift'); break
       case 'npc_seduce': if (degree === 'fumble') flag(`npc_trouble:${id}`); break
       case 'npc_ask_small':

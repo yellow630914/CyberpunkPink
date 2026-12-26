@@ -1,13 +1,13 @@
 // L6 裝備：重量與負重（EQUIPMENT 第 7 節）。
-//   carry_load  身上的總重量：穿著的每一件、攜帶格的武器、戴著的飾品、快取格（物品的 weight；成品是核心 productOf 的 weight）。
+//   carry_load  身上的總重量：穿著的每一件、攜帶格的武器（被機甲佔掉的格那一把留在背包，不算）、戴著的飾品、快取格（物品的 weight；成品是核心 productOf 的 weight）。
 //   carry_cap   負重的上限 ＝ gear_rule 的 carry_base ＋ 體格 × carry_per_body ＋ 負重的級數 × carry_per_level；別的加減照樣用被動效果 { stat: 'carry_cap' }。
 //   carry_level 負重的級數（0em；dev/adr/0114）：基礎 0，零件的 carry（ITEMS 2.13 節「負重 +1 級」，致動器）經核心的 partStatEffects 給 { stat: 'carry_level' }。
 //   超重        carry_load 大於 carry_cap：經 k.passives（來源 gear）給迴避 over_evade、帶 stealth 標籤的檢定 over_stealth、換位 move_ap +over_move_ap
 //               （只在現實的戰場算：內海的化身不背重量）。超重不影響行動點的回復。
 
 import type { ActorId, GameState, ItemEntry, Kernel, PassiveEffect } from '../../core'
-import { CARRY_SLOTS } from '../../core'
 import { gearOf, productOfStack, stackOf, wornPieces } from './model'
+import { heldWeapons } from './numbers'
 import { gearRules } from './rules'
 
 export const LOAD_STAT = 'carry_load'
@@ -24,12 +24,7 @@ export function carryLoadOf(k: Kernel, state: GameState, actor: ActorId): number
   const itemWeight = (id: string): number => finite(k.content.get<ItemEntry>('item', id)?.weight)
   let total = 0
   for (const p of wornPieces(k, state, gear)) total += finite(productOfStack(k, p.stack)?.weight)
-  for (const slot of CARRY_SLOTS) {
-    const uid = gear.carry[slot]
-    const stack = uid ? stackOf(state, uid) : undefined
-    const info = productOfStack(k, stack)
-    if (info?.bp.kind === 'weapon') total += finite(info.weight)
-  }
+  for (const w of heldWeapons(k, state, actor)) total += finite(productOfStack(k, w.stack)?.weight)
   for (const id of Object.values(gear.acc)) total += itemWeight(id as string)
   for (const q of gear.quick) total += itemWeight(q.item) * q.qty
   // 被收起來的原本的衣物與飾品：重量照算（M6-dress）

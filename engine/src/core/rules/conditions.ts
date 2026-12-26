@@ -144,7 +144,7 @@ function conditionTextProblems(text: unknown): string[] {
 }
 
 /** has_item 的 legal（M7-small-9）：一個合法性、或合法性的陣列（至少一個）→ 合法性的清單；格式不對是 undefined。 */
-function legalListOf(raw: unknown): string[] | undefined {
+export function legalListOf(raw: unknown): string[] | undefined {
   const isLegal = (x: unknown): x is string => (LEGALITIES as readonly unknown[]).includes(x)
   if (isLegal(raw)) return [raw]
   return Array.isArray(raw) && raw.length > 0 && raw.every(isLegal) ? [...raw] : undefined

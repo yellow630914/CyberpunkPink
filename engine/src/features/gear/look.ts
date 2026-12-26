@@ -8,15 +8,15 @@
 //             加外套：扣上的外套讓上半身算 0，長外套扣上讓全身最多 1。
 //             飾品的曝露度（0km-W14；物品的 acc_exposure，0～3）：腿格的算在下身那一側（和襪一樣長外套扣上、腿看不到時不算）；頸與通用格的（身體鍊）看得到時
 //             （slotSeen）加在最後的全身曝露度上。核心的 clothingWearProblems 不讓飾品寫 item.exposure（只有服裝），所以飾品用自己的鍵 acc_exposure。
-//   威脅感    看得到的護甲（護甲值大於 0 的）與武器有幾件；交涉與威嚇的加減沒有數字，這一批只給件數。
+//   威脅感    看得到的護甲（護甲值大於 0 的）與武器有幾件，摺起來背著的機甲（佔著攜帶格的東西，藏不住）也算一件；交涉與威嚇的加減沒有數字，這一批只給件數。
 // 設計圖的 style（{ tag, value } 或 'from_skin'）、exposure（0～3 或 'from_skin'）、long；外皮零件的 style_tag 與 stats.style、stats.exposure。
 // from_skin ＝ 讀裝著的外皮：風格的標籤是零件上的 style_tag，值是 productOf 的 stats.style 合計（板材的「風格 −1」也算進去）。
 
 import type { ActorId, BlueprintEntry, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
 import { WEAR_SLOTS, isRecord } from '../../core'
 import type { WornPiece } from './model'
-import { GENERIC_ACCESSORY_SLOTS, gearOf, productOfStack, stackOf, wornPieces } from './model'
-import { concealment, pieceArmor } from './numbers'
+import { GENERIC_ACCESSORY_SLOTS, gearOf, productOfStack, wornPieces } from './model'
+import { concealment, heldWeapons, pieceArmor, slotsTaken } from './numbers'
 import { gearRules } from './rules'
 
 export type SeenKind = 'armor' | 'weapon' | 'accessory'
@@ -261,15 +261,12 @@ export function styleOf(k: Kernel, state: GameState, actor: ActorId): StyleInfo 
     seen.push({ group: 'acc', slot, id, name: item.name, kind: 'accessory', tag: spec?.tag ?? null, value: spec?.value ?? 0 })
   }
   const shown = new Set(concealment(k, state, actor).shown)
-  for (const slot of ['main', 'side', 'melee'] as const) {
-    const uid = gear.carry[slot]
-    const stack = uid ? stackOf(state, uid) : undefined
-    const bp = productOfStack(k, stack)?.bp
-    if (!uid || !stack || bp?.kind !== 'weapon') continue
+  for (const { uid, bp, slot } of heldWeapons(k, state, actor)) {
     if (slot !== 'main' && !shown.has(uid)) continue
     seen.push({ group: 'carry', slot, id: uid, name: bp.name, kind: 'weapon', tag: null, value: 0 })
     threat += 1
   }
+  threat += slotsTaken(k, state, actor).length
 
   const sums = new Map<string, number>()
   for (const p of seen) if (p.tag !== null) sums.set(p.tag, (sums.get(p.tag) ?? 0) + p.value)

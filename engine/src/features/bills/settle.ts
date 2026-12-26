@@ -159,7 +159,7 @@ export function weeklyDrafts(k: Kernel, state: GameState, from: GameTime, to: Ga
 
 const NOTICE_BEFORE = 10 * 60
 
-/** 週日 20:00（週一 06:00 的前 10 小時）走過、而週一還沒到：出一份提醒「明天要付多少、帳戶夠不夠」。沒有要付的就不出。 */
+/** 週日 20:00（週一 06:00 的前 10 小時）走過、而週一還沒到：出一份提醒「明天（過了半夜是今天早上）要付多少、帳戶夠不夠」。沒有要付的就不出。 */
 function noticeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime): ReportDraft | null {
   const rule = weeklyRule(k.timeRules)
   const marks = crossings(from, to, { every: rule.every, offset: rule.offset - NOTICE_BEFORE })
@@ -168,7 +168,9 @@ function noticeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime):
   const p = billPreview(k, state)
   const dues = p.lines.filter((l) => l.kind === 'due' && !l.skipped && l.amount > 0)
   if (dues.length === 0) return null
-  const parts: string[] = [`明天（第 ${p.week} 週）要付：${dues.map((l) => `${l.name} ${l.amount}`).join('、')}，`]
+  // 提醒出在睡醒的那一刻：睡過半夜，付款日已經是今天（v0.1.7 E-4a）
+  const when = fromMinutes(toMinutes(last) + NOTICE_BEFORE).day === to.day ? '今天早上' : '明天'
+  const parts: string[] = [`${when}（第 ${p.week} 週）要付：${dues.map((l) => `${l.name} ${l.amount}`).join('、')}，`]
   const need = (pool: 'cred' | 'cash', label: string): string | null => {
     const m = p.money[pool]
     if (m.due === 0) return null

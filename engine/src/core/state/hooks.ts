@@ -400,6 +400,10 @@ export interface LoreQuery {
   form?: 'full' | 'brief'
   /** 這個場景已經送過的觸發條目 id（照場景備忘的順序；黏著的任務才有）：世界書的功能可以讓它們優先留著，同一個場景的請求前段不變 */
   keep?: readonly string[]
+  /** 這一場的對象（角色、固定 NPC 或流竄 AI 的 id，最重要的在前；v0.1.7 B1）：他們的條目一定進、最先拿預算、送全文。沒有對象就沒有這個鍵 */
+  cast?: readonly string[]
+  /** 跟著主角、但不是這一場對象的隊友（id；留在外面的不算；v0.1.7 決定 18）：他們的條目送短版 */
+  mates?: readonly string[]
 }
 
 /** 掛點 ai.lore 的一筆回答。 */

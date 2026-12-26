@@ -47,6 +47,12 @@ export function repTierOf(rep: number): number {
   return tier
 }
 
+/** 第幾階（0～5，超出的夾住）的名字，帶到那一階要的分數：「熟面孔（15）」。信譽門檻的句子用它（v0.1.7 E-5c）。 */
+export function repTierLabel(tier: number): string {
+  const t = clamp(Math.floor(tier), 0, REP_TIERS.length - 1)
+  return `${REP_TIER_NAME[REP_TIERS[t]!]}（${REP_TIER_MIN[t]}）`
+}
+
 /** 第幾階（0～5，超出的夾住）對到的委託等級。街頭信譽的功能用它註冊 rep_grade。 */
 export function gradeOfRepTier(tier: number): Grade {
   return REP_TIER_GRADE[clamp(Math.floor(tier), 0, REP_TIER_GRADE.length - 1)]!

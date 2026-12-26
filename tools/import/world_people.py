@@ -7,7 +7,7 @@ npc（NPCS 1.5 資料對照表）：id、名字、kind、gender、age、faction�
   haunts（IMP-58）：NPCS 14.2 的出沒表（每位固定 NPC 的行程整理成 街區＋設施＋時段＋星期＋權重；來源欄「暫定」的是沒寫行程的人照 14.4 的預設）；
     街區與設施標記要在 out/block.json 與地圖上（要在 world_geo.py 之後跑）；網內的人（14.3）沒有出沒表。
   kit（0dc；B120）：NPCS 第 4 節「夥伴的起始裝備」表的 `kit` 欄（反引號裡的 id，用「、」分開；`id` ×N 是數量）；「潛網者的橋」表的 `kit` 欄（構裝）接在後面；兩張表上都沒有的人不寫。
-  bridge、bridge_bp、deck_bp（fix-decisions D2、fix-r52 E4）：NPCS 第 4 節「潛網者的橋」表；表上沒有的人不寫。
+  bridge、bridge_bp、deck_bp（fix-decisions D2、fix-r52 E4）：NPCS 第 4 節「潛網者的橋」表，與第 16 節「只有橋的人」（沒有甲板）；表上沒有的人不寫。
   「—」不寫；性別「文件沒寫」不寫；沒有家（—／—）不寫 home。
 fixer（DISTRICTS 12 中間人一覽）：id、npc、區、kinds、backer 照表；name 用那位 NPC 的名字（表的「中間人」欄是身分，不是名字）；
   block：dict/fixer_places.json（場所對 LAYOUTS 的 F 標記）；cut 一律 0.1（AS7，暫定）；min_rep 不寫。
@@ -92,21 +92,21 @@ BRIDGE_PARAMS = ('sensitivity', 'tolerance', 'craving', 'docility')
 
 
 def _bridges(doc, hs) -> tuple[dict, dict]:
-    """NPCS 第 4 節「潛網者的橋」表（fix-decisions D2）→ ({npc id: (橋的設計圖 id, 四項參數, 甲板的設計圖 id)}, {npc id: 行號})。"""
-    sec = next(h for h in hs if h.text.startswith('4. '))
+    """NPCS 第 4 節「潛網者的橋」表（fix-decisions D2）與第 16 節「只有橋的人」（v0.1.7 E-6e；沒有甲板欄）→ ({npc id: (橋的設計圖 id, 四項參數, 甲板的設計圖 id 或 None)}, {npc id: 行號})。"""
+    secs = [h for h in hs if h.text.startswith(('4. ', '16. ')) and h.level == 2]
     out, line = {}, {}
-    for t in md.tables(doc, sec.line, sec.end, hs):
+    for t in [t for sec in secs for t in md.tables(doc, sec.line, sec.end, hs)]:
         if '`bridge_bp`' not in ''.join(t.header):
             continue
         ib = next(i for i, h in enumerate(t.header) if '`bridge_bp`' in h)
         ip = next(i for i, h in enumerate(t.header) if '`bridge`' in h)
-        idk = next(i for i, h in enumerate(t.header) if '`deck_bp`' in h)
+        idk = next((i for i, h in enumerate(t.header) if '`deck_bp`' in h), None)
         for r in t.rows:
             nid = tick(r.cells[1])
             vals = [int(x) for x in re.findall(r'\d+', r.cells[ip])]
             if len(vals) != 4:
                 raise ValueError(f'NPCS 第 {r.line} 行：{nid} 的橋參數要是四個數字')
-            out[nid] = (tick(r.cells[ib]), dict(zip(BRIDGE_PARAMS, vals)), tick(r.cells[idk]))
+            out[nid] = (tick(r.cells[ib]), dict(zip(BRIDGE_PARAMS, vals)), tick(r.cells[idk]) if idk is not None else None)
             line[nid] = r.line
     return out, line
 
@@ -154,19 +154,21 @@ def convert_npcs(doc=None, out: str = OUT) -> dict:
             if nid in kits:
                 e['kit'] = kits[nid]
             if nid in bridges:
-                e['bridge_bp'], e['bridge'], e['deck_bp'] = bridges[nid]
+                e['bridge_bp'], e['bridge'], deck = bridges[nid]
+                if deck:
+                    e['deck_bp'] = deck
             # 0kj：玩家在任務設計師的點名名單看得到 note，所以只放玩家看的白話（職業／身分，文件標題「名字——職業」那一半）；
             # 匯入出處（NPCS 1.5 第 N 行、haunts 第 N 行、kit 第 N 行）本來就記在 npc.src.json，不再寫進 note。
             if o:
                 e['note'] = o
             entries.append(e)
-            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else '') + ('；kit：4 夥伴的起始裝備' if nid in kits and kitline[nid] != bridgeline.get(nid) else '') + ('；bridge、bridge_bp、deck_bp、kit：4 潛網者的橋' if nid in bridges else ''), r.line)
+            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else '') + ('；kit：4 夥伴的起始裝備' if nid in kits and kitline[nid] != bridgeline.get(nid) else '') + (('；bridge、bridge_bp、deck_bp、kit：4 潛網者的橋' if bridges[nid][2] else '；bridge、bridge_bp：16 只有橋的人') if nid in bridges else ''), r.line)
             if not o:
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '標題沒有「——職業」可取，`occupation` 不寫'))
             if by['`gender`'] not in ('female', 'male', 'femboy', 'trans_f', 'futa'):
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '性別文件沒寫，`gender` 留空（NPCS 1.5 註）'))
     unresolved.append(unres('npc', '*', 'field-skipped', 0, '外觀、穿著、性格、公開來歷等文字欄', 'NPCS 第 2～10 節每人的 appearance、outfit、personality、background、work、wants、fears、leanings、hook、lines、pitch、adult_notes、secret、knows：這一批只做骨架，內文欄之後另一批轉'))
-    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'bridge（七位潛網者以外）、sink、tendencies、affinity_gates、secret.gate', 'NPCS 1.5 註：文件沒寫'))
+    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'bridge（七位潛網者與第 16 節五位以外）、sink、tendencies、affinity_gates、secret.gate', 'NPCS 1.5 註：文件沒寫'))
     # haunts（IMP-58）：14.2 是手整理的出沒表（行程文字 → 街區與設施）；沒有出沒表的人（網內的、只在委託裡登場的）列出來，不當成漏掉
     offnet = {r['npc'] for r in world_haunts.parse_offnet(doc)}
     for e in entries:

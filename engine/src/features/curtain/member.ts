@@ -7,7 +7,7 @@
 // 掛點 bill.collect、bill.settled 是 features/bills 宣告的：這裡只認名字與格式，不 import。
 
 import type { Change, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, DEGREE_NAME, REP_TIERS, REP_TIER_NAME, clone, dcFor, meterOf, repTierOf, rollCheck } from '../../core'
+import { ActionBlocked, DEGREE_NAME, REP_TIERS, REP_TIER_NAME, clone, dcFor, meterOf, repTierLabel, repTierOf, rollCheck } from '../../core'
 import type { CurtainRules, InterviewSkill, MemberRecord, RunRecord, TierDef, TierId } from './model'
 import {
   DAY_MINUTES, FEE_BILL_ID, INTERVIEW_ACTION, INTERVIEW_SKILLS, OWNER, curtainChange, curtainRules, mondayOf, nowOf, readCurtain, tierIndex, tierOf, weekIndexOf, weekMinutes,
@@ -87,7 +87,7 @@ export function interviewProblems(k: Kernel, state: GameState, tierId: string): 
   }
   p.push(...refuseReasons(k, state, state.pc, rules))
   const rep = repTierOf(meterOf(k, state, 'rep'))
-  if (rep < tier.rep_min) p.push(`街頭信譽要到「${repName(tier.rep_min)}」才談得${tier.name}（你現在是「${repName(rep)}」）。`)
+  if (rep < tier.rep_min) p.push(`街頭信譽要到「${repTierLabel(tier.rep_min)}」才談得${tier.name}（你現在 ${meterOf(k, state, 'rep')}，${repName(rep)}）。`)
   return p
 }
 

@@ -65,7 +65,12 @@ const nameOf = (state: GameState, id: string): string => entryWho(state, id)
  * 句子裡帶「生命值 +3」，AI 照抄就違反硬規則 H4（機制的數字不寫進文字），整份正文被擋下、行動停在半路。
  * 數字留在報告的變更（hp）與這一拍的 data（{ id, hp }）。
  */
-const healLine = (name: string, hp: number, kind: 'breath' | 'sleep', capped = false): string => {
+/** 身上還有沒處理的重的重創（狀況 wound_head、wound_torso、wound_limb；medical 的規則：只有診所或動刀治得好）。 */
+const badlyHurt = (state: GameState, id: string): boolean => (state.actors[id]?.conditions ?? []).some((c) => /^wound_(head|torso|limb)$/.test(c.id))
+
+const healLine = (name: string, hp: number, kind: 'breath' | 'sleep', capped = false, wounded = false): string => {
+  // 生命是滿的不等於沒有傷（v0.1.7 E-6d）：重創還在就不寫「本來就沒有什麼傷」
+  if (hp <= 0 && !capped && wounded) return `${name}身上的重創還在，${kind === 'sleep' ? '睡一覺' : '歇一會'}不會好。`
   if (hp <= 0) return capped ? `${name}的傷口沒處理過，睡了一覺也沒有好轉。` : kind === 'sleep' ? `${name}本來就沒有什麼傷，睡得很安穩。` : `${name}的身上沒有什麼要緩的傷。`
   if (kind === 'breath') return `${name}的傷勢緩了一些。`
   return `${name}睡得很沉，傷勢好了不少${capped ? '，只是傷口沒處理過，最多只回到一半' : ''}。`
@@ -109,7 +114,7 @@ export function breathDraft(k: Kernel, state: GameState): ReportDraft {
   const cleared = clearedText(changes)
   const lines = [
     `你坐下來喘了口氣${cleared ? `，${cleared}` : ''}。`,
-    ...(heals ? gained.map((g) => healLine(nameOf(state, g.id), g.hp, 'breath')) : ['這一次沒有回復生命值：兩次睡一覺之間，喘口氣能回復的次數有限，已經用完了。']),
+    ...(heals ? gained.map((g) => healLine(nameOf(state, g.id), g.hp, 'breath', false, badlyHurt(state, g.id))) : ['這一次沒有回復生命值：兩次睡一覺之間，喘口氣能回復的次數有限，已經用完了。']),
   ]
   const beats: TimelineBeat[] = lines.map((text, i) => ({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.breath' : 'rest.heal', ...(i > 0 && heals ? { data: { ...gained[i - 1] } } : {}) }))
   return draftOf(state, 'rest.breath', changes, heals ? 'healed' : 'no_heal', lines.join(''), { beats, triggers: [{ point: 'rest', where: whereOf(state) }] })
@@ -331,7 +336,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   // 睡在自己的住處寫明是自己的（L12 0572：請求只有設施名，正文寫成別人的地方）；查不到設施名時 spot.name 就是「自己的住處」
   const sleptAt = spot.id === 'home' && spot.name !== '自己的住處' ? `自己的住處「${spot.name}」` : spot.name
   lines.push(`你在${sleptAt}睡了一覺（${spanText(length.minutes)}）${cleared ? `，${cleared}` : ''}。${wake}${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
-  for (const g of gained) lines.push(healLine(nameOf(state, g.id), g.hp, 'sleep', g.capped))
+  for (const g of gained) lines.push(healLine(nameOf(state, g.id), g.hp, 'sleep', g.capped, badlyHurt(state, g.id)))
   const beats: TimelineBeat[] = lines.map((text, i) => ({
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.sleep' : 'rest.heal',
     ...(i === 0 ? { data: { spot: spot.id, rate: spot.rate, cost: spot.cost } } : { data: { ...gained[i - 1] } }),

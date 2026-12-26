@@ -59,7 +59,7 @@ function click(a: RingItem, e: MouseEvent) {
   if (touch && hov.value !== a.k) { move(e, a.k); return }
   if (props.off || a.reason) return
   emit('act', a.k)
-  if (touch) leave()
+  leave() // 按下去就收起提示框：桌機的滑鼠還停在原處，不收會蓋住接下來的戰況（v0.1.7 A-3）；滑鼠再動才重新出現
 }
 function key(e: KeyboardEvent, a: RingItem) {
   if (e.key !== 'Enter' && e.key !== ' ') return

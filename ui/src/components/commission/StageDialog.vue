@@ -26,8 +26,10 @@ const v = computed(() => e.commission.view())
 const guides = useGuides()
 watch(() => (v.value?.faces ?? []).filter(f => f.open).length, (n) => { if (n >= 2) guides.triggerUi('link') }, { immediate: true })
 const open = defineModel<boolean>('open', { default: true })
+/** 事件（與選完的結果）、任務的結果開著時先讓：回應完再出現，不疊在一起（v0.1.7 C9）。選到一半的東西留著 */
+const behind = computed(() => ui.frontOpen || e.event.view() !== null)
 // Esc＝「縮小」。掛成一層才輪得到（不然 Esc 會開系統選單）。遮罩不吃點擊，玩家能用滑鼠開別的對話框、選單或跳出事件：那時讓它們先接 Esc
-const onTop = computed(() => !!v.value && (v.value.step === 'face' || v.value.step === 'branch') && open.value && ui.stack.length === 0 && !ui.menuOpen && e.event.view() === null)
+const onTop = computed(() => !!v.value && (v.value.step === 'face' || v.value.step === 'branch') && open.value && ui.stack.length === 0 && !ui.menuOpen && !behind.value)
 let dropLayer: (() => void) | null = null
 onMounted(() => {
   watch(onTop, (on) => {
@@ -135,7 +137,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 </script>
 
 <template>
-  <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="stageTitle(v.stage, v.stageName)">
+  <div v-if="v && (v.step === 'face' || v.step === 'branch') && open && !behind" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="stageTitle(v.stage, v.stageName)">
     <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
       <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="min(62dvh, var(--pv-fit, 62dvh))" />
       <p v-if="pvLegend.length" class="t-fine pvnote" data-pv-legend><span v-for="l in pvLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}　</span></p>
@@ -178,6 +180,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
             <small v-else-if="f.block" data-face-block>{{ f.block }}</small>
             <small v-else-if="v.aux.find(a => a.face === f.face)?.people.length">輔助：{{ v.aux.find(a => a.face === f.face)!.people.map(p => p.name).join('、') }}</small>
             <small v-else>可以選這一面。</small>
+            <small v-for="n in f.notes ?? []" :key="n" class="warn-t" data-face-note>{{ n }}</small>
           </button>
         </div>
         <div class="go"><ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton></div>
@@ -220,7 +223,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
     </section>
   </div>
   <!-- 縮小：畫面底下一條，點開繼續（還能看日誌與地圖；走路由引擎擋） -->
-  <button v-else-if="v && (v.step === 'face' || v.step === 'branch')" type="button" class="bar" data-stage-bar @click="open = true">第 {{ Math.min(v.stage, v.stages) }} 階段：{{ nowLabel }} ▸ 點開繼續</button>
+  <button v-else-if="v && (v.step === 'face' || v.step === 'branch') && !behind" type="button" class="bar" data-stage-bar @click="open = true">第 {{ Math.min(v.stage, v.stages) }} 階段：{{ nowLabel }} ▸ 點開繼續</button>
 </template>
 
 <style scoped>

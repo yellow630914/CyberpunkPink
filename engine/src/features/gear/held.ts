@@ -3,9 +3,9 @@
 // 一把都沒有，戰鬥裡就是空手。純讀。
 
 import type { GameState, Kernel } from '../../core'
-import { CARRY_NAMES, gearOf } from './model'
+import { CARRY_NAMES } from './model'
 import type { CarrySlot } from './model'
-import { carriedWeapons, slotsTaken } from './numbers'
+import { heldWeapons } from './numbers'
 
 /** 一把帶著的武器：名字（設計圖的名字）與攜帶格。 */
 export interface HeldWeapon {
@@ -18,8 +18,6 @@ export interface HeldWeapon {
 /** 這個人帶著的武器，照攜帶格的順序（主武器、副武器、近戰）；沒有角色、沒有帶是空陣列。 */
 export function heldOf(k: Kernel, state: GameState, actor: string): HeldWeapon[] {
   if (!Object.hasOwn(state.actors, actor)) return []
-  const taken = new Set(slotsTaken(k, state, actor).map((t) => t.slot))
-  return carriedWeapons(k, state, gearOf(state, actor))
-    .filter((w) => !taken.has(w.slot))
+  return heldWeapons(k, state, actor)
     .map((w) => ({ name: w.bp.name, slot: w.slot as CarrySlot, slotName: CARRY_NAMES[w.slot as CarrySlot] }))
 }
