@@ -1426,7 +1426,6 @@
             "basic",
             "dc"
           ],
-          "additionalProperties": false,
           "x-cpp": {
             "label": "不走場景的檢定",
             "help": "只給場景目標：站在同一個 ★ 上擲這一次，過了等於場景達成目的。"
@@ -2132,6 +2131,7 @@
       "district": "hive",
       "place": "二樓的辦公室",
       "employer": "kunlun",
+      "who": "某人",
       "client": "fixer_bookshop",
       "conditions": [
         "no_kill"
@@ -2315,6 +2315,11 @@
               ],
               "goal": {
                 "kind": "scene",
+                "alt": {
+                  "basic": "negotiate",
+                  "dc": 13,
+                  "name": "套話"
+                },
                 "with": "npc_lian",
                 "goal": "info",
                 "nature": "work"

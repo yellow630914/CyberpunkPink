@@ -1147,6 +1147,10 @@ def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
         rew: dict = {}
         if effs:
             rew['effects'] = effs
+            # npc_desc 前面的那一句是走到結局時給玩家看的字（v0.1.7 F9；以前整句丟掉，結局只剩標題）
+            sents = [x.strip() for x in split_top(left, '。', keep_empty=False) if x.strip()]
+            if sents and not re.match(r'^\s*不立', sents[0]):
+                e['summary'] = sents[0]
         elif left:
             # 沒有 npc_desc 的結局（nb_ 線）：第一句是一句話（summary），其餘讀成報酬；「不立 `旗標`」是說明
             sents = [x for x in split_top(left, '。', keep_empty=False) if x.strip()]

@@ -47,6 +47,6 @@ describe('副本事件的地點', () => {
   it('每一張委託用的圖頁，沒有詞條、不看類型時都還抽得到事件', () => {
     const plain = (map: string, sheet: string): number => EVENTS.filter((e) => (e.triggers as string[]).includes('stage') && !e.requires && matchesWhere(e.where, { face: 'meat', map, sheet, kind: 'none', stage: 2, last: false, faction: 'none' }, {})).length
     const used = new Set(C.commission!.flatMap((c) => (c.stages as Rec[]).map((s) => s.faces?.meat).filter((f) => f?.map).map((f) => `${f.map} ${f.sheet ?? MAPS.get(f.map)![0]}`)))
-    for (const u of used) { const [m, s] = u.split(' '); expect(plain(m!, s!), u).toBeGreaterThanOrEqual(3) }
+    for (const u of used) { const [m, s] = u.split(' '); expect(plain(m!, s!), u).toBeGreaterThanOrEqual(2) } // v0.1.7：「目標換了地方」只給有人要找的六種類型，不看類型時少一件
   })
 })

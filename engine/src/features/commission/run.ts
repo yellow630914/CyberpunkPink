@@ -12,7 +12,7 @@ import {
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
 import type { NetWhy } from './assist'
-import { netTeam, netWhy, settleAux } from './assist'
+import { netTeam, netWhy, settleAux, stayBehind } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import { doorsOn, rememberDoors, reopenDoors } from './doors'
 import { lastPosOf, rememberCleared, resumePlace } from './resume'
@@ -75,6 +75,8 @@ export interface FaceView {
   block: string | null
   /** 玩家選了這一面 */
   chosen: boolean
+  /** 選得了、可是隊上有人幫不上忙（內海：誰留在現實與原因、誰沒有武器構裝）；沒有就沒有這個欄位 */
+  notes?: string[]
   /** 隔離區的原因（沒拿到 locked_by 的連動；這時 block 也是這一句）；不是隔離區或已經打開就沒有這個欄位 */
   locked?: string
 }
@@ -84,6 +86,22 @@ export const AIRGAP_TEXT = '隔離區還沒有打開：要先在現實面插上�
 function lockOf(run: Run, face: Face): string | null {
   const lock = face === 'net' ? run.def.stages[run.stage - 1]?.faces.net?.locked_by : undefined
   return typeof lock === 'string' && !run.links.some((l) => l.id === lock) ? AIRGAP_TEXT : null
+}
+
+/** 一個人進不了內海的原因（短句，接在名字後面）。 */
+const netWhyText = (w: NetWhy): string => {
+  switch (w.kind) {
+    case 'bridge': return '沒有橋'
+    case 'none': return '沒有甲板'
+    case 'recovering': return `甲板還在休養（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時）`
+    case 'wound': return '頭部的重創讓腦裡的甲板失效了'
+    case 'lock': return '腦裡的甲板被授權鎖住了'
+    case 'timed': return `腦裡的甲板被暫時鎖住了（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時後解開）`
+    case 'broken': return '腦裡的甲板壞了，要先修'
+    case 'off': return '腦裡的甲板現在沒有生效'
+    case 'bag': return '甲板只放在背包裡，要裝進腦裡'
+    case 'rental': return '租的甲板已經被收回了'
+  }
 }
 
 /** 隊上沒有人進得了內海時的原因：照每個人實際的原因說（還在休養、被鎖、壞了、重創、只有背包甲板、租的收回），都是「沒有橋」「沒有甲板」才用總括的那一句（0ke-C）。 */
@@ -100,20 +118,22 @@ function netBlockText(k: Kernel, state: GameState): string {
     const left = Math.min(...specific.map((r) => r.why.left ?? 0))
     return `隊上有人的甲板還在休養（還要約 ${Math.max(1, Math.ceil(left / 60))} 小時才用得了），現在進不了內海：等休養好再來，或選別的面。`
   }
-  const clause = (w: NetWhy): string => {
-    switch (w.kind) {
-      case 'recovering': return `甲板還在休養（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時）`
-      case 'wound': return '頭部的重創讓腦裡的甲板失效了'
-      case 'lock': return '腦裡的甲板被授權鎖住了'
-      case 'timed': return `腦裡的甲板被暫時鎖住了（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時後解開）`
-      case 'broken': return '腦裡的甲板壞了，要先修'
-      case 'off': return '腦裡的甲板現在沒有生效'
-      case 'bag': return '甲板只放在背包裡，要裝進腦裡'
-      case 'rental': return '租的甲板已經被收回了'
-      default: return ''
-    }
-  }
-  return `隊上沒有人進得了內海（${specific.map((r) => `${r.who}：${clause(r.why)}`).join('；')}）：處理好再來，或選別的面。`
+  return `隊上沒有人進得了內海（${specific.map((r) => `${r.who}：${netWhyText(r.why)}`).join('；')}）：處理好再來，或選別的面。`
+}
+
+/** 這個人在內海有東西可用嗎：手上有武器構裝或腳本（內容沒有甲板這一種的世界不查）。 */
+const armedInNet = (k: Kernel, state: GameState, id: string): boolean => {
+  if (!k.content.hasKind('deck')) return true
+  const lo = k.battle.loadoutOf(state, id, 'net')
+  return lo.weapons.length > 0 || lo.quick.length > 0
+}
+
+/** 選得了內海面、可是有人幫不上忙：誰留在現實、為什麼；進得去的人裡誰沒有武器構裝（v0.1.7 A-1b、A-2c）。 */
+function netNotes(k: Kernel, state: GameState): string[] {
+  const who = (id: string): string => (id === state.pc ? '你' : state.actors[id]!.name)
+  const stay = stayBehind(k, state).map((id) => { const why = netWhy(k, state, id); return why ? `${who(id)}（${netWhyText(why)}）` : who(id) })
+  const bare = netTeam(k, state).filter((id) => !armedInNet(k, state, id)).map((id) => `${who(id)}（沒有武器構裝）`)
+  return [...(stay.length > 0 ? [`留在現實：${stay.join('、')}`] : []), ...(bare.length > 0 ? [`進去打不了：${bare.join('、')}`] : [])]
 }
 
 /** 要進內海的人裡有人剛在網內倒下（net_burn 還沒過）：和 netrun 開始那一趟的擋法同一句，選面與選路時就說，按鈕才灰得掉。 */
@@ -135,8 +155,7 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
     if (team.length === 0) return netBlockText(k, state)
     // 有甲板、可是手上沒有武器構裝也沒有腳本（0ik⑨）：進去之後攻擊、打牆、監視全是灰的，只能乾等被定位。選面時就說，不讓人白走一趟
     // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
-    const armed = !k.content.hasKind('deck') || team.some((id) => { const lo = k.battle.loadoutOf(state, id, 'net'); return lo.weapons.length > 0 || lo.quick.length > 0 })
-    if (!armed) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
+    if (!team.some((id) => armedInNet(k, state, id))) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
     return burnBlock(k, state)
   }
   return null
@@ -144,10 +163,15 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
 
 /** 現在這個階段的三個面各自能不能選（沒有開的面也列出來）。 */
 export function faceViews(k: Kernel, run: Run, probing = false, state?: GameState): FaceView[] {
-  return (['meat', 'net', 'opinion'] as const).map((face) => ({
-    face, name: FACE_NAME[face], open: !!run.def.stages[run.stage - 1]?.faces[face], block: faceBlock(k, run, face, probing, state), chosen: run.face === face,
-    ...(run.def.stages[run.stage - 1]?.faces[face] && lockOf(run, face) ? { locked: AIRGAP_TEXT } : {}),
-  }))
+  return (['meat', 'net', 'opinion'] as const).map((face) => {
+    const block = faceBlock(k, run, face, probing, state)
+    const notes = face === 'net' && block === null && state && !probing ? netNotes(k, state) : []
+    return {
+      face, name: FACE_NAME[face], open: !!run.def.stages[run.stage - 1]?.faces[face], block, chosen: run.face === face,
+      ...(run.def.stages[run.stage - 1]?.faces[face] && lockOf(run, face) ? { locked: AIRGAP_TEXT } : {}),
+      ...(notes.length > 0 ? { notes } : {}),
+    }
+  })
 }
 
 // ---- 分支 ----

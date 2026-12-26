@@ -44,7 +44,7 @@ export interface RatingParts {
   links: number
   /** 警戒最後在門檻以上（−1 或 0） */
   alert: number
-  /** 警戒到過上限（−1 或 0） */
+  /** 警戒或追蹤度到過上限（−1 或 0） */
   peak: number
   /** 事件讓雇主不滿（commission_mod 的 client_upset，M7-engine-I GH-11）：−1；沒有就沒有這個鍵 */
   client?: number
@@ -72,10 +72,10 @@ export function rate(run: Run, rules: CommissionRules, alert: number, peak: numb
 
 /** 評價每一項的名字（結算那一行與畫面共用的講法；順序就是列的順序） */
 const RATING_PART_NAME: ReadonlyArray<[key: Exclude<keyof RatingParts, 'score'>, name: string]> = [
-  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒或追蹤度最後偏高'], ['peak', '警戒或追蹤度到過上限'], ['client', '雇主不滿'],
 ]
 
-/** 評價每一項的加減，一句話（0if：結算只寫字母，玩家看不出加減）：「評價從 B 起算：潛行或交涉成功的階段 +1、警戒最後偏高 −1。」；一項都沒有就寫沒有加減。 */
+/** 評價每一項的加減，一句話（0if：結算只寫字母，玩家看不出加減）：「評價從 B 起算：潛行或交涉成功的階段 +1、警戒或追蹤度最後偏高 −1。」；一項都沒有就寫沒有加減。 */
 export function ratingPartsLine(parts: RatingParts): string {
   const rows = RATING_PART_NAME.flatMap(([key, name]) => {
     const n = parts[key]

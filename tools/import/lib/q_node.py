@@ -158,6 +158,13 @@ def _foes(text: str, sec_named: dict, fd: FightDict, probs: list, where: str, no
             name, n, rest = (m2.group('name').strip(), 1, m2.group('rest') or '') if m2 else (piece, 1, '')
         ids = re.findall(r'`(en_[a-z0-9_]+)`', piece)
         eid = ids[0] if ids else None
+        if eid is not None and '具名' in piece:
+            # v0.1.7 D13：括號裡寫的是它的底子（制式兵種）、這條線有同名的具名敵人時，用具名的那一位
+            own = fd.named_by_line.get(line_id, {})
+            hit = next((own[k] for k in [_plain(name), *(_plain(x) for x in re.findall(r'「([^」]+)」', name))] if own.get(k) in fd.enemy), None)
+            if hit and hit != eid:
+                notes.append(f'具名敵人「{name}」：括號裡的 {eid} 是底子，用這條線自己的 {hit}')
+                eid = hit
         if eid is not None and eid not in fd.enemy:
             probs.append(prob('dict-miss', where + ' 戰鬥：' + piece, f'敵人 {eid} 查不到（enemy 內容沒有這個 id）'))
             ok = False

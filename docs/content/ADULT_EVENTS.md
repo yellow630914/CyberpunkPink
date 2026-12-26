@@ -75,7 +75,7 @@
 - **在哪、條件**：成人事件；蜂巢四號塔的走廊，夜晚；`enter_block`；`home`；`requires: all [ fame { key: hive, min: 40 }, neighborhood { min: −4 } ]`（蜂巢豔名 40 以上；鄰里不差）。
 - **類型**：人情；權重 3；重複間隔 7 天。
 - **登場**：$a 生成的鄰居（男娘，22 歲，大學生）。
-- **開場**：住這一棟的大學生在洗衣間堵住你，臉紅到耳根，手上抱著一籃還沒折的衣服。{他}說{他}的室友在宿舍裡大聲聊你的事，整層樓都聽到了，{他}想問你這種事是不是可以拜託室友小聲一點，問完又說其實{他}也聽了。
+- **開場**：住四號塔的大學生在樓梯口堵住你，臉紅到耳根，手上抱著一籃還沒折的衣服。{他}說{他}的室友在宿舍裡大聲聊你的事，整層樓都聽到了，{他}想問你這種事是不是可以拜託室友小聲一點，問完又說其實{他}也聽了。
 - **選項**：
   1. 幫{他}去和室友談（交涉 13）。成功：鄰里 +2、`$a` 的親密度 +3；失敗：室友聊得更大聲，鄰里 −1。
   2. 笑一笑，把話題岔開（表演 10）。成功：沒事，`$a` 的親密度 +1；失敗：消息在樓裡傳開，蜂巢豔名 +2、鄰里 −1。
@@ -175,11 +175,11 @@
 - **在哪、條件**：成人事件；玻璃岸、俱樂部街，夜晚；`enter_block`；`requires: all [ any [ fame { key: kabuki42, min: 50 }, fame { key: sakuramachi, min: 50 }, fame { key: hive, min: 50 }, fame { key: oldport, min: 50 }, fame { key: crown, min: 50 }, fame { key: glass_shore, min: 50 }, fame { key: rustbelt, min: 50 }, fame { key: under, min: 50 } ], exposure { max: 1 } ]`（任一區豔名 50 以上；原本「玻璃岸的曝露度沒有超過容忍——這一區只有 1」，DISTRICTS 的容忍沒有資料欄位，改寫成絕對值，AUDIT-events E22）。
 - **類型**：買賣；權重 2；重複間隔 7 天。
 - **登場**：$a 生成的富人（女性，38 歲，玻璃岸）。
-- **開場**：一輛白色的車在你旁邊停下，後座的窗降下一半，裡面的女人戴著珍珠耳環，手上拿著一本一本寫真雜誌。她說她在鏡廳有一間包廂，想請你陪她過一個週末，車資與衣服都由她出。
+- **開場**：一輛白色的車在你旁邊停下，後座的窗降下一半，裡面的女人戴著珍珠耳環，手上拿著一本寫真雜誌。她說她在鏡廳有一間包廂，想請你陪她過一夜，車資與衣服都由她出。
 - **選項**：
   1. 說你不做這一行（定力 10）。成功：她把寫真收回去，什麼都沒說；失敗：她留下名片，旗標 `glass_patron_card`。
   2. 問她要什麼（交涉 13）。成功：知道她要的是有人陪她說話，`$a` 的親密度 +4，現金 +300（陪她吃一頓晚餐）；失敗：她嫌你問太多，關上車窗。
-  3. 上她的車，用身體陪她過一個週末，坐在她腿上，由她主導做愛（誘惑 13）。大成功：現金 +1200、`item { id: wear_black_velvet_gown, qty: 1 }`（一件玻璃岸的高訂服裝，近似成黑絲絨晚禮服，II 級）、`$a` 的親密度 +6、`flag { key: mirrorhall_guest }`；成功：現金 +800、時間 +12、`flag { key: mirrorhall_guest }`；失敗：現金 +300，她說下次再說。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 膝上, place_kind: 'private' }`
+  3. 上她的車，用身體陪她過一夜，坐在她腿上，由她主導做愛（誘惑 13）。大成功：現金 +1200、時間 +12、`item { id: wear_black_velvet_gown, qty: 1 }`（一件玻璃岸的高訂服裝，近似成黑絲絨晚禮服，II 級）、`$a` 的親密度 +6、`flag { key: mirrorhall_guest }`；成功：現金 +800、時間 +12、`flag { key: mirrorhall_guest }`；失敗：現金 +300，她說下次再說。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 膝上, place_kind: 'private' }`
 - **版本**：選項 3：她是 A；百合（yuri）：照常。男性主角（masc）：照常。
 - **篩選**：`tendency:溺愛` 相合時權重加成；`female_partner` 關掉時 $a 改成男性富人。
 
@@ -207,10 +207,10 @@
 - **在哪、條件**：成人事件；四十二番街上城、琉璃宮，夜晚與深夜；`enter_block`；`where: { block: b_kabuki42_upper }`；`requires: any [ flag { key: ruri_trial }, contract { side: bound, holder_kind: eden } ]`（在琉璃宮工作：試工的旗標，或伊甸園的契約人；琉璃宮沒有打工的工作 id）。
 - **類型**：慾望；權重 4；重複間隔 5 天。
 - **登場**：$a 熟客（企業的中階主管，性別照區的比例）。
-- **開場**：第三層的房間是和室的主題，紙門外面有人用指節敲了兩下。領班說今晚的客人指名要你，而且要你不戴晶片，他說他想要一個記得他的人。
+- **開場**：琉璃宮傳訊叫你今晚過去頂一班。第三層的房間是和室的主題，紙門外面有人用指節敲了兩下。領班說今晚的客人指名要你，而且要你不戴晶片，他說他想要一個記得他的人。
 - **選項**：
   1. 照規定戴上晶片（定力 10，`need: content_on { tag: puppet_amnesia }`）。成功：`bridge { param: docility, amount: 1 }`（收入照工作；你只記得一段模糊的殘留）；失敗：晶片沒有完全接上，`event_seed { id: ev_ad_venue_hanmu_chip_glitch, text: 晶片沒有完全接上；之後戴著晶片上班時，它可能會在半途醒過來。 }`（那一件放回候選；`text` 是失敗當下顯示給玩家的那一句，0iw-A；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
-  2. 不戴，用清醒模式陪他（表演 13）。大成功：`cash −40`（收入照工作；原本收入 ×0.7，按清醒模式一班 144 算的差額）、一則情報、旗標 `ruri_intel`、`$a` 的親密度 +5；成功：`cash −40`（收入照工作）、一則傳聞；失敗：他發現你在套話，伊甸園好感 −2。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 不戴，用清醒模式陪{他}，這一班少領 40（表演 13）。大成功：`cash −40`（收入照工作；原本收入 ×0.7，按清醒模式一班 144 算的差額）、一則情報、旗標 `ruri_intel`、`$a` 的親密度 +5；成功：`cash −40`（收入照工作）、一則傳聞；失敗：他發現你在套話，伊甸園好感 −2。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 跟領班說你不接指名（交涉 13）。成功：換一位客人，收入照常；失敗：伊甸園好感 −3、`cash −70`（原本這一班的收入 −50%）。
 - **版本**：選項 1、2：男性主角（masc）：$a 改成女性主管。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1、2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 企業的中階主管 } }`（女性主管）。
 - **篩選**：選項 1 帶 `puppet_amnesia`，關掉時不出現，晶片的規則改成「戴著但記得」。夜課的「今晚的客人」穿歡場風格時這一班 `cash +20`（原本收入 +15%）；「說悄悄話」在選項 2 讓情報多一條。
@@ -250,7 +250,7 @@
 - **開場**：你在一間鋪滿白色床單的房間裡醒過來，身上的浴衣已經解開一半，床邊坐著兩個你不認識的人。時鐘顯示你上班已經過了兩個小時，你不記得之前發生的事，他們以為你還在晶片裡。
 - **選項**：
   1. 繼續裝作還在晶片裡，聽他們在說什麼（表演 16）。大成功：一則情報（收入照常）；成功：一則傳聞（收入照常）；失敗：他們發現你醒了，要求退錢，伊甸園好感 −2。
-  2. 按下床頭的呼叫鈴（定力 10）。成功：領班進來結束這一班，`cash −120`（原本收入 ×0.5；按晶片一班 240 算）；失敗：鈴沒有響，`chain { event: ev_ad_venue_hanmu_chip_glitch_after }`（接「鈴沒有響」）。
+  2. 按下床頭的呼叫鈴，提早下班少領 120（定力 10）。成功：領班進來結束這一班，`cash −120`（原本收入 ×0.5；按晶片一班 240 算）；失敗：鈴沒有響，`chain { event: ev_ad_venue_hanmu_chip_glitch_after }`（接「鈴沒有響」）。
   3. 跟他們說你醒了，問他們要不要繼續（誘惑 13）。成功：`cash +120`（原本收入 ×1.5）、`$a` 的親密度 +3、`$b` 的親密度 +3；失敗：他們嚇到，`cash −120`（原本收入 ×0.5）。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
 - **版本**：選項 3：百合（yuri）：$a、$b 改成女性客人。男性主角（masc）：$a 改成女性，$b 改成扶他，主角是 B。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`、`$b: { gen: { gender: futa } }`（主角是 B）；yuri：覆蓋 `$a: { gen: { gender: female } }`、`$b: { gen: { gender: female } }`（女性客人）。
 - **篩選**：整件帶 `puppet_amnesia`，關掉時整件不出現。
@@ -461,7 +461,7 @@
 
 - **在哪、條件**：成人事件；四十二番街下城、旅館坡，夜晚與深夜；`rest`（把旅館坡當安全屋過夜）；`requires: in_block { block: b_kabuki42_hotel_slope }`（在旅館坡過夜；有一位同行或隊伍裡的人一起住，那一位是 `$c`）。
 - **類型**：慾望；權重 2；重複間隔 7 天。
-- **登場**：$a: { gen: {} }；$b: { gen: {} }；$c: { pick: { roster: true } }（$a、$b 隔壁的一對，性別照區的比例；$c 和你一起住的人，從名冊上挑）。
+- **登場**：$a: { gen: {} }；$b: { gen: {} }；$c: { pick: { roster: true, party: true } }（$c 只挑同行的；v0.1.7 校對；$a、$b 隔壁的一對，性別照區的比例；$c 和你一起住的人，從名冊上挑）。
 - **開場**：隔壁房間的聲音從牆上的冷氣孔傳過來，連床頭碰到牆的次數都數得出來。半夜兩點，有人敲你的門，門外站著隔壁那一對，其中一位說他們聽到你們這邊很安靜，問你們要不要過去喝一杯。
 - **選項**：
   1. 說你們要睡了（交涉 10）。成功：沒事；失敗：他們整晚更大聲，狀態「沒睡好」（下一次短休只回一半）。
@@ -523,8 +523,8 @@
 - **開場**：你在琉璃宮醫務室的白床單上醒來，傷口已經包好了。回收員把一份抵醫藥費的契約放在床邊，筆就壓在簽名欄上。
 - **選項**：
   1. 簽（`need: all [ content_on { tag: contract_dom }, content_on { tag: pc_unwilling } ]`）：`contract_sign { holder: eden, type: debt, debt: 600 }`（主角成為伊甸園的契約人，那份權限是管理級）、`order { order_kind: work }`（今晚去上班）、旗標 `bound_eden`。
-  2. 不簽（`need: all [ content_on { tag: contract_dom }, content_on { tag: pc_unwilling } ]`）：`bill { amount: 600, name: '琉璃宮的醫藥費', weeks: 1, pay: either }`、伊甸園敵對值 +3。
-  3. 收下帳單（`need: any [ not content_on { tag: contract_dom }, not content_on { tag: pc_unwilling } ]`）：`bill { amount: 300, name: '琉璃宮的醫藥費', weeks: 1, pay: either }`、伊甸園敵對值 +2。
+  2. 不簽，收下 600 的帳單（`need: all [ content_on { tag: contract_dom }, content_on { tag: pc_unwilling } ]`）：`bill { amount: 600, name: '琉璃宮的醫藥費', weeks: 1, pay: either }`、伊甸園敵對值 +3。
+  3. 收下 600 的帳單（`need: any [ not content_on { tag: contract_dom }, not content_on { tag: pc_unwilling } ]`）：`bill { amount: 600, name: '琉璃宮的醫藥費', weeks: 1, pay: either }`、伊甸園敵對值 +2。
 - **篩選**：選項 1、2 標 `contract_dom` 與 `pc_unwilling`；任一項關掉時只看得到選項 3。
 
 ### 特攻姬撿到你（`ev_ad_downed_sakura`）
@@ -545,11 +545,11 @@
 - **在哪、條件**：成人事件；蜂巢四號塔、西棟、東側的走廊，任何時段；`enter_block`；`walk`；`requires: all [ wounded {}, neighborhood { min: −4 } ]`（帶著重傷走在街上，原 `downed`，AUDIT-events E31；鄰里不差）。
 - **類型**：人情；權重 4；重複間隔 5 天。
 - **登場**：$a 生成的鄰居（男娘或女性，照鄰里的名單），或佐伯遙（親密度 20 以上時 ×2，限深夜）。
-- **開場**：你倒在公寓門前，鑰匙掉在排水溝蓋上。隔壁的門開了一條縫，一隻手伸出來抓住你的衣領，把你一路拖進了一間堆滿紙箱的房間。
+- **開場**：你倒在一棟公寓的門前。旁邊的門開了一條縫，一隻手伸出來抓住你的衣領，把你一路拖進了一間堆滿紙箱的房間。
 - **選項**：
-  1. 道謝，回自己家（運動 10）。成功：鄰里 +1；失敗：你又在他家門口睡了一個小時，鄰里 +1、時間 +1。
-  2. 讓他替你處理傷口（醫療 9）。成功：生命 +10（原本「生命值 +一半」近似）、`$a` 的親密度 +3；失敗：他的手抖得太厲害，`$a` 的親密度 +3。
-  3. 留下來，跟他擠一張床（誘惑 10）。成功：`$a` 的親密度 +5、鄰里 +1。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 並躺, place_kind: 'private' }`
+  1. 道謝，離開（運動 10）。成功：鄰里 +1；失敗：你又在他家門口睡了一個小時，鄰里 +1、時間 +1。
+  2. 讓{他}替你處理傷口（醫療 9）。成功：生命 +10（原本「生命值 +一半」近似）、`$a` 的親密度 +3；失敗：他的手抖得太厲害，`$a` 的親密度 +3。
+  3. 留下來，跟{他}擠一張床（誘惑 10）。成功：`$a` 的親密度 +5、鄰里 +1。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 並躺, place_kind: 'private' }`
 - **版本**：選項 3：佐伯遙：起手體位膝上（主角是 A；她很少主導，同 `ev_ad_bond_haruka`）。男性主角（masc）：照常（鄰居本來就是男娘或女性）。看對方：鄰居有支配傾向時由他主導，否則照開場公式。
 - **篩選**：`femboy_partner` 關掉時鄰居是女性；`tendency:溺愛` 相合時權重加成，夜課「膝上」用得到。選項 2 的檢定：AUDIT-events E30，檢定只由主角擲，原本「由別人擲」改成主角擲、DC 降 4（專業的人在旁邊做）。
 
@@ -563,7 +563,7 @@
   1. 用現金換你自己（付現金 60，`need: money { wallet: cash, min: 60 }`）：野良好感 +1。
   2. 跟她講道理（交涉 13）。成功：她放你走，`$a` 的親密度 +3；失敗：她把你的鞋子藏起來，時間 +2。
   3. 讓她「收養」你一晚，和她交纏在毛毯裡做愛（誘惑 10）。成功：`$a` 的親密度 +6、野良好感 +2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
-  4. 用身上的一件東西換你自己（不擲）：`gear_take { group: carry }`、野良好感 +1（原寫一件 I 級的物品；拿走的是背包裡的一件，不限等級）。
+  4. 用身上的一件東西換你自己（不擲）：`gear_take { group: carry, one: true }`、野良好感 +1（原寫一件 I 級的物品；拿走的是背包裡的一件，不限等級）。
 - **版本**：選項 3：男性主角（masc）：照常。看對方：野良有支配傾向（撿到的東西歸撿到的人）時由她主導，否則照開場公式。
 - **篩選**：`tendency:獸` 帶在選項 3，關掉時選項 3 改成「讓她陪你睡到天亮」（不進場景，親密度 +3）。夜課「蹭蹭」「喵尾」道具在這一場用得到。
 
@@ -787,7 +787,7 @@
 - **在哪、條件**：成人事件；四十二番街下城、鏽梯，深夜；`walk`；`enter_bridge`；`requires: addicted { id: drug_honey, min: 40 }`（蜜的成癮到戒斷門檻，ITEMS 4.1 節的依賴線；原 `drug` 沒有人發，AUDIT-events E31）。
 - **類型**：買賣；權重 3；重複間隔 5 天。
 - **登場**：$a 藥頭（男娘，蜜糖會的邊緣人）。
-- **開場**：你已經兩天睡不好，手指一直在抖，喉嚨乾得喝多少水都沒用。鏽梯的轉角站著一個塗著亮粉眼影的男娘，他手上的小瓶子和你上次買的是同一個牌子，他說今天手頭緊的人可以用身體付。
+- **開場**：你已經兩天睡不好，手指一直在抖，喉嚨乾得喝多少水都沒用。街角站著一個塗著亮粉眼影的男娘，他手上的小瓶子和你上次買的是同一個牌子，他說今天手頭緊的人可以用身體付。
 - **選項**：
   1. 付錢買（付現金 80，`need: money { wallet: cash, min: 80 }`）：`drug { id: drug_honey }`（付錢買了立刻服一劑：戒斷暫停、成癮照加；drug_honey 已有 drug 欄位，DATA-2）。
   2. 不買，去糖罐的互助診所（定力 13）。成功：蜜糖會好感 +2、`condition { id: cd_suppressant, days: 7 }`（戒斷的效果減半一週）；失敗：你在半路又折回來，`chain { event: ev_ad_drug_honey_withdrawal_back }`（接「又折回來」）。
@@ -801,7 +801,7 @@
 - **在哪、條件**：成人事件；四十二番街下城、鏽梯，深夜；`walk`；`enter_bridge`；`chain_only: true`（只由 `ev_ad_drug_honey_withdrawal` 選項 2 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：買賣；權重 1。
 - **登場**：不重寫 cast：沿用 `ev_ad_drug_honey_withdrawal` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 藥頭（男娘，蜜糖會的邊緣人）。
-- **開場**：你走到糖罐的路口又停下來，手還在抖。等你回過神，已經站回鏽梯的轉角，他看到你，笑了一下。
+- **開場**：你走到下一個路口又停下來，手還在抖。等你回過神，已經站回剛才那個街角，他看到你，笑了一下。
 - **選項**：
   1. 付錢買（付現金 80）：`drug { id: drug_honey }`（付錢買了立刻服一劑：戒斷暫停、成癮照加；drug_honey 已有 drug 欄位，DATA-2）。
   2. 用身體付，讓他把你按在牆上做愛（誘惑 13）。成功：`item { id: drug_honey, qty: 1 }`（一瓶蜜）、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
@@ -824,7 +824,7 @@
 
 ### 牆灰之後（`ev_ad_drug_wallgrey`）
 
-- **在哪、條件**：成人事件；地下層、聖堂附近，深夜；`walk`；`enter_block`；`requires: drug_active { id: drug_wall_ash }`（用了牆灰；原 `drug` 沒有人發，AUDIT-events E31）。
+- **在哪、條件**：成人事件；地下層、聖堂附近，深夜；`walk`；`enter_block`；`requires: all [ drug_active { id: drug_wall_ash }, has_bridge {} ]`（用了牆灰；原 `drug` 沒有人發，AUDIT-events E31）。
 - **類型**：慾望；權重 3；重複間隔 7 天。
 - **登場**：$a 溺感者（性別照篩選，沉溺 100 以上）。
 - **開場**：牆灰讓你的同步多開了一檔，管線裡的水聲聽起來像有人在說話。一個赤著腳的溺感者從黑暗裡走過來，他的眼睛是粉紅色的，他說他聽到你的橋在叫，他想分你一點他有的東西。
@@ -836,10 +836,10 @@
 
 ### 蜜腺的試用品（`ev_ad_drug_nectar_trial`）
 
-- **在哪、條件**：成人事件；白天；`enter_block`（玻璃岸的蜜腺療養院門口）；`where: { block: b_glass_shore_villas }`。
+- **在哪、條件**：成人事件；白天；`enter_block`（玻璃岸的蜜腺療養院門口）；`where: { block: b_glass_shore_villas }`；`requires: has_bridge {}`（有橋）。
 - **類型**：買賣；權重 3；重複間隔 7 天。
 - **登場**：$a 蜜腺的推廣員（偽娘，淺綠色的看護制服），$b 另一位試用者（女性或扶他）。
-- **開場**：推廣員在門口的長桌上排了一列透明的小瓶子，每一瓶的標籤都只寫著一個編號。他說試用一瓶不收錢，只要你讓他量一次橋參數，量完他會送你一張療程的折價券。
+- **開場**：推廣員在門口的長桌上排了一列透明的小瓶子，每一瓶的標籤都只寫著一個編號。他說試用一瓶不收錢，只要你讓他量一次橋參數。
 - **選項**：
   1. 試用（定力 10）。成功：`bridge { param: sensitivity, amount: 1 }`、現金 +100（受試的補貼）；失敗：同上，`bridge { param: sensitivity, amount: 1 }`、現金 +100、狀態「蜜」。
   2. 只讓他量，不喝（交涉 13）。成功：一份你的病歷影本（旗標 `own_chart`）；失敗：他說不喝就不量。
@@ -1010,8 +1010,8 @@
 
 - **在哪、條件**：成人事件；蜂巢屋頂村、四十二番街、櫻町的公園，夜晚；`walk`；`requires: all [ wearing { item: [acc_leather_collar, acc_masterless_collar, acc_contract_collar, acc_bell_choker, acc_cowbell_collar, acc_posture_collar, it_toy_good_boy_collar, it_toy_tracker_collar, it_toy_training_collar] }, roster_has {} ]`（戴著項圈，近似：名冊上有夥伴；原 `outfit`，AUDIT-events E31）。
 - **類型**：慾望；權重 3；重複間隔 5 天。
-- **登場**：$a: { pick: { roster: true } }（牽繩另一端的人：戀人、夥伴或契約人）；$b: { gen: { gender: female } }（路過的野良，獸化）。
-- **開場**：牽繩在路燈下拉成一條直線，你們沿著菜園邊的走道走第二圈。一個長著狗耳的野良從長椅上坐起來，盯著你脖子上的項圈看，然後摸了摸自己那條沒有扣東西的項圈。
+- **登場**：$a: { pick: { roster: true, party: true } }（牽繩另一端的人，只挑同行的；v0.1.7 校對：戀人、夥伴或契約人）；$b: { gen: { gender: female } }（路過的野良，獸化）。
+- **開場**：牽繩在路燈下拉成一條直線，你們沿著路邊的走道走第二圈。一個長著狗耳的野良從長椅上坐起來，盯著你脖子上的項圈看，然後摸了摸自己那條沒有扣東西的項圈。
 - **選項**：
   1. 繼續走，不理她（定力 10）。成功：`$a` 的親密度 +2；失敗：你停下來了，牽繩被拉緊，旗標 `leash_tug`（$a 在下一場的主動權 +10）。
   2. 讓 $a 跟她打招呼（交涉 10）。成功：野良好感 +2、一則傳聞；失敗：她以為你們在笑她，野良好感 −1。
@@ -1056,7 +1056,7 @@
 
 ### 柚：「前輩，可以教我嗎」（`ev_ad_bond_yuzu`）
 
-- **在哪、條件**：成人事件；蜂巢四號塔的屋頂或據點，夜晚；`rest`；`home`；`requires: all [ in_roster { who: npc_yuzu }, affinity { key: npc_yuzu, min: 60 } ]`（柚在名冊上、親密度 60 以上；關係線第 3 段不另寫：夥伴的親密度照關係線的門檻夾住，到得了 60 就已經走過第 3 段）。
+- **在哪、條件**：成人事件；蜂巢四號塔的屋頂或據點，夜晚；`rest`；`home`；`requires: all [ in_roster { who: npc_yuzu }, affinity { key: npc_yuzu, min: 60 }, at_home {} ]`（柚在名冊上、親密度 60 以上；關係線第 3 段不另寫：夥伴的親密度照關係線的門檻夾住，到得了 60 就已經走過第 3 段）。
 - **類型**：慾望；權重 3；重複間隔 7 天。
 - **登場**：$a 柚（男娘，20 歲）。
 - **開場**：柚抱著膝蓋坐在你房間的地板上，手機裡開著他明天要上的那間店的面試通知，面試項目的最後一行寫著「實技」。他把手機遞給你，用雙手遮住臉，說前輩是他唯一能問的人。
@@ -1231,7 +1231,7 @@
 - **選項**：
   1. 勸她先去靜室拆掉調校（交涉 16）。成功：她答應考慮，`$a` 的親密度 +5、旗標 `eliza_tuning_talk`；失敗：她說她不敢，`$a` 的親密度 +1。
   2. 試著讓她感覺到什麼（誘惑 16，冰后讓她抵抗誘惑多四級，難度已經算進去）。成功：`$a` 的親密度 +8。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 面對面, place_kind: 'private' }`
-  3. 陪她坐到天亮，聊牆（同步 13）。成功：一則情報、沉溺 +1、`$a` 的親密度 +4。
+  3. 陪她坐到天亮，聊牆（同步 13）。成功：時間 +8 小時、一則情報、沉溺 +1、`$a` 的親密度 +4。
 - **版本**：選項 2：男性主角（masc）、百合（yuri）：照常（主動權開場 50）。看對方：伊萊莎戴著冰后，她不主動；開場照公式，主角先開口時她才跟上。
 - **篩選**：`trans_partner` 關掉時整件不出現。
 
@@ -1338,7 +1338,7 @@
 - **在哪、條件**：成人事件；夜晚；`walk`；`enter_block`；`requires: all [ flag { key: captive_return_ready }, any [ flag { key: captive_owes }, flag { key: captive_released } ] ]`（放走過一位俘虜，或她欠你，而且過了七天：七天由放人時的延遲旗標算；原本在那個勢力的地盤附近，原 `captive`，AUDIT-events E31）。
 - **類型**：人情；權重 3；重複間隔 14 天。
 - **登場**：$a 以前放走的那一邊的人（性別照原本的兵種；近似：引擎沒有留放走的人是誰，每次生成）。
-- **開場**：她穿著便服站在你常去的那間店門口，沒戴特攻姬的徽章，手上拿著兩罐熱咖啡。她說她是來還人情的，可是她看起來不太確定要怎麼開口。
+- **開場**：她穿著便服站在你常去的那間店門口，沒戴徽章，手上拿著兩罐熱咖啡。她說她是來還人情的，可是她看起來不太確定要怎麼開口。
 - **選項**：
   1. 收下人情，換一則情報（交涉 10）。成功：一則情報、`flag { key: captive_return_ready, value: false }`。
   2. 問她要不要換邊（交涉 16）。成功：`roster_add { who: $a }`（她是行者時）、特攻姬敵對值 +3；失敗：她說她還沒想好，沒事。
@@ -1351,7 +1351,7 @@
 - **在哪、條件**：成人事件；任一區的街上，夜晚；`walk`；`enter_block`；`requires: all [ hostility { key: any, min: 20 }, any [ flag { key: captive_owes }, flag { key: captive_released } ] ]`（開場改成「有人來討你帶走的人」；原 `captive`，AUDIT-events E31）。
 - **類型**：麻煩；權重 4；重複間隔 7 天。
 - **登場**：$a 那個勢力的精英（性別照兵種），$b、$c 兩個雜兵。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_cap_footage` 的那一位，要重抽，BP3；ADR 0056 第三節。）
-- **開場**：三個人從巷子的兩頭走過來，帶頭的那一個手上拿著一張列印出來的照片，照片上是你和你抓過的那位特攻姬。她說她們不在乎你做了什麼，她們在乎的是她回來之後一直不肯說。
+- **開場**：三個人從巷子的兩頭走過來，帶頭的那一個手上拿著一張列印出來的照片，照片上是你和你抓過的那個人。她說她們不在乎你做了什麼，她們在乎的是她回來之後一直不肯說。
 - **選項**：
   1. 打（不擲）：`fight { faction: tokko, ranks: [elite, minion, minion] }`（照那個勢力與這一區的等級）。
   2. 賠一筆錢了事（交涉 13，`need: money { wallet: cash, min: 1000 }`）。成功：現金 −1000、特攻姬敵對值 −5；失敗：現金 −1000，錢收了，沒事。
@@ -1365,7 +1365,7 @@
 - **在哪、條件**：成人事件；`home`（據點；原本的 captive 觸發點沒有人發，AUDIT-events E31）；`requires: all [ has_footage { type: intimate }, content_on { tag: target_unwilling }, knows { npc: npc_penny } ]`（帶走過一位俘虜，當時有鏡頭在錄；偷錄跟著對象非自願的篩選）。
 - **類型**：機會；權重 3；重複間隔 7 天。
 - **登場**：$a 隊上的主播（潘妮或名冊上的主播；沒有時是主角自己）。
-- **開場**：你在整理紀錄的時候，看到那一段的縮圖，畫面上的人戴著特攻姬的徽章，臉看得很清楚。潘妮從你後面探頭過來，說這一段如果剪成煽情的角度，下週可以讓特攻姬很難看。
+- **開場**：你在整理紀錄的時候，看到那一段的縮圖，畫面上的人戴著對方那一邊的徽章，臉看得很清楚。潘妮從你後面探頭過來，說這一段如果剪成煽情的角度，下週可以讓那一邊很難看。
 - **選項**：
   1. 剪成片發布（不擲）：特攻姬敵對值 +5、`chain { event: ev_ad_cap_retaliation }`（剪片照 MEDIA 第 3 節，這裡只決定要不要；接的那一件不擲機率）。
   2. 不發布，收起來（定力 10）。成功：沒事；失敗：你留了一份備份，旗標 `captive_tape_backup`。
