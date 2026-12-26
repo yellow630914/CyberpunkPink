@@ -1,7 +1,7 @@
 // v0.1.7 F13：任務線的輿論戰（任務點的 opinion）。只量。
 //   node tools/balance/v017-net-run.mjs v017-quest-opinion.ts --n=200 [--quests=fc_police/2a,fc_angel/2a] [--grades=1,2] [--paths=none,streamer] [--strs=0,1] [--desks=solo,penny,ray] [--eps=0,3] [--rule=ep_base:3,empty_def:1] [--act=lawyer:0] [--pr=-1] [--limit=deny:1] [--deny=0] [--compact]
 // 任務開的輿論戰不帶座位（desk）：只有主角一個人坐，隊上有幾個人都一樣。desks 的 penny、ray 是「要是能帶一個人坐」；strs 是強度改成幾（0 照任務寫的）；eps 是主角的編輯點改成幾（0 照算式）。
-// rule 試改規則表 opinion_rule 的數字；act 試改公關行動的 amount；pr 是標準難度對手公關點的加減；wind0、voice0 是開場的風向、聲量加幾；compact 把全部任務合成一列。
+// rule 試改規則表 opinion_rule 的數字；act 試改公關行動的 amount；pr 是標準難度對手公關點的加減；wind0、voice0 是開場的風向、聲量加幾；city=city_blackout 是城市的大事進行中（固定翻那一張）；compact 把全部任務合成一列。
 import { argsOf, mean, newGame, winText } from './v017-net-lib'
 import { playWar, seat } from './v017-net-opinion'
 import { actorOf } from '@engine/src/features/npcs'
@@ -21,6 +21,7 @@ export async function main(argv: string[], { engine }: { engine: string }): Prom
     if (a.deny) for (const o of _c.pr_opponent as any[]) for (const x of o.actions) if (x.do === 'deny') x.when = `wind > ${a.deny}`
     if (a.pr) r.opinion_rule![0]!.pr_by_difficulty.normal = Number(a.pr)
   }) as any
+  if (a.city) game.k.hooks.on('opinion.city', 'balance', () => ({ card: a.city }))
   const all = game.k.content.list('quest').flatMap((q: any) => q.nodes.flatMap((x: any) => [x, ...(x.options ?? [])].filter((o: any) => o.opinion).map((o: any) => ({ key: `${q.id}/${x.id}`, setup: o.opinion.setup }))))
   // 任務委託裡的輿論面：照 opinion_setup 的底子開（沒有拿到任何連動，最難的那一種）
   for (const q of game.k.content.list('quest') as any[]) for (const x of q.nodes) {

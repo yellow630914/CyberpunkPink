@@ -275,7 +275,7 @@ export function closeDraft(run: Run, action: string, o: { outcome?: Outcome } = 
   run.changes.push(...end.changes)
   for (const line of end.lines) run.note(line.replace(/。?$/, '。'), { plain: line })
   // 結算的後果：目標勢力的聲望與敵對值、訂閱與公信力、佔著的格子的加成、議題的 on_end、戰役外的效果（一次交給 k.effects）
-  const after = consequences(run)
+  const after = consequences(run, end.changes)
   run.changes.push(...after.changes)
   if (after.lines.length > 0 || after.effects.length > 0) {
     run.note(`後果：${after.lines.map((l) => l.replace(/。+$/, '')).join('；')}。`, { tag: 'opinion.after', data: { effects: after.effects, ...(after.skipped.length > 0 ? { skipped: after.skipped } : {}) }, plain: '這場輿論戰的餘波傳開了。' })

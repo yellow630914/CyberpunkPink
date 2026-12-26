@@ -6420,3 +6420,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4943 | 大綱調順序、設定還缺什麼都由引擎算 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
 | 4944 | 第 2 步選世界裡的人，或請 AI 起草一個新的人 | dev/work/quest-designer-v2.md SD-8 | `ui/tests/editor/SD-8-series-person.test.ts` |
 | 4945 | 新的人物和整組一起放進世界包、存進草稿 | dev/work/quest-designer-v2.md SD-8 | `ui/tests/editor/SD-8-series-person.test.ts` |
+| 4946 | 輿論戰裡，城市大事固定翻的卡要是鎖格子的（停電），第一回合不翻、也不連續翻兩回合；不鎖格子的照舊每回合都翻 | docs/systems/OPINION.md 5.3 節（v0.1.7 F23） | `engine/tests/features/fix-v017-f23-opinion.test.ts` |
+| 4947 | 任務或事件寫了對手勢力的敵對值時，和輿論戰本身的那一份只算一份、取大的，贏輸一樣 | docs/systems/OPINION.md 第 9 節（v0.1.7 F23） | `engine/tests/features/fix-v017-f23-opinion.test.ts` |
+| 4948 | 對手開價收買時，右上角的選單開著也按得到「接受」與「拒絕」 | v0.1.7 重驗（F23） | `ui/tests/fixui/fix-v017-f23-bribe.test.ts` |

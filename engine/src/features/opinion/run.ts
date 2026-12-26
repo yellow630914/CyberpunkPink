@@ -153,16 +153,22 @@ export class Run {
 
   // ---- 回合開始 ----
 
-  /** 翻一張城市事件（只影響這一回合；偶像的畢業公演是整場）。 */
+  /**
+   * 翻一張城市事件（只影響這一回合；偶像的畢業公演是整場）。城市的大事固定翻它的卡，但鎖格子的（停電、換演算法）第一回合不翻、也不連續翻兩回合（v0.1.7 F23）：
+   * 淹水時六回合都停電，從耳語開場的人（地下層的爆料）唯一的出路整場不能佔，一步都走不出去。輪空的回合從其他的卡抽。
+   */
   flipCity(): void {
+    const last = this.w.city
     delete this.w.city
     delete this.w.city_fx
-    const list = cityCatalog(this.k)
-    if (list.length === 0) return
+    const all = cityCatalog(this.k)
+    if (all.length === 0) return
     // 先問掛點 opinion.city（城市的大事進行中固定翻它的卡；0cs-1）：回答的卡在目錄裡就用它，沒有亂數；否則照舊抽
     const asked = this.k.hooks.run('opinion.city', { state: this.state }).map((a) => (a.result as { card?: unknown }).card)
-    const fixed = list.find((c) => asked.includes(c.id))
-    const card = fixed ?? this.rng.pick(list)
+    const fixed = all.find((c) => asked.includes(c.id))
+    const others = all.filter((c) => c.id !== fixed?.id)
+    const rest = fixed?.effect.kind === 'lock' && (this.w.round === 1 || last === fixed.id) && others.length > 0
+    const card = fixed && !rest ? fixed : this.rng.pick(fixed ? others : all)
     const fx = clone(card.effect) as CityEffect
     this.w.city = card.id
     this.w.city_fx = fx
