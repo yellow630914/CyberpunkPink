@@ -237,14 +237,14 @@ describe('0cn 最小資料：narration.story 與 <story>', () => {
     expect('story' in blank).toBe(false)
   })
 
-  it('questCast：任務的草稿回答這一點的對象（任務點掛的人、找人談的開頭那個人）；不是任務的草稿回空的', () => {
+  it('questCast：任務的草稿回答這一點的對象（任務點掛的人；找人談的開頭那個人只算開頭那一拍，這一步的字沒提到他就不算，v0.1.7 B14）；不是任務的草稿回空的', () => {
     const q: Rec = {
       ...QUEST, start: { kind: 'npc', npc: 'npc_start' },
       nodes: [{ ...QUEST.nodes[0], at: { where: 'npc', npc: 'npc_at' } }],
     }
     const fake = (action: string, data: Rec): ReportDraft => ({ kind: 'event', action, location: {}, party: [], timeline: [{ layer: 'meat', text: '一拍。', data }], changes: [], outcome: { result: 'ok', summary: '一拍。' } })
     const h = rig(q).g
-    expect(questCast(h.k, h.state, fake('quest.node', { quest: 'fx_cn', node: 'c', option: '離開' }))).toEqual(['npc_at', 'npc_start'])
+    expect(questCast(h.k, h.state, fake('quest.node', { quest: 'fx_cn', node: 'c', option: '離開' }))).toEqual(['npc_at'])
     expect(questCast(h.k, h.state, fake('quest.start', { quest: 'fx_cn' }))).toEqual(['npc_start'])
     expect(questCast(h.k, h.state, fake('event.x', { quest: 'fx_cn', node: 'c' }))).toEqual([])
     expect(questCast(h.k, h.state, undefined)).toEqual([])

@@ -66,7 +66,25 @@ export interface CompiledNode {
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const textList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isText) : [])
 
-export const nodeList = (entry: QuestEntry): Raw[] => (Array.isArray(entry.nodes) ? entry.nodes.filter(isRecord) : [])
+/**
+ * 流竄 AI 的線（start.kind: rogue）沒寫 at 的任務點（v0.1.7 C7 甲）：街上照舊能做，那位居民的門所在的群落裡也能做。
+ * 讀任務點時補上這個寫法（只有 hereMatches 認得；whereOf 查不到種類，日誌與標記照舊當作沒寫在哪）；內容資料不動，載入檢查讀的是原本的。
+ */
+export const DOOR_PLACE = 'rogue_door'
+/** 要開委託副本的步驟不補：副本的現實面要身體在場，意識在網內開不成，照舊只在街上。 */
+const opensCommission = (n: Raw): boolean => n.kind === 'commission' || (Array.isArray(n.options) && n.options.some((o) => isRecord(o) && o.commission !== undefined))
+const DOORS_BY_ENTRY = new WeakMap<object, Raw[]>()
+
+/** 一條線的任務點（讀法只有這一份）。 */
+export function nodeList(entry: QuestEntry): Raw[] {
+  if (!Array.isArray(entry.nodes)) return []
+  const start = isRecord(entry.start) ? entry.start : null
+  if (start?.kind !== 'rogue' || !isText(start.rogue)) return entry.nodes.filter(isRecord)
+  // 補過的要是同一個物件（compiledNode 照任務點物件快取）
+  let list = DOORS_BY_ENTRY.get(entry.nodes)
+  if (!list) DOORS_BY_ENTRY.set(entry.nodes, (list = entry.nodes.filter(isRecord).map((n) => (n.at === undefined && !opensCommission(n) ? { ...n, at: { where: DOOR_PLACE, rogue: start.rogue } } : n))))
+  return list
+}
 export const findNode = (entry: QuestEntry, id: string): Raw | undefined => nodeList(entry).find((n) => n.id === id)
 /** 這一點的「等」（0jn）：不是按一下就做完，要等別處立起這幾個旗標；沒寫 wait_for 是 null。 */
 export function waitForOf(n: Raw): { flags: string[]; text: string } | null {
@@ -151,6 +169,54 @@ export function availability(k: Kernel, state: GameState, entry: QuestEntry, a: 
   return { open: true }
 }
 
+// ---- 只差城市的大事（v0.1.7 C2b、決定 12） ----
+
+const CITY_FLAG = 'city_event:'
+type CondCtx = Parameters<Kernel['conditions']['test']>[1]
+
+/** 這個條件就是「某件城市的大事進行中」嗎：旗標 city_event:<id>（不含預告的 :soon），或條件 city_event（phase 不是 soon）。回那幾件大事的 id；不是就是空的。 */
+export function cityEventsOf(c: unknown): string[] {
+  if (!isRecord(c)) return []
+  if (c.kind === 'flag') {
+    const id = typeof c.key === 'string' && c.key.startsWith(CITY_FLAG) ? c.key.slice(CITY_FLAG.length) : ''
+    return id !== '' && !id.includes(':') && (c.eq === undefined || c.eq === true) ? [id] : []
+  }
+  return c.kind === 'city_event' && c.phase !== 'soon' ? (Array.isArray(c.event) ? c.event : [c.event]).filter(isText) : []
+}
+
+/** 條件的任何深度（all、any）裡有沒有寫到大事進行中（只看資料，便宜）。 */
+const readsCity = (c: unknown): boolean => cityEventsOf(c).length > 0 || (isRecord(c) && (c.kind === 'all' || c.kind === 'any') && Array.isArray(c.of) && c.of.some(readsCity))
+/** 等一等就會到的條件（鐘點、星期、時段）：大事開著的那幾天裡會遇到，不算差。 */
+const WAITS: readonly unknown[] = ['time', 'hour_range']
+
+/** 這個條件只差哪幾件大事開始就成立：已經成立是 []；還差別的是 null。any 取第一條做得到的。 */
+function cityLack(k: Kernel, c: Condition, ctx: CondCtx): string[] | null {
+  if (k.conditions.test(c, ctx)) return []
+  const city = cityEventsOf(c)
+  if (city.length > 0) return [city[0]!]
+  if (WAITS.includes(c.kind)) return []
+  const of = (c as { of?: unknown }).of
+  if (c.kind === 'all' && Array.isArray(of)) {
+    const parts = of.map((x) => cityLack(k, x as Condition, ctx))
+    return parts.some((x) => x === null) ? null : [...new Set(parts.flatMap((x) => x!))]
+  }
+  if (c.kind === 'any' && Array.isArray(of)) return of.map((x) => cityLack(k, x as Condition, ctx)).find((x) => x !== null) ?? null
+  return null
+}
+
+/**
+ * 進行中的線上，這一點只差城市的大事開始就能做（前面的步驟、好感、信譽……都到了）：回要開的那幾件；不是這樣就是空的。
+ * 做完、錯過、被互斥或期限或題材關掉的不算。
+ */
+export function cityWait(k: Kernel, state: GameState, entry: QuestEntry, a: ActiveQuest, node: Raw, blocked: ReadonlySet<string>): string[] {
+  const c = compiledNode(k, node)
+  if (!c.requires.some(readsCity)) return []
+  if (a.nodes[c.id] === 'done' || a.nodes[c.id] === 'closed' || !tagsAllowed(state.rules, entry.tags) || nodeBlocked(entry, c, state, blocked)) return []
+  const lack = cityLack(k, { kind: 'all', of: c.requires } as unknown as Condition, { state, stats: k.stats, timeRules: k.timeRules })
+  if (!lack || lack.length === 0) return []
+  return c.deadline && deadlineGate(k, state, a, c.id, c.deadline) !== 'ok' ? [] : lack
+}
+
 // ---- 站的地方、隊友、玩法有沒有裝 ----
 
 /** 隊友還沒到齊：缺的 id（不在 state.party 的）。 */
@@ -167,7 +233,7 @@ export function alliesReason(k: Kernel, missing: readonly string[]): string {
 }
 
 /** 回報要當面：先問 npc_near（相鄰；M6-people），沒有人註冊才退回 npc_here（同一處）；兩個都沒有是 false。 */
-const npcNear = (k: Kernel, state: GameState, npc: string): boolean => {
+export const npcNear = (k: Kernel, state: GameState, npc: string): boolean => {
   const kinds = k.conditions.kinds()
   const kind = kinds.includes('npc_near') ? 'npc_near' : kinds.includes('npc_here') ? 'npc_here' : null
   return kind !== null && k.conditions.test({ kind, npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
@@ -190,6 +256,7 @@ export function insideFacility(k: Kernel, state: GameState, block: string, marke
 /**
  * 人現在站的地方對得上這一點的 at 嗎（W22）。沒寫 at 是哪裡都行（只算街區地圖）。
  * block、bridge 只在街區地圖上對（isStreetMapKind；W95：人在要地、委託、網內時 state.location 還是門外的街區，不擋的話每一層都會冒出街區的任務）；
+ * 流竄 AI 的線沒寫 at 的（DOOR_PLACE，nodeList 補的）：街上，或有那位居民的門的群落地圖；
  * npc 用條件 npc_near（相鄰；沒有人註冊退回 npc_here）或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch；
  * site、area、net 寫了 marker 時再比站的那一格的標記 id（marker：usesOf 拿到的那一格；沒給就看現在站的；M6-sites）。
  */
@@ -199,6 +266,7 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
   const street = mapKind === null || isStreetMapKind(mapKind) || isFacilityMapKind(mapKind)
   if (at === undefined) return street
   if (!isRecord(at)) return false
+  if (at.where === DOOR_PLACE) return street || gridHere(k, state)?.map.sheets.some((sh) => (sh.cells ?? []).some((c) => (c as unknown as Raw).rogue_door === at.rogue)) === true
   if (at.where === 'npc') {
     const npc = typeof at.npc === 'string' ? at.npc : ''
     return npc !== '' && (state.party.includes(npc) || npcNear(k, state, npc))

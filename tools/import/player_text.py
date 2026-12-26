@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dev_text  # noqa: E402
+from ending_text import split_ending  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -529,6 +530,8 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
     _event_pronoun_pass(content, notes, stat)   # 0h1：事件選項的「他／她」→「對方」
     _event_pronoun_text_pass(content, notes, stat)   # 0h7：事件開場等文字的「他／她」→ {他}（引擎照實際性別換）
     dev_text.clean_content(content, notes, stat)   # 0dm：反引號 id、待平衡等開發字（dev_text.py）
+    _quest_node_spec_pass(content, notes, stat)   # v0.1.7 f7：任務點的物品規格與規矩註記搬進 design_note
+    _quest_ending_spec_pass(content, notes, stat)   # v0.1.7 F3：結局的規格字（物品、等級、加減）搬進走到它的任務點的 design_note
     _drop_empty(content, notes, stat)
     return stat
 
@@ -919,6 +922,85 @@ def _quest_ending_note_pass(content: dict, notes: list, stat: dict) -> None:
                 notes.append({'kind': 'quest', 'id': q['id'], 'path': f'endings/{end.get("id")}/reward/text', 'original': old, 'cleaned': new})
             stat.setdefault('quest', {}).setdefault('design_note：結局的設計備註括號', 0)
             stat['quest']['design_note：結局的設計備註括號'] += len(found)
+
+
+# v0.1.7（工單 f7，D5）：任務點、選項與結果文字裡的物品規格與新手線的規矩註記。只認固定的寫法；文件原文不動，效果照樣從原文讀。
+_RE_ITEM_SPEC = re.compile(r'（(?:獨特|特殊)[^「（）]{0,8}(「[^」]+」)，\s*(?:IV|V|I{1,3})\s*級）')          # （獨特外皮「姐妹的臂章」，II 級）→「姐妹的臂章」
+_RE_ITEM_SPEC2 = re.compile(r'獨特[^「（），。；]{1,8}(「[^」]+」)（(?:IV|V|I{1,3})\s*級）')                   # 獨特軟體「客服腔」（II 級）→「客服腔」
+_RE_NODE_MARK = re.compile(r'（(?:欠的要還|帶子不外流|翻了的人不補槍|東西歸帶頭的分|下一步在家裡|選做|鄰里式的口碑|好感 \d+ 的效果提前|寬限 \d+ 天|具名|你自願的|小人情)）')
+_RE_NODE_MARK2 = re.compile(r'（帶子不外流：([^（）]+)）')                                                    # （帶子不外流：真白也在畫面裡）→（真白也在畫面裡）
+_RE_JOB_GRADE = re.compile(r'（([^（）]*差事)，(?:IV|V|I{1,3})\s*級）')                                       # （找人的小差事，I 級）→（找人的小差事）
+_RE_TITLE_VARIANT = re.compile(r'（(?:留下|過去了|自首|不說|搭檔|對手|燒過之後|一週後再來)）$')               # 同一點的兩種版本：標題不寫是哪一種
+
+
+def clean_node_spec(s: str) -> tuple[str, list[str]]:
+    """回（清完的字、拿掉的規格）。"""
+    out: list[str] = []
+
+    def drop(keep: str):
+        def f(m: re.Match) -> str:
+            out.append(m.group(0).strip('（）'))
+            return m.expand(keep)
+        return f
+
+    s = _RE_ITEM_SPEC.sub(drop(r'\1'), s)
+    s = _RE_ITEM_SPEC2.sub(drop(r'\1'), s)
+    s = _RE_NODE_MARK.sub(drop(''), s)
+    s = _RE_NODE_MARK2.sub(drop(r'（\1）'), s)
+    s = _RE_JOB_GRADE.sub(drop(r'（\1）'), s)
+    return s, out
+
+
+def _quest_node_spec_pass(content: dict, notes: list, stat: dict) -> None:
+    """任務點（本文、選項、結果、text_if）的規格字搬進那一點的 design_note；標題尾巴的版本註記拿掉。"""
+    for q in content.get('quest', []):
+        for n in q.get('nodes', []) or []:
+            found: list[str] = []
+            title = n.get('title')
+            if isinstance(title, str) and _RE_TITLE_VARIANT.search(title):
+                found.append(f'標題原文：{title}')
+                n['title'] = _RE_TITLE_VARIANT.sub('', title)
+            slots = [n, *(n.get('text_if') or [])]
+            for h in [n, *(n.get('options') or [])]:
+                slots += [h.get(k) for k in ('success', 'fail', 'bonus') if isinstance(h.get(k), dict)]
+                slots += [h] if h is not n else []
+            for h in slots:
+                old = h.get('text') if isinstance(h, dict) else None
+                if not isinstance(old, str):
+                    continue
+                new, spec = clean_node_spec(old)
+                if spec:
+                    h['text'] = new
+                    found += spec
+                    notes.append({'kind': 'quest', 'id': q['id'], 'path': f'nodes/{n.get("id")}/text', 'original': old, 'cleaned': new})
+            if found:
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + ['；'.join(found)])
+                stat.setdefault('quest', {}).setdefault('design_note：任務點的規格字', 0)
+                stat['quest']['design_note：任務點的規格字'] += 1
+
+
+def _quest_ending_spec_pass(content: dict, notes: list, stat: dict) -> None:
+    """v0.1.7 F3：結局的 reward.text 只留敘事（玩家看得到、也進寫正文的請求）；物品、等級、加減、效果出處這些規格字（ending_text.py 認）
+    搬進走到這個結局的任務點的 design_note（同 0i0：不加核心欄位），找不到任務點時只記在 devnotes。整段都是規格就沒有 text。"""
+    for q in content.get('quest', []):
+        for end in q.get('endings', []) or []:
+            rw = end.get('reward') if isinstance(end, dict) else None
+            old = rw.get('text') if isinstance(rw, dict) else None
+            if not isinstance(old, str) or not old:
+                continue
+            new, spec = split_ending(old)
+            if not spec:
+                continue
+            if new:
+                rw['text'] = new
+            else:
+                del rw['text']
+            part = f'〔結局「{end.get("title") or end.get("id")}」〕 ' + '；'.join(spec)
+            for n in _completing_nodes(q, end.get('id')):
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + [part])
+            notes.append({'kind': 'quest', 'id': q['id'], 'path': f'endings/{end.get("id")}/reward/text', 'original': old, 'cleaned': new})
+            stat.setdefault('quest', {}).setdefault('design_note：結局的規格字', 0)
+            stat['quest']['design_note：結局的規格字'] += 1
 
 
 def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:

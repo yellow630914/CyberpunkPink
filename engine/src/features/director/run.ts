@@ -344,7 +344,7 @@ export interface OptionView {
   pay?: OptionPay[]
   /** 選了會結束這件事件（最後一段、寫了 ends，或結果裡有指示） */
   ends: boolean
-  /** 結果可能開成人場景 */
+  /** 結果可能開成人場景，或選了之後的下一段、接著的下一件（chain）一定是成人場景（nextIsScene；v0.1.7 決定 5）。只給畫面標 🔞，不擋 */
   scene: boolean
 }
 
@@ -377,7 +377,7 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
     const a = availability(k, state, o, ids)
     if (!a.visible) continue
     const spec = o.check !== undefined ? normalCheck(o.check) : null
-    const view: OptionView = { id: o.id, text: fillNames(o.text, names), locked: a.reason === null ? null : fillNames(a.reason, names), ends: willEnd(l, o), scene: o.adult_scene !== undefined }
+    const view: OptionView = { id: o.id, text: fillNames(o.text, names), locked: a.reason === null ? null : fillNames(a.reason, names), ends: willEnd(l, o), scene: o.adult_scene !== undefined || nextIsScene(k, state, l, o, ids) }
     if (spec) {
       const plan = planCheck(k, state, l, spec)
       view.check = {
@@ -404,6 +404,33 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
 /** 選了這個選項就結束嗎（最後一段、寫了 ends，或任何一組結果裡有指示；成人場景要看成功程度，所以不算在這裡）。 */
 function willEnd(l: Loaded, o: OptionDef): boolean {
   return l.open.stage >= l.body.stages.length - 1 || o.ends === true || Object.values(o.outcomes ?? {}).some((list) => (list ?? []).some(isDirective))
+}
+
+/** 這一段的選項現在是不是只能走進成人場景：看得到的至少一個，而且全部帶場景。 */
+function allScenes(k: Kernel, state: GameState, stage: ResolvedStage, ids: Record<string, string>): boolean {
+  const seen = stage.options.filter((o) => availability(k, state, o, ids).visible)
+  return seen.length > 0 && seen.every((o) => o.adult_scene !== undefined)
+}
+
+/**
+ * 選了這個選項（有檢定的照成功），下一步是不是一定是成人場景（v0.1.7 決定 5；verify-v017-D 的 D18）：照現在的狀態看下一段看得到的選項，或 chain 指到的那一件的第一段。
+ * 蠱惑第一次的下一段只有擁抱（看得到的選項沒有場景）不算；選了就結束、開戰、去別的地方的不算；接的那一件現在開不了的不算。
+ */
+function nextIsScene(k: Kernel, state: GameState, l: Loaded, o: OptionDef, ids: Record<string, string>): boolean {
+  const degree: Degree | null = o.check !== undefined ? 'success' : null
+  const todo = outcomeList(o, degree).filter(isDirective)
+  if (todo.length > 0) {
+    const d = todo[0]!
+    if (todo.length > 1 || d.kind !== 'chain' || l.open.chained || typeof d.event !== 'string') return false
+    const target = chainTargetOf(k, state, d.event, l.open.version)
+    if (!target || chainBlockOf(k, state, target.entry, { ...(l.open.tokens ? { tokens: l.open.tokens } : {}), ids }) !== null) return false
+    const pick = chooseEntry(k, state, target.entry, undefined, { ...(l.open.tokens ? { tokens: l.open.tokens } : {}), ids, prefer: l.open.version })
+    const body = resolveBody(pick.entry, pick.version)
+    return typeof body !== 'string' && allScenes(k, state, body.stages[0]!, ids)
+  }
+  if (o.ends === true || (degree !== null && o.ends_on?.includes(degree) === true)) return false
+  const next = l.body.stages[l.open.stage + 1]
+  return next !== undefined && allScenes(k, state, next, ids)
 }
 
 // ---- 開始 ----

@@ -48,12 +48,40 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
 /**
  * 條件的說明句，「，或」接起來的幾段相同的只留一段（0ki）：any 的每一條都沒寫 text 時，說明句是核心的通用句（例：兩個旗標都是「還沒有發生過需要的那件事」），
  * 接起來變成「還沒有發生過需要的那件事，或還沒有發生過需要的那件事」。核心的 explain 不動（L4）；任務這邊讀說明句的地方都走這裡。
+ * 登記的人沒寫說明句的三種（ownText；v0.1.7 C8d、C2b）在這裡補，備忘錄的「還缺」才不會整段跳過。
  */
 export function explainOnce(k: Kernel, cond: Condition, ctx: Parameters<Kernel['conditions']['explain']>[1]): string | null {
+  if (cond.kind === 'all' && Array.isArray(cond.of)) {
+    const c = (cond.of as Condition[]).find((x) => !k.conditions.test(x, ctx))
+    return c ? explainOnce(k, c, ctx) : null
+  }
+  const own = ownText(k, cond)
+  if (own !== undefined) return k.conditions.test(cond, ctx) ? null : own
   const why = k.conditions.explain(cond, ctx)
   if (why === null) return null
   const parts = why.split('，或')
   return parts.length < 2 ? why : [...new Set(parts)].join('，或')
+}
+
+/** 說明句：軌道（沉溺……）的上下限、要先認識某人、等城市的大事開始；別的條件是 undefined。 */
+function ownText(k: Kernel, c: Condition): string | undefined {
+  const nameIn = (kind: string, id: unknown): string | undefined => {
+    const name = isText(id) && k.content.hasKind(kind) ? k.content.get<{ id: string; name?: unknown }>(kind, id)?.name : undefined
+    return isText(name) ? name : undefined
+  }
+  if (c.kind === 'track' && typeof c.track === 'string' && c.track in TRACK_LABEL) {
+    const parts = [...(isNum(c.min) ? [`${c.min} 以上`] : []), ...(isNum(c.max) ? [`${c.max} 以下`] : [])]
+    return parts.length > 0 ? `${TRACK_LABEL[c.track]}要在 ${parts.join('、')}` : undefined
+  }
+  if (c.kind === 'knows') {
+    const name = nameIn('npc', c.npc)
+    return name !== undefined ? `要先認識${name}` : undefined
+  }
+  if (c.kind === 'flag' && isText(c.key) && c.text === undefined && (c.eq === undefined || c.eq === true) && c.key.startsWith('city_event:')) {
+    const name = nameIn('city_event', c.key.slice('city_event:'.length))
+    return name !== undefined ? `要等「${name}」開始` : undefined
+  }
+  return undefined
 }
 
 // ---- 條件 ----

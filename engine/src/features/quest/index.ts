@@ -20,7 +20,7 @@
 
 import type { Change, Feature, GameState, Kernel } from '../../core'
 import { ContentError, clone } from '../../core'
-import { questCast } from './cast'
+import { questRelateCast } from './cast'
 import { allQuestProblems, questProblems, questWarnings } from './check'
 import { installFerryTalk } from './ferry'
 import { counterFixups, installCounters } from './counters'
@@ -37,7 +37,7 @@ export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry,
 export { allOf, convertEffect, convertEffects, convertFeed, convertOutcome, convertRequires, EFFECT_ARGS, EFFECT_DEFAULTS, emptyOutcome, requiresHold, requiresWhy } from './convert'
 export type { Outcome } from './convert'
 export { canComplete, compileQuest, questProblems, questWarnings } from './check'
-export { questCast } from './cast'
+export { questCast, questRelateCast } from './cast'
 export { counterChanges, counterFixups } from './counters'
 export { TAGLESS, checksTags, notYetLine, rogueNameOf, startBlock, startPending, startPlan } from './start'
 export type { StartHow, StartPlan } from './start'
@@ -52,7 +52,7 @@ export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMar
 export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, NextNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,
-  actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, seeQuest, tick, useId, waitingOn, windowOf, windowView,
+  actNode, currentMapKind, endingDraft, leaveNode, openNode, parseUseId, questHere, questUses, targetIds, seeQuest, tick, useId, waitingOn, windowOf, windowView,
 } from './run'
 export type { CheckView, WindowOptionView, WindowView } from './run'
 export { deadlineView, remainingDays } from './deadline'
@@ -136,7 +136,7 @@ export const questFeature: Feature = {
       k.hooks, 'world.enter_facility.allow', OWNER, ({ state, block, facility }) => questMarkers(k, state, { block, facility }).length > 0 || undefined)
     // 任務的報告這一次的對象（0cn；dev/adr/0091）：外殼寫正文的 people 與 <bystanders> 的排除、草稿鏈的算關係都問 relate.cast
     k.hooks.on('relate.cast', OWNER, (q) => {
-      const ids = questCast(k, q.state, q.draft)
+      const ids = questRelateCast(k, q)
       return ids.length > 0 ? ids : undefined
     })
     // 傳奇終幕的選版（M6-legend）：撤退與失敗回到入口時把快照裡的 picked 拿掉

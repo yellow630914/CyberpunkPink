@@ -12,7 +12,7 @@ import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { explainOnce } from './convert'
 import { facilityHint, npcHint } from './hint'
-import { NO_PLAY, availability, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
+import { NO_PLAY, availability, cityEventsOf, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -212,8 +212,8 @@ const WHY: Record<ClosedWhy, string> = { missed: '已錯過', expired: '期限�
 const titleOf = (e: QuestEntry): string => (typeof e.title === 'string' && e.title.trim() ? e.title : e.id)
 const nodeOf = (e: QuestEntry, id: string): Raw | undefined => (Array.isArray(e.nodes) ? e.nodes.find((n) => isRecord(n) && n.id === id) : undefined)
 
-/** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。 */
-const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => c.kind === 'flag' || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
+/** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。城市大事的旗標（city_event:…）是等日子，不算（v0.1.7 C2b）。 */
+const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => (c.kind === 'flag' && cityEventsOf(c).length === 0) || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
 
 /** 這一步的玩法現在做不了的原因（內海戰沒有橋、沒有甲板、沒裝武器構裝……；v0.1.6 S4）；玩法沒裝的不寫。 */
 function playWait(k: Kernel, state: GameState, c: ReturnType<typeof compiledNode>, blocked: ReadonlySet<string>): string | null {
