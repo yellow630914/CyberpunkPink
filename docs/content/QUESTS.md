@@ -9360,8 +9360,8 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：把「休養」病房裡認得你口音的老人帶回地面。
 - **系列 id**：`oth_ward`
-- **開頭**：`auto`；條件：`flag { key: quest_hook:nectar_ward }`；事件「病房裡的蜂巢人」選「帶他走」當場就開（`start_quest`，v0.1.7 F16），沒開成才由 `auto` 補。
-- **開頭的說明**：`si_nectar_ward` 的選項「帶他走」成功時立這個旗標。另一個選項「答應幫他帶話回去」立的 `nectar:ward_message` 不是這條線的條件。
+- **開頭**：`auto`；條件：`flag { key: quest_hook:nectar_ward }`。
+- **開頭的說明**：`si_nectar_ward` 的選項「帶他走」成功時立這個旗標。另一個選項「答應幫他帶話回去」立的 `nectar:ward_message` 不是這條線的條件。事件「病房裡的蜂巢人」選「帶他走」當場就開（`start_quest`，v0.1.7 F16），沒開成才由 `auto` 補。
 - **標籤**：無。
 
 **任務點**
