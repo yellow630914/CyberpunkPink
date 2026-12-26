@@ -1,4 +1,4 @@
-// v0.1.7 F3（verify-v017-B 的 B2）：流竄 AI 線的開頭，寫正文的對象有牠（start.rogue）。不變式（待編號）。
+// v0.1.7 F3（verify-v017-B 的 B2）：流竄 AI 線的開頭，寫正文的對象有牠（start.rogue）。不變式 4817。
 // 流竄 AI 的 id 不是人物：讀 questCast 的地方（掛點 relate.cast）要照舊——算關係不收牠、角色列不列牠、請求組得起來。
 
 import { readFileSync } from 'node:fs'
@@ -24,7 +24,7 @@ const startDraft = (quest: string, title: string): ReportDraft => ({
   timeline: [{ layer: 'net', text: `你敲了門。「${title}」開始了。`, tag: 'quest.start', data: { quest, via: 'rogue' } }], changes: [], outcome: { result: 'started', summary: '開始了。' },
 })
 
-describe('v0.1.7 F3：流竄 AI 線開頭的對象', () => {
+describe('不變式 4817：v0.1.7 F3：流竄 AI 線開頭的對象', () => {
   const g = new Game({
     features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true,
     ai: { ai: 1 }, fakeProvider: new FakeProvider(), promptDefaults: PROMPT_DEFAULTS,

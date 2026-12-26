@@ -1,4 +1,4 @@
-// v0.1.7 SD-3：進行中的東西存著內容的 id，之後那一筆內容不見了（拿掉、改掉世界包）再讀檔。不變式（待編號）：
+// v0.1.7 SD-3：進行中的東西存著內容的 id，之後那一筆內容不見了（拿掉、改掉世界包）再讀檔。不變式 4888～4893：
 //   1. 事件視窗開著、那件事件（或開到的那一段）不在了：讀檔收掉視窗，紀錄寫是哪一件，之後做得了別的事；事件的內容整筆存在存檔裡的不動。
 //   2. 任務點的視窗開著、那條線或那個任務點不在了：讀檔收掉視窗，紀錄寫是哪一件；線的進度留著。
 //   3. 等著接受的戰敗、它的事件不在了：接受得了，照常交回發起的人，沒有效果可以結算。
@@ -73,7 +73,7 @@ function free(g: Game): void {
   commit(g, [{ op: 'time', minutes: 30 } as Change])
 }
 
-describe('1. 事件視窗', () => {
+describe('不變式 4888：1. 事件視窗', () => {
   const openEvent = (): void => {
     fresh(full)
     full.launch('event', { event: 'fx_lost_ev' }, { by: 'director' })
@@ -128,7 +128,7 @@ describe('1. 事件視窗', () => {
   })
 })
 
-describe('2. 任務點的視窗', () => {
+describe('不變式 4889：2. 任務點的視窗', () => {
   const openNode = (): void => {
     fresh(full)
     const s = readStore(full.state)
@@ -173,7 +173,7 @@ describe('2. 任務點的視窗', () => {
   })
 })
 
-describe('3. 等著接受的戰敗', () => {
+describe('不變式 4890：3. 等著接受的戰敗', () => {
   it('戰敗事件不在了：接受得了，沒有效果可以結算', () => {
     for (const view of ['never', 'skippable'] as const) {
       fresh(full)
@@ -193,7 +193,7 @@ describe('3. 等著接受的戰敗', () => {
   })
 })
 
-describe('4. 站在一處不見了的地方', () => {
+describe('不變式 4891：4. 站在一處不見了的地方', () => {
   it('要地不在了：收掉那一趟，人回到街上', () => {
     fresh(full)
     full.launch('site', { site: 'st_mech_layer', entry: 'service' }, { by: 'sites' })
@@ -243,7 +243,7 @@ describe('4. 站在一處不見了的地方', () => {
   })
 })
 
-describe('5. 勢力不在了', () => {
+describe('不變式 4892：5. 勢力不在了', () => {
   it('記著它的敵對值：過好幾週也過得了，數字留著', () => {
     fresh(full)
     commit(full, [{ op: 'meter', kind: 'hostility', key: 'eden', set: 40 }, { op: 'meter', kind: 'hostility', key: 'guard', set: 40 }] as Change[])
@@ -254,7 +254,7 @@ describe('5. 勢力不在了', () => {
   })
 })
 
-describe('6. 成人場景的體位', () => {
+describe('不變式 4893：6. 成人場景的體位', () => {
   const people = ['fx_a', 'fx_b']
   const openScene = (g: Game, n: number): void => {
     fresh(g)

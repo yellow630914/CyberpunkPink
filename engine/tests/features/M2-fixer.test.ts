@@ -690,7 +690,7 @@ describe('效果 scout_reveal', () => {
     expect(jobOf(g.state, 'o_small')!.revealed).toEqual(['u_path', 'u_guard', 'u_stage'])
   })
 
-  it('人在副本裡：揭的是正在做的那一件，不是最近接的；正在做的不是中間人的委託（任務線的）就不揭（v0.1.7 F16；不變式（待編號））', () => {
+  it('人在副本裡：揭的是正在做的那一件，不是最近接的；正在做的不是中間人的委託（任務線的）就不揭（v0.1.7 F16；不變式 4800）', () => {
     const g = setup()
     take(g)
     take(g, 'o_mid')

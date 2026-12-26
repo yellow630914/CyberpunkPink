@@ -1,5 +1,5 @@
 // fix-v017 F14（dev/work/fix-v017-waves.md；EVENTS_CITY 的家園事件）：`rest` 觸發點坐著喘口氣與睡醒都會丟，寫「你醒過來」的事件只在真的剛睡醒時抽。讀正式包。
-// 不變式（待編號）：home 範圍、`rest` 觸發的事件裡，開頭寫人剛醒的，睡一覺之後條件成立、坐著喘口氣之後不成立；刺客另有醒著的那一件，兩件不會同時抽得到。
+// 不變式 4870：home 範圍、`rest` 觸發的事件裡，開頭寫人剛醒的，睡一覺之後條件成立、坐著喘口氣之後不成立；刺客另有醒著的那一件，兩件不會同時抽得到。
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +21,7 @@ const ofSleep = (e: Rec): Condition[] => (e.requires.of as Rec[]).filter((c) => 
 const met = (g: Game, e: Rec): boolean => ofSleep(e).every((c) => g.k.conditions.test(c, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules }))
 const get = (id: string): Rec => REST.find((e) => e.id === id)!
 
-describe('fix-v017 F14：家門事件的開頭照人在不在睡分開', () => {
+describe('不變式 4870：fix-v017 F14：家門事件的開頭照人在不在睡分開', () => {
   it('寫剛醒的都要剛睡醒；清單裡有刺客、半夜的談話、家用機娘、監視器', () => {
     expect(WAKING.map((e) => e.id)).toEqual(expect.arrayContaining(['hm_door_assassin', 'hm_res_night_talk', 'hm_res_droid', 'hm_sleep_alarm']))
     for (const e of WAKING) expect(ofSleep(e), e.id).toHaveLength(1)

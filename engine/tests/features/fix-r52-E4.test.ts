@@ -137,11 +137,11 @@ describe('變成角色與進名冊', () => {
 })
 
 describe('正式流程：一起接委託、選內海面', () => {
-  it('零和主角都在 netTeam 裡、一起進網；走進守備開戰時兩個人都上場，零用構裝打得了人；沒有甲板的雷留在外面', async () => {
+  it('零和主角都在 netTeam 裡、一起進網；走進守備開戰時兩個人都上場，零用構裝打得了人；沒有甲板的雷留在外面；選面時寫誰留在現實、誰進去打不了（不變式 4798）', async () => {
     const g = started(content('new'))
     onJob(g)
     expect(netTeam(g.k, g.state)).toEqual(['pc', 'npc_zero'])
-    // 選得了、但有人幫不上忙：說誰留在現實、為什麼；拿掉零的構裝就多說她進去打不了（v0.1.7 A-1b、2c；不變式待編號）
+    // 選得了、但有人幫不上忙：說誰留在現實、為什麼；拿掉零的構裝就多說她進去打不了（v0.1.7 A-1b、2c；不變式 4798）
     const net = (): Rec => commissionView(g.k, g.state)!.faces.find((f) => f.face === 'net')!
     expect(net().block).toBeNull()
     expect(net().notes).toEqual([expect.stringMatching(/^留在現實：雷（沒有(橋|甲板)）$/)])

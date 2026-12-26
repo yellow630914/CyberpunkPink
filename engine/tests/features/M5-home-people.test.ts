@@ -907,7 +907,7 @@ describe('人在哪一間（roomOf）', () => {
 // ===================================================================================================================
 
 describe('上門與曝光', () => {
-  it('付著保護費和請了看門的一樣減 15，不疊加；付了就不再來收；停付就沒有（v0.1.7 決定 19；不變式待編號）', () => {
+  it('付著保護費和請了看門的一樣減 15，不疊加；付了就不再來收；停付就沒有（v0.1.7 決定 19；不變式 4802）', () => {
     const g = inHome()
     setHos(g, 'f_alpha', 70)
     const paying = (): boolean => g.k.conditions.test({ kind: 'bill_item', name: '看門的保護費' } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules } as never)

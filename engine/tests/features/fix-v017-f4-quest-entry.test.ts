@@ -1,4 +1,4 @@
-// v0.1.7 F4（dev/work/verify-v017-C.md 的 C1a、C1b、C2、C3、C4、C7、C8a、C8d、C8f；決定 12）：任務的入口與按鈕。不變式（待編號）。
+// v0.1.7 F4（dev/work/verify-v017-C.md 的 C1a、C1b、C2、C3、C4、C7、C8a、C8d、C8f；決定 12）：任務的入口與按鈕。不變式 4819～4828。
 // 全部用正式內容包跑：開頭每週當面接得到、任務要的城市大事到時候會來、沒有標記的格子也列這一塊的任務點、要地與群落裡開得了任務點的輿論戰與委託、
 // 指路避開封住的橋、備忘錄寫沉溺與認識、閘門盤查的「掉頭」真的回頭。
 
@@ -100,7 +100,7 @@ function toBareCell(g: Game): void {
 
 // ---- C1a ----
 
-describe('C1a：掛在人身上的開頭每週都有當面接得到的時候', () => {
+describe('不變式 4819：C1a：掛在人身上的開頭每週都有當面接得到的時候', () => {
   it('零、千早、露露、阿蟹的開頭時段裡，那個人在、店開著（三個種子、各四週，每週至少八個小時）', () => {
     for (const seed of [1, 77, 555]) {
       const g = formal(seed)
@@ -128,7 +128,7 @@ describe('C1a：掛在人身上的開頭每週都有當面接得到的時候', (
 
 // ---- C1b ----
 
-describe('C1b：蕾諾拉想談（si_ngc_lenora）談過就認識她，親密度記得上去、開頭能用傳訊談', () => {
+describe('不變式 4820：C1b：蕾諾拉想談（si_ngc_lenora）談過就認識她，親密度記得上去、開頭能用傳訊談', () => {
   it('聽條件與自我介紹，成敗都認識；認識之後親密度到了，「談那件事」傳訊開得了頭', () => {
     const ev = FORMAL.content.event!.find((e) => e.id === 'si_ngc_lenora')!
     for (const id of ['o1', 'o2']) {
@@ -154,7 +154,7 @@ describe('C1b：蕾諾拉想談（si_ngc_lenora）談過就認識她，親密度
 
 // ---- Q5 第五組：候選要認識、任務點的時段 × 營業時間 ----
 
-describe('名冊候選：還沒見過面的人列成候選時同時算認識；提示不露內部的 id', () => {
+describe('不變式 4821：名冊候選：還沒見過面的人列成候選時同時算認識；提示不露內部的 id', () => {
   const TO_ROSTER = FORMAL.content.quest!.flatMap((q) => [...JSON.stringify([q.nodes, q.endings ?? null]).matchAll(/"kind":"roster_add","who":"(npc_[a-z0-9_]+)"/g)].map((m) => [q.id as string, m[1]!] as const))
 
   it('任務給候選的每一位：效果套完就是角色、認識了、招募不再被「還不認識」擋', () => {
@@ -192,7 +192,7 @@ describe('名冊候選：還沒見過面的人列成候選時同時算認識；�
   })
 })
 
-describe('任務點的時段和設施的營業時間有交集', () => {
+describe('不變式 4819：任務點的時段和設施的營業時間有交集', () => {
   it('寫死時段的任務點與開頭：掛的設施一週至少開到八個小時（fd_mara 3「錢箱」以前永遠做不了）', () => {
     const g = formal()
     const st = clone(g.state) as GameState
@@ -216,7 +216,7 @@ describe('任務點的時段和設施的營業時間有交集', () => {
 
 // ---- C2 ----
 
-describe('C2a：fx_lian 第 5 點', () => {
+describe('不變式 4822：C2a：fx_lian 第 5 點', () => {
   it('兩個選項都不靠沒有人立的旗標', () => {
     const n = findNode(questEntry(formal().k, 'fx_lian')!, '5')!
     expect((n.options as Rec[]).map((o) => [o.label, o.requires])).toEqual([['四號塔', undefined], ['九號塔', undefined]])
@@ -251,7 +251,7 @@ function satisfy(g: Game, req: Rec): void {
 const last = (id: string, day: number) => ({ op: 'ext', key: CITYEVENT_EXT, value: { soon: {}, on: {}, last: { [id]: day } } }) as unknown as Change
 const pass = (g: Game, hours: number): void => { for (let left = hours; left > 0; left -= 6) { sys(g, [{ op: 'time', minutes: Math.min(6, left) * 60 }]); clearEvents(g) } }
 
-describe('C2b、決定 12：任務要的城市大事到時候會來', () => {
+describe('不變式 4822：C2b、決定 12：任務要的城市大事到時候會來', () => {
   it.each(CITY_NODES)('%s %s：「%s」在冷卻中，好感還沒到不排；其他條件一到就排上，大事開始那天這一點開得了', (quest, node, event, flags) => {
     const g = formal()
     sys(g, [last(event, g.state.time.day)])
@@ -321,7 +321,7 @@ describe('C2b、決定 12：任務要的城市大事到時候會來', () => {
 
 // ---- C3 ----
 
-describe('C3：沒有標記的格子也列這一塊、這一間的任務點', () => {
+describe('不變式 4823：C3：沒有標記的格子也列這一塊、這一間的任務點', () => {
   it('街上：站在沒有標記的格子也列「任務：…」，而且只列任務點；開得了', () => {
     const g = formal()
     go(g, 'b_kabuki42_mid_north')
@@ -361,7 +361,7 @@ function intoSite(g: Game, site: string, floor?: number): void {
 }
 const spot = (g: Game) => clone(g.state.maps.at)
 
-describe('C4：要地裡的任務點接輿論戰、委託，做完回到原地', () => {
+describe('不變式 4824：C4：要地裡的任務點接輿論戰、委託，做完回到原地', () => {
   it('外海平台的爆料（fc_blackspring 3c）：開得了、打得完，人還在平台那一格', () => {
     const g = formal()
     force(g, 'fc_blackspring', ['fc_blackspring_got_deed'])
@@ -427,7 +427,7 @@ describe('C4：要地裡的任務點接輿論戰、委託，做完回到原地',
   })
 })
 
-describe('C4：視窗什麼時候算「開出去的那一段不在了」（staleWait）', () => {
+describe('不變式 4825：C4：視窗什麼時候算「開出去的那一段不在了」（staleWait）', () => {
   /** 把視窗改成等某一種活動（launched 沒給＝舊存檔）。 */
   const waitFor = (g: Game, quest: string, node: string, launched?: string): void => {
     const s = readStore(g.state)
@@ -522,7 +522,7 @@ describe('C4：視窗什麼時候算「開出去的那一段不在了」（stale
 
 // ---- C7 甲 ----
 
-describe('C7：流竄 AI 的線沒寫地點的步驟，在那位居民的群落也做得了', () => {
+describe('不變式 4826：C7：流竄 AI 的線沒寫地點的步驟，在那位居民的群落也做得了', () => {
   const load = (): Game => {
     const g = newFormal()
     const raw = JSON.parse(readFileSync(fileURLToPath(new URL('../fixtures/deep-sea/strong-sink100.json', import.meta.url)), 'utf8')) as { engine: string }
@@ -584,7 +584,7 @@ describe('C7：流竄 AI 的線沒寫地點的步驟，在那位居民的群落�
 
 // ---- C8 ----
 
-describe('C8：指路、說明句、掉頭', () => {
+describe('不變式 4827：C8：指路、說明句、掉頭', () => {
   it('8a：路上的橋封住時換一條走得過去的；避不開才照最短的', () => {
     const g = formal()
     go(g, 'b_hive_atrium')
@@ -645,7 +645,7 @@ describe('C8：指路、說明句、掉頭', () => {
 
 // ---- 任務要找的人在行程時段找得到 ----
 
-describe('任務要找的人：行程寫他在這一塊的時段，一定找得到、談得了', () => {
+describe('不變式 4828：任務要找的人：行程寫他在這一塊的時段，一定找得到、談得了', () => {
   /** 開頭條件（親密度、旗標、信譽……）設好的一局：直接把 startRequiresWhy 說的條件補滿。 */
   function ready(quest: string, npc: string, flags: string[]): Game {
     const g = formal(77)

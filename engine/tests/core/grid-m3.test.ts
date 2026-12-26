@@ -676,7 +676,7 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
   })
 })
 
-describe('找路先繞開看得到的陷阱（警報節點、迴圈碎片；v0.1.7 F13；不變式待編號）', () => {
+describe('找路先繞開看得到的陷阱（警報節點、迴圈碎片；v0.1.7 F13；不變式 4791）', () => {
   // 上面那條近、中間有陷阱；下面那條遠
   const RING = (trap: string, low = '.') => netMap('trap_ring', ['#######', `#E.${trap}..#`, '#.###.#', `#..${low}..#`, '#######'])
   const start = (map: SpecialMapEntry): Game => { const { game } = makeGame(); openGen(game, map); return game }

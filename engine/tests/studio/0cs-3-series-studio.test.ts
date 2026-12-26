@@ -297,7 +297,7 @@ describe('exportSeries：系列本身加成員的內容', () => {
     expect(exportSeries(ctxOf(), 'nope')).toBeNull()
   })
 
-  it('不變式（待編號）SD-3：帶上用到的新人物（登場、親密度的鍵、發包的人、新人物認識的新人物），照原樣；內建的人物、沒用到的新人物不帶', () => {
+  it('不變式 4894（SD-3）：帶上用到的新人物（登場、親密度的鍵、發包的人、新人物認識的新人物），照原樣；內建的人物、沒用到的新人物不帶', () => {
     const maiden = { id: 'npc_wakana', name: '若菜', age: 26, kind: 'runner', background: '玩家寫的，原樣。', knows: [{ npc: 'npc_cousin', rel: '表妹' }] }
     const mine = {
       format: 'cpp-worldpack', id: 'mine', name: '我的', version: 1, role: 'player',

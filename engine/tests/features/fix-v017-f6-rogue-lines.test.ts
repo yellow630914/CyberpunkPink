@@ -1,4 +1,4 @@
-// v0.1.7 F6 流竄 AI 線（dev/work/fix-v017-waves.md；使用者 2026-12-26 決定 6、8、10、11）。不變式（待編號）：
+// v0.1.7 F6 流竄 AI 線（dev/work/fix-v017-waves.md；使用者 2026-12-26 決定 6、8、10、11）。不變式 4848～4852：
 //   1. 42 條流竄 AI 線，從頭到每一個走得到的結局，引擎各走一次：每一步站在它寫的地方開得了、照旗標的順序做得完；做完的就是那個結局。
 //      檢定真的擲（固定種子，擲到要的那一支為止）；戰鬥、輿論戰、委託、場景只交回結果，不打。
 //   2. 結局寫的每一個結局都走得到（沒有死結局）。
@@ -177,7 +177,7 @@ function walk(g: Game, id: string, path: Step[]): string | null {
   return null
 }
 
-describe('流竄 AI 線：引擎從頭走到每個結局', () => {
+describe('不變式 4848：流竄 AI 線：引擎從頭走到每個結局', () => {
   it.each(LINES.map((q) => q.id as string))('%s', (id) => {
     const q = quest(id)
     const paths = pathsTo(q)
@@ -187,7 +187,7 @@ describe('流竄 AI 線：引擎從頭走到每個結局', () => {
   })
 })
 
-describe('決定 6、10、11 與 D14', () => {
+describe('不變式 4849～4851：決定 6、10、11 與 D14', () => {
   it('決定 6：流竄 AI 線沒有一個「非成人選項失敗」落到只有成人選項走得到的結局；點名的三處可以再試', () => {
     const bad: string[] = []
     for (const q of LINES) for (const n of q.nodes as Rec[]) {
@@ -285,7 +285,7 @@ describe('決定 6、10、11 與 D14', () => {
   })
 })
 
-describe('手畫地圖的樓梯（map_office_floor；待修清單「樓梯來回跳」）', () => {
+describe('不變式 4852：手畫地圖的樓梯（map_office_floor；待修清單「樓梯來回跳」）', () => {
   const maps = PACK.content.special_map!
   const near = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
   const linksOf = (s: Rec): Map<string, string> => new Map((s.links ?? []).flatMap((l: Rec) => l.at.map((p: number[]) => [p.join(), l.to as string])))

@@ -36,7 +36,7 @@ function errorsIn(entries: readonly SeriesPackEntry[]): string[] {
   return entries.flatMap((e) => problemsOf(check, PACK, e.kind, String(e.entry.id))).filter((p) => p.level === 'error').map((p) => p.msg)
 }
 
-describe('不變式（待編號）：系列的接線由程式照大綱寫，稿裡沒有 id、旗標、條件', () => {
+describe('不變式 4918：系列的接線由程式照大綱寫，稿裡沒有 id、旗標、條件', () => {
   const S = 'hebo_letter'
   it('系列一筆、每一件一筆、照線索遇到的另外一筆線索；疊上正式世界沒有錯誤', () => {
     const { ids, entries } = assemble()
@@ -175,7 +175,7 @@ describe('不變式（待編號）：系列的接線由程式照大綱寫，稿�
   })
 })
 
-describe('不變式（待編號）：組好的系列在遊戲裡真的走得完', () => {
+describe('不變式 4919：組好的系列在遊戲裡真的走得完', () => {
   const S = 'hebo_letter'
   const { ids, entries } = (() => { try { return assemble() } catch { return { ids: null as never, entries: [] as SeriesPackEntry[] } } })()
   const play = (list = entries) => { assemble(); return playSeries(list) }

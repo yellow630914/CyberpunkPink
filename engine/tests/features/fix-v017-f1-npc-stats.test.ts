@@ -56,7 +56,7 @@ const reload = (g: Game, packs: unknown[] = []): Game => {
 /** 沒有第 15 節那時候的內容包 */
 const OLD: Record<string, Rec[]> = { ...FORMAL, npc: FORMAL.npc!.map(({ attrs: _a, skills: _s, ...n }) => n) }
 
-describe('不變式（待編號）：每一位固定人物都有自己的屬性與基本功', () => {
+describe('不變式 4808：每一位固定人物都有自己的屬性與基本功', () => {
   it('146 位都寫了六項屬性與至少一項基本功，沒有人是全 10；行者與街坊沒有兩個人的屬性一樣', () => {
     const known = new Set((RULES_PACK.content as Record<string, Rec[]>).skill!.map((s) => s.id))
     expect(FORMAL.npc!.length).toBe(146)
@@ -89,7 +89,7 @@ describe('不變式（待編號）：每一位固定人物都有自己的屬性�
   })
 })
 
-describe('不變式（待編號）：CORE_RULES 7.5 的老師找得到，5、6 級學得到', () => {
+describe('不變式 4809：CORE_RULES 7.5 的老師找得到，5、6 級學得到', () => {
   let g: Game
   beforeAll(() => { g = started() })
 
@@ -139,7 +139,7 @@ describe('不變式（待編號）：CORE_RULES 7.5 的老師找得到，5、6 �
   })
 })
 
-describe('不變式（待編號）：舊存檔的固定人物補上內容寫的值，玩家花過的不弄丟，只補一次', () => {
+describe('不變式 4810：舊存檔的固定人物補上內容寫的值，玩家花過的不弄丟，只補一次', () => {
   const old = (): Game => {
     const g = started(OLD)
     for (const id of ['npc_zero', 'npc_jo', 'npc_mashiro']) enter(g, id)

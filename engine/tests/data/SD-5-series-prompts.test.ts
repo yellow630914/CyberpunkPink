@@ -30,7 +30,7 @@ function fields(stage: SeriesStage, adult = false): string[] {
   return [...out]
 }
 
-describe('不變式（待編號）：系列設計師的規則說得清楚每一格要寫什麼', () => {
+describe('不變式 4908：系列設計師的規則說得清楚每一格要寫什麼', () => {
   it('人物、大綱、事件：這一階段的每一個欄位都提到；固定的清單每一個值都說明', () => {
     expect(words(textOf(RULES.person), fields('person'))).toEqual([])
     expect(words(textOf(RULES.plan), fields('plan'))).toEqual([])

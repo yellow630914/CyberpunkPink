@@ -1,4 +1,4 @@
-// v0.1.7 F3 任務結算（dev/work/fix-v017-waves.md；使用者 2026-12-26 決定 5、9、13）。不變式（待編號）：
+// v0.1.7 F3 任務結算（dev/work/fix-v017-waves.md；使用者 2026-12-26 決定 5、9、13）。不變式 4811～4816：
 //   1. 任務點 extra 裡成立的一筆寫了 complete 就走到結局（和載入檢查 canComplete 一致），獎勵只給一次；舊存檔全部做完卻還在進行中的線補成走完，不再給獎勵；沒有這種 extra 的不動。
 //   2. 結局的字（reward.text，沒寫看 summary）接在 quest.end 那一拍、進摘要與寫正文的 <story>；當場走到結局的故事點 endingDraft 給得出同一份草稿。
 //   3. 線的開頭沒有接著開視窗時，第一步的內容在 narration.next；這一步的對象只收真的在這一步裡的人，摘要、questCast、算關係同一份。
@@ -95,7 +95,7 @@ const xpOf = (g: Game): number => ((g.state.actors.pc!.ext?.abilities as { xp?: 
 const done = (g: Game, id: string): string | undefined => readStore(g.state).done[id]?.ending
 const meter = (g: Game, kind: string, key: string): number => meterOf(g.k, g.state, kind, key)
 
-describe('1. extra 的 complete 結束線', () => {
+describe('不變式 4811：1. extra 的 complete 結束線', () => {
   it('成立的那一筆寫 complete：照它走到結局（true 是 done），歷練只給一次', () => {
     const g = newGame()
     begin(g, 'fx_f3x')
@@ -138,7 +138,7 @@ describe('1. extra 的 complete 結束線', () => {
   })
 })
 
-describe('2. 結局的字', () => {
+describe('不變式 4812：2. 結局的字', () => {
   it('接在結局那一拍、進摘要與 <story>；endingDraft 和開起來的報告是同一份；提交後不重複給', () => {
     const g = newGame()
     begin(g, 'fx_f3', { a: 'done' })
@@ -165,7 +165,7 @@ describe('2. 結局的字', () => {
   })
 })
 
-describe('3. 開頭帶第一步；這一步的對象', () => {
+describe('不變式 4813：3. 開頭帶第一步；這一步的對象', () => {
   it('四種沒有接著開視窗的開頭：第一步的標題與內容在 next', () => {
     const g = newGame()
     const e = questEntry(g.k, 'fx_f3')!
@@ -210,7 +210,7 @@ describe('3. 開頭帶第一步；這一步的對象', () => {
   })
 })
 
-describe('4. 敵對值照寫的給', () => {
+describe('不變式 4814：4. 敵對值照寫的給', () => {
   it('在冠冕區（×2）、舊港（企業 ×0）做的任務：寫 10 就是 10；同一個效果由事件給照舊乘', () => {
     for (const district of ['coronet', 'oldport']) {
       const g = newGame()
@@ -230,7 +230,7 @@ describe('4. 敵對值照寫的給', () => {
   })
 })
 
-describe('5. 🔞 看下一步', () => {
+describe('不變式 4815：5. 🔞 看下一步', () => {
   const marks = (g: Game): Record<string, boolean> => Object.fromEntries(windowView(g.k, g.state)!.options.map((o) => [o.label, o.adult === true]))
 
   it('任務：新開的只有成人場景的才標；同時開出別的、普通的不標；選下去不擋', () => {
@@ -280,7 +280,7 @@ describe('5. 🔞 看下一步', () => {
   })
 })
 
-describe('6. 任務點進行中：對象當成約在這裡', () => {
+describe('不變式 4816：6. 任務點進行中：對象當成約在這裡', () => {
   it('視窗開著時自由行動的 relate.cast 回這一步的對象；沒有視窗、不是玩家的行動不回；人不在場照樣開得了', () => {
     const g = newGame()
     const ask = (input = true): string[] => questRelateCast(g.k, { state: g.state, ...(input ? { input: { kind: 'talk' } } : {}) })

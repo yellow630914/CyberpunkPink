@@ -1,5 +1,5 @@
 // fix-v017 F14（dev/work/fix-v017-waves.md；UI「車庫」；ITEMS 14.6）：機甲佔主武器格、放回整備坑、買之前的花費、零件與整備架哪裡買、急救沒處理好寫原因。
-// 正式世界。不變式（待編號）：
+// 正式世界。不變式 4871、4872、4874：
 //   ① 背著機甲時，角色頁的主武器格寫著是機甲佔著，原本的武器不當成帶著的，也不算「露出來」；放回整備坑就恢復；
 //   ② 買之前的每一列寫得出每週整備費、會佔主武器格、要幾級同步、大修價與零件；大修缺零件時寫哪幾間店有賣；
 //   ③ 急救之後的提示是引擎那一份的結果，沒處理好的那一次不會只寫「做完了」。
@@ -36,7 +36,7 @@ async function start(where = true) {
   return { pinia, e, ui: useUi(), html }
 }
 
-describe('fix-v017 F14：角色頁的主武器格', () => {
+describe('不變式 4871、4872：fix-v017 F14：角色頁的主武器格', () => {
   it('買殘骸 → 領走：格子寫著機甲、武器留背包；放回整備坑就恢復', async () => {
     const { e, html } = await start()
     expect(e.gear.equip('gun1')).toBeNull()
@@ -74,7 +74,7 @@ describe('fix-v017 F14：角色頁的主武器格', () => {
   })
 })
 
-describe('fix-v017 F14：急救', () => {
+describe('不變式 4874：fix-v017 F14：急救', () => {
   it('提示寫引擎的結果：沒處理好時說明沒處理好', async () => {
     const seen = new Set<string>()
     const { pinia, e, ui } = await start(false)

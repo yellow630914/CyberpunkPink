@@ -1,4 +1,4 @@
-// v0.1.7 F7 非流竄 AI 的任務線與委託（dev/work/fix-v017-waves.md；使用者 2026-12-26 決定 7、14、15、16）。不變式（待編號）：
+// v0.1.7 F7 非流竄 AI 的任務線與委託（dev/work/fix-v017-waves.md；使用者 2026-12-26 決定 7、14、15、16）。不變式 3053、4850、4851、4853～4856：
 //   1. 改過結果的任務點（時間、花費、旗標、好感），引擎各走一次：時間真的過了、旗標立了、錢扣了、條件文字挑對一段。
 //   2. 任務線的委託，目標勢力不是委託人那一邊（D11）；任務點寫了具名敵人的戰鬥用具名那一位（D13）。
 //   3. 改過地圖的委託每一段的現實面都開得起來；內海專用的戰敗事件在現實面換成那個勢力的現實戰敗（D14）。
@@ -128,7 +128,7 @@ function step(g: Game, id: string, s: Step): { hours: number; reports: Report[] 
 }
 const has = (g: Game, f: string): boolean => g.state.flags[`story:${f}`] !== undefined
 
-describe('D6：文字寫過夜、幾小時的，時間真的過了', () => {
+describe('不變式 4853：D6：文字寫過夜、幾小時的，時間真的過了', () => {
   const at = (id: string, node: string, option: string | null, hours: number, branch: Step['branch'] = 'success') => [id, node, option, hours, branch] as const
   it.each([
     at('bq_mugi', 'bq_mugi_3a', '帶她回屋頂', 8), at('bq_mugi', 'bq_mugi_3b', '帶她回屋頂', 8), at('bq_zero', 'bq_zero_1', '說聽得到', 8), at('bq_amber', 'bq_amber_3a', '不演', 8),
@@ -143,7 +143,7 @@ describe('D6：文字寫過夜、幾小時的，時間真的過了', () => {
   })
 })
 
-describe('D3、D8、決定 16：結果真的給了', () => {
+describe('不變式 4853：D3、D8、決定 16：結果真的給了', () => {
   it('fc_rose 3 替他付手術費：扣 C$500；fc_festival 3 換目標走到自己的結局', () => {
     const g = newGame()
     commit(g, [{ op: 'cash', delta: 900 } as Change])
@@ -188,7 +188,7 @@ function runAt(g: Game, def: string | Rec, stage: number, flags: Rec = {}): Rec 
   return readRun(g.state)! as Rec
 }
 
-describe('D11、D13、D14、D16：對手、具名敵人、戰敗、地圖', () => {
+describe('不變式 4851、4854：D11、D13、D14、D16：對手、具名敵人、戰敗、地圖', () => {
   it('目標勢力照劇情，不是委託人那一邊', () => {
     const want: Rec = { fc_rose_c_2: 'chrome', fx_mara_c_2: 'nora', fx_chihaya_c_3: 'hizakura', fc_rouge_c_3: 'strippers', fx_lu_c_collect: 'nora', fc_starbelle_c_2: 'hizakura', fc_nora_c_2b: 'hizakura', fx_kuga_c_1a: 'hizakura' }
     for (const [id, f] of Object.entries(want)) expect([id, com(id).target_faction]).toEqual([id, f])
@@ -222,7 +222,7 @@ describe('D11、D13、D14、D16：對手、具名敵人、戰敗、地圖', () =
   })
 })
 
-describe('決定 7：不走成人場景也做得完', () => {
+describe('不變式 4850：決定 7：不走成人場景也做得完', () => {
   it.each([['fc_eden_c_member', 'perform'], ['c_persona_honeypot', 'seduce']])('%s', (id, basic) => {
     const def = com(id)
     expect(def.stages.at(-1).faces.meat.goal.alt).toMatchObject({ basic, dc: 19 })
@@ -240,7 +240,7 @@ describe('決定 7：不走成人場景也做得完', () => {
   })
 })
 
-describe('決定 14：護送寫得出送的是誰', () => {
+describe('不變式 4855：決定 14：護送寫得出送的是誰', () => {
   it('任務線與範例的護送（rg_ 除外）都有 who；到終點那一段的目標句與給 AI 的進度都寫', () => {
     const all = PACK.content.commission!.filter((c) => c.kind === 'ct_type_escort' && !String(c.id).startsWith('rg_'))
     expect(all.length).toBeGreaterThan(14)
@@ -261,7 +261,7 @@ describe('決定 14：護送寫得出送的是誰', () => {
   })
 })
 
-describe('決定 14、15：生成的護送與暗殺', () => {
+describe('不變式 4856：決定 14、15：生成的護送與暗殺', () => {
   const offerOf = (type: string, seed: number): Rec => {
     for (const f of PACK.content.fixer!) {
       const g = newGame()
@@ -308,7 +308,7 @@ describe('決定 14、15：生成的護送與暗殺', () => {
   })
 })
 
-describe('D5：任務點的玩家文字沒有規格', () => {
+describe('不變式 3053：D5：任務點的玩家文字沒有規格', () => {
   it('物品規格、規矩註記、輿論戰的強度與回合、結局走向', () => {
     const bad = /獨特[^，。；「]{0,8}「|」，(?:IV|V|I{1,3}) 級|（(?:欠的要還|帶子不外流|翻了的人不補槍|東西歸帶頭的分|下一步在家裡|選做)|強度 \d|強度是 \d|[六四]回合|\d 回合|這條線關閉|這條線失敗|這條線直接進|結局照|要地事件|具名敵人|三種試法/
     const out: string[] = []

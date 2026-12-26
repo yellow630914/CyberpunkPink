@@ -1,5 +1,5 @@
 // fix-v017 F14（dev/work/fix-v017-waves.md；ITEMS 14.6、CRAFTING 15.3、EQUIPMENT 第 4 節、DOWNTIME 7.4）：機甲從買殘骸到開得動的那條路，讀正式包。
-// 不變式（待編號）：
+// 不變式 4871～4873：
 //   ① 背在身上的機甲站在整備坑放得回去（沒大修的也行，不收錢），放回去主武器格就空出來，原本的主武器回到手上；
 //   ② 背著機甲時，角色頁（dressView、藏匿、掃描、別人看到的樣子、重量）、戰鬥、給 AI 的隨身武器用同一份「真的帶著的武器」，都沒有被佔掉的那一把；
 //   ③ 另外租的（不是家的）那一處擺了整備架也是自己的車庫；車庫沒了（退租）機甲在剩下的住處帶得出來，不會卡住；
@@ -67,7 +67,7 @@ const guns = (g: Game): string[] => {
 }
 const GUN = C.blueprint!.find((b) => b.id === RIFLE)!.name as string
 
-describe('fix-v017 F14：背著的機甲、主武器與整備坑', () => {
+describe('不變式 4871、4872：fix-v017 F14：背著的機甲、主武器與整備坑', () => {
   it('①② 領走：每一處都沒有那把槍；放回整備坑：馬上回到手上，不收錢、不花時間', () => {
     const g = formal()
     const id = wreck(g)
@@ -149,7 +149,7 @@ describe('fix-v017 F14：背著的機甲、主武器與整備坑', () => {
   })
 })
 
-describe('fix-v017 F14：租來的車庫', () => {
+describe('不變式 4873：fix-v017 F14：租來的車庫', () => {
   const RACK = { uid: 'r1', item: 'fu_mechrack', sheet: C.special_map!.find((m) => m.id === 'map_home_rs_rustbelt_garage_l2')!.sheets[0].id as string, x: 1, y: 1, rot: 0 }
   const rent = (g: Game, garage: Rec): void => { g.state.ext.home = { ...(g.state.ext.home as Rec), main: HOME, bases: { [HOME]: baseOf(HOME, { home: true }), [GARAGE]: baseOf(GARAGE, garage) } } }
 

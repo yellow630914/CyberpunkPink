@@ -1,4 +1,4 @@
-// v0.1.7 F8（E-13「越玩越慢」）。不變式（待編號）：封存的紀錄畫成的列只在封存、下一則的地點、內容包或分層設定變了才重算，結果和每次重算一樣；
+// v0.1.7 F8（E-13「越玩越慢」）。不變式 4866：封存的紀錄畫成的列只在封存、下一則的地點、內容包或分層設定變了才重算，結果和每次重算一樣；
 // 同一份狀態裡所在地（world.view）只問引擎一次；做一步、回退之後畫面的日誌與所在地都是新的。
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -20,7 +20,7 @@ function start(ids: string[]): ReturnType<typeof useEngine> {
   return e
 }
 
-describe('封存的列只在封存變了才重算（不變式待編號）', () => {
+describe('封存的列只在封存變了才重算（不變式 4866）', () => {
   it('做事與回退不重算；讀進別的存檔、改分層設定就是新的', () => {
     const e = start(['a1', 'a2'])
     e.commit(draft(1))

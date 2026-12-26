@@ -1,4 +1,4 @@
-// v0.1.7 F8（E-13「越玩越慢」；dev/work/verify-v017-E.md 第 13 節）。不變式（待編號）：
+// v0.1.7 F8（E-13「越玩越慢」；dev/work/verify-v017-E.md 第 13 節）。不變式 4861～4863：
 // 1. 日誌的封存寫好就凍結；複製整份狀態時放同一份，不逐筆複製；想原地改會丟錯。複製的結果、存成的文字和逐筆複製的一樣。
 // 2. 快照存成文字時封存只記到第幾筆；回到快照的結果和「快照帶整份封存」的舊存檔一樣。
 // 3. 了結很久的委託只留 id、狀態、順序：做過的不會再出現在板子上，最近 10 件照舊是整份。
@@ -29,7 +29,7 @@ function archived(n = 320): Game {
 /** 同一份狀態，封存換成沒有凍結的（以前的樣子） */
 const plain = (s: GameState): GameState => ({ ...s, logArchive: JSON.parse(JSON.stringify(s.logArchive)) as GameState['logArchive'] })
 
-describe('封存共用同一份（不變式待編號）', () => {
+describe('封存共用同一份（不變式 4861）', () => {
   it('提交、回退、畫面快照複製狀態時封存是同一個物件；內容和逐筆複製的一樣', () => {
     const g = archived()
     const a = g.state.logArchive
@@ -72,7 +72,7 @@ describe('封存共用同一份（不變式待編號）', () => {
   })
 })
 
-describe('快照只記封存到第幾筆（不變式待編號）', () => {
+describe('快照只記封存到第幾筆（不變式 4862）', () => {
   function withSnapshot(): Game {
     const g = archived()
     g.commit({ ...draftOf(500), changes: [{ op: 'snapshot.take', kind: 'test_stage', label: '測試的快照' }] }, { attach: true })
@@ -109,7 +109,7 @@ describe('快照只記封存到第幾筆（不變式待編號）', () => {
   })
 })
 
-describe('了結的委託瘦身（不變式待編號）', () => {
+describe('了結的委託瘦身（不變式 4863）', () => {
   const job = (i: number, o: Rec = {}): Job => ({
     id: `o${i}`, seq: i, fixer: 'fx', npc: 'n', title: `第 ${i} 件`, brief: '一大段簡報', commission: { id: `cm${i}`, stages: [{ name: '一' }] }, unknowns: [{ id: 'u', cat: 'stage', text: 't', reveal: {} }],
     terms: { reward: 100, pay: 'cash', cut: 0.1 }, haggled: null, status: 'done', day: 1, revealed: ['u'], scouts: 1, alert_start: 0, trace_start: 0, log: [], aux: {}, bond_failed: [], borrow_n: 0, payout: { outcome: 'done' }, ...o,

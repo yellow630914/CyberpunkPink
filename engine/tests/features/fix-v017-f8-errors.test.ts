@@ -1,4 +1,4 @@
-// v0.1.7 F8（dev/work/fix-v017-waves.md）：E 組與 A 組的小錯。不變式（待編號）：
+// v0.1.7 F8（dev/work/fix-v017-waves.md）：E 組與 A 組的小錯。不變式 4803、4857～4860：
 // 1. gear_take 寫 one: true 只拿一件：背包裡沒裝備的先拿，沒有才拿裝備著的、主武器最後；tag、legal 只拿那一種裡的一件；戰敗的搶光照舊全拿。
 // 2. 檢定過了而那一格什麼都沒寫、失敗會有損失時，結果寫「沒有損失。」。
 // 3. 信譽門檻的句子帶分數；買殘骸前看得到大修約多少（和買下之後的報價同一個數字）。
@@ -37,7 +37,7 @@ const weapon = (carry: string): string => PACK.content.blueprint!.find((b) => b.
 const uids = (g: Game): string[] => g.state.inventory.flatMap((s) => (typeof s.data?.uid === 'string' ? [s.data.uid as string] : []))
 const wear = (g: Game, slot: string, uid: string): void => void commit(g, [{ op: 'gear.slot', id: 'pc', group: 'carry', slot, item: uid } as never])
 
-describe('只拿一件', () => {
+describe('不變式 4857：只拿一件', () => {
   const armed = (): { g: Game; ids: string[] } => {
     const g = start()
     give(g, [{ kind: 'gear_give', id: weapon('main'), qty: 1 }, { kind: 'gear_give', id: weapon('side'), qty: 2 }] as never)
@@ -90,7 +90,7 @@ describe('只拿一件', () => {
   })
 })
 
-describe('結果寫得出來', () => {
+describe('不變式 4803、4858：結果寫得出來', () => {
   const run = (o: Rec): Report => {
     const g = start({ event: [EVENT(o)] })
     g.launch('event', { event: 'ev_f8' })
@@ -119,7 +119,7 @@ describe('結果寫得出來', () => {
   })
 })
 
-describe('先看得到門檻與後面的花費', () => {
+describe('不變式 4859：先看得到門檻與後面的花費', () => {
   it('信譽的階帶分數；超出範圍夾住', () => {
     expect([0, 1, 2, 5, 9].map(repTierLabel)).toEqual(['無名（0）', '熟面孔（15）', '有號（35）', '傳說（90）', '傳說（90）'])
   })
@@ -135,7 +135,7 @@ describe('先看得到門檻與後面的花費', () => {
   })
 })
 
-describe('上門一定有下文', () => {
+describe('不變式 4860：上門一定有下文', () => {
   it('每一個勢力找上門都有事件接（where.visit 合起來是全部的勢力，各只在一件裡）', () => {
     const lists = PACK.content.event!.filter((e) => Array.isArray(e.where?.visit)).flatMap((e) => e.where.visit as string[])
     expect([...lists].sort()).toEqual(PACK.content.faction!.map((f) => f.id as string).sort())

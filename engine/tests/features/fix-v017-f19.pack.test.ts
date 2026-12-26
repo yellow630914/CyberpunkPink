@@ -1,4 +1,4 @@
-// v0.1.7 F19（測試 session 第三組的發現）。不變式（待編號）。全部用正式內容包跑：
+// v0.1.7 F19（測試 session 第三組的發現）。不變式 4879～4883。全部用正式內容包跑：
 // 好感沒寫過就是起始值 10（條件、加減同一個數）；檢定摘要的「對象」只列確定的人、寫明不在場的開頭人物不在場；
 // 備忘錄寫得出「做完某一點之後要等多久」；一定扣的錢各種結果不一樣時寫範圍；全套照護沒有重創不說少給；
 // 勢力的短名是平常的叫法；世界書說的母帶和任務一致；待一個晚上時間會走。
@@ -82,7 +82,7 @@ function walked(g: Game, quest: string, done: string[], picks: Record<string, st
 const row = (g: Game, quest: string) => questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === quest)!
 const label = (quest: string, node: string, part: string): string => (FORMAL.content.quest!.find((q) => q.id === quest)!.nodes as Rec[]).find((n) => n.id === node)!.options.map((o: Rec) => o.label as string).find((l: string) => l.includes(part))!
 
-describe('好感的起始值', () => {
+describe('不變式 4879：好感的起始值', () => {
   it('沒寫進存檔時當 10：min 10 成立、min 11 不成立；加 5 之後是 15', () => {
     const g = formal()
     expect(g.state.meters.favor?.kaleido).toBeUndefined()
@@ -97,7 +97,7 @@ describe('好感的起始值', () => {
   })
 })
 
-describe('檢定的對象', () => {
+describe('不變式 4880：檢定的對象', () => {
   const at = (g: Game, q: string, node: string, option?: string) => {
     const c = compiledNode(g.k, findNode(questEntry(g.k, q)!, node)!)
     return targetIds(g.k, g.state, { entry: questEntry(g.k, q)!, c }, option === undefined ? null : c.options.find((o) => o.label === option)!)
@@ -128,7 +128,7 @@ describe('檢定的對象', () => {
   })
 })
 
-describe('備忘錄：做完之後要等一陣子的下一步', () => {
+describe('不變式 4881：備忘錄：做完之後要等一陣子的下一步', () => {
   it('向陸伯借了錢：寫要等 8 週；不借、還沒收帳的不寫；三天後再見面的寫 3 天', () => {
     const g = formal()
     walked(g, 'fx_lu', ['1'], { 1: label('fx_lu', '1', '借，') }, ['fx_lu_loan'])
@@ -156,7 +156,7 @@ describe('備忘錄：做完之後要等一陣子的下一步', () => {
   })
 })
 
-describe('事件與效果的字', () => {
+describe('不變式 4882、4883：事件與效果的字', () => {
   const ev = (id: string): Rec => FORMAL.content.event!.find((e) => e.id === id)!
   it('一定扣的錢各種結果不一樣：給最少與最多；一樣的只給一個', () => {
     const pays = stagePays(ev('ev_st_sleep_robbed').options as never)

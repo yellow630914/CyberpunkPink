@@ -1,4 +1,4 @@
-// v0.1.7 F5（dev/work/fix-v017-waves.md；B1、B2、決定 18）：世界書知道這場的對象與隊友。不變式（待編號）
+// v0.1.7 F5（dev/work/fix-v017-waves.md；B1、B2、決定 18）：世界書知道這場的對象與隊友。不變式 4834～4836
 import { describe, expect, it } from 'vitest'
 import type { Feature, LoreHit, LoreQuery } from '../../src'
 import { answerLore, loreFeature } from '../../src/features/lore'
@@ -23,7 +23,7 @@ const sent = (hits: readonly LoreHit[]): string[] => hits.filter((h) => h.status
 const long = (mark: string): string => [`${mark}${'甲'.repeat(198)}。`, `${'乙'.repeat(499)}。`, `${'丙'.repeat(399)}。`].join('\n')
 const first = (mark: string): string => long(mark).split('\n')[0]!
 
-describe('不變式（待編號）：這場的對象一定進世界書、最先拿預算', () => {
+describe('不變式 4834：這場的對象一定進世界書、最先拿預算', () => {
   it('請求的字沒提到、短名、還差次關鍵字：對象的條目照樣送，全文', () => {
     const { ask } = setup([E(1, { key: ['安・貝爾', '安'], sec: ['診所'], content: long('A') })])
     expect(at(ask({ scan: '安點頭。' }), 'l1')!.status).toBe('idle')
@@ -62,7 +62,7 @@ describe('不變式（待編號）：這場的對象一定進世界書、最先�
   })
 })
 
-describe('不變式（待編號）：不是對象的人送短版', () => {
+describe('不變式 4835：不是對象的人送短版', () => {
   it('隊友不必提到名字也有，送第一段；隊友這場就是對象時送全文', () => {
     const { ask } = setup([E(1, { key: ['安・貝爾'], content: long('A') })])
     expect(at(ask({ mates: ['a1'] }), 'l1')).toMatchObject({ status: 'triggered', text: first('A') })
@@ -82,7 +82,7 @@ describe('不變式（待編號）：不是對象的人送短版', () => {
   })
 })
 
-describe('不變式（待編號）：送過但這一次沒提到的人物排最後，其他送過的照舊留在前面', () => {
+describe('不變式 4836：送過但這一次沒提到的人物排最後，其他送過的照舊留在前面', () => {
   const entries = [E(1, { key: ['白露'], order: 1, content: '字'.repeat(300) }), E(2, { key: ['門'], order: 1, content: '字'.repeat(300) }), E(3, { key: ['安・貝爾'], order: 200, content: long('A') }), E(4, { key: ['窗'], order: 300, content: '字'.repeat(1700) })]
   it('換了對象：先前那位讓出位置給對象與新提到的；送過的地方條目不動（請求的前段不變）', () => {
     const hits = setup(entries).ask({ scan: '窗', cast: ['a1'], keep: ['l1', 'l2'] })

@@ -1334,10 +1334,10 @@ describe('街頭信譽：非委託來源的正值最多加到下一階門檻的�
 })
 
 // ===================================================================================================================
-// 出場費的總額上限（v0.1.7 F2；NPC_SYSTEM 10.5 節；不變式待編號）
+// 出場費的總額上限（v0.1.7 F2；NPC_SYSTEM 10.5 節；不變式 4799）
 // ===================================================================================================================
 
-describe('出場費總共最多是報酬的四分之一（fixer_rule.fee_cap）', () => {
+describe('不變式 4799：出場費總共最多是報酬的四分之一（fixer_rule.fee_cap）', () => {
   const CAPPED: ContentPack = { ...PACK, content: { ...PACK.content, fixer_rule: [{ id: 'default', name: '中間人規則' }] } }
   const feesOf = (g: G): Array<[string, number]> => splitPreview(g.k, g.state, job(g)).segments.filter((s) => s.kind === 'fee').map((s) => [s.who, s.amount])
 

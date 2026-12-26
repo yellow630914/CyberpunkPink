@@ -53,7 +53,7 @@ const preview = (i: SeriesDesignerInput) => game.prompts.preview(SERIES_DESIGNER
 const fakeOf = <T,>(i: SeriesDesignerInput): T => goodReply({ ...preview(i).request, task: SERIES_DESIGNER_TASK } as AiRequest).json as T
 const checkOf = (raw: unknown, i: SeriesDesignerInput): Check => (i.stage === 'person' ? checkSeriesPerson(raw, i) : i.stage === 'plan' ? checkSeriesPlan(raw, i) : checkSeriesEvents(raw, i))
 
-describe('不變式（待編號）：沒給 series 時，任務設計師的請求和第一版一字不差；<input> 只留 stage、adult、keys', () => {
+describe('不變式 4900：沒給 series 時，任務設計師的請求和第一版一字不差；<input> 只留 stage、adult、keys', () => {
   const cut = (s: string): string => s.replace(/<input>[\s\S]*<\/input>/, '<input></input>')
   const requestOf = (input: QuestDesignerInput) => {
     const p = game.prompts.preview('quest_designer', input, { ...adultOf(input), ...(input.draft ? { previousError: ['大綱：少了一個結局。', '第二條。'] } : {}) })
@@ -84,7 +84,7 @@ describe('不變式（待編號）：沒給 series 時，任務設計師的請�
   }
 })
 
-describe('不變式（待編號）：系列設計師登記成工具任務，還沒接畫面時 AI 工坊與模型設定都看不到', () => {
+describe('不變式 4901：系列設計師登記成工具任務，還沒接畫面時 AI 工坊與模型設定都看不到', () => {
   it('登記的樣子', () => {
     expect(game.tasks.get(SERIES_DESIGNER_TASK)).toMatchObject({ owner: 'shell', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: 2, unlisted: true })
     expect(SERIES_DESIGNER_CHAIN).toBe('designer')
@@ -98,7 +98,7 @@ describe('不變式（待編號）：系列設計師登記成工具任務，還�
   })
 })
 
-describe('不變式（待編號）：系列設計師的請求與格式', () => {
+describe('不變式 4902：系列設計師的請求與格式', () => {
   const tags = (user: string): string[] => [...user.matchAll(/^<(\w+)>$/gm)].map((m) => m[1]!)
   it('三個階段的段落與規則', () => {
     const want: Rec = {
@@ -150,7 +150,7 @@ describe('不變式（待編號）：系列設計師的請求與格式', () => {
   })
 })
 
-describe('不變式（待編號）：假的服務商照請求裡的字交得出合格的稿（件數 0～3 與 0～6 的每一種、成人與否）', () => {
+describe('不變式 4903：假的服務商照請求裡的字交得出合格的稿（件數 0～3 與 0～6 的每一種、成人與否）', () => {
   it('三個階段', () => {
     for (const [name, input] of INPUTS) expect(errorsOf(checkOf(fakeOf(input), input)), name).toEqual([])
   })
@@ -179,7 +179,7 @@ describe('不變式（待編號）：假的服務商照請求裡的字交得出�
   })
 })
 
-describe('不變式（待編號）：人物的檢查', () => {
+describe('不變式 4904：人物的檢查', () => {
   const good = (): SeriesPerson => fakeOf<SeriesPerson>(personIn())
   const bad: Array<[string, Rec, string]> = [
     ['名字空白', { name: ' ' }, 'name：要寫名字。'],
@@ -208,7 +208,7 @@ describe('不變式（待編號）：人物的檢查', () => {
   it('選了標籤時少了 adult_notes 是錯', () => expect(errorsOf(checkSeriesPerson(good(), personIn({ settings: ADULT })))).toEqual(['adult_notes：少了這個欄位。']))
 })
 
-describe('不變式（待編號）：系列大綱的檢查', () => {
+describe('不變式 4905：系列大綱的檢查', () => {
   const run = (items: SeriesPlanItem[], settings = { ...SETTINGS, quests: 3, events: 6 }): string[] => errorsOf(checkSeriesPlan({ ...PLAN, items }, planIn({ settings })))
   const e1 = item('e1', 'event')
   it('合格的那一份過', () => expect(checkSeriesPlan(PLAN, planIn())).toEqual({ ok: true, value: PLAN }))
@@ -238,7 +238,7 @@ describe('不變式（待編號）：系列大綱的檢查', () => {
   })
 })
 
-describe('不變式（待編號）：事件的檢查；每一件至少有一個不花錢的選項', () => {
+describe('不變式 4906：事件的檢查；每一件至少有一個不花錢的選項', () => {
   const cash = (amount: number) => ({ kind: 'cash', who: '', amount, item: '', qty: 0 })
   const free = { text: '走開', check: { skill: '', dc: 0 }, success: [], fail: [] }
   const roll = { text: '幫忙', check: { skill: 'negotiate', dc: 13 }, success: [cash(20)], fail: [] }
@@ -270,7 +270,7 @@ describe('不變式（待編號）：事件的檢查；每一件至少有一個�
   })
 })
 
-describe('不變式（待編號）：系列設計師的預設資料和程式的退路文字逐字一樣；樣本三個階段各一個，id 都是正式世界真的有的', () => {
+describe('不變式 4907：系列設計師的預設資料和程式的退路文字逐字一樣；樣本三個階段各一個，id 都是正式世界真的有的', () => {
   const samples = PROMPT_SAMPLES[SERIES_DESIGNER_TASK] as unknown as Array<{ id: string; adult?: boolean; input: SeriesDesignerInput }>
   it('段落逐字一樣，硬規則沒有改寫；提示詞預設裡有它', () => {
     const data = PROMPT_DEFAULTS.tasks.find((t) => (t as Rec).task === SERIES_DESIGNER_TASK) as Rec

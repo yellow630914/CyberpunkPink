@@ -39,7 +39,7 @@ const broken = (...keys: string[]): SeriesDesign => {
   return d
 }
 
-describe('不變式（待編號）：回送一件一件送；停在哪裡，之前改好的都留著', () => {
+describe('不變式 4913：回送一件一件送；停在哪裡，之前改好的都留著', () => {
   it('兩件都錯：各送一次、各帶自己的錯；其中一件交不出合格的稿，另一件照樣送；再按一次不重送', async () => {
     const both = newGame()
     const r = await fix(both.game, broken('regret', 'shop'))
@@ -84,7 +84,7 @@ describe('不變式（待編號）：回送一件一件送；停在哪裡，之�
   })
 })
 
-describe('不變式（待編號）：整組檢查只把錯算在源頭；程式寫的欄位出錯不送 AI', () => {
+describe('不變式 4914：整組檢查只把錯算在源頭；程式寫的欄位出錯不送 AI', () => {
   it('線索載不進去：揭開它的任務、系列、更後面的都不算錯；給玩家看的一句沒有代號與欄位名', () => {
     const d = written()
     d.events.old!.hint = '字'.repeat(61)
@@ -118,7 +118,7 @@ describe('不變式（待編號）：整組檢查只把錯算在源頭；程式�
   })
 })
 
-describe('不變式（待編號）：放過世界包之後改大綱，不會蓋掉別人的、也不會多出一份', () => {
+describe('不變式 4915：放過世界包之後改大綱，不會蓋掉別人的、也不會多出一份', () => {
   const placed = (d: SeriesDesign): SeriesDesign => ({ ...d, ids: series.assembleSeries(worldView(), d).ids })
   const idsOf = (d: SeriesDesign) => series.assembleSeries(worldView(), frozen(d)).ids
 
@@ -156,7 +156,7 @@ describe('不變式（待編號）：放過世界包之後改大綱，不會蓋�
   })
 })
 
-describe('不變式（待編號）：接著寫、放回舊稿、草稿讀回來的細節', () => {
+describe('不變式 4916：接著寫、放回舊稿、草稿讀回來的細節', () => {
   it('接著寫的任務：大綱是上一次寫的，建議重寫還在；進度帶第一版的階段', async () => {
     const half = questDesign()
     Object.assign(half, { rewards: null, status: { outline: 'done', nodes: 'done', rewards: 'todo' } })
@@ -206,7 +206,7 @@ describe('不變式（待編號）：接著寫、放回舊稿、草稿讀回來�
   })
 })
 
-describe('不變式（待編號）：從頭到尾：大綱 → 任務 → 事件 → 整組檢查 → 放進世界包，開一局第一件就遇得到', () => {
+describe('不變式 4917：從頭到尾：大綱 → 任務 → 事件 → 整組檢查 → 放進世界包，開一局第一件就遇得到', () => {
   it('假的服務商寫的一整個系列：沒有錯誤，載得進遊戲，第一件事件保底出現', async () => {
     const { fake, game } = newGame()
     const settings = { ...written().settings, person: HEBO }

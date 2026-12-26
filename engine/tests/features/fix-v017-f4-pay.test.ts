@@ -1,4 +1,4 @@
-// v0.1.7 F4：任務選項錢不夠就不能選（使用者 2026-12-25「錢不夠就不能選」，事件選項同一種句子）。不變式（待編號）：
+// v0.1.7 F4：任務選項錢不夠就不能選（使用者 2026-12-25「錢不夠就不能選」，事件選項同一種句子）。不變式 4818：
 // 這一步的每一種結果都會扣同一種錢時，取扣得最少的那一種比；不夠就灰掉、寫要多少與現在多少，視窗、「這裡」、actNode 同一個答案；有任何一種結果不扣就不擋。
 // 灰掉不會卡死：視窗關得掉、湊到錢可以回來選。
 import { readFileSync } from 'node:fs'
@@ -53,7 +53,7 @@ const open = (g: Game, node: string): Report[] => g.launch(QUEST_ACTIVITY, { que
 const lockedOf = (g: Game, label: string): string | null => windowView(g.k, g.state)!.options.find((o) => o.label === label)!.locked
 const act = (g: Game, o: string): Report[] => g.commit(actNode(g.k, g.state, o))
 
-it('剛好夠能選，差 1 灰掉並寫要多少、現在多少；cash 與 cred 各看各的', () => {
+it('不變式 4818：剛好夠能選，差 1 灰掉並寫要多少、現在多少；cash 與 cred 各看各的', () => {
   const ok = start(500, 300)
   open(ok, 'a')
   expect([lockedOf(ok, '付現'), lockedOf(ok, '刷卡')]).toEqual([null, null])
@@ -67,7 +67,7 @@ it('剛好夠能選，差 1 灰掉並寫要多少、現在多少；cash 與 cred
   expect(() => actNode(no.k, no.state, '刷卡')).toThrow(ActionBlocked)
 })
 
-it('只有成功才扣、失敗能再試的不擋；每一種結果都扣的取最少的那一筆；先扣再退的看扣的那一刻', () => {
+it('不變式 4818：只有成功才扣、失敗能再試的不擋；每一種結果都扣的取最少的那一筆；先扣再退的看扣的那一刻', () => {
   const g = start(0, 0)
   open(g, 'a')
   expect([lockedOf(g, '殺價'), lockedOf(g, '再談談')]).toEqual([null, null])
@@ -83,7 +83,7 @@ it('只有成功才扣、失敗能再試的不擋；每一種結果都扣的取�
   expect(windowView(g.k, g.state)!.can_leave).toBe(true)
 })
 
-it('灰掉不會卡死：視窗關得掉，湊到錢回來選得了；故事點錢不夠在「這裡」灰掉，湊到了照樣做得了', () => {
+it('不變式 4818：灰掉不會卡死：視窗關得掉，湊到錢回來選得了；故事點錢不夠在「這裡」灰掉，湊到了照樣做得了', () => {
   const g = start(0, 0)
   open(g, 'a')
   expect(windowView(g.k, g.state)!.can_leave).toBe(true)

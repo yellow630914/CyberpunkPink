@@ -228,7 +228,7 @@ describe('白箱 netcombat：回填與換構裝的錯誤（CYBERSPACE 6.3 節的
     pc.pools.ram = saved!
   })
 
-  it('換構裝：只有一個武器構裝時灰掉；指定不存在的、已經拿著的、破損的各一句；不指定時換到下一個沒有破損的；全破損就丟錯', () => {
+  it('換構裝：只有一個武器構裝時灰掉；指定不存在的、已經拿著的、破損的各一句；不指定時換到下一個沒有破損的；全破損就丟錯；只有兩個、另一個破損時說手上這個還能用（不變式 4797）', () => {
     const g = game()
     const run = runOf(g)
     const pc = allyOf(run, 'pc')
@@ -245,7 +245,7 @@ describe('白箱 netcombat：回填與換構裝的錯誤（CYBERSPACE 6.3 節的
     ;(pc.ext.net as Rec).broken = pc.weapons.map((w) => w.id).filter((_, i) => i !== pc.wield)
     expect(def.blocks!(run, pc)).toEqual(['其他的武器構裝都破損了。'])
     throwsBlocked(() => def.run!(run, pc, null, {} as never), /其他的武器構裝都破損了/)
-    // 一共兩個、另一個破損：說清楚手上這個還能用；手上的也破損就照舊（v0.1.7 A-3；不變式待編號）
+    // 一共兩個、另一個破損：說清楚手上這個還能用；手上的也破損就照舊（v0.1.7 A-3；不變式 4797）
     const all = pc.weapons
     pc.weapons = all.slice(0, 2)
     pc.wield = 0

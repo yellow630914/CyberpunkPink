@@ -202,7 +202,7 @@ describe('內海面：固定子網抽出來的遭遇也縮減，資料寫死的�
   })
 })
 
-describe('I 級自己潛入的最後一層（v0.1.7 F2；CYBERSPACE 8.1 節；不變式待編號）', () => {
+describe('I 級自己潛入的最後一層（v0.1.7 F2；CYBERSPACE 8.1 節；不變式 4792）', () => {
   const gate = (g: G): string[][] => foesOf(g).filter((x) => x.gate).map((x) => x.ranks)
 
   it('生成的子網：四人 2 精英＋2 雜兵、一人剩一個精英，沒有首領；II 級照舊是首領戰', () => {

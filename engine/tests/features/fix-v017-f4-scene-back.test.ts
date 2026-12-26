@@ -1,4 +1,4 @@
-// v0.1.7 F4（測試 Q6）：任務視窗都離得開、開得起來。不變式（待編號）：
+// v0.1.7 F4（測試 Q6）：任務視窗都離得開、開得起來。不變式 4812、4818、4829～4831：
 // 任務點走到成人場景的確認框時可以「先不做」：場景當作沒開過（不結算、不花時間、不發 activity.end），那一步回到還沒做的樣子，選項可以重選；
 // 擲過、打過才走到的記住那一次的結果，再做同一個不重擲，上一次沒成功的不能換別的選項；為這一場生的臨時對象清掉。只有還沒有任何行動時可以。
 // 內建任務寫死設定的輿論戰，每一場的起始格都擺得下去。
@@ -88,7 +88,7 @@ const nodeState = (g: Game, quest: string, node: string): unknown => readStore(g
 const open = (g: Game, quest: string, node: string): Report[] => g.launch(QUEST_ACTIVITY, { quest, node })
 const people = (g: Game): string[] => Object.keys(g.state.actors).sort()
 
-it('自帶場景的故事點（詩織「頂樓的房間」）：先不做就回到還沒開；再開一次照樣進得了，略過之後走到結局', () => {
+it('不變式 4829：自帶場景的故事點（詩織「頂樓的房間」）：先不做就回到還沒開；再開一次照樣進得了，略過之後走到結局', () => {
   const g = bare('cp_shiori', '5')
   const before = { time: clone(g.state.time), money: clone(g.state.money), record: clone(g.state.actors[g.state.pc!]!.ext.sex_record ?? null) }
   open(g, 'cp_shiori', '5')
@@ -112,7 +112,7 @@ it('自帶場景的故事點（詩織「頂樓的房間」）：先不做就回�
   expect(readStore(g.state).done.cp_shiori?.ending).toBe('end_live')
 })
 
-it('選項帶場景、不用擲骰：先不做回到選項，可以重選別的，也可以先放著；為這一場生的臨時對象清掉', () => {
+it('不變式 4829：選項帶場景、不用擲骰：先不做回到選項，可以重選別的，也可以先放著；為這一場生的臨時對象清掉', () => {
   const g = bare('fc_nectar', '2')
   const who = people(g)
   open(g, 'fc_nectar', '2')
@@ -130,7 +130,7 @@ it('選項帶場景、不用擲骰：先不做回到選項，可以重選別的�
   expect(nodeState(g, 'fc_nectar', '2')).toBe('open')
 })
 
-it('擲過才走到場景：先不做之後再選同一個不重擲、照上一次的結果；沒成功走到的，別的選項不能再選；讀檔後照樣', () => {
+it('不變式 4829：擲過才走到場景：先不做之後再選同一個不重擲、照上一次的結果；沒成功走到的，別的選項不能再選；讀檔後照樣', () => {
   // 找一顆「掙開束帶」失敗的種子
   let g: Game | null = null
   for (let seed = 1; seed < 40 && !g; seed++) {
@@ -159,7 +159,7 @@ it('擲過才走到場景：先不做之後再選同一個不重擲、照上一�
   expect(readStore(g!.state).active.vl_ezekiel?.held).toBeUndefined()
 })
 
-it('不是任務點開的場景沒有「先不做」：說得出原因，場景不動', () => {
+it('不變式 4829：不是任務點開的場景沒有「先不做」：說得出原因，場景不動', () => {
   const g = formal()
   g.launch('scene', { solo: true, place: '住處' }, { by: 'ui', ref: 'solo_home' })
   expect(sceneCancelBlock(g.k, g.state)).toBe('這一場不能先不做：可以進入，或略過。')
@@ -167,7 +167,7 @@ it('不是任務點開的場景沒有「先不做」：說得出原因，場景�
   expect(sceneRawOf(g.state)).toBeTruthy()
 })
 
-it('內建任務的輿論戰每一場都開得起來（以前詩織的起始格寫在不能開場的夜鶯直播，按了沒有反應）', () => {
+it('不變式 4830：內建任務的輿論戰每一場都開得起來（以前詩織的起始格寫在不能開場的夜鶯直播，按了沒有反應）', () => {
   const g = formal()
   let n = 0
   for (const q of FORMAL.content.quest!) for (const node of q.nodes as Rec[]) for (const h of [node, ...((node.options ?? []) as Rec[])]) {
@@ -178,7 +178,7 @@ it('內建任務的輿論戰每一場都開得起來（以前詩織的起始格�
   expect(n).toBeGreaterThan(10)
 })
 
-it('隊上的人算在場：真白在隊上，到她的車廠（同一塊街區）就能談「雛」的開頭；在別的街區不行', () => {
+it('不變式 4831：隊上的人算在場：真白在隊上，到她的車廠（同一塊街區）就能談「雛」的開頭；在別的街區不行', () => {
   const g = formal()
   sys(g, [{ op: 'flag', key: 'story:cp_mashiro_flew', value: true }])
   fx(g, [{ kind: 'roster_add', who: 'npc_mashiro' } as unknown as Effect])
@@ -195,7 +195,7 @@ it('隊上的人算在場：真白在隊上，到她的車廠（同一塊街區�
   expect(() => talkQuest(g.k, g.state, 'cp_mashiro_mech')).toThrow(ActionBlocked)
 })
 
-it('布丁的「授權」：身上 200 付不起 450（以前照樣過、扣到 0），450 剛好夠；別的選項照樣能選', () => {
+it('不變式 4818：布丁的「授權」：身上 200 付不起 450（以前照樣過、扣到 0），450 剛好夠；別的選項照樣能選', () => {
   const g = bare('nb_pudding', 'nb_pudding_1')
   g.state.money.cash = 200
   open(g, 'nb_pudding', 'nb_pudding_1')
@@ -209,7 +209,7 @@ it('布丁的「授權」：身上 200 付不起 450（以前照樣過、扣到 
   expect(g.state.money.cash).toBe(0)
 })
 
-it('沒有列結局的線走完：日誌的結局只寫「已完成」，不露 id', () => {
+it('不變式 4812：沒有列結局的線走完：日誌的結局只寫「已完成」，不露 id', () => {
   const g = formal()
   const s = readStore(g.state)
   s.done.ntr_club = { ending: 'done', day: 1, picks: {} }

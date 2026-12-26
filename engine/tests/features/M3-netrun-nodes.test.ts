@@ -1077,7 +1077,7 @@ describe('陷阱（N8）：看不到；進視野時全隊最高的介面擲一�
     expect(ext(f).traps.l1!.find((x) => x.kind === 'net_alarm')!.checked).toBe(true)
   })
 
-  it('走到一半察覺：停在察覺的那一格，不照原本的路踩上去（v0.1.7 F2；不變式待編號）', () => {
+  it('走到一半察覺：停在察覺的那一格，不照原本的路踩上去（v0.1.7 F2；不變式 4796）', () => {
     // 找一條路：陷阱在路中間、走到旁邊之前先看得到
     const plan = (g: G, mapSeed: number): { target: [number, number]; trap: [number, number] } | null => {
       open(g, { ...TRAPS(), seed: mapSeed })

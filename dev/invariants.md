@@ -4525,7 +4525,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3050 | 背包裡已裝上的物品，按鈕變「卸下」；價錢欄寫參考價。 | 畫面雜項批 A（0go-6） | ui/tests/fix/0go-ui-misc-a.test.ts |
 | 3051 | 灰掉的「這裡」選項與區域狀態把引擎給的原因直接寫在畫面上。 | 畫面雜項批 A（0go-10／0gr-7） | ui/tests/fix/0go-ui-misc-a.test.ts |
 | 3052 | 委託路線與階段只寫查得到的分支名，查不到時只寫面，不露內部代號。 | 畫面雜項批 A（0fd K11） | ui/tests/fix/0go-ui-misc-a.test.ts |
-| 3053 | 任務點的玩家文字（點、結果、額外、text_if、選項文字）不含 🔞 記號與「工單／設計備註／關掉時」這類設計說明，也不含輿論戰的強度、物品的等級括號與「這條線關閉」「結局照」這類規則句；整條線的 tags 只放整條線的題材，選項才有的標籤不上線；任何出身的開場線不因內容篩選而開不了。 | 0gu | engine/tests/features/0gu-quest-player-text.test.ts |
+| 3053 | 任務點的玩家文字（點、結果、額外、text_if、選項文字）不含 🔞 記號與「工單／設計備註／關掉時」這類設計說明，也不含輿論戰的強度、物品的等級括號與「這條線關閉」「結局照」這類規則句；整條線的 tags 只放整條線的題材，選項才有的標籤不上線；任何出身的開場線不因內容篩選而開不了。 | 0gu | engine/tests/features/0gu-quest-player-text.test.ts、engine/tests/features/fix-v017-f7-quest-lines.test.ts |
 | 3054 | 自由行動的判定帶 <goods>：玩家的話提到名字的物品帶 id、名字與標價，沒提到就沒有這一段；judge 的 system 有 JUDGE_GOODS_RULE。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
 | 3055 | 自由行動算回報：拿到的東西都有標價且只有一筆付款時，付款等於標價×件數；其餘不動，不替沒付錢的東西加付款。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
 | 3056 | <goods> 沒有任何一件有標價時，算回報帶內容裡最便宜的 3 樣食物的標價（<prices>）；有標價時不帶。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
@@ -6265,3 +6265,132 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4788 | 任務設計師的敵人清單只列能在現實上場的 | dev/work/fix-v017-net-foes.md | `engine/tests/studio/QD-2-designer.test.ts` |
 | 4789 | 戰鬥開不起來或提交出錯時，畫面提示一句中文、不露內部 id，視窗留著、照常可以離開 | dev/work/fix-v017-net-foes.md | `ui/tests/quest/fix-v017-fight-refused.test.ts` |
 | 4790 | 列得出任務線項目（任務點、牆報、敲門）的地圖頁——街區、要地、牆外——按下去都交給任務，不交給那一頁自己的 use | 大量實玩 Q3 | `ui/tests/quest/fix-v017-outside-knock.test.ts` |
+| 4791 | 找路先繞開看得到的陷阱（警報節點、迴圈碎片）；目的地就是那一格、或沒有別的路才踩過去；還沒看過的陷阱不繞 | dev/work/fix-v017-waves.md F13 | `engine/tests/core/grid-m3.test.ts` |
+| 4792 | I 級自己潛入的子網，最後一層是 2 精英＋2 雜兵、照進網人數縮減，沒有首領（固定子網同一條）；II 級以上與指定了 `encounter` 的照舊是首領戰 | dev/work/fix-v017-waves.md F2 | `engine/tests/features/0ci-net-scale.test.ts`、`engine/tests/features/fix-v017-f2.test.ts` |
+| 4793 | 燒傷（`net_burn`）還沒過期的人進不了內海戰鬥，帶潛也一樣，原因寫誰、還要多久；別人照打；只有一個人時那一步灰掉，過期了又做得了；現實不看 | dev/work/fix-v017-waves.md F13 | `engine/tests/features/0dk-net-battle-no-deck.test.ts`、`engine/tests/features/0dn-week1-escort-dive.test.ts` |
+| 4794 | 任務點的內海戰，寫好的敵人照真的進場的人數縮減（不算留在外面的），開戰那一拍寫幾個減成幾個；現實戰照寫的 | dev/work/fix-v017-waves.md F17 | `engine/tests/features/0dk-net-battle-no-deck.test.ts` |
+| 4795 | 內海首領的感載上限：一個人進網 ×0.75，兩人以上照表；雜兵與精英不縮；每一級的首領都不低於精英 | dev/work/fix-v017-waves.md F2、F13 | `engine/tests/features/M3-lace.boundary.test.ts`、`engine/tests/features/fix-v017-f2.test.ts` |
+| 4796 | 網內走到一半察覺陷阱，就停在察覺的那一格，不照原本的路踩上去 | dev/work/fix-v017-waves.md F2 | `engine/tests/features/M3-netrun-nodes.test.ts` |
+| 4797 | 換構裝灰掉時，身上只有兩個、另一個破損而手上的還能用，寫「身上另一個武器構裝破損了，手上這個還能用。」；手上的也破損照舊寫其他的都破損了 | dev/work/verify-v017-A.md A-3 | `engine/tests/features/M3-netcombat-actions.whitebox.test.ts` |
+| 4798 | 委託選內海面時，選得了但有人幫不上忙的，寫誰留在現實、為什麼；帶了甲板卻沒有武器構裝的寫「進去打不了」 | dev/work/verify-v017-A.md A-1b、2c | `engine/tests/features/fix-r52-E4.test.ts` |
+| 4799 | 同伴的出場費加上付錢請的輔助面，總額最多是報酬的 `fee_cap`（預設 25%）：同伴照比例壓低、先付的先佔、額度用完寫 0；評價加的錢不放寬；預覽與入帳同一組數字 | dev/work/fix-v017-waves.md F2；NPC_SYSTEM 10.5 節 | `engine/tests/features/M2-fixer-pay.test.ts` |
+| 4800 | 人在副本裡時，沒指定哪一件的 `scout_reveal` 揭開的是正在做的那一件，不是最近接的；正在做的不是中間人的委託就不揭，也不寫踩點 | dev/work/fix-v017-waves.md F16 | `engine/tests/features/M2-fixer.test.ts` |
+| 4801 | 聊天有進展才算今天聊過：沒進展的那次不佔，之後聊成功照加親密度 | dev/work/fix-v017-waves.md F8 | `engine/tests/features/M2-npc-interact.test.ts` |
+| 4802 | 付著「看門的保護費」和請了看門的一樣，上門機率減 15，兩者不疊加；停付就沒有 | 使用者 2026-12-26 決定 19；dev/work/fix-v017-waves.md F8 | `engine/tests/features/M5-home-people.test.ts` |
+| 4803 | 門沒打開的那幾次走日常、不寫正文；打開的照舊寫 | dev/work/fix-v017-waves.md F8 | `engine/tests/features/fix-v017-f8-errors.test.ts`、`engine/tests/features/M7-quiet-moves.test.ts` |
+| 4804 | 挑出來的敵人，數值等級不高於委託的等級（只有高等級的敵人也照委託的等級算）；指名的照自己的等級，不夾 | dev/work/fix-v017-waves.md F2 | `engine/tests/features/fix-v017-f2.test.ts` |
+| 4805 | 輿論戰的難度：故事 −3、簡單 −2、普通 0、困難 +1、傳說 +2；剩槍管一箱 1,000、二手義體一箱 2,500、通行戒 230 | dev/work/fix-v017-waves.md F2 | `engine/tests/features/fix-v017-f2.test.ts` |
+| 4806 | 打贏首領拿得到寫好的那一件，內海的首領給構裝；具名的敵人沒有另寫就沿用底子的 | dev/work/fix-v017-waves.md F2 | `engine/tests/features/fix-v017-f2.test.ts` |
+| 4807 | 委託地圖的保險箱打開得一件和委託同級的東西（不給錢），寫明拿了什麼；同一件委託重開同一張地圖不再給；不是委託的地圖照舊沒有；規則表五級都有清單、不高於那一級 | dev/work/fix-v017-waves.md F2 | `engine/tests/features/fix-v017-f2.test.ts` |
+| 4808 | 每一位固定人物都寫了六項屬性與至少一項基本功，沒有人全是 10；夥伴的屬性合計不超過 74，除了他教的那一項基本功不超過 4 級；變成角色時帶著這些值 | dev/work/fix-v017-waves.md F1；CORE_RULES 7.5 | `engine/tests/features/fix-v017-f1-npc-stats.test.ts` |
+| 4809 | CORE_RULES 7.5 的十八位老師，認識了都列得出「請教」、那一項教到 6 級，一週裡找得到人；親密度不到 40 付學費上到 5 級，到了 40 不收錢上到 6 級 | dev/work/fix-v017-waves.md F1；CORE_RULES 7.5 | `engine/tests/features/fix-v017-f1-npc-stats.test.ts` |
+| 4810 | 舊存檔的固定人物補上內容寫的屬性與基本功，只補一次：換義體加的點與受的傷留著，歷練點升過的取高的、重疊的級數退回歷練點；玩家的世界包寫的人照他寫的 | dev/work/fix-v017-waves.md F1 | `engine/tests/features/fix-v017-f1-npc-stats.test.ts` |
+| 4811 | 任務點 `extra` 成立的那一筆寫了 `complete` 就走到結局，獎勵只給一次；舊存檔裡全部做完卻還在進行中的線補成走完，不再給獎勵；沒有這種 `extra`、還有點沒做完的不動 | 使用者 2026-12-26 決定 5、9、13；dev/work/fix-v017-waves.md F3 | `engine/tests/features/fix-v017-f3-quest.test.ts` |
+| 4812 | 結局的字（`reward.text`，沒寫看 `summary`）接在走到結局那一拍、進摘要與寫正文的 `<story>`；`endingDraft` 給同一份草稿，要選的點與開視窗的點是 null；沒有列結局的線，日誌只寫「已完成」 | dev/work/fix-v017-waves.md F3、F4 | `engine/tests/features/fix-v017-f3-quest.test.ts`、`engine/tests/features/fix-v017-f4-scene-back.test.ts` |
+| 4813 | 線的開頭沒有接著開視窗時，第一步的標題與內容放在 `narration.next`；這一步的對象只收真的在這一步裡的人，摘要、`questCast`、算關係同一份 | dev/work/fix-v017-waves.md F3 | `engine/tests/features/fix-v017-f3-quest.test.ts` |
+| 4814 | 任務點與結局寫的敵對值照寫的給，不乘區的倍率；事件的照舊乘 | dev/work/fix-v017-waves.md F3 | `engine/tests/features/fix-v017-f3-quest.test.ts` |
+| 4815 | 選了之後新開的步驟（或事件的下一段、接的下一件）一定是成人場景時，選項也標 🔞；同時還有別的路可走就不標；只標，不擋 | 使用者 2026-12-26 決定 13；dev/work/fix-v017-waves.md F3 | `engine/tests/features/fix-v017-f3-quest.test.ts` |
+| 4816 | 任務點的視窗開著時，這一步的對象當成在場：自由行動的 `relate.cast` 回得到他，關掉就沒有；戰鬥結束的報告接了任務點結算時也算那一步的對象 | dev/work/fix-v017-waves.md F3 | `engine/tests/features/fix-v017-f3-quest.test.ts` |
+| 4817 | 流竄 AI 線的開頭，那一份報告的對象是 `start.rogue`；算關係與角色列不收牠，請求照樣組得起來 | dev/work/verify-v017-B.md B2；dev/work/fix-v017-waves.md F3 | `engine/tests/shell/fix-v017-f3-rogue-cast.test.ts` |
+| 4818 | 任務選項的每一種結果都會扣同一種錢時，取最少的那一筆比；不夠就灰掉、寫要多少與現在多少，硬做也擋；有任何一種結果不扣就不擋；視窗關得掉，湊到錢回來選得了 | 使用者 2026-12-25；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-pay.test.ts`、`engine/tests/features/fix-v017-f4-scene-back.test.ts` |
+| 4819 | 掛在人身上的開頭每週至少八個小時當面接得到（人在、店開著）；寫死時段的任務點與開頭，掛的設施一週至少有八個小時開著 | dev/work/verify-v017-C.md C1a；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4820 | 「蕾諾拉想談」談過就認識她，成敗都一樣，親密度記得上去；親密度到了用傳訊開得了那條線 | dev/work/verify-v017-C.md C1b；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4821 | 任務把人列成名冊候選時同時算認識他，招募不被「還不認識」擋，提示寫名字、不露 id；舊存檔的候選下一份報告就補上認識，只補一次 | dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4822 | 任務要的城市大事會來：其他條件一到就排上（冷卻中也排），開始那天那一點開得了；來過沒去做的隔 `CITY_RETRY_DAYS` 天再排；下一步寫在等哪一件大事；fx_lian 第 5 點的兩個選項不靠沒有人立的旗標 | 使用者 2026-12-26 決定 12；dev/work/verify-v017-C.md C2 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4823 | 站在沒有標記的格子也列這一塊的任務點，而且只列任務點；掛在人身上的不列在格子上；視窗開著就不列 | dev/work/verify-v017-C.md C3；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4824 | 要地裡的任務點開得了輿論戰與委託，做完、撤退、打輸都回到要地原來那一格，視窗不卡住 | dev/work/verify-v017-C.md C4；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4825 | 任務點開出去的那一段（戰鬥、戰敗、委託、成人場景）還在進行時，不能趁機重做或放下；結束了才行 | dev/work/verify-v017-C.md C4；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4826 | 流竄 AI 線沒寫地點的步驟，在牠的門所在的群落也列得出、開得了（要開委託的除外），街上照舊；別的群落不列 | dev/work/verify-v017-C.md C7；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4827 | 指路避開封住的橋，避不開才照最短的；備忘錄寫得出「沉溺要在 N 以上」與「要先認識某人」；閘門盤查選「掉頭」，人回到來的那一塊街區 | dev/work/verify-v017-C.md C8；dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4828 | 任務要找的人，行程寫他在這一塊的時段就找得到、走到旁邊談得了，視野外也列出來；沒有要找他的事時，視野外照舊不列 | dev/work/fix-v017-waves.md F4 | `engine/tests/features/fix-v017-f4-quest-entry.test.ts` |
+| 4829 | 任務點帶出來的成人場景，在確認框可以「先不做」：場景當作沒開過，那一步回到還沒做、選項可以重選，為這一場生的臨時對象清掉；擲過才走到的記住結果，再做不重擲、沒成功的不能換選項；不是任務點開的場景沒有這顆 | dev/work/fix-v017-waves.md F4；測試 Q6 | `engine/tests/features/fix-v017-f4-scene-back.test.ts`、`ui/tests/quest/fix-v017-f4-scene-back.test.ts` |
+| 4830 | 內建任務的輿論戰每一場的起始格都擺得下去；開不起來時，原因留在任務視窗裡，視窗放得下，放下就清掉 | dev/work/fix-v017-waves.md F4；測試 Q6 | `engine/tests/features/fix-v017-f4-scene-back.test.ts`、`ui/tests/quest/fix-v017-f4-scene-back.test.ts` |
+| 4831 | 隊上的人算在場：人在自己隊上時，到了對的街區就能談他的開頭；任務標記也直接開和他的對話 | dev/work/fix-v017-waves.md F4；dev/work/verify-v017-C.md C1c | `engine/tests/features/fix-v017-f4-scene-back.test.ts`、`ui/tests/fixui/fix-v017-f4-queue.test.ts` |
+| 4832 | 右欄「下一步」先每條任務線各列一步，還有位子才補第二步；還沒開的下一步也算一步 | dev/work/verify-v017-C.md C8c；dev/work/fix-v017-waves.md F4 | `ui/tests/fixui/fix-v017-f4-queue.test.ts` |
+| 4833 | 自動跳出的視窗排隊：事件或結果小窗開著時，遭遇卡、選面、任務視窗先不畫，關掉才出現（設定開著時遭遇卡也讓）；只剩結果的事件開打時收起來，打完再出現，戰鬥中途問玩家的事件照舊開著 | dev/work/verify-v017-C.md C9；dev/work/fix-v017-waves.md F4 | `ui/tests/fixui/fix-v017-f4-queue.test.ts` |
+| 4834 | 這場的對象（含流竄 AI）一定進世界書、最先拿預算、送全文，放不下時後面的至少送短版，一位都不少；出現條件、停用、成人的判斷照舊在前面 | 使用者 2026-12-26 決定 18；dev/work/fix-v017-waves.md F5 | `engine/tests/features/fix-v017-f5-lore-cast.test.ts` |
+| 4835 | 隊友不必提到名字也帶，隊友與只被提到名字的人送短版：條目自己寫的優先，沒有就取開頭一段、截在句尾、字原樣；不是人物的條目照舊全文 | 使用者 2026-12-26 決定 18；dev/work/fix-v017-waves.md F5 | `engine/tests/features/fix-v017-f5-lore-cast.test.ts` |
+| 4836 | 送過但這一次沒提到的人物排最後，讓位給對象與新提到的；送過的別種條目照舊留在前面；預算夠就都留著 | dev/work/fix-v017-waves.md F5 | `engine/tests/features/fix-v017-f5-lore-cast.test.ts` |
+| 4837 | 話裡講到早期的那件事，那一筆記憶排第一，日常入帳排在別的後面；只有名字相同、或只有一組字相同不算講到；只改順序，一筆都不少 | dev/work/fix-v017-waves.md F5 B11 | `engine/tests/features/fix-v017-f5-memory.test.ts` |
+| 4838 | 任務與事件的記憶，對象與個人線的本人記在 `who`、在旁邊的隊友記在 `with`（流竄 AI 的 id 不進 `who`）；看不出是哪一件事的補上任務點與線的名字；不帶數值 | dev/work/fix-v017-waves.md F5、F15 | `engine/tests/features/fix-v017-f5-memory.test.ts` |
+| 4839 | 沒記下是誰的、只是在旁邊的記憶，問到那件事、那個人或那一天才選得到，不寫誰沒參與；沒問舊事就不進來 | dev/work/fix-v017-waves.md F15 | `engine/tests/features/fix-v017-f5-memory.test.ts` |
+| 4840 | 主角背著摺起來的機甲時，請求的隨身武器後面寫骨架的名字與狀態；沒背、正開著它、放在別處都沒有這一句 | dev/work/fix-v017-waves.md F5、F14 | `engine/tests/shell/fix-v017-f5-mech.test.ts` |
+| 4841 | 任務開頭的請求帶對象的世界書全文，隊友是短版；流竄 AI 的條目照舊看沉溺條件；同一個對象連著問，system 與場景層一字不差 | dev/work/fix-v017-waves.md F5 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4842 | `here` 的身邊名單最多四位，這一次的對象排第一、不被擠掉，隊友不佔名額；任務點視窗開著時，約在這裡的人也列進去，同一份請求沒有一處寫他不在場 | dev/work/fix-v017-waves.md F5 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4843 | 上一段正文的結尾只在同一條線、一天之內才帶；換成別條線、這一份是開頭、隔超過一天只寫上一段是什麼事，不帶它的字 | dev/work/fix-v017-waves.md F5 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4844 | 車的座位數一律寫，坐不下的隊友寫名字；身上的義體，這一次的字談到義體才列；委託結束的對象人不在這裡，寫他現在在哪 | dev/work/fix-v017-waves.md F5 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4845 | 對象不在身邊時，`<cast>` 與 `<here>` 都寫明是用傳訊談還是約在這裡；傳訊的不列成身邊，站在旁邊談的不寫 | 使用者 2026-12-26 決定 20；dev/work/fix-v017-waves.md F5 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4846 | 任務第二步以後的請求帶一行上一步：是哪一步、選了什麼、結果；上一段的結尾就是那一步時不重複；報告已經封存就照任務日誌寫 | dev/work/fix-v017-waves.md F5 B15 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4847 | 規則時間自動開頭的線，日誌那一行帶第一步的標題與內容；還是 system 報告，不送寫正文 | dev/work/fix-v017-waves.md F5 | `engine/tests/shell/fix-v017-f5-requests.test.ts` |
+| 4848 | 42 條流竄 AI 線，每一個結局都走得到，引擎照旗標從頭走到結局，每一步站在它寫的地方開得了（戰鬥、輿論戰、委託、場景只交回結果）；`rg_majesty` 的「坐過」疊在別的結局上，不單獨走 | dev/work/fix-v017-waves.md F6 | `engine/tests/features/fix-v017-f6-rogue-lines.test.ts` |
+| 4849 | 流竄 AI 線：非成人的選項失敗不會落到只有成人選項走得到的結局；帶牠本人的成人場景又寫了地點的，地點在牆外的群落；`rg_everyone` 的兩個結局走完都認識澪 | 使用者 2026-12-26 決定 6、10、11；dev/work/fix-v017-waves.md F6 | `engine/tests/features/fix-v017-f6-rogue-lines.test.ts` |
+| 4850 | 最後一段要成人場景的四件委託，站在 ★ 也能用一次檢定做完：沒站在 ★ 擋下；沒過警戒上升、可以再試；過了照常收尾 | 使用者 2026-12-26 決定 7；dev/work/fix-v017-waves.md F6、F7 | `engine/tests/features/fix-v017-f6-rogue-lines.test.ts`、`engine/tests/features/fix-v017-f7-quest-lines.test.ts` |
+| 4851 | 內海專用的戰敗事件不帶進委託現實面的戰鬥；一般的照帶 | dev/work/verify-v017-D.md D14；dev/work/fix-v017-waves.md F6、F7 | `engine/tests/features/fix-v017-f6-rogue-lines.test.ts`、`engine/tests/features/fix-v017-f7-quest-lines.test.ts` |
+| 4852 | 手畫的辦公樓層地圖，每一個樓梯、電梯至少有一個走得上去、又不是連接格的鄰格；從大廳不踩別的樓梯就走得到目標樓層與頂層的每一個標記 | dev/work/fix-v017-waves.md F6 | `engine/tests/features/fix-v017-f6-rogue-lines.test.ts` |
+| 4853 | 任務點的文字寫過夜、幾小時的，做完時間真的過了；改過結果的，錢真的扣、好感真的給、旗標立了，條件文字挑對一段 | dev/work/verify-v017-D.md D3、D6、D8；dev/work/fix-v017-waves.md F7 | `engine/tests/features/fix-v017-f7-quest-lines.test.ts` |
+| 4854 | 任務線委託的目標勢力照劇情，不是委託人那一邊；同一條線有自己的具名敵人時，戰鬥用他的 id；改過地圖的委託每一段的現實面都開得起來 | dev/work/verify-v017-D.md D11、D13、D16；dev/work/fix-v017-waves.md F7 | `engine/tests/features/fix-v017-f7-quest-lines.test.ts` |
+| 4855 | 任務線的護送（rg_ 除外）都寫了送的是誰，到終點那一段的目標句與給 AI 的進度都寫他；沒寫 `who` 的照舊 | 使用者 2026-12-26 決定 14；dev/work/fix-v017-waves.md F7 | `engine/tests/features/fix-v017-f7-quest-lines.test.ts` |
+| 4856 | 生成的護送與暗殺一定有名字，簡介也寫；暗殺最後一段的守衛寫目標與護衛，做完寫他的下場：談妥是答應消失，不是倒下 | 使用者 2026-12-26 決定 14、15；dev/work/fix-v017-waves.md F7 | `engine/tests/features/fix-v017-f7-quest-lines.test.ts` |
+| 4857 | `gear_take` 寫 `one: true` 只拿一件：背包裡沒裝備的先拿，再來副武器，主武器最後；寫了 `tag`、`legal` 只拿那一種；只寫 `tag` 沒寫 `one` 不收；戰敗的搶光照舊把帶著的全拿走 | dev/work/fix-v017-waves.md F8 | `engine/tests/features/fix-v017-f8-errors.test.ts` |
+| 4858 | 檢定過了而那一格什麼都沒寫、失敗會有損失時，結果寫「沒有損失。」；重創還在時睡一覺，寫重創還在，不寫本來就沒有什麼傷 | dev/work/fix-v017-waves.md F8 | `engine/tests/features/fix-v017-f8-errors.test.ts` |
+| 4859 | 信譽的階寫出門檻分數；買殘骸前寫的大修約價，等於買下之後店裡大修的報價（零件另計） | dev/work/fix-v017-waves.md F8 | `engine/tests/features/fix-v017-f8-errors.test.ts` |
+| 4860 | 每一個勢力找上門都有一件事件接得住，各只在一件裡 | dev/work/fix-v017-waves.md F8 | `engine/tests/features/fix-v017-f8-errors.test.ts` |
+| 4861 | 日誌的封存寫好就凍結，提交、回退、畫面快照共用同一份，想原地改會丟錯；存檔的文字與逐筆複製的逐字相同 | dev/work/verify-v017-E.md 第 13 節；dev/work/fix-v017-waves.md F8 | `engine/tests/shell/fix-v017-f8-archive.test.ts` |
+| 4862 | 快照只記封存到第幾筆，不帶那些筆；回到快照的結果，和快照帶整份封存的舊存檔一樣 | dev/work/verify-v017-E.md 第 13 節；dev/work/fix-v017-waves.md F8 | `engine/tests/shell/fix-v017-f8-archive.test.ts` |
+| 4863 | 了結的委託最近 10 件留整份，更舊的只留 id、順序與狀態；進行中的、等著結算的、沒有入帳紀錄的不動 | dev/work/verify-v017-E.md 第 13 節；dev/work/fix-v017-waves.md F8 | `engine/tests/shell/fix-v017-f8-archive.test.ts` |
+| 4864 | 紀錄裡的報告寫進去就凍結、複製狀態時共用同一份；補正文是換一份新的，之前的快照不受影響；提交回傳的那一份改了不動紀錄；存檔的文字和 `JSON.stringify` 逐字相同 | dev/work/verify-v017-E.md 第 13 節；dev/work/fix-v017-waves.md F8 | `engine/tests/shell/fix-v017-f8-reports.test.ts` |
+| 4865 | 只讀一條任務線、一件委託的結果，和整份讀出來再找的一樣，沒有的與壞掉的資料也一樣；改讀回來的東西不動狀態 | dev/work/verify-v017-E.md 第 13 節；dev/work/fix-v017-waves.md F8 | `engine/tests/shell/fix-v017-f8-reports.test.ts` |
+| 4866 | 封存的紀錄畫成的列，做事與回退不重算，讀進別的存檔、改分層設定才是新的；所在地在同一份狀態裡是同一個物件，做一步之後是新的 | dev/work/verify-v017-E.md 第 13 節；dev/work/fix-v017-waves.md F8 | `ui/tests/log/fix-v017-f8-archive-rows.test.ts` |
+| 4867 | 任務線的每一個結局都有一句敘事，不只有標題；選了就會扣錢的選項，標籤上寫著金額（例外只有 `org_nomad/3b` 的分帳） | 使用者 2026-12-26 決定 17；dev/work/proof-v017.md | `engine/tests/features/fix-v017-f9-proof.pack.test.ts` |
+| 4868 | 澪晚上在巨型螢幕廣場見得到，白天不在；主角沒有橋時，標 `bridge` 的戰敗事件每一層都不挑，指名的也是 | dev/work/proof-v017.md；dev/work/fix-v017-waves.md F9 | `engine/tests/features/fix-v017-f9-proof.pack.test.ts` |
+| 4869 | 登場角色的 `pick.party`：true 只收同行的，false 只收不同行、沒有被抓的；只能寫 true 或 false | dev/work/fix-v017-waves.md F9 | `engine/tests/features/fix-v017-f9-proof.pack.test.ts` |
+| 4870 | 開頭寫人剛醒的家門事件與流竄 AI 的夢，只在真的剛睡醒時成立，坐著喘口氣不成立；刺客另有醒著的那一件，兩件不會同時抽得到 | dev/work/fix-v017-waves.md F14、F16 | `engine/tests/data/fix-v017-f14-home-events.test.ts`、`engine/tests/features/fix-v017-f16.pack.test.ts` |
+| 4871 | 背著機甲時主武器格被它佔著：原本的武器留在背包，角色頁、藏匿、掃描、重量、戰鬥都不當成帶著；站在整備坑放得回去（沒大修的也行，不收錢、不花時間），原本的武器回到手上 | dev/work/fix-v017-waves.md F14；ITEMS 14.6 | `engine/tests/data/fix-v017-f14-mech.test.ts`、`ui/tests/garage/fix-v017-f14.test.ts` |
+| 4872 | 買機甲之前的每一列寫每週整備費，沒大修的另寫大修價、零件件數與約價；大修缺零件時寫哪幾間店有賣，備好就不寫 | dev/work/fix-v017-waves.md F14；ITEMS 14.6 | `engine/tests/data/fix-v017-f14-mech.test.ts`、`ui/tests/garage/fix-v017-f14.test.ts` |
+| 4873 | 租來的、不是家的那一處擺了整備架也是自己的車庫；沒擺時寫擺哪一件、哪裡買；退租之後，機甲在剩下的住處帶得出來，一處都沒有時在哪裡都拿得到 | dev/work/fix-v017-waves.md F14；DOWNTIME 7.4 | `engine/tests/data/fix-v017-f14-mech.test.ts` |
+| 4874 | 急救之後的提示是引擎那一份報告的結果，沒處理好的寫沒有處理好，不會只寫「急救做完了」 | dev/work/fix-v017-waves.md F14 | `ui/tests/garage/fix-v017-f14.test.ts` |
+| 4875 | 任務點寫了要地的樓層，那一層從入口沿著樓梯走得到，站上去就列得出要做的事，沒有標記的層也一樣 | dev/work/fix-v017-waves.md F16 | `engine/tests/features/fix-v017-f16.pack.test.ts` |
+| 4876 | 只給自己人加成、只標記、只拿掩體的敵方主動招式，都有每回合、冷卻或每場的次數限制（低血大招 `unlock: low` 除外） | dev/work/fix-v017-waves.md F16 | `engine/tests/features/fix-v017-f16.pack.test.ts` |
+| 4877 | 蕾諾拉 19～3 點在夜鶯核心機房、門開著、附近的人列得到，白天不在；病房選「帶他走」成功，當場開「休養病房」，第一步在同一層做得了 | dev/work/fix-v017-waves.md F16 | `engine/tests/features/fix-v017-f16.pack.test.ts` |
+| 4878 | 檢查哨、稽核、金章女僕的正文不預告現在看不到的選項；跟阿蓮借錢的結果寫了八週 | dev/work/fix-v017-waves.md F16 | `engine/tests/features/fix-v017-f16.pack.test.ts` |
+| 4879 | 勢力好感沒寫進存檔時當 10：條件與加減用同一個數 | dev/work/fix-v017-waves.md F19 | `engine/tests/features/fix-v017-f19.pack.test.ts` |
+| 4880 | 字裡寫明人不在這裡的開頭人物不算在場；檢定摘要的「對象」只列資料寫明的與選項寫出名字的 | dev/work/fix-v017-waves.md F19 | `engine/tests/features/fix-v017-f19.pack.test.ts` |
+| 4881 | 做完某一點之後要等一陣子的下一步，備忘錄寫要等幾週或幾天；日子到了、旗標立了就不再寫 | dev/work/fix-v017-waves.md F19 | `engine/tests/features/fix-v017-f19.pack.test.ts` |
+| 4882 | 事件選項一定扣的錢，各種結果不一樣時寫最少到最多的範圍，一樣的寫一個數 | dev/work/fix-v017-waves.md F19 | `engine/tests/features/fix-v017-f19.pack.test.ts`、`ui/tests/fix/fix-v017-f19.test.ts` |
+| 4883 | 全套照護沒有重創可治時不說少給，指定部位的照舊說明；勢力的短名是平常的叫法；世界書說母帶鎖在舊棚，和任務一致；文字寫待一晚、被盤查的步驟時間會走 | dev/work/fix-v017-waves.md F19 | `engine/tests/features/fix-v017-f19.pack.test.ts` |
+| 4884 | 戰敗的「重來這場戰鬥」要按住 0.6 秒才生效，點一下只給提示、提早放開不算；生效之後回到同一場戰鬥的第 1 回合 | dev/work/fix-v017-waves.md F19 | `ui/tests/fix/fix-v017-f19.test.ts` |
+| 4885 | 讀進一份存檔就立刻寫「最近一局」，不等節流 | dev/work/fix-v017-waves.md F19 | `ui/tests/fix/fix-v017-f19.test.ts` |
+| 4886 | 正式包的條件 `counter` 讀故事計數器時，都帶 `story:` 前綴 | 任務線測試 Q7（2026-12-26） | `engine/tests/data/fix-v017-counter-keys.test.ts` |
+| 4887 | 「大事」標籤的說明和打開的視窗用同一個名字（區域地圖）；手機展開的大事標籤有高度上限、自己捲 | v0.1.7 手機橫放 | `ui/tests/fixui/fix-v017-landscape.test.ts` |
+| 4888 | 讀檔時開著的事件（或開到的那一段）不在內容裡了：收掉視窗、紀錄寫是哪一件，之後做得了別的事；等成人場景做完的那一件也一樣；內容整筆存在存檔裡的、還讀得到的不動 | dev/work/fix-v017-waves.md SD-3 | `engine/tests/features/fix-v017-lost-content.test.ts` |
+| 4889 | 讀檔時任務點或整條任務線不在了：收掉視窗、紀錄寫是哪一件，線的進度留著（整條不在的搬到 `orphans`）；內容都在就不出報告 | dev/work/fix-v017-waves.md SD-3 | `engine/tests/features/fix-v017-lost-content.test.ts` |
+| 4890 | 等著接受的戰敗，它的事件不在了：照樣接受得了，沒有效果可以結算 | dev/work/fix-v017-waves.md SD-3 | `engine/tests/features/fix-v017-lost-content.test.ts` |
+| 4891 | 讀檔時人所在的要地、任務區域、群落或它的地圖不在了：收掉那一趟，人回到站得住的地方 | dev/work/fix-v017-waves.md SD-3 | `engine/tests/features/fix-v017-lost-content.test.ts` |
+| 4892 | 記著敵對值的勢力不在了：時間照樣過得了，那個數字留著 | dev/work/fix-v017-waves.md SD-3 | `engine/tests/features/fix-v017-lost-content.test.ts` |
+| 4893 | 成人場景的體位不在了：讀檔換成這個人數有的、寫一行紀錄，契合與回合照舊；一個都沒有就不換，場景照樣畫得出來、做得完 | dev/work/fix-v017-waves.md SD-3 | `engine/tests/features/fix-v017-lost-content.test.ts` |
+| 4894 | 匯出系列帶上用到的新人物（登場、親密度的鍵、發包的人、新人物認識的新人物），內容照原樣；內建的人物與沒用到的新人物不帶 | dev/work/quest-designer-v2.md SD-3 | `engine/tests/studio/0cs-3-series-studio.test.ts` |
+| 4895 | 任務設計師點名的人帶得到介紹：描述欄位優先，沒有就帶寫他的世界書條目，再附已經有他的任務線；有出現條件的秘密與條目不送，成人的只在選了題材標籤時送；玩家匯入的照收、字原樣；只有長度上限 | dev/work/quest-designer-v2.md 2.2、6.1 節（SD-1） | `engine/tests/studio/SD-1-person.test.ts` |
+| 4896 | 任務設計師分批寫任務點，停下來時寫好的批留著，存讀之後接著跑只送剩下的；大綱改了就全部重跑 | dev/work/quest-designer-v2.md 第 4 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
+| 4897 | 任務點與報酬玩家改得了、不夾值，錯誤寫成哪個結局、第幾項；只重跑報酬時只送報酬的請求，任務點一字不動 | dev/work/quest-designer-v2.md 第 4 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
+| 4898 | 任務設計師的草稿是純資料，讀回來組得出同一條任務線；不存目錄、請求紀錄與服務商的原話；讀不懂是 null，不丟錯 | dev/work/quest-designer-v2.md 第 4 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
+| 4899 | 任務設計師的介紹照進行中那一局的沉溺與旗標判斷揭露了沒；沒有局當成還沒揭露；揭露了的成人條目，沒選題材標籤照樣不送 | dev/work/quest-designer-v2.md 6.1 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
+| 4900 | 沒給 `series` 時，任務設計師的請求和第一版一字不差（`<input>` 只留 `stage`、`adult`、`keys`）；給了只多 `<series>` 那一段與它的規則 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4901 | 系列設計師登記成工具任務、標 `unlisted`：AI 工坊的提示詞不列它，任務設計師的段落也不列 `series` | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4902 | 系列設計師三個階段各送自己的段落與規則；輸出格式全部必填、沒有聯集、id 不寫成 enum；成人的欄位只在選了題材標籤時有；大綱的字寫名字，不寫 id | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4903 | 假的服務商照請求裡的字交得出合格的稿（任務 0～3 件、事件 0～6 件、成人與否）；驗不過時帶著錯誤重送，最多 2 次；AI 關著時交 null | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4904 | 系列人物的檢查只看格式：代號、性別、18 歲以上、街區與設施查得到、件數上限；不掃字、不夾值，交回的值原樣 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4905 | 系列大綱的檢查：代號不重複、街區設施齊全、先後不指自己也不繞圈、至少一件一開始就遇得到、線索剛好接在一件後面、件數不超過玩家選的 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4906 | 系列事件的檢查：交的剛好是這一批、選項 2～4 個、檢定寫全、效果在清單裡、每一件至少有一個不花錢的選項；不夾值 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4907 | 系列設計師的預設提示詞和程式的退路文字逐字一樣；三個階段各有一個樣本，id 都在正式世界裡 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4908 | 系列設計師的規則提到這一階段的每一個欄位與固定清單的每一個值；成人的字只在成人那一段；每一段有字數上限；不寫輸出格式的名字 | dev/work/quest-designer-v2.md（SD-5）；dev/adr/0141 | `engine/tests/data/SD-5-series-prompts.test.ts` |
+| 4909 | 改系列大綱只把改到的那一件標成建議重寫；調先後、門檻、系列的名字不影響稿；刪掉的稿收進沒用到的，可以放回；任務可以改指已經有的任務線 | dev/work/quest-designer-v2.md 第 3.8、4 節（SD-6） | `engine/tests/studio/SD-6-series-run.test.ts` |
+| 4910 | 系列照大綱、任務、事件（每批最多 3 件）分步驟寫，每寫好一段交一份稿；失敗、取消、AI 關著時寫好的都留著，接著跑只送剩下的 | dev/work/quest-designer-v2.md 第 3.8、4 節（SD-6） | `engine/tests/studio/SD-6-series-run.test.ts` |
+| 4911 | 整組檢查的錯分到出錯的那一件，給玩家看的一句寫標題、不出現代號；只把那一件帶著錯誤回送一次，還是錯就留給玩家 | dev/work/quest-designer-v2.md 第 3.9 節（SD-6） | `engine/tests/studio/SD-6-series-run.test.ts` |
+| 4912 | 系列的草稿存成純資料，讀回來組得出一樣的系列；不存目錄、請求紀錄與技術細節；版本不認得、形狀不對回 null | dev/work/quest-designer-v2.md 第 4 節（SD-6） | `engine/tests/studio/SD-6-series-run.test.ts` |
+| 4913 | 系列的回送一件一件送：一件失敗不影響別件；中途取消時改好的留著，還沒送的下一次從那裡接；玩家改過稿的那一件可以再送一次 | dev/work/quest-designer-v2.md 第 3.9 節（SD-6） | `engine/tests/studio/SD-6-series-whitebox.test.ts` |
+| 4914 | 整組檢查只把錯算在源頭，連帶的不算；錯在大綱、標題這些重寫修不好的，不送 AI | dev/work/quest-designer-v2.md 第 3.9 節（SD-6） | `engine/tests/studio/SD-6-series-whitebox.test.ts` |
+| 4915 | 放過世界包之後改大綱：別件的 id 照舊，刪掉再加回來是同一筆；指過已經有的任務線的那一件改回自己寫時拿新的 id，不會寫進那條線 | dev/work/quest-designer-v2.md 第 3.7 節（SD-6） | `engine/tests/studio/SD-6-series-whitebox.test.ts` |
+| 4916 | 重寫沒成功的那一件，原本的稿照樣算寫好；放回照別的標題寫的稿標建議重寫；草稿裡大綱沒有的代號照收、不組進去；大綱的問題寫標題與中文欄位 | dev/work/quest-designer-v2.md 第 4 節（SD-6） | `engine/tests/studio/SD-6-series-whitebox.test.ts` |
+| 4917 | 用假的服務商從大綱一路寫到放進世界包，整組檢查沒有錯，開一局第一件事件就遇得到、有選得了的選項 | dev/work/quest-designer-v2.md 第 3 節（SD-6） | `engine/tests/studio/SD-6-series-whitebox.test.ts` |
+| 4918 | 系列的接線由程式照大綱寫：保底一次、只發生一次、先後與好感、成功失敗各自的旗標、線索由前一件揭開、一定要付的錢補門檻；還沒寫好的不在裡面；同一份稿每次組出一樣的東西 | dev/work/quest-designer-v2.md 第 3.7 節（SD-6）；dev/adr/0141 | `engine/tests/studio/SD-6-series-wiring.test.ts` |
+| 4919 | 組好的系列在正式世界走得完：第一件遇得到、好感不夠時任務不開始、成功與失敗各開對的事件、線索照得到、沒錢時仍有選得了的選項 | dev/work/quest-designer-v2.md 第 3.7 節（SD-6）；dev/adr/0141 | `engine/tests/studio/SD-6-series-wiring.test.ts` |

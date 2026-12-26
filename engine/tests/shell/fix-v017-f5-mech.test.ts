@@ -1,4 +1,4 @@
-// v0.1.7 F5（F14 交回）：主角背著摺起來的機甲時，請求的隨身武器後面接一句。不變式（待編號）
+// v0.1.7 F5（F14 交回）：主角背著摺起來的機甲時，請求的隨身武器後面接一句。不變式 4840
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,7 @@ import { makeGame } from '../../src/testkit'
 type Rec = Record<string, any>
 const C = (JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }).content
 
-describe('不變式（待編號）：背著的機甲寫進隨身武器那一欄', () => {
+describe('不變式 4840：背著的機甲寫進隨身武器那一欄', () => {
   it('沒背沒有這一句；背著寫骨架的名字與狀態；正開著它、放在別處都沒有', () => {
     const { game: g } = makeGame({
       features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: C }] as never,

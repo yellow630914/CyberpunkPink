@@ -42,7 +42,7 @@ const failOn = (key: string): FakeProvider => {
   }) } })
 }
 
-describe('不變式（待編號）：分批寫到一半停下來，寫好的批留著，接著跑只送剩下的', () => {
+describe('不變式 4896：分批寫到一半停下來，寫好的批留著，接著跑只送剩下的', () => {
   it('第二批沒過：第一批留在 partial；再跑一次只送第二批，跑完 partial 沒了', async () => {
     const fake = failOn('b5')
     const game = newGame(fake)
@@ -92,7 +92,7 @@ describe('不變式（待編號）：分批寫到一半停下來，寫好的批�
   })
 })
 
-describe('不變式（待編號）：任務點與報酬玩家改得了；只重跑報酬不動任務點', () => {
+describe('不變式 4897：任務點與報酬玩家改得了；只重跑報酬不動任務點', () => {
   const done = async (fake = new FakeProvider()) => { const game = newGame(fake); return { fake, game, d: await runRest(game, CTX, PACK, design0()) } }
 
   it('改任務點與報酬：組好的先清掉、階段還是跑好了；再組一次就是改過的內容；傳進去的不動', async () => {
@@ -150,7 +150,7 @@ describe('不變式（待編號）：任務點與報酬玩家改得了；只重�
   })
 })
 
-describe('不變式（待編號）：草稿是純資料，讀得回來；讀不懂就是 null，不丟錯；不存目錄、請求紀錄與錯誤的技術細節', () => {
+describe('不變式 4898：草稿是純資料，讀得回來；讀不懂就是 null，不丟錯；不存目錄、請求紀錄與錯誤的技術細節', () => {
   const form = { ...emptyDesignerForm(), request: '想要的任務', districts: ['hive'], adult: true }
 
   it('只寫了需求也存；什麼都沒寫是 null；讀回來一樣', () => {
@@ -189,7 +189,7 @@ describe('不變式（待編號）：草稿是純資料，讀得回來；讀不�
   })
 })
 
-describe('不變式（待編號）：任務設計師的介紹照進行中那一局判斷揭露了沒；沒有局就當成還沒揭露', () => {
+describe('不變式 4899：任務設計師的介紹照進行中那一局判斷揭露了沒；沒有局就當成還沒揭露', () => {
   const state = (o: { sink?: number; flags?: Rec }): GameState => ({ pc: 'pc', actors: { pc: { sink: o.sink ?? 0 } }, flags: o.flags ?? {} }) as unknown as GameState
   const lore = (id: string, gate?: Rec, more: Rec = {}): Rec => ({ id, name: '絲', uid: 1, key: ['絲'], content: `${id}的內容。`, extensions: { cpp: { ...(gate ? { gate } : {}), ...more } } })
   const view = buildView({ builtin: [{ id: 'base', content: {

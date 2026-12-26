@@ -1,5 +1,5 @@
 // v0.1.7 F19：戰敗的「重來這場戰鬥」要長按（點一下有提示、按住 0.6 秒才生效），生效之後真的回到開打之前；事件選項的錢寫範圍；
-// 讀檔之後不等節流就寫「最近一局」，馬上重新整理接到的是剛讀的那一局。不變式（待編號）。
+// 讀檔之後不等節流就寫「最近一局」，馬上重新整理接到的是剛讀的那一局。不變式 4882、4884、4885。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useEngine } from '../../src/stores/engine'
@@ -27,7 +27,7 @@ function start() {
 beforeEach(() => { setActivePinia(createPinia()) })
 afterEach(() => { vi.useRealTimers(); setSaveStorage() })
 
-describe('要長按的按鈕', () => {
+describe('不變式 4884：要長按的按鈕', () => {
   it('點一下只給提示；按住 0.6 秒才生效，提早放開不算', () => {
     vi.useFakeTimers()
     const fire = vi.fn(), hint = vi.fn()
@@ -57,7 +57,7 @@ describe('要長按的按鈕', () => {
   })
 })
 
-describe('事件選項的錢', () => {
+describe('不變式 4882：事件選項的錢', () => {
   it('金額看結果的寫範圍，固定的寫一個數', () => {
     const m = mountHeadless(EventBody, {}, [])
     const pay = m.setup().payText as (p: unknown) => string
@@ -67,7 +67,7 @@ describe('事件選項的錢', () => {
   })
 })
 
-describe('讀檔之後的「最近一局」', () => {
+describe('不變式 4885：讀檔之後的「最近一局」', () => {
   it('讀進一份存檔就立刻寫，不等 0.8 秒的節流', async () => {
     const db = memorySaveStorage()
     setSaveStorage(db)

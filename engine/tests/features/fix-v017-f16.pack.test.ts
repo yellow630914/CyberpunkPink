@@ -1,4 +1,4 @@
-// v0.1.7 F16（dev/work/fix-v017-waves.md；Q7 第二組）：讀正式內容包。不變式（待編號）。
+// v0.1.7 F16（dev/work/fix-v017-waves.md；Q7 第二組）：讀正式內容包。不變式 4870、4875～4878。
 // 一：任務點寫了要地的樓層，那一層從入口走得到，站上去就列得出「在這裡做的事」（沒有標記的層也一樣）。
 // 二：流竄 AI 的夢與「半夜叫你登入」只在真的剛睡醒時抽。三：零傷害的敵方招式每回合一次。四：蕾諾拉有出沒，開頭當面接得到。五：帶他走當場開線。
 // 六：選項有條件時，正文不預告它。
@@ -64,7 +64,7 @@ const met = (g: Game, c: Condition): boolean => g.k.conditions.test(c, { state: 
 
 const FLOORED = C.quest!.flatMap((q) => (q.nodes as Rec[]).filter((n) => n.at?.where === 'site' && n.at.floor).map((n) => ({ q: q.id as string, n })))
 
-describe('F16：任務點寫了要地的樓層', () => {
+describe('不變式 4875：F16：任務點寫了要地的樓層', () => {
   it('那一層從入口沿著樓梯走得到', () => {
     expect(FLOORED.length).toBeGreaterThan(30)
     for (const { q, n } of FLOORED) {
@@ -127,7 +127,7 @@ describe('F16：任務點寫了要地的樓層', () => {
   })
 })
 
-describe('F16：流竄 AI 的夢', () => {
+describe('不變式 4870：F16：流竄 AI 的夢', () => {
   const DREAMS = C.event!.filter((e) => /^wa_.*_dream$/.test(e.id) || e.id === 'wa_kiss_onset_night')
   const slept = (e: Rec): Condition[] => (e.requires as Rec[]).filter((c) => c.kind === 'slept_within') as never
 
@@ -146,7 +146,7 @@ describe('F16：流竄 AI 的夢', () => {
   })
 })
 
-describe('F16：零傷害的敵方招式不能一回合連放', () => {
+describe('不變式 4876：F16：零傷害的敵方招式不能一回合連放', () => {
   it('只給自己人加成、只標記、只拿掩體的主動招式，每回合一次或一場有限（低血大招 unlock: low 每場一次）', () => {
     const HARMLESS = new Set(['buff', 'status', 'cover'])
     const free: string[] = []
@@ -162,7 +162,7 @@ describe('F16：零傷害的敵方招式不能一回合連放', () => {
   })
 })
 
-describe('F16：蕾諾拉找得到、病房的老人帶得走', () => {
+describe('不變式 4877：F16：蕾諾拉找得到、病房的老人帶得走', () => {
   it('開頭的時段（19～3 點）她在夜鶯核心機房，門開著，附近的人列得到她；白天不在', () => {
     const g = formal()
     const st = clone(g.state)
@@ -194,7 +194,7 @@ describe('F16：蕾諾拉找得到、病房的老人帶得走', () => {
   })
 })
 
-describe('F16：看不到的選項正文不預告', () => {
+describe('不變式 4878：F16：看不到的選項正文不預告', () => {
   it('檢查哨、稽核、金章女僕：條件不到的那一條只在條件到了才看得到，正文沒有提它', () => {
     const text = (q: string, n: string): string => (questEntry(probe.k, q)!.nodes as unknown as Rec[]).find((x) => x.id === n)!.text as string
     const probe = newFormal()

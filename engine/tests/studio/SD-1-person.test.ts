@@ -22,7 +22,7 @@ function textOf(content: Rec, id: string, o: { tags?: string[]; mine?: Rec; peop
 }
 const AN = { id: 'npc_an', name: '小安', occupation: '修錶的人', note: '作者的備註' }
 
-describe('不變式（待編號）：任務設計師點名的人帶得到介紹，出現條件與保密照舊', () => {
+describe('不變式 4895：任務設計師點名的人帶得到介紹，出現條件與保密照舊', () => {
   it('有描述欄位用描述欄位，不帶世界書；編輯用的備註不送；認識的人寫名字', () => {
     const t = textOf({
       npc: [{ ...AN, personality: '話少。', background: '從外地來。', wants: '一間店。', lines: ['慢慢來。', '不急。'], knows: [{ npc: 'npc_bo', rel: '房東' }, { npc: 'npc_gone', rel: '誰' }] }, { id: 'npc_bo', name: '阿博' }],

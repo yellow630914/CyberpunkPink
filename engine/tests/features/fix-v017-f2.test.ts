@@ -1,7 +1,7 @@
 // 驗收測試：工單 fix-v017-waves 的 F2（平衡）。用正式基本包。
 //   ① 挑出來的敵人數值最多照委託的等級；指名的照自己的　② 內海首領的感載一個人進網時縮　⑤ 輿論戰的難度　⑦ 三個價錢　⑧ 首領的保證掉落、委託地圖的保險箱
 //   ③ 在 0ci-net-scale、④ 在 M2-fixer-pay、⑥ 在 B011 與 battle.test、陷阱與按鈕在 M3-netrun-nodes。
-// 不變式：待編號（交給總指揮）。
+// 不變式 4792、4795、4804～4807。
 import { describe, expect, it, vi } from 'vitest'
 import type { BattleUnit, UnitRef } from '../../src'
 import { ActionBlocked, Game, gridHere, openMap } from '../../src'
@@ -31,7 +31,7 @@ const fight = (foes: UnitRef[], grade: number, o: Rec = {}): BattleUnit[] => {
   return Object.values(g.battle!.units).filter((u) => u.side === 'foe')
 }
 
-describe('① 敵人的數值最多照委託的等級', () => {
+describe('不變式 4804：① 敵人的數值最多照委託的等級', () => {
   const pick = (grade: number): UnitRef => ({ from: 'enemy_pick', key: 'f2/boss', faction: 'chrome', rank: 'boss', grade }) as unknown as UnitRef
 
   it('熔爐只有 IV～V 級的首領：III 級委託借她來，數值照 III 級；IV 級委託照 IV 級', () => {
@@ -61,7 +61,7 @@ describe('① 敵人的數值最多照委託的等級', () => {
   })
 })
 
-describe('② 內海首領的感載一個人進網時縮（F13 重測後的倍率）', () => {
+describe('不變式 4795：② 內海首領的感載一個人進網時縮（F13 重測後的倍率）', () => {
   const loadOf = (id: string, allies: number): number => {
     const g = fresh(1)
     return enemyUnit(g.k, g.state, { from: 'enemy', id, grade: 3 }, { grade: 3, allyCount: allies, mode: 'net' }).load!.max!
@@ -73,28 +73,28 @@ describe('② 內海首領的感載一個人進網時縮（F13 重測後的倍�
   })
 })
 
-describe('③ I 級自己潛入的最後一層', () => {
+describe('不變式 4792：③ I 級自己潛入的最後一層', () => {
   it('規則表寫 2 精英＋2 雜兵；其餘的首領戰不變', () => {
     const enc = (RULES_PACK.content as Record<string, Rec[]>).netrun_rule![0]!.encounter as Rec
     expect([enc.boss_1, enc.boss]).toEqual([['elite', 'elite', 'minion', 'minion'], ['boss', 'minion', 'minion', 'minion']])
   })
 })
 
-describe('⑤ 輿論戰的難度', () => {
+describe('不變式 4805：⑤ 輿論戰的難度', () => {
   it('規則表：故事 −3、簡單 −2，其餘不變', () => {
     const rule = (RULES_PACK.content as Record<string, Rec[]>).opinion_rule!.find((r) => r.id === 'default')!
     expect(JSON.stringify(rule)).toMatch(/"story":-3,"easy":-2,"normal":0,"hard":1,"legend":2/)
   })
 })
 
-describe('⑦ 價錢', () => {
+describe('不變式 4805：⑦ 價錢', () => {
   it('剩槍管一箱 1,000、二手義體一箱 2,500；通行戒的定價不動', () => {
     const item = byId('item')
     expect(['cargo_starbelle_surplus_barrel_crate', 'cargo_stripper_used_cyber_crate', 'acc_pass_ring'].map((id) => item.get(id)!.price)).toEqual([1000, 2500, 230])
   })
 })
 
-describe('⑧ 首領的掉落', () => {
+describe('不變式 4806：⑧ 首領的掉落', () => {
   it('打贏軍士長（現實）拿到寫好的那一件；內海的首領拿到構裝', async () => {
     const lootOf = async (enemy: string, mode: string): Promise<string[]> => {
       const g = fresh(5)
@@ -111,7 +111,7 @@ describe('⑧ 首領的掉落', () => {
   })
 })
 
-describe('⑧ 委託地圖的保險箱', () => {
+describe('不變式 4807：⑧ 委託地圖的保險箱', () => {
   /** 站在俱樂部經理室的保險箱上；ext 是這份實例的附註（委託的寫 commission）。 */
   const at = (g: Game, ext: Rec): Game => {
     const map = byId('special_map').get('map_club')!

@@ -1,4 +1,4 @@
-// v0.1.7 F5 B11（dev/work/fix-v017-waves.md）：問到早期的事時選得進那一筆記憶，日常入帳類排後面。不變式（待編號）
+// v0.1.7 F5 B11（dev/work/fix-v017-waves.md）：問到早期的事時選得進那一筆記憶，日常入帳類排後面。不變式 4837～4839
 import { describe, expect, it } from 'vitest'
 import type { Feature, ReportDraft } from '../../src'
 import { makeActor, makeGame } from '../../src/testkit'
@@ -17,7 +17,7 @@ const setup = (rows: Row[]) => {
 const PAY: Row[] = Array.from({ length: 24 }, (_, i) => [2 + Math.floor(i / 2) + 6, i % 2 ? 20 : 10, `「第 ${i} 件差事」入帳：你實拿 ${100 + i} 信用點。`, 2])
 const OLD: Row = [2, 15, '阿葵在屋頂上把壞掉的收音機修好，送給了你。', 1]
 
-describe('不變式（待編號）：問到早期的事', () => {
+describe('不變式 4837：問到早期的事', () => {
   it('話裡講到那件事（沒說哪一天、說的字只有一部分一樣）：那一筆排第一', () => {
     expect(setup([OLD, ...PAY])('阿葵，那台收音機妳是在哪修好的？')[0]).toBe(OLD[2])
   })
@@ -62,7 +62,7 @@ const world = () => {
 }
 const node = (quest: string, id: string, summary: string): ReportDraft => draft({ kind: 'event', action: 'quest.node', timeline: [{ layer: 'meat', text: summary, tag: 'quest.node', data: { quest, node: id } }] as never, outcome: { result: 'ok', summary } })
 
-describe('不變式（待編號）：任務與事件的記憶記對人、看得出是哪一件事', () => {
+describe('不變式 4838：任務與事件的記憶記對人、看得出是哪一件事', () => {
   it('任務點：對象與個人線的本人在 who，在旁邊的隊友在 with；流竄 AI 的 id 不進 who', () => {
     const g = world()
     expect(memoryChanges(g.k, g.state, node('own', 'n', '十四個月：選了「找老海」。'))[0]).toMatchObject({ who: ['npc_f5_a', 'npc_f5_b'], with: ['npc_f5_c'], text: '十四個月：選了「找老海」。' })
@@ -84,7 +84,7 @@ describe('不變式（待編號）：任務與事件的記憶記對人、看得�
   })
 })
 
-describe('不變式（待編號）：沒記下是誰的、只是在旁邊的，對得上才選得到', () => {
+describe('不變式 4839：沒記下是誰的、只是在旁邊的，對得上才選得到', () => {
   const g = world()
   const add = (day: number, who: string[], text: string, beside?: string[]) => ({ op: 'npcs.memory.add', at: { day, hour: 9, minute: 0 }, who, text, weight: 1, ...(beside ? { with: beside } : {}) })
   g.commit(draft({ changes: [add(5, [], '十四個月：選了「找老海」。'), add(6, ['npc_f5_a'], '阿葵在車廠換油管，沒理你。', ['npc_f5_c']), add(7, ['npc_f5_c'], '一起吃了麵。'), add(8, [], '門口的事件：做完了。')] as never }))

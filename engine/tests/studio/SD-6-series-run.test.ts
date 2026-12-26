@@ -34,7 +34,7 @@ const itemOf = (d: SeriesDesign, key: string): SeriesPlanItem => d.plan!.items.f
 const BAD: FakeScriptEntry[] = [{ json: {} }, { json: {} }, { json: {} }]
 const good = (req: AiRequest) => goodReply(req)
 
-describe('不變式（待編號）：改大綱只影響改到的那一件；稿不會因為調先後而壞掉', () => {
+describe('不變式 4909：改大綱只影響改到的那一件；稿不會因為調先後而壞掉', () => {
   it('改先後、成功或失敗之後、好感門檻、系列的名字：沒有一件要重寫，稿原樣', () => {
     const d = written()
     for (const e of [
@@ -128,7 +128,7 @@ describe('不變式（待編號）：改大綱只影響改到的那一件；稿�
   })
 })
 
-describe('不變式（待編號）：系列分步驟寫，寫好的都留著，接著跑只送剩下的', () => {
+describe('不變式 4910：系列分步驟寫，寫好的都留著，接著跑只送剩下的', () => {
   it('大綱：一次請求、算在任務設計師的用量；AI 關著或沒拿到合格的稿時原本的都留著', async () => {
     const { fake, game } = newGame()
     const d = await sd6.runSeriesPlan(game, frozen(start()))
@@ -267,7 +267,7 @@ describe('不變式（待編號）：系列分步驟寫，寫好的都留著，�
   })
 })
 
-describe('不變式（待編號）：整組檢查的錯分回是哪一件，只把那一件回送一次', () => {
+describe('不變式 4911：整組檢查的錯分回是哪一件，只把那一件回送一次', () => {
   /** 世界裡沒有的物品：階段的檢查收（在目錄裡），整組試載入不收。 */
   const FAKE_ITEM = { kind: 'item' as const, who: '', amount: 0, item: 'it_fake_letter', qty: 1 }
   const broken = (): SeriesDesign => {
@@ -342,7 +342,7 @@ describe('不變式（待編號）：整組檢查的錯分回是哪一件，只�
   })
 })
 
-describe('不變式（待編號）：系列的草稿存得下來、讀得回來，壞掉的不會讓面板打不開', () => {
+describe('不變式 4912：系列的草稿存得下來、讀得回來，壞掉的不會讓面板打不開', () => {
   const view = () => worldView()
   it('存成純資料：沒有目錄、請求紀錄、錯誤的技術細節；讀回來稿、接線的資料都在，目錄照現在的世界重切', () => {
     const d: SeriesDesign = {

@@ -280,7 +280,7 @@ describe('聊天（6.1 節）', () => {
     expect(gift.reports[0]!.narration!.results).toEqual(['親密度（鮑勃）：+1', '失去：一束花'])
   })
 
-  it('聊成了才算今天聊過：第一次沒進展，之後聊成功照加（v0.1.7 F8；不變式待編號）', async () => {
+  it('聊成了才算今天聊過：第一次沒進展，之後聊成功照加（v0.1.7 F8；不變式 4801）', async () => {
     const { g } = make()
     know(g, 'npc_bob', 0)
     await act(g, 'npc_chat', 'npc_bob', 'fail')

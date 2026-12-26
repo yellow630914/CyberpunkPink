@@ -60,7 +60,7 @@ describe('邊界 ENEMIES 1.5 節（內海）：每一級每一種位階的蕾絲
     })
   }
 
-  it('首領的感載：一個人進網 ×0.75、兩人以上照表；雜兵與精英不縮；每一級的首領都不低於精英（v0.1.7 F13；不變式待編號）', () => {
+  it('首領的感載：一個人進網 ×0.75、兩人以上照表；雜兵與精英不縮；每一級的首領都不低於精英（v0.1.7 F13；不變式 4795）', () => {
     const load = (squad: number): number[] => foesAt(3, squad).map((u) => u.load!.max!)
     expect(load(1)).toEqual([33, 55, 58])
     expect(load(2)).toEqual([33, 55, 77])

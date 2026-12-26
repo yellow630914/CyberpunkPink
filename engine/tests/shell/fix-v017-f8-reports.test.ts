@@ -1,4 +1,4 @@
-// v0.1.7 F8（E-13「越玩越慢」）。不變式（待編號）：
+// v0.1.7 F8（E-13「越玩越慢」）。不變式 4864、4865：
 // 1. 紀錄裡的報告寫進去就凍結；複製整份狀態時放同一份。補正文（narration）是換一份新的、陣列也是新的：之前複製的那一份與照陣列快取的索引都不受影響。
 // 2. 存檔的文字和 JSON.stringify 逐字相同；讀檔之後的報告也是凍結的，接著玩、回退照舊。
 // 3. 只讀一條任務線（questOf）、只讀一件委託（jobOf、jobByRef、activeJobs、endsOf、pushedOf）的結果和整份讀出來再找的一樣，壞掉的資料也一樣；回傳的是複本，改它不動狀態。
@@ -18,7 +18,7 @@ const draftOf = (i: number): ReportDraft => ({
 })
 const play = (n: number): Game => { const { game } = makeGame(); for (let i = 0; i < n; i++) game.commit(draftOf(i)); return game }
 
-describe('紀錄裡的報告共用同一份（不變式待編號）', () => {
+describe('紀錄裡的報告共用同一份（不變式 4864）', () => {
   it('寫進去就凍結；提交、複製、畫面快照放同一份；想原地改會丟錯', () => {
     const g = play(5)
     const first = g.state.reports.at(-1)!
@@ -69,7 +69,7 @@ describe('紀錄裡的報告共用同一份（不變式待編號）', () => {
   })
 })
 
-describe('只讀要的那一件，和整份讀出來再找的一樣（不變式待編號）', () => {
+describe('只讀要的那一件，和整份讀出來再找的一樣（不變式 4865）', () => {
   const st = (ext: Rec): GameState => ({ ext }) as unknown as GameState
   const job = (i: number, status: string): Rec => ({
     id: `o${i}`, seq: i, fixer: 'fx', npc: 'n', title: `第 ${i} 件`, brief: 'b', commission: { id: `cm${i}`, stages: [{ name: '一' }] }, unknowns: [], terms: { reward: 1, pay: 'cash', cut: 0 },

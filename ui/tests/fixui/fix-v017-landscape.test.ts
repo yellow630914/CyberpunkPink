@@ -19,7 +19,7 @@ function mediaOf(s: string, head: string): string {
   return s.slice(i)
 }
 
-describe('不變式（待編號）：手機橫放時地圖、方向鍵、說明並排', () => {
+describe('不變式 4779、4780、4782：手機橫放時地圖、方向鍵、說明並排', () => {
   it('街區、副本、子網、住處的地圖都放在 .mapfit 裡，說明在 .mapinfo；地圖照剩下的地方量大小', () => {
     const main = src('screens/MainScreen.vue'), sub = src('screens/SubnetScreen.vue'), home = src('components/home/HomeMapPane.vue')
     expect(main.match(/class="panel cut map pad mapfit"/g)).toHaveLength(2)
@@ -46,7 +46,7 @@ describe('不變式（待編號）：手機橫放時地圖、方向鍵、說明�
   })
 })
 
-describe('不變式（待編號）：手機的子網不用往下捲就收得了播', () => {
+describe('不變式 4781：手機的子網不用往下捲就收得了播', () => {
   it('手機把收播鈕放在地圖上面那一列，直播列不再重複一顆；能不能收與原因照引擎', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
@@ -67,7 +67,7 @@ describe('不變式（待編號）：手機的子網不用往下捲就收得了�
   })
 })
 
-describe('不變式（待編號）：小項', () => {
+describe('不變式 4783、4784、4887：小項', () => {
   it('「大事」的說明和打開的視窗用同一個名字', () => {
     const bar = src('components/StatusBar.vue')
     expect(bar).toContain('件，打開區域地圖看`')

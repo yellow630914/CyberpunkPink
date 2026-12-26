@@ -56,7 +56,7 @@ const KEPT = [
   'favor.use', 'social.post', 'unreg.order', 'unreg.window', 'auction.ref', 'idol.guard', 'director.window',
 ]
 
-/** 有路由、但只有一種結果走日常的（路由的 when）：門沒打開（v0.1.7 F8；不變式待編號）；打開的照舊寫，所以同時在 KEPT。 */
+/** 有路由、但只有一種結果走日常的（路由的 when）：門沒打開（v0.1.7 F8；不變式 4803）；打開的照舊寫，所以同時在 KEPT。 */
 const PARTLY = ['grid.unlock']
 
 const floorOf = (g: { state: { seq: { floor: number } } }) => g.state.seq.floor

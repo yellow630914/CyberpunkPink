@@ -1,4 +1,4 @@
-// v0.1.7 F5（dev/work/fix-v017-waves.md；B1、B4、B5、B9、B15、決定 18、20）：送給 AI 的請求。不變式（待編號）
+// v0.1.7 F5（dev/work/fix-v017-waves.md；B1、B4、B5、B9、B15、決定 18、20）：送給 AI 的請求。不變式 4841～4847
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -54,7 +54,7 @@ const loreSent = (p: Rec): Rec[] => p.composed.lore.filter((h: Rec) => h.status 
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('不變式（待編號）：任務開頭的請求帶著對象的世界書全文，隊友是短版', () => {
+describe('不變式 4841：任務開頭的請求帶著對象的世界書全文，隊友是短版', () => {
   it('找人談開頭的線、三位隊友', () => {
     const g = setup(MATES)
     const got = loreSent(preview(g, start(NPC_LINE)))
@@ -85,7 +85,7 @@ describe('不變式（待編號）：任務開頭的請求帶著對象的世界�
   })
 })
 
-describe('不變式（待編號）：身邊的名單', () => {
+describe('不變式 4842：身邊的名單', () => {
   const crowd = (g: Game, ids: string[]): void => { vi.spyOn(g.k.grid, 'peopleProviders').mockReturnValue([{ owner: 't', fn: (ctx: Rec) => ids.map((id, i) => ({ id, name: `人${i}`, at: [ctx.at.x + i, ctx.at.y], npcRole: 1 })) }] as never) }
   const near = (list: string[]): string[] => list.filter((r) => r.startsWith('身邊：'))
   it('這一次的對象排最前面、不被四位的上限擠掉；隊友不佔名額，狀況寫在隊伍那一行', () => {
@@ -139,7 +139,7 @@ describe('不變式（待編號）：身邊的名單', () => {
   })
 })
 
-describe('不變式（待編號）：上一段的正文', () => {
+describe('不變式 4843：上一段的正文', () => {
   const told = (g: Game, d: ReportDraft, text: string): void => { const [r] = g.commit(d); g.commit({ kind: 'system', action: 't', location: {}, party: [], timeline: [], changes: [{ op: 'narration', report: r!.id, text }], outcome: { result: 'ok', summary: 'x' } } as never) }
   const step = (q: Rec, action = 'quest.node'): ReportDraft => ({ ...start(q), action, timeline: [{ layer: 'meat', actor: 'pc', text: '做完了。', tag: action, data: { quest: q.id, node: q.nodes[0].id } }], narration: undefined }) as ReportDraft
   const OTHER = quest((q) => q.start?.kind === 'npc' && q.id !== NPC_LINE.id)
@@ -170,7 +170,7 @@ describe('不變式（待編號）：上一段的正文', () => {
   })
 })
 
-describe('不變式（待編號）：車的座位、身上的義體、人不在場', () => {
+describe('不變式 4844：車的座位、身上的義體、人不在場', () => {
   it('座位數一律寫；坐不下的隊友寫名字，留在外面的不算；不限制', () => {
     const g = setup(MATES)
     const bike = C.vehicle!.find((v) => v.seats === 2)!, car = C.vehicle!.find((v) => v.seats === 4)!
@@ -201,7 +201,7 @@ describe('不變式（待編號）：車的座位、身上的義體、人不在�
   })
 })
 
-describe('不變式（待編號）：對象不在身邊時，請求寫明是用傳訊還是約在這裡，<cast> 與 <here> 一致', () => {
+describe('不變式 4845：對象不在身邊時，請求寫明是用傳訊還是約在這裡，<cast> 與 <here> 一致', () => {
   const dataOf = (p: Rec): string => p.request.messages.map((m: Rec) => (typeof m.content === 'string' ? m.content : (m.content as Rec[]).map((b) => b.text ?? '').join('\n'))).join('\n')
   const lineRows = (all: string, name: string): string[] => all.split('\n').filter((r) => r.includes(name) && /^(?:npc_\w+：|身邊：|傳訊：)/.test(r))
   it('人不在身邊就開頭（只有傳訊做得到）：兩段都寫傳訊，不列成身邊；站在旁邊談的不寫', () => {
@@ -228,7 +228,7 @@ describe('不變式（待編號）：對象不在身邊時，請求寫明是用�
   })
 })
 
-describe('不變式（待編號）：任務第二步以後帶得到上一步的結果', () => {
+describe('不變式 4846：任務第二步以後帶得到上一步的結果', () => {
   const step = (quest: string, node: string, text: string): ReportDraft => ({ kind: 'event', action: 'quest.node', location: {}, party: [], timeline: [{ layer: 'meat', text, tag: 'quest.node', data: { quest, node, branch: '甲', outcome: 'success' } }], changes: [], outcome: { result: 'success', summary: `成功。${text}` }, narration: { story: ['任務「測試線」的任務點「見面」：長長的一段。', '你選了「甲」。', `結果：${text}`] } }) as ReportDraft
   const prevStep = (g: Game, line: Rec | undefined): string[] => rows(g, 'continuity', { line }).filter((r) => r.startsWith('上一步'))
   const other = (g: Game): void => { const [r] = g.commit(step('fx_other', 'a', '別條線的事。')); g.commit({ kind: 'system', action: 't', location: {}, party: [], timeline: [], changes: [{ op: 'narration', report: r!.id, text: '別條線的正文。' }], outcome: { result: 'ok', summary: 'x' } } as never) }
@@ -277,7 +277,7 @@ describe('不變式（待編號）：任務第二步以後帶得到上一步的�
   })
 })
 
-describe('不變式（待編號）：規則時間自動開頭的線，日誌那一行帶第一步', () => {
+describe('不變式 4847：規則時間自動開頭的線，日誌那一行帶第一步', () => {
   it('摘要寫第一步的標題與內容；還是 system 報告，不送寫正文', () => {
     const fx = (id: string, title: string, text: string): Rec => ({ id, title, summary: '一條。', line: 'fixer', start: { kind: 'auto' }, nodes: [{ id: '1', title: '床邊的讀數', kind: 'story', at: { where: 'block', block: 'b_rustbelt_mech_graveyard' }, text, success: { complete: true } }] })
     const g = new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: { ...C, quest: [] } }, { id: 'f5', content: { quest: [fx('fx_f5w', '病房', '老人的手腕上黏著三片貼片。')] } }] as never, strict: true, ai: { ai: 0 }, promptDefaults: PROMPT_DEFAULTS } as never)

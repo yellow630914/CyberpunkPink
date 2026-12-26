@@ -1,4 +1,4 @@
-// v0.1.7 F4（測試 Q6）：任務視窗都離得開、按了沒開起來看得到原因。不變式（待編號）：
+// v0.1.7 F4（測試 Q6）：任務視窗都離得開、按了沒開起來看得到原因。不變式 4829、4830：
 // 任務點帶出來的成人場景，確認框有「先不做」（Esc、返回同樣），按了回到任務還沒做的樣子；不是任務點開的沒有這顆、照舊鎖住。
 // 按下任務的動作卻開不起來時，原因留在視窗裡（不只是一閃而過的提示）。
 import { expect, it, vi } from 'vitest'
@@ -37,7 +37,7 @@ async function start(node: Rec) {
   return { pinia, e }
 }
 
-it('任務點帶出來的場景：確認框有「先不做」，按了場景沒了、任務點還開著，再開一次還是進得來', async () => {
+it('不變式 4829：任務點帶出來的場景：確認框有「先不做」，按了場景沒了、任務點還開著，再開一次還是進得來', async () => {
   const { pinia, e } = await start({ kind: 'story', tags: ['male_partner'], text: '樓長請你留下來。', adult_scene: { when: 'always', gate: 'fixed', nature: 'mutual', role: 'none', goal: 'none', circles: [['$pc', 'npc_cy_elder']] }, success: { set_flags: ['oth_cy_key'] } })
   expect(e.scene.active()).toBe(true)
   const page = await html(pinia, AdultSceneScreen, {}, '/scene?from=/')
@@ -54,7 +54,7 @@ it('任務點帶出來的場景：確認框有「先不做」，按了場景沒�
   expect(e.scene.active()).toBe(true)
 })
 
-it('不是任務點開的場景：沒有「先不做」，照舊鎖住', async () => {
+it('不變式 4829：不是任務點開的場景：沒有「先不做」，照舊鎖住', async () => {
   const s = await setup()
   expect(s.e.scene.cancelBlock()).toContain('可以進入，或略過')
   const page = await html(s.pinia, AdultSceneScreen, {}, '/scene?from=/')
@@ -66,7 +66,7 @@ it('不是任務點開的場景：沒有「先不做」，照舊鎖住', async (
   expect(busy).not.toContain('aria-label="返回"')
 })
 
-it('輿論戰開不起來：原因寫在任務視窗裡，視窗還放得下；放下就清掉', async () => {
+it('不變式 4830：輿論戰開不起來：原因寫在任務視窗裡，視窗還放得下；放下就清掉', async () => {
   const topic = { id: 'tp_x', name: '常務的女兒', kind: 'ignite', scores: {}, involves: { factions: [], people: [], types: [] }, rounds: 4 }
   const { pinia, e } = await start({ kind: 'opinion', text: '開播。', opinion: { setup: { topic, foe: 'pr_nobody', strength: 2 } }, success: { set_flags: ['oth_cy_key'] } })
   const m = mountHeadless(QuestDialog, {}, [pinia])

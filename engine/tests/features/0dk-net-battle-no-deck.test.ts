@@ -124,7 +124,7 @@ describe('核心：誰上得了這個戰場（battleEntryBlock、battleEntrants�
     expect(battleEntrants(g.k, g.state, ['pc', 'a', 'b', 'c'], 'meat')).toEqual({ in: ['pc', 'a', 'b', 'c'], out: [] })
   })
 
-  it('內海：身上有還沒過期的燒傷（net_burn）進不去，寫誰、還要多久；過期了照常；現實不看（v0.1.7 F13；不變式待編號）', () => {
+  it('內海：身上有還沒過期的燒傷（net_burn）進不去，寫誰、還要多久；過期了照常；現實不看（v0.1.7 F13；不變式 4793）', () => {
     const g = kOf(true, [{ id: 'npc_joe', name: '喬', role: 'companion', ext: { t_deck: 1 } }])
     g.state.actors.pc!.ext.t_deck = 1
     const now = toMinutes(g.state.time)
@@ -181,7 +181,7 @@ describe('任務的 netfight：只帶進得了內海的人；一個都進不去�
     expect(useOf(g, '越牆者')?.block).toBe(`${PC_NO_DECK}喬沒有橋，不能在內海戰鬥。`)
   })
 
-  it('燒傷中的人留在外面、別人照打；只有一個人時這一步灰掉，過了那段時間又做得了，任務不會卡死（v0.1.7 F13；不變式待編號）', () => {
+  it('燒傷中的人留在外面、別人照打；只有一個人時這一步灰掉，過了那段時間又做得了，任務不會卡死（v0.1.7 F13；不變式 4793）', () => {
     const burn = (g: G, id: string) => { g.state.actors[id]!.conditions = [{ id: 'net_burn', until: toMinutes(g.state.time) + 60 }] as never }
     const two = rig({ nodes: [NET_NODE], pc: { t_deck: 1 }, joe: { t_deck: 1 } })
     burn(two, 'npc_joe')
@@ -201,7 +201,7 @@ describe('任務的 netfight：只帶進得了內海的人；一個都進不去�
     expect(allyActors(g)).toEqual(['pc'])
   })
 
-  it('寫好的敵人照進場的人數縮（不算留在外面的），開戰那一拍說一句；現實戰照寫的（v0.1.7 F17；不變式待編號）', () => {
+  it('寫好的敵人照進場的人數縮（不算留在外面的），開戰那一拍說一句；現實戰照寫的（v0.1.7 F17；不變式 4794）', () => {
     const foesOf = (g: G): number => Object.values(g.state.battle!.units).filter((u) => u.side === 'foe').length
     const g = rig({ nodes: [{ ...NET_NODE, netfight: { foes: [{ en: 'en_hound', n: 4 }], grade: 1 } }], pc: { t_deck: 1 }, joe: {} })
     open(g, 'n')

@@ -1,4 +1,4 @@
-// v0.1.7 F4（dev/work/verify-v017-C.md 的 C8c、C9）：右欄「下一步」先每條線各一步；自動跳出的視窗排隊，不疊在一起蓋住「開戰」。不變式（待編號）。
+// v0.1.7 F4（dev/work/verify-v017-C.md 的 C8c、C9）：右欄「下一步」先每條線各一步；自動跳出的視窗排隊，不疊在一起蓋住「開戰」。不變式 4831～4833。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuestLogGroup } from '@engine/src/features/quest'
 import { BATTLE_SETUPS } from '@engine/src/testkit'
@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
 })
 
-describe('C8c：下一步先每條線各一步', () => {
+describe('不變式 4832：C8c：下一步先每條線各一步', () => {
   const q = (id: string, steps: number, o: Record<string, unknown> = {}) => ({ id, title: id, summary: '', line: 'main', status: 'active', since: 1, day: null, new: false, seen: true, done: [], missed: [], open: Array.from({ length: steps }, (_, i) => ({ node: `${id}${i + 1}`, title: '點', where: null })), ...o })
   const log = (...quests: unknown[]): QuestLogGroup[] => [{ line: 'main', name: '主線', quests }] as unknown as QuestLogGroup[]
   it('四步的線不佔掉別條線的位子；還有位子才補第二步；還沒開的下一步（next）也算一步', () => {
@@ -29,13 +29,13 @@ describe('C8c：下一步先每條線各一步', () => {
   })
 })
 
-describe('C1c：那個人在自己隊上時，任務標記也直接開和他的對話', () => {
+describe('不變式 4831：C1c：那個人在自己隊上時，任務標記也直接開和他的對話', () => {
   it('pickMarker 認得隊員（隊員不在「附近的人」名單裡）', () => {
     expect(mainSrc).toContain('e.state.party.includes(m.where.id) || e.people.nearby()')
   })
 })
 
-describe('C9：自動跳出的視窗排隊', () => {
+describe('不變式 4833：C9：自動跳出的視窗排隊', () => {
   const CARD = { how: 'seen', title: '被看到了', group: 'g', name: '守衛', why: null, faction: null, foes: [{ name: '保安', grade: 1, count: 2 }], by: 'g1', zone: null, found: '他看見你了。', first: 'foe', reinforce: 0, choices: [{ id: 'engage', label: '開戰', block: null }] }
 
   it('9a：事件（或任務的結果）開著時遭遇卡、選面視窗先不畫，關掉再出現；設定開著時遭遇卡也讓', async () => {

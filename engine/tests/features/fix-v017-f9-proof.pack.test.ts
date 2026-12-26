@@ -1,4 +1,4 @@
-// v0.1.7 F9（dev/work/fix-v017-waves.md；dev/work/proof-v017.md；決定 17）：校對。不變式（待編號）。
+// v0.1.7 F9（dev/work/fix-v017-waves.md；dev/work/proof-v017.md；決定 17）：校對。不變式 4867～4869。
 // 正式內容包：任務結局都有一句敘事、要付錢的選項把金額寫在標籤上、澪晚上見得到。
 // 引擎：登場角色的 pick.party（同行的人／人在別處的人）、戰敗事件的 bridge（主角沒有橋時不挑）。
 
@@ -27,7 +27,7 @@ const fx = (g: Game, effects: Rec[]): void => {
   g.commit({ kind: 'system', action: 'test.fx', location: clone(g.state.location), party: [], timeline: [], changes: r.changes, outcome: { result: 'ok', summary: '測試' } })
 }
 
-describe('不變式（待編號）：任務的字', () => {
+describe('不變式 4867：任務的字', () => {
   it('每一個結局都有一句給玩家看的敘事（結局的 reward.text 或 summary），不只有標題', () => {
     const bare: string[] = []
     let n = 0
@@ -54,7 +54,7 @@ describe('不變式（待編號）：任務的字', () => {
   })
 })
 
-describe('不變式（待編號）：澪、戰敗事件的橋（正式內容包）', () => {
+describe('不變式 4868：澪、戰敗事件的橋（正式內容包）', () => {
   let g: Game
   let base: GameState
   const reset = (): void => { Object.assign(g.state, structuredClone(base)); g.undo.clear() }
@@ -105,7 +105,7 @@ describe('不變式（待編號）：澪、戰敗事件的橋（正式內容包�
   })
 })
 
-describe('不變式（待編號）：登場角色的 pick.party', () => {
+describe('不變式 4869：登場角色的 pick.party', () => {
   const PEOPLE = ['npc_t1', 'npc_t2', 'npc_t3'].map((id, i) => ({ id, name: `甲乙丙`[i]!, kind: 'citizen', gender: 'female', age: 25 }))
   const game = (): Game => {
     const g = makeGame({ features: allFeatures(), content: [CORE_PACK, { id: 'f9', content: { npc: PEOPLE } }] as unknown as ContentPack[], seed: 11 }).game
