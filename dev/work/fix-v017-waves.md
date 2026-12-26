@@ -74,3 +74,9 @@
 - 獎懲偏大：`oth_graduation`「燒掉備份」緋櫻好感 +30；`fx_lian` 收押金野良敵對 +14（敵對倍率 F3 已改，重看）。
 - （F9 交回）`hm_door_eden_recovery` 簽約後欠帳沒有銷；`ab_sig_team_hit_police_inspector`「全員注意」沒有每回合一次的限制，AI 會一直喊；`bq_lenora` 沒有認識的地方（決定 11 要補 `si_ngc_lenora`）也沒有出沒。
 - （F14 交回）LURE_EVENTS 約 40 件 `*_dream` 與 `wa_kiss_onset_night` 坐著喘口氣也抽得到：匯入時把「長休醒來」轉成 `slept_within`。機甲修理係數沒匯入：改說明，不改價（引擎一律 1）。
+
+## F17 任務輿論戰與內海戰變好打（使用者 2026-12-26 核准）
+- `pr_actions.json` 否認 1→2；12 場強度寫成 1（清單見 `balance-v017-retest.md`）；任務點寫死的內海敵人照進場人數減弱，和委託同一套；改完重量。
+
+## F18 伊甸契約由玩家選（使用者 2026-12-26 核准）
+- 欠繳滿 4 週不自動簽；同一次結帳後一定由 `hm_door_eden_recovery` 上門。拒絕後欠款還在，下週再來。簽了就銷掉帳單欠款（F16 已做的那段搬到這條路）。
