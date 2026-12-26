@@ -72,3 +72,5 @@
 - 彈坑灣機師路線邀請框每次進街區都跳，框開著不能睡覺：看過一次就不要再自動跳。
 - 選項有條件而不顯示：`oth_dolly` 2、`fx_lian` 3 敘述提到的做法畫面上沒有；敘述不要預告看不到的選項。`oth_ward` 選「帶他走」人沒帶走。`fx_lian` 選「借」要等 8 週沒說。
 - 獎懲偏大：`oth_graduation`「燒掉備份」緋櫻好感 +30；`fx_lian` 收押金野良敵對 +14（敵對倍率 F3 已改，重看）。
+- （F9 交回）`hm_door_eden_recovery` 簽約後欠帳沒有銷；`ab_sig_team_hit_police_inspector`「全員注意」沒有每回合一次的限制，AI 會一直喊；`bq_lenora` 沒有認識的地方（決定 11 要補 `si_ngc_lenora`）也沒有出沒。
+- （F14 交回）LURE_EVENTS 約 40 件 `*_dream` 與 `wa_kiss_onset_night` 坐著喘口氣也抽得到：匯入時把「長休醒來」轉成 `slept_within`。機甲修理係數沒匯入：改說明，不改價（引擎一律 1）。
