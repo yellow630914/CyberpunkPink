@@ -29,7 +29,7 @@
 //   遠端傳訊三種行動 npcs.msg.chat／news／meet（msg.ts；認識的人不在身邊也能傳訊，當面的互動仍要相鄰）；規則表 npc_interact_rule 多 far_kinds 與 msg。
 
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, NpcSpawnAnswer, NpcSpawnQuery, ReportDraft } from '../../core'
-import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf, thenOf } from '../../core'
+import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf, thenOf, toMinutes } from '../../core'
 import { installNpcsAi, meetForms } from './ai'
 import { npcPatch, npcSheet } from './body'
 import { installCells } from './cells'
@@ -507,10 +507,26 @@ function topTagPool(k: Kernel, state: GameState, axis: string): string[] {
   return out.sort()
 }
 
+/** 問別的功能註冊的條件；沒有人註冊是 false。 */
+const asks = (k: Kernel, state: GameState, c: { kind: string } & Record<string, unknown>): boolean =>
+  k.conditions.kinds().includes(c.kind) && k.conditions.test(c as Condition, { state, stats: k.stats, timeRules: k.timeRules, ...(state.pc ? { actor: state.pc } : {}) })
+
+/** 這個人現在和主角同行：在隊上，或這一趟召集時排的同行。 */
+const alongside = (k: Kernel, state: GameState, id: string): boolean => state.party.includes(id) || asks(k, state, { kind: 'in_tagalong', who: id })
+
+/** 人在別處、自己來得了：不同行、不住在主角家、身上沒有被抓、在忙、躲風頭的狀態（會按門鈴、會在街上被撞見的人；v0.1.7 校對 §5.4）。 */
+const ABSENT = ['arrested', 'busy', 'lying_low']
+function elsewhere(k: Kernel, state: GameState, id: string): boolean {
+  if (alongside(k, state, id) || asks(k, state, { kind: 'home_resident', npc: id })) return false
+  const now = toMinutes(state.time)
+  return !(state.actors[id]?.conditions ?? []).some((c) => ABSENT.includes(c.id) && (c.until === undefined || c.until > now))
+}
+
 /**
  * cast 的 pick（M7-engine-I IM4／GG-9／BQ16；dev/adr/0056 第二節）：照規則挑一位。
  * 候選：寫了 top_tag 是那條軸上主角狀態最高的標籤對應的流竄 AI（不必認識）；其餘是主角認識的人。和 known 一起寫的，known 的篩選照算。
  * roster（名冊上，條件 in_roster）、gate_waiting（停在要關係事件的門檻）、relation_step（停在關係線的下一步；寫數字只收那一步）都要成立。
+ * party（v0.1.7）：true 只收同行的（隊上或這一趟的同行）；false 只收人在別處、來得了的（elsewhere）。
  * 剩好幾位時照種子抽一位（同一件事、同一個代號、同一天抽到同一位；top_tag 同分也是這樣抽）；一位都沒有用 otherwise（查得到的固定 NPC），再沒有就不答（導演用臨時角色）。
  */
 function castPick(k: Kernel, state: GameState, event: string, role: string, pick: Record<string, unknown>, known: Record<string, unknown>): { actor: string; changes?: Change[] } | undefined {
@@ -520,6 +536,7 @@ function castPick(k: Kernel, state: GameState, event: string, role: string, pick
   const ok = knownPool(k, state, base, known).filter((id) => {
     if (pick.roster === true && !(rosterOn && k.conditions.test({ kind: 'in_roster', who: id } as Condition, ctxOf(id)))) return false
     if (pick.gate_waiting === true && !gateWaiting(k, state, id)) return false
+    if (typeof pick.party === 'boolean' && !(pick.party ? alongside(k, state, id) : elsewhere(k, state, id))) return false
     if (pick.relation_step !== undefined) {
       const step = lineWaiting(k, state, id)
       if (step === null || (typeof pick.relation_step === 'number' && step !== pick.relation_step)) return false
@@ -787,6 +804,10 @@ export const npcsFeature: Feature = {
       if (kind === 'scene' && origin.ext?.event_open === true) return // 事件還有下一段（4502）：等事件自己收尾
       return Object.values(state.actors).some((a) => a.ext[TEMP_FLAG] === true) ? { changes: [{ op: 'npcs.sweep' }] } : undefined
     })
+
+    // 進場前先不做（v0.1.7）：這一場沒有 activity.end，為它生的臨時對象在這裡清掉
+    k.hooks.on('scene.cancel', OWNER, ({ state, origin }) =>
+      (origin.ext?.event_open !== true && Object.values(state.actors).some((a) => a.ext[TEMP_FLAG] === true) ? { changes: [{ op: 'npcs.sweep' }] } : undefined))
 
     // ---- 建角的第 5 步（M4-creation-lifepath）：生命軌跡裡有關係的人（掛點 creation.step 由 features/creation 宣告，這裡只認名字） ----
     ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('creation.step', OWNER, ((p: Parameters<typeof answerLifepath>[1]) => answerLifepath(k, p, { buildActor: (n) => buildActor(k, n) })) as never)

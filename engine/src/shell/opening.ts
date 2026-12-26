@@ -107,6 +107,7 @@ export function openingInputOf(k: Kernel, state: GameState, covered: readonly Re
     // 合成的那幾份從錨開始排在後面：前文只到錨之前（r54 R1-3）
     at: anchor.id,
     ...storyPart(parts.story),
+    ...(cast.length > 0 ? { cast: [...new Set(cast)] } : {}),
     ...bystandersPart(bystandersFor(k, state, [...ids, ...state.party])),
   }
 }

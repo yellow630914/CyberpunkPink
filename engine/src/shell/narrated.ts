@@ -17,8 +17,11 @@ import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { bystandersPart, nextPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
 import { afterStateOf, draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, inNetNow, leftOutside, narrateFrame, peopleFor, staysOut } from './ai/people'
+import { lineOfReport, msgOpener } from './ai/flow'
 import { hereTimeRow } from './ai/promptData'
+import { questHere } from '../features/quest'
 import { proseState } from './arrival'
+import { awayNote } from './whereabouts'
 import { NET_ACTIVITIES } from '../features/scene'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
@@ -85,6 +88,9 @@ export function outsideOf(k: Kernel, state: GameState, draft: ReportDraft): Acto
   return into ? staysOut(at, isRecord(into.setup) ? into.setup.party : undefined) : []
 }
 
+/** 對象可能在別處的報告（action 的開頭）：委託結束（出過場的人）、輿論戰（對手）。 */
+const AWAY_ACTIONS: readonly string[] = ['commission.', 'opinion.']
+
 /**
  * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
  * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，再接掛點 relate.cast 的回答（這一份的對象：
@@ -113,7 +119,17 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
   // 網內的地點與存在（掛點 ai.net；0cv）：結束時在網內照結束時，否則照開始時（draftNetOf）；這一份的對象是網內的存在（例：搭話的流竄 AI）時也列進 people
   const net = draftNetOf(k, state, draft, [...found.map((p) => p.id), ...cast])
   const outside = outsideOf(k, state, draft)
-  const people = [...found, ...net.beings.filter((b) => cast.includes(b.id) && !found.some((p) => p.id === b.id)).map((b) => ({ id: b.id, name: b.name }))]
+  // 世界書的對象（v0.1.7 B1）：relate.cast 的回答；成人的報告裡上場的人全部是對象（隊友也是）。其餘不是隊友的人組裝時從 people 補
+  const subjects = [...new Set([...cast, ...(draft.adult ? draft.party.map((p) => p.id) : [])])].filter((id) => id !== state.pc)
+  const told = lineOfReport(draft)
+  const msg = told?.start ? msgOpener(k, state, draft) : undefined
+  const line = told && msg !== undefined ? { ...told, msg } : told
+  // 對象人不在主角這一處時寫他現在在哪（v0.1.7 B5）；只有寫的是遠處的人的報告（委託結束、輿論戰）才看：事件、任務、打工的對象就在眼前
+  const placed = AWAY_ACTIONS.some((a) => (draft.action ?? '').startsWith(a)) ? found.map((p) => {
+    const where = cast.includes(p.id) && !at.party.includes(p.id) && !questHere(k, at).includes(p.id) ? awayNote(k, at, p.id) : undefined
+    return where ? { ...p, where } : p
+  }) : found
+  const people = [...placed, ...net.beings.filter((b) => cast.includes(b.id) && !found.some((p) => p.id === b.id)).map((b) => ({ id: b.id, name: b.name }))]
   return {
     mode,
     report: {
@@ -132,6 +148,8 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
     ...storyPart(draft.narration?.story),
     ...(direction ? { direction } : {}),
     ...(outside.length > 0 ? { outside } : {}),
+    ...(subjects.length > 0 ? { cast: subjects } : {}),
+    ...(line ? { line } : {}),
     ...bystandersPart(bystandersFor(k, proseState(k, state, draft) ?? state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast])),
   }
 }

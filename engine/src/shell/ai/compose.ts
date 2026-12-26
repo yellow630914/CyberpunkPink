@@ -335,6 +335,7 @@ export function composePrompt(
   const defaults = env?.defaults ?? EMPTY_PROMPT_DEFAULTS
   const set = env?.promptset ?? null
   const state = beforeReport(env?.state, prompt.at)
+  const when = prompt.at !== undefined ? env?.state?.reports?.find((r) => r.id === prompt.at)?.time?.start : undefined
   const keys = target === def.id ? [def.id] : [target, def.id]
   const on = new Set(prompt.on ?? [])
   const pick = <T>(f: (key: string) => T | undefined): T | undefined => {
@@ -445,6 +446,9 @@ export function composePrompt(
   const form: 'full' | 'brief' = setSw?.form ?? defSw?.form ?? (spec.prose ? 'full' : 'brief')
   let lore: LoreHit[] = []
   if (spec.lore !== false && env?.k && state && (loreOn || o.explain === true)) {
+    // 這場的對象：任務說的在前，再來是這一次涉及的人裡不是隊友的；其餘跟著的隊友送短版
+    const cast = [...new Set([...(prompt.cast ?? []), ...(prompt.who ?? []).filter((id) => !state.party?.includes(id))])].filter((id) => id !== state.pc)
+    const mates = (state.party ?? []).filter((id) => id !== state.pc && !cast.includes(id) && !prompt.outside?.includes(id))
     const keep = memo ? memo.items.filter((i) => i.kind === 'lore').map((i) => i.ref) : []
     const q: LoreQuery = {
       state, task: def.id, target, adult: o.adult, scan, budget: LORE_BUDGET,
@@ -452,6 +456,7 @@ export function composePrompt(
       ...(setLore !== undefined ? { taskLore: setLore } : {}),
       explain: o.explain === true,
       ...(loreOn ? {} : { off: true as const }), form, ...(keep.length > 0 ? { keep } : {}),
+      ...(cast.length > 0 ? { cast } : {}), ...(mates.length > 0 ? { mates } : {}),
     }
     const changed = env.k.strict ? readGuard(state) : null
     const answers = env.k.hooks.run('ai.lore', q)
@@ -468,7 +473,7 @@ export function composePrompt(
   // ---- 注入配方的 <data>（場景層的三種不進來）
   let dataText = ''
   if (recipe?.length && env?.k && state) {
-    dataText = dataBody(recipeData(env.k, state, recipe, tune, { task: def.id, target, who: prompt.who ?? [], adult: o.adult, scan, ...(prompt.said ? { said: prompt.said } : {}), ...(prompt.outside ? { outside: prompt.outside } : {}) }))
+    dataText = dataBody(recipeData(env.k, state, recipe, tune, { task: def.id, target, who: prompt.who ?? [], adult: o.adult, scan, ...(prompt.said ? { said: prompt.said } : {}), ...(prompt.outside ? { outside: prompt.outside } : {}), ...(prompt.line ? { line: prompt.line } : {}), ...(when ? { when } : {}) }))
   }
 
   // ---- 場景層（scene.ts）：配方有場景層的種類，或有觸發的世界書

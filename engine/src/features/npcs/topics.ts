@@ -25,10 +25,22 @@ declare module '../../core' {
      * block 是灰掉的原因；act 是回答的功能自己的入口識別（npcs 只把它交出去）。回答要從狀態導出，唯讀。
      */
     'npcs.topics': [{ state: GameState; npc: string }, Topic[] | void]
+    /**
+     * 現在在找誰（npcs 宣告、問；v0.1.7）：回主角現在有事要當面找的人的 id（任務開頭或進行中的任務點掛在他身上）。
+     * 他在這一塊街上時，視野外也列在附近的人（和約好見面的人同一個做法）。回答要從狀態導出，唯讀。
+     */
+    'npcs.sought': [{ state: GameState }, string[] | void]
   }
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 現在有事要當面找的人（掛點 npcs.sought 的回答合起來）。 */
+export function soughtIds(k: Pick<Kernel, 'hooks'>, state: GameState): Set<string> {
+  const out = new Set<string>()
+  for (const { result } of k.hooks.run('npcs.sought', { state })) if (Array.isArray(result)) for (const id of result as unknown[]) if (isText(id)) out.add(id)
+  return out
+}
 
 /** 這個人現在的話題：每個回答的功能各給一串，照註冊順序接起來，同 id 只留第一個。 */
 export function topicsOf(k: Pick<Kernel, 'hooks'>, state: GameState, npc: string): Topic[] {

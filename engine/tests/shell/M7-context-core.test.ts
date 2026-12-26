@@ -311,16 +311,25 @@ describe('2207：黏著（scene.cache 開的任務）', () => {
     expect(moved.composed.scene!.rebuilt).toBe(true)
     expect(moved.composed.scene!.blocks.every((b) => b.status === 'new')).toBe(true)
     expect(refs(moved, 'person')).toEqual(['p_b'])
-    // 兩個地點 + 10 個人 = 12 塊；再多一個人就是 13 塊：重排
-    expect(SCENE_MAX_BLOCKS).toBe(12)
-    // 人的 count 放到 12，才挑得到 11 個人
-    const big = setup({ w: world({ placeGuilds: false }), tasks: [{ task: 'ctx_probe', recipe: SCENE_RECIPE({ person: { count: [12, 0, 20] } }), scene: { cache: true } }] })
-    const ten = Array.from({ length: 10 }, (_, i) => `p_${String.fromCharCode(97 + i)}`)
-    await run(big, 'ctx_probe', { who: ten })
-    expect(preview(big, 'ctx_probe', { who: ten }).composed.scene!.rebuilt).toBe(false)
-    expect(preview(big, 'ctx_probe', { who: ten }).composed.scene!.blocks).toHaveLength(12)
-    const more = preview(big, 'ctx_probe', { who: [...ten, 'p_z'] })
+    // 兩個地點 + 14 個人 = 16 塊；再多一個人就是 17 塊：重排（v0.1.7：隊友的世界書短版也佔塊，12 調成 16）
+    expect(SCENE_MAX_BLOCKS).toBe(16)
+    // 人的 count 放到 16，才挑得到 15 個人
+    const big = setup({ w: world({ placeGuilds: false }), tasks: [{ task: 'ctx_probe', recipe: SCENE_RECIPE({ person: { count: [16, 0, 20] } }), scene: { cache: true } }] })
+    const many = Array.from({ length: 14 }, (_, i) => `p_${String.fromCharCode(97 + i)}`)
+    await run(big, 'ctx_probe', { who: many })
+    expect(preview(big, 'ctx_probe', { who: many }).composed.scene!.rebuilt).toBe(false)
+    expect(preview(big, 'ctx_probe', { who: many }).composed.scene!.blocks).toHaveLength(16)
+    const more = preview(big, 'ctx_probe', { who: [...many, 'p_z'] })
     expect(more.composed.scene!.rebuilt).toBe(true)
+  })
+
+  it('世界書的一塊這一次不送（讓位給這場的對象）：只拿掉那一塊，前面的不動、不算重排（v0.1.7 F5）', () => {
+    const it2 = (kind: 'person' | 'lore', ref: string) => ({ kind, ref, text: `<${kind}>\n${ref}\n</${kind}>` })
+    const o = { sticky: true, chars: 1000, blocks: SCENE_MAX_BLOCKS, read: () => null }
+    const memo = { key: 'k', items: [{ kind: 'person' as const, ref: 'a' }, { kind: 'lore' as const, ref: 'x' }, { kind: 'lore' as const, ref: 'y' }] }
+    const got = planScene(memo, { key: 'k', items: [it2('person', 'a'), it2('lore', 'z'), it2('lore', 'x')] }, o)
+    expect([got.rebuilt, got.blocks.map((b) => b.ref)]).toEqual([false, ['a', 'x', 'z']])
+    expect(got.next.items.map((i) => i.ref)).toEqual(['a', 'x', 'z'])
   })
 
   it('planScene 是純函式：沒有備忘重排；鍵相同只往後加；讀不到了整個重排；超過 chars 重排', () => {

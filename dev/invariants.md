@@ -2936,7 +2936,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2204 | **場景層的挑法**：地點照 `where`（有給就不問 here），沒給照每個地點描述的 here（rank 小的在前）；人照「pc（配方的人那一類 fields 有 `pc` 才挑）→ 任務的 `who` → 看得到的人照距離再照 id」，主角不從 who 與格子挑；勢力照「任務給的 `factions` → 人的 links → 地點由內到外的 links」；同一筆只算一次，再取配方的筆數；「看得到的人」那一段寫正文與潤色不用（v0.1.6 S1） | PROMPTS 3.5；work 第 3 項 | `tests/shell/M7-context-core.test.ts`「2204」 |
 | 2205 | **欄位與截字**：配方 `fields` 有列那個描述 kind 時只送列的欄位（沒登記的欄位略過）、沒列的 kind 不送；`adult` 的欄位只在成人路由送；一筆超過 `each` 時從最後一欄整欄拿掉，只剩第一欄時截到最後一個「。」；一類超過 `chars` 照順序拿掉後面整筆 | PROMPTS 3.5；work 第 3 項 | 同上「2205」 |
 | 2206 | **一筆一塊**：每一筆一個標籤（`<place id kind name>`、`<faction id name>`、`<person id name>`、`<lore name>`），沒有外層標籤；屬性值的 `"` `<` `>` 換成全形；描述的字原樣（含任何詞），台詞用「／」接 | 同上 | 同上「2206」 |
-| 2207 | **黏著（預設資料 `scene.cache` 開的任務）**：場景鍵（路由與 here）相同時，備忘裡的每一筆照原本的順序留著（這一次沒挑到也留、字照這一次重讀；讀不到了整個重排），新挑到的照固定的順序接在後面；鍵變了、合計超過 `chars`（世界書開著時加 `SCENE_LORE_CHARS` 4,000）或超過 `SCENE_MAX_BLOCKS` 12 塊時重排；最後一塊標快取斷點 | 同上；ADR 0036（照 Elondia） | 同上「2207」 |
+| 2207 | **黏著（預設資料 `scene.cache` 開的任務）**：場景鍵（路由與 here）相同時，備忘裡的每一筆照原本的順序留著（這一次沒挑到也留、字照這一次重讀；讀不到了整個重排，世界書的只拿掉那一塊），新挑到的照固定的順序接在後面；鍵變了、合計超過 `chars`（世界書開著時加 `SCENE_LORE_CHARS` 4,000）或超過 `SCENE_MAX_BLOCKS` 16 塊時重排；最後一塊標快取斷點 | 同上；ADR 0036（照 Elondia） | 同上「2207」 |
 | 2208 | **不黏著**：`scene.cache` 沒開的任務每次照固定的順序（地點 → 勢力 → 人 → 世界書），不讀也不寫備忘，場景層不標斷點 | 同上 | 同上「2208」 |
 | 2209 | **提交場景備忘**：`composePrompt` 只算不寫；`runTask` 在第一次嘗試送出時寫一次（自動重試不再寫）；預覽、試跑、工具任務不寫；讀檔、開新局清空；備忘不進存檔 | work 第 3 項 | 同上「2209」 |
 | 2210 | **世界書的開關與位置**：開不開照提示詞組 → 預設資料 → 沒寫是關（`lore === false` 照舊永遠不問）；關著而且不是預覽時不問 `ai.lore`，預覽時問而且帶 `off: true`、每一條算 idle；`form` 照提示詞組 → 預設資料 → 寫正文的任務是 full、其他 brief；常駐照舊在 system（成人常駐也跟著開關），觸發的進場景層、排在地點勢力人之後，`<worldbook>` 不存在；黏著的任務下一次用 `keep` 帶回這個場景送過的條目；`LORE_BUDGET` 6,000 | work 第 4 項；W7 (a) | 同上「2210」 |
@@ -2963,7 +2963,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2224 | **地點的描述**：world 登記 `district`（rank 10）、`block`（20）、`facility_type`（40），sites 登記 `site`（30），netrun 登記 `net_region`（50），role 都是 place；`read` 的名字用內容的 `name`、欄位只列有字的；`here`：區、街區、站著的設施的種類、要地裡那一處要地（`state.location` 在要地裡不動，區與街區照樣在）、一趟網內進行中時所在的區，不在時是空的；`links`：區 → `district.factions` 的順序、要地 → 擁有者，其餘沒有；內建的區（沒有內容）回 null | DATA 1.4；PROMPTS 3.2、3.5 | 「2224」 |
 | 2225 | **描述欄位的格式與硬上限**：每個種類的 `fieldProblems` 接 `descFieldIssues`：格式不對（不是字串、list 不是字串陣列）或超過 4,000 字只拿掉那一欄，建議與上限（例 `district.look` 150／400、`site.summary` 40／100）超過不擋；任何字詞都不回錯、字原樣送 | DATA 1.4；ADR 0036 W10 | 「2225」 |
 | 2226 | **世界書的排序與預算**：常駐、依區依層、關鍵字三組都依 `order` 再依 uid（關鍵字不再先看命中次數）；`CAPS` 是常駐 2,000、依區依層 1,000、關鍵字 3,000、成人常駐 2,000 另計；超出的不挑小的補 | PROMPTS 9.6 | 「2226」 |
-| 2227 | **短版、開關、黏著**：`form: 'brief'` 時先套變體，生效的變體有 `brief` 用它、否則用條目的 `brief`、都沒有送（套過變體的）全文，預算照實際送的字算；`off` 時每一條都 idle；`keep` 裡的條目過了任務、停用、方式、篩選、揭露、成人六步就算 triggered（不看這次有沒有命中），在自己那一組最前面（照 `keep` 的順序），被篩選、沒揭露、停用的照舊不送；`gateHolds` 取代 `flagHolds`（保留當轉接） | PROMPTS 9.2、9.3、9.5 | 「2227」 |
+| 2227 | **短版、開關、黏著**：`form: 'brief'` 時先套變體，生效的變體有 `brief` 用它、否則用條目的 `brief`、都沒有送（套過變體的）全文，預算照實際送的字算；`off` 時每一條都 idle；`keep` 裡的條目過了任務、停用、方式、篩選、揭露、成人六步就算 triggered（不看這次有沒有命中），在自己那一組最前面（照 `keep` 的順序；v0.1.7 B1：這次沒提到的人物例外，排最後、預算不夠先拿掉），被篩選、沒揭露、停用的照舊不送；`gateHolds` 取代 `flagHolds`（保留當轉接） | PROMPTS 9.2、9.3、9.5 | 「2227」 |
 | 2228 | **工坊的預覽、檢查、用量**：預覽每一列有 `layer`、場景層的列有 `scene`（kept／new）與種類（地點、勢力、人、世界書）、整份有 `sceneRebuilt`、每個快取斷點有編號與名字（①②、場景）、關著的世界書整組標「這個任務的世界書關著」；`check` 多 `volatile_in_rules`（任務規則的段落用了每次不同的變數）與 `scene_fields_unknown`（配方勾了沒登記的描述或欄位）；`layerHits` 把整份輸入照字數比例分給每一層、`cacheRead` 從第一層往後蓋；彙整多每局、場景、每次三個命中率（token 加權，舊紀錄不算）與 `low_system_hit`、`low_scene_hit` 提示 | PROMPTS 2.11、3.5、9.6 | 「2228」 |
 | 2229 | **表單的描述分組**：欄位表標 `x-cpp.desc` 的欄位在 `FormField` 有 `desc`、`suggest`、`maxLength`（list 是每一句，`maxItems` 是句數），而且 `FormModel.descGroup` 照欄位表的順序列它們（名字「描述（給 AI 看的）」）；每一個登記的描述（不含 pc）的欄位表要和 `DescribeDef.fields` 的 id、`maxLength`、`suggest` 一樣（真的欄位表的比對在 M7-context-data） | DATA 1.3、1.4 | 「2229」 |
 
@@ -4525,7 +4525,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3050 | 背包裡已裝上的物品，按鈕變「卸下」；價錢欄寫參考價。 | 畫面雜項批 A（0go-6） | ui/tests/fix/0go-ui-misc-a.test.ts |
 | 3051 | 灰掉的「這裡」選項與區域狀態把引擎給的原因直接寫在畫面上。 | 畫面雜項批 A（0go-10／0gr-7） | ui/tests/fix/0go-ui-misc-a.test.ts |
 | 3052 | 委託路線與階段只寫查得到的分支名，查不到時只寫面，不露內部代號。 | 畫面雜項批 A（0fd K11） | ui/tests/fix/0go-ui-misc-a.test.ts |
-| 3053 | 任務點的玩家文字（點、結果、額外、text_if、選項文字）不含 🔞 記號與「工單／設計備註／關掉時」這類設計說明；整條線的 tags 只放整條線的題材，選項才有的標籤不上線；任何出身的開場線不因內容篩選而開不了。 | 0gu | engine/tests/features/0gu-quest-player-text.test.ts |
+| 3053 | 任務點的玩家文字（點、結果、額外、text_if、選項文字）不含 🔞 記號與「工單／設計備註／關掉時」這類設計說明，也不含輿論戰的強度、物品的等級括號與「這條線關閉」「結局照」這類規則句；整條線的 tags 只放整條線的題材，選項才有的標籤不上線；任何出身的開場線不因內容篩選而開不了。 | 0gu | engine/tests/features/0gu-quest-player-text.test.ts |
 | 3054 | 自由行動的判定帶 <goods>：玩家的話提到名字的物品帶 id、名字與標價，沒提到就沒有這一段；judge 的 system 有 JUDGE_GOODS_RULE。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
 | 3055 | 自由行動算回報：拿到的東西都有標價且只有一筆付款時，付款等於標價×件數；其餘不動，不替沒付錢的東西加付款。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
 | 3056 | <goods> 沒有任何一件有標價時，算回報帶內容裡最便宜的 3 樣食物的標價（<prices>）；有標價時不帶。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
@@ -4622,7 +4622,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3147 | 帳單項目名已有「保養」「授權費」就不再標第二次；支出的編號在畫面上連續。 | 0if | ui/tests/life/0es-license-ui.test.ts |
 | 3148 | 正式包有成人用品店（設施種類、店種類、旅館坡 F4）每天固定上架成人道具基本款；服飾店每天固定上架頸飾。 | 0if | engine/tests/features/0if-adult-neck-shops.test.ts |
 | 3149 | 群落有三種寫法：四軸（`colony.axis`，每軸最多一筆）、渡口（`colony.wall`，最多一筆）、無燈海（`colony.deep`，最多一筆，不寫 `axis`／`doors`、地圖不畫 `colony_door`）。`wall` 與 `deep` 只能寫一個。 | 0ct | engine/tests/features/M6-colony.test.ts |
-| 3150 | 深海三選一的「往更深處」只在：活動 `colony` 有人登記、內容有無燈海、全隊每個人的沉溺 ≥ `colony_rule.deep_sink`（預設 100）時列出；不到時不列（不灰掉）。選了交給 `colony`（`setup { deep: true, back: 'deep' }`），回來還在三選一。 | 0ct | engine/tests/features/M6-deep.test.ts |
+| 3150 | 深海三選一的「往更深處」只在：活動 `colony` 有人登記、內容有無燈海、主角的沉溺 ≥ `colony_rule.deep_sink`（預設 100）時列出（隊友不看；v0.1.7 決定 8）；不到時不列（不灰掉）。選了交給 `colony`（`setup { deep: true, back: 'deep' }`），回來還在三選一。 | 0ct | engine/tests/features/M6-deep.test.ts |
 | 3151 | 走進群落的觸發點 `colony` 的 `where`：四軸 `{ axis, site }`、渡口 `{ site, wall: true, ais }`、無燈海 `{ site, deep: true }`。寫了 `where.axis`／`where.site` 的群落事件只在那裡抽；`wa_ako_firstsight` 只在無燈海。 | 0ct | engine/tests/features/M6-colony.test.ts |
 | 3152 | 正式包的四個群落：地圖上每位非中間人的居民（37 位）恰好一扇 `rogue_door`、每軸一扇園門（`welcome`、`bath`、`specimen`、`parade`）；無燈海的地圖上五位中間人各一扇門。群落的入口都寫 `when`（不在城裡的潛入清單）。 | 0ct | tools/import/tests/test_0ct.py |
 | 3153 | `maze_rule` 寫了 `lend: true` 的組別：`kit` 不空、每一件查得到（載入檢查）；報名時借給該借的人（效果 `deck_kit`），借著的人槽裡只算 `kit`、自己的 `slots` 不變也不轉借；結算（破關、登出、戰敗）時收回；租甲板與借構裝在同一次 `resolve`。 | 0ct | engine/tests/features/M3-maze.test.ts |
@@ -4705,7 +4705,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3230 | 人在牆外時，主畫面不畫現實的街區圖、不列網內格子的動作（通過出口、往下一層……），只說人在哪並給「回到子網／回到牆外」鈕；網內的動作只在子網頁與牆外的頁面上做。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
 | 3231 | 從標題、開新局、編輯器、工坊進主畫面時，人在網內的一趟落在子網頁、在牆外的事落在牆外頁、在要地或區域落在地點頁；從子網頁等遊戲內的頁自己回主畫面不彈回去。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
 | 3232 | 群落的標籤看種類：渡口寫「牆邊的渡口」、無燈海寫「更深的地方」，不再把沒有軸的群落都寫成渡口。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
-| 3233 | 「往更深處」要全隊（`state.party`）每個人的沉溺都 ≥ `deep_sink`；一個人不到就不列、直接用被擋；不在隊上的人不算。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
+| 3233 | 「往更深處」只看主角的沉溺 ≥ `deep_sink`：主角不到就不列、直接用被擋；隊友不到也能一起去（v0.1.7 決定 8）。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
 | 3234 | 群落裡的「不想走了」（`wa_col_stay`）不會自己把人帶出群落：選「往出口走」或「找居民送你到出口」之後人仍在群落，要走到入口按「回到海流」。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
 | 3235 | 任務線委託的報酬預覽，規則沒有評價加減時不帶 rating_bonus；有加減時帶非 0 的項。 | 0ik | engine/tests/features/0ik-a.test.ts |
 | 3236 | 正式包每一件戰敗事件的每一個版本，內嵌後格式檢查沒有「沒有 check 的選項」；patch 的 add 沿用繼承來的 check。 | 0ik | engine/tests/features/0ik-a.test.ts |
@@ -4890,7 +4890,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3415 | 阿蓮與陸伯的「借」各加一筆帳單（阿蓮的帳 75×8、胭脂堂的借款 263×8，`pay: either`，實際結算得到 `bills.extra`）；「還清」那一點（阿蓮 2c、陸伯 1b）只讀還清旗標，結果是對方親密度 +8，原本的 2b／② 不加 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（借款） |
 | 3416 | 伊莉莎 ③ 的結果排 `later`（72 小時、`fx_eliza_cat_late`），到時間才立；④ 用 `flag { key }` 讀 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（伊莉莎的貓） |
 | 3417 | fc_hizakura 5「誘惑他」與 rg_lock 4「請牠讓你進門」的 `adult_scene.when` 是 `success`；fc_hizakura 5 沒寫 `fail`、rg_lock 4 的失敗支照舊；正式包裡 `when: always` 且帶檢定的任務選項，不含這兩條線 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（0is 兩處）；`0bs-quest-option-fail.test.ts` 的 always 盤點（74／4） |
-| 3418 | 遊戲內的 🔞 只出現在「選了會進成人場景」的選項上，由引擎旗標（事件 `scene`、任務 `adult`）決定，不寫在選項名稱裡；pack 裡沒有 label 含 🔞。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（任務視窗 `adult` 旗標、事件 `scene` 旗標、pack label 無 🔞）、`ui/tests/fixui/0iu-b.test.ts`（`withAdultMark`、EventBody／QuestDialog 轉譯）、`tools/import/tests/test_0iu.py`（label 去 🔞、pack 無 🔞、`org_pleasure/3` 是普通選項） |
+| 3418 | 遊戲內的 🔞 只出現在「選了會進成人場景」的選項上，由引擎旗標（事件 `scene`、任務 `adult`）決定，不寫在選項名稱裡；選了之後下一步一定是成人場景的也算（v0.1.7；任務新開的點全部是、事件下一段或 `chain` 的第一段全部是，同時開出別的步驟的不算）；pack 裡沒有 label 含 🔞。 | 0iu-B、v0.1.7 F3 | `engine/tests/features/fix-v017-f3-quest.test.ts`（看下一步）、`engine/tests/features/0iu-b.test.ts`（任務視窗 `adult` 旗標、事件 `scene` 旗標、pack label 無 🔞）、`ui/tests/fixui/0iu-b.test.ts`（`withAdultMark`、EventBody／QuestDialog 轉譯）、`tools/import/tests/test_0iu.py`（label 去 🔞、pack 無 🔞、`org_pleasure/3` 是普通選項） |
 | 3419 | 「修女」題材在 `THEMES` 是扮相軸、對到風格 id `nun` 與 AI「神父不在」；關掉會寫入五種拼法。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（題材表對 `style_tags.json`／`rogue_ai`）、`ui/tests/fixui/0iu-b.test.ts`（`FILTER_ROWS`／`FILTER_TAGS`／預設／`rulesFromUi`／`contentOffWith`） |
 | 3420 | 修女關掉時：`ai_absolve`、`rg_absolve`、`df_farm_fields`、夜間技能「不可以喔」、`fc_blackspring/2b`「走進格窗的另一邊」不出現；打開回來。 | 0iu-B | `engine/tests/features/0iu-b.test.ts` |
 | 3421 | 設定頁（遊戲中）與建角畫面都有「修女」列，遊戲中切換寫進當局的 `contentOff`。 | 0iu-B | `ui/tests/fixui/0iu-b.test.ts`（設定頁切換、NewGameScreen 用 `FILTER_ROWS`） |

@@ -14,6 +14,7 @@ import { OWNER } from './model'
 import { closedHoursNow } from './hours'
 import { roomPeople } from './room'
 import { passerPeople, streetRules, walkCell } from './street'
+import { soughtIds } from './topics'
 
 type Cx = Pick<Kernel, 'content' | 'timeRules'> & GridKernel
 
@@ -136,8 +137,8 @@ export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>):
   if (gridHere(k, state) === null) return hauntHere(k, state).some((x) => x.id === n.id) ? null : `${n.name}不在這裡。`
   const p = gridPeople(k, state).find((x) => x.id === n.id)
   if (!p) return inFacilityHere(k, state, n.id) ?? `${n.name}不在這裡。`
-  // 約好在這一塊見面的人：看不到也算在這裡，只是還沒走到旁邊
-  if (!p.seen && !meetsHere(k, state, n.id)) return `${n.name}在這一塊裡，只是你現在看不到：走近一點找找。`
+  // 約好在這一塊見面的人、任務要找的人：看不到也算在這裡，只是還沒走到旁邊（和附近的人同一份）
+  if (!p.seen && !meetsHere(k, state, n.id) && !soughtIds(k, state).has(n.id)) return `${n.name}在這一塊裡，只是你現在看不到：走近一點找找。`
   if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到對方旁邊才行。`
   return null
 }

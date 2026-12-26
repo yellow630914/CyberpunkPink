@@ -116,6 +116,54 @@ export function daysIn(state: Pick<GameState, 'time'>, text: string | undefined)
   return out
 }
 
+/** 話和記憶要有幾組「連續兩個字」相同才算講到那件事（v0.1.7 B11）。 */
+export const LITERAL_MIN = 2
+/** 結果的數值那幾句：「歷練點 +20；…」「親密度（陸伯）：+5」「警戒：+10」「拿到：現金 168」。 */
+const FIGURE_LINE = /^(?:歷練點 ?[+＋−\-]?\d.*|[^：「」]{1,24}：[+＋−\-]\d[\d,]*(?:[；、，].*)?|(?:拿到|失去|付出)：(?:現金|帳戶|加密幣|代幣)[^：]*\d[\d,]*)$/
+/** 一句發生了什麼：拿掉後面接的數值句（ADR 0139「不帶擲骰的數字」，數值同理；v0.1.7）。全部都是數值就照原樣。 */
+export function plainMemory(text: string): string {
+  const parts = text.match(/(?:「[^」]*」|[^。「])+。?|「[^。]*。?/g) ?? [text]
+  const kept = parts.filter((p) => !FIGURE_LINE.test(p.trim().replace(/。$/, '')))
+  return kept.length > 0 && kept.length < parts.length ? kept.join('').trim() : text
+}
+/** 日常入帳類的記憶（收工、報酬入帳）：問的是別的事時排後面。 */
+const ROUTINE = /入帳(?:：|[。！!]?$)|(?<!：)做完了[。！!]?$/
+/** 虛字：帶著它的兩個字（那一、我們、怎麼）哪一筆都有，分不出是哪件事。 */
+const EMPTY_CHARS = new Set('的了嗎呢吧啊我你妳您他她它們這那哪個一是在有和跟就都也還怎麼什不沒要')
+/** 指明那一天時只有報酬入帳算日常：那一天做完了什麼正是在問的事。 */
+const PAID = /入帳(?:：|[。！!]?$)/
+/** 一段字裡連續兩個字的每一組（標點與空白斷開；帶虛字的不算）。 */
+function pairsOf(text: string): Set<string> {
+  const out = new Set<string>()
+  for (const run of text.split(/[^\p{L}\p{N}]+/u)) {
+    const chars = [...run]
+    for (let i = 0; i + 1 < chars.length; i++) if (!EMPTY_CHARS.has(chars[i]!) && !EMPTY_CHARS.has(chars[i + 1]!)) out.add(`${chars[i]}${chars[i + 1]}`)
+  }
+  return out
+}
+/**
+ * 話裡的字和哪幾筆記憶對得上（v0.1.7 B11；記憶 id → 對上幾組）：只是字面比對，不猜意圖。人名與「第 N 天」不算（那兩樣另外看）；
+ * 很多筆記憶都有的字（委託、那一仗）分不出是哪一件事，也不算。不到 LITERAL_MIN 組的不列。
+ * about 是話裡提到、不是正在談的人（問奈奈「真白那次」的真白）：那一筆有他就算對上（算 LITERAL_MIN 組）。
+ */
+function literalHits(list: readonly Memory[], said: string | undefined, names: readonly string[], about: ReadonlySet<string>): Map<string, number> {
+  const out = new Map<string, number>()
+  if (!said) return out
+  const bare = (t: string): string => names.reduce((x, n) => x.split(n).join(' '), t.replace(/第\s*[\d一二三四五六七八九十]+\s*天/g, ' '))
+  const asked = pairsOf(bare(said))
+  for (const id of about) asked.add(`@${id}`)
+  if (asked.size === 0) return out
+  const rows = list.map((m) => ({ id: m.id, hits: [...pairsOf(bare(m.text)), ...new Set([...m.who, ...(m.with ?? [])].map((id) => `@${id}`))].filter((p) => asked.has(p)) }))
+  const seen = new Map<string, number>()
+  for (const r of rows) for (const p of r.hits) seen.set(p, (seen.get(p) ?? 0) + 1)
+  const common = Math.max(3, Math.floor(list.length / 10))
+  for (const r of rows) {
+    const n = r.hits.filter((p) => seen.get(p)! <= common).reduce((x, p) => x + (p.startsWith('@') ? LITERAL_MIN : 1), 0)
+    if (n >= LITERAL_MIN) out.set(r.id, n)
+  }
+  return out
+}
+
 /** 有正在談的人時，和他無關的記憶最多給幾筆。 */
 export const OTHERS_WITH_FOCUS = 2
 
@@ -123,7 +171,9 @@ export const OTHERS_WITH_FOCUS = 2
  * 給 AI 的共同記憶，最該給的在前（取前幾筆由配方決定，所以任何長度的前段都要平均）：
  * - 正在談的人（不在隊上的在場的人、話裡提到的人；都沒有就是 who 的第一個）和其餘的人（隊友）輪流各一筆：隊友什麼事都在場，不輪流的話會把對象的記憶擠掉。
  *   有正在談的人時，和他無關的（只有隊友參與的）最多 OTHERS_WITH_FOCUS 筆：以前補滿整份，一串都標著「對象沒參與」（L9 ⑤i）。
- * - 話裡指明哪一天的（daysIn），那一天的先拿。其餘每一邊照 8.2 節的分數；分三段（一天內、三天內、更早），拿了一筆，下一筆先拿更早的那一段，不會全是最近的事。
+ * - 話裡的字和記憶對得上的（literalHits；v0.1.7 B11）最先拿，對上的組數多的在前；再來是話裡指明哪一天的（daysIn）那一天的。
+ *   問的是某一件事、某一天時，日常入帳類的（ROUTINE；沒對上字的）排在同一批的後面。其餘每一邊照 8.2 節的分數；分三段（一天內、三天內、更早），拿了一筆，下一筆先拿更早的那一段，不會全是最近的事。
+ * - 只收有這些人參與的（m.who）；對上字的、指明那一天的，另外收他們只是在場的（m.with）與沒記下是誰的（who 是空的：舊存檔的任務；v0.1.7）。
  * - 同一刻、同一群人的第二筆（一件事記了兩次）排到最後。
  */
 export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { who: readonly string[]; said?: string }): Memory[] {
@@ -131,15 +181,18 @@ export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { w
   const list = readNpcs(state).memories ?? []
   const now = toMinutes(state.time)
   const ids = [...new Set(q.who)].filter((id) => id !== state.pc)
-  const lead = [...new Set([...ids.filter((id) => !state.party.includes(id)), ...mentionedIn(k, state, q.said)])]
+  const mentioned = mentionedIn(k, state, q.said)
+  const lead = [...new Set([...ids.filter((id) => !state.party.includes(id)), ...mentioned])]
   const focus = new Set(lead.length > 0 ? lead : ids.slice(0, 1))
   const rest = new Set(ids.filter((id) => !focus.has(id)))
   const where = whereOf(state.location ?? {})
   const days = daysIn(state, q.said)
-  const queue = (who: ReadonlySet<string>, skip: ReadonlySet<string>): Memory[] => {
-    const rows = list.map((m, i) => ({ m, i, score: scoreOf(rules, now, m, who, where), band: bandOf(now - toMinutes(m.at)), asked: days.has(m.at.day) }))
-      .filter(({ m }) => m.who.some((id) => who.has(id)) && !m.who.some((id) => skip.has(id)))
-      .sort((a, b) => Number(b.asked) - Number(a.asked) || b.score - a.score || toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
+  const names = [...new Set(list.flatMap((m) => m.who))].flatMap((id) => { const n = state.actors[id]?.name ?? npcOf(k, state, id)?.name; return n ? [n] : [] }).sort((a, b) => b.length - a.length)
+  const literal = literalHits(list, q.said, names, new Set(mentioned.filter((id) => !ids.includes(id) && !state.party.includes(id))))
+  const queue = (who: ReadonlySet<string>, taken: ReadonlySet<Memory>): Memory[] => {
+    const rows = list.map((m, i) => ({ m, i, score: scoreOf(rules, now, m, who, where), band: bandOf(now - toMinutes(m.at)), asked: days.has(m.at.day), hits: literal.get(m.id) ?? 0, routine: (literal.size > 0 || days.size > 0) && !literal.has(m.id) && (days.has(m.at.day) ? PAID : ROUTINE).test(m.text) }))
+      .filter(({ m, asked, hits }) => !taken.has(m) && (m.who.some((id) => who.has(id)) || ((asked || hits > 0) && (m.who.length === 0 || m.with?.some((id) => who.has(id)) === true))))
+      .sort((a, b) => Number(b.hits > 0 && b.asked) - Number(a.hits > 0 && a.asked) || b.hits - a.hits || Number(b.asked) - Number(a.asked) || Number(a.routine) - Number(b.routine) || b.score - a.score || toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
     const seen = new Set<string>()
     const first: typeof rows = []
     const again: typeof rows = []
@@ -150,22 +203,28 @@ export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { w
     }
     const out: Memory[] = []
     let last = 2
-    while (first.length > 0) {
-      const at: number = first[0]!.asked ? 0 : Math.max(0, first.findIndex((r) => r.band > last))
-      const r = first.splice(at, 1)[0]!
+    // 日常入帳類（不是指明那一天的）整批排在輪流的後面：輪到「更早」那一段時不讓它們插到前面
+    const tail = first.filter((r) => r.routine && !r.asked)
+    const queued = first.filter((r) => !tail.includes(r))
+    while (queued.length > 0) {
+      const at: number = queued[0]!.asked || queued[0]!.hits > 0 ? 0 : Math.max(0, queued.findIndex((r) => r.band > last))
+      const r = queued.splice(at, 1)[0]!
       out.push(r.m)
       last = r.band
     }
+    out.push(...tail.map((r) => r.m))
     return [...out, ...again.map((r) => r.m)]
   }
   const a = queue(focus, new Set())
-  const b = queue(rest, focus).slice(0, lead.length > 0 ? OTHERS_WITH_FOCUS : undefined)
+  const b = queue(rest, new Set(a)).slice(0, lead.length > 0 ? OTHERS_WITH_FOCUS : undefined)
   const out: Memory[] = []
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if (a[i]) out.push(a[i]!)
     if (b[i]) out.push(b[i]!)
   }
-  return clone(out)
+  // 問的是某一件事、某一天：對上的（兩邊的都算）排在沒對上的前面，不讓輪流插進無關的
+  const about = (m: Memory): boolean => literal.has(m.id) || (days.has(m.at.day) && !PAID.test(m.text))
+  return clone([...out.filter(about), ...out.filter((m) => !about(m))])
 }
 
 /**
@@ -395,7 +454,40 @@ const clip = (text: string, max: number): string => (text.length > max ? `${text
 /** 簡述：報告的摘要（沒有就用第一拍的字、再沒有就是行動的名字），不帶擲骰的數字「（骰 8，合計 13，對 DC 16）」。 */
 function summaryOf(draft: ReportDraft, max: number): string {
   const text = (draft.outcome.summary || draft.timeline.find((b) => b.text)?.text || draft.action || '').replace(/（骰 [^（）]*）/g, '').trim()
-  return clip(text || '（沒有紀錄）', max)
+  return clip(plainMemory(text) || '（沒有紀錄）', max)
+}
+
+// ---- 任務與事件的記憶：是誰的事、哪一件（v0.1.7 F15） ----
+
+/** 個人線（內容 quest 的 line）：這條線就是起點那個人的事。 */
+const OWN_LINES: readonly unknown[] = ['bond', 'partner']
+interface QuestStep { title: string; node?: string; owners: string[] }
+
+/** 這份報告寫的任務線與任務點（只讀內容，不 import quest；和 index.ts 的 questOfNpc 一樣）；owners 是這條線的本人：個人線的起點、線的名字寫著的人（「雷「…」」「雷 × 奈奈：…」）。 */
+function questStepOf(k: Pick<Kernel, 'content'>, state: GameState, draft: ReportDraft): QuestStep | undefined {
+  if (!k.content.hasKind('quest')) return undefined
+  for (const b of draft.timeline) {
+    if (!isRecord(b.data) || !isText(b.data.quest) || !(b.tag?.startsWith('quest.') ?? false)) continue
+    const q = k.content.get('quest', b.data.quest) as { title?: unknown; line?: unknown; start?: unknown; nodes?: unknown } | undefined
+    if (!q || !isText(q.title)) continue
+    const start = isRecord(q.start) ? q.start : {}
+    const named = q.title.split(/[「：:]/)[0]!.split(/\s*[×、]\s*/).map((x) => x.trim()).filter((x) => x !== '')
+    const nameOf = (id: string): string | undefined => state.actors[id]?.name ?? npcOf(k, state, id)?.name
+    const node = Array.isArray(q.nodes) ? q.nodes.find((n): n is Record<string, unknown> => isRecord(n) && n.id === (b.data as Record<string, unknown>).node) : undefined
+    return {
+      title: q.title, ...(isText(node?.title) && !node.title.includes('$') ? { node: node.title } : {}),
+      owners: [...(OWN_LINES.includes(q.line) && isText(start.npc) ? [start.npc] : []), ...Object.keys(readNpcs(state).rel ?? {}).filter((id) => { const n = nameOf(id); return n !== undefined && named.includes(n) })],
+    }
+  }
+  return undefined
+}
+
+/** 這一步的對象（掛點 relate.cast 的回答，和算關係同一份：任務點的人、事件登場的人）。 */
+function castOf(k: Kernel, state: GameState, draft: ReportDraft): string[] {
+  const event = draft.action?.startsWith('event.') === true
+  // 事件的回答看現在開著的那一件（director 只認選選項那一步）；任務的看這一份草稿
+  const answers = k.hooks.run('relate.cast', event ? { state, action: 'event.choose' } : { state, action: draft.action ?? '', draft: clone(draft) })
+  return answers.flatMap(({ result }) => (Array.isArray(result) ? result.filter(isText) : []))
 }
 
 /** 這份報告要加上去的記憶變更（沒有就是空的）。 */
@@ -415,9 +507,21 @@ export function memoryChanges(k: Kernel, state: GameState, draft: ReportDraft): 
   if (weight === 0) return []
   const rules = lifeRules(k).memory
   // 發影片這類 broadcast 記在那個人身上：只留隊外認識的人；直播、節目、輿論戰的收尾隊友也算
-  const people = draft.kind === 'broadcast' && !matches(draft.action, rules.broadcast_shared) ? who.filter((id) => !state.party.includes(id)) : who
+  const people = draft.kind === 'broadcast' && !matches(draft.action, rules.broadcast_shared) ? who.filter((id) => !state.party.includes(id)) : [...who]
+  let text = summaryOf(draft, rules.text_max)
+  let beside = draft.action === PAYOUT ? [...state.party] : []
+  if (draft.kind === 'event') {
+    // 任務與事件（v0.1.7 F15）：是對象與線的本人的事；隊友只是在旁邊（ADR 0138），記在 with。以前兩個都沒記，之後怎麼問都選不到
+    const step = questStepOf(k, state, draft)
+    const met = (id: string): boolean => knows(state, id) || draft.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)
+    people.push(...[...new Set([...castOf(k, state, draft), ...(step?.owners ?? [])])].filter((id) => id !== state.pc && !people.includes(id) && met(id)))
+    people.sort()
+    beside = state.party.filter((id) => id !== state.pc && !people.includes(id) && !(bridgeless(state, id) && netDraft(k, state, draft)))
+    // 看不出是哪一件事的（結果只有「預付四成。」）：補上任務點與線的名字
+    if (step && !text.includes(step.node ?? step.title)) text = clip(`${step.node ? `${step.node}（${step.title}）` : step.title}：${text}`, rules.text_max)
+  }
   // 入帳只記在中間人身上（participantsOf），一起做的隊友另外記著，不會被寫成沒參與
-  return [{ op: 'npcs.memory.add', where: whereOf(draft.location), who: people, text: summaryOf(draft, rules.text_max), weight, ...(draft.action === PAYOUT ? { with: [...state.party] } : {}) }]
+  return [{ op: 'npcs.memory.add', where: whereOf(draft.location), who: people, text, weight, ...(beside.length > 0 ? { with: beside } : {}) }]
 }
 
 // ---- 玩家的操作（報告 npc.memory） ----

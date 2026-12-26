@@ -30,7 +30,7 @@ import { narrateInputOf } from '../narrated'
 import { callsFor } from './people'
 import { gateInput } from './eventGate'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './chain'
-import type { JudgeOutput, NarrateOutput } from './freeAction'
+import type { NarrateInput, JudgeOutput, NarrateOutput } from './freeAction'
 import { castOf, freeActionChain, proseFields, relateEnabled, rewardWithoutAffinity } from './freeAction'
 import type { NpcPlan, Settled } from './sceneBrief'
 import { afterNpcs, briefOf, digestOf, earlierLines, legalMoves, npcOrder, playOf, recentOf, settledOf, sinkInputOf, tendencyInputOf, turnPlayOf } from './sceneBrief'
@@ -545,7 +545,8 @@ export function sceneRoundChain(): ChainDef {
       const st = settledOfCtx(ctx)
       if (step.task === 'narrate' || step.task === 'polish') {
         const d = finalDraft(ctx)
-        const input = narrateInputOf(ctx.k, ctx.state, d, step.mode ?? 'new', inp.direction)
+        // 場景的報告 party 是空的，看不出是誰的場景：上場的人給世界書當對象（v0.1.7 B1）
+        const input: NarrateInput = { ...narrateInputOf(ctx.k, ctx.state, d, step.mode ?? 'new', inp.direction), cast: npcOrder(scene) }
         return step.task === 'polish' ? { ...input, mode: 'polish', text: (ctx.draft.text as NarrateOutput | undefined)?.text ?? '' } : input
       }
       if (!st) throw new Error(`場景的一步還沒有結束，不該問 ${String(step.task)}`)

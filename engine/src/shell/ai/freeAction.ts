@@ -24,10 +24,11 @@ import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, countRows, inMeatRun, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
+import { arrangedHere, avatarTextFor, bystandersFor, countRows, inMeatRun, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
+import type { ReportLine } from './flow'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
@@ -337,6 +338,10 @@ export interface NarrateInput {
   outside?: string[]
   /** 寫的是哪一份已經提交的報告（id；散文槽、開場白、重寫、續寫）：前文只到它之前（TaskPrompt.at），不進 <input>。有才有這個鍵 */
   at?: string
+  /** 這一份的對象（id，最重要的在前；v0.1.7 B1）：people 混著主角與隊伍，光看它分不出誰是對象。給世界書，不進請求的字。有才有這個鍵 */
+  cast?: string[]
+  /** 這一份寫的任務線（flow.ts；v0.1.7 B9）：上一段是別條線、或這一份是開頭時不帶上一段的正文。不進請求的字。有才有這個鍵 */
+  line?: ReportLine
 }
 
 /**
@@ -781,6 +786,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       ...saidPart(input.report?.input, giftNoteOf(input.report)),
       ...(input.outside ? { outside: input.outside } : {}),
       ...(input.at !== undefined ? { at: input.at } : {}),
+      ...castPart(input),
+      ...(input.line ? { line: input.line } : {}),
     }),
     // 報告在網內：模型沒包 <net> 的由引擎補（0e3；regex.ts 的 wrapNet）
     netWrap: (input) => netWrapOf(input.report),
@@ -797,7 +804,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     build: (input) => {
       // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
-      const { bystanders: _drop, outside: _out, at: _at, ...rest } = input
+      const { bystanders: _drop, outside: _out, at: _at, line: _line, ...rest } = input
       return {
         // 報告、前情、已經寫好的那一段（以前包在 <input> 裡）各自一段，和寫正文同一個寫法；原文與結果不再重複
         sections: [
@@ -806,6 +813,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
           ['results', numbered(sentResults(rest.results).map((r) => r.text))], ...(rest.direction ? [['direction', rest.direction] as [string, string]] : []),
         ],
         who: narrateWho(rest),
+        ...castPart(rest),
         chat: stChatOf(k, rest),
       }
     },
@@ -929,6 +937,13 @@ export function narrateWho(input: Pick<NarrateInput, 'report'>): string[] {
   if (isRecord(r.target)) add(r.target.id)
   if (Array.isArray(r.people)) for (const p of r.people) if (isRecord(p)) add(p.id)
   return out
+}
+
+/** 寫正文的對象（TaskPrompt.cast；v0.1.7 B1）：行動指定的人在前，再來是呼叫的人說的。沒有就沒有這個鍵。 */
+function castPart(input: Pick<NarrateInput, 'report' | 'cast'>): { cast?: string[] } {
+  const target = isRecord(input?.report) && isRecord(input.report.target) ? input.report.target.id : undefined
+  const ids = [...new Set([...(typeof target === 'string' && target !== '' ? [target] : []), ...(input.cast ?? [])])]
+  return ids.length > 0 ? { cast: ids } : {}
 }
 
 /**
@@ -1208,7 +1223,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const def = ctx.k.actions.get(pending.input.kind)!
   // 對象還不是角色時（0lc-B）：人物的描述、身邊的人都看套上起手變更之後的狀態（peopleState）
   const who = peopleState(ctx)
-  const said = saidPeople(ctx.k, who, pending)
+  // 話裡叫到、人就在這裡的人，與開著的任務點約在這裡的人（v0.1.7 決定 13）：都是這一份的對象
+  const said = [...new Set([...saidPeople(ctx.k, who, pending), ...arrangedHere(ctx.k, who).filter((id) => id !== pending.input.target)])]
   return {
     mode,
     report: {
@@ -1227,6 +1243,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       ...stayPart(ctx.k, ctx.state, pending.input.text, [...reward.changes, ...extraOf(ctx).changes]),
     },
     results: [...reward.lines, ...extraOf(ctx).lines],
+    // 上面那兩種人給世界書當對象（隊友也是）
+    ...(said.length > 0 ? { cast: said } : {}),
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉
     ...bystandersPart(bystandersFor(ctx.k, who, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...said])),
   }
