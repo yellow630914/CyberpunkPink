@@ -1,4 +1,4 @@
-// SD-5（dev/work/quest-designer-v2.md 檔尾的工單；dev/adr/0141）的驗收測試：系列設計師的正式提示詞（SD-4 放的是能過測試的最小版）。
+// SD-5（dev/work/quest-designer-v2.md 檔尾的工單；dev/adr/0141）：系列設計師的正式提示詞。
 // 段落與程式的退路文字逐字一樣、樣本的 id 是正式世界真的有的，已經在主套件（tests/shell/SD-4-series-designer.test.ts），改字時兩邊一起改。
 
 import { readFileSync } from 'node:fs'

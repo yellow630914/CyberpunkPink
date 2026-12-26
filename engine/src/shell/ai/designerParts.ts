@@ -34,6 +34,19 @@ export const DESIGNER_EFFECTS: Readonly<Record<string, { who: '' | 'npc' | 'fact
   time: { who: '', value: 'hours' },
 }
 
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
+/** <settings> 的「區」那一行：帶等級（目錄 districts 的 note「等級 N」），規則叫 AI 照區的等級訂難度與報酬（v0.1.7 補；以前沒送）。 */
+export function districtsLine(catalog: { districts?: unknown } | undefined, ids: unknown): string {
+  const rows = new Map(rowsOf<DesignerRow>(catalog?.districts).map((r) => [r.id, r]))
+  const text = (Array.isArray(ids) ? (ids as string[]) : []).map((id) => {
+    const r = rows.get(id)
+    const grade = ROMAN[Number(/^等級 (\d)$/.exec(r?.note ?? '')?.[1] ?? 0)]
+    const about = [r?.name, grade ? `${grade} 級` : ''].filter(Boolean).join('，')
+    return about ? `${id}（${about}）` : id
+  })
+  return `區：${text.join('、') || '（沒有選）'}`
+}
+
 /** 有沒有走成人路由：玩家選了一個以上的題材標籤（ADR 決定第 6 節）。 */
 export function isAdultDesign(settings: Pick<DesignerSettings, 'tags'>): boolean {
   return Array.isArray(settings?.tags) && settings.tags.length > 0

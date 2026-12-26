@@ -21,7 +21,7 @@ import { hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
 import { LANGUAGE_RULE } from './vars'
 import {
-  INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
+  INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, districtsLine, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
   isAdultDesign, nameLine, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, show, tagsLine, type Catalog, type DesignerSceneWhen,
 } from './designerParts'
 
@@ -370,11 +370,11 @@ const ADULT_RULES = [
   '3. partner 是對象，填 <people> 或 <outline> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。',
   '4. 一個任務點和它的選項只能有一邊帶場景。照 <request> 要的才寫，<request> 沒有提到就把 when 寫成空字串。',
 ]
-/** 只在輸入帶 series 時送（SD-4 只放能用的最小版，正式的字是 SD-5）。 */
+/** 只在輸入帶 series 時送。 */
 const SERIES_RULES = [
   '在系列裡的任務線：',
-  '1. <series> 是這條任務線所在的系列。只寫 <series> 說現在要寫的那一件，和前後的事接得上，不替其他件寫內容。',
-  '2. start 的 kind 是 auto 時，條件由程式照 <series> 的先後補，text 照樣寫開始時的通知。',
+  '1. <series> 是這條任務線所在的系列。只寫 <series> 說現在要寫的那一件，和前後的事接得上；其他件會另外寫，不搶先寫它們的內容。',
+  '2. start 的 kind 是 auto 時，條件由程式照 <series> 的先後與好感補，text 照樣寫開始時的通知。',
 ]
 const EXECUTION = ['先讀完 <request> 與 <catalog>，再照這一階段要的交稿。', LANGUAGE_RULE]
 const NEGATIVE = ['不加 <request> 沒有提到的新人物、新地點，不寫 <catalog> 以外的 id。']
@@ -495,12 +495,10 @@ export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerSta
 // ---- 請求 ----
 
 function settingsText(settings: DesignerSettings, catalog: DesignerCatalog): string {
-  const names = new Map(rowsOf<DesignerRow>(catalog?.districts).map((r) => [r.id, r.name]))
   const prefix = settings?.prefix
-  const districts = Array.isArray(settings?.districts) ? settings.districts : []
   const lines = [
     `線的種類：${(PREFIX_NAME as Record<string, string>)[String(prefix)] ?? String(prefix)}（${String(prefix)}）`,
-    `區：${districts.map((d) => (names.get(d) ? `${d}（${names.get(d)}）` : d)).join('、') || '（沒有選）'}`,
+    districtsLine(catalog, settings?.districts),
   ]
   if (isAdultDesign(settings)) lines.push(tagsLine(settings.tags))
   return lines.join('\n')
