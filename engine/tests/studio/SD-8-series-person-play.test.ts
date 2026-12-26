@@ -59,7 +59,7 @@ async function recruit(g: Game): Promise<void> {
   expect(Object.keys(readRoster(g.state).members)).toContain(ID)
 }
 
-describe('不變式（待編號）：新的人物放進世界包之後，在遊戲裡就是一個真的人', () => {
+describe('不變式 4937：新的人物放進世界包之後，在遊戲裡就是一個真的人', () => {
   it('在他常去的地方、那個時段遇得到，聊得了；換一個時段在另一個地方', async () => {
     const g = playSeries(entriesOf(withPerson()))
     until(g, 'noon')

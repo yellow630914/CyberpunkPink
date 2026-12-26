@@ -6410,3 +6410,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4933 | 只重寫任務的一部分；沒寫成時原本的稿還在 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4934 | 整組放進世界包；再放一次是更新同一筆，玩家改過的與這次沒有的先問 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4935 | 系列的稿存在瀏覽器，一個世界包可以有好幾份；第一版的草稿不受影響 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4936 | 招募進來的潛網者也拿得到自己的構裝，只給一次；以前沒拿到的讀檔補上，玩家換過甲板的不動 | v0.1.7 重驗；NPCS 第 4 節 | `engine/tests/features/fix-r52-E4.test.ts` |
+| 4937 | 新的人物放進世界包之後，在遊戲裡就是一個真的人 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person-play.test.ts` |
+| 4938 | 新的人物由 AI 起草，玩家看得到、改得了、可以只重寫 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
+| 4939 | 新的人物和系列一起放進世界包；id 不撞；所有人物都是成年人 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
+| 4940 | 主要的人可以換；換成世界裡的人時新的人物留著、不放進去 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
+| 4941 | 草稿包含新的人物；沒有他的舊草稿照讀 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
+| 4942 | 起始裝備候選有武器與構裝，寫法和內建的夥伴一樣 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
+| 4943 | 大綱調順序、設定還缺什麼都由引擎算 | dev/work/quest-designer-v2.md SD-8 | `engine/tests/studio/SD-8-series-person.test.ts` |
+| 4944 | 第 2 步選世界裡的人，或請 AI 起草一個新的人 | dev/work/quest-designer-v2.md SD-8 | `ui/tests/editor/SD-8-series-person.test.ts` |
+| 4945 | 新的人物和整組一起放進世界包、存進草稿 | dev/work/quest-designer-v2.md SD-8 | `ui/tests/editor/SD-8-series-person.test.ts` |

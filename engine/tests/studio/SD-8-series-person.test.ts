@@ -34,7 +34,7 @@ const npcOf = (entries: readonly SeriesPackEntry[]): Rec => entries.find((e) => 
 const put = (ctx: WorldContext, entries: readonly SeriesPackEntry[]): WorldContext => entries.reduce((c, e) => withEntry(c, PACK, e.kind, e.entry), ctx)
 const ofWorld = (d: SeriesDesign, person: Partial<SeriesPerson>, ctx = worldCtx()): Rec => npcOf(sd8.assembleSeries(buildView(ctx), { ...d, person: { ...d.person!, ...person } }).entries)
 
-describe('不變式（待編號）：新的人物由 AI 起草，玩家看得到、改得了、可以只重寫', () => {
+describe('不變式 4938：新的人物由 AI 起草，玩家看得到、改得了、可以只重寫', () => {
   it('起草：一次請求，目錄裡沒有他自己；寫好之後之後的階段都認得他，稿裡用同一個代號', async () => {
     const { fake, game } = newGame()
     const d = await sd8.runSeriesPerson(game, worldView(), frozen(start()))
@@ -89,7 +89,7 @@ describe('不變式（待編號）：新的人物由 AI 起草，玩家看得到
   })
 })
 
-describe('不變式（待編號）：新的人物和系列一起放進世界包；id 不撞；所有人物都是成年人', () => {
+describe('不變式 4939：新的人物和系列一起放進世界包；id 不撞；所有人物都是成年人', () => {
   it('一筆 npc：行者的階級、屬性、基本功由程式補；任務、事件指到的都是真的 id，稿裡的代號不外流；系列的內容不列他', () => {
     const { ids, entries } = sd8.assembleSeries(worldView(), frozen(withPerson()))
     expect(ids.person).toBe('npc_ahsu')
@@ -158,7 +158,7 @@ describe('不變式（待編號）：新的人物和系列一起放進世界包�
   })
 })
 
-describe('不變式（待編號）：主要的人可以換；換成世界裡的人時新的人物留著、不放進去', () => {
+describe('不變式 4940：主要的人可以換；換成世界裡的人時新的人物留著、不放進去', () => {
   it('換人：大綱、任務、事件裡原本那一位換成新的主要的人，建議重寫；還沒選好之前照舊', () => {
     const d = withPerson()
     const back = sd8.recutSeries(worldView(), frozen(d), { ...d.settings, person: HEBO })
@@ -176,7 +176,7 @@ describe('不變式（待編號）：主要的人可以換；換成世界裡的�
   })
 })
 
-describe('不變式（待編號）：草稿包含新的人物；沒有他的舊草稿照讀', () => {
+describe('不變式 4941：草稿包含新的人物；沒有他的舊草稿照讀', () => {
   it('存了讀回來一樣，目錄照現在的世界重切、還認得他', () => {
     const d = { ...withPerson(), ids: sd8.assembleSeries(worldView(), withPerson()).ids }
     const back = sd8.unpackSeries(worldView(), json(sd8.packSeries(d)))!
@@ -192,7 +192,7 @@ describe('不變式（待編號）：草稿包含新的人物；沒有他的舊�
   })
 })
 
-describe('不變式（待編號）：起始裝備候選有武器與構裝，寫法和內建的夥伴一樣', () => {
+describe('不變式 4942：起始裝備候選有武器與構裝，寫法和內建的夥伴一樣', () => {
   it('武器（設計圖）、衣物、構裝都在，各寫是哪一種；人物階段的請求看得到', async () => {
     const kit = start().catalog.kit
     expect(kit).toContainEqual(expect.objectContaining({ id: 'wpn_m1_issue_pistol', note: expect.stringContaining('武器') }))
@@ -205,7 +205,7 @@ describe('不變式（待編號）：起始裝備候選有武器與構裝，寫�
   })
 })
 
-describe('不變式（待編號）：大綱調順序、設定還缺什麼都由引擎算', () => {
+describe('不變式 4943：大綱調順序、設定還缺什麼都由引擎算', () => {
   it('調順序：只換大綱上的位置，超過頭尾不動，沒有一件要重寫', () => {
     const d = written()
     const keys = (x: SeriesDesign): string[] => x.plan!.items.map((i) => i.key)

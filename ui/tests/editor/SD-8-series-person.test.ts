@@ -73,7 +73,7 @@ async function written(o: Opened): Promise<void> {
   await o.s.writeItems()
 }
 
-describe('不變式（待編號）：第 2 步選世界裡的人，或請 AI 起草一個新的人', () => {
+describe('不變式 4944：第 2 步選世界裡的人，或請 AI 起草一個新的人', () => {
   it('第 1 步只問需求；第 2 步兩個選項；新的人還沒寫好，到不了大綱', async () => {
     const { s, fake, pinia } = await browser().open()
     expect(s.stepReason(2)).toContain('需求')
@@ -161,7 +161,7 @@ describe('不變式（待編號）：第 2 步選世界裡的人，或請 AI 起
   })
 })
 
-describe('不變式（待編號）：新的人物和整組一起放進世界包、存進草稿', () => {
+describe('不變式 4945：新的人物和整組一起放進世界包、存進草稿', () => {
   it('放進去：多一筆人物，沒有錯；再放一次是更新同一筆', async () => {
     const o = await browser().open()
     await written(o)

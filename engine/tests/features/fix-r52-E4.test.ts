@@ -192,6 +192,47 @@ describe('正式流程：一起接委託、選內海面', () => {
   })
 })
 
+/** 招募談成的那一份：行動 npc_recruit，名冊的掛鉤自己接 roster.join（報告裡原本沒有這一筆）。 */
+const recruited = (g: Game, id: string): void => {
+  g.commit({ kind: 'action', action: 'npc_recruit', args: { target: id }, location: clone(g.state.location), party: [], timeline: [], changes: [], outcome: { result: 'success', summary: '測試' } } as never)
+}
+
+describe('不變式 4936：招募進來的潛網者也拿得到自己的構裝（v0.1.7 重驗）', () => {
+  it('招募談成：接著一份 deck.kit，構裝在背包也在槽裡；再來一次不重給', () => {
+    const g = started(content('new'))
+    closeEvents(g)
+    sys(g, actorOf(g.k, g.state, 'npc_penny'))
+    const n = count(g, GUN)
+    recruited(g, 'npc_penny')
+    expect(g.k.conditions.test({ kind: 'in_roster', who: 'npc_penny' } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules })).toBe(true)
+    expect(count(g, GUN)).toBe(n + 1)
+    expect(deckOf(g.k, g.state, 'npc_penny').equipped.map((p) => p.id)).toEqual([GUN])
+    expect(g.state.reports.filter((r) => r.action === 'deck.kit')).toHaveLength(1)
+    expect(count(reload(g, content('new')), GUN)).toBe(n + 1)
+  })
+
+  it('以前招募進來沒拿到的：讀檔補上，只補一次；玩家換過甲板的不補', () => {
+    const lost = (id: string, swap: boolean): Game => {
+      const g = started(content('new'))
+      closeEvents(g)
+      sys(g, actorOf(g.k, g.state, id))
+      recruited(g, id)
+      sys(g, [{ op: 'flag', key: `deck_kit:${id}`, value: null }, { op: 'item', id: GUN, qty: -1 }, { op: 'actor.ext', id, key: 'deck', value: { ...(g.state.actors[id]!.ext.deck as Rec), slots: [] } },
+        ...(swap ? [{ op: 'actor.ext', id, key: 'cyber', value: { pieces: cyberOf(g.state, id).map((p) => (p.slot === 'brain' ? { ...p, bp: 'cyb_starter_deck_200' } : p)) } }] : [])])
+      delete g.state.flags[`deck_kit:${id}`]
+      return g
+    }
+    const old = lost('npc_penny', false)
+    const n = count(old, GUN)
+    const g = reload(old, content('new'))
+    expect(count(g, GUN)).toBe(n + 1)
+    expect(deckOf(g.k, g.state, 'npc_penny').equipped.map((p) => p.id)).toEqual([GUN])
+    expect(count(reload(g, content('new')), GUN)).toBe(n + 1)
+    const mine = lost('npc_penny', true)
+    expect(count(reload(mine, content('new')), GUN)).toBe(count(mine, GUN))
+  })
+})
+
 describe('舊存檔', () => {
   it('有橋沒有甲板（D2 之後的存檔）：補甲板與構裝，橋與別的義體原樣；再讀一次不變；雷不動', () => {
     const old = started(content('d2'))
