@@ -909,14 +909,14 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     ANS.passives = [react(['foe.deny', 'foe.counter'], [{ kind: 'reverse' }])]
     begin(h, { foe: 'pr_deny' })
     const [r] = turn(h)
-    expect(W(h).wind).toBe(2) // 兩次否認（2 點公關點、一次 1 點）都反過來
+    expect(W(h).wind).toBe(1) // 一次否認（2 點公關點、一次 2 點）反過來
     expect(beats(r!, 'opinion.foe.deny')[0]!.data).toMatchObject({ reversed: true })
     const i = make()
     ANS.passives = [react('foe.deny', [{ kind: 'reverse' }], { if_mark: 'ready' })]
     ANS.moves = [move('mk', [{ kind: 'mark', key: 'ready' }], { cost: 0 })]
     begin(i, { foe: 'pr_deny' })
     turn(i)
-    expect(W(i).wind).toBe(-2)
+    expect(W(i).wind).toBe(-1)
     mv(i, 'mk')
     turn(i)
     expect(W(i).wind).toBe(0)

@@ -196,7 +196,7 @@ describe('D11、D13、D14、D16：對手、具名敵人、戰敗、地圖', () =
   })
   it('fc_angel 2a 替公司造勢：對手是伊甸園的公關，不是天使急救自己的；議題牽涉的也是伊甸園', () => {
     const o = quest('fc_angel').nodes.find((n: Rec) => n.id === '2a').opinion.setup
-    expect([o.foe, o.strength, o.topic.involves.factions]).toEqual(['pr_eden', 2, ['eden']])
+    expect([o.foe, o.strength, o.topic.involves.factions]).toEqual(['pr_eden', 1, ['eden']])
   })
   it('任務線（rg_ 除外）的戰鬥：同一條線的具名敵人有自己的 id，就不用底子的 id 寫名字', () => {
     const nm = new Map(PACK.content.enemy!.filter((e) => String(e.id).startsWith('en_nm_')).map((e) => [e.id as string, e]))

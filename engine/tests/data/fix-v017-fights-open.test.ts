@@ -17,6 +17,7 @@ import { gradeOf } from '../../src/features/commission/model'
 import { buildCreationReport } from '../../src/features/creation'
 import { defaultFoes } from '../../src/features/director/run'
 import { actNode } from '../../src/features/quest'
+import { fewerNetFoes } from '../../src/features/quest/run'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { byId, closeEvents, draftFor, listOf, nodes, packContent } from '../helpers/0cs-pack'
 import type { Rec } from '../helpers/0cs-pack'
@@ -55,7 +56,7 @@ function tryOpen(foes: UnitRef[], mode: 'meat' | 'net', grade: number, state: Ga
 const FACTIONS = listOf('faction').map((f) => f.id as string)
 
 describe('fix-v017：正式包的每一場都開得了', () => {
-  it('任務線：每一個 combat、netfight 各開一次，戰場對、人數對', () => {
+  it('任務線：每一個 combat、netfight 各開一次，戰場對、人數對（內海照進場人數縮）', () => {
     const bad: string[] = []
     const seen = { meat: 0, net: 0 }
     for (const q of listOf('quest')) for (const nd of q.nodes as Rec[]) {
@@ -73,7 +74,8 @@ describe('fix-v017：正式包的每一場都開得了', () => {
           const l = actNode(g.k, st, label).launch!.find((x) => x.kind === 'battle')!
           g.k.changes.applyAll(st, startBattle(g.k, st, battleSetupWithOrigin(l.setup as never, l.origin as never)).changes)
           const want = o.combat ? 'meat' : 'net'
-          const n = (fight.foes as Rec[]).reduce((sum, f) => sum + ((f.n as number) ?? 1), 0)
+          const written = (fight.foes as Rec[]).flatMap((f) => Array.from({ length: (f.n as number) ?? 1 }, () => f.en as string))
+          const n = o.combat ? written.length : fewerNetFoes(g.k, written, 1).length
           const foes = Object.values(st.battle!.units).filter((u) => u.side === 'foe')
           if (st.battle!.mode !== want || foes.length < n) bad.push(`${at}：開成 ${st.battle!.mode}、${foes.length} 人（要 ${want}、${n} 人）`)
           seen[want]++

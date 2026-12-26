@@ -201,6 +201,18 @@ describe('任務的 netfight：只帶進得了內海的人；一個都進不去�
     expect(allyActors(g)).toEqual(['pc'])
   })
 
+  it('寫好的敵人照進場的人數縮（不算留在外面的），開戰那一拍說一句；現實戰照寫的（v0.1.7 F17；不變式待編號）', () => {
+    const foesOf = (g: G): number => Object.values(g.state.battle!.units).filter((u) => u.side === 'foe').length
+    const g = rig({ nodes: [{ ...NET_NODE, netfight: { foes: [{ en: 'en_hound', n: 4 }], grade: 1 } }], pc: { t_deck: 1 }, joe: {} })
+    open(g, 'n')
+    expect(act(g).find((x) => x.action === 'quest.act')!.outcome.summary).toContain('進網的只有 1 人，對手照人數縮減：4 個減成 1 個。')
+    expect(foesOf(g)).toBe(1)
+    const m = rig({ nodes: [{ ...MEAT_NODE, combat: { foes: [{ en: 'en_hound', n: 4 }], grade: 1 } }] })
+    open(m, 'm')
+    expect(act(m).find((x) => x.action === 'quest.act')!.outcome.summary).not.toContain('縮減')
+    expect(foesOf(m)).toBe(4)
+  })
+
   it('choice 的選項接 netfight：只有那個選項灰掉寫原因，別的選項照常；硬做丟 ActionBlocked、狀態不變', () => {
     const g = rig({ nodes: [CHOICE_NODE] })
     expect(useOf(g, '怎麼處理')?.block).toBeNull()

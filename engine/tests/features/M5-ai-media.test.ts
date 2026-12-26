@@ -885,7 +885,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     const p = foePreview(g.k, g.state)!
     expect(p.pts).toBe(4)
     expect(p.actions.map((a) => a.id)).toEqual(['mute', 'release', 'deny', 'counter'])
-    expect(p.actions.map((a) => a.cost)).toEqual([1, 1, 1, 2])
+    expect(p.actions.map((a) => a.cost)).toEqual([1, 1, 2, 2])
     expect(p.capture.length).toBeGreaterThan(0)
     expect(foePlanText(g.k, g.state)).toContain('什麼都會的公關')
     // 強度 3：追擊、律師函、下架看條件（下架要有丟得掉的牌；律師函最後一回合不行）
@@ -914,17 +914,17 @@ describe('pr_move：對手的計畫（預先問）', () => {
     expect([input.fields.actions.min, input.fields.actions.max, input.fields.capture.min, input.fields.capture.max]).toEqual([0, 4, 1, 2])
     const plan = foePlanFromPicks(r.picks)
     const [turn] = g.commit(endTurn(g.k, g.state, { foe_plan: plan! }))
-    // 計畫：反爆料、否認；剩下的公關點照性格表花（降流）
-    expect(foeDoes(turn!)).toEqual(['counter', 'deny', 'mute'])
-    // 沒給計畫（性格表）：降流、發稿、否認、發稿
+    // 計畫：反爆料、否認，4 點剛好花完
+    expect(foeDoes(turn!)).toEqual(['counter', 'deny'])
+    // 沒給計畫（性格表）：降流、發稿、否認
     const base = makeOpinion()
     begin(base.g, 'pr_mix')
     const [t0] = base.g.commit(endTurn(base.g.k, base.g.state))
-    expect(foeDoes(t0!)).toEqual(['mute', 'release', 'deny', 'release'])
+    expect(foeDoes(t0!)).toEqual(['mute', 'release', 'deny'])
   })
 
   it('計畫裡夾一個付不起的行動：那一步改照性格表，其餘照做；不在對手的行動表上的也一樣', () => {
-    // pr_1：強度 1、2 點公關點；表是發稿（1）、反爆料（2）、否認（1）
+    // pr_1：強度 1、2 點公關點；表是發稿（1）、反爆料（2）、否認（2）
     const run = (actions: string[]) => {
       const { g } = makeOpinion()
       begin(g, 'pr_1')
@@ -933,8 +933,9 @@ describe('pr_move：對手的計畫（預先問）', () => {
     }
     // 發稿（做）、反爆料（只剩 1 點：付不起 → 照性格表：發稿）、否認（沒點了）
     expect(run(['release', 'counter', 'deny'])).toEqual(['release', 'release'])
-    // 清單外的行動：照性格表那一步（發稿），其餘照做（否認）
-    expect(run(['no_such', 'deny'])).toEqual(['release', 'deny'])
+    // 清單外的行動：照性格表那一步（發稿），剩 1 點否認付不起，也照性格表（發稿）；付得起的照做（否認）
+    expect(run(['no_such', 'deny'])).toEqual(['release', 'release'])
+    expect(run(['deny', 'no_such'])).toEqual(['deny'])
     // 兩步都不在表上：各自照性格表（發稿、發稿）
     expect(run(['lawyer', 'mute'])).toEqual(['release', 'release'])
   })

@@ -518,7 +518,7 @@ export interface PrActionEntry extends ContentEntry {
 
 export const DEFAULT_PR_ACTIONS: PrActionEntry[] = [
   { id: 'release', name: '發稿', cost: 1, amount: [2, 2, 3, 3, 3] },
-  { id: 'deny', name: '否認', cost: 1, amount: [1, 1, 1, 1, 2] },
+  { id: 'deny', name: '否認', cost: 2, amount: [1, 1, 1, 1, 2] },
   { id: 'mute', name: '降流', cost: 1, amount: 2, limit: { per: 'turn', n: 1 } },
   { id: 'counter', name: '反爆料', cost: 2, amount: [2, 2, 2, 2, 3] },
   { id: 'lawyer', name: '律師函', cost: 2, amount: 1, limit: { per: 'turn', n: 1 } },

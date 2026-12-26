@@ -245,7 +245,7 @@ describe('M5-data-rules：抽查設計書的數字', () => {
     // 對手每回合的公關點 = 強度 × 2（foe.ts 的算式，不在規則表裡）；強度表 1、1、2、2、3 對應戰役等級
     expect((o.generic as Rec).strength).toEqual([1, 1, 2, 2, 3])
     const cost = (id: string) => (g.k.content.get('pr_action', id) as unknown as { cost: number }).cost
-    expect(['release', 'deny', 'mute', 'counter', 'lawyer', 'takedown', 'chase', 'bribe', 'visit'].map(cost)).toEqual([1, 1, 1, 2, 2, 2, 2, 0, 0])
+    expect(['release', 'deny', 'mute', 'counter', 'lawyer', 'takedown', 'chase', 'bribe', 'visit'].map(cost)).toEqual([1, 2, 1, 2, 2, 2, 2, 0, 0])
   })
 
   it('舒適度三段（DOWNTIME 7.6）與上門式子的三個係數（7.10）', () => {

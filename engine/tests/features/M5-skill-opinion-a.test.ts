@@ -629,13 +629,13 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
 
   it('倒打一耙：對手否認或反爆料時，那一次的風向反過來；結束回合時預留 1 點，每回合 1 次（沒預留就不發動）', () => {
     const key = `${ST('rebound')}:0`
-    const g = war({ equip: [ST('rebound')], foe: 'pr_deny' })
+    const g = war({ equip: [ST('rebound')], foe: 'pr_deny', setup: { strength: 2 } })
     expect(movesView(g.k, g.state).moves).toEqual([])
     const d = turn(g, { reserve: [key] })
-    // 對手一回合兩次否認（公關點 2、否認花 1）：第一次被反過來（+1），第二次這回合的次數用完，照常（−1）
+    // 對手一回合兩次否認（強度 2 是 4 點公關點、否認花 2）：第一次被反過來（+1），第二次這回合的次數用完，照常（−1）
     expect(beats(d, 'opinion.foe.deny').map((b) => b.data.wind)).toEqual([1, -1])
     expect(W(g).wind).toBe(0)
-    const plain = war({ equip: [ST('rebound')], foe: 'pr_deny' })
+    const plain = war({ equip: [ST('rebound')], foe: 'pr_deny', setup: { strength: 2 } })
     turn(plain)
     expect(W(plain).wind).toBe(-2)
     const c = war({ equip: [ST('rebound')], foe: 'pr_counter' })
