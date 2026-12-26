@@ -89,7 +89,9 @@ describe('0kq-AN：選事件（會員與非會員）', () => {
     const r = pickDefeat(plain.k as never, plain.state, { faction: 'hizakura', roll: 0.1 })
     expect(r.event).not.toBe('df_triage_members')
     expect(r.tier).not.toBe('angel')
-    // 天使急救自己贏了：非會員走白金隊長的順便（faction），不是會員病房
+    // 天使急救自己贏了：非會員走白金隊長的順便（faction），不是會員病房。那一件處置的是主角的橋，沒有橋的人不挑它（v0.1.7 F9）
+    expect(pickDefeat(plain.k as never, plain.state, { faction: 'angel', roll: 0.1 })).toMatchObject({ event: 'df_generic' })
+    plain.state.actors[plain.state.pc!]!.ext.bridge = { sensitivity: 60, tolerance: 30, craving: 30, docility: 20 } as never
     expect(pickDefeat(plain.k as never, plain.state, { faction: 'angel', roll: 0.1 })).toMatchObject({ event: 'df_triage_platinum', tier: 'faction' })
   })
 

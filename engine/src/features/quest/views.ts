@@ -221,16 +221,55 @@ function playWait(k: Kernel, state: GameState, c: ReturnType<typeof compiledNode
   return why === NO_PLAY ? null : why
 }
 
-/** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
-function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
+/** 幾個小時寫成話：滿兩週的整週數寫週，整天寫天，其他寫小時。 */
+const spanText = (hours: number): string => (hours >= 336 && hours % 168 === 0 ? `${hours / 168} 週` : hours % 24 === 0 ? `${hours / 24} 天` : `${hours} 小時`)
+
+/**
+ * 做完的任務點排了日子才會成立的旗標（結果的 `later`：借錢之後八週、三天後再見面）→「做完『某一點』之後要等多久」（v0.1.7 F19）。
+ * 只讀這條線自己的內容與走過的點（選擇點只看選了的那一個選項），不讀 later 的存檔。
+ */
+function laterWaits(k: Kernel, e: QuestEntry, a: { nodes: Record<string, string>; picks: Record<string, string> }): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const n of nodeList(e)) {
+    const c = compiledNode(k, n)
+    if (a.nodes[c.id] !== 'done') continue
+    const picked = c.options.find((o) => o.label === a.picks[c.id])
+    for (const h of picked ? [c, picked] : [c]) {
+      for (const o of [h.success, h.fail, h.alt, ...h.extra.map((x) => x.outcome)]) {
+        for (const l of o?.later ?? []) {
+          const hours = l.after_hours
+          if (typeof hours !== 'number' || hours <= 0) continue
+          const flags = Array.isArray(l.flags) ? l.flags : isRecord(l.flags) ? Object.keys(l.flags) : []
+          for (const f of flags) if (typeof f === 'string') out.set(f, `做完「${c.title}」之後要等 ${spanText(hours)}`)
+        }
+      }
+    }
+  }
+  return out
+}
+
+/** 這個不成立的條件缺的只是在等日子的旗標時，要等多久（laterWaits 的那句話）；缺別的旗標是 null。any 有一個等得到就算，all 要每一個不成立的都等得到。 */
+function laterWhy(k: Kernel, x: unknown, waits: ReadonlyMap<string, string>, ctx: Parameters<Kernel['conditions']['test']>[1]): string | null {
+  if (!isRecord(x) || waits.size === 0) return null
+  if (x.kind === 'flag') return (typeof x.key === 'string' ? waits.get(x.key) : undefined) ?? null
+  if ((x.kind !== 'any' && x.kind !== 'all') || !Array.isArray(x.of)) return null
+  const rows = x.of.filter((y) => !k.conditions.test(y as never, ctx)).map((y) => laterWhy(k, y, waits, ctx))
+  const hit = rows.filter((y): y is string => y !== null)
+  return hit.length === 0 || (x.kind === 'all' && hit.length < rows.length) ? null : [...new Set(hit)].join('；')
+}
+
+/** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……，與做完之後排好日子的旗標）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
+function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string>; picks: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
   const out: NextNodeView[] = []
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  const waits = laterWaits(k, e, a)
   for (const n of nodeList(e)) {
     const c = compiledNode(k, n)
     if (a.nodes[c.id] !== undefined || nodeBlocked(e, c, state, blocked)) continue
     const failing = c.requires.filter((x) => !k.conditions.test(x, ctx))
-    if (failing.length === 0 || failing.some((x) => needsFlag(x as { kind?: unknown; of?: unknown }))) continue
-    const why = failing.map((x) => explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+    const wait = new Map(failing.map((x) => [x, laterWhy(k, x, waits, ctx)]))
+    if (failing.length === 0 || failing.some((x) => !wait.get(x) && needsFlag(x as { kind?: unknown; of?: unknown }))) continue
+    const why = failing.map((x) => wait.get(x) ?? explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
     const play = playWait(k, state, c, blocked)

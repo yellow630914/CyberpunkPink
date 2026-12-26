@@ -104,7 +104,7 @@ describe('0ja 件 1 用事件旗標接上；件 2 沒做，現況原樣（回報
 
   it('不變式 3610～3615：件 2：五處輿論戰的規格句在設計備註裡，不在玩家讀的正文（v0.1.7 f7）；轉換器照樣讀得到回合、強度、議題名與對手', () => {
     const rows: Array<[string, string, string, number | undefined]> = [
-      ['fx_monroe', '4a', '誰保管人偶的晶片', 2], ['fx_chihaya', '5d', '女僕是誰的', 2], ['cp_jo', '4', '2046 年的那道命令', 2], ['rg_onair', '4', '萬華鏡的降流名單', undefined], ['rg_firstsight', '3a', '誰在演ミミ', undefined],
+      ['fx_monroe', '4a', '誰保管人偶的晶片', 1], ['fx_chihaya', '5d', '女僕是誰的', 1], ['cp_jo', '4', '2046 年的那道命令', 1], ['rg_onair', '4', '萬華鏡的降流名單', undefined], ['rg_firstsight', '3a', '誰在演ミミ', undefined],
     ]
     for (const [qid, nid, name, strength] of rows) {
       const n = node(qid, nid)

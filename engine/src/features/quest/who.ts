@@ -70,13 +70,36 @@ const PRONOUN: Readonly<Record<'f' | 'm' | 'it', RegExp>> = { f: /她(?!們)/, m
 /** 這些線整條講的就是開頭的那個人（中間人、夥伴、親密與鄰居、流竄 AI）：字裡只寫代名詞時指的是他。出身、路數、勢力、其他的線，開頭的人只是委託的人，要寫出名字才算。 */
 const ABOUT_OPENER: readonly string[] = ['fixer', 'partner', 'bond', 'rogue']
 
-/** 開頭的人在這一步的字裡嗎：寫了他的名字；或整條線講的就是他、而字裡有對得上他性別的單數代名詞。在就回他的 id，不在是 null。 */
+/** 名字後面接著這些字，寫的是他人不在這裡（陸伯不去、縫縫要你去刀巷、瑪拉還在等你的消息）。 */
+const AWAY = /^(?:不去|不來|沒去|沒來|還在等|在等你的消息|[要叫託請派]你去)/
+
+/** 這段字提到這個人的每一處，寫的都是他不在這裡嗎（沒提到是 false）。 */
+function allAway(text: string, words: readonly string[]): boolean {
+  let seen = false
+  for (let i = 0; i < text.length;) {
+    const w = words.filter((x) => x !== '' && text.startsWith(x, i)).sort((a, b) => b.length - a.length)[0]
+    if (w === undefined) { i++; continue }
+    if (!AWAY.test(text.slice(i + w.length))) return false
+    seen = true
+    i += w.length
+  }
+  return seen
+}
+
+/** 這段字寫了這個人的名字嗎（全名、暱稱、名字最後兩個字、只寫姓；不看代名詞）。給摘要的「對象」用（v0.1.7 F19）。 */
+export function namedIn(k: Kernel, state: GameState, id: string, text: string): boolean {
+  const name = whoName(k, state, id)
+  return name !== id && (wordsOf(name, entryOf(k, id)?.nick).some((w) => named(text, w)) || shortNamed(text, name))
+}
+
+/** 開頭的人在這一步的字裡嗎：寫了他的名字；或整條線講的就是他、而字裡有對得上他性別的單數代名詞。在就回他的 id，不在是 null；字裡寫明他人不在這裡（allAway）也是 null（v0.1.7 F19）。 */
 export function openerInStep(k: Kernel, state: GameState, entry: QuestEntry, text: string): string | null {
   const id = openerOf(entry)
   if (id === null || id === state.pc) return null
   const e = entryOf(k, id)
   const name = whoName(k, state, id)
-  if (name !== id && (wordsOf(name, e?.nick).some((w) => named(text, w)) || shortNamed(text, name))) return id
+  if (name !== id && allAway(text, wordsOf(name, e?.nick))) return null
+  if (namedIn(k, state, id, text)) return id
   if (!ABOUT_OPENER.includes(String(entry.line ?? ''))) return null
   if (isRecord(entry.start) && entry.start.kind === 'rogue') return PRONOUN.it.test(text) ? id : null
   const g = state.actors[id]?.gender ?? e?.gender

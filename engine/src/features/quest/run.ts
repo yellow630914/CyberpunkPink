@@ -29,7 +29,7 @@ import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, HeldStep, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneCastOf, sceneCastOpen, sceneSetupOf, settlePcTokens } from './roles'
 import type { SceneCast } from './roles'
-import { mentionedHere, openerInStep, whoName } from './who'
+import { mentionedHere, namedIn, openerInStep, whoName } from './who'
 import { forStory, noAdultMark, writeHints } from './prose'
 import { EXT, endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
@@ -281,10 +281,21 @@ const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
  *   2. 場景設定列的人（不含主角）：選了的選項的，沒有就看任務點的；還沒選（opt 是 null）的選擇點看每一個選項的；
  *   3. 開頭的人（找人談的那個人、出門找你的人、敲門的那位流竄 AI）：這一步的字提到他才算（openerInStep）；
  *   4. 這一步的字提到、而且人就在主角身邊（或在隊上）的 NPC。
- * 這一步的字：任務點的名稱與 nodeOwnText、選了的選項的 label 與 optionText。摘要的名字（targetNames）、寫正文的「在場的人」與算關係看的人（掛點 relate.cast 的回答，questCast；0cn）都照它，
+ * 這一步的字：任務點的名稱與 nodeOwnText、選了的選項的 label 與 optionText。寫正文的「在場的人」與算關係看的人（掛點 relate.cast 的回答，questCast；0cn）都照它，
  * 所以不相干的開頭人物不會被寫成對象、也不會加減好感。還不是角色的固定 NPC 也在（id 就是 NPC 的 id）；流竄 AI 是 rogue_ai 的 id（算關係只留 NPC，不收牠）。
  */
 export function targetIds(k: Kernel, state: GameState, l: { entry: QuestEntry; c: CompiledNode }, opt: CompiledOption | null): string[] {
+  const ids = fixedTargets(state, l, opt)
+  const text = [titleNamed(k, state, l.c.title), nodeOwnText(k, state, l), ...(opt ? [causeOfOption(state, opt.label, k) ?? opt.label, optionText(k, state, opt)] : [])].filter(isText).join('\n')
+  const opener = openerInStep(k, state, l.entry, text)
+  // 流竄 AI 另有一筆同名的 NPC（場景用它）：已經在裡面就不重複列
+  if (opener !== null && opener !== state.pc && !ids.some((id) => whoName(k, state, id) === whoName(k, state, opener))) ids.push(opener)
+  for (const id of mentionedHere(k, state, text)) if (!ids.includes(id)) ids.push(id)
+  return ids
+}
+
+/** 資料寫明的人（targetIds 的 1、2）：任務點掛在人身上的那個人、場景設定列的人。 */
+function fixedTargets(state: GameState, l: { c: CompiledNode }, opt: CompiledOption | null): string[] {
   const ids: string[] = []
   // 代號（$pc、這一場的臨時對象 $a～$d）不是人：臨時對象生成之後才有 id，寫正文的對象由 questCast 從開出去的場景設定補（0is）
   const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && !v.startsWith('$') && v !== state.pc && !ids.includes(v)) ids.push(v) }
@@ -296,20 +307,21 @@ export function targetIds(k: Kernel, state: GameState, l: { entry: QuestEntry; c
     if (Array.isArray(scene.with)) scene.with.forEach(add)
     if (Array.isArray(scene.circles)) for (const c of scene.circles) if (Array.isArray(c)) c.forEach(add)
   }
-  const text = [titleNamed(k, state, l.c.title), nodeOwnText(k, state, l), ...(opt ? [causeOfOption(state, opt.label, k) ?? opt.label, optionText(k, state, opt)] : [])].filter(isText).join('\n')
-  const opener = openerInStep(k, state, l.entry, text)
-  // 流竄 AI 另有一筆同名的 NPC（場景用它）：已經在裡面就不重複列
-  if (opener !== null && !ids.some((id) => whoName(k, state, id) === whoName(k, state, opener))) add(opener)
-  mentionedHere(k, state, text).forEach(add)
   return ids
 }
 
-/** 這一點的對象的名字（給摘要用）：targetIds 裡查得到名字的，去重、保留順序。 */
+/**
+ * 這一點的對象的名字（給摘要用）：targetIds 裡查得到名字的，去重、保留順序。檢定不看對象，資料也沒寫這一次是對誰做的，
+ * 所以只列確定的：資料寫明的人（fixedTargets），以及選項的 label（不是選擇點的是任務點的名稱）寫出名字的人；
+ * 只在敘述裡提到的（橘靜來要人，千早在旁邊）不寫成對象（v0.1.7 F19）。
+ */
 function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string[] {
   const out: string[] = []
+  const fixed = fixedTargets(state, l, opt)
+  const what = opt ? causeOfOption(state, opt.label, k) ?? opt.label : titleNamed(k, state, l.c.title)
   for (const id of targetIds(k, state, l, opt)) {
     const name = whoName(k, state, id)
-    if (name !== id && !out.includes(name)) out.push(name)
+    if (name !== id && !out.includes(name) && (fixed.includes(id) || namedIn(k, state, id, what))) out.push(name)
   }
   return out
 }

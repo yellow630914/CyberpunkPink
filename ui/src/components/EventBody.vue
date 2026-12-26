@@ -74,8 +74,8 @@ const FREE_NOT_DONE: Record<string, string> = {
 }
 function ok() { result.value = null; ui.eventResult = null; emit('dismiss') }
 const warn = (why: string) => ui.toast(why, 'warn')
-/** 選項會扣的錢（引擎 eventView 的 pay）：要付得起才選得了的寫「付 …」；直接扣的（loss）寫「現金晶片 −30」 */
-const payText = (pay: NonNullable<EventView['options'][number]['pay']>): string => pay.map((p) => `${p.loss ? '' : '付 '}${POOL_NAME[p.wallet]} ${p.loss ? '−' : ''}${p.amount.toLocaleString('en-US')}`).join('、').replace(/、付 /g, '、')
+/** 選項會扣的錢（引擎 eventView 的 pay）：要付得起才選得了的寫「付 …」；直接扣的（loss）寫「現金晶片 −30」；金額看結果的寫範圍「30～80」 */
+const payText = (pay: NonNullable<EventView['options'][number]['pay']>): string => pay.map((p) => `${p.loss ? '' : '付 '}${POOL_NAME[p.wallet]} ${p.loss ? '−' : ''}${p.amount.toLocaleString('en-US')}${p.up_to === undefined ? '' : `～${p.up_to.toLocaleString('en-US')}`}`).join('、').replace(/、付 /g, '、')
 </script>
 
 <template>
