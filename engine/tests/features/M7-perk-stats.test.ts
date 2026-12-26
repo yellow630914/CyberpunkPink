@@ -299,7 +299,9 @@ describe('不變式 2326：功能發起檢定時多帶的標籤、行動種類�
   it('發起檢定的那一行多一個字（cyber:work、unlock、scan、stage、write、provoked；長期議價讀殺價的 tags）', () => {
     for (const f of ['cyberware/surgery.ts', 'cyberware/modify.ts', 'cyberware/repair.ts', 'cyberware/crack.ts', 'cyberware/battle.ts']) expect(src(`features/${f}`), f).toContain("'cyber:work'")
     expect(src('features/explore/uses.ts')).toContain("['explore', 'open', 'unlock']")
-    expect(src('features/netrun/nodes.ts')).toContain("['netrun', 'admin', 'crack', 'unlock']")
+    // v0.1.7 F2 起管理檢定共用 adminRoll：netrun、admin 由它加，破解多帶 crack、unlock
+    expect(src('features/netrun/nodes.ts')).toContain("['netrun', 'admin', ...tag]")
+    expect(src('features/netrun/nodes.ts')).toContain("['crack', 'unlock']")
     expect(src('features/security/scan.ts')).toMatch(/tags: \[SCAN_TAG\], options/)
     expect(src('features/channel/episode.ts')).toContain("show.venue === 'stage' ? ['stage'] : []")
     expect(src('features/media/publish.ts').match(/tags: \['deal', 'write'\]/g)).toHaveLength(2)

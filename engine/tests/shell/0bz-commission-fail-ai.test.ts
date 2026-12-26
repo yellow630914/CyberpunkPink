@@ -103,6 +103,8 @@ async function loseFirstStage(g: Game): Promise<void> {
   clearEvents(g)
   g.commit(chooseBranch(g.k, g.state, 'assault'))
   clearEvents(g)
+  // v0.1.7 F2：敵人照委託等級之後，這一階段不再穩輸；這裡要的是「打輸」，直接讓主角帶傷進場
+  g.state.actors.pc!.hp = 1
   const run = readRun(g.state)!
   const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { at: string } }
   // 0ew-2：被看到先跳遭遇卡；fightOut 遇到卡會選開戰再打
