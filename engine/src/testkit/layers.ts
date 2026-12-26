@@ -250,6 +250,7 @@ export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string;
   { feature: 'nightclass', key: 'deck', why: '條件 avatar 讀化身的部位：actor.ext.deck.avatar（deck 寫，只認格式；M4-night-resonance）' },
   { feature: 'nightclass', key: 'scene', why: '夜課與成人場景的分工（M4 定）：nightclass 把學會的技能與體位記進 actor.ext.scene（skills、positions），scene 讀' },
   { feature: 'abilities', key: 'scene', why: '夜課裡有 outside 的那幾筆是社交類的技能：讀 actor.ext.scene.skills 看學會了沒（和 nightclass 同一個慣例；abilities/outside.ts）' },
+  { feature: 'npcs', key: 'abilities', why: '舊存檔的固定人物補上內容寫的基本功（只做一次）：玩家花在重複那幾級的歷練點退回 actor.ext.abilities.xp、已經會的那一級的課拿掉（lessons；共用格式；npcs/contentStats.ts；fix-v017 F1）' },
   { feature: 'maze', key: 'deck', why: '迷宮館報名：隊員裝著的構裝與潛艙店附的租用甲板，讀 actor.ext.deck 的 slots、rental（共用格式；maze/ops.ts）' },
   { feature: 'netrun', key: 'deck', why: '帶著的腳本：讀 actor.ext.deck.scripts 的共用格式，扣的時候走 deck 的效果 deck_script_use（M3 審查應修 8；netrun/checks.ts）' },
   { feature: 'trade', key: 'deck', why: '賣構裝時裝在甲板槽上的不算備用：讀 actor.ext.deck.slots 的共用格式，只認格式（0ip-B；trade/model.ts）' },
