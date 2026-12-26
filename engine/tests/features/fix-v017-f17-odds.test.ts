@@ -1,10 +1,11 @@
 // v0.1.7 F17：任務輿論戰與任務點的內海戰變好打（使用者 2026-12-26 核准；dev/work/fix-v017-waves.md；OPINION 5.2 節、ENEMIES 第 13 節、DATA 14.4 節）。用正式基本包。
-// 不變式（待編號）：否認花 2 點；最難的 12 場任務輿論戰強度是 1；任務點寫死的內海敵人照進場人數縮減，和委託同一套，最重的留到最後；甲板休養中又燒傷時寫燒傷。
+// 不變式（待編號）：否認花 2 點；最難的 12 場任務輿論戰強度是 1；任務點寫死的內海敵人照進場人數縮減，和委託同一套，最重的留到最後；霜與回聲的感載是 base 的八成、base 其他的加值照留；甲板休養中又燒傷時寫燒傷。
 import { describe, expect, it, vi } from 'vitest'
 import type { Kernel } from '../../src'
 import { battleEntryBlock, encounterPoints, scaleEncounter, toMinutes } from '../../src'
 import { RULES_PACK } from '../../data'
 import { DEFAULT_PR_ACTIONS } from '../../src/features/opinion/model'
+import { resolveEnemy } from '../../src/features/enemies/kinds'
 import { lackText } from '../../src/features/quest/nodes'
 import { fewerNetFoes } from '../../src/features/quest/run'
 import { listOf, packGame } from '../helpers/0cs-pack'
@@ -60,9 +61,27 @@ describe('任務點的內海戰照進場人數縮', () => {
     const boss = written('fc_kunlun', '3c')
     expect(rankOf(boss.at(-1)!)).toBe('boss')
     expect(fewerNetFoes(g.k, boss, 1)).toEqual([boss.at(-1)])
-    const elites = written('fc_nightingale', '2')
+    const elites = ['en_ng_lace_pink', 'en_ng_lace_pink', 'en_ng_lace_pink', 'en_lace_pink_steward', 'en_nm_fc_nightingale_trained']
     expect(fewerNetFoes(g.k, elites, 1)).toEqual(['en_nm_fc_nightingale_trained'])
     expect(fewerNetFoes(g.k, elites, 2)).toEqual(['en_lace_pink_steward', 'en_nm_fc_nightingale_trained'])
+  })
+})
+
+describe('單人與兩人太難的三場（F21，使用者核准）', () => {
+  it('霜與「回聲」的感載是 base 的八成，base 的防護、RAM、攻擊不丟', () => {
+    for (const [id, base, q, n] of [['en_nm_rg_queen_2', 'en_netvigil_agent', 'rg_queen', '2b'], ['en_nm_fc_whisper_1', 'en_whisper_ferryman', 'fc_whisper', '3a']] as const) {
+      const b = resolveEnemy(g.k.content, base)!.mods!
+      const m = resolveEnemy(g.k.content, id)!.mods!
+      expect(m.load, id).toBeCloseTo(b.load! * 0.8, 5)
+      expect({ ...m, load: 0 }, id).toEqual({ ...b, load: 0 })
+      expect(Object.keys(b).length, id).toBeGreaterThan(1)
+      expect((nodeOf(q, n).netfight.foes as Rec[]).map((f) => f.en)).toContain(id)
+    }
+  })
+
+  it('蕾絲的測試員：三個粉蕾絲加訓練出來的那個，沒有管家', () => {
+    expect(nodeOf('fc_nightingale', '2').netfight.foes).toEqual([{ en: 'en_ng_lace_pink', n: 3 }, { en: 'en_nm_fc_nightingale_trained', n: 1 }])
+    expect(resolveEnemy(g.k.content, 'en_nm_fc_nightingale_trained')!.base).toBe('en_lace_pink_steward')
   })
 })
 
