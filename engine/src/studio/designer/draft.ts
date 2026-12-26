@@ -21,7 +21,7 @@ export interface DesignerForm extends DesignerSettings {
 
 export const emptyDesignerForm = (): DesignerForm => ({ request: '', prefix: 'oth', districts: [], people: [], adult: false, tags: [] })
 
-type SavedDesign = Pick<QuestDesign, 'settings' | 'outline' | 'nodes' | 'partial' | 'rewards' | 'status' | 'errors' | 'kinds' | 'feedback' | 'outcome'> & { error?: { kind: string; message: string } }
+export type SavedDesign = Pick<QuestDesign, 'settings' | 'outline' | 'nodes' | 'partial' | 'rewards' | 'status' | 'errors' | 'kinds' | 'feedback' | 'outcome'> & { error?: { kind: string; message: string } }
 
 export interface DesignDraft {
   v: typeof DESIGN_DRAFT_VERSION
@@ -49,9 +49,9 @@ export function packDraft(form: DesignerForm, design: QuestDesign | null): Desig
 
 // ---- 讀回來：只看形狀（畫面與組合用得到的格子都在、型別對），不看寫了什麼 ----
 
-type Shape = string | number | boolean | readonly [Shape] | { readonly [k: string]: Shape }
+export type Shape = string | number | boolean | readonly [Shape] | { readonly [k: string]: Shape }
 
-function fits(v: unknown, shape: Shape): boolean {
+export function fits(v: unknown, shape: Shape): boolean {
   if (Array.isArray(shape)) return Array.isArray(v) && v.every((x) => fits(x, shape[0] as Shape))
   if (typeof shape === 'object') return isRecord(v) && Object.entries(shape).every(([k, s]) => fits(v[k], s as Shape))
   return typeof v === typeof shape && (typeof v !== 'number' || Number.isFinite(v))
@@ -66,17 +66,17 @@ const OUTLINE: Shape = {
 }
 const SIDE = { text: '', check: { attr: '', skill: '', dc: 0 }, fight: { foes: [{ en: '', n: 0 }], defeat: '' }, success: '', fail: '', ends: '', fail_ends: '' } as const
 const NODES: Shape = [{ key: '', ...SIDE, options: [{ label: '', ...SIDE }] }]
-const SCENE: Shape = { when: '', nature: '', role: '', partner: '', partner_gender: '' }
+export const SCENE: Shape = { when: '', nature: '', role: '', partner: '', partner_gender: '' }
 const REWARDS: Shape = [{ slot: '', xp: 0, effects: [{ kind: '', who: '', amount: 0, item: '', qty: 0 }] }]
 const LINES: Shape = { outline: [''], nodes: [''], rewards: [''] }
 const STATUS: readonly DesignerStageStatus[] = ['todo', 'done', 'failed', 'stale']
-const OUTCOMES: readonly DesignerOutcome[] = ['none', 'done', 'unavailable', 'failed', 'cancelled']
+export const OUTCOMES: readonly DesignerOutcome[] = ['none', 'done', 'unavailable', 'failed', 'cancelled']
 
 /** 任務點與選項的場景是選填的：有就要整個對。 */
 const nodesFit = (v: unknown): boolean => fits(v, NODES)
   && (v as Array<{ scene?: unknown; options: Array<{ scene?: unknown }> }>).every((n) => [n, ...n.options].every((x) => x.scene === undefined || fits(x.scene, SCENE)))
 
-function designFits(d: unknown): d is SavedDesign {
+export function designFits(d: unknown): d is SavedDesign {
   if (!isRecord(d) || !fits(d.settings, SETTINGS) || !fits(d.errors, LINES) || !isRecord(d.status)) return false
   const status = d.status
   const has: Record<DesignerStage, unknown> = { outline: d.outline, nodes: d.nodes, rewards: d.rewards }

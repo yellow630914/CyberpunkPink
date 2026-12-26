@@ -32,7 +32,7 @@ export function rewardSlots(outline: DesignerOutline, nodes: readonly DesignerNo
 }
 
 /** 一個效果換成物件寫法（DATA 14.6）：affinity、favor、hostility、standing 寫 key；item 寫 id、qty；time 寫 hours。 */
-function effectOf(e: DesignerEffect): Rec {
+export function effectOf(e: DesignerEffect): Rec {
   if (e.kind === 'item') return { kind: 'item', id: e.item, qty: e.qty }
   if (e.kind === 'time') return { kind: 'time', hours: e.amount }
   const spec = DESIGNER_EFFECTS[e.kind]

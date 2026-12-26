@@ -37,7 +37,7 @@ const NOUNS = Object.keys(GROUP_OF_NOUN).sort((a, b) => b.length - a.length).joi
 const NOT_FOUND = new RegExp(`查不到(${NOUNS}) ([^\\s；（）：，。]+)`)
 const ITEM_NOT_FOUND = /(物品) ([^\s；（）：，。]+) 查不到/
 
-function withSuggestions(text: string, catalog: DesignerCatalog): string {
+export function withSuggestions(text: string, catalog: DesignerCatalog): string {
   const m = NOT_FOUND.exec(text) ?? ITEM_NOT_FOUND.exec(text)
   if (!m) return text
   const rows = catalog[GROUP_OF_NOUN[m[1]!]!] as readonly DesignerRow[] | undefined

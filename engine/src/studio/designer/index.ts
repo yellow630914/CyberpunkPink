@@ -10,3 +10,5 @@ export { designerErrorLines, designerProblems, stageOfPath } from './problems'
 export { assembleDesign, designReady, editNodes, editOutline, editRewards, recutDesign, runFix, runOutline, runRest, startDesign } from './run'
 export type { DesignDraft, DesignerForm } from './draft'
 export { DESIGN_DRAFT_VERSION, emptyDesignerForm, packDraft, unpackDraft } from './draft'
+// 系列設計師（任務設計師第二版；dev/adr/0141；SD-6）：大綱的修改、分步驟寫、接線、整組檢查與回送、草稿
+export * from './series'

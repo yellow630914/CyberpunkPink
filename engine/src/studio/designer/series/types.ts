@@ -1,12 +1,13 @@
 // 系列設計師的 studio 那一半（dev/adr/0141；規格 dev/work/quest-designer-v2.md 第 3.7～3.9 與第 4 節）：大綱的修改、哪些要重寫、分批、接線、整組檢查、錯誤分回哪一件。
 // 分層同 studio/designer 的其他檔：只 import core 與 shell，不碰瀏覽器。
-// SD-4 只定型別（介面）；函式是 SD-6（工單在規格檔尾），從 ./index.ts 匯出。
+// 這個檔只有型別（介面，SD-4 定的）；函式是 SD-6：catalog、plan、run、assemble、check、draft，從 ./index.ts 匯出。
 //
 // 稿和接線分開存：稿裡只有大綱的代號（key）與內容，id、旗標、條件都在 assembleSeries 才算。所以調先後、改門檻、刪一件都不會讓別件的稿壞掉。
 
 import type { ContentEntry, GameState } from '../../../core'
 import type { Game } from '../../../shell'
 import type { AiErrorKind } from '../../../shell/ai/provider'
+import type { DesignerStage } from '../../../shell/ai/questDesigner'
 import type { SeriesCatalog, SeriesEventDraft, SeriesPerson, SeriesPlan, SeriesPlanItem, SeriesSettings } from '../../../shell/ai/seriesDesigner'
 import type { UsageRecord } from '../../prompts/usage'
 import type { WorldContext, WorldProblem, WorldView } from '../../world/types'
@@ -64,7 +65,7 @@ export interface SeriesDesign {
   planErrors: string[]
   /** 整組檢查的結果（錯誤與警告都在）；還沒檢查或稿改過是空的 */
   problems: SeriesProblem[]
-  /** 整組檢查之後每一件回送了幾次 */
+  /** 現在這一份稿在整組檢查之後回送了幾次；換上新的稿（重寫、玩家改過）就歸零 */
   feedback: Record<string, number>
   /** 放進世界包過才有 */
   ids: SeriesIds | null
@@ -92,13 +93,17 @@ export interface SeriesRunOpts {
   save?: string
   /** 每寫好一件（任務的每一階段、每一批事件）就交一份目前的稿 */
   onDraft?: (d: SeriesDesign) => void
-  onProgress?: (p: { step: 'plan' | 'quest' | 'events'; keys: string[]; done: number; total: number; feedback: boolean }) => void
+  /** 每一次送出前通知。quest 只有正在寫任務時才有：第一版的哪一階段、第幾批（介面寫「正在寫任務點（第 2／3 批）」） */
+  onProgress?: (p: {
+    step: 'plan' | 'quest' | 'events'; keys: string[]; done: number; total: number; feedback: boolean
+    quest?: { stage: DesignerStage; batch: number; batches: number }
+  }) => void
 }
 
 /** 要放進世界包的一筆。key 是大綱的哪一件；系列那一筆是 null */
 export interface SeriesPackEntry { kind: 'series' | 'quest' | 'event' | 'lead'; key: string | null; entry: ContentEntry }
 
-/** 系列那一半的函式（SD-6 從 studio/designer/series/index.ts 匯出，照這個樣子）。都不丟錯、不改傳進來的。 */
+/** 系列那一半的函式（從 studio/designer/series/index.ts 匯出，照這個樣子）。都不丟錯、不改傳進來的。 */
 export interface SeriesDesigner {
   /** 切目錄：第一版的 designerCatalog（點名主要人物）加路數與起始裝備候選 */
   seriesCatalog(view: WorldView, settings: SeriesSettings, state?: GameState | null): SeriesCatalog
@@ -106,22 +111,22 @@ export interface SeriesDesigner {
   /** 跑大綱。已經有稿時代號與種類對得上的留著，對不上的收進 unused */
   runSeriesPlan(game: Game, design: SeriesDesign, o?: SeriesRunOpts): Promise<SeriesDesign>
   editPlan(design: SeriesDesign, edit: SeriesPlanEdit): SeriesDesign
-  /** 大綱本身的問題（checkSeriesPlan 的同一套，玩家改過之後再驗；一條一句），加上接不起來的：線索接在已經有的任務線後面、接在沒有失敗結局的任務或沒有檢定的事件的失敗之後 */
+  /** 大綱本身的問題（checkSeriesPlan 的同一套，玩家改過之後再驗；一條一句），加上接不起來的：線索接在已經有的任務線後面、接在沒有失敗結局的任務或沒有檢定的事件的失敗之後。給玩家看的：寫標題與中文欄位名；件數只看整個系列的上限 */
   planProblems(design: SeriesDesign): string[]
   itemStatus(design: SeriesDesign, key: string): SeriesItemStatus
-  /** 還沒寫好的，照大綱的順序：任務在前、事件在後（事件要看任務的結局） */
+  /** 還沒寫好的，照大綱的順序：任務在前、事件在後（事件要看任務的結局）。重寫沒成功、原本的稿還在的不算 */
   pendingItems(design: SeriesDesign): string[]
   /** 寫這幾件（沒給是還沒寫好的全部）：任務一條一條照第一版的三個階段，事件每批最多 3 件。停在失敗的那一件，之前的都留著；再跑一次從那裡接 */
   runItems(game: Game, ctx: WorldContext, packId: string, design: SeriesDesign, keys?: readonly string[], o?: SeriesRunOpts): Promise<SeriesDesign>
   /** 玩家改了一件的稿：換上去，不跑 AI；那一件的建議重寫拿掉 */
   editItem(design: SeriesDesign, key: string, draft: QuestDesign | SeriesEventDraft): SeriesDesign
-  /** 把沒用到的稿放回某一件（種類要一樣） */
+  /** 把沒用到的稿放回某一件（種類要一樣；那一件原本的稿換到沒用到的那一堆） */
   restoreDraft(design: SeriesDesign, index: number, key: string): SeriesDesign
-  /** 接線：系列、任務、事件、線索各一筆或多筆。還沒寫好的那幾件不在裡面。ids 有就沿用 */
+  /** 接線：系列、任務、事件、線索各一筆或多筆。還沒寫好的那幾件不在裡面。ids 有就沿用；回傳的 ids 只有還在大綱裡的，design.ids 有、這裡沒有的就是上次放過、現在刪掉的 */
   assembleSeries(view: WorldView, design: SeriesDesign): { ids: SeriesIds; entries: SeriesPackEntry[] }
   /** 組起來疊上世界整組檢查，錯誤分回哪一件（填 problems） */
   checkSeries(ctx: WorldContext, packId: string, design: SeriesDesign): SeriesDesign
-  /** 整組檢查，有錯的那幾件各回送一次（SERIES_FEEDBACK_MAX），再檢查 */
+  /** 整組檢查，有錯的那幾件各回送一次（SERIES_FEEDBACK_MAX），再檢查。玩家按「請 AI 再修一次」時先把 feedback 清空再呼叫 */
   runSeriesFix(game: Game, ctx: WorldContext, packId: string, design: SeriesDesign, o?: SeriesRunOpts): Promise<SeriesDesign>
   /** 草稿：目錄、請求紀錄、錯誤的技術細節不存，讀回來照現在的世界重切；讀不懂是 null */
   packSeries(design: SeriesDesign): unknown
