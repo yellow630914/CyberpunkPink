@@ -322,7 +322,7 @@ describe('enemy_pick：挑得到（ENEMIES 1.6 節、第 13 節）', () => {
     expect(a[1]!.grade).toBe(3)
   })
 
-  it('等級夾在兵種的範圍裡算數值（V 級的崑崙雜兵是 IV 級的數字）；strength、name、slot 照 enemy 的寫法帶過去', () => {
+  it('數值最多照要求的等級算（借來的 II 級兵種照 I 級打），要求的比範圍高時照範圍的上限（V 級的崑崙雜兵是 IV 級的數字）；strength、name、slot 照 enemy 的寫法帶過去', () => {
     const { game } = makeBattleGame({
       features: [enemiesFeature, TEST_COMBAT], content: [PACK],
       battle: {
@@ -332,7 +332,7 @@ describe('enemy_pick：挑得到（ENEMIES 1.6 節、第 13 節）', () => {
     })
     const [x, y] = Object.values(game.state.battle!.units).filter((u) => u.side === 'foe')
     expect(x).toMatchObject({ enemy: 'en_k_high', grade: 4, name: '指定的名字' })
-    expect(y).toMatchObject({ enemy: 'en_k_low', grade: 2 })
+    expect(y).toMatchObject({ enemy: 'en_k_low', grade: 1 }) // ENEMIES 1.6 節（v0.1.7 F2）：照勢力挑來的，數值最多照那一場要求的等級
     expect(y!.slot).toBe(3)
   })
 

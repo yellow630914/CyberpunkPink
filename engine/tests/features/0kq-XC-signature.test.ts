@@ -199,15 +199,15 @@ describe('媽咪「懷裡」結局之後：媽咪的蠱惑事件比較常出現�
     const state = makeState()
     for (const id of ['wa_mommy_dream', 'wa_mommy_net']) {
       const e = k.content.get('event', id) as never
-      state.counters.rogue_mommy = 2
+      state.counters['story:rogue_mommy'] = 2
       const base = eventWeight(k, state, e)
-      state.counters.rogue_mommy = 3
+      state.counters['story:rogue_mommy'] = 3
       expect(eventWeight(k, state, e), id).toBeCloseTo(base * 1.5, 9)
     }
     const thorn = k.content.get('event', 'wa_thorn_dream') as never
-    state.counters.rogue_mommy = 2
+    state.counters['story:rogue_mommy'] = 2
     const b = eventWeight(k, state, thorn)
-    state.counters.rogue_mommy = 5
+    state.counters['story:rogue_mommy'] = 5
     expect(eventWeight(k, state, thorn)).toBeCloseTo(b, 9)
   })
 })

@@ -17,6 +17,7 @@ import { nearbyPeople, whereNow } from '../../src/features/npcs'
 import { questEntry, readStore, storeChange } from '../../src/features/quest/model'
 import { breathDraft, sleepDraft } from '../../src/features/rest'
 import { readRun as siteRun } from '../../src/features/sites'
+import { arrive } from '../../src/features/world'
 import { doorReason } from '../../src/features/world/room'
 
 vi.setConfig({ testTimeout: 280_000 })
@@ -53,7 +54,7 @@ function formal(seed = 11): Game {
   clearEvents(g)
   return g
 }
-const sys = (g: Game, changes: Change[]): void => { g.commit({ kind: 'system', action: 'system.test', location: clone(g.state.location), party: [], timeline: [], changes, outcome: { result: 'ok', summary: '（測試設定）' } }) }
+const sys = (g: Game, changes: Change[], kind: 'system' | 'event' = 'system'): void => { g.commit({ kind, action: `${kind}.test`, location: clone(g.state.location), party: [], timeline: [], changes, outcome: { result: 'ok', summary: '（測試設定）' } }) }
 function force(g: Game, quest: string, flags: string[]): void {
   const store = readStore(g.state)
   store.active[quest] = { since: 0, via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
@@ -110,6 +111,13 @@ describe('F16：任務點寫了要地的樓層', () => {
       force(g, q, [...(req.flags ?? []), ...(req.flags_any ?? []).slice(0, 1)])
       g.launch('site', { site: n.at.site, floor: get('site', n.at.site).floors[n.at.floor - 1].id })
       clearEvents(g)
+      // 有固定入口的要地（水下殘骸）一律落在入口那一層：再換到要的那一層
+      const want = get('site', n.at.site).floors[n.at.floor - 1].id as string
+      if (siteRun(g.state)?.floor !== want) {
+        g.launch('site', { site: n.at.site, floor: want })
+        clearEvents(g)
+      }
+      expect(siteRun(g.state)?.floor, `${q} ${n.id}`).toBe(want)
       expect(siteRun(g.state)?.id, `${q} ${n.id}`).toBe(n.at.site)
       tried.push(`${q} ${n.id}`)
       if (!g.gridView()!.here.uses.some((u) => u.id === `quest.open:${q}:${n.id}`)) missing.push(`${q} ${n.id}`)
@@ -121,7 +129,7 @@ describe('F16：任務點寫了要地的樓層', () => {
 
 describe('F16：流竄 AI 的夢', () => {
   const DREAMS = C.event!.filter((e) => /^wa_.*_dream$/.test(e.id) || e.id === 'wa_kiss_onset_night')
-  const slept = (e: Rec): Condition[] => (e.requires.of as Rec[]).filter((c) => c.kind === 'slept_within') as never
+  const slept = (e: Rec): Condition[] => (e.requires as Rec[]).filter((c) => c.kind === 'slept_within') as never
 
   it('四十幾件都有「剛睡醒」；坐著喘口氣不成立，睡一覺之後成立，再坐一小時又不成立', () => {
     expect(DREAMS.length).toBeGreaterThan(40)
@@ -139,7 +147,7 @@ describe('F16：流竄 AI 的夢', () => {
 })
 
 describe('F16：零傷害的敵方招式不能一回合連放', () => {
-  it('只給自己人加成、只標記、只拿掩體的主動招式，每回合一次或一場有限', () => {
+  it('只給自己人加成、只標記、只拿掩體的主動招式，每回合一次或一場有限（低血大招 unlock: low 每場一次）', () => {
     const HARMLESS = new Set(['buff', 'status', 'cover'])
     const free: string[] = []
     for (const a of C.ability!) {
@@ -147,7 +155,7 @@ describe('F16：零傷害的敵方招式不能一回合連放', () => {
       const ops = [a.meat, a.net].flatMap((side: Rec | undefined) => (side?.do ?? []) as Rec[])
       if (ops.length === 0 || !ops.every((o) => HARMLESS.has(o.op))) continue
       const uses = [a.use, a.use?.net, a.use?.meat].filter(Boolean) as Rec[]
-      if (!uses.some((u) => u.per_turn || u.per_fight || u.cooldown || u.per_battle) && !a.unlock) free.push(a.id)
+      if (!uses.some((u) => u.per_turn || u.per_fight || u.cooldown || u.per_battle) && a.ai?.unlock !== 'low') free.push(a.id)
     }
     expect(free).toEqual([])
     expect(C.ability!.filter((a) => /全員注意/.test(a.name)).map((a) => a.use.per_turn)).not.toContain(undefined)
@@ -162,7 +170,8 @@ describe('F16：蕾諾拉找得到、病房的老人帶得走', () => {
     for (const h of [19, 21, 23, 0, 2]) {
       expect(at(h), `${h} 點`).toMatchObject({ block: 'b_crown_service', facility: 'F8' })
       expect(doorReason(g.k, st, 'b_crown_service', 'F8', get('block', 'b_crown_service').facilities.F8), `${h} 點`).toBeNull()
-      st.location = { ...st.location, district: 'crown', block: 'b_crown_service', facility: 'F8' } as never
+      g.k.changes.applyAll(st, arrive(g.k, st, 'b_crown_service', 'F8').changes)
+      st.time = { ...st.time, day: 3, hour: h, minute: 30 }
       const near = nearbyPeople(g.k, st)
       expect([...near.near, ...near.folded].map((x) => x.id), `${h} 點`).toContain('npc_lenora')
     }
@@ -175,11 +184,11 @@ describe('F16：蕾諾拉找得到、病房的老人帶得走', () => {
     clearEvents(g)
     const done = readStore(g.state)
     delete done.active.oth_ward
-    sys(g, [storeChange(done)])
+    sys(g, [storeChange(done)], 'event')
     const o = get('event', 'si_nectar_ward').options.find((x: Rec) => x.text === '帶他走')
     const r = g.k.effects.resolve(o.outcomes.success as Effect[], effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(r.errors).toEqual([])
-    sys(g, r.changes)
+    sys(g, r.changes, 'event')
     expect(readStore(g.state).active.oth_ward).toBeTruthy()
     expect(g.gridView()!.here.uses.map((u) => u.id)).toContain('quest.open:oth_ward:1')
   })

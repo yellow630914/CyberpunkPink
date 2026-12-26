@@ -459,6 +459,9 @@ const GUARDS: Record<string, string> = {
   'core/battle/run.ts:STRIKE_SHARE': '範圍攻擊的一擊共用的傷害骰，鍵是那一擊的 opts（0km-W1 G3）：只在戰鬥結算裡設與讀，被動效果的來源讀不到；opts 用完就沒人引用',
   'features/guides/index.ts:issued': '一次提交（同一份複製的狀態）裡已交出去的指南：鍵是複製的狀態，只在 report.after 掛點用，不在被動效果的來源裡',
   'features/leads/pool.ts:cellCache': CACHE + '（鍵是內容載入的那一份，格子表載入後不變）',
+  // v0.1.7 E-13（越玩越慢）：日誌的封存與報告只凍結、登記、記文字，不改內容
+  'core/util/clone.ts:SHARED': '複製時哪些物件放同一份的登記（只加，登記的當下每一層都凍結）：放同一份或逐筆複製，讀到的內容一樣，被動效果的來源算出來的結果不變',
+  'shell/save.ts:entryTexts': '封存的一筆、凍結的一份報告寫成的文字（鍵是那一個凍結的物件，內容不會變）：只有存檔時讀，外殼在功能之上，被動效果的來源讀不到',
   'features/quest/convert.ts:COMMISSION_FLAGS': CACHE + '（鍵是內核，事件清單換了就重算）',
 }
 

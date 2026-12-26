@@ -47,7 +47,7 @@ const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0)
 // 已經有管理級的契約時 contract 自己會落空並提醒。欠的總額 = 沒併進債的欠款 + 所有債的本金（結算之後）。
 export const DEBT_LOCK_WHY = 'debt'
 
-function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameState): { changes: Change[]; lines: string[] } {
+function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameState): { changes: Change[]; lines: string[]; signed: boolean } {
   const wants: Array<Record<string, unknown>> = []
   const before = readBills(state).overdue
   if (plan.overdue === 1 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: true, why: DEBT_LOCK_WHY })
@@ -56,7 +56,7 @@ function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameSta
     const debt = plan.next.arrears + sum(plan.next.debts.map((d) => d.principal))
     if (debt > 0) wants.push({ kind: 'contract_sign', holder: billRules(k).debt_faction, type: 'debt', debt })
   }
-  const out: { changes: Change[]; lines: string[] } = { changes: [], lines: [] }
+  const out: { changes: Change[]; lines: string[]; signed: boolean } = { changes: [], lines: [], signed: false }
   // 一筆一筆各自解：一筆格式不對（債主不在內容裡）不連累另一筆
   for (const want of wants) {
     // 效果照「這一週的變更都套上去之後」的狀態解：義體的變更是整份 ext 一起寫，照結算前的狀態解會把前面訂閱與保養記下的欠款蓋掉（0es）
@@ -64,6 +64,17 @@ function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameSta
     if (res.errors.length > 0) continue
     out.changes.push(...res.changes)
     out.lines.push(...res.lines)
+    if (want.kind !== 'contract_sign' || res.changes.length === 0) continue
+    // 簽成了：欠的全部進了契約，帳單這一邊銷掉（不然契約與帳單各收一次；v0.1.7 F16），和付清同一個樣子——欠繳歸零、因為欠債鎖住的解開
+    out.signed = true
+    const b = readBills(after)
+    out.changes.push(writeBills({ ...b, arrears: 0, debts: [], overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null })
+    out.lines.push(`帳單欠的 ${String(want.debt)} 都寫進了契約，帳單這一邊不再欠。`)
+    if (!k.effects.has('cyber_lock')) continue
+    const signedState = clone(after)
+    k.changes.applyAll(signedState, out.changes)
+    const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, signedState, { source: 'builtin' }))
+    if (off.errors.length === 0) { out.changes.push(...off.changes); out.lines.push(...off.lines) }
   }
   return out
 }
@@ -107,7 +118,7 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
     ...step.lines.map((text): TimelineBeat => ({ layer: 'meat', text, tag: 'bill.step' })),
   ]
   return draftOf(state, 'bill.settle', changes, plan.short ? 'short' : 'paid', parts.join(''), {
-    timeline, narration: { results: lines }, triggers: [{ point: 'weekly', where: { overdue: plan.overdue } }],
+    timeline, narration: { results: lines }, triggers: [{ point: 'weekly', where: { overdue: step.signed ? 0 : plan.overdue } }],
   })
 }
 

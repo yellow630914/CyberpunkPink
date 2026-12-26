@@ -7,17 +7,16 @@
 import type { GameState, Kernel, PendingEntry } from '../../core'
 import { toMinutes } from '../../core'
 import type { FixerEntry } from './model'
-import { KIND, readFixer } from './model'
+import { KIND, endsOf, jobOf, pushedOf } from './model'
 
 export function pendingAnswer(k: Pick<Kernel, 'content'>, state: GameState): PendingEntry[] {
-  const f = readFixer(state)
   const out: PendingEntry[] = []
-  for (const p of f.pending) {
-    const job = f.jobs.find((j) => j.id === p.job)
+  for (const p of endsOf(state)) {
+    const job = jobOf(state, p.job)
     out.push({ id: `fixer:end:${p.job}`, kind: 'commission', title: job?.title ? `${job.title}：等著入帳` : '一件委託等著入帳', blocking: false, due: null, ref: p.job, ...(job?.fixer ? { who: job.fixer } : {}) })
   }
   const now = toMinutes(state.time)
-  for (const x of f.pushed ?? []) {
+  for (const x of pushedOf(state)) {
     if (x.until <= now) continue
     const fx = k.content.hasKind(KIND) ? k.content.get<FixerEntry>(KIND, x.fixer) : undefined
     out.push({ id: `fixer:pushed:${x.fixer}:${x.offer.id}`, kind: 'commission', title: `${fx?.name ?? x.fixer}指名找你`, ...(x.why ? { body: x.why } : {}), blocking: false, due: x.until, ref: x.offer.id, who: x.fixer })

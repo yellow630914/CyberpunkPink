@@ -9,7 +9,7 @@
 //   量表  rep（街頭信譽：0～100、AI ±3）；同名的效果與條件核心自動有。衍生數值 rep_grade（用核心的 repTierOf 與 gradeOfRepTier）
 //   掛點  fixer.offers（這個功能宣告，生成委託的功能回答）；activity.end（kind commission、origin.by 是自己）
 //   變更  fixer.take、fixer.status、fixer.depart（出發過的記號）、fixer.drop、fixer.table、fixer.scout、fixer.reveal
-//   效果  scout_reveal { job?, cat?, count? }：替手上的一件委託揭開未知；job 寫委託的 id 或它的副本的 id；沒寫就是最近接的那一件
+//   效果  scout_reveal { job?, cat?, count? }：替手上的一件委託揭開未知；job 寫委託的 id 或它的副本的 id；沒寫：人在副本裡是正在做的那一件（不是中間人的委託就不揭），不在副本裡是最近接的那一件
 //   報告  fixer.accept、fixer.haggle、fixer.scout、fixer.buy_intel、fixer.go、fixer.drop（kind gig）
 // 召集與入帳（M2-fixer-pay；hire.ts、pay.ts）：
 //   變更  fixer.hire、fixer.unhire、fixer.bond_fail（請人與退人、靠交情失敗）、fixer.pend、fixer.settle（副本交回來之後等著結算的事）
@@ -57,7 +57,7 @@ import type { Change, Effect, EffectCtx, Feature, GameState, Kernel, ReportDraft
 import { ContentError, clone, gradeOfRepTier, isRecord, isSafeInt, meterOf, repTierOf } from '../../core'
 import type { AuxEntry, AuxFace, Cat, FixerEntry as FixerEntryDef, Job, PayoutRecord, PendingEnd, ScoutEntry, TableEntry } from './model'
 import {
-  AUX_FACES, CATS, DEGREES, EXT, HIRE_WAYS, KIND, OWNER, REP_METER, RULE_KIND, SCOUT_METHODS, auxList, fixerProblems, hiddenUnknowns, jobByRef, jobOf, latestJob, opinionRewardOf, ratingPartsOf, readFixer, ruleProblems, slimJobs,
+  AUX_FACES, CATS, COMMISSION_ACTIVITY, DEGREES, EXT, HIRE_WAYS, KIND, OWNER, REP_METER, RULE_KIND, SCOUT_METHODS, auxList, endsOf, fixerProblems, hiddenUnknowns, jobByRef, jobOf, latestJob, opinionRewardOf, ratingPartsOf, readFixer, ruleProblems, slimJobs,
 } from './model'
 import { payoutDraft } from './pay'
 import { retreatRefund } from './hire'
@@ -373,6 +373,14 @@ export const fixerFeature: Feature = {
 
     // ---- 效果：替手上的一件委託揭開未知（不花時間、不算踩點的次數）----
     // 不在 EVENTS 2.4 的 AI 效果表裡：AI 與玩家要的結果不能給（ai: false）；內建的事件資料照常能給
+    // 沒寫 job：人在副本裡時是正在做的那一件（它不是中間人的委託，例：任務線的，就不揭）；不在副本裡是最近接的那一件（v0.1.7 F16）
+    const revealJob = (e: { job?: string }, state: GameState): Job | null => {
+      if (e.job) return jobByRef(state, e.job)
+      const run = k.activity.active(state).find((a) => a.kind === COMMISSION_ACTIVITY)
+      if (!run) return latestJob(state)
+      const job = jobByRef(state, run.id)
+      return job?.status === 'active' ? job : null
+    }
     k.effects.register<RevealEffect>({
       kind: 'scout_reveal', owner: OWNER, ai: false,
       validate(raw, ctx: EffectCtx) {
@@ -396,12 +404,12 @@ export const fixerFeature: Feature = {
         return { group: 'scout_reveal', amount: count, min: -Infinity, max: 1, resize: (to) => ({ ...e, count: to }), notice: () => '一件事最多只替你揭開一項未知，多的沒有算。' }
       },
       toChanges(e, ctx): Change[] {
-        const job = (e.job ? jobByRef(ctx.state, e.job) : latestJob(ctx.state))?.id
+        const job = revealJob(e, ctx.state)?.id
         if (!job) return []
         return [{ op: 'fixer.reveal', job, ...(e.cat ? { cat: e.cat } : {}), count: e.count ?? 1 }]
       },
       describe(e, ctx) {
-        const job = e.job ? jobByRef(ctx.state, e.job) : latestJob(ctx.state)
+        const job = revealJob(e, ctx.state)
         if (!job) return ''
         const ids = revealTargets(job, { ...(e.cat ? { cat: e.cat } : {}), count: e.count ?? 1 })
         const lines = ids.map((id) => job.unknowns.find((u) => u.id === id)!.text)
@@ -435,13 +443,13 @@ export const fixerFeature: Feature = {
     // 有等著結算的事（做完或失敗）：接著提交入帳。撤退的那一份自己帶 rewind，不在這裡處理。
     k.hooks.on('report.after', OWNER, ({ state, report }): ReportDraft[] | void => {
       if (report.rewind) return
-      const p = readFixer(state).pending.find((x) => x.outcome !== 'retreat')
+      const p = endsOf(state).find((x) => x.outcome !== 'retreat')
       return p ? [payoutDraft(k, state, p)] : undefined
     })
 
     // 撤退回到進副本之前之後：請的人全退掉（付出去的錢回來、busy 拿掉、借來的人移除）；用掉的人情不退
     k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => {
-      const p = readFixer(current).pending.find((x) => x.outcome === 'retreat')
+      const p = endsOf(current).find((x) => x.outcome === 'retreat')
       if (!p) return
       const out = retreatRefund(k, restored, p.job)
       return out.changes.length > 0 ? out.changes : undefined

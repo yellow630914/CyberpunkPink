@@ -662,30 +662,55 @@ export function slimJobs(f: FixerState): void {
     : j))
 }
 
+/** 做完等入帳的（readFixer 的 pending；複製品） */
+export function endsOf(state: Pick<GameState, 'ext'>): PendingEnd[] {
+  const raw = state.ext[EXT]
+  return isRecord(raw) && Array.isArray(raw.pending) ? raw.pending.filter(isPending).map((x) => clone(x)) : []
+}
+
+/** 事件開給主角的指名委託（readFixer 的 pushed，沒有是空的；複製品） */
+export function pushedOf(state: Pick<GameState, 'ext'>): PushedOffer[] {
+  const raw = state.ext[EXT]
+  return isRecord(raw) && Array.isArray(raw.pushed) ? raw.pushed.filter(isPushed).map((x) => clone(x)) : []
+}
+
 /** 讀 state.ext.fixer：沒有、或壞掉的部分當成空的（回傳的是複製品，改它不會動到狀態）。 */
 export function readFixer(state: Pick<GameState, 'ext'>): FixerState {
   const raw = state.ext[EXT]
   const r = isRecord(raw) ? raw : {}
+  const pushed = pushedOf(state)
   const table: Record<string, TableDay> = {}
   if (isRecord(r.table)) {
     for (const [id, d] of Object.entries(r.table)) if (isRecord(d) && isSafeInt(d.day) && isRecord(d.offers)) table[id] = clone(d) as unknown as TableDay
   }
   return {
     seq: isSafeInt(r.seq) && r.seq >= 0 ? r.seq : 0, jobs: Array.isArray(r.jobs) ? r.jobs.filter(isJob).map((j) => normJob(clone(j))) : [], table,
-    pending: Array.isArray(r.pending) ? r.pending.filter(isPending).map((x) => clone(x)) : [],
-    ...(Array.isArray(r.pushed) && r.pushed.some(isPushed) ? { pushed: r.pushed.filter(isPushed).map((x) => clone(x)) } : {}),
+    pending: endsOf(state),
+    ...(pushed.length > 0 ? { pushed } : {}),
   }
 }
 
-export const jobsOf = (state: Pick<GameState, 'ext'>): Job[] => readFixer(state).jobs
-export const jobOf = (state: Pick<GameState, 'ext'>, id: string): Job | null => jobsOf(state).find((j) => j.id === id) ?? null
+/** 存著的委託（格式對的；還沒複製、沒補欄位，只給下面幾個挑出要的那幾件） */
+const rawJobs = (state: Pick<GameState, 'ext'>): Job[] => {
+  const raw = state.ext[EXT]
+  return isRecord(raw) && Array.isArray(raw.jobs) ? raw.jobs.filter(isJob) : []
+}
+/** 讀一件：和 readFixer 的那一件一樣（複製品，補上預設值） */
+const readJob = (j: Job): Job => normJob(clone(j))
+// 下面幾個只複製要的那幾件（結果和 readFixer(state).jobs 裡挑出來的一樣）：畫面每走一步問很多次，手上做完的委託越積越多，每次整份複製會越玩越慢（v0.1.7）
+export const jobsOf = (state: Pick<GameState, 'ext'>): Job[] => rawJobs(state).map(readJob)
+export const jobOf = (state: Pick<GameState, 'ext'>, id: string): Job | null => {
+  const j = rawJobs(state).find((x) => x.id === id)
+  return j ? readJob(j) : null
+}
 /** 用委託的 id 或它的副本的 id 找手上的一件（敵人的功能問話之後揭開未知，帶的是副本的 id）；先比委託的 id，再找進行中的。 */
 export function jobByRef(state: Pick<GameState, 'ext'>, ref: string): Job | null {
-  const all = jobsOf(state)
-  return all.find((j) => j.id === ref) ?? all.find((j) => j.status === 'active' && j.commission.id === ref) ?? null
+  const all = rawJobs(state)
+  const j = all.find((x) => x.id === ref) ?? all.find((x) => x.status === 'active' && x.commission.id === ref)
+  return j ? readJob(j) : null
 }
 /** 手上進行中的委託，最近接的排最前面。 */
-export const activeJobs = (state: Pick<GameState, 'ext'>): Job[] => jobsOf(state).filter((j) => j.status === 'active').sort((a, b) => b.seq - a.seq)
+export const activeJobs = (state: Pick<GameState, 'ext'>): Job[] => rawJobs(state).filter((j) => j.status === 'active').sort((a, b) => b.seq - a.seq).map(readJob)
 export const latestJob = (state: Pick<GameState, 'ext'>): Job | null => activeJobs(state)[0] ?? null
 
 /** 這件委託請了的人，一人一列（帶是哪一面）。 */

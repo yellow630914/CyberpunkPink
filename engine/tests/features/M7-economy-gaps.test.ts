@@ -525,7 +525,8 @@ describe('M7-economy-gaps 三：shop_trouble 事件（1666）', () => {
 
   it('載進核心不出格式錯誤；觸發點 shop_trouble 在某種店出現，候選就是那一種店的那一件（where.shop 對得上）', () => {
     const { game } = makeGame({
-      features: [meterFeature(testMeter({ kind: 'hostility', owner: 'security', name: '敵對值', keyed: 'faction' })), characterFeature, worldFeature, directorFeature, eventRunFeature],
+      // rep（街頭信譽）正式由 fixer 定義；娃娃屋那一件失敗會扣信譽（v0.1.7 F9），這裡用替身量表
+      features: [meterFeature(testMeter({ kind: 'hostility', owner: 'security', name: '敵對值', keyed: 'faction' }), testMeter({ kind: 'rep', name: '街頭信譽' })), characterFeature, worldFeature, directorFeature, eventRunFeature],
       content: [METER_CONTENT, { id: 'econ_events', content: { event_scope: dataJson('rules/event_scopes.json'), event: SHOP_EVENTS, faction: [{ id: 'police', name: '市警', short: '市警', class: 'public' }] } as never }],
       seed: 7, pc: { hp: 40 } as never,
     })
