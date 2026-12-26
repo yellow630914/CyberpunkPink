@@ -39,7 +39,7 @@ const QUIET2: Record<string, string[]> = {
   quest: ['quest.leave', 'quest.skip'],
   fixer: ['fixer.drop', 'fixer.unhire'],
   curtain: ['curtain.taste'],
-  roster: ['roster.muster', 'roster.leave', 'roster.meet'],
+  roster: ['roster.muster', 'roster.leave'],
   away: ['away.assign', 'away.recall'],
 }
 const ALL_QUIET2 = Object.values(QUIET2).flat()
@@ -395,7 +395,7 @@ describe('不變式 1978：續單的路由登記在自己的功能，action 名�
       ['channel/staff.ts', "'channel.hire'"], ['channel/staff.ts', "'channel.dismiss'"],
       ['quest/run.ts', "'quest.leave'"], ['quest/triggers.ts', "'quest.skip'"],
       ['fixer/board.ts', "'fixer.drop'"], ['fixer/hire.ts', "'fixer.unhire'"], ['curtain/model.ts', "'curtain.taste'"],
-      ['roster/ops.ts', "'roster.muster'"], ['roster/ops.ts', "'roster.leave'"], ['roster/index.ts', "'roster.meet'"], ['away/model.ts', "'away.assign'"], ['away/model.ts', "'away.recall'"],
+      ['roster/ops.ts', "'roster.muster'"], ['roster/ops.ts', "'roster.leave'"], ['away/model.ts', "'away.assign'"], ['away/model.ts', "'away.recall'"],
     ]
     for (const [file, literal] of where) expect(src(file), `${file} ${literal}`).toContain(literal)
   })

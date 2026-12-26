@@ -184,11 +184,20 @@ describe('不變式 4821：名冊候選：還沒見過面的人列成候選時�
     }
   })
 
-  it('舊存檔：已經是候選卻還不認識的人，下一份報告就補上認識，只補一次', () => {
+  it('舊存檔：已經是候選卻還不認識的人，讀檔時補上認識，只補一次；同一次讀檔還有別的修復、後面接別的報告也讀得進來', () => {
     const g = formal()
-    sys(g, [{ op: 'roster.candidate', who: 'npc_shirayuri', at: { ...g.state.time } } as unknown as Change])
-    expect(g.state.actors.npc_shirayuri).toBeTruthy()
-    expect(sys(g, []).some((r) => r.action === 'roster.meet')).toBe(false)
+    for (const who of ['npc_shirayuri', 'npc_mukuge']) {
+      expect(g.state.actors[who], who).toBeUndefined()
+      g.k.changes.applyAll(g.state, [{ op: 'roster.candidate', who, at: { ...g.state.time } } as unknown as Change])
+    }
+    const to = formal()
+    // 讀檔那一份報告後面，別的功能先接一份（實際的舊存檔常有）：以前這時會把同一個人補兩次，整份讀不進來
+    to.k.hooks.on('report.after', 'test', ({ state, report }) => (report.action === 'save.repair' ? [{ kind: 'system', action: 'system.test', location: clone(state.location), party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '（測試）' } }] : undefined) as never, -100)
+    expect(to.load(g.save('manual', 't'))).toBeNull()
+    for (const who of ['npc_shirayuri', 'npc_mukuge']) expect(to.state.actors[who], who).toBeTruthy()
+    const again = formal()
+    expect(again.load(to.save('manual', 't'))).toBeNull()
+    expect(again.state.reports.filter((r) => r.action === 'save.repair').length).toBe(to.state.reports.filter((r) => r.action === 'save.repair').length)
   })
 })
 

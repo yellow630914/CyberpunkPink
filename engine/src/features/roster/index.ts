@@ -31,10 +31,10 @@
 import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel, Report } from '../../core'
 import { ContentError, actionKindToDef, clone, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
 import { pendingAnswer } from './pending'
-import { arrestedDraft, draftOf, joinBlock, joinChanges, meetStranger, originRosterDrafts, weeklyDrafts } from './ops'
+import { arrestedDraft, joinBlock, joinChanges, meetStranger, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
-  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, tagalongOf, trustDue, trustRefProblems, strangerName, weeklyPay, writeRoster,
+  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, tagalongOf, trustDue, trustRefProblems, weeklyPay, writeRoster,
 } from './model'
 
 export { DEFAULT_ROSTER_RULES, SOURCES, TRUST_FLAG_PREFIX, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, capOf, rosterCap, rosterRules, rosterSize, trustDue, weeklyPay } from './model'
@@ -128,7 +128,7 @@ export const rosterFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
     // 召集、拿出名冊：不寫正文、不算一樓（M7-quiet-moves-2）。忠誠太低、沉溺離開是每週結算在掛點裡直接出的報告，不走寫正文的鏈
-    for (const action of ['roster.muster', 'roster.leave', 'roster.meet']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
+    for (const action of ['roster.muster', 'roster.leave']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     /** 候選人的名字：可以是內容裡的 npc、還沒變成角色（認識了才進得了名冊），查內容的名字，不露 id。 */
@@ -337,14 +337,15 @@ export const rosterFeature: Feature = {
     k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(state))
 
     k.hooks.on('report.after', OWNER, ({ state, report }) => {
-      if (report.action === 'creation.commit') {
-        const drafts = originRosterDrafts(k, state)
-        return drafts.length > 0 ? drafts : undefined
-      }
-      // 舊存檔：列成候選卻還沒認識的人（v0.1.7 以前的 roster_add），補上認識；認識了就不會再進來
-      const meet = readRoster(state).candidates.map((c) => ({ who: c.who, changes: meetStranger(k, state, c.who) })).find((x) => x.changes.length > 0)
-      if (!meet) return
-      return [draftOf(state, 'system', 'roster.meet', meet.changes, 'met', `你認識了${strangerName(k, state, meet.who)}。`)]
+      if (report.action !== 'creation.commit') return
+      const drafts = originRosterDrafts(k, state)
+      return drafts.length > 0 ? drafts : undefined
+    })
+    // 舊存檔：列成候選卻還沒認識的人（v0.1.7 以前的 roster_add），讀檔時補上認識。
+    // 不能掛在 report.after：同一輪前面的草稿先提交時，它接著的報告已經補過一次，這一份再補就是重複的人，整份報告（讀檔）失敗
+    k.hooks.on('save.loaded', OWNER, ({ state }) => {
+      const changes = [...new Set(readRoster(state).candidates.map((c) => c.who))].flatMap((who) => meetStranger(k, state, who))
+      return changes.length > 0 ? changes : undefined
     })
     // 開場白（掛點 narrate.opening；0cw，dev/adr/0095）：開局合成的報告裡進了名冊的人（出身帶來的夥伴）列進 people。只讀
     k.hooks.on('narrate.opening', OWNER, ({ reports }) => {
