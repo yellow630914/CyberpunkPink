@@ -5,8 +5,8 @@ import type {
   DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_DESIGNER_TASK, isAdultDesign } from '../../shell/ai/questDesigner'
-import type { TextFold } from '../../core'
-import { NPC_DESC_FIELDS, textHas } from '../../core'
+import type { GameState, TextFold } from '../../core'
+import { NPC_DESC_FIELDS, gateHolds, textHas } from '../../core'
 import type { WorldView } from '../world/types'
 import { findEntry, winnerOf } from '../world/view'
 import {
@@ -54,7 +54,7 @@ const gradeOf = (e: Rec): number | undefined => (typeof e.grade === 'number' ? e
 
 // ---- 點名的人的介紹（SD-1；dev/work/quest-designer-v2.md 6.1 節）----
 // 描述欄位（DATA 1.4）→ 沒有就帶寫他的世界書條目 → 都沒有就一句話的身分；再附已經有他的任務線。字原樣送，只照長度截，不看內容（最高準則）。
-// 出現條件與保密照遊戲裡的（features/lore/answer.ts、features/npcs/describe.ts）；這裡沒有局面，要旗標或沉溺才揭露的當成還沒揭露，不送。
+// 出現條件與保密照遊戲裡的（features/lore/answer.ts、features/npcs/describe.ts）；要旗標或沉溺才揭露的照進行中那一局判斷（SD-2），沒有局就當成還沒揭露，不送。
 
 /** 描述欄位的順序：設計任務用得到的在前，外觀與穿著放最後（超過上限時先截掉）。 */
 const LOOKS: readonly string[] = ['appearance', 'outfit']
@@ -72,17 +72,22 @@ function head(text: string, max: number): string {
   return (end >= cut.length / 2 ? cut.slice(0, end) : cut).trimEnd()
 }
 
-/** 揭露條件（世界書的 gate、人物的 secret.gate）：有寫旗標或沉溺下限就是還沒揭露。 */
-const gated = (gate: unknown): boolean => isRec(gate) && (strs(gate.flags).length > 0 || (typeof gate.minSink === 'number' && gate.minSink > 0))
+/** 還沒揭露嗎（世界書的 gate、人物的 secret.gate）：有局就用遊戲裡同一個判斷（gateHolds）；沒有局時，有寫旗標或沉溺下限的一律當成還沒揭露。 */
+function gated(gate: unknown, state: GameState | null): boolean {
+  if (!isRec(gate)) return false
+  const flags = strs(gate.flags)
+  const minSink = typeof gate.minSink === 'number' ? gate.minSink : 0
+  return state ? !gateHolds(state, { flags, minSink }) : flags.length > 0 || minSink > 0
+}
 
 /** 人物資料的描述欄位，一行一項；都沒寫是空字串。 */
-function descText(n: Rec, names: ReadonlyMap<string, string>, adult: boolean): string {
+function descText(n: Rec, names: ReadonlyMap<string, string>, adult: boolean, state: GameState | null): string {
   const lines: string[] = []
   for (const f of DESC_ORDER) {
     const v = n[f.id]
     if (f.adult && !adult) continue
     let text = typeof v === 'string' ? v : strs(v).join('／')
-    if (f.special === 'secret') text = isRec(v) && isRec(v.gate) && !gated(v.gate) ? str(v.text) : ''
+    if (f.special === 'secret') text = isRec(v) && isRec(v.gate) && !gated(v.gate, state) ? str(v.text) : ''
     else if (f.special === 'knows') {
       text = (Array.isArray(v) ? v : []).filter(isRec).filter((x) => names.has(str(x.npc)) && str(x.rel) !== '').map((x) => `${names.get(str(x.npc))}（${str(x.rel)}）`).join('、')
     }
@@ -101,7 +106,7 @@ function isAbout(e: Rec, names: readonly string[]): boolean {
 }
 
 /** 寫這個人的世界書條目，現在就看得到的：同一個包寫的在前，再照 order、uid。short 時有短版的用短版。沒有是空字串。 */
-function loreText(view: WorldView, n: Rec, adult: boolean, short: boolean): string {
+function loreText(view: WorldView, n: Rec, adult: boolean, short: boolean, state: GameState | null): string {
   const names = nameParts(str(n.name))
   if (names.length === 0) return ''
   const home = findEntry(view, 'npc', str(n.id))
@@ -113,7 +118,7 @@ function loreText(view: WorldView, n: Rec, adult: boolean, short: boolean): stri
     const cpp = isRec(e.extensions) && isRec(e.extensions.cpp) ? e.extensions.cpp : {}
     const tasks = strs(cpp.tasks)
     if (!isAbout(e, names) || e.disable === true || ['off', 'district', 'layer'].includes(str(cpp.mode))) continue
-    if (gated(cpp.gate) || (cpp.adult === true && !adult) || (tasks.length > 0 && !tasks.includes(QUEST_DESIGNER_TASK))) continue
+    if (gated(cpp.gate, state) || (cpp.adult === true && !adult) || (tasks.length > 0 && !tasks.includes(QUEST_DESIGNER_TASK))) continue
     const text = ((short && str(cpp.brief).trim()) || str(e.content)).trim()
     if (text !== '') hits.push({ own: w.pack === pack ? 0 : 1, order: num(e.order, 100), uid: num(e.uid, 0), text })
   }
@@ -143,10 +148,10 @@ function questLines(quests: readonly Rec[], n: Rec, adult: boolean): string[] {
 }
 
 /** 點名的人的那一段。first 是第一位（帶全文），其他人只帶前段。 */
-function personText(view: WorldView, n: Rec, quests: readonly Rec[], names: ReadonlyMap<string, string>, adult: boolean, first: boolean): string {
+function personText(view: WorldView, n: Rec, quests: readonly Rec[], names: ReadonlyMap<string, string>, adult: boolean, first: boolean, state: GameState | null): string {
   const max = first ? DESIGNER_INTRO_FIRST : DESIGNER_INTRO_REST
-  const desc = descText(n, names, adult)
-  const lore = desc === '' ? loreText(view, n, adult, !first) : ''
+  const desc = descText(n, names, adult, state)
+  const lore = desc === '' ? loreText(view, n, adult, !first, state) : ''
   const job = str(n.occupation) || (n.rogue_ai === true ? '流竄 AI' : '')
   // note 是編輯用的備註（DATA 1.4）：什麼介紹都沒有時才拿來當身分
   const who = desc !== '' || lore !== '' ? job : str(n.note) || job || '（沒有）'
@@ -213,8 +218,8 @@ export function designerPeopleGroups(view: WorldView, districts: readonly string
   return out
 }
 
-/** 照玩家選的區切目錄（ADR 0125 決定第 4 節的表）；各組照 id 排序。 */
-export function designerCatalog(view: WorldView, settings: DesignerSettings): DesignerCatalog {
+/** 照玩家選的區切目錄（ADR 0125 決定第 4 節的表）；各組照 id 排序。state 是進行中那一局的狀態（點名的人的介紹用它判斷揭露了沒）；沒有局給 null。 */
+export function designerCatalog(view: WorldView, settings: DesignerSettings, state: GameState | null = null): DesignerCatalog {
   const districtIds = new Set(Array.isArray(settings.districts) ? settings.districts : [])
   const people = Array.isArray(settings.people) ? settings.people : []
   const districts = winners(view, 'district')
@@ -259,7 +264,7 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings): De
   const quests = people.length > 0 ? winners(view, 'quest') : []
   for (const id of people) {
     const n = npcAll.find((x) => x.id === id)
-    if (n) personRows.push({ id, name: str(n.name) || id, text: personText(view, n, quests, npcNames, isAdultDesign(settings), personRows.length === 0) })
+    if (n) personRows.push({ id, name: str(n.name) || id, text: personText(view, n, quests, npcNames, isAdultDesign(settings), personRows.length === 0, state) })
   }
 
   const foes = new Map(winners(view, 'enemy').map((e) => [str(e.id), e]))

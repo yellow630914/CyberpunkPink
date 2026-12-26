@@ -321,7 +321,7 @@ describe('dev/adr/0125 決定第 5、6 節：回了壞格式、斷線、按停�
     expect(d3.records).toHaveLength(fake.requestsFor(TASK).length)
   })
 
-  it('任務點分兩批，第二批斷線：任務點記失敗、不留半套、大綱還在；再修一次兩批都重跑並跑完', async () => {
+  it('任務點分兩批，第二批斷線：任務點記失敗、不留半套、大綱還在；再修一次只送剩下的那一批（SD-2）並跑完', async () => {
     const { fake, game } = gameWith([(r: AiRequest) => goodReply(r), DOWN, DOWN, DOWN, DOWN, DOWN, DOWN])
     const d1 = await runRest(game, CTX, 'mine', editOutline(startDesign(VIEW, SETTINGS), seven()))
     expect(d1.status).toEqual({ outline: 'done', nodes: 'failed', rewards: 'todo' })
@@ -334,7 +334,7 @@ describe('dev/adr/0125 決定第 5、6 節：回了壞格式、斷線、按停�
     const g2 = gameWith()
     const d2 = await runFix(g2.game, CTX, 'mine', d1)
     expect(d2.status).toEqual({ outline: 'done', nodes: 'done', rewards: 'done' })
-    expect(g2.fake.requestsFor(TASK).filter((r) => stageOf(r) === 'nodes').map(keysOf)).toEqual([['b0', 'b1', 'b2', 'b3'], ['b4', 'b5', 'b6']])
+    expect(g2.fake.requestsFor(TASK).filter((r) => stageOf(r) === 'nodes').map(keysOf)).toEqual([['b4', 'b5', 'b6']])
     expect(d2.nodes).toHaveLength(7)
     expect(d2.quest).not.toBeNull()
   })

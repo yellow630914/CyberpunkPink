@@ -106,6 +106,9 @@ describe('不變式 3816：沒存的新一筆要被換掉時先問', () => {
     expect(ed.design).not.toBeNull()
     ed.confirmDrop()
     expect(ed.draft?.id).toBe('oth_second')
+    // SD-2：放進編輯器還沒存，設計的稿留著；存下來才清掉
+    expect(ed.design).not.toBeNull()
+    ed.save()
     expect(ed.design).toBeNull()
     m.unmount()
   })

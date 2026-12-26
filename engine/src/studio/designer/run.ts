@@ -2,6 +2,7 @@
 // 都回新的一份、不改傳進來的；永遠不丟錯。AI 交的數字與字原樣收下（不夾值、不掃字；最高準則）。
 // 用 Game.prompts.run 跑 quest_designer（請求的 meta.chain 是 designer，用量照正式的算）；提示詞組用玩家目前的（玩家可以在 AI 工坊調它）。
 
+import type { GameState } from '../../core'
 import { clone } from '../../core'
 import type { Game } from '../../shell'
 import type { AiErrorKind } from '../../shell/ai/provider'
@@ -9,7 +10,7 @@ import type {
   DesignerOutline, DesignerNode, DesignerRow, DesignerSettings, DesignerSlotReward, DesignerStage, QuestDesignerInput,
 } from '../../shell/ai/questDesigner'
 import {
-  DESIGNER_BATCH_OVER, DESIGNER_BATCH_SIZE, DESIGNER_BEATS_MAX, QUEST_DESIGNER_CHAIN, QUEST_DESIGNER_TASK, checkOutline, isAdultDesign,
+  DESIGNER_BATCH_OVER, DESIGNER_BATCH_SIZE, DESIGNER_BEATS_MAX, DESIGNER_STAGES, QUEST_DESIGNER_CHAIN, QUEST_DESIGNER_TASK, checkOutline, isAdultDesign,
 } from '../../shell/ai/questDesigner'
 import { usageRecordsOf } from '../prompts/usage'
 import { buildView, takenIds } from '../world/view'
@@ -21,11 +22,11 @@ import { designerProblems } from './problems'
 import type { DesignerProblem, DesignerRunOpts, QuestDesign } from './types'
 import { DESIGNER_FEEDBACK_MAX } from './types'
 
-/** 一個新的設計：切好目錄，三個階段都還沒跑。 */
-export function startDesign(view: WorldView, settings: DesignerSettings): QuestDesign {
+/** 一個新的設計：切好目錄，三個階段都還沒跑。state 是進行中那一局的狀態（沒有局給 null）。 */
+export function startDesign(view: WorldView, settings: DesignerSettings, state: GameState | null = null): QuestDesign {
   return {
     settings: clone(settings),
-    catalog: designerCatalog(view, settings),
+    catalog: designerCatalog(view, settings, state),
     outline: null,
     nodes: null,
     slots: [],
@@ -40,10 +41,16 @@ export function startDesign(view: WorldView, settings: DesignerSettings): QuestD
   }
 }
 
+/** 目錄照現在的世界與現在的這一局重切（接著跑之前；草稿不存目錄，放了一陣子的稿也不會拿著別局揭露的介紹去問）。 */
+export function recutDesign(view: WorldView, design: QuestDesign, state: GameState | null = null): QuestDesign {
+  return { ...design, catalog: designerCatalog(view, design.settings, state) }
+}
+
 /** 大綱換了：任務點與報酬有稿的標成要重跑，組好的與整條檢查的結果清掉。 */
 function staleAfterOutline(d: QuestDesign): void {
   if (d.nodes !== null) d.status.nodes = 'stale'
   if (d.rewards !== null) d.status.rewards = 'stale'
+  delete d.partial
   d.quest = null
   d.problems = []
 }
@@ -94,6 +101,49 @@ export function editOutline(design: QuestDesign, outline: DesignerOutline): Ques
   delete d.kinds?.outline
   d.feedback = 0
   staleAfterOutline(d)
+  return d
+}
+
+/** 結果格照目前的任務點重列；格子變了，寫好的報酬標成要重跑。 */
+function relist(d: QuestDesign): void {
+  const ids = (list: ReadonlyArray<{ slot: string }>): string => list.map((s) => s.slot).join()
+  const slots = d.outline && d.nodes ? rewardSlots(d.outline, d.nodes) : []
+  if (d.rewards !== null && d.status.rewards === 'done' && ids(slots) !== ids(d.slots)) d.status.rewards = 'stale'
+  d.slots = slots
+}
+
+/** 玩家改過任務點的內容：換上去（不驗、不跑 AI、不動階段狀態）。組好的與檢查的結果清掉，要用時再組（assembleDesign）。 */
+export function editNodes(design: QuestDesign, nodes: readonly DesignerNode[]): QuestDesign {
+  const d = clone(design)
+  d.nodes = clone([...nodes])
+  delete d.partial
+  relist(d)
+  return unassembled(d)
+}
+
+/** 玩家改過報酬：同 editNodes。 */
+export function editRewards(design: QuestDesign, rewards: readonly DesignerSlotReward[]): QuestDesign {
+  const d = clone(design)
+  d.rewards = clone([...rewards])
+  return unassembled(d)
+}
+
+function unassembled(d: QuestDesign): QuestDesign {
+  d.quest = null
+  d.problems = []
+  d.feedback = 0
+  return d
+}
+
+/** 三個階段都跑好了（可以組成一條任務線）。 */
+export const designReady = (d: QuestDesign): boolean =>
+  d.outline !== null && d.outline.beats.length > 0 && d.nodes !== null && d.rewards !== null && DESIGNER_STAGES.every((s) => d.status[s] === 'done')
+
+/** 組起來、整條檢查（玩家改過內容、或草稿讀回來之後；不跑 AI）。還沒跑好時原樣回。 */
+export function assembleDesign(ctx: WorldContext, packId: string, design: QuestDesign): QuestDesign {
+  if (!designReady(design)) return design
+  const d = clone(design)
+  assemble(ctx, packId, d)
   return d
 }
 
@@ -167,6 +217,14 @@ function stageDone(d: QuestDesign, stage: DesignerStage): void {
   delete d.kinds?.[stage]
 }
 
+/** 交一份目前的稿給介面存（這一次還沒跑完：上一次的結果不算數）。 */
+function tellDraft(d: QuestDesign, o: DesignerRunOpts): void {
+  if (!o.onDraft) return
+  const now: QuestDesign = { ...clone(d), outcome: 'none' }
+  delete now.error
+  o.onDraft(now)
+}
+
 const baseInput = (d: QuestDesign) => ({ settings: d.settings, catalog: d.catalog })
 
 /** 跑大綱。draft、previousError 是回送時帶的（目前的大綱與那幾條錯）。成功回 true。 */
@@ -177,6 +235,7 @@ async function outlineStep(game: Game, d: QuestDesign, o: DesignerRunOpts, again
   d.outline = value
   stageDone(d, 'outline')
   staleAfterOutline(d)
+  tellDraft(d, o)
   return true
 }
 
@@ -202,15 +261,18 @@ function batchesOf(outline: DesignerOutline): string[][] {
   return out
 }
 
-/** 一批任務點的稿：全部成功才回 true。lines 是回送時每一批要帶的錯（沒有的批不重跑）；null 是第一次，每批都跑。 */
+/** 任務點的稿：每一批都成功才回 true。lines 是回送時每一批要帶的錯（沒有的批不重跑）；null 是第一次，每批都跑，上一次停在半路時（partial）寫好的批不重跑。 */
 async function nodesStep(game: Game, d: QuestDesign, o: DesignerRunOpts, lines: ((keys: string[]) => string[]) | null): Promise<boolean> {
   const outline = d.outline!
   const batches = batchesOf(outline)
   const old = d.nodes ?? []
   const parts = new Map<string, DesignerNode>()
   for (const n of old) parts.set(n.key, n)
+  const fresh = new Map((lines ? [] : d.partial ?? []).map((n) => [n.key, n]))
+  for (const n of fresh.values()) parts.set(n.key, n)
   for (let i = 0; i < batches.length; i++) {
     const keys = batches[i]!
+    if (keys.every((k) => fresh.has(k))) continue
     const errs = lines ? lines(keys) : []
     if (lines && errs.length === 0) continue
     const input: QuestDesignerInput = {
@@ -220,9 +282,20 @@ async function nodesStep(game: Game, d: QuestDesign, o: DesignerRunOpts, lines: 
     const value = await step<{ nodes: DesignerNode[] }>(game, d, 'nodes', input, o, { feedback: lines !== null, batch: i + 1, batches: batches.length, previousError: errs })
     if (value === undefined) return false // 任何一批失敗或取消就停，nodes 保持原來的
     for (const n of value.nodes) parts.set(n.key, n)
+    if (!lines && i < batches.length - 1) {
+      for (const n of value.nodes) fresh.set(n.key, n)
+      d.partial = clone([...fresh.values()])
+      tellDraft(d, o)
+    }
   }
+  delete d.partial
   d.nodes = outline.beats.map((b) => parts.get(b.key)).filter((n): n is DesignerNode => n !== undefined)
+  relist(d)
+  if (!lines && d.rewards !== null) d.status.rewards = 'stale'
+  d.quest = null // 之前組好的是舊的任務點（回送那一輪跑完會再組）
+  d.problems = []
   stageDone(d, 'nodes')
+  tellDraft(d, o)
   return true
 }
 
@@ -240,6 +313,7 @@ async function rewardsStep(game: Game, d: QuestDesign, o: DesignerRunOpts, again
   d.slots = slots
   d.rewards = value.slots
   stageDone(d, 'rewards')
+  tellDraft(d, o)
   return true
 }
 
@@ -311,9 +385,10 @@ async function restSteps(game: Game, ctx: WorldContext, packId: string, d: Quest
 
 /**
  * 大綱 done 之後的兩個階段：任務點（超過 6 個分批）、報酬、組合、整條檢查，錯誤歸到任務點或報酬時自動回送最多 1 輪
- * （大綱不自動回送）。大綱不是 done 時原樣回；大綱本身不合格（任務點全刪了、引用查不到……）時不送 AI，大綱記成沒過（玩家按「請 AI 再修一次」回送大綱）。
+ * （大綱不自動回送）。o.only 是 rewards 時只跑報酬（runRewards）。大綱不是 done 時原樣回；大綱本身不合格（任務點全刪了、引用查不到……）時不送 AI，大綱記成沒過（玩家按「請 AI 再修一次」回送大綱）。
  */
 export async function runRest(game: Game, ctx: WorldContext, packId: string, design: QuestDesign, o: DesignerRunOpts = {}): Promise<QuestDesign> {
+  if (o.only === 'rewards') return runRewards(game, ctx, packId, design, o)
   const d = clone(design)
   if (d.status.outline !== 'done' || d.outline === null) return d
   const bad = outlineProblems(d)
@@ -322,6 +397,30 @@ export async function runRest(game: Game, ctx: WorldContext, packId: string, des
     return d
   }
   await restSteps(game, ctx, packId, d, o, 'nodes')
+  return d
+}
+
+/**
+ * 只跑報酬（任務點寫好之後接著跑，或只重寫報酬）：任務點一個字都不動。組好、檢查，錯誤歸到報酬時自動回送 1 次。
+ * 大綱或任務點還沒跑好時原樣回；大綱不合格時同 runRest。
+ */
+async function runRewards(game: Game, ctx: WorldContext, packId: string, design: QuestDesign, o: DesignerRunOpts = {}): Promise<QuestDesign> {
+  const d = clone(design)
+  if (d.status.outline !== 'done' || d.outline === null || d.status.nodes !== 'done' || d.nodes === null) return d
+  const bad = outlineProblems(d)
+  if (bad.length > 0) {
+    outlineBad(d, bad)
+    return d
+  }
+  delete d.partial
+  if (!(await rewardsStep(game, d, o, null))) return d
+  assemble(ctx, packId, d)
+  const errs = errorsAt(d, 'rewards').map((p) => p.line)
+  if (errs.length > 0) {
+    if (!(await rewardsStep(game, d, o, { previousError: errs }))) return d
+    assemble(ctx, packId, d)
+  }
+  finish(d)
   return d
 }
 

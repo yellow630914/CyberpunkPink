@@ -52,6 +52,8 @@ export interface QuestDesign {
   catalog: DesignerCatalog
   outline: DesignerOutline | null
   nodes: DesignerNode[] | null
+  /** 任務點那一階段跑到一半（分批時前幾批寫好了、後面的還沒）：這一輪寫好的那幾點；接著跑時只送剩下的批。整階段跑完或大綱換了就沒有 */
+  partial?: DesignerNode[]
   /** 報酬那一階段列出的結果格（照大綱與任務點算） */
   slots: DesignerSlot[]
   rewards: DesignerSlotReward[] | null
@@ -79,6 +81,10 @@ export interface DesignerRunOpts {
   signal?: AbortSignal
   /** 用量紀錄的存檔 id（同 runPromptReview） */
   save?: string
+  /** runRest 只跑報酬（任務點一個字都不動） */
+  only?: 'rewards'
+  /** 每寫好一段（大綱、一批任務點、報酬）就交一份目前的稿：介面存草稿，關掉頁面也不會丟掉已經寫好的 */
+  onDraft?: (d: QuestDesign) => void
   /** 每一次送出前通知（介面顯示「正在寫任務點（第 2／3 批）」） */
   onProgress?: (p: { stage: DesignerStage; batch: number; batches: number; feedback: boolean }) => void
 }

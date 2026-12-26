@@ -86,6 +86,8 @@ function plainPath(path: string, design: Design): string {
       return t === '' ? `第 ${Number(i) + 1} 點` : `第 ${Number(i) + 1} 點「${t}」`
     })
     .replace(/\.?options\[(\d+)\]/g, (_, j: string) => ` 第 ${Number(j) + 1} 個選項`)
+    .replace(/endings\[(\d+)\]/g, (_, i: string) => { const t = design.outline?.endings?.[Number(i)]?.title.trim() ?? ''; return t === '' ? `第 ${Number(i) + 1} 個結局` : `結局「${t}」` })
+    .replace(/\.?effects\[(\d+)\]/g, (_, i: string) => ` 第 ${Number(i) + 1} 項`)
     .replace(/[A-Za-z_][A-Za-z0-9_]*/g, (w) => FIELD_NAMES[w] ?? w)
     .replace(/」\./g, '」 ')
     .replace(/(點|選項)\./g, '$1 ')

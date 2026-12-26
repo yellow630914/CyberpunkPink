@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
-import type { SeriesListRow, SeriesMembers, SeriesFlags, ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult, QuestDesign } from '@engine/src'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import type { SeriesListRow, SeriesMembers, SeriesFlags, ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult, QuestDesign, DesignerForm, UsageRecord } from '@engine/src'
 import {
   buildView, buildUsage, checkEntryInPack, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, exportPack, findEntry, formModel, listEntries, newEntry, parsePackJson, pathText, problemsOf, putEntry,
-  revertField, sameJson, searchWorld, listSeries, seriesMembers, seriesFlags, exportSeries, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
+  revertField, sameJson, emptyDesignerForm, packDraft, unpackDraft, searchWorld, listSeries, seriesMembers, seriesFlags, exportSeries, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
 } from '@engine/src'
 import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
@@ -13,6 +13,8 @@ import { FORMAL_BASE } from '../data/formal'
 import { textKey } from '../i18n/script'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
+import type { DesignStorage } from '../lib/designStore'
+import { defaultDesigns } from '../lib/designStore'
 import { selectorOptions as selectorOptionsOf, statusTagsOf } from '../lib/statusTags'
 
 /**
@@ -91,7 +93,7 @@ export const useEditor = defineStore('editor', () => {
     storageNote.value = null
     const mem = pack.value
     // 讀不到時的那個空白包沒人動過：瀏覽器裡有包就回到上次編的那一個
-    if (rows.length > 0 && countOf(mem) === 0 && draft.value === null) {
+    if (rows.length > 0 && countOf(mem) === 0 && draft.value === null && design.value === null && packDraft(plainForm(), null) === null) {
       discarded = mem
       const want = readPrefs().active
       switchTo((rows.find(r => r.id === want) ?? rows[0]!).pack, false)
@@ -100,6 +102,8 @@ export const useEditor = defineStore('editor', () => {
     if (hidden.has(mem.id)) pack.value = moveAside(mem)
     await storage.put(pack.value)
     writePrefs({ active: pack.value.id })
+    // 讀不到時寫的設計草稿還沒有歸給哪個包：現在歸給這一個
+    if (designFor === null) { designFor = pack.value.id; saveDesign() }
     await refreshList().catch(() => undefined)
     return true
   }
@@ -173,11 +177,13 @@ export const useEditor = defineStore('editor', () => {
       if (rows.length === 0) {
         await storage.put(pack.value)
         await refreshList()
+        await loadDesign()
       } else {
         stored.value = rows.map(rowOf)
         const want = readPrefs().active
         const pick = rows.find(r => r.id === want) ?? rows[0]!
         switchTo(pick.pack, false)
+        await designQueue
       }
       storageNote.value = null
     } catch {
@@ -190,7 +196,9 @@ export const useEditor = defineStore('editor', () => {
     try { const rows = await storage.list(); fill(rows); return rows.map(r => r.pack) } catch { return [] }
   }
   function switchTo(p: WorldPack, remember = true): void {
+    leaveDesign()
     pack.value = p
+    void loadDesign()
     draftNotes.value = []; pendingDrop.value = null
     sel.value = null; draft.value = null; isNew.value = false; lastSave.value = null; jsonText.value = ''; jsonError.value = null
     loaded.value = 1
@@ -245,6 +253,7 @@ export const useEditor = defineStore('editor', () => {
     let ok = true
     try { await storage.remove(id) } catch { ok = false; storageNote.value = '這個瀏覽器刪不掉世界包。' }
     await refreshList().catch(() => undefined)
+    if (ok) dropDesign(id)
     if (id === pack.value.id) {
       const rest = (await storage.list().catch(() => [])).find(r => r.id !== id)
       if (rest) switchTo(rest.pack)
@@ -347,8 +356,110 @@ export const useEditor = defineStore('editor', () => {
   const designOpen = ref(false)
   /** 草稿附的話（設計師整條檢查留下的、歸到 null 的那幾條）；選別筆、新增、複製、還原、存下來之後清空 */
   const draftNotes = ref<string[]>([])
-  /** 進行中的設計（面板關掉也留著；放進編輯器之後清成 null） */
+  // ---- 任務設計師的草稿（SD-2）：每個世界包一份，每改一格、每寫好一段就存進瀏覽器（lib/designStore.ts）；存什麼、讀不讀得懂是引擎的 packDraft、unpackDraft ----
+  /** 進行中的設計（面板關掉、重新整理都留著；放進編輯器的那一筆存下來之後清掉） */
   const design = shallowRef<QuestDesign | null>(null)
+  /** 面板的那幾格（需求、種類、區、點名的人、成人）。只改裡面的格子，不換掉這個物件 */
+  const designForm = reactive<DesignerForm>(emptyDesignerForm())
+  /** 正在跑 AI（關掉面板照樣跑完；換世界包就停） */
+  const designRunning = ref(false)
+  const designProgress = ref('')
+  /** 草稿存不了時的一句話 */
+  const designNote = ref<string | null>(null)
+  /** 這個包有一份讀不懂的舊草稿：玩家刪掉它之前不寫（不替玩家蓋掉） */
+  const designUnread = ref(false)
+  let designs: DesignStorage = defaultDesigns()
+  /** 記憶體裡這一份屬於哪個包；null 是還沒讀過，這時不寫（空白的不可以蓋掉存著的） */
+  let designFor: string | null = null
+  let designTimer: ReturnType<typeof setTimeout> | null = null
+  let designQueue: Promise<unknown> = Promise.resolve()
+  let designCtrl: AbortController | null = null
+  /** 放進編輯器的是哪一份設計：那一筆存下來、而且之後沒再改過，草稿才算用完 */
+  let placed: QuestDesign | null = null
+  const plainForm = (): DesignerForm => JSON.parse(JSON.stringify(designForm)) as DesignerForm
+  function writeDesign(id: string, form: DesignerForm, d: QuestDesign | null): void {
+    const row = packDraft(form, d)
+    designQueue = designQueue.then(() => (row ? designs.put(id, row) : designs.remove(id)))
+      .then(() => { designNote.value = null }, () => { designNote.value = '這個瀏覽器存不了草稿（私密視窗或空間不夠），重新整理之後會不見。' })
+  }
+  function saveDesign(): void {
+    if (designTimer) { clearTimeout(designTimer); designTimer = null }
+    if (designFor !== null && !designUnread.value) writeDesign(designFor, plainForm(), design.value)
+  }
+  watch([() => JSON.stringify(designForm), design], () => {
+    if (designFor === null || designTimer) return
+    designTimer = setTimeout(saveDesign, 300)
+  }, { flush: 'sync' })
+  /** 讀目前這個包的草稿；讀到之前就動手寫的不蓋掉 */
+  function loadDesign(): Promise<void> {
+    const id = pack.value.id
+    const job = designQueue.then(() => designs.get(id)).then((raw) => {
+      if (pack.value.id !== id) return
+      if (raw !== undefined && design.value === null && packDraft(plainForm(), null) === null) {
+        const got = unpackDraft(view.value, raw)
+        if (got) { Object.assign(designForm, got.form); design.value = got.design } else designUnread.value = true
+      }
+      designFor = id
+    }).catch(() => { designNote.value = '這個瀏覽器讀不了存著的草稿，這一次不會存，免得蓋掉它。' })
+    designQueue = job
+    return job
+  }
+  function blankDesign(): void { Object.assign(designForm, emptyDesignerForm()); design.value = null; placed = null }
+  /** 換世界包之前：把這一份存好、停掉正在跑的 */
+  function leaveDesign(): void {
+    if (designTimer) saveDesign()
+    parkedForm = plainForm()
+    designCtrl?.abort()
+    designFor = null
+    designUnread.value = false
+    blankDesign()
+  }
+  let parkedForm: DesignerForm = plainForm()
+  function dropDesign(id: string): void {
+    if (designFor === id) { designCtrl?.abort(); designFor = null; blankDesign() }
+    designQueue = designQueue.then(() => designs.remove(id)).catch(() => undefined)
+  }
+  /** 整份清掉重來（讀不懂的舊草稿也是這裡刪） */
+  function clearDesign(): void { designUnread.value = false; blankDesign(); saveDesign() }
+  /** 只刪讀不懂的那一份舊草稿，現在寫的留著 */
+  function dropUnread(): void { designUnread.value = false; saveDesign() }
+  /**
+   * 跑一次 AI：go 交回新的一份。中途每寫好一段（note）與跑完都換上去、存起來、記用量；換了世界包之後才回來的，存回原本那個包。
+   * 取消之後之前的稿留著（引擎回傳的就是留著的那一份）。
+   */
+  async function runDesign(go: (signal: AbortSignal, note: (d: QuestDesign) => void) => Promise<QuestDesign>, addUsage: (rows: UsageRecord[]) => void): Promise<void> {
+    const prev = design.value
+    if (!prev || designRunning.value) return
+    const id = pack.value.id
+    const ctrl = new AbortController()
+    let counted = prev.records.length
+    const note = (d: QuestDesign): void => {
+      addUsage(d.records.slice(counted))
+      counted = d.records.length
+      if (ctrl.signal.aborted && pack.value.id !== id) { if (packIds().has(id)) writeDesign(id, parkedForm, d) }
+      else design.value = d
+    }
+    designCtrl = ctrl
+    designRunning.value = true
+    designProgress.value = ''
+    try { note(await go(ctrl.signal, note)) } finally {
+      designRunning.value = false
+      designProgress.value = ''
+      designCtrl = null
+    }
+  }
+  const packIds = (): Set<string> => new Set(stored.value.map(r => r.id))
+  function cancelDesign(): void { designCtrl?.abort() }
+  /** 放進編輯器：變成「新增，還沒存」；存下來之前草稿都還在 */
+  function placeDesign(notes: readonly string[]): boolean {
+    const d = design.value
+    if (!d?.quest || !openDraft('quest', d.quest, notes)) return false
+    placed = d
+    return true
+  }
+  function useDesignStorage(s: DesignStorage): void { designs = s; designFor = null; designUnread.value = false; designNote.value = null; designQueue = Promise.resolve(); blankDesign() }
+  /** 等草稿寫完（測試用） */
+  async function flushDesign(): Promise<void> { if (designTimer) saveDesign(); await designQueue }
 
   /** 還沒存的新一筆（新增、複製、AI 起草放進來的）；換掉它會丟東西 */
   const hasUnsaved = computed(() => isNew.value && draft.value !== null && sel.value !== null)
@@ -393,6 +504,7 @@ export const useEditor = defineStore('editor', () => {
   function setKind(k: string): void { kind.value = k; loaded.value = 1; pick(null) }
   function pick(s: Sel | null): void {
     pendingDrop.value = null
+    placed = null
     sel.value = s
     draftNotes.value = []
     isNew.value = false
@@ -417,6 +529,7 @@ export const useEditor = defineStore('editor', () => {
     const t = table.value
     if (!t || !editable.value) return false
     const entry = newEntry(t, takenIds(view.value, kind.value)) as ContentEntry
+    placed = null
     sel.value = { kind: kind.value, id: entry.id }
     draft.value = entry
     isNew.value = true
@@ -435,6 +548,7 @@ export const useEditor = defineStore('editor', () => {
       setKind(k)
     }
     const e = JSON.parse(JSON.stringify(entry)) as ContentEntry
+    placed = null
     sel.value = { kind: k, id: e.id }
     draft.value = e
     isNew.value = true
@@ -447,6 +561,7 @@ export const useEditor = defineStore('editor', () => {
   function copy(): boolean {
     if (!draft.value || !sel.value || !canEdit.value) return false
     const e = copyEntry(table.value, draft.value, takenIds(view.value, sel.value.kind))
+    placed = null
     sel.value = { kind: sel.value.kind, id: e.id }
     draft.value = e
     isNew.value = true
@@ -489,6 +604,8 @@ export const useEditor = defineStore('editor', () => {
     const k = sel.value.kind
     const result = checkEntryInPack(ctx.value, packId.value, k, e)
     setPack(putEntry(pack.value, k, e))
+    if (placed !== null && placed === design.value) clearDesign()
+    placed = null
     sel.value = { kind: k, id: e.id }
     isNew.value = false
     lastSave.value = { key: `${k}/${e.id}`, check: result }
@@ -597,7 +714,7 @@ export const useEditor = defineStore('editor', () => {
 
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
-    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, hasUnsaved, pendingDrop, pendingPack, idClash, guard, confirmDrop, keepDraft, design, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, hasUnsaved, pendingDrop, pendingPack, idClash, guard, confirmDrop, keepDraft, design, designForm, designRunning, designProgress, designNote, designUnread, runDesign, cancelDesign, clearDesign, dropUnread, placeDesign, useDesignStorage, flushDesign, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
     usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,

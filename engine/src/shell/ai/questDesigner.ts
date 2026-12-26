@@ -121,11 +121,11 @@ export interface DesignerSiteRow extends DesignerRow {
   floors: number
 }
 
-/** 點名的人的描述（判斷類只拿性格、想要、怕、本業；PROMPTS 3.5）。 */
+/** 點名的人的介紹（studio/designer/catalog.ts 的 personText）：描述欄位，沒寫就是寫他的世界書條目；再附已經有他的任務線。還沒揭露的不在裡面。 */
 export interface DesignerPerson {
   id: string
   name: string
-  /** 一行一項：「性格：…」「想要：…」「怕：…」「本業：…」 */
+  /** 一行一項：「說明：…」「性格：…」「介紹：…」…… */
   text: string
 }
 
@@ -520,7 +520,8 @@ function editDistance(a: string, b: string): number {
 }
 
 /** 效果速查的一行說明：這種效果是什麼。 */
-const EFFECT_NAME: Readonly<Record<string, string>> = {
+/** 效果的中文名（請求的速查與設計面板共用）。 */
+export const DESIGNER_EFFECT_NAME: Readonly<Record<string, string>> = {
   cash: '錢', affinity: '和一個人的親密度', favor: '勢力的好感', hostility: '勢力的敵對值', standing: '勢力的聲望',
   neighborhood: '住處一帶的鄰里', rep: '街頭信譽', sink: '沉溺', item: '一件物品', time: '多花的時間',
 }
@@ -549,7 +550,7 @@ export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerSta
     groups.push(groupText('屬性', rows(c.attrs)), groupText('基本功', rows(c.skills)), groupText('敵人', rows(c.enemies)))
     if (adult) groups.push(groupText('戰敗事件', rows(c.defeats)))
   } else if (stage === 'rewards') {
-    const effects = Object.entries(DESIGNER_EFFECTS).map(([kind, e]) => `${kind}：${EFFECT_NAME[kind] ?? kind}；${WHO_TEXT[e.who]}；${VALUE_TEXT[e.value]}`)
+    const effects = Object.entries(DESIGNER_EFFECTS).map(([kind, e]) => `${kind}：${DESIGNER_EFFECT_NAME[kind] ?? kind}；${WHO_TEXT[e.who]}；${VALUE_TEXT[e.value]}`)
     groups.push(groupText('效果速查', effects), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)), groupText('候選物品', rows(c.items)))
   } else {
     const blocks = rowsOf<DesignerBlockRow>(c.blocks).map((b) => {
@@ -1061,7 +1062,7 @@ export function checkRewards(raw: unknown, input: DesignerRewardsInput): TaskChe
   const slots = p.arr(root, 'slots', 'slots', '結果格')
   if (!slots) return { ok: false, errors: p.errors }
   const listed = rowsOf<DesignerSlot>(input?.slots).filter((s) => typeof s.slot === 'string').map((s) => ({ id: s.slot, name: '', note: '' }))
-  const kinds = Object.keys(DESIGNER_EFFECTS).map((k) => ({ id: k, name: EFFECT_NAME[k] ?? '', note: '' }))
+  const kinds = Object.keys(DESIGNER_EFFECTS).map((k) => ({ id: k, name: DESIGNER_EFFECT_NAME[k] ?? '', note: '' }))
   const seen = new Set<string>()
   slots.forEach((x, i) => {
     const rawSlot = isRecord(x) && typeof x.slot === 'string' && x.slot !== '' ? x.slot : null
