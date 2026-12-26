@@ -10,7 +10,7 @@ import { diving, draft, isRouteSheet, layerName, runRegion, withFaction } from '
 import { digLeave } from './dig'
 import { askedDraft } from './asked'
 import type { CloseOutcome, HackedAnswer, LootEntry, NetExt, NetRun, Patrol } from './model'
-import { ACT_FACE, ACT_NET, EXT, NET_MODE, TRACE, netExt, netExtChange, nodeAt, readRun, runChange } from './model'
+import { ACT_FACE, ACT_NET, EXT, NET_MODE, TRACE, netExt, netExtChange, nodeAt, readRun, runChange, traceText } from './model'
 import { lossOf } from './loss'
 import { makePatrol, moverChanges, nextPatrolId } from './patrol'
 import { countsOf, netrunRules } from './rules'
@@ -265,7 +265,7 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   if (netChanged) changes.push(netExtChange(state, run.map, nextNet))
   // where 沒寫企業時補這一趟的企業（withFaction；事件的 $faction 換成它）
   const where = withFaction(run, setupOf(run).where ?? { face: 'net', region: run.region, layer: layerName(run) })
-  return draft(state, run, pressure ? 'netrun.pressure' : 'netrun.trace', pressure ? 'pressure' : 'trace', lines.join('') || `追蹤度 ${v}。`, changes, {
+  return draft(state, run, pressure ? 'netrun.pressure' : 'netrun.trace', pressure ? 'pressure' : 'trace', lines.join('') || `追蹤度 ${traceText(v)}。`, changes, {
     ...(lines.length ? { narration: { results: lines } } : {}),
     ...(pressure || crossed.length > 0 ? { triggers: [...(pressure ? [{ point: 'pressure', where: clone(where) }] : []), ...crossed.map((trace) => ({ point: 'trace', where: { ...clone(where), trace } }))] } : {}),
   })

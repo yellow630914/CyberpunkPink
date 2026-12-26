@@ -112,7 +112,12 @@ function netBlockText(k: Kernel, state: GameState): string {
     return a && why ? [{ who: id === state.pc ? '你' : a.name, why }] : []
   })
   const specific = rows.filter((r) => r.why.kind !== 'bridge' && r.why.kind !== 'none')
-  if (specific.length === 0) return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+  if (specific.length === 0) {
+    // 缺哪一樣照實寫（v0.1.7 重驗 F25）：有橋的人只差甲板時，不說成連橋都沒有
+    const bridged = rows.filter((r) => r.why.kind === 'none')
+    const lack = bridged.length === 0 ? '隊上沒有人有橋與甲板' : `隊上沒有人有甲板（${bridged.map((r) => r.who).join('、')}有橋）`
+    return `${lack}，進不了內海：先備齊再來，或選別的面。`
+  }
   // 甲板剛裝上還在休養：那一副算沒有（deck_grade 是 0），可是人是有的；照實說還要等多久，不要說成「沒有」（0kd-B）
   if (specific.every((r) => r.why.kind === 'recovering')) {
     const left = Math.min(...specific.map((r) => r.why.left ?? 0))
@@ -622,7 +627,10 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   // 這一段的目標（進這一段那份報告的摘要第一句；和開圖之後 goalView().text 是同一句）
   const goal = face.goal
   const star = starOf(k, run, { taken: false })
-  const goal_text = goalText(k, run, { star, hasGuards: (goal === undefined || goal.kind === 'fight') && Object.keys(guards).length > 0, taken: false })
+  const fight = goal === undefined || goal.kind === 'fight'
+  const at = opened.changes.flatMap((c) => (c.op === 'map.at' && c.to ? [c.to as { sheet: string; x: number; y: number }] : [])).at(0)
+  const far = star && at && at.sheet === star.sheet ? Math.abs(at.x - star.at[0]) + Math.abs(at.y - star.at[1]) : Number.POSITIVE_INFINITY
+  const goal_text = goalText(k, run, { star, hasGuards: fight && Object.keys(guards).length > 0, taken: false, here: far <= (fight ? 1 : 0) })
   const alert_parts = resume !== undefined ? replayParts(run.alert_parts, run.start_alert ?? run.alert, start) : stageParts(k, run, n, extraAlert, start)
   return { changes, map: opened.id, sheet: startSheet, start_alert: start, alert_parts, frozen: fx.frozen, goal_text, notes, scene }
 }

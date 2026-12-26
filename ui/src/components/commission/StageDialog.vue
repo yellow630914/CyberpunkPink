@@ -157,7 +157,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
         <p class="h">上一段做完了：{{ stageTitle(prev.stage, prevName) }}</p>
         <p data-prev-how>你在{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `走「${prevHow}」` : '' }}。城裡過了 {{ hours }}。</p>
         <p v-if="prevLog" class="t-fine" data-prev-delta>這一段：{{ stageLogText(prevLog, showTrace) }}</p>
-        <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ v.trace.value }}<template v-if="v.trace.peak > v.trace.value">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>
+        <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ traceText(v.trace.value) }}<template v-if="v.trace.peak > Math.max(0, v.trace.value)">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>
         <p v-if="prevNet" class="t-fine" data-net-last>{{ prevNet }}</p>
         <p v-if="prevLinks.length" class="t-fine" data-prev-links>拿到的連動：<span v-for="n in prevLinks" :key="n" class="tag mint">{{ n }}</span></p>
         <p v-else class="t-fine">這一段沒有拿到連動。</p>

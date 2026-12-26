@@ -22,6 +22,8 @@ export const RULE_KIND = 'netrun_rule'
 export const FACILITY_KIND = 'net_facility'
 export const AFFIX_KIND = 'net_affix'
 export const TRACE = 'trace'
+/** 給玩家看的追蹤度：負的是比 0 還低的緩衝，寫成 0 與還有多少緩衝，不寫負數（v0.1.7 重驗 F25；數值規則不變） */
+export const traceText = (v: number): string => (v < 0 ? `0（還有 ${-v} 點緩衝）` : String(v))
 /** 固定子網（M6-net-maps）：內容種類 net_map；前面接的生成路線那幾層的圖 id 用這個開頭（固定的圖不能用） */
 export const NET_MAP_KIND = 'net_map'
 export const ROUTE_PREFIX = 'route_'

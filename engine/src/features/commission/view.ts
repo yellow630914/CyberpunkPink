@@ -2,7 +2,7 @@
 // 純函式、唯讀。
 
 import type { GameState, Kernel } from '../../core'
-import { isRecord, meterOf } from '../../core'
+import { isRecord, meterOf, roundMeterAmount } from '../../core'
 import { heldParts } from './alert'
 import type { AuxChance } from './assist'
 import type { CloseForecast } from './close'
@@ -240,8 +240,21 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     trace: { value: live.value, marks: [...TRACE_MARKS], peak: live.peak },
     breathe: { can: breatheWhy === null, reason: breatheWhy },
     retreat: { can: retreatWhy === null, reason: retreatWhy },
-    close: forecast(state, live.value !== run.trace ? { ...run, trace: live.value, net_peak: Math.max(run.net_peak, live.peak) } : run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k)),
+    close: scaledForecast(k, state, forecast(state, live.value !== run.trace ? { ...run, trace: live.value, net_peak: Math.max(run.net_peak, live.peak) } : run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k))),
   }
+}
+
+/** 預估的敵對值寫實際會加的數（v0.1.7 重驗 F25）：做完時敵對值的量表照區與區域狀態乘倍率（FACTIONS 6.2 節），預估以前寫的是乘之前的，和結算對不上。沒有這個量表照原樣。 */
+function scaledForecast(k: Kernel, state: GameState, f: CloseForecast): CloseForecast {
+  const def = k.meters.get('hostility')
+  if (!def?.adjust) return f
+  const real = (faction: string | null, n: number): number => (faction === null || n <= 0 ? n : roundMeterAmount(def, def.adjust!(state, faction, n)))
+  const { faction, net, watchers } = f.fallout
+  return { ...f, fallout: {
+    ...f.fallout, delta: real(faction, f.fallout.delta),
+    ...(net ? { net: { ...net, delta: real(faction, net.delta), located: real(faction, net.located) } } : {}),
+    ...(watchers ? { watchers: watchers.map((w) => ({ ...w, delta: real(w.faction, w.delta) })) } : {}),
+  } }
 }
 
 /** 現在這個階段有哪些連動會生效（畫面的「這一段會有什麼不一樣」）；不在副本裡是空的。 */

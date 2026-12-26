@@ -220,7 +220,7 @@ describe('0ke-C 3：內海面的原因照實說', () => {
 
   it('甲板只在背包裡（腦裡沒有）：說要裝進腦裡', () => {
     const g = soloPc((c) => { c.pieces = c.pieces.filter((p) => p.slot !== 'brain') }, [{ op: 'actor.ext', id: 'pc', key: 'deck', value: { uid: 'D1' } } as Change])
-    expect(netBlock(g)).toMatch(/沒有人有橋與甲板/) // 背包裡沒有那一副時只是沒有甲板
+    expect(netBlock(g)).toMatch(/沒有人有甲板（你有橋）/) // 背包裡沒有那一副時只是沒有甲板
     g.state.inventory.push({ id: 'dk_tw_ii', qty: 1, data: { uid: 'D1' } } as never) // 放回背包
     expect(netBlock(g)).toMatch(/背包/)
     expect(netBlock(g)).not.toMatch(/沒有人有橋與甲板/)
@@ -231,9 +231,10 @@ describe('0ke-C 3：內海面的原因照實說', () => {
     expect(netBlock(g)).toMatch(/租的甲板已經被收回/)
   })
 
-  it('真的沒有橋、沒有甲板：還是總括那一句', () => {
+  it('有橋、只缺甲板：寫缺甲板，不說沒有橋（v0.1.7 重驗 F25）；連橋都沒有：總括那一句', () => {
     const g = soloPc((c) => { c.pieces = c.pieces.filter((p) => p.slot !== 'brain') })
-    expect(netBlock(g)).toMatch(/沒有人有橋與甲板/)
+    expect(netBlock(g)).toMatch(/沒有人有甲板（你有橋）/)
+    expect(netBlock(g)).not.toMatch(/橋與甲板/)
     const h = soloPc(() => {}, [])
     h.state.actors.pc!.ext.bridge = null
     expect(netBlock(h)).toMatch(/沒有人有橋與甲板/)

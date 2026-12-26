@@ -57,8 +57,8 @@ async function retreat() {
         <TrackBar :value="v.alert.value" :max="100" color="var(--warn)" label="警戒" :marks="[v.alert.reinforce, 100]" />
       </button>
       <div v-if="showTrace" class="trace" data-trace :data-value="v.trace.value">
-        <TrackBar :value="v.trace.value" :max="100" color="var(--net)" label="追蹤度" :marks="v.trace.marks" />
-        <small v-if="v.trace.peak > v.trace.value" class="t-fine">到過 {{ traceText(v.trace.peak) }}</small>
+        <TrackBar :value="v.trace.value" :max="100" color="var(--net)" label="追蹤度" :marks="v.trace.marks" :text="v.trace.value < 0 ? traceText(v.trace.value) : undefined" />
+        <small v-if="v.trace.peak > Math.max(0, v.trace.value)" class="t-fine">到過 {{ traceText(v.trace.peak) }}</small>
       </div>
       <span class="links" data-run-links>
         <span v-for="l in v.links" :key="l.id" class="kc" :class="[linkKind(l.type).tone, { used: l.used }]" :title="l.name">{{ l.name }}</span>

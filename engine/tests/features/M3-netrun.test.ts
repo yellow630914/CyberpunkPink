@@ -657,7 +657,7 @@ describe('追蹤度的起點', () => {
     commit(g, [{ op: 'actor.ext', id: 'pc', key: 'tstart', value: -10 }, { op: 'actor.ext', id: 'c1', key: 'tstart', value: -5 }])
     launch(g, ACT_FACE, { ...SETUP, encounter: [], trace: 20, fx: { trace_start: -15 } })
     expect(trace(g)).toBe(-10)
-    expect(g.state.reports.find((r) => r.action === 'netrun.enter')!.outcome.summary).toContain('-10')
+    expect(g.state.reports.find((r) => r.action === 'netrun.enter')!.outcome.summary).toContain('從 0（還有 10 點緩衝）起算')
   })
 
   it('什麼都沒給就是 0；夾在 −30～100；沒有壓力條的區沒有追蹤度', () => {

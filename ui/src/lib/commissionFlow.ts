@@ -1,4 +1,5 @@
 import type { CommissionView, PreviewView, RouteEntry, StageLogEntry } from '@engine/src/features/commission'
+import { traceText } from './commissionView'
 import type { CellLayer } from '../components/GridMap.vue'
 
 /**
@@ -133,5 +134,6 @@ export const hiddenText = (n: number): string => (n > 0 ? `還有 ${n} 條路沒
 /** 一段的警戒與追蹤度變化：「警戒 20 → 35（+15）；追蹤度 0 → 2」。追蹤度沒變又不在內海的局不寫 */
 export function stageLogText(e: StageLogEntry, withTrace: boolean): string {
   const d = (a: number, b: number): string => `${a} → ${b}${b !== a ? `（${b > a ? '+' : ''}${b - a}）` : ''}`
-  return `警戒 ${d(e.alert_from, e.alert_to)}${withTrace ? `；追蹤度 ${d(e.trace_from, e.trace_to)}` : ''}`
+  const t = (a: number, b: number): string => (a < 0 || b < 0 ? `${traceText(a)}${a < 0 ? '' : ' '}→ ${traceText(b)}` : d(a, b))
+  return `警戒 ${d(e.alert_from, e.alert_to)}${withTrace ? `；追蹤度 ${t(e.trace_from, e.trace_to)}` : ''}`
 }

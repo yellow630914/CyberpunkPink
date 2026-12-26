@@ -34,6 +34,7 @@ import { activityOf, activityPage } from '../lib/landingPage'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
+import { traceText } from '../lib/commissionView'
 import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
 import { outsideOptions, outsideUses, sinkBarsOf } from '../lib/outsideView'
 import { gridTokens, passerLine, personCells } from '../lib/peopleView'
@@ -281,7 +282,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <div class="kv"><span>獎金</span><b data-maze-prize><MoneyTag kind="cash" :amount="maze.prize" />（照預估的評價）</b></div>
         </section>
         <section v-else-if="hasTrace" class="panel cut pad" data-trace-panel>
-          <div class="trh"><b>追蹤度</b><span class="tv mono" data-trace-value>{{ view.trace.value ?? '—' }}</span><span v-if="view.trace.stage" class="tag warn" data-trace-stage>{{ STAGE_NAME[view.trace.stage] }}</span>
+          <div class="trh"><b>追蹤度</b><span class="tv mono" data-trace-value>{{ view.trace.value === null ? '—' : traceText(view.trace.value) }}</span><span v-if="view.trace.stage" class="tag warn" data-trace-stage>{{ STAGE_NAME[view.trace.stage] }}</span>
             <Hint title="追蹤度">一座子網一條追蹤度，往下一層時不會歸零。管理行動與下載會讓它上升，擦痕跡會讓它下降。<template v-for="s in stages" :key="s.at"><br>{{ s.at }} {{ s.text }}</template></Hint></div>
           <template v-if="view.trace.value !== null">
             <TrackBar :value="Math.max(0, view.trace.value)" :max="100" :color="traceColor" :marks="view.trace.marks" :height="12" />

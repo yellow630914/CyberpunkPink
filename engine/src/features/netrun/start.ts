@@ -5,7 +5,7 @@ import type { Change, GameState, GenPlace, GenResult, GenSpec, Kernel, MarkerDef
 import { ActionBlocked, NET_MAP_KINDS, clone, deriveRng, encounterPoints, generateSheet, instanceDef, isRecord, openMap, scaleEncounter, seedRand, toMinutes, entryWho } from '../../core'
 import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind } from './model'
 import type { DigPlan } from './dig'
-import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange } from './model'
+import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange, traceText } from './model'
 import { makePatrol, moverChanges, nextPatrolId } from './patrol'
 import { countsOf, lastRanks, netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
@@ -603,7 +603,7 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   ]
   const notes: string[] = []
   if (parsed.fx.from && parsed.fx.from.length > 0) notes.push(`連動生效：${parsed.fx.from.join('、')}。`)
-  if (parsed.fx.trace_start && hasTrace) notes.push(`連動讓追蹤度從 ${traceStart} 起算。`)
+  if (parsed.fx.trace_start && hasTrace) notes.push(`連動讓追蹤度從 ${traceText(traceStart)}${traceStart < 0 ? '' : ' '}起算。`)
   if (parsed.fx.skip || parsed.fx.near_core) notes.push('不必從頭探索，直接到了閘門前面。')
   if (parsed.fx.lace_down) notes.push('蕾絲弱了一級。')
   if (parsed.fx.gate_open) notes.push('閘門不用破解。')

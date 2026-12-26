@@ -210,8 +210,8 @@ export function hasNetStage(v: Pick<CommissionView, 'main' | 'track'>): boolean 
   return v.main === 'net' || v.track.some(n => n.faces?.includes('net'))
 }
 
-/** 追蹤度的數字：整數，負數照寫（引擎夾在 −30～100） */
-export const traceText = (value: number): string => String(Math.round(value))
+/** 追蹤度的數字：整數。引擎夾在 −30～100：負的是比 0 還低的緩衝，寫成 0 與還有多少緩衝，不寫負數（v0.1.7 重驗 F25；數值規則不變） */
+export const traceText = (value: number): string => (Math.round(value) < 0 ? `0（還有 ${-Math.round(value)} 點緩衝）` : String(Math.round(value)))
 
 /** 離開內海那一段之後的一行：離開時的追蹤度（引擎的 trace.value）與拿到的東西（子網裡看到的 loot）；沒有東西就只寫追蹤度 */
 export function netStageLine(stage: number, trace: number, loot: ReadonlyArray<{ name: string; qty: number }> | null): string {

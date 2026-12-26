@@ -6429,3 +6429,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4952 | 引號收尾的一句照樣補句號 | v0.1.7 重驗（F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
 | 4953 | 內海戰的敵人照進場人數縮減，敘述不寫死隻數與波數 | v0.1.7 重驗（F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
 | 4954 | v0.1.6 以前的存檔裡在名冊上的零與澄，讀檔後有甲板與構裝 | v0.1.7 重驗（F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
+| 4955 | 任務點寫了要地的樓層，那一層的地圖上有記號 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4956 | 打倒守衛的段，人已經在 ★ 那裡時寫還差什麼 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4957 | 內海的字照實寫 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4958 | 預估的敵對值就是做完會加的數 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4959 | 出發的檢定各段、各委託各自擲 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4960 | 任務的戰鬥裡倒下的隊友，忠誠掉了的原因寫在那一則紀錄 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4961 | 開場的線不在很久的舊局裡纏著人 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4962 | 地點裡的紀錄跟著更新 | v0.1.7 重驗（F25） | `ui/tests/fix/fix-v017-f25.test.ts` |
+| 4963 | 追蹤度不寫負數 | v0.1.7 重驗（F25） | `ui/tests/fix/fix-v017-f25.test.ts` |

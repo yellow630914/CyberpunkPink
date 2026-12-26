@@ -74,7 +74,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     touch(next)
   }
   function blank(): SeriesRow {
-    const r = blankRow(ed.packId, `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`)
+    const r = blankRow(ed.packId, `${Date.now().toString(36)}_${rows.value.length}`)
     rows.value = [r, ...rows.value]
     nowId.value = r.id
     return r
