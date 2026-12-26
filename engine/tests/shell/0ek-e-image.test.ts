@@ -233,7 +233,7 @@ describe('插圖：分鏡一次寫完、畫風在最後、錨點、手動分段�
     g.img.illustrate(r.id, { count: 2 })
     await g.img.idle()
     expect((await g.img.scenesOf(r.id)).map((x) => [x.after, x.stale])).toEqual([[1, false], [3, false]])
-    g.game.state.reports.find((x) => x.id === r.id)!.narration!.text = '第一段，主角走進酒吧。\n改寫過的第二段。\n改寫過的第三段。'
+    g.game.state.reports = g.game.state.reports.map((x) => (x.id === r.id ? { ...x, narration: { ...x.narration, text: '第一段，主角走進酒吧。\n改寫過的第二段。\n改寫過的第三段。' } } : x))
     expect((await g.img.scenesOf(r.id)).map((x) => [x.after, x.stale])).toEqual([[1, false], [3, true]])
   })
 
@@ -389,7 +389,7 @@ describe('自動、續寫、用量（0ek-7，A4、A5、A6、L1、R2）', () => {
     const r = commit(g.game)
     await g.img.idle()
     expect((await g.img.scenesOf(r.id)).map((x) => x.after)).toEqual([1])
-    g.game.state.reports.find((x) => x.id === r.id)!.narration!.text = `${TEXT}\n第四段，續寫。\n第五段，續寫完。`
+    g.game.state.reports = g.game.state.reports.map((x) => (x.id === r.id ? { ...x, narration: { ...x.narration, text: `${TEXT}\n第四段，續寫。\n第五段，續寫完。` } } : x))
     const id = await g.img.continued(r.id, 4)
     expect(id).not.toBeNull()
     await g.img.idle()

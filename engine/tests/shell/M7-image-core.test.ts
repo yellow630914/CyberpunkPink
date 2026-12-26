@@ -786,7 +786,7 @@ describe('不改遊戲狀態', () => {
     expect(await g.img.removeCurrent(key)).toBe(true)
     const withoutUsage = (st: typeof before): typeof before => {
       const c = clone(st)
-      for (const x of c.reports) if (x.narration) delete x.narration.usage
+      c.reports = c.reports.map((x) => { if (!x.narration) return x; const { usage: _usage, ...narration } = x.narration; return { ...x, narration } })
       return c
     }
     expect(withoutUsage(g.game.state)).toEqual(withoutUsage(before))

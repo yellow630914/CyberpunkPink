@@ -77,7 +77,8 @@ describe('0ax 2：封存列最後一則的地點看最舊的完整報告', () =>
     const row = e.archivedRows[0]!
     expect(row.place).toBe(placeShort(e.placeName(firstNow.location)))
     expect(first.id).toBe(firstNow.id)
-    expect(src('stores/engine.ts')).toMatch(/archiveRows\(archived\.value, placeName, state\.value\.reports\[0\]\?\.location[,)]/) // 後面多了第四參數（日誌層級過濾 callback），第三參數仍是 reports[0] 的位置
+    expect(src('stores/engine.ts')).toMatch(/const afterArchive = computed\(\(\) => state\.value\.reports\[0\]\?\.location\)/)
+    expect(src('stores/engine.ts')).toMatch(/archiveRows\(archived\.value, placeName, afterArchive\.value[,)]/) // 後面多了第四參數（日誌層級過濾 callback），第三參數仍是 reports[0] 的位置
   })
 })
 

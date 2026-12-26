@@ -213,8 +213,10 @@ describe('0cc：structuredCopy 和 structuredClone 完全一樣（畫面每次�
   it('遊戲的狀態（M6 測試世界）：和 structuredClone 一樣', () => {
     const g = M6_SETUPS.quest_demo().game
     passTime(g, 90)
-    expect(same(structuredCopy(g.state), structuredClone(g.state))).toBe(true)
+    // 紀錄裡的報告是凍結的、放同一份（v0.1.7 F8）：再 structuredClone 一次拿掉凍結，比的是內容
+    expect(same(structuredClone(structuredCopy(g.state)), structuredClone(g.state))).toBe(true)
     expect(structuredCopy(g.state)).not.toBe(g.state)
+    expect(structuredCopy(g.state).reports[0]).toBe(g.state.reports[0])
   })
 
   it('遊戲的狀態是純資料的樹：走快的那條路（不叫 structuredClone）；碰到共用的參照才改叫它', () => {

@@ -350,7 +350,7 @@ describe('不變式 2830：收合時被收掉的報告的用量併進收它的�
     const id = r.reports[0]!.id
     const spentBefore = logUsage(g.state).total
     // 測試直接把它標成一段活動的一部分，再提交結束那一則收掉它
-    g.state.reports.find((x) => x.id === id)!.fold = 'toy:live'
+    g.state.reports = g.state.reports.map((x) => (x.id === id ? { ...x, fold: 'toy:live' } : x))
     const end = one(g, sys({ action: 'toy.end', changes: [foldChange('toy:live')] }))
     expect(end.folded!.map((f) => f.id)).toEqual([id])
     release()

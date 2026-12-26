@@ -132,7 +132,7 @@ function lostBattle(o: { ai?: Record<string, unknown>; fake?: NonNullable<Parame
 
 /** 結算的結果：拿掉任務鏈細節、正文（那是寫正文唯一可以改的東西）與用掉的 token（問了 AI 才有的紀錄，M7-log-memory；dev/adr/0034 第四節） */
 function settled(s: GameState) {
-  const c = clone(s)
+  const c = structuredClone(s) // 紀錄裡的報告是凍結的，clone 放同一份；這裡要改它
   const out = c as unknown as Record<string, unknown>
   delete out.chains
   for (const r of c.reports) {

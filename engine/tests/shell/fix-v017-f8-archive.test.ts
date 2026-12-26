@@ -41,8 +41,8 @@ describe('封存共用同一份（不變式待編號）', () => {
     expect(g.state.logArchive).toBe(a)
     expect(g.undoSteps(1)).toBe(true)
     expect(logArchiveOf(g.state)).toEqual(logArchiveOf({ logArchive: a }))
-    // 其餘的欄位照舊是新的一份
-    expect(clone(g.state).reports[0]).not.toBe(g.state.reports[0])
+    // 沒有登記共用的欄位照舊是新的一份
+    expect(clone(g.state).seq).not.toBe(g.state.seq)
   })
 
   it('想原地改封存會丟錯；logArchiveOf 回的陣列是新的，加東西不影響狀態', () => {

@@ -17,11 +17,13 @@ export function clone<T>(v: T): T {
 }
 
 /**
- * 整份狀態裡共用、不逐筆複製的那幾塊（v0.1.7 E-13；現在只有日誌的封存 state.logArchive）：shareFrozen 登記過、每一層都凍結的物件。
- * clone 與 structuredCopy 複製一個物件時，它**直接的**欄位值若登記過就放同一份（只看第一層：整份狀態怎麼複製都帶到，其餘的複製不受影響）。
+ * 整份狀態裡共用、不逐筆複製的那幾塊（v0.1.7 E-13：日誌的封存 state.logArchive、日誌裡的每一份報告 state.reports[]）：shareFrozen 登記過、每一層都凍結的物件。
+ * clone 與 structuredCopy 複製一個物件時，它往下 SHARED_DEPTH 層以內的值若登記過就放同一份（整份狀態怎麼複製都帶到；直接複製那一塊本身的還是得到可以改的新物件）。
  * 內容不會變（凍結了，想原地改會丟 TypeError），所以複製出來的結果、存成的文字和逐筆複製的一樣。
  */
 const SHARED = new WeakSet<object>()
+/** 從複製的那個物件往下看幾層：state.logArchive 是第 1 層、state.reports[i] 是第 2 層 */
+const SHARED_DEPTH = 2
 
 /** 凍結（每一層）並登記成共用：之後複製帶著它的那一份狀態時不再逐筆複製。回傳同一個物件。只給「寫好之後不再改、要改就整份換新的」的資料用。 */
 export function shareFrozen<T extends object>(v: T): T {
@@ -69,7 +71,7 @@ function plainCopy(v: unknown, depth: number): unknown {
       throw NOT_PLAIN
   }
   if (v === null) return null
-  if (depth === 1 && SHARED.has(v)) return v
+  if (depth > 0 && depth <= SHARED_DEPTH && SHARED.has(v)) return v
   if (depth > PLAIN_DEPTH) throw NOT_PLAIN
   if (Array.isArray(v)) {
     if (Object.getPrototypeOf(v) !== Array.prototype || typeof (v as { toJSON?: unknown }).toJSON === 'function') throw NOT_PLAIN
@@ -139,7 +141,7 @@ function treeCopy(v: unknown, seen: Set<object>, depth: number): unknown {
       throw NOT_PLAIN
   }
   if (v === null) return null
-  if (depth === 1 && SHARED.has(v)) return v
+  if (depth > 0 && depth <= SHARED_DEPTH && SHARED.has(v)) return v
   if (depth > PLAIN_DEPTH || seen.has(v)) throw NOT_PLAIN
   seen.add(v)
   if (Array.isArray(v)) {

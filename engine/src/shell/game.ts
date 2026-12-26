@@ -1,7 +1,7 @@
 // L7 外殼：一局遊戲的門面。ui 的 store 包住的就是這個：呼叫它的動作、拿回報告、把狀態交給畫面。
 // 這裡不寫規則，只把核心、功能、AI 任務鏈、存檔與回退接在一起。
 
-import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, LogArchive, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, TokenTally, Weekday } from '../core/types'
+import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, LogArchive, Origin, Report, ReportDraft, ReportNarration, ReportRewind, ReportText, SegmentId, SnapshotSlot, TokenTally, Weekday } from '../core/types'
 import type { Feature, Kernel } from '../core/kernel'
 import { contentWarnings } from '../core/kernel'
 import type { ContentPack } from '../core/content/registry'
@@ -42,7 +42,7 @@ import { commitAtomic, commitReport, commitReportAll } from '../core/state/commi
 import { foldedInto } from '../core/state/fold'
 import { sanitizeRules } from '../core/state/saveRules'
 import { tagsAllowed } from '../core/rules/versions'
-import { clone, readGuard, replaceInPlace } from '../core/util/clone'
+import { clone, readGuard, replaceInPlace, shareFrozen } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import type { TextFold } from '../core/util/script'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
@@ -2653,7 +2653,7 @@ export class Game {
       const changes = [...this.k.hooks.run('rewind.keep', { current, restored: next, ...(reason ? { reason } : {}) }).flatMap((x) => x.result), ...guideCarryChanges(current, next)]
       // 快照之前的報告：之後才寫好的正文跟著現在的走（M7-live-text；正文不是遊戲的狀態）
       carryNarration(current, next, kept)
-      next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => ({ ...clone(x), retracted: true }))]
+      next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => shareFrozen({ ...clone(x), retracted: true }))]
       next.chains = clone(current.chains)
       next.seq = { ...current.seq }
       // 這一局記的世界包跟著現在的走（0jh）：回到快照不換 kernel，記錄也不退回快照那一刻（快照之後換過包時才會不同）
@@ -2972,10 +2972,10 @@ function moreUnchecked(mode: MoreTextMode, before: string[] | undefined, now: st
 function carryNarration(current: GameState, next: GameState, upto: number): void {
   for (let i = 0; i < upto && i < current.reports.length && i < next.reports.length; i++) {
     const a = current.reports[i]!, b = next.reports[i]!
-    if (a.id !== b.id || a.chain !== b.chain || !a.narration) continue
+    if (a === b || a.id !== b.id || a.chain !== b.chain || !a.narration) continue
     const t = a.narration
     if (t.text === undefined && t.thinking === undefined && t.usage === undefined) continue
-    b.narration = {
+    const narration: ReportNarration = {
       ...b.narration, ...(t.text !== undefined ? { text: t.text } : {}), ...(t.uncovered ? { uncovered: [...t.uncovered] } : {}),
       ...(t.thinking !== undefined ? { thinking: clone(t.thinking) } : {}),
       // 用掉的 token 跟著正文（dev/adr/0034 第四節）：之後才寫的、續寫的那幾次也算這一則的
@@ -2985,8 +2985,10 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
     }
     // 沒過格式檢查的記號跟著正文（EP (c)）
     if (t.text !== undefined) {
-      if (t.unchecked?.length) b.narration.unchecked = [...t.unchecked]
-      else delete b.narration.unchecked
+      if (t.unchecked?.length) narration.unchecked = [...t.unchecked]
+      else delete narration.unchecked
     }
+    // 紀錄裡的報告是凍結的（v0.1.7 E-13）：換一份新的，不原地改
+    next.reports[i] = shareFrozen({ ...b, narration })
   }
 }

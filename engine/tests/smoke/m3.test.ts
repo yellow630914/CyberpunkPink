@@ -817,8 +817,8 @@ describe('冒煙 M3：整體', () => {
     g.commit({ kind: 'system', action: 'netrun.test', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '測試' } })
     g.commit({ kind: 'system', action: 'test.ok', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '測試' } })
     expect(prefixProblems(g)).toEqual([])
-    g.state.reports[g.state.reports.length - 1]!.action = 'wait'
-    g.state.reports[g.state.reports.length - 2]!.action = 'mystery.go'
+    g.state.reports[g.state.reports.length - 1] = { ...g.state.reports.at(-1)!, action: 'wait' }
+    g.state.reports[g.state.reports.length - 2] = { ...g.state.reports.at(-2)!, action: 'mystery.go' }
     expect(prefixProblems(g)).toEqual(['mystery.go', 'wait'])
   })
 
