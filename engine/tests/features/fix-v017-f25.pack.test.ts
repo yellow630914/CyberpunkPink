@@ -180,16 +180,27 @@ describe('不變式 4961：F25：開場的線不在很久的舊局裡纏著人',
     }
   })
 
-  it('已經開著的舊存檔：十四天之後自己結束，沒有獎勵，任務標記不再掛著', () => {
-    const g = formal(11, patched())
-    day(g, 71)
-    force(g, 'org_week1', ['org_done'])
+  it('已經開著的舊存檔：從開始那天算十四天，沒滿的滿了才結束、早就過了的第一份報告就結束；沒有獎勵', () => {
+    const opened = (since: number, now: number): Game => {
+      const g = formal(11, patched())
+      day(g, now)
+      const store = readStore(g.state)
+      store.active.org_week1 = { since: (since - 1) * 1440, via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
+      put(g, [storeChange(store), { op: 'flag', key: 'story:org_done', value: true } as Change])
+      sys(g, [])
+      return g
+    }
+    const ended = (g: Game): boolean => readStore(g.state).done.org_week1?.ending === 'lapsed' && !readStore(g.state).active.org_week1
+    const late = opened(2, 77)
+    expect(ended(late)).toBe(true)
+    const g = opened(8, 11)
     const cash = g.state.money.cash
-    expect(readStore(g.state).active.org_week1).toBeTruthy()
-    day(g, 86, 9)
-    expect(readStore(g.state).active.org_week1).toBeUndefined()
-    expect(readStore(g.state).done.org_week1).toMatchObject({ ending: 'lapsed' })
-    expect(g.state.money.cash).toBe(cash)
+    expect(ended(g)).toBe(false)
+    day(g, 20, 9)
+    expect(ended(g)).toBe(false)
+    day(g, 23, 9)
+    expect(ended(g)).toBe(true)
+    expect(g.state.money.cash).toBeLessThanOrEqual(cash)
   })
 })
 

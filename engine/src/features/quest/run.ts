@@ -1382,7 +1382,12 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
       const c = compiledNode(k, node)
       if (s.window?.quest === qid && s.window.node === c.id) continue
       const d = c.deadline
-      if (d?.kind === 'days' && a.clocks[d.from] === undefined && flagOn(state, d.from)) { a.clocks[d.from] = now; changed = true; seen.nodes = true }
+      if (d?.kind === 'days' && a.clocks[d.from] === undefined && flagOn(state, d.from)) {
+        // 旗標本身就是這條線的開頭條件（第一週的 org_done）：一定早於開始，從開始那一刻算；讀進舊存檔才第一次看到的不從讀檔那天重算（v0.1.7 抽驗）
+        const needs = (entry.start as { requires?: { flags?: unknown } } | undefined)?.requires?.flags
+        a.clocks[d.from] = Array.isArray(needs) && needs.includes(d.from) ? Math.min(now, a.since) : now
+        changed = true; seen.nodes = true
+      }
       const st = a.nodes[c.id]
       if (st === 'done' || st === 'closed') continue
       if (nodeBlocked(entry, c, state, blocked)) {
