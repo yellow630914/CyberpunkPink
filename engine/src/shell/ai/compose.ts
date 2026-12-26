@@ -76,6 +76,8 @@ export interface PromptSectionSpec {
    * 嚴格模式沒宣告丟錯：每次不同的條件會讓 system 每次都不一樣，快取讀不到（那種段落改成一直都在，寫「（有才有）」）
    */
   stable?: true
+  /** 還沒接畫面（同 TaskDef.unlisted）：AI 工坊的任務頁先不列這一段。接好就拿掉 */
+  unlisted?: true
 }
 
 export type PromptSlot = PromptSectionSpec | typeof HARD_SLOT | typeof STYLE_SLOT

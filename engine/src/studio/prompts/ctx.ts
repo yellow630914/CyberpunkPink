@@ -31,7 +31,7 @@ export interface PromptsCtx {
   defaults: PromptDefaults
   /** 某一版的預設（`0.1.0` 或 `defaults@0.1.0`）；找不到是 null（Game.prompts.defaultsAt） */
   defaultsAt(version: string): PromptDefaults | null
-  /** 已註冊的任務（鍵是任務的 id） */
+  /** 已註冊的任務（鍵是任務的 id）；還沒接畫面的（TaskDef.unlisted、PromptSectionSpec.unlisted）不在裡面 */
   tasks: ReadonlyMap<string, PromptTaskInfo>
   /** 文字槽的 id（k.texts） */
   textSlots: readonly string[]
@@ -73,13 +73,14 @@ export function promptsCtx(game: Game): PromptsCtx {
   const targets = new Map<string, PromptTargetInfo>()
   for (const id of game.tasks.ids()) {
     const def = game.tasks.get(id)
+    if (def?.unlisted) continue // 還沒接畫面的任務不列（TaskDef.unlisted）
     const spec = def?.prompt
     const name = typeof def?.name === 'string' && def.name.trim() !== '' ? def.name : id
     const group = groupOf(def?.group)
     const size: TaskSize = def?.size ?? 'M'
     tasks.set(id, {
       id, name, group, size,
-      sections: (spec?.sections ?? []).flatMap((s) => (typeof s === 'string' ? [] : [s.id])),
+      sections: (spec?.sections ?? []).flatMap((s) => (typeof s === 'string' || s.unlisted ? [] : [s.id])),
       vars: Object.keys(isRecord(spec?.vars) ? spec!.vars : {}),
       prose: spec?.prose === true,
     })

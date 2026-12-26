@@ -388,7 +388,108 @@ token 是估的：中文字 1 字算 1.1、其他字元 3.3 個算 1，誤差約
 6. 這個系列在備忘錄的分組名是「生活系列」，不是「夥伴系列」。不影響玩，要改名只是介面的一行字。
 7. 內建人物的介紹裡，外貌與身材佔了一大半，對設計任務沒幫助，但條目是整段文字，程式分不開，所以先整段帶。
 
+## 9. 工單（SD-4 定稿之後寫的；直接照做）
+
+共用規則照 `dev/work/fix-v017-waves.md`。決定與理由在 [dev/adr/0141](../adr/0141-系列設計師-一個任務三個階段-稿和接線分開存-任務設計師多收一段系列.md)。SD-5 與 SD-6 碰的檔不重疊，可以同時做。
+
+### 9.1 SD-5 提示詞
+
+- **交給**：cpp-data
+- **目標**：把 `series_designer` 八段規則與 `quest_designer` 的 `series` 段，從「能過測試的最小版」寫成正式的字。欄位、檢查、請求的段落都不動。
+- **規格出處**：第 3.2～3.6 節、第 3.7 節「玩家選我要做別的時」那三點；ADR 0141 第 1～3 節；寫法照 `engine/data/prompts/tasks/quest_designer.json` 與 `engine/data/prompts/README.md`。
+- **可以改**：
+  - `engine/src/shell/ai/seriesDesigner.ts` 只有「退路文字」那一段（`ROLE`～`NEGATIVE` 八個常數；`OUTPUT`、`TASK_LINE` 不動）、`engine/src/shell/ai/questDesigner.ts` 只有 `SERIES_RULES`
+  - `engine/data/prompts/tasks/series_designer.json`、`tasks/quest_designer.json`（只有 `series` 段）、`samples/series_designer.json`、`version.json`（0.3.31 → 0.3.32）、`index.ts` 的 `PROMPT_SOURCES`（`version` 那一句補「0.3.32 加 series_designer」）
+  - `docs/systems/PROMPTS.md` 5.11、`docs/plan/AI_TASKS.md` 4.6：各在 `quest_designer` 那一列下面加 `series_designer` 一列
+  - 寫死版本清單的測試，加上 `0.3.32`：`engine/tests/shell/` 的 `0gk-0gm-0g5-0gx`、`0gp-prose-leftovers`、`0ge-dress-rule`、`0bi-ai-prose-fixes`、`0hn-money-items`、`0bq-prose-language`、`0bp-work-intimacy-dup`，與 `engine/tests/data/QD-4-quest-designer-data`（這一份是等於，改成 0.3.32）
+- **要寫清楚的事**（每一條測試都會看）：
+  1. `person`、`plan`、`events` 三段：這一階段的每一個欄位都要提到名字、說明寫什麼、沒有時寫什麼空值。固定的清單（`quest`、`event`；`street`、`facility`、`home`、`lead`；`any`、`good`、`bad`）每一個值一句。
+  2. `plan`：照玩家會遇到的順序排；分成功失敗的優先接在任務後面（事件答錯或選了別的，要等很久才會再遇到）；照線索遇到的那一件剛好接在一件後面、`affinity` 寫 0、後面不接別的；好感門檻的參考：20 剛熟、40 信得過、60～70 很親近（內建任務用 40 的有 36 條、60 的 25 條、70 的 18 條，20 以下 7 條）。
+  3. `events`：正文兩三句，只寫發生什麼事，不替玩家做決定；選項是玩家要做的事，彼此的方法或代價要不同；`dc` 照區的等級給參考（I 級 10、II 級 13、III 級 16、IV 級 19、V 級 22，同 `quest_designer` 的任務點）；至少一個選項不花錢；事件裡沒有戰鬥；`hint` 是聽來的一句話，60 字以內，要說得出地方。
+  4. `adult`：`adult_notes` 寫什麼；`scene` 的每一格，`nature`、`role` 每一個值一句（照抄 `quest_designer` 的 `adult` 第 1～3 條，把「任務點與選項」改成「事件的選項」）；照 `<request>` 要的才寫。別的段落不出現成人的字。
+  5. `quest_designer` 的 `series` 段：`<series>` 是什麼、只寫現在要寫的那一件、和前後接得上、`auto` 開頭的條件由程式補（現在的兩條已經夠，潤一下即可）。
+- **不可以做**：不加「不可以寫某種題材」的規則（最高準則）；不寫輸出格式的名字與 `<previous_error>`（程式另外寫）；不改欄位名、檢查、段落的 id；不拿掉 `unlisted`（SD-7 才拿）；不打真 AI。
+- **字數**：上限在測試裡（`person` 1,000、`plan` 與 `events` 1,200、`adult` 600、`framework` 500）。能短就短，太多不重要的字會讓 AI 漏掉重要的。
+- **驗收**：
+  - 先紅：`engine/tests/pending/SD-5-series-prompts.test.ts`（7 條，現在 5 條紅），做完全綠之後搬到 `engine/tests/data/`。
+  - 照舊綠：`tests/shell/SD-4-series-designer.test.ts`（兩邊的字逐字一樣、樣本驗得過）、`tests/shell/QD-1-quest-designer.test.ts`、`tests/data/QD-4-quest-designer-data.test.ts`、`tests/data/M7-prompt-data.test.ts` 與 `M7-prompt-samples.test.ts`、上面列的版本清單測試。
+- **完成時回報**：改了哪些檔、每一段幾個字、測試的實際輸出、三個樣本的請求估計多少 token（`game.prompts.preview`）。
+
+### 9.2 SD-6 編排與接線
+
+- **交給**：cpp-feature
+- **目標**：做出 `engine/src/studio/designer/series/types.ts` 的 `SeriesDesigner` 列的每一個函式，從 `series/index.ts` 匯出。沒有畫面（SD-7），只有純函式與呼叫 AI 的編排。
+- **規格出處**：第 3.7～3.9 節、第 4 節；ADR 0141 第 5 節。`types.ts` 的註解就是每個函式的規格。
+- **可以改**：`engine/src/studio/designer/series/`（新檔照下表）、`engine/src/studio/designer/index.ts`（加一行 `export * from './series'`）。需要的小函式在 `studio/designer/` 別的檔裡沒有匯出時，可以加 `export`，不改行為。
+- **可以用**：
+  - 外殼（`../../../shell/ai/…`）：`SERIES_DESIGNER_TASK`、`SERIES_DESIGNER_CHAIN`、`SERIES_EVENT_BATCH`、`checkSeriesPlan`、`optionCost`、`seriesBrief`、`isAdultDesign`；`game.prompts.run(任務, 輸入, { chain, adult, previousError?, signal? })`
+  - 第一版（`../`）：`designerCatalog`、`startDesign`、`runOutline`、`runRest`（`only: 'rewards'`）、`runFix`、`assembleDesign`、`assembleQuest`、`rewardSlots`、`designReady`、`designerProblems`、`designerErrorBrief`、`packDraft` 的寫法；`usageRecordsOf`（`../../prompts/usage`）
+  - 世界：`buildView`、`findEntry`、`winnerOf`、`putEntry`、`replacePack`、`takenIds`、`uniqueId`（`../../world/view`）、`checkWorld`、`problemsOf`（`../../world/check`）
+
+| 檔 | 函式 | 照什麼做 |
+|---|---|---|
+| `catalog.ts` | `seriesCatalog` | `designerCatalog`（`prefix: 'oth'`、`people` 是主要人物、`districts` 與 `tags` 照設定）再加 `paths`（全部的 `path`）與 `kit`（世界裡有 `paths` 的人身上 `kit` 列的物品，去重、照 id 排、沒有名字的不收） |
+| `plan.ts` | `startSeries`、`editPlan`、`planProblems`、`itemStatus`、`pendingItems`、`editItem`、`restoreDraft` | 第 4 節的表 |
+| `run.ts` | `runSeriesPlan`、`runItems`、`runSeriesFix` | 第 3.9 節；寫法照 `../run.ts` 的 `step`：永遠不丟錯，取消、AI 關著、失敗各記在 `outcome` 與 `error` |
+| `assemble.ts` | `assembleSeries` | 第 3.7 節與下面的對照 |
+| `check.ts` | `checkSeries` | 下面「錯誤分回哪一件」 |
+| `draft.ts` | `packSeries`、`unpackSeries`（版本 1） | 照 `../draft.ts`：只挑要的欄位寫；讀回來只看形狀，不對就回 `null` |
+
+**接線的對照**（`S` 是系列的 id，`K` 是大綱的代號；測試逐條看）：
+
+| 東西 | 寫成 |
+|---|---|
+| id | 系列：大綱的 `slug`；任務 `oth_<S>_<K>`；事件 `ev_<S>_<K>`；線索 `l_<S>_<K>`。都用 `uniqueId` 避開世界裡已經有的；`design.ids` 有的就沿用，不再避（那是自己上次放的） |
+| 系列那一筆 | `{ id, name, kind: 'life', journal: { title, summary }, sections: [{ title, members }], members }`；成員照大綱的順序，線索接在它的事件後面；指到已經有的任務線也是成員 |
+| 還沒寫好的一件 | 不在裡面；別件接在它後面的那一條先不看它 |
+| 任務 | `assembleQuest`（大綱的 `slug` 換成 `<S>_<K>`），再補 `start.requires: { all: [核心條件…] }`（沒有條件就不寫） |
+| 事件共用 | `guarantee_once: true`、`weight: SERIES_EVENT_WEIGHT`、`requires: { kind: 'all', of: [還沒答過, …先後與好感] }`；成人路由寫 `tags`（題材標籤） |
+| 時機 `street` | `scope: 'street'`、`triggers: ['enter_block', 'walk']`、`where: { block }` |
+| 時機 `facility` | `scope: 'street'`、`triggers: ['enter_facility']`、`where: { block, marker: 'F6' }`。設施的代號是 `marker`，寫成 `facility` 會永遠對不上（那是設施的種類） |
+| 時機 `home` | `scope: 'home'`、`triggers: ['home', 'rest']`，沒有 `where` |
+| 時機 `lead` | `scope: 'street'`、`triggers: ['lead']`、`where: { block }`；另一筆 `lead`：`{ id, name, kind: 'event', hint, event, where: { district, block }, series: S }` |
+| 答過 | 每一種結果都立旗標 `s:<S>:<K>`；成功（與沒有檢定的）再立 `…:good`，失敗再立 `…:bad` |
+| 接在事件後面 | `good`、`bad` 讀那一邊的旗標。`any`：`{ kind: 'any', of: [答過的旗標, 好感到（自己的門檻＋SERIES_SKIP_EXTRA，沒寫門檻是 SERIES_SKIP_AFFINITY）] }`；照線索遇到的只讀旗標 |
+| 接在任務後面 | `{ kind: 'quest', quest, status }`：`good` 是 `done`、`bad` 是 `closed`（不是 `ending`）、`any` 是兩個的 `any` |
+| 接在好幾件後面 | 每一件各一條，全部成立 |
+| 好感 | `{ kind: 'affinity', key: 主要人物, min }`；0 不寫 |
+| 揭開線索 | `{ kind: 'clue', lead }`：前一件是任務就加在那一種結局的 `reward.effects`（`failed` 的結局是 `bad`），是事件就加在那一邊的結果 |
+| 選項 | `{ id: 'o1', text, check: [基本功, dc]?, need?, outcomes }`；有檢定是 `{ success, fail }`，沒有是 `{ any }`；效果的寫法同第一版（`affinity` 這幾種寫 `key`，`cash` 只寫 `amount`，`item` 寫 `id`、`qty`，`time` 寫 `hours`） |
+| 要付的錢 | `optionCost(選項) > 0` 時補 `need: { kind: 'money', wallet: 'cash', min }` |
+| 登場的人 | `cast: [{ role: 'a', npc }, …]`，照 `who`；沒有就不寫 |
+| 場景 | `scene.when` 不是空字串才寫 `adult_scene: { when, gate: 'ai', nature, role, goal: 'none', circles: [['$pc', '$<角色>']] }`；對象已經在登場的人裡就用他的角色，不在就在 `cast` 補一位（`partner` 是空字串時是 `{ role, gen: { gender } }`，`partner_gender` 空字串時 `gen` 是空物件） |
+
+**跑的順序**（`runItems`）：任務在前、事件在後，都照大綱的順序；指到已經有的任務線不跑。
+
+1. 任務：沒有稿就 `startDesign`；寫到一半從那一階段接（大綱 `done` 就不重跑，任務點 `done` 就 `only: 'rewards'`）；已經寫好又被點名的是重寫，跑成功才換掉原本的。每次跑之前把 `catalog` 換成系列的、`series` 換成 `seriesBrief(最新的大綱, …)`。跑完把它的 `records` 併到系列的 `records`、自己的清空，用量才不會重複算。
+2. 事件：每批 `SERIES_EVENT_BATCH` 件。`quests` 給寫好的每一條任務的摘要（每一點的標題與 `success`、每個結局），指到已經有的任務線從世界的那一筆取。
+3. 每完成一條任務、一批事件就 `onDraft`。拿不到合格的稿就停：任務的錯記在那一件，事件的錯記在這一批的每一件；之前的都留著。
+4. 重寫了一條任務，接在它後面而且寫好的事件標 `before`（這一次也要重寫的不標）。
+
+**錯誤分回哪一件**（`checkSeries`）：把組好的每一筆放進包，`checkWorld(…, { schema: [packId] })` 跑一次，`problemsOf` 取每一筆的。
+
+- 是哪一筆的錯就是哪一件的；系列那一筆是 `null`。
+- **連帶的不列**：一條錯提到這個系列別筆的 id，而那一筆自己也有錯，就是因為它被剔除才查不到（系列的成員、接在後面的條件）。比 id 要整個字比：`ev_x_e1` 不能對到 `ev_x_e10`。提到別筆、那一筆卻沒有錯的，是程式接錯，`key` 記 `null`。
+- `line` 回送給 AI，留著 id 與欄位；`shown` 給玩家看，寫標題與中文欄位名（「「空的信箱」選項 2 的結果：查不到物品 …」），不出現代號、`options`、`outcomes` 這些字。任務的一條用 `designerProblems` 給的 `line`、`shown`。
+
+**回送**（`runSeriesFix`）：先檢查；有錯而且還沒回送過的那幾件各送一次（`SERIES_FEEDBACK_MAX`，次數記在 `feedback`），再檢查一次。
+
+- 事件：一件一次請求，`keys` 只有它，`draft` 是它現在的稿，`previousError` 是它的 `line`。
+- 任務：`assembleDesign` 之後，錯歸到任務點或報酬、而且沒有歸到大綱的才送，用 `runFix`；歸到大綱的留給玩家（第一版的規則）。
+- `key` 是 `null` 的不送。
+
+- **不可以做**：不改 `shell/`、`core/`、`features/`、`ui/`、第一版的行為；不檢查也不改寫 AI 與玩家寫的字；不替玩家在寫好的字裡換名字；不自動寫進世界包（那是 SD-7 按按鈕才做）；不打真 AI。
+- **驗收**（都是先紅；函式一個一個做出來就一條一條變綠）：
+  - `engine/tests/pending/SD-6-series-wiring.test.ts`（16 條）：組出來的內容，和拿正式世界開一局真的走過去。
+  - `engine/tests/pending/SD-6-series-run.test.ts`（22 條）：改大綱、分批、接著跑、錯誤分回去、草稿。
+  - 兩份共用 `engine/tests/helpers/series-design.ts`。SD-4 用拋棄式的原型跑過，38 條都做得到；和這一節衝突時先問，不要改測試遷就程式。
+  - 做完搬到 `engine/tests/studio/`。照舊綠：`tests/studio/QD-2-run`、`QD-2-designer`、`QD-7`、`SD-2-draft`、`tests/core/layers`、`tests/shell/SD-4-series-designer`。
+  - 測試沒有涵蓋、自己補白箱的：`runSeriesFix` 中途取消；同一批裡兩件都錯；`unpackSeries` 讀到大綱裡沒有的代號的稿（照樣收，不丟掉）。
+- **給 SD-7 的事**（寫在交回裡就好，不用做）：放進世界包時把 `entries` 一筆一筆 `putEntry`、把 `ids` 存回稿；先比對包裡同一個 id 的內容和上次放的一不一樣，玩家改過就先問；拿掉 `unlisted` 兩處（`seriesDesigner.ts`、`questDesigner.ts`）。
+- **完成時回報**：檔案清單、兩份驗收與照舊綠的測試的實際輸出、和工單不同的地方與為什麼。
+
 ## 進度（總指揮）
 - 2026-12-26 SD-1 完成。流竄 AI 的公開條目都要沉溺 50 才揭露，沒有局面時不送：併進 SD-2，面板開始設計時把進行中那一局的狀態傳進來，用真的條件判斷；沒有局就照現在。沒選題材標籤時不送成人摘要，維持 ADR 0125。`shell/ai/questDesigner.ts` 的 `DesignerPerson` 註解請 SD-4 順手改。
 - 2026-12-26 SD-3 完成。活動進行中（事件、任務點、委託、場景、要地、戰鬥）不能換包，做完或離開再套（最保守；以前委託、要地裡可以）。已經變成角色的人物不跟著新內容改。失效的進度（`orphans`）修好套回去不會自己回來。
 - 2026-12-26 SD-2 完成（草稿、接著做、看得到改得了、只重寫報酬、有局時用真的揭露條件）。放進編輯器後稿還留著，存下來才清。下一張 SD-4；ADR 0125 要補的行為（接著跑只送剩下的批、改內容不重跑）由 SD-4 一起寫。沒有真 AI 實跑，留給 SD-9。
+- 2026-12-26 SD-4 完成（還沒接畫面，玩家看不到差別）。`series_designer` 三個階段的格式、檢查、請求都有了，人物階段的外殼也先做好，SD-8 只剩編排與畫面。`quest_designer` 收 `series`；沒給時請求和第一版一字不差，用 SD-4 之前的程式組出來的九種請求釘住。`<input>` 瘦身，每次請求少約 900 token、成人路由約 1,400。決定在 ADR 0141，SD-5、SD-6 的工單在第 9 節。

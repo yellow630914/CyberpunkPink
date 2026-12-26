@@ -225,7 +225,7 @@ function tellDraft(d: QuestDesign, o: DesignerRunOpts): void {
   o.onDraft(now)
 }
 
-const baseInput = (d: QuestDesign) => ({ settings: d.settings, catalog: d.catalog })
+const baseInput = (d: QuestDesign) => ({ settings: d.settings, catalog: d.catalog, ...(d.series ? { series: d.series } : {}) })
 
 /** 跑大綱。draft、previousError 是回送時帶的（目前的大綱與那幾條錯）。成功回 true。 */
 async function outlineStep(game: Game, d: QuestDesign, o: DesignerRunOpts, again: { previousError: string[] } | null): Promise<boolean> {

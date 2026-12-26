@@ -112,6 +112,8 @@ export interface TaskDef<I = unknown, O = unknown> {
   name?: string
   /** AI 工坊左邊樹的分組（TASK_GROUPS）。沒寫歸「其他」 */
   group?: TaskGroup
+  /** 還沒接畫面（SD-4）：AI 工坊的樹與設定的模型表先不列（studio/prompts 的 promptsCtx 跳過它）。接好就拿掉 */
+  unlisted?: true
   /** 模型大小：大＝寫長文、中＝判斷要看情境、小＝格式固定 */
   size: TaskSize
   output: 'json' | 'text'

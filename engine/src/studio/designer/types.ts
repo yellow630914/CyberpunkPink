@@ -50,6 +50,8 @@ export interface QuestDesign {
   settings: DesignerSettings
   /** 照玩家選的區切好的目錄（startDesign 切；之後每一階段都用同一份） */
   catalog: DesignerCatalog
+  /** 在系列裡的任務線：請求的 <series>（shell 的 seriesBrief；dev/adr/0141）。單獨起草沒有這一格；草稿不存它，系列那邊每次跑之前照最新的大綱放 */
+  series?: string
   outline: DesignerOutline | null
   nodes: DesignerNode[] | null
   /** 任務點那一階段跑到一半（分批時前幾批寫好了、後面的還沒）：這一輪寫好的那幾點；接著跑時只送剩下的批。整階段跑完或大綱換了就沒有 */

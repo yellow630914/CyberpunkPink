@@ -191,9 +191,11 @@ export function goodReply(req: AiRequest): FakeReply {
       const first = ((input.blocks ?? []) as unknown[]).find((b): b is string => typeof b === 'string')
       return { json: { suggestions: first === undefined ? [] : [{ block: first, excerpt: '', kind: 'vague', problem: '（假的服務商）這一塊沒說清楚對象與程度。', fix: '（假的服務商）寫明對誰、做到什麼程度。' }] } }
     }
-    // 任務設計師（dev/adr/0125；QD-1）：照 <input> 的 stage 與 ids 交一份合格的稿（fakeQuestDesign）
+    // 任務設計師（dev/adr/0125；QD-1）與系列設計師（dev/adr/0141；SD-4）：照這一次的階段與目錄交一份合格的稿
     case 'quest_designer':
-      return { json: fakeQuestDesign(input) }
+      return { json: fakeQuestDesign(req) }
+    case 'series_designer':
+      return { json: fakeSeriesDesign(req) }
     default:
       // 填表（dev/adr/0027 第一節）：<input> 有 form 與 fields 的任務，照每一欄交一份合格的（fakeForm）
       if (typeof input.form === 'string' && input.fields && typeof input.fields === 'object') return { json: fakeForm(input.fields as Record<string, FakeFormField>) }
@@ -201,25 +203,40 @@ export function goodReply(req: AiRequest): FakeReply {
   }
 }
 
+/** 目錄（<catalog>）的一組：組名那一行到空行之間，每一行開頭是 id。 */
+function catalogLines(req: AiRequest, title: string): Array<{ id: string; line: string }> {
+  const group = (sectionOf(req, 'catalog') ?? '').split('\n\n').find((g) => g.split('\n')[0]!.startsWith(title))
+  return (group ?? '').split('\n').slice(1).filter((line) => line !== '（沒有）').map((line) => ({ id: line.split(/[ （：]/)[0]!, line }))
+}
+const firstId = (req: AiRequest, title: string): string => catalogLines(req, title)[0]?.id ?? ''
+/** 街區那一行（「id 名字（區）：F1 名字、F2 名字」）的第一個設施；沒有設施是空字串。 */
+const facilityIn = (line: string): string => {
+  const rest = line.split('）：')[1] ?? ''
+  return rest === '沒有設施' ? '' : rest.split(/[ 、]/)[0]!
+}
+/** 一行一筆「<鍵>：…」的段落的鍵。 */
+const lineKeys = (req: AiRequest, tag: string): string[] => (sectionOf(req, tag) ?? '').split('\n').map((l) => l.split('：')[0]!).filter((k) => k !== '')
+const noScene = () => ({ when: '', nature: 'mutual', role: 'none', partner: '', partner_gender: '' })
+
 /**
- * 任務設計師的自動回應（QD-1 第 4 節）：讀 <input> 的 stage、adult、keys、beats、slots、ids，交一份照目錄合格的稿；同一份輸入交的一定一樣（不用亂數）。
+ * 任務設計師自動模式的稿（QD-1；只靠請求裡的字，AI 看得到的同一份）。
  * 大綱：slug fake_quest、開頭找第一個人（目錄沒有人時 auto）、兩點（第一點 check、在第一個街區的第一個設施、after 空的；第二點 story、不指定地方、after 第一點）、
  * 一個不是失敗的結局 done。任務點：照 beats 的 kind 各交合格的一點（check 用第一個屬性與基本功、dc 13；choice 兩個選項；combat 用第一個敵人）。
  * 報酬：每格 xp 5、一筆 cash。成人路由（adult: true）的任務點與選項交 scene，when 是空字串（沒有場景）。
  */
-function fakeQuestDesign(input: Record<string, any>): Record<string, unknown> {
-  const ids = (input.ids && typeof input.ids === 'object' ? input.ids : {}) as Record<string, unknown>
-  const first = (v: unknown): string => (Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '')
+function fakeQuestDesign(req: AiRequest): Record<string, unknown> {
+  const input = inputOf<Record<string, any>>(req)
   const noCheck = () => ({ attr: '', skill: '', dc: 0 })
   const noFight = () => ({ foes: [], defeat: '' })
-  const scene = () => (input.adult === true ? { scene: { when: '', nature: 'mutual', role: 'none', partner: '', partner_gender: '' } } : {})
+  const scene = () => (input.adult === true ? { scene: noScene() } : {})
   if (input.stage === 'nodes') {
-    const kinds = new Map(((input.beats ?? []) as Array<{ key: string; kind: string }>).map((b) => [b.key, b.kind]))
+    const outline = JSON.parse(sectionOf(req, 'outline') ?? '{}') as { beats?: Array<{ key: string; kind: string }> }
+    const kinds = new Map((outline.beats ?? []).map((b) => [b.key, b.kind]))
     const nodes = ((input.keys ?? []) as string[]).map((key) => {
       const kind = kinds.get(key) ?? 'story'
       const base = { key, text: '（假的服務商）你到了這裡。', check: noCheck(), fight: noFight(), options: [] as unknown[], success: '（假的服務商）事情辦完了。', fail: '', ends: '', fail_ends: '', ...scene() }
-      if (kind === 'check') return { ...base, check: { attr: first(ids.attrs), skill: first(ids.skills), dc: 13 } }
-      if (kind === 'combat') return { ...base, fight: { foes: [{ en: first(ids.enemies), n: 1 }], defeat: '' } }
+      if (kind === 'check') return { ...base, check: { attr: firstId(req, '屬性'), skill: firstId(req, '基本功'), dc: 13 } }
+      if (kind === 'combat') return { ...base, fight: { foes: [{ en: firstId(req, '敵人'), n: 1 }], defeat: '' } }
       if (kind === 'choice') {
         const options = [1, 2].map((n) => ({ label: `（假的服務商）選項${kanji(n)}`, text: '', check: noCheck(), fight: noFight(), success: `（假的服務商）選了第${kanji(n)}個。`, fail: '', ends: '', fail_ends: '', ...scene() }))
         return { ...base, success: '', options }
@@ -228,22 +245,61 @@ function fakeQuestDesign(input: Record<string, any>): Record<string, unknown> {
     })
     return { nodes }
   }
-  if (input.stage === 'rewards') {
-    return { slots: ((input.slots ?? []) as string[]).map((slot) => ({ slot, xp: 5, effects: [{ kind: 'cash', who: '', amount: 50, item: '', qty: 0 }] })) }
-  }
-  const npc = first(ids.npcs)
-  const blocks = (ids.blocks && typeof ids.blocks === 'object' ? ids.blocks : {}) as Record<string, unknown>
-  const block = Object.keys(blocks)[0] ?? ''
+  if (input.stage === 'rewards') return { slots: lineKeys(req, 'slots').map((slot) => ({ slot, xp: 5, effects: [fakeCash(50)] })) }
+  const npc = firstId(req, '人')
   const nowhere = { where: '', id: '', facility: '', floor: 0 }
+  const block = catalogLines(req, '街區與設施')[0]
   return {
     title: '（假的服務商）一條任務線', summary: '（假的服務商）照需求起草的一條線。', slug: 'fake_quest',
     start: { kind: npc ? 'npc' : 'auto', npc, block: '', facility: '', district: '', text: '' },
     beats: [
-      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block, facility: first(blocks[block]), floor: 0 } : nowhere, who: [], after: [], gist: '（假的服務商）先查出線索。' },
+      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block.id, facility: facilityIn(block.line), floor: 0 } : nowhere, who: [], after: [], gist: '（假的服務商）先查出線索。' },
       { key: 'second', title: '（假的服務商）回報', kind: 'story', at: nowhere, who: [], after: ['first'], gist: '（假的服務商）把查到的說出來。' },
     ],
     endings: [{ key: 'done', title: '（假的服務商）辦完了', summary: '（假的服務商）事情辦完了。', failed: false }],
   }
+}
+const fakeCash = (amount: number) => ({ kind: 'cash', who: '', amount, item: '', qty: 0 })
+
+/**
+ * 系列設計師自動模式的稿（SD-4）。人物：一位 20 歲的人，住在第一個街區、在那裡出沒，一條路數。大綱（照玩家選的件數裁）：
+ * e1 街上遇到 → q1 任務（好感 20）→ e2 成功之後在家裡、e3 失敗之後照線索找過去；沒有任務時後面兩件接在 e1 後面；事件超過三件的接在 e1 後面。
+ * 事件：每件兩個選項，一個有檢定（第一個基本功、dc 13，成功拿錢），一個沒有檢定、什麼都不花；線索那一件寫 hint。
+ */
+function fakeSeriesDesign(req: AiRequest): Record<string, unknown> {
+  const input = inputOf<Record<string, any>>(req)
+  const say = (s: string): string => `（假的服務商）${s}`
+  if (input.stage === 'person') {
+    const block = firstId(req, '街區與設施'), facility = facilityIn(catalogLines(req, '街區與設施')[0]?.line ?? '')
+    return {
+      slug: 'fake_person', name: '阿假', gender: 'female', age: 20, occupation: say('修東西的'), note: say('一位新的人物'), home: block,
+      paths: catalogLines(req, '路數').slice(0, 1).map((x) => x.id), haunts: [{ block, facility, time: ['noon', 'afternoon'] }], kit: catalogLines(req, '起始裝備').slice(0, 1).map((x) => x.id),
+      appearance: say('外觀'), outfit: say('穿著'), personality: say('個性'), background: say('來歷'), work: say('工作'), wants: say('想要的'), fears: say('害怕的'), leanings: say('傾向'), hook: say('找上主角的理由'),
+      lines: [say('你好。')], knows: [], ...(input.adult === true ? { adult_notes: '' } : {}),
+    }
+  }
+  if (input.stage === 'events') {
+    const lines = (sectionOf(req, 'batch') ?? '').split('\n')
+    const scene = () => (input.adult === true ? { scene: noScene() } : {})
+    return {
+      events: lineKeys(req, 'batch').map((key, i) => ({
+        key, text: say(`事情發生了（${key}）。`), hint: lines[i]!.includes('要寫 hint') ? say('有人在那裡等你。') : '',
+        options: [
+          { text: say('幫忙'), check: { skill: firstId(req, '基本功'), dc: 13 }, success: [fakeCash(20)], fail: [], ...scene() },
+          { text: say('先看看'), check: { skill: '', dc: 0 }, success: [], fail: [], ...scene() },
+        ],
+      })),
+    }
+  }
+  const block = firstId(req, '街區與設施')
+  const who = catalogLines(req, '人').slice(0, 1).map((x) => x.id)
+  const item = (key: string, kind: string, o: Record<string, unknown>) => ({ key, kind, title: say(key), gist: say(`${key} 發生的事。`), moment: '', block: '', facility: '', after: [] as string[], on: 'any', affinity: 0, who, ...o })
+  const quests = Array.from({ length: Number(input.quests) || 0 }, (_, i) => item(`q${i + 1}`, 'quest', { after: i > 0 ? [`q${i}`] : [], affinity: 20, ...(i > 0 ? { on: 'good' } : {}) }))
+  const n = Number(input.events) || 0
+  if (n > 0 && quests[0]) quests[0].after = ['e1']
+  const from = quests.length > 0 ? 'q1' : 'e1'
+  const events = Array.from({ length: n }, (_, i) => item(`e${i + 1}`, 'event', i === 1 ? { moment: 'home', after: [from], on: 'good' } : i === 2 ? { moment: 'lead', block, after: [from], on: 'bad' } : { moment: 'street', block, after: i > 0 ? ['e1'] : [] }))
+  return { title: say('一個系列'), summary: say('照需求起草的系列。'), slug: 'fake_series', items: [...events.slice(0, 1), ...quests, ...events.slice(1)] }
 }
 
 /** 假的服務商讀的表的一欄（formInputJson 的 fields）。 */

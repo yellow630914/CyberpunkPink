@@ -2,7 +2,7 @@
 //
 // 工具類任務，不在任何任務鏈上：玩家在世界編輯器寫一段需求，AI 分三個階段交稿（大綱 → 任務點 → 報酬），程式組回 DATA 第 14 節的任務線。
 // - 同一個任務、同一個提示詞鍵（quest_designer）：這一次是哪個階段看輸入的 stage。規則裡照階段送的那幾段用 when＋stable（compose.ts 的 PromptSectionSpec），
-//   build 的 on 帶這一次的階段（outline、nodes、rewards），成人路由另外帶 adult。schema 照輸入算（questDesignerSchema）。
+//   build 的 on 帶這一次的階段（outline、nodes、rewards），成人路由另外帶 adult，在系列裡的（輸入的 series）另外帶 series。schema 照輸入算（questDesignerSchema）。
 // - 每一層的欄位都是必填、空值代表「沒有」（空字串、空陣列、0）：結構化輸出的選填欄位與聯集都是 0、沒有遞迴（outputSchema.ts）。
 //   會隨世界變的 id（人、街區、敵人、物品……）不寫成 enum，由 check 對「輸入裡給的目錄」驗；固定的清單（任務點的種類、開頭的種類）才寫 enum。
 // - AI 不寫旗標、不寫 complete、不寫任務線與任務點的 id：程式照大綱的 after 與 ends 接（studio/designer 的 assembleQuest）。
@@ -15,13 +15,18 @@
 // 跑法：Game.prompts.run(QUEST_DESIGNER_TASK, input, { chain: QUEST_DESIGNER_CHAIN, adult: isAdultDesign(input.settings), previousError? })。
 
 import { isRecord } from '../../core/util/sanitize'
-import { GENDER_IDS } from '../../core/types'
-import { CONTENT_TAG_INFO } from '../../core/rules/versions'
 import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry, TaskSchema } from './tasks'
 import { ruleSections } from './compose'
 import { hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
 import { LANGUAGE_RULE } from './vars'
+import {
+  INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
+  isAdultDesign, nameLine, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, show, tagsLine, type Catalog, type DesignerSceneWhen,
+} from './designerParts'
+
+// 和系列設計師共用的零件在 designerParts.ts（SD-4）；原本從這一檔匯出的名字照舊從這裡拿
+export { DESIGNER_EFFECTS, DESIGNER_EFFECT_NAME, DESIGNER_SCENE_NATURES, DESIGNER_SCENE_ROLES, DESIGNER_SCENE_WHEN, DESIGNER_SUGGEST, isAdultDesign, nearestIds, type DesignerSceneWhen } from './designerParts'
 
 /** 任務的 id（也是 AI 工坊裡提示詞的鍵）。 */
 export const QUEST_DESIGNER_TASK = 'quest_designer'
@@ -43,8 +48,6 @@ export const DESIGNER_BATCH_SIZE = 4
 /** 選擇的選項至少、最多幾個（DATA 14.4）。 */
 export const DESIGNER_OPTIONS_MIN = 2
 export const DESIGNER_OPTIONS_MAX = 4
-/** 「查不到」的錯誤後面附目錄裡最像的幾個。 */
-export const DESIGNER_SUGGEST = 3
 /** 一次最多選幾個區、點名幾個人。 */
 export const DESIGNER_DISTRICTS_MAX = 2
 export const DESIGNER_PEOPLE_MAX = 4
@@ -61,29 +64,6 @@ export type DesignerBeatKind = (typeof DESIGNER_BEAT_KINDS)[number]
 /** 任務點在哪裡：空字串是沒有指定地方（DATA 14.4 的 at 不寫）。 */
 export const DESIGNER_WHERE = ['', 'block', 'npc', 'site'] as const
 export type DesignerWhere = (typeof DESIGNER_WHERE)[number]
-/** 成人場景（只在成人路由）：哪一種結果走向場景；空字串是沒有場景。 */
-export const DESIGNER_SCENE_WHEN = ['', 'always', 'success', 'fail'] as const
-export type DesignerSceneWhen = (typeof DESIGNER_SCENE_WHEN)[number]
-/** 成人場景的性質（同 sceneTasks.ts 的 GATE_NATURES）與主角的角色（scene/model.ts 的 ROLES）。 */
-export const DESIGNER_SCENE_NATURES = ['mutual', 'trade', 'work', 'contract', 'forced'] as const
-export const DESIGNER_SCENE_ROLES = ['guest', 'worker', 'holder', 'bound', 'none'] as const
-
-/**
- * 報酬階段可以用的效果（速查；DATA 1.3 的參數表）：who 是這種效果要填的對象（npc：人；faction：勢力；空字串：不填），
- * value 是數字的意思（amount：不為 0 的整數；hours：大於 0 的整數；qty：物品的件數，不為 0 的整數，item 要填候選物品的 id）。
- */
-export const DESIGNER_EFFECTS: Readonly<Record<string, { who: '' | 'npc' | 'faction'; value: 'amount' | 'hours' | 'qty' }>> = {
-  cash: { who: '', value: 'amount' },
-  affinity: { who: 'npc', value: 'amount' },
-  favor: { who: 'faction', value: 'amount' },
-  hostility: { who: 'faction', value: 'amount' },
-  standing: { who: 'faction', value: 'amount' },
-  neighborhood: { who: '', value: 'amount' },
-  rep: { who: '', value: 'amount' },
-  sink: { who: '', value: 'amount' },
-  item: { who: '', value: 'qty' },
-  time: { who: '', value: 'hours' },
-}
 
 // ---- 玩家的設定（第 0 步）----
 
@@ -308,6 +288,11 @@ interface DesignerInputBase {
   catalog: DesignerCatalog
   /** 整條回送時：這一階段上一次交的稿（請求的 <draft>）；只改列出的錯 */
   draft?: unknown
+  /**
+   * 這條任務線在哪一個系列裡（請求的 <series>；SD-4、dev/adr/0141）：外殼的 seriesBrief 從系列大綱組好的一段字。
+   * 沒有這一格或是空字串（單獨起草）時，請求和沒有這一格時一字不差。
+   */
+  series?: string
 }
 
 export interface DesignerOutlineInput extends DesignerInputBase {
@@ -337,11 +322,6 @@ export type QuestDesignerOut = DesignerOutline | DesignerNodesOut | DesignerRewa
 // =====================================================================================================
 // QD-1：任務本身（schema、build、check、退路文字、登記）
 // =====================================================================================================
-
-/** 有沒有走成人路由：玩家選了一個以上的題材標籤（ADR 決定第 6 節）。 */
-export function isAdultDesign(settings: DesignerSettings): boolean {
-  return Array.isArray(settings?.tags) && settings.tags.length > 0
-}
 
 // ---- 退路文字（預設資料 tasks/quest_designer.json 照它寫；QD-4 的測試比對兩邊一致）----
 // 照 engine/data/prompts/README.md「寫資料的規則」：不寫輸出格式那一句、不寫重試的錯誤那一段的標籤、只用變數字典裡的變數。
@@ -390,14 +370,20 @@ const ADULT_RULES = [
   '3. partner 是對象，填 <people> 或 <outline> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。',
   '4. 一個任務點和它的選項只能有一邊帶場景。照 <request> 要的才寫，<request> 沒有提到就把 when 寫成空字串。',
 ]
+/** 只在輸入帶 series 時送（SD-4 只放能用的最小版，正式的字是 SD-5）。 */
+const SERIES_RULES = [
+  '在系列裡的任務線：',
+  '1. <series> 是這條任務線所在的系列。只寫 <series> 說現在要寫的那一件，和前後的事接得上，不替其他件寫內容。',
+  '2. start 的 kind 是 auto 時，條件由程式照 <series> 的先後補，text 照樣寫開始時的通知。',
+]
 const EXECUTION = ['先讀完 <request> 與 <catalog>，再照這一階段要的交稿。', LANGUAGE_RULE]
 const NEGATIVE = ['不加 <request> 沒有提到的新人物、新地點，不寫 <catalog> 以外的 id。']
 
-/** 程式裡的退路文字（八段；預設資料 tasks/quest_designer.json 照它寫）。outline、nodes、rewards 只在那一個階段送，adult 只在成人路由送。 */
+/** 程式裡的退路文字（九段；預設資料 tasks/quest_designer.json 照它寫）。outline、nodes、rewards 只在那一個階段送，adult 只在成人路由送，series 只在輸入帶 series 時送。 */
 export const QUEST_DESIGNER_RULES: {
-  role: string; framework: string[]; outline: string[]; nodes: string[]; rewards: string[]; adult: string[]; execution: string[]; negative: string[]
+  role: string; framework: string[]; outline: string[]; nodes: string[]; rewards: string[]; adult: string[]; series: string[]; execution: string[]; negative: string[]
 } = {
-  role: ROLE, framework: FRAMEWORK, outline: OUTLINE_RULES, nodes: NODES_RULES, rewards: REWARDS_RULES, adult: ADULT_RULES, execution: EXECUTION, negative: NEGATIVE,
+  role: ROLE, framework: FRAMEWORK, outline: OUTLINE_RULES, nodes: NODES_RULES, rewards: REWARDS_RULES, adult: ADULT_RULES, series: SERIES_RULES, execution: EXECUTION, negative: NEGATIVE,
 }
 
 /** 輸出格式那一句（引擎接在 system 的最後；照階段換，所以同一個階段的 system 逐字相同）。 */
@@ -418,10 +404,6 @@ const PREFIX_NAME: Readonly<Record<DesignerPrefix, string>> = { oth: '其他', f
 
 // ---- 結構化輸出的格式（ADR 決定第 2 節；每一層全部必填、空值代表沒有；id 不寫成 enum）----
 
-const STR = { type: 'string' } as const
-const INT = { type: 'integer' } as const
-const enumOf = (values: readonly string[]): Record<string, unknown> => ({ type: 'string', enum: [...values] })
-
 const OUTLINE_KEYS = ['title', 'summary', 'slug', 'start', 'beats', 'endings'] as const
 const START_KEYS = ['kind', 'npc', 'block', 'facility', 'district', 'text'] as const
 const BEAT_KEYS = ['key', 'title', 'kind', 'at', 'who', 'after', 'gist'] as const
@@ -430,13 +412,9 @@ const ENDING_KEYS = ['key', 'title', 'summary', 'failed'] as const
 const CHECK_KEYS = ['attr', 'skill', 'dc'] as const
 const FIGHT_KEYS = ['foes', 'defeat'] as const
 const FOE_KEYS = ['en', 'n'] as const
-const SCENE_KEYS = ['when', 'nature', 'role', 'partner', 'partner_gender'] as const
 const OPTION_KEYS = ['label', 'text', 'check', 'fight', 'success', 'fail', 'ends', 'fail_ends'] as const
 const NODE_KEYS = ['key', 'text', 'check', 'fight', 'options', 'success', 'fail', 'ends', 'fail_ends'] as const
 const SLOT_KEYS = ['slot', 'xp', 'effects'] as const
-const EFFECT_KEYS = ['kind', 'who', 'amount', 'item', 'qty'] as const
-/** 臨時對象的性別：空字串照這一區的比例。 */
-const PARTNER_GENDERS: readonly string[] = ['', ...GENDER_IDS]
 
 function outlineSchema(): Record<string, unknown> {
   return objectSchema({
@@ -457,9 +435,7 @@ function outlineSchema(): Record<string, unknown> {
 function nodesSchema(adult: boolean): Record<string, unknown> {
   const check = (): Record<string, unknown> => objectSchema({ attr: STR, skill: STR, dc: INT })
   const fight = (): Record<string, unknown> => objectSchema({ foes: { type: 'array', items: objectSchema({ en: STR, n: INT }) }, defeat: STR })
-  const scene = (): Record<string, Record<string, unknown>> => (adult
-    ? { scene: objectSchema({ when: enumOf(DESIGNER_SCENE_WHEN), nature: enumOf(DESIGNER_SCENE_NATURES), role: enumOf(DESIGNER_SCENE_ROLES), partner: STR, partner_gender: enumOf(PARTNER_GENDERS) }) }
-    : {})
+  const scene = (): Record<string, Record<string, unknown>> => (adult ? { scene: sceneSchema() } : {})
   const option = objectSchema({ label: STR, text: STR, check: check(), fight: fight(), success: STR, fail: STR, ends: STR, fail_ends: STR, ...scene() })
   return objectSchema({
     nodes: {
@@ -473,7 +449,7 @@ function rewardsSchema(): Record<string, unknown> {
   return objectSchema({
     slots: {
       type: 'array',
-      items: objectSchema({ slot: STR, xp: INT, effects: { type: 'array', items: objectSchema({ kind: STR, who: STR, amount: INT, item: STR, qty: INT }) } }),
+      items: objectSchema({ slot: STR, xp: INT, effects: effectsSchema() }),
     },
   })
 }
@@ -493,51 +469,6 @@ export function questDesignerSchema(input: QuestDesignerInput): TaskSchema {
 
 // ---- 目錄的字 ----
 
-/** 「查不到」之後附的最像的幾個：先比不分大小寫的完全相同，再照編輯距離（id 與名字各算、取小的）由小到大，同距離照 id 排。只回 rows 裡的。 */
-export function nearestIds(word: string, rows: readonly DesignerRow[], n: number = DESIGNER_SUGGEST): DesignerRow[] {
-  const w = String(word).toLowerCase()
-  const scored = rows.map((r) => {
-    const id = String(r.id).toLowerCase(), name = String(r.name ?? '').toLowerCase()
-    const exact = id === w || (name !== '' && name === w)
-    return { r, exact, d: Math.min(editDistance(w, id), name === '' ? Infinity : editDistance(w, name)) }
-  })
-  scored.sort((a, b) => (a.exact !== b.exact ? (a.exact ? -1 : 1) : a.d !== b.d ? a.d - b.d : a.r.id < b.r.id ? -1 : a.r.id > b.r.id ? 1 : 0))
-  return scored.slice(0, Math.max(0, Math.floor(n))).map((s) => s.r)
-}
-
-/** 編輯距離（Levenshtein；照 code point 算）。 */
-function editDistance(a: string, b: string): number {
-  const x = Array.from(a), y = Array.from(b)
-  if (x.length === 0) return y.length
-  if (y.length === 0) return x.length
-  let prev = Array.from({ length: y.length + 1 }, (_, j) => j)
-  for (let i = 1; i <= x.length; i++) {
-    const cur = [i]
-    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1))
-    prev = cur
-  }
-  return prev[y.length]!
-}
-
-/** 效果速查的一行說明：這種效果是什麼。 */
-/** 效果的中文名（請求的速查與設計面板共用）。 */
-export const DESIGNER_EFFECT_NAME: Readonly<Record<string, string>> = {
-  cash: '錢', affinity: '和一個人的親密度', favor: '勢力的好感', hostility: '勢力的敵對值', standing: '勢力的聲望',
-  neighborhood: '住處一帶的鄰里', rep: '街頭信譽', sink: '沉溺', item: '一件物品', time: '多花的時間',
-}
-const WHO_TEXT: Readonly<Record<'' | 'npc' | 'faction', string>> = { '': 'who 寫空字串', npc: 'who 寫人的 id', faction: 'who 寫勢力的 id' }
-const VALUE_TEXT: Readonly<Record<'amount' | 'hours' | 'qty', string>> = {
-  amount: 'amount 是加減多少（不為 0 的整數，負數是扣）',
-  hours: 'amount 是小時（大於 0 的整數）',
-  qty: 'item 寫候選物品的 id，qty 是件數（不為 0 的整數），amount 寫 0',
-}
-
-const rowsOf = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isRecord) as unknown as T[]) : [])
-const rowLine = (r: DesignerRow): string => `${r.id}${r.name ? ` ${r.name}` : ''}${r.note ? `（${r.note}）` : ''}`
-/** 只留 id 與名字（沒有名字就只有 id；不帶補充的說明）。 */
-const nameLine = (r: DesignerRow): string => `${r.id}${r.name ? ` ${r.name}` : ''}`
-const groupText = (title: string, lines: readonly string[]): string => [`${title}：`, ...(lines.length > 0 ? lines : ['（沒有）'])].join('\n')
-
 /**
  * 目錄的字（請求的 <catalog>）：一行一列「id 名字（note）」，每一組前面一行組名。照階段給（ADR 第 2 節的表）：
  * 大綱給區、街區與設施、要地、人、勢力（與牆報板的字數）；任務點給屬性、基本功、敵人，成人路由加戰敗事件；報酬給效果速查、人、勢力、候選物品。
@@ -550,15 +481,10 @@ export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerSta
     groups.push(groupText('屬性', rows(c.attrs)), groupText('基本功', rows(c.skills)), groupText('敵人', rows(c.enemies)))
     if (adult) groups.push(groupText('戰敗事件', rows(c.defeats)))
   } else if (stage === 'rewards') {
-    const effects = Object.entries(DESIGNER_EFFECTS).map(([kind, e]) => `${kind}：${DESIGNER_EFFECT_NAME[kind] ?? kind}；${WHO_TEXT[e.who]}；${VALUE_TEXT[e.value]}`)
-    groups.push(groupText('效果速查', effects), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)), groupText('候選物品', rows(c.items)))
+    groups.push(groupText('效果速查', effectLines()), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)), groupText('候選物品', rows(c.items)))
   } else {
-    const blocks = rowsOf<DesignerBlockRow>(c.blocks).map((b) => {
-      const facilities = rowsOf<DesignerRow>(b.facilities).map((f) => `${f.id}${f.name ? ` ${f.name}` : ''}`)
-      return `${b.id}${b.name ? ` ${b.name}` : ''}（${b.district}${b.note ? `；${b.note}` : ''}）：${facilities.length > 0 ? facilities.join('、') : '沒有設施'}`
-    })
     const sites = rowsOf<DesignerSiteRow>(c.sites).map((s) => `${s.id}${s.name ? ` ${s.name}` : ''}（${s.district}，${s.floors} 層${s.note ? `；${s.note}` : ''}）`)
-    groups.push(groupText('區', rows(c.districts)), groupText('街區與設施', blocks), groupText('要地', sites), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)))
+    groups.push(groupText('區', rows(c.districts)), groupText('街區與設施', blockLines(c.blocks)), groupText('要地', sites), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)))
     // 檢定的屬性與基本功：大綱的說明（gist）會提到它們，給中文名字，說明才不會寫成英文代號（QD-7）
     groups.push(groupText('屬性（說明裡寫中文名）', rowsOf<DesignerRow>(c.attrs).map(nameLine)), groupText('基本功（說明裡寫中文名）', rowsOf<DesignerRow>(c.skills).map(nameLine)))
     if (typeof c.boardTextMax === 'number' && Number.isSafeInteger(c.boardTextMax) && c.boardTextMax > 0) groups.push(`牆報板的字最多 ${c.boardTextMax} 字。`)
@@ -576,49 +502,29 @@ function settingsText(settings: DesignerSettings, catalog: DesignerCatalog): str
     `線的種類：${(PREFIX_NAME as Record<string, string>)[String(prefix)] ?? String(prefix)}（${String(prefix)}）`,
     `區：${districts.map((d) => (names.get(d) ? `${d}（${names.get(d)}）` : d)).join('、') || '（沒有選）'}`,
   ]
-  if (isAdultDesign(settings)) {
-    const info = CONTENT_TAG_INFO as Readonly<Record<string, { name: string }>>
-    lines.push(`題材標籤：${settings.tags.map((t) => (Object.hasOwn(info, t) ? `${t}（${info[t]!.name}）` : t)).join('、')}`)
-  }
+  if (isAdultDesign(settings)) lines.push(tagsLine(settings.tags))
   return lines.join('\n')
 }
 
-function peopleText(catalog: DesignerCatalog): string {
-  const people = rowsOf<DesignerPerson>(catalog?.people)
-  if (people.length === 0) return '（沒有點名的人）'
-  return people.map((p) => [`${p.id}${p.name ? ` ${p.name}` : ''}`, ...(p.text ? [p.text] : [])].join('\n')).join('\n\n')
-}
-
-const idsOf = (v: unknown): string[] => rowsOf<DesignerRow>(v).map((r) => r.id)
-
-/** <input>：給假的服務商讀的機器 JSON（ADR 第 2 節最後；QD-1 第 2 節）。 */
+/**
+ * <input>：給假的服務商讀的機器 JSON，只留別的段落看不出來的（哪個階段、是不是成人路由、這一批的 key）。
+ * 目錄、大綱、結果格它從 <catalog>、<outline>、<slots> 讀：整份 id 再放一次佔請求的一成多，真 AI 用不到（SD-4）。
+ */
 function inputJson(input: QuestDesignerInput, adult: boolean): string {
-  const c = input.catalog
-  const out: Record<string, unknown> = { stage: input.stage, adult }
-  if (input.stage === 'nodes') out.keys = Array.isArray(input.keys) ? [...input.keys] : []
-  if (input.stage === 'nodes' || input.stage === 'rewards') {
-    out.beats = rowsOf<DesignerBeat>(input.outline?.beats).map((b) => ({ key: b.key, kind: b.kind }))
-    out.endings = rowsOf<DesignerEnding>(input.outline?.endings).map((e) => e.key)
-  }
-  if (input.stage === 'rewards') out.slots = rowsOf<DesignerSlot>(input.slots).map((s) => s.slot)
-  out.ids = {
-    districts: idsOf(c?.districts),
-    blocks: Object.fromEntries(rowsOf<DesignerBlockRow>(c?.blocks).map((b) => [b.id, idsOf(b.facilities)])),
-    sites: idsOf(c?.sites), npcs: idsOf(c?.npcs), factions: idsOf(c?.factions), attrs: idsOf(c?.attrs), skills: idsOf(c?.skills),
-    enemies: idsOf(c?.enemies), defeats: adult ? idsOf(c?.defeats) : [], items: idsOf(c?.items),
-  }
-  return JSON.stringify(out)
+  return JSON.stringify({ stage: input.stage, adult, ...(input.stage === 'nodes' ? { keys: Array.isArray(input.keys) ? [...input.keys] : [] } : {}) })
 }
 
 function buildRequest(input: QuestDesignerInput): TaskPrompt {
   const stage: DesignerStage = (DESIGNER_STAGES as readonly unknown[]).includes(input.stage) ? input.stage : 'outline'
   const adult = isAdultDesign(input.settings)
+  const series = typeof input.series === 'string' && input.series.trim() !== '' ? input.series : null
   const sections: Array<[string, string]> = [
     ['task', TASK_LINE[stage]],
     // 玩家的需求原樣送（不掃詞、不改寫；最高準則）
     ['request', typeof input.settings?.request === 'string' ? input.settings.request : ''],
     ['settings', settingsText(input.settings, input.catalog)],
     ['people', peopleText(input.catalog)],
+    ...(series !== null ? [['series', series] as [string, string]] : []),
     ['catalog', designerCatalogText(input.catalog, stage, adult)],
   ]
   if (input.stage === 'nodes') sections.push(['outline', JSON.stringify(input.outline)], ['batch', (Array.isArray(input.keys) ? input.keys : []).join('、')])
@@ -628,129 +534,10 @@ function buildRequest(input: QuestDesignerInput): TaskPrompt {
   }
   if (input.draft !== undefined) sections.push(['draft', JSON.stringify(input.draft)])
   sections.push(['input', inputJson(input, adult)])
-  return { target: QUEST_DESIGNER_TASK, on: adult ? [stage, 'adult'] : [stage], sections, output: OUTPUT[stage] }
+  return { target: QUEST_DESIGNER_TASK, on: [stage, ...(adult ? ['adult'] : []), ...(series !== null ? ['series'] : [])], sections, output: OUTPUT[stage] }
 }
 
 // ---- 驗證（ADR 決定第 5 節第 1 點；只擋格式與引用，不夾值、不掃字）----
-
-type Rec = Record<string, unknown>
-/** 錯誤裡引用 AI 交的值時最多幾個字（只是錯誤的寫法，交的值本身不動）。 */
-const SHOW_MAX = 40
-const KEY_PATTERN = /^[a-z0-9_]+$/
-
-/** 錯誤裡顯示一個值：空白與換行併成一個空白（錯誤一條一句、不換行），太長的截短。 */
-function show(v: unknown): string {
-  const s = typeof v === 'string' ? v : (JSON.stringify(v) ?? String(v))
-  const one = s.replace(/\s+/g, ' ').trim()
-  const cps = Array.from(one)
-  return cps.length > SHOW_MAX ? `${cps.slice(0, SHOW_MAX).join('')}…` : one
-}
-
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
-/** 「<位置> 的 <欄位>」：位置以全形括號結尾時不空格。 */
-const fieldOf = (label: string, k: string): string => `${label}${label.endsWith('）') ? '' : ' '}的 ${k}`
-
-/** 一階段的錯誤：每一條「位置：問題。」，一條一句。 */
-class Problems {
-  readonly errors: string[] = []
-
-  add(where: string, problem: string): void {
-    this.errors.push(`${where}：${problem}。`)
-  }
-
-  /** 要是物件；多的欄位、少的欄位各一條。不是物件回 null。 */
-  obj(v: unknown, where: string, keys: readonly string[], field: (k: string) => string): Rec | null {
-    if (!isRecord(v)) {
-      this.add(where, `要是一個物件（${keys.join('、')}）`)
-      return null
-    }
-    for (const k of Object.keys(v)) if (!keys.includes(k)) this.add(field(k), '沒有這個欄位')
-    for (const k of keys) if (!Object.hasOwn(v, k)) this.add(field(k), '少了這個欄位')
-    return v
-  }
-
-  /** 字串欄位；少了（obj 已經記過）或型別不對回 null。 */
-  str(o: Rec, k: string, where: string): string | null {
-    if (!Object.hasOwn(o, k)) return null
-    if (typeof o[k] !== 'string') { this.add(where, '要是字串'); return null }
-    return o[k] as string
-  }
-
-  int(o: Rec, k: string, where: string): number | null {
-    if (!Object.hasOwn(o, k)) return null
-    if (!isInt(o[k])) { this.add(where, `要是整數（拿到 ${show(o[k])}）`); return null }
-    return o[k] as number
-  }
-
-  bool(o: Rec, k: string, where: string): boolean | null {
-    if (!Object.hasOwn(o, k)) return null
-    if (typeof o[k] !== 'boolean') { this.add(where, '要是 true 或 false'); return null }
-    return o[k] as boolean
-  }
-
-  /** 陣列；不是陣列回 null。 */
-  arr(o: Rec, k: string, where: string, what: string): unknown[] | null {
-    if (!Object.hasOwn(o, k)) return null
-    if (!Array.isArray(o[k])) { this.add(where, `要是${what}的陣列`); return null }
-    return o[k] as unknown[]
-  }
-
-  /** 字串的陣列；不是字串的那幾個各一條，回是字串的那幾個。 */
-  strList(o: Rec, k: string, where: string): string[] | null {
-    const list = this.arr(o, k, where, '字串')
-    if (!list) return null
-    list.forEach((x, i) => { if (typeof x !== 'string') this.add(`${where}[${i}]`, '要是字串') })
-    return list.filter((x): x is string => typeof x === 'string')
-  }
-
-  /** 固定清單的字串。 */
-  oneOf(o: Rec, k: string, where: string, values: readonly string[]): string | null {
-    const s = this.str(o, k, where)
-    if (s === null) return null
-    if (!values.includes(s)) { this.add(where, `要是 ${values.map((v) => (v === '' ? '空字串' : v)).join('、')} 其中一個（拿到 ${show(s)}）`); return null }
-    return s
-  }
-
-  /** 查目錄：在 rows 裡就過；查不到附最像的 DESIGNER_SUGGEST 個。 */
-  ref(id: string, rows: readonly DesignerRow[], noun: string, where: string): boolean {
-    if (rows.some((r) => r.id === id)) return true
-    this.add(where, unknownLine(id, rows, noun))
-    return false
-  }
-}
-
-/** 「查不到<名詞> <id>；可以用：a（名字）、b、c」。 */
-function unknownLine(id: string, rows: readonly DesignerRow[], noun: string): string {
-  const near = nearestIds(id, rows)
-  return near.length > 0
-    ? `查不到${noun} ${show(id)}；可以用：${near.map((r) => (r.name ? `${r.id}（${r.name}）` : r.id)).join('、')}`
-    : `查不到${noun} ${show(id)}；<catalog> 裡沒有可以用的${noun}`
-}
-
-/** 輸入裡的目錄（壞掉的組當成空的）。 */
-function catalogOf(input: { catalog?: unknown; settings?: unknown }) {
-  const c = (isRecord(input?.catalog) ? input.catalog : {}) as Partial<DesignerCatalog>
-  const adult = isRecord(input?.settings) && isAdultDesign(input.settings as unknown as DesignerSettings)
-  return {
-    districts: rowsOf<DesignerRow>(c.districts), blocks: rowsOf<DesignerBlockRow>(c.blocks), sites: rowsOf<DesignerSiteRow>(c.sites),
-    npcs: rowsOf<DesignerRow>(c.npcs), factions: rowsOf<DesignerRow>(c.factions), attrs: rowsOf<DesignerRow>(c.attrs), skills: rowsOf<DesignerRow>(c.skills),
-    enemies: rowsOf<DesignerRow>(c.enemies), items: rowsOf<DesignerRow>(c.items),
-    // 戰敗事件只在成人路由（就算目錄給了，沒選題材標籤時也當成沒有）
-    defeats: adult ? rowsOf<DesignerRow>(c.defeats) : [],
-    boardTextMax: typeof c.boardTextMax === 'number' && Number.isSafeInteger(c.boardTextMax) && c.boardTextMax > 0 ? c.boardTextMax : null,
-    adult,
-  }
-}
-type Catalog = ReturnType<typeof catalogOf>
-
-/** 設施：要寫街區，而且是那個街區的鍵。 */
-function facilityRef(p: Problems, cat: Catalog, block: string, facility: string, where: string): void {
-  if (facility === '') return
-  if (block === '') return void p.add(where, '寫了設施就要寫街區')
-  const b = cat.blocks.find((x) => x.id === block)
-  if (!b) return // 街區查不到另外記了
-  p.ref(facility, rowsOf<DesignerRow>(b.facilities), `街區 ${block} 的設施`, where)
-}
 
 /**
  * 大綱的驗證（對輸入裡的目錄）：id 都在目錄裡；設施是那個街區的鍵；beats 2～8 個；key、slug 是英文小寫、數字、底線，key 不重複；
@@ -867,31 +654,6 @@ export function checkOutline(raw: unknown, input: DesignerOutlineInput): TaskChe
   return p.errors.length > 0 ? { ok: false, errors: p.errors } : { ok: true, value: raw as DesignerOutline }
 }
 
-/** 先後的圈（強連通、兩點以上的；指自己另外記）：每個圈照大綱的順序列一次。 */
-function cyclesOf(edges: ReadonlyMap<string, readonly string[]>): string[][] {
-  const order = [...edges.keys()]
-  const index = new Map<string, number>(), low = new Map<string, number>(), stack: string[] = [], on = new Set<string>()
-  const out: string[][] = []
-  let n = 0
-  const visit = (v: string): void => {
-    index.set(v, n); low.set(v, n); n++
-    stack.push(v); on.add(v)
-    for (const w of edges.get(v) ?? []) {
-      if (w === v || !edges.has(w)) continue
-      if (!index.has(w)) { visit(w); low.set(v, Math.min(low.get(v)!, low.get(w)!)) }
-      else if (on.has(w)) low.set(v, Math.min(low.get(v)!, index.get(w)!))
-    }
-    if (low.get(v) === index.get(v)) {
-      const comp: string[] = []
-      let w: string
-      do { w = stack.pop()!; on.delete(w); comp.push(w) } while (w !== v)
-      if (comp.length > 1) out.push(order.filter((k) => comp.includes(k)))
-    }
-  }
-  for (const v of order) if (!index.has(v)) visit(v)
-  return out
-}
-
 /** 檢定：attr、skill、dc 有任何一個不是空值就算有檢定，三個都要對；都是空值是沒有檢定。回有沒有。 */
 function checkAction(p: Problems, cat: Catalog, v: unknown, where: string): boolean {
   const c = p.obj(v, where, CHECK_KEYS, (k) => `${where}.${k}`)
@@ -926,19 +688,6 @@ function fightAction(p: Problems, cat: Catalog, v: unknown, where: string): bool
   if (present && foes !== null && foes.length === 0) p.add(`${where}.foes`, '有戰鬥時要填敵人')
   if (defeat) p.ref(defeat, cat.defeats, '戰敗事件', `${where}.defeat`)
   return present
-}
-
-/** 成人場景（只在成人路由）：欄位在清單裡、對象是目錄裡的人或空字串。回有沒有場景（when 不是空字串）。 */
-function sceneOf(p: Problems, cat: Catalog, v: unknown, where: string): boolean {
-  const s = p.obj(v, where, SCENE_KEYS, (k) => `${where}.${k}`)
-  if (!s) return false
-  const when = p.oneOf(s, 'when', `${where}.when`, DESIGNER_SCENE_WHEN)
-  p.oneOf(s, 'nature', `${where}.nature`, DESIGNER_SCENE_NATURES)
-  p.oneOf(s, 'role', `${where}.role`, DESIGNER_SCENE_ROLES)
-  const partner = p.str(s, 'partner', `${where}.partner`)
-  if (partner) p.ref(partner, cat.npcs, '人', `${where}.partner`)
-  p.oneOf(s, 'partner_gender', `${where}.partner_gender`, PARTNER_GENDERS)
-  return when !== null && when !== ''
 }
 
 /** 結局的引用：結局的 key 或空字串。 */
@@ -1062,7 +811,6 @@ export function checkRewards(raw: unknown, input: DesignerRewardsInput): TaskChe
   const slots = p.arr(root, 'slots', 'slots', '結果格')
   if (!slots) return { ok: false, errors: p.errors }
   const listed = rowsOf<DesignerSlot>(input?.slots).filter((s) => typeof s.slot === 'string').map((s) => ({ id: s.slot, name: '', note: '' }))
-  const kinds = Object.keys(DESIGNER_EFFECTS).map((k) => ({ id: k, name: DESIGNER_EFFECT_NAME[k] ?? '', note: '' }))
   const seen = new Set<string>()
   slots.forEach((x, i) => {
     const rawSlot = isRecord(x) && typeof x.slot === 'string' && x.slot !== '' ? x.slot : null
@@ -1079,29 +827,7 @@ export function checkRewards(raw: unknown, input: DesignerRewardsInput): TaskChe
     const xp = p.int(s, 'xp', f('xp'))
     if (xp !== null && xp < 0) p.add(f('xp'), `要是 0 以上的整數（拿到 ${xp}）`)
     const effects = p.arr(s, 'effects', f('effects'), '效果')
-    ;(effects ?? []).forEach((y, j) => {
-      const at = fieldOf(label, `effects[${j}]`)
-      const g = (k: string): string => `${at}.${k}`
-      const e = p.obj(y, at, EFFECT_KEYS, g)
-      if (!e) return
-      const kind = p.str(e, 'kind', g('kind'))
-      const who = p.str(e, 'who', g('who')), amount = p.int(e, 'amount', g('amount')), item = p.str(e, 'item', g('item')), qty = p.int(e, 'qty', g('qty'))
-      if (kind === null) return
-      const spec = Object.hasOwn(DESIGNER_EFFECTS, kind) ? DESIGNER_EFFECTS[kind]! : null
-      if (!spec) return void p.add(g('kind'), unknownLine(kind, kinds, '效果'))
-      if (who !== null) {
-        if (spec.who === '') { if (who !== '') p.add(g('who'), `${kind} 不填對象，who 要寫空字串`) }
-        else if (who === '') p.add(g('who'), `${kind} 要填${spec.who === 'npc' ? '人' : '勢力'}的 id`)
-        else p.ref(who, spec.who === 'npc' ? cat.npcs : cat.factions, spec.who === 'npc' ? '人' : '勢力', g('who'))
-      }
-      if (spec.value === 'amount' && amount !== null && amount === 0) p.add(g('amount'), `${kind} 的 amount 要是不為 0 的整數`)
-      if (spec.value === 'hours' && amount !== null && amount <= 0) p.add(g('amount'), `${kind} 的 amount 是小時，要是大於 0 的整數（拿到 ${amount}）`)
-      if (spec.value === 'qty') {
-        if (item === '') p.add(g('item'), `${kind} 要填候選物品的 id`)
-        else if (item !== null) p.ref(item, cat.items, '候選物品', g('item'))
-        if (qty !== null && qty === 0) p.add(g('qty'), `${kind} 的 qty 要是不為 0 的整數`)
-      }
-    })
+    if (effects) effectsOf(p, cat, effects, f('effects'))
   })
   return p.errors.length > 0 ? { ok: false, errors: p.errors } : { ok: true, value: raw as DesignerRewardsOut }
 }
@@ -1118,6 +844,7 @@ export function registerQuestDesignerTask(tasks: TaskRegistry): void {
           { id: 'nodes', text: NODES_RULES, when: 'nodes', stable: true },
           { id: 'rewards', text: REWARDS_RULES, when: 'rewards', stable: true },
           { id: 'adult', text: ADULT_RULES, when: 'adult', stable: true },
+          { id: 'series', text: SERIES_RULES, when: 'series', stable: true, unlisted: true },
         ],
         execution: EXECUTION, negative: NEGATIVE,
       }),

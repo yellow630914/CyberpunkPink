@@ -1,6 +1,6 @@
 {
   "task": "quest_designer",
-  "source": "暫定（QD-4）：規格見 dev/adr/0125 與 PROMPTS 5.11；role、framework、outline、nodes、rewards、adult、execution、negative 搬自 engine/src/shell/ai/questDesigner.ts 的 QUEST_DESIGNER_RULES（退路文字）",
+  "source": "暫定（QD-4）：規格見 dev/adr/0125 與 PROMPTS 5.11；role、framework、outline、nodes、rewards、adult、series、execution、negative 搬自 engine/src/shell/ai/questDesigner.ts 的 QUEST_DESIGNER_RULES（退路文字）",
   "sections": {
     "role": "你替玩家設計{{city}}的一條特殊任務線，照階段交稿，程式會把稿組成遊戲的任務線。",
     "framework": [
@@ -45,6 +45,11 @@
       "2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人、bound 契約人、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。",
       "3. partner 是對象，填 <people> 或 <outline> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。",
       "4. 一個任務點和它的選項只能有一邊帶場景。照 <request> 要的才寫，<request> 沒有提到就把 when 寫成空字串。"
+    ],
+    "series": [
+      "在系列裡的任務線：",
+      "1. <series> 是這條任務線所在的系列。只寫 <series> 說現在要寫的那一件，和前後的事接得上，不替其他件寫內容。",
+      "2. start 的 kind 是 auto 時，條件由程式照 <series> 的先後補，text 照樣寫開始時的通知。"
     ],
     "execution": [
       "先讀完 <request> 與 <catalog>，再照這一階段要的交稿。",

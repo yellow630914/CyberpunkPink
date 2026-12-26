@@ -35,6 +35,7 @@ import imagePrompt from './tasks/image_prompt.json'
 import storyboard from './tasks/storyboard.json'
 import promptReview from './tasks/prompt_review.json'
 import questDesigner from './tasks/quest_designer.json'
+import seriesDesigner from './tasks/series_designer.json'
 import neonNoir from './styles/neon_noir.json'
 import terminalLog from './styles/terminal_log.json'
 import lightNovel from './styles/light_novel.json'
@@ -44,6 +45,7 @@ import dollHouse from './styles/doll_house.json'
 
 import designPartSamples from './samples/design_part.json'
 import questDesignerSamples from './samples/quest_designer.json'
+import seriesDesignerSamples from './samples/series_designer.json'
 import imagePromptSamples from './samples/image_prompt.json'
 import intentSamples from './samples/intent.json'
 import judgeSamples from './samples/judge.json'
@@ -70,7 +72,7 @@ export const PROMPT_DEFAULTS = {
   version: version.version, hard, limits, shared: blocks, vars, clean,
   tasks: [
     judge, reward, narrate, polish, relate, sceneGate, sceneTurn, sceneTalk, sexRecord, sink, tendency, designPart,
-    intent, intentPostTake, intentPrMove, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard, promptReview, questDesigner,
+    intent, intentPostTake, intentPrMove, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard, promptReview, questDesigner, seriesDesigner,
     commissionGen, npcAct, flavorRoster, flavorShop, npcNews, memoryMerge,
   ],
   styles: [neonNoir, terminalLog, lightNovel, darkReal, adultSense, dollHouse],
@@ -78,7 +80,7 @@ export const PROMPT_DEFAULTS = {
 export const PROMPT_HISTORY: unknown[] = []
 
 const SAMPLE_FILES = [
-  designPartSamples, imagePromptSamples, intentSamples, judgeSamples, narrateSamples, polishSamples, questDesignerSamples, relateSamples, rewardSamples, sceneGateSamples, sceneTalkSamples, sceneTurnSamples, sexRecordSamples, sinkSamples, storyboardSamples, tendencySamples, textSamples,
+  designPartSamples, imagePromptSamples, intentSamples, judgeSamples, narrateSamples, polishSamples, questDesignerSamples, relateSamples, rewardSamples, sceneGateSamples, sceneTalkSamples, sceneTurnSamples, seriesDesignerSamples, sexRecordSamples, sinkSamples, storyboardSamples, tendencySamples, textSamples,
   commissionGenSamples, npcActSamples, flavorRosterSamples, flavorShopSamples, npcNewsSamples, memoryMergeSamples,
 ]
 /** 任務的樣本情境（PROMPTS 2.8、13.4）：任務 id → 樣本。介面把它交給 studio 的 samplesFor／trialSources。 */
@@ -96,5 +98,5 @@ export const PROMPT_SOURCES: Record<string, string> = {
   'shared/clean': '搬自 promptset.ts 的 DEFAULT_CLEAN_TAGS（PROMPTS 2.6 節列的例子）',
   tasks: '各任務檔的 source 欄逐一標明：搬自程式（freeAction.ts、sceneTasks.ts、partTask.ts、intentTask.ts、textTask.ts、image/prompts.ts）改寫，或暫定（PROMPTS 第 5 節、10.3 節的要點）；commission_gen、npc_act、flavor_roster、flavor_shop、npc_news 與 intent:pr_move 照 PROMPTS 5.7、5.8 節與各功能的 ai.ts／deals.ts；各任務的 recipe 照 PROMPTS 3.2 與各任務「注入配方」一列（M7-ai-wiring-data）；memory_merge 照 PROMPTS 5.8 節與 npcs/ai.ts 的表（M7-log-memory），沒有 recipe',
   styles: 'PROMPTS 6.6 節的六種內建文風；說明文字是暫定',
-  samples: 'PROMPTS 2.8 節；13.4 節（samples/<任務>.json）；輸入照各任務的 build 收的型別，情境與名字是暫定的示意（dev/work/M7-prompt-samples.md）；prompt_review 沒有樣本；quest_designer 三個階段各一個（QD-4；dev/work/QD-4.md、dev/adr/0125）',
+  samples: 'PROMPTS 2.8 節；13.4 節（samples/<任務>.json）；輸入照各任務的 build 收的型別，情境與名字是暫定的示意（dev/work/M7-prompt-samples.md）；prompt_review 沒有樣本；quest_designer 三個階段各一個（QD-4；dev/work/QD-4.md、dev/adr/0125），series_designer 也是（SD-4；dev/adr/0141）',
 }

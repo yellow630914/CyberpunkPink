@@ -291,7 +291,8 @@ describe('不變式 1478（studio）：工坊的樹與名字照引擎的登記',
   it('promptsCtx.targets：每一個任務、文字槽、判讀一個鍵，名字與分組照登記；樹照 TASK_GROUPS 的順序、通用的 text 與 intent 不列、槽與判讀照功能分', () => {
     const g = fullGame()
     const ctx = promptsCtx(g)
-    for (const id of g.tasks.ids()) expect(ctx.targets.get(id)!.name).toBe(g.tasks.get(id)!.name)
+    const listed = g.tasks.ids().filter((id) => !g.tasks.get(id)!.unlisted) // 還沒接畫面的任務不列（SD-4）
+    for (const id of listed) expect(ctx.targets.get(id)!.name).toBe(g.tasks.get(id)!.name)
     for (const d of g.k.texts.list()) expect(ctx.targets.get(`text:${d.id}`)).toMatchObject({ task: 'text', name: d.name, group: 'text', groupName: '文字槽', owner: d.owner })
     for (const d of g.k.intents.list()) expect(ctx.targets.get(`intent:${d.id}`)).toMatchObject({ task: 'intent', name: d.name, group: 'intent', groupName: '判讀' })
     expect(ctx.tasks.get('narrate')).toMatchObject({ name: '寫正文', group: 'turn' })
@@ -304,7 +305,7 @@ describe('不變式 1478（studio）：工坊的樹與名字照引擎的登記',
     expect(keys).not.toContain('intent')
     expect(new Set(keys).size).toBe(keys.length)
     for (const k of keys) expect(hasTarget(ctx, k), k).toBe(true)
-    expect(keys.length).toBe(g.tasks.ids().length - 2 + ctx.textSlots.length + ctx.intents.length)
+    expect(keys.length).toBe(listed.length - 2 + ctx.textSlots.length + ctx.intents.length)
     // 文字槽照功能分：同一個功能的槽連在一起
     const slots = tree.find((t) => t.group === 'text')!.keys.map((k) => ctx.targets.get(k)!.owner)
     expect(slots.filter((o, i) => i > 0 && o !== slots[i - 1]).length).toBe(new Set(slots).size - 1)
