@@ -296,4 +296,26 @@ describe('exportSeries：系列本身加成員的內容', () => {
     expect(q.content.commission!.map((e) => e.id)).toEqual(['c_q'])
     expect(exportSeries(ctxOf(), 'nope')).toBeNull()
   })
+
+  it('不變式（待編號）SD-3：帶上用到的新人物（登場、親密度的鍵、發包的人、新人物認識的新人物），照原樣；內建的人物、沒用到的新人物不帶', () => {
+    const maiden = { id: 'npc_wakana', name: '若菜', age: 26, kind: 'runner', background: '玩家寫的，原樣。', knows: [{ npc: 'npc_cousin', rel: '表妹' }] }
+    const mine = {
+      format: 'cpp-worldpack', id: 'mine', name: '我的', version: 1, role: 'player',
+      content: {
+        npc: [maiden, { id: 'npc_cousin', name: '表妹' }, { id: 'npc_reward', name: '收信的人' }, { id: 'npc_boss', name: '老闆' }, { id: 'npc_unused', name: '路人' }, { id: 'npc_vendor', name: '改過的攤主' }],
+        event: [{ id: 'e_new', title: '冒煙的引擎', cast: [{ role: 'a', npc: 'npc_wakana' }], outcomes: { affinity: { npc_reward: 2 } } }],
+        series: [{ id: 's_new', name: '若菜與失蹤的船', kind: 'life', journal: { title: '船', summary: '一艘船。' }, members: [{ type: 'event', id: 'e_new' }, { type: 'commission', id: 'c_three', issuer: { npc: 'npc_boss' } }, { type: 'commission', id: 'c_two', issuer: { npc: 'npc_vendor' } }] }],
+      },
+    } as unknown as WorldPack
+    const world = ctxOf(baseWith(() => {}), [mine])
+    const before = JSON.stringify(mine)
+    const pack = exportSeries(world, 's_new')!
+    expect(pack.content.npc!.map((e) => e.id)).toEqual(['npc_wakana', 'npc_cousin', 'npc_reward', 'npc_boss'])
+    expect(pack.content.npc![0]).toEqual(maiden)
+    expect(JSON.stringify(mine)).toBe(before)
+    // 給別人的世界（沒有我的包）疊：0 個錯誤
+    expect(checkWorld({ ...ctxOf(), packs: [pack] }).problems.filter((p) => p.pack === pack.id && p.level === 'error')).toEqual([])
+    // 只用內建人物的系列：沒有 npc 這一種
+    expect(exportSeries(world, 'ledger')!.content.npc).toBeUndefined()
+  })
 })
