@@ -10,9 +10,14 @@ import { npcNear } from './nodes'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-/** 開頭的人：找人談（npc）、出門（door）的 start.npc；敲門（rogue）的 start.rogue。其他開頭沒有。 */
+/**
+ * 開頭的人：找人談（npc）、出門（door）的 start.npc；敲門（rogue）的 start.rogue。自己開始的（auto）看條件裡的好感只寫了一個人的話就是他
+ * （五條夥伴線都這樣寫；v0.1.7 重驗：以前算沒有，「她要走了」的那個她沒列進在場的人）。其他開頭沒有。
+ */
 export function openerOf(entry: QuestEntry): string | null {
   const s = isRecord(entry.start) ? entry.start : null
+  const affinity = s?.kind === 'auto' && isRecord(s.requires) && isRecord(s.requires.affinity) ? Object.keys(s.requires.affinity) : []
+  if (affinity.length === 1) return affinity[0]!
   const id = s?.kind === 'npc' || s?.kind === 'door' ? s.npc : s?.kind === 'rogue' ? s.rogue : undefined
   return isText(id) ? id : null
 }

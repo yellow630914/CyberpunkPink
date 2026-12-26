@@ -19,6 +19,7 @@ import { convertRequires } from '../../src/features/quest/convert'
 import { questEntry, readStore, storeChange } from '../../src/features/quest/model'
 import { compiledNode, findNode } from '../../src/features/quest/nodes'
 import { questHere, targetIds } from '../../src/features/quest/run'
+import { openerOf } from '../../src/features/quest/who'
 import { arrive } from '../../src/features/world'
 
 vi.setConfig({ testTimeout: 280_000 })
@@ -184,5 +185,14 @@ describe('不變式 4882、4883：事件與效果的字', () => {
     const hours = (o: Rec): number => (o.effects as Rec[]).filter((e) => e.kind === 'time').reduce((a, e) => a + (e.hours ?? 0), 0)
     expect(node('fx_lu', '3').options.map((o: Rec) => hours(o.success))).toEqual([8, 8])
     expect(hours(node('fx_kuga', '2a').success)).toBe(2)
+  })
+})
+
+describe('不變式 4949：自己開始的夥伴線，字裡只寫「她」時也認得是誰', () => {
+  it('奈奈「離開舊港」、其餘四條夥伴線的開頭人物都在這一步的對象裡', () => {
+    const g = formal()
+    const leave = questEntry(g.k, 'cp_nana')!
+    expect(targetIds(g.k, g.state, { entry: leave, c: compiledNode(g.k, findNode(leave, '3c')!) }, null)).toEqual(['npc_nana'])
+    for (const [quest, who] of [['cp_mugi', 'npc_xiaomai'], ['cp_cheng', 'npc_cheng'], ['cp_nana', 'npc_nana'], ['cp_akari', 'npc_akari'], ['cp_mashiro', 'npc_mashiro']] as const) expect(openerOf(questEntry(g.k, quest)!), quest).toBe(who)
   })
 })

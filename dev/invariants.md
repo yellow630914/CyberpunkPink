@@ -6423,3 +6423,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4946 | 輿論戰裡，城市大事固定翻的卡要是鎖格子的（停電），第一回合不翻、也不連續翻兩回合；不鎖格子的照舊每回合都翻 | docs/systems/OPINION.md 5.3 節（v0.1.7 F23） | `engine/tests/features/fix-v017-f23-opinion.test.ts` |
 | 4947 | 任務或事件寫了對手勢力的敵對值時，和輿論戰本身的那一份只算一份、取大的，贏輸一樣 | docs/systems/OPINION.md 第 9 節（v0.1.7 F23） | `engine/tests/features/fix-v017-f23-opinion.test.ts` |
 | 4948 | 對手開價收買時，右上角的選單開著也按得到「接受」與「拒絕」 | v0.1.7 重驗（F23） | `ui/tests/fixui/fix-v017-f23-bribe.test.ts` |
+| 4949 | 自己開始（auto）的夥伴線，開始條件的好感只寫了一個人就是開頭的人：字裡只寫「她」時，送給 AI 的在場的人有他 | v0.1.7 重驗（真 AI 組第 4 條） | `engine/tests/features/fix-v017-f19.pack.test.ts` |
