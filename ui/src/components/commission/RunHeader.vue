@@ -26,8 +26,6 @@ const alertOpen = ref(false)
 const confirmRetreat = ref(false)
 const typeName = computed(() => (v.value ? e.contentName('commission_type', v.value.kind) ?? v.value.kind : ''))
 const showTrace = computed(() => (v.value ? hasNetStage(v.value) : false))
-const seenBranch: Record<string, string> = {}
-const branchName = (id: string): string => { const b = v.value?.branches.find(x => x.id === id); if (b) seenBranch[id] = b.name; return b?.name ?? seenBranch[id] ?? '' }
 
 async function breathe() {
   const r = await e.commission.breathe()
@@ -50,7 +48,7 @@ async function retreat() {
       <span class="tag hot">主面 {{ FACE_LABEL[v.main] }}</span>
       <span v-for="c in conditionNames(v.conditions)" :key="c" class="tag warn-t">{{ c }}</span>
       <span class="grow" />
-      <div class="rail" data-run-rail><StageTrack :track="v.track" :branch-name="branchName" /></div>
+      <div class="rail" data-run-rail><StageTrack :track="v.track" /></div>
       <button type="button" class="stg" data-run-stage :aria-expanded="railOpen" @click="railOpen = !railOpen">第 {{ Math.min(v.stage, v.stages) }}／{{ v.stages }} 段</button>
     </div>
     <p v-if="railOpen" class="stagebox" data-run-stage-info><b>{{ v.stageName }}</b><template v-if="v.brief !== v.stageName">：{{ v.brief }}</template></p>

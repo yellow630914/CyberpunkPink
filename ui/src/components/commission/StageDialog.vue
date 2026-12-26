@@ -58,11 +58,9 @@ const nowLabel = computed(() => (steps.value.find(s => s.state === 'now')?.label
 const hours = computed(() => (v.value ? `${v.value.stageMinutes / 60} 小時` : ''))
 
 // ---- 上一段做完了 ----
-const seenBranch = reactive<Record<string, string>>({})
-watch(() => v.value?.branches, (bs) => { for (const b of bs ?? []) seenBranch[`${v.value?.id}:${b.id}`] = b.name }, { immediate: true })
 const prev = computed(() => (v.value ? prevStage(v.value) : null))
 const prevName = computed(() => (prev.value && v.value ? v.value.track[prev.value.stage - 1]?.name ?? `第 ${prev.value.stage} 階段` : ''))
-const prevHow = computed(() => (prev.value && v.value ? prevRouteText(prev.value, seenBranch[`${v.value.id}:${prev.value.branch}`] ?? '') : ''))
+const prevHow = computed(() => (prev.value && v.value ? prevRouteText(prev.value, v.value.track[prev.value.stage - 1]?.chose?.name ?? '') : ''))
 const prevLinks = computed(() => (prev.value ? prev.value.links.map(linkName) : []))
 /** 上一段走的是內海：離開時的追蹤度與拿到的東西（追蹤度是引擎的；東西是子網裡抄下來的那份帳） */
 const prevNet = computed(() => (prev.value && v.value && prev.value.face === 'net' ? netStageLine(prev.value.stage, v.value.trace.value, e.commission.netStage(prev.value.stage)?.loot ?? null) : null))

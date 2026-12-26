@@ -82,10 +82,10 @@ export function auxLine(r: AuxResult, nameOf: (id: string) => string, linkName: 
 // ---- 階段軌 ----
 
 /** 節點下面寫「你：現實・潛行」：選了什麼（做完的與現在的） */
-export function trackChose(n: TrackNode, branchName: (id: string) => string): string {
+export function trackChose(n: TrackNode, branchName: (id: string) => string = () => ''): string {
   if (!n.chose) return ''
-  // 分支名查不到（過去階段的分支不在現在的清單裡）就只寫面，不露內部代號（0fd K11：「你：現實・back_s1」）
-  const b = n.chose.branch ? branchName(n.chose.branch) : ''
+  // 名字由引擎給（chose.name，讀檔後也在）；查不到就只寫面，不露內部代號（0fd K11：「你：現實・back_s1」）
+  const b = n.chose.name ?? (n.chose.branch ? branchName(n.chose.branch) : '')
   // 潛行、交涉沒過就是照強攻走，不要只寫「潛進去」（長局第二輪 B12）
   return `你：${FACE_LABEL[n.chose.face]}${b && b !== n.chose.branch ? `・${b}${n.chose.roll === 'fail' ? '（沒成，改強攻）' : ''}` : ''}`
 }

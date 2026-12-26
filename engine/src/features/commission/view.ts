@@ -11,7 +11,7 @@ import { auxChance, auxPeople, openFaces, peopleAt, resting } from './assist'
 import type { GoalView } from './goal'
 import { goalView } from './goal'
 import type { AlertLogEntry, AlertPart, AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Run, StageLogEntry, Step } from './model'
-import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
+import { FACES, FACE_NAME, branchName, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
 import type { PreviewView } from './preview'
 import { previewOf } from './preview'
 import type { BranchView, FaceView } from './run'
@@ -32,7 +32,7 @@ export interface TrackNode {
   /** 揭開時：這個階段可選的面 */
   faces?: Face[]
   /** 做完或進行中的階段：選了什麼 */
-  chose?: { face: Face; branch?: string; /** 選路時擲了（潛行、交涉）：過了沒有；fail 是照強攻走（長局第二輪 B12） */ roll?: 'pass' | 'fail' }
+  chose?: { face: Face; branch?: string; /** 那條路的名字（分支寫的，沒寫照種類；v0.1.7 重驗：以前畫面自己記，讀檔後就不見） */ name?: string; /** 選路時擲了（潛行、交涉）：過了沒有；fail 是照強攻走（長局第二輪 B12） */ roll?: 'pass' | 'fail' }
 }
 
 export interface LinkRow {
@@ -198,10 +198,11 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     const scouted = (run.setup.scouted?.stages ?? []).includes(n)
     const known = st !== 'ahead' || n === total || scouted
     const route = run.route.find((r) => r.stage === n)
+    const branch = route && s.faces[route.face]?.branches.find((b) => b.id === route.branch)
     return {
       index: n, name: stageName(run.def, n), state: st, known, decisive: n === total,
       ...(known ? { faces: Object.keys(s.faces) as Face[] } : {}),
-      ...(route ? { chose: { face: route.face, branch: route.branch, ...(route.roll ? { roll: route.roll } : {}) } } : n === stage && run.face ? { chose: { face: run.face } } : {}),
+      ...(route ? { chose: { face: route.face, branch: route.branch, ...(branch ? { name: branchName(branch) } : {}), ...(route.roll ? { roll: route.roll } : {}) } } : n === stage && run.face ? { chose: { face: run.face } } : {}),
     }
   })
   const alertNow = run.step === 'play' && run.face === 'meat' && run.map && state.maps.instances[run.map] ? meterOf(k, state, 'alert', run.map) : run.alert

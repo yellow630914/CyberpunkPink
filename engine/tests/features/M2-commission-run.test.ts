@@ -1251,7 +1251,7 @@ describe('畫面的一份快照（commissionView）', () => {
     expect(v.track[2]!.faces).toEqual(['meat'])
     face(game)
     pick(game, 'assault')
-    expect(view(game).track[0]!.chose).toEqual({ face: 'meat', branch: 'assault' })
+    expect(view(game).track[0]!.chose).toEqual({ face: 'meat', branch: 'assault', name: '正面強攻' })
     expect(view(game).goal).toMatchObject({ kind: 'fight', done: false })
     await fightHere(game)
     v = view(game)
