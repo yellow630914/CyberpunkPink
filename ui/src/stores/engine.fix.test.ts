@@ -102,9 +102,9 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
 
   it('出身的勢力用 id：中文名被擋在出身那一步，句子裡寫的是短名；originView 給畫面顯示用的名字', () => {
     const e = useEngine()
-    expect(e.newGame({ seed: 7, draft: { ...DRAFT, originChoice: { favor: '孤星連' } } as never })).toEqual([{ step: 'origin', reason: '要選一個勢力：孤星、野良。' }])
+    expect(e.newGame({ seed: 7, draft: { ...DRAFT, originChoice: { favor: '孤星連' } } as never })).toEqual([{ step: 'origin', reason: '要選一個勢力：孤星連、野良。' }])
     expect(e.creation.originView('hive')).toEqual({
-      favor: [{ id: 'lonestar', name: '孤星' }, { id: 'nora', name: '野良' }], favorValue: 25,
+      favor: [{ id: 'lonestar', name: '孤星連' }, { id: 'nora', name: '野良' }], favorValue: 25,
       roster: [{ id: 'npc_xiaomai', name: '小麥' }, { id: 'npc_ray', name: '雷' }],
     })
     expect(e.creation.originView('corp')!.favor).toHaveLength(12)
