@@ -734,8 +734,8 @@ export function npcEntryProblems(e: Record<string, unknown>): string[] {
   if (!NEW_FIELDS.some((f) => e[f] !== undefined)) return []
   const p: string[] = []
   const kind = e.kind
-  // 只寫了年齡的 id 表那一列（只在委託裡登場的人；工單 0mg，V-C9 C9-003）不要求 kind；年齡照樣檢查
-  const shell = NEW_FIELDS.every((f) => f === 'age' || e[f] === undefined)
+  // 只寫了年齡、屬性與基本功的 id 表那一列（只在委託裡登場的人、流竄 AI；工單 0mg，V-C9 C9-003；fix-v017 F1）不要求 kind；寫了的照樣檢查
+  const shell = NEW_FIELDS.every((f) => f === 'age' || f === 'attrs' || f === 'skills' || e[f] === undefined)
   if (!shell && !(NPC_KINDS as readonly unknown[]).includes(kind)) p.push(`kind 要是 ${NPC_KINDS.join('、')}（街坊、行者、職員）`)
   if (e.nick !== undefined && !isText(e.nick)) p.push('nick 要是字串')
   if (e.age !== undefined) {

@@ -172,7 +172,7 @@ def convert_npcs(doc=None, out: str = OUT) -> dict:
     for e in entries:
         if e['id'] not in hauntmap:
             unresolved.append(unres('npc', e['id'], 'no-haunts', 0, e.get('name', ''), '14.3：網內的人，沒有出沒表' if e['id'] in offnet else '沒有出沒表'))
-    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'attrs、skills、guard、wealth、body、persona', '設計書沒有逐人的數值'))
+    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'guard、wealth、body、persona', '設計書沒有逐人的數值（attrs、skills 由 npc_stats.py 讀 NPCS 15）'))
     return {'entries': entries, 'src': src, 'unresolved': unresolved}
 
 

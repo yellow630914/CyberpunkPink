@@ -12,6 +12,7 @@
 //   條件  knows（{ npc? }）、affinity_stage（{ npc?, min?, max? }，段寫 id 或第幾段）
 //   變更  npcs.roster、npcs.gen、npcs.drop、npcs.promote、npcs.sweep、npcs.meet、npcs.known、npcs.watch、npcs.relation、npcs.patch、npcs.did（今天做過的互動；形狀見各自的註解）
 //   掛鉤  creation.step（建角第 5 步：生命軌跡帶 npc 的結果，生成一個人、認識、進名單、設關係；creation.ts）、report.before（報告的位置換到還沒有名單的一區，就建那一區的名單）、director.cast（指定的固定 NPC、主角認識的人、照當下的區新生成的人；生成的可以由發起的人指定 id）、
+//         save.loaded（舊存檔的固定人物補上內容寫的屬性與基本功；contentStats.ts，fix-v017 F1）、
 //         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）、npc.spawn（生成一位留下來的人：資料、角色、名單，不掛臨時記號；M7-small-6）、
 //         image.newcomers（自動立繪：這份紀錄的 npcs.meet 新建了關係條目的人；subject.ts，0ek-E、dev/adr/0117）、
 //         body.of、body.patch（主角以外的人的身體，夥伴的療程與手術用；body.ts：讀寫 look，性別換了連 gender；高優先第 3 項）
@@ -39,6 +40,7 @@ import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster
 import { installInteract, registerInteractions } from './interact'
 import { installCallExamples } from './callExamples'
 import { installCheckTags } from './checkTags'
+import { STATS_MARK, hasContentStats, repairContentStats } from './contentStats'
 import { installLife, lifeProblems } from './life'
 import { installMessages, registerMessages } from './msg'
 import type { Npc, NpcKind, PathRow } from './model'
@@ -132,6 +134,8 @@ export function buildActor(k: Pick<Kernel, 'content'>, n: Npc): Actor {
       bridge: n.bridge ? { ...n.bridge } : null,
       tendency: { axes: { ...n.tendencies.axes }, points: Object.fromEntries(AXES.map((a) => [a, 0])), tags: { ...n.tendencies.tags } },
       ...(n.paths.length > 0 ? { paths: clone(n.paths) as PathRow[] } : {}),
+      // 屬性與基本功照內容寫過了：讀檔時不用再補（contentStats.ts）
+      ...(n.source === 'fixed' && hasContentStats(k, n.id) ? { [STATS_MARK]: true } : {}),
     },
   }
 }
@@ -750,6 +754,9 @@ export const npcsFeature: Feature = {
         return Array.isArray(v) ? v.includes(c.value as string) : v === c.value
       },
     })
+
+    // ---- 舊存檔：已經是角色的固定人物補上內容寫的屬性與基本功（contentStats.ts；fix-v017 F1）----
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairContentStats(k, state))
 
     // ---- 第一次走進一區就建那一區的名單：報告走到哪一區（location 變更的最後一筆，沒有就是現在的位置）----
     k.hooks.on('report.before', OWNER, ({ state, draft: d }) => {
