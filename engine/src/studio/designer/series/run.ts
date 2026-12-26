@@ -1,11 +1,12 @@
-// 系列設計師叫 AI 的編排（規格 dev/work/quest-designer-v2.md 第 3.8、3.9 與第 9.2 節）：大綱、一件一件寫、整組檢查之後的回送。
+// 系列設計師叫 AI 的編排（規格 dev/work/quest-designer-v2.md 第 3.8、3.9 與第 9.2 節）：新的人物、大綱、一件一件寫、整組檢查之後的回送。
 // 寫法照 ../run.ts：都回新的一份、不改傳進來的、永遠不丟錯；取消、AI 關著、失敗記在 outcome 與 error，寫好的都留著。AI 交的數字與字原樣收下。
 // 系列裡的任務就是第一版的三個階段（runOutline、runRest、runFix），只多帶 series（seriesBrief 組的字）。
 
+import type { GameState } from '../../../core'
 import { clone, isRecord } from '../../../core'
 import type { Game } from '../../../shell'
 import { isAdultDesign } from '../../../shell/ai/questDesigner'
-import type { SeriesDesignerInput, SeriesEventsOut, SeriesPlan, SeriesPlanItem, SeriesQuestBrief } from '../../../shell/ai/seriesDesigner'
+import type { SeriesDesignerInput, SeriesEventsOut, SeriesPerson, SeriesPlan, SeriesPlanItem, SeriesQuestBrief } from '../../../shell/ai/seriesDesigner'
 import { SERIES_DESIGNER_CHAIN, SERIES_DESIGNER_TASK, SERIES_EVENT_BATCH, seriesBrief } from '../../../shell/ai/seriesDesigner'
 import { usageRecordsOf } from '../../prompts/usage'
 import type { WorldContext, WorldView } from '../../world/types'
@@ -13,11 +14,13 @@ import { buildView, findEntry, winnerOf } from '../../world/view'
 import { designerErrorBrief, isLineError } from '../errors'
 import { assembleDesign, designReady, runFix, runOutline, runRest, startDesign } from '../run'
 import type { DesignerRunOpts, QuestDesign } from '../types'
+import { seriesCatalog } from './catalog'
 import { checkSeries, eventFixable } from './check'
 import { isReady, itemsOf, linkOf, markStale, own, questSettingsOf } from './common'
+import { ctxWith, takePerson, viewWithout } from './person'
 import { adoptPlan, pendingItems, putDraft } from './plan'
 import type { SeriesDesign, SeriesRunOpts } from './types'
-import { SERIES_FEEDBACK_MAX } from './types'
+import { SERIES_FEEDBACK_MAX, SERIES_PERSON_KEY } from './types'
 
 type Failure = NonNullable<SeriesDesign['error']>
 type Progress = Parameters<NonNullable<SeriesRunOpts['onProgress']>>[0]
@@ -66,6 +69,24 @@ async function ask<V>(game: Game, d: SeriesDesign, input: SeriesDesignerInput, o
   if (r.status === 'fallback') return stop('unavailable', r.error)
   const error = r.error ?? { kind: 'validation' as const, message: '沒有拿到合格的稿', details: [] }
   return stop(error.kind === 'cancel' ? 'cancelled' : 'failed', error)
+}
+
+// ---- 新的人物 ----
+
+export async function runSeriesPerson(game: Game, view: WorldView, design: SeriesDesign, state: GameState | null = null, o: SeriesRunOpts = {}): Promise<SeriesDesign> {
+  const d = clone(design)
+  if (!o.signal?.aborted) o.onProgress?.({ step: 'person', keys: [], done: 0, total: 1, feedback: false })
+  // 目錄裡沒有他自己：重寫是整個重來，也不能寫成認識自己
+  const settings = { ...d.settings, person: '' }
+  const person = await ask<SeriesPerson>(game, d, { stage: 'person', settings, catalog: seriesCatalog(viewWithout(view, d), settings) }, o)
+  if (person === null) {
+    if (d.outcome === 'failed' && d.error) d.errors[SERIES_PERSON_KEY] = linesOf(d.error)
+    return d
+  }
+  takePerson(view, d, person, state)
+  tellDraft(d, o)
+  finish(d)
+  return d
 }
 
 // ---- 大綱 ----
@@ -174,11 +195,11 @@ export async function runItems(game: Game, ctx: WorldContext, packId: string, de
   const named = new Set(keys ?? pendingItems(d))
   const want = itemsOf(d).filter((x) => named.has(x.key) && linkOf(d, x) === undefined)
   const events = want.filter((x) => x.kind === 'event').map((x) => x.key)
-  const view = buildView(ctx)
+  const view = buildView(ctx), world = ctxWith(ctx, packId, view, d)
   let done = 0
   for (const x of want) {
     if (x.kind !== 'quest') continue
-    if (!(await questStep(game, ctx, packId, view, d, x, o, (p) => o.onProgress?.({ step: 'quest', keys: [x.key], done, total: want.length, ...p })))) return d
+    if (!(await questStep(game, world, packId, view, d, x, o, (p) => o.onProgress?.({ step: 'quest', keys: [x.key], done, total: want.length, ...p })))) return d
     done++
     tellDraft(d, o)
   }
@@ -217,13 +238,13 @@ export async function runSeriesFix(game: Game, ctx: WorldContext, packId: string
   const errorsOf = (key: string): SeriesDesign['problems'] => problems.filter((p) => p.key === key && p.problem.level === 'error')
   const bad = itemsOf(d).filter((x) => (own(d.feedback, x.key) ?? 0) < SERIES_FEEDBACK_MAX
     && (x.kind === 'quest' ? errorsOf(x.key).length > 0 : errorsOf(x.key).some(eventFixable)))
-  const view = buildView(ctx)
+  const view = buildView(ctx), world = ctxWith(ctx, packId, view, d)
   let done = 0, changed = false, failure: Pick<SeriesDesign, 'outcome' | 'error'> | null = null
   for (const { key, kind } of bad) {
     const count = (own(d.feedback, key) ?? 0) + 1, marks = own(d.stale, key)
     const tell = (): void => o.onProgress?.({ step: kind === 'quest' ? 'quest' : 'events', keys: [key], done, total: bad.length, feedback: true })
     let ok: boolean | null
-    if (kind === 'quest') ok = await questFix(game, ctx, packId, d, key, o, tell)
+    if (kind === 'quest') ok = await questFix(game, world, packId, d, key, o, tell)
     else {
       if (!o.signal?.aborted) tell()
       ok = await eventsStep(game, view, d, [key], o, { previousError: errorsOf(key).filter(eventFixable).map((p) => p.line) })

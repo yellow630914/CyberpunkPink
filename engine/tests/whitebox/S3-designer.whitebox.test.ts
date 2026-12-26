@@ -279,7 +279,7 @@ describe('dev/adr/0125 決定第 4 節：目錄缺欄位、輸入壞掉時照樣
     expect(sectionOf(a, 'settings')).toContain('tg_mine、female_partner（')
     expect(sectionOf(a, 'people')).toBe('npc_x')
     const b = ask({ ...SETTINGS, districts: ['hive', 'd_gone'] }, { ...CATALOG, people: undefined })
-    expect(sectionOf(b, 'settings')).toContain('hive（蜂巢）、d_gone')
+    expect(sectionOf(b, 'settings')).toContain('hive（蜂巢，I 級）、d_gone')
     expect(sectionOf(b, 'people')).toBe('（沒有點名的人）')
     expect(sectionOf(ask(SETTINGS, CATALOG, { stage: 'nodes', outline: OUTLINE }), 'batch') ?? '').toBe('')
   })

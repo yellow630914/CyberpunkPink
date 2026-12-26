@@ -36,7 +36,7 @@ export const MOMENT_NAME: Record<string, string> = { street: '在街上', facili
 export const ON_NAME: Record<string, string> = { any: '之後', good: '成功之後', bad: '失敗之後' }
 export const ITEM_STATUS_NAME: Record<string, string> = { link: '已經有的任務', todo: '還沒寫', partial: '寫到一半', done: '寫好了', failed: '沒寫成' }
 export const STALE_NAME: Record<string, string> = { item: '大綱改過', person: '人物改過', before: '前面的任務重寫過' }
-export const PACK_KIND_NAME: Record<string, string> = { series: '系列', quest: '任務', event: '事件', lead: '線索' }
+export const PACK_KIND_NAME: Record<string, string> = { series: '系列', npc: '人物', quest: '任務', event: '事件', lead: '線索' }
 export const PACK_STATE_NAME: Record<string, string> = { new: '新增', update: '更新', same: '沒有變', edited: '你在編輯器改過' }
 
 export const itemName = (items: readonly SeriesPlanItem[], key: string): string => {

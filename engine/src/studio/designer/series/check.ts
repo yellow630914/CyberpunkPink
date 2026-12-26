@@ -9,8 +9,10 @@ import { checkWorld, problemsOf } from '../../world/check'
 import type { WorldContext, WorldProblem } from '../../world/types'
 import { buildView, emptyPack, putEntry, replacePack } from '../../world/view'
 import { designerErrorLines, withSuggestions } from '../problems'
+import { SERIES_NEW_PERSON } from '../../../shell/ai/seriesDesigner'
 import { assembleSeries } from './assemble'
 import { itemOf, own } from './common'
+import { plainPersonPath } from './person'
 import type { SeriesDesign, SeriesPackEntry, SeriesProblem } from './types'
 
 type Lines = Pick<SeriesProblem, 'line' | 'shown'>
@@ -54,7 +56,7 @@ export function checkSeries(ctx: WorldContext, packId: string, design: SeriesDes
   for (const e of entries) pack = putEntry(pack, e.kind, e.entry)
   const check = checkWorld({ ...ctx, packs: replacePack(ctx.packs, packId, pack) }, { schema: [packId] })
 
-  const titleOf = (e: SeriesPackEntry): string => (e.key === null ? '整個系列' : `「${itemOf(d, e.key)?.title ?? ''}」`)
+  const titleOf = (e: SeriesPackEntry): string => (e.kind === 'series' ? '整個系列' : `「${e.kind === 'npc' ? d.person!.name.trim() || '新的人' : itemOf(d, e.key!)?.title ?? ''}」`)
   const ids = entries.map((e) => ({ e, re: wholeId(e.entry.id) }))
   const mentions = (p: WorldProblem, self: SeriesPackEntry): SeriesPackEntry[] => ids.filter((x) => x.e !== self && p.msg.search(x.re) >= 0).map((x) => x.e)
 
@@ -68,17 +70,20 @@ export function checkSeries(ctx: WorldContext, packId: string, design: SeriesDes
   }
 
   const linesOf = (e: SeriesPackEntry, problem: WorldProblem): Lines => {
-    const plain = (text: string): string => ids.reduce((s, x) => s.replace(new RegExp(`(?:(?:series|quest|event|lead)/)?${x.re.source}`, 'g'), titleOf(x.e)), text)
+    const plain = (text: string): string => ids.reduce((s, x) => s.replace(new RegExp(`(?:(?:series|npc|quest|event|lead)/)?${x.re.source}`, 'g'), titleOf(x.e)), text)
+    // 給 AI 的寫稿裡的代號：真的 id 它沒看過
+    const person = ids.find((x) => x.e.kind === 'npc')
+    const inDraft = (line: string): string => (person ? line.replace(person.re, SERIES_NEW_PERSON) : line)
     const quest = e.kind === 'quest' ? own(d.quests, e.key!) : undefined
     if (quest) {
       const { line, shown } = designerErrorLines([problem], { outline: quest.outline, catalog: d.catalog }, e.entry.id)[0]!
-      return { line, shown: `${titleOf(e)}${plain(shown)}` }
+      return { line: inDraft(line), shown: `${titleOf(e)}${plain(shown)}` }
     }
     const { path, msg } = splitProblem(problem, e)
     const text = withSuggestions(msg, d.catalog)
     return {
-      line: `${e.key === null ? '系列' : `事件 ${e.key}`}${path !== '' ? ` 的 ${draftPath(path)}` : ''}：${text}`,
-      shown: `${titleOf(e)}${path !== '' ? plainPath(path) : ''}：${plain(text)}`,
+      line: inDraft(`${e.kind === 'series' ? '系列' : e.kind === 'npc' ? '人物' : `事件 ${e.key}`}${path !== '' ? ` 的 ${draftPath(path)}` : ''}：${text}`),
+      shown: `${titleOf(e)}${path !== '' ? (e.kind === 'npc' ? `的${plainPersonPath(path)}` : plainPath(path)) : ''}：${plain(text)}`,
     }
   }
   for (const { e, problem, to } of rows) {

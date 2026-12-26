@@ -1,6 +1,7 @@
 // 系列設計師各檔共用的小工具（不從 index.ts 匯出）：大綱的一件、它有沒有稿、建議重寫的標記。
 // 代號是 AI 或玩家寫的字，查表一律用 own：不會查到物件自己帶的東西（例如代號剛好是 constructor）。
 
+import { isRecord } from '../../../core'
 import type { DesignerSettings } from '../../../shell/ai/questDesigner'
 import type { SeriesPlanItem, SeriesSettings } from '../../../shell/ai/seriesDesigner'
 import { designReady } from '../run'
@@ -28,6 +29,16 @@ export const hasDraft = (d: SeriesDesign, key: string): boolean => own(d.quests,
 export function markStale(d: SeriesDesign, key: string, why: SeriesStale): void {
   const now = own(d.stale, key) ?? []
   if (!now.includes(why)) d.stale[key] = [...now, why]
+}
+
+/** 整份純資料裡剛好等於 from 的字換成 to（稿裡的 id 換人）；換完重複的只留一個。寫在句子裡的不動。 */
+export function swapId<T>(v: T, from: string, to: string): T {
+  const go = (x: unknown): unknown => {
+    if (x === from) return to
+    if (Array.isArray(x)) return x.includes(from) ? [...new Set(x.map(go))] : x.map(go)
+    return isRecord(x) ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, go(y)])) : x
+  }
+  return go(v) as T
 }
 
 /** 大綱裡這一件改了會讓寫好的稿對不上的那幾格（先後、成敗、好感不算：接線時才用）。 */

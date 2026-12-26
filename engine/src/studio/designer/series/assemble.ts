@@ -1,4 +1,4 @@
-// 系列設計師的接線（規格 dev/work/quest-designer-v2.md 第 3.7 節與第 9.2 節的對照表）：稿與大綱變成要放進世界包的系列、任務、事件、線索。
+// 系列設計師的接線（規格 dev/work/quest-designer-v2.md 第 3.7 節與第 9.2 節的對照表）：稿與大綱變成要放進世界包的系列、任務、事件、線索，和新的人物。
 // AI 與玩家只寫代號、先後與內容；id、旗標、條件、保底、線索、金額門檻都在這裡算。純函式：同一份稿每次組出一樣的東西。不夾值、不掃字。
 //
 // 旗標：s:<系列>:<代號> 是「這件事件答過了」，後面再加 :good（成功，或沒有檢定）與 :bad（失敗）。
@@ -8,19 +8,20 @@ import { clone } from '../../../core'
 import { isAdultDesign } from '../../../shell/ai/questDesigner'
 import type { DesignerEffect, DesignerScene } from '../../../shell/ai/questDesigner'
 import type { SeriesEventDraft, SeriesOption, SeriesPlanItem } from '../../../shell/ai/seriesDesigner'
-import { optionCost } from '../../../shell/ai/seriesDesigner'
+import { SERIES_NEW_PERSON, optionCost } from '../../../shell/ai/seriesDesigner'
 import type { WorldView } from '../../world/types'
 import { findEntry, takenIds, uniqueId, winnerOf } from '../../world/view'
 import { assembleQuest, effectOf } from '../assemble'
 import type { QuestDesign } from '../types'
-import { isReady, itemOf, itemsOf, linkOf, own } from './common'
+import { isReady, itemOf, itemsOf, linkOf, own, swapId } from './common'
+import { newPersonOf, personEntry } from './person'
 import type { SeriesDesign, SeriesIds, SeriesPackEntry } from './types'
-import { SERIES_EVENT_WEIGHT, SERIES_SKIP_AFFINITY, SERIES_SKIP_EXTRA } from './types'
+import { SERIES_EVENT_WEIGHT, SERIES_PERSON_KEY, SERIES_SKIP_AFFINITY, SERIES_SKIP_EXTRA } from './types'
 
 type Rec = Record<string, unknown>
 type Side = 'good' | 'bad'
 
-const QUEST_PREFIX = 'oth_', EVENT_PREFIX = 'ev_', LEAD_PREFIX = 'l_'
+const QUEST_PREFIX = 'oth_', EVENT_PREFIX = 'ev_', LEAD_PREFIX = 'l_', PERSON_PREFIX = 'npc_'
 const AFFINITY_MAX = 100
 /** id 太長遊戲不收（核心的 isId 是 80 個字）：系列與每一筆各留一段，撞到時還要接編號。 */
 const SERIES_ID_MAX = 40, ENTRY_ID_MAX = 72
@@ -50,6 +51,9 @@ function idsOf(view: WorldView, d: SeriesDesign, slug: string): SeriesIds {
     if (lead !== undefined) ids.leads[x.key] = lead
     else if (ready) ids.leads[x.key] = give('lead', `${LEAD_PREFIX}${ids.series}_${x.key}`)
   }
+  const person = newPersonOf(d)
+  // 稿裡的代號不能當真的 id：同一個世界包的第二個系列也用它
+  if (person) ids.person = old.person ?? uniqueId(`${PERSON_PREFIX}${person.slug}`.slice(0, SERIES_ID_MAX), takenIds(view, 'npc').add(SERIES_NEW_PERSON))
   return ids
 }
 
@@ -170,5 +174,14 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
     journal: { title: plan.title, summary: plan.summary.trim() !== '' ? plan.summary : plan.title }, // 簡介不能是空的，沒寫就用標題
     sections: [{ title: plan.title, members: members.map((m) => m.id) }], members,
   }
-  return { ids, entries: [{ kind: 'series', key: null, entry: series }, ...entries] }
+  // 新的人物：不列進系列的內容（那是備忘錄），別筆裡稿的代號這時候才換成真的 id
+  const person = newPersonOf(d), id = ids.person
+  if (!person || id === undefined) return { ids, entries: [{ kind: 'series', key: null, entry: series }, ...entries] }
+  return {
+    ids,
+    entries: [
+      { kind: 'series', key: null, entry: series }, { kind: 'npc', key: SERIES_PERSON_KEY, entry: personEntry(view, person, id) },
+      ...entries.map((e) => ({ ...e, entry: swapId(e.entry, SERIES_NEW_PERSON, id) })),
+    ],
+  }
 }

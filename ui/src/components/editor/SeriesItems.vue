@@ -37,17 +37,17 @@ const needs = (k: string): boolean => s.statusOf(k) !== 'link' && (s.statusOf(k)
         <small v-if="s.statusOf(x.key) !== 'todo'" class="k st">{{ ITEM_STATUS_NAME[s.statusOf(x.key)] }}</small>
         <i v-if="hasBody(x)" class="ar" aria-hidden="true">{{ isOpen(x.key) ? '▾' : '▸' }}</i>
       </button>
-        <ReasonButton v-if="needs(x.key)" free sm :reason="s.busyReason" data-series-write @go="s.writeItems([x.key])">{{ verb(x.key) }}</ReasonButton>
+        <ReasonButton v-if="needs(x.key)" free sm :reason="s.writeReason" data-series-write @go="s.writeItems([x.key])">{{ verb(x.key) }}</ReasonButton>
       </div>
       <p v-if="stale(x.key)" class="stale" data-series-stale>建議重寫：{{ stale(x.key) }}</p>
       <details v-if="d.errors[x.key]?.length" class="iss" data-series-error><summary>這一次沒寫成{{ hasDraft(x.key) ? '，原本的稿還在' : '' }}</summary><p v-for="(e, i) in d.errors[x.key]" :key="i">{{ e }}</p></details>
       <p v-for="(p, i) in issues(x.key)" :key="i" class="iss" data-series-issue>{{ p.shown }}</p>
       <div v-show="isOpen(x.key)" class="body">
         <div v-if="hasDraft(x.key)" class="acts">
-          <ReasonButton v-if="!needs(x.key)" free sm :reason="s.busyReason" data-series-write @go="s.writeItems([x.key])">{{ verb(x.key) }}</ReasonButton>
+          <ReasonButton v-if="!needs(x.key)" free sm :reason="s.writeReason" data-series-write @go="s.writeItems([x.key])">{{ verb(x.key) }}</ReasonButton>
           <template v-if="x.kind === 'quest'">
-            <ReasonButton free sm :reason="s.busyReason" data-series-nodes @go="s.rewriteStage(x.key, 'nodes')">只重寫內容</ReasonButton>
-            <ReasonButton free sm :reason="s.busyReason" data-series-rewards @go="s.rewriteStage(x.key, 'rewards')">只重寫報酬</ReasonButton>
+            <ReasonButton free sm :reason="s.writeReason" data-series-nodes @go="s.rewriteStage(x.key, 'nodes')">只重寫內容</ReasonButton>
+            <ReasonButton free sm :reason="s.writeReason" data-series-rewards @go="s.rewriteStage(x.key, 'rewards')">只重寫報酬</ReasonButton>
           </template>
         </div>
         <SeriesEvent v-if="x.kind === 'event' && d.events[x.key]" :draft="d.events[x.key]!" :lead="x.moment === 'lead'" :catalog="d.catalog" @change="s.editEvent(x.key, $event)" />

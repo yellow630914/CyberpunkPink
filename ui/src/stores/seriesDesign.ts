@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import {
-  assembleSeries, checkSeries, designerErrorBrief, designerSettingsProblems, editItem, editPlan, itemStatus, pendingItems, planProblems, restoreDraft, sameJson, seriesCatalog, startSeries, uniqueId,
+  SERIES_NEW_PERSON, SERIES_PERSON_KEY, assembleSeries, checkSeries, designerErrorBrief, editItem, editPerson as putPerson, editPlan, itemStatus, pendingItems, planProblems, recutSeries, restoreDraft, sameJson,
+  seriesCatalog, seriesPersonNotes, seriesPersonProblems, seriesSettingsProblems, startSeries, uniqueId,
 } from '@engine/src'
-import type { ContentEntry, QuestDesign, SeriesDesign, SeriesEventDraft, SeriesItemStatus, SeriesPackEntry, SeriesPlanEdit, SeriesPlanItem, SeriesProblem, SeriesRunOpts } from '@engine/src'
+import type { ContentEntry, QuestDesign, SeriesDesign, SeriesEventDraft, SeriesItemStatus, SeriesPackEntry, SeriesPerson, SeriesPlanEdit, SeriesPlanItem, SeriesProblem, SeriesRunOpts } from '@engine/src'
 import { blankRow, isBlankRow, packRow, settingsOf, unpackRow } from '../lib/seriesDraft'
 import type { SeriesForm, SeriesRow, SeriesStep } from '../lib/seriesDraft'
 import { useEditor } from './editor'
@@ -19,7 +20,7 @@ import { useWorkshop } from './workshop'
 export interface SeriesPackRow { kind: string; id: string; key: string | null; title: string; state: 'new' | 'update' | 'same' | 'edited'; entry: ContentEntry }
 export type SeriesAnswer = 'take' | 'keep'
 const at = (kind: string, id: string): string => `${kind}/${id}`
-const titleOf = (e: ContentEntry): string => String(e.title ?? e.name ?? e.id)
+const titleOf = (e: ContentEntry): string => String(e.title ?? e.name ?? e.id).trim() || '沒有名字'
 const without = <T>(rec: Readonly<Record<string, T>>, keys: readonly string[]): Record<string, T> => Object.fromEntries(Object.entries(rec).filter(([k]) => !keys.includes(k)))
 
 export const useSeriesDesign = defineStore('seriesDesign', () => {
@@ -152,38 +153,39 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     unread.value = []
   }
 
-  // ---- 第一步 ----
+  // ---- 第一、二步 ----
   const runState = () => (eng.hasCharacter ? eng.state : null)
-  const recut = (d: SeriesDesign, f: SeriesForm): SeriesDesign => { const settings = settingsOf(f); return { ...d, settings, catalog: seriesCatalog(ed.view, settings, runState()) } }
+  const recut = (d: SeriesDesign, f: SeriesForm): SeriesDesign => recutSeries(ed.view, d, settingsOf(f), runState())
   function setForm(patch: Partial<SeriesForm>): void {
     const r = row.value ?? blank()
     const next = { ...r.form, ...patch }
     const d = r.design
     // 區、人、題材換了，目錄跟著換；只是打字就只換設定
     const cut = ['districts', 'person', 'tags', 'adult'].some(k => k in patch)
-    put(r.id, { form: next, ...(d ? { design: cut ? { ...recut(d, next), problems: [] } : { ...d, settings: settingsOf(next) } } : {}) })
+    put(r.id, { form: next, ...(d ? { design: cut ? { ...recut(d, next), problems: [] } : { ...d, settings: { ...settingsOf(next), person: d.settings.person } } } : {}) })
   }
-  /** 還缺什麼（缺了就寫不了大綱）：需求與區是引擎的檢查，其他是這幾格有沒有填 */
-  const formReason = computed<string | null>(() => {
-    const f = form.value, s = settingsOf(f)
-    const out = designerSettingsProblems(ed.view, { request: s.request, prefix: 'oth', districts: s.districts, people: s.person === '' ? [] : [s.person], tags: s.tags })
-    if (s.person === '') out.push('還沒選主要的人。')
-    if (s.quests + s.events === 0) out.push('任務和事件至少要有一件。')
-    if (f.adult && s.tags.length === 0) out.push('勾了成人，要至少選一個題材標籤。')
-    return out.length > 0 ? out.join('') : null
-  })
-  /** AI 會讀到的介紹 */
+  const reasonOf = (list: readonly string[]): string | null => (list.length > 0 ? list.join('') : null)
+  /** 需求那幾格還缺什麼；主要的人還缺什麼（都是引擎的檢查）。兩個都沒有才寫得了大綱 */
+  const wishReason = computed<string | null>(() => reasonOf(seriesSettingsProblems(ed.view, settingsOf(form.value), form.value.adult)))
+  const personReason = computed<string | null>(() => reasonOf(seriesPersonProblems(ed.view, settingsOf(form.value), design.value?.person ?? null)))
+  const formReason = computed<string | null>(() => (wishReason.value || personReason.value ? `${wishReason.value ?? ''}${personReason.value ?? ''}` : null))
+  /** 主要的人是新的人物 */
+  const isNew = computed(() => form.value.person === SERIES_NEW_PERSON)
+  /** 寫好的新人物；還沒寫、或用世界裡的人是 null */
+  const person = computed<SeriesPerson | null>(() => (isNew.value ? design.value?.person ?? null : null))
+  const personProblems = computed<string[]>(() => (person.value ? seriesPersonProblems(ed.view, settingsOf(form.value), person.value) : []))
+  const personNotes = computed<string[]>(() => (person.value ? seriesPersonNotes(ed.view, design.value!) : []))
+  /** AI 會讀到的介紹（世界裡的人） */
   const personText = computed(() => {
     const s = settingsOf(form.value)
-    return s.person === '' ? '' : seriesCatalog(ed.view, s, runState()).people.find(p => p.id === s.person)?.text ?? ''
+    return s.person === '' || isNew.value ? '' : seriesCatalog(ed.view, s, runState()).people.find(p => p.id === s.person)?.text ?? ''
   })
 
   // ---- 走到哪一步 ----
   /** 到不了那一步的原因 */
   function stepReason(n: SeriesStep): string | null {
     if (n === 1) return null
-    if (n === 2) return form.value.person === '' ? '先選主要的人。' : null
-    if (n === 3) return design.value?.plan ? null : formReason.value
+    if (n < 4) return design.value?.plan ? null : n === 2 ? wishReason.value : formReason.value
     return design.value?.plan ? null : '先寫大綱。'
   }
   function go(n: SeriesStep): void {
@@ -203,6 +205,8 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   /** 換了世界包之後還在收尾的那一份 */
   let parked: SeriesRow | null = null
   const busyReason = computed<string | null>(() => (runningHere.value ? '正在寫。' : running.value ? '另一個系列正在寫，等它寫完。' : null))
+  /** 任務與事件寫不了的原因：主要的人還沒好，先回第 2 步 */
+  const writeReason = computed<string | null>(() => busyReason.value ?? (personProblems.value.length > 0 ? '人物還有問題，先改好。' : personReason.value))
 
   async function run(start: SeriesDesign, job: (d: SeriesDesign, o: SeriesRunOpts) => Promise<SeriesDesign>): Promise<SeriesDesign | null> {
     if (running.value || !row.value) return null
@@ -219,7 +223,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     }
     const title = (key: string): string => start.plan?.items.find(x => x.key === key)?.title || '沒有標題的一件'
     const onProgress: SeriesRunOpts['onProgress'] = (p) => {
-      const what = p.step === 'plan' ? '大綱'
+      const what = p.step === 'person' ? '人物' : p.step === 'plan' ? '大綱'
         : p.step === 'events' ? (p.keys.length > 1 ? `${p.keys.length} 件事件` : `事件「${title(p.keys[0] ?? '')}」`)
           : `任務「${title(p.keys[0] ?? '')}」${p.quest ? `的${{ outline: '大綱', nodes: '任務點', rewards: '報酬' }[p.quest.stage]}${p.quest.batches > 1 ? `（第 ${p.quest.batch}／${p.quest.batches} 批）` : ''}` : ''}`
       progress.value = `${p.feedback ? '正在修' : '正在寫'}${what}${p.total > 1 ? `・做完 ${p.done}／${p.total}` : ''}`
@@ -238,20 +242,28 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   }
   const cancel = (): void => ctrl?.abort()
 
-  /** 會丟掉東西的事先問一次：整份大綱重寫、刪掉這個系列 */
-  const asking = ref<'plan' | 'remove' | null>(null)
+  /** 會丟掉東西的事先問一次：人物重寫、整份大綱重寫、刪掉這個系列 */
+  const asking = ref<'person' | 'plan' | 'remove' | null>(null)
+  const freshOrNew = (): SeriesDesign => (design.value ? recut(design.value, form.value) : startSeries(ed.view, settingsOf(form.value), runState()))
+  /** 起草新的人物；已經有了就是重寫（先問） */
+  async function writePerson(sure = false): Promise<void> {
+    if (!row.value || !isNew.value || wishReason.value || running.value) return
+    if (person.value && !sure) { asking.value = 'person'; return }
+    asking.value = null
+    put(row.value.id, { step: 2 })
+    await run(freshOrNew(), (d, o) => eng.prompts.series.person(ed.view, d, runState(), o))
+  }
   async function writePlan(sure = false): Promise<void> {
     if (!row.value || formReason.value || running.value) return
     if (design.value?.plan && !sure) { asking.value = 'plan'; return }
     asking.value = null
-    const f = form.value
     put(row.value.id, { step: 3 })
-    await run(design.value ? recut(design.value, f) : startSeries(ed.view, settingsOf(f), runState()), (d, o) => eng.prompts.series.plan(d, o))
+    await run(freshOrNew(), (d, o) => eng.prompts.series.plan(d, o))
   }
   const fresh = (): SeriesDesign => recut(design.value!, form.value)
   /** 寫這幾件（沒給是剩下的全部）；全部寫好之後整組檢查，有錯的自動修一次 */
   async function writeItems(keys?: readonly string[]): Promise<void> {
-    if (!design.value?.plan || running.value) return
+    if (!design.value?.plan || running.value || writeReason.value) return
     await run(fresh(), async (d, o) => {
       const out = await eng.prompts.series.items(ed.ctx, ed.packId, d, keys, o)
       return out.outcome === 'done' && pendingItems(out).length === 0 ? eng.prompts.series.fix(ed.ctx, ed.packId, out, o) : out
@@ -260,7 +272,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   /** 只重寫任務的內容（報酬跟著重寫）或只重寫報酬。沒寫成時換回原本的稿 */
   async function rewriteStage(key: string, stage: 'nodes' | 'rewards'): Promise<void> {
     const d = design.value, was = d?.quests[key]
-    if (!d || !was || running.value) return
+    if (!d || !was || running.value || writeReason.value) return
     const marks = d.stale[key]
     const keepMarks = (x: SeriesDesign): SeriesDesign => (marks ? { ...x, stale: { ...x.stale, [key]: marks } } : x)
     const start = keepMarks(editItem(fresh(), key, { ...was, status: { ...was.status, [stage]: 'stale' } }))
@@ -275,7 +287,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   /** 請 AI 再修一次：有錯的那幾件 */
   async function fix(): Promise<void> {
     const d = design.value
-    if (!d || running.value) return
+    if (!d || running.value || writeReason.value) return
     const bad = d.problems.flatMap(p => (p.key !== null && p.problem.level === 'error' ? [p.key] : []))
     markChecked(await run({ ...fresh(), feedback: without(d.feedback, bad) }, (x, o) => eng.prompts.series.fix(ed.ctx, ed.packId, x, o)))
   }
@@ -284,10 +296,11 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     const d = design.value
     if (!d || runningHere.value) return null
     if (d.outcome === 'unavailable') return { head: 'AI 沒有開，或這個任務沒有指定來源；到設定或 AI 工坊指定。', more: [] }
-    if (d.outcome === 'cancelled') return { head: d.plan ? '取消了，之前的稿還在。' : '取消了。', more: [] }
+    if (d.outcome === 'cancelled') return { head: d.plan || d.person ? '取消了，之前的稿還在。' : '取消了。', more: [] }
     if (d.outcome !== 'failed') return null
     const b = designerErrorBrief(d.error)
-    return { head: b.head, more: [...new Set([...b.more, ...(d.plan ? [] : d.planErrors)])] }
+    const lost = step.value === 2 ? d.errors[SERIES_PERSON_KEY] ?? [] : d.plan ? [] : d.planErrors // 重新整理之後細節只剩這些
+    return { head: b.head, more: [...new Set([...b.more, ...lost])] }
   })
 
   // ---- 第三、四步：改大綱、改稿（全是引擎的純函式） ----
@@ -301,6 +314,8 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     put(row.value.id, { design: f(row.value.design) })
   }
   const edit = (e: SeriesPlanEdit): void => change(d => editPlan(d, e))
+  /** 改人物卡 */
+  const editPerson = (p: SeriesPerson): void => change(d => putPerson(ed.view, d, p, runState()))
   /** 加一件空白的，放在最後；回傳它的代號 */
   function addItem(kind: SeriesPlanItem['kind']): string {
     const d = design.value
@@ -308,18 +323,11 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     // 刪掉過的、放進世界包過的代號不再用
     const taken = new Set([...d.plan.items.map(x => x.key), ...d.unused.map(u => u.item.key), ...Object.keys(d.ids?.items ?? {})])
     const key = uniqueId(kind === 'quest' ? 'new_quest' : 'new_event', taken)
-    edit({ op: 'add', item: { key, kind, title: '', gist: '', moment: kind === 'event' ? 'street' : '', block: kind === 'event' ? d.catalog.blocks[0]?.id ?? '' : '', facility: '', after: [], on: 'any', affinity: 0, who: form.value.person ? [form.value.person] : [] } })
+    edit({ op: 'add', item: { key, kind, title: '', gist: '', moment: kind === 'event' ? 'street' : '', block: kind === 'event' ? d.catalog.blocks[0]?.id ?? '' : '', facility: '', after: [], on: 'any', affinity: 0, who: d.settings.person ? [d.settings.person] : [] } })
     return key
   }
   /** 大綱上的順序（備忘錄照它排；先後條件看「接在誰後面」，不跟著變） */
-  function move(key: string, by: -1 | 1): void {
-    change((d) => {
-      const items = [...d.plan!.items], i = items.findIndex(x => x.key === key), j = i + by
-      if (i < 0 || j < 0 || j >= items.length) return d
-      ;[items[i], items[j]] = [items[j]!, items[i]!]
-      return { ...d, plan: { ...d.plan!, items }, problems: [] }
-    })
-  }
+  const move = (key: string, by: -1 | 1): void => edit({ op: 'move', key, by })
   const restore = (index: number, key: string): void => change(d => restoreDraft(d, index, key))
   /** 改寫好的字（不跑 AI；引擎會拿掉那一件的建議重寫） */
   const editDraft = (key: string, draft: QuestDesign | SeriesEventDraft): void => change(d => editItem(d, key, draft))
@@ -388,8 +396,8 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   if (ed.seriesOpen) void load()
 
   return {
-    rows, row, form, design, step, note, unread, open, flush, add, pick, remove, dropUnread, setForm, formReason, personText, stepReason, go,
-    running, runningHere, progress, busyReason, cancel, asking, writePlan, writeItems, rewriteStage, fix, outcome,
+    rows, row, form, design, step, note, unread, open, flush, add, pick, remove, dropUnread, setForm, wishReason, personReason, formReason, isNew, person, personProblems, personNotes, personText, editPerson, stepReason, go,
+    running, runningHere, progress, busyReason, writeReason, cancel, asking, writePerson, writePlan, writeItems, rewriteStage, fix, outcome,
     problems, pending, staleKeys, statusOf, edit, addItem, move, restore, editQuest, editEvent,
     check, toggle, packRows, gone, answerOf, answer, placeReason, issuesOf, errorCount, place,
   }

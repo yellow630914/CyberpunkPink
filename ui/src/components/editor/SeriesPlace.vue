@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { SERIES_PERSON_KEY } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
 import { useEditor } from '../../stores/editor'
 import { useSeriesDesign, type SeriesAnswer } from '../../stores/seriesDesign'
@@ -16,7 +17,9 @@ const rows = computed(() => items.value.map((x) => {
   const entries = s.packRows.filter(r => r.key === x.key)
   return { key: x.key, title: itemName(items.value, x.key), kind: x.kind, status: s.statusOf(x.key), pending: s.pending.includes(x.key), off: s.row!.off.includes(x.key), entries, issues: s.issuesOf(x.key) }
 }))
-const top = computed(() => s.packRows.filter(r => r.key === null))
+/** 系列本身與新的人物：跟著整組放，不能單獨取消 */
+const top = computed(() => s.packRows.filter(r => r.key === null || r.key === SERIES_PERSON_KEY))
+const topIssues = computed(() => [...s.issuesOf(null), ...s.issuesOf(SERIES_PERSON_KEY)])
 const fixable = computed(() => rows.value.some(r => r.issues.some(p => p.problem.level === 'error')))
 const shownRow = (kind: string, id: string): boolean => ed.pack.content?.[kind]?.some(e => e.id === id) ?? false
 const ASK: Array<[SeriesAnswer, string, string]> = [['take', '蓋掉', '拿掉'], ['keep', '留著我改的', '留著']]
@@ -33,7 +36,7 @@ function place(): void {
       <button v-if="shownRow(r.kind, r.id)" type="button" class="btn sm" data-series-see @click="ed.select(r.kind, r.id)">打開</button>
       <span v-if="r.state === 'edited'" class="ask" data-series-edited><button v-for="[a, name] in ASK" :key="a" type="button" class="btn sm" :class="{ pri: s.answerOf(r.kind, r.id) === a }" :aria-pressed="s.answerOf(r.kind, r.id) === a" @click="s.answer(r.kind, r.id, a)">{{ name }}</button></span>
     </div>
-    <div v-for="p in s.issuesOf(null)" :key="p.shown" class="iss" data-series-issue>{{ p.shown }}</div>
+    <div v-for="(p, i) in topIssues" :key="i" class="iss" :class="p.problem.level" data-series-issue>{{ p.shown }}</div>
 
     <div v-for="x in rows" :key="x.key" class="item" :class="{ off: x.off }" :data-key="x.key">
       <label class="pick"><input type="checkbox" :checked="!x.off && !x.pending" :disabled="x.pending" :aria-label="`放「${x.title}」`" data-series-take @change="s.toggle(x.key)" /></label>
@@ -58,7 +61,7 @@ function place(): void {
 
     <div class="acts">
       <ReasonButton free sm pri :reason="s.placeReason" data-series-put @go="place">放進世界包「{{ ed.pack.name }}」</ReasonButton>
-      <ReasonButton v-if="fixable" free sm :reason="s.busyReason" data-series-fix @go="s.fix()">請 AI 再修一次</ReasonButton>
+      <ReasonButton v-if="fixable" free sm :reason="s.writeReason" data-series-fix @go="s.fix()">請 AI 再修一次</ReasonButton>
     </div>
   </div>
 </template>

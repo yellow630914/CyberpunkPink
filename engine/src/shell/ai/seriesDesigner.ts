@@ -1,7 +1,7 @@
 // L7 外殼：AI 任務 series_designer（系列設計師：替一個人物做一整組任務與事件；dev/adr/0141；規格 dev/work/quest-designer-v2.md 第 3 節；SD-4）。
 //
 // 工具類任務，不在任何任務鏈上。同一個任務、同一個提示詞鍵，三個階段看輸入的 stage（做法和 quest_designer 相同）：
-// - person：一位新的人物（用世界裡的人時不跑；編排與畫面是 SD-8）
+// - person：一位新的人物（用世界裡的人時不跑）
 // - plan：系列大綱，一列一件任務或事件：先後、成功還是失敗之後、好感門檻、在哪裡、什麼時候遇到
 // - events：一批事件（最多 SERIES_EVENT_BATCH 件）的正文、選項、檢定與結果；線索那一件多一句 hint
 // 系列裡的任務不在這裡寫：照第一版的 quest_designer 跑，輸入多帶 series（seriesBrief 組的字）。
@@ -27,7 +27,7 @@ import {
 } from './questDesigner'
 import {
   INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, districtsLine, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
-  isAdultDesign, nameLine, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, show, tagsLine, type Catalog,
+  isAdultDesign, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, show, tagsLine, type Catalog,
 } from './designerParts'
 
 /** 任務的 id（也是 AI 工坊裡提示詞的鍵）。 */
@@ -56,6 +56,12 @@ export const SERIES_HAUNTS_MAX = 4
 export const SERIES_PATHS_MAX = 3
 export const SERIES_LINES_MAX = 4
 
+/**
+ * 新的人物在稿裡的 id（SD-8）：SeriesSettings.person 寫它，大綱、任務、事件的稿也寫它。放進世界包時才換成真的（npc_＋他的 slug，撞到就換一個），
+ * 所以人物重寫、改名字都不會讓寫好的稿指到不存在的人。
+ */
+export const SERIES_NEW_PERSON = 'npc_new_person'
+
 /** 一件是任務還是事件。 */
 export const SERIES_KINDS = ['quest', 'event'] as const
 export type SeriesKind = (typeof SERIES_KINDS)[number]
@@ -76,7 +82,7 @@ export interface SeriesSettings {
   request: string
   /** 一兩個區的 id（目錄照它切；上限 DESIGNER_DISTRICTS_MAX） */
   districts: string[]
-  /** 主要人物的 id；空字串是要做一位新的人物，定稿之後編排把他的 id 填進來再跑後面的階段（SD-8） */
+  /** 主要人物的 id；新的人物是 SERIES_NEW_PERSON（人物階段寫好才跑得了後面的階段）；空字串是還沒選 */
   person: string
   /** 任務最多幾條（0～SERIES_QUESTS_MAX） */
   quests: number
@@ -88,12 +94,12 @@ export interface SeriesSettings {
 
 /**
  * 目錄：第一版的（studio/designer 的 designerCatalog）多兩組給人物階段用的。
- * 主要人物一律在 people（介紹）與 npcs（可以寫的 id）裡：世界裡的人是 designerCatalog 放的，新的人物定稿之後由編排放進來（SD-8）。
+ * 主要人物一律在 people（介紹）與 npcs（可以寫的 id）裡：世界裡的人是 designerCatalog 放的，新的人物由編排疊進世界再切（studio/designer/series/person.ts）。人物階段的目錄沒有他自己。
  */
 export interface SeriesCatalog extends DesignerCatalog {
   /** 路數（path） */
   paths: DesignerRow[]
-  /** 起始裝備候選（世界裡現有夥伴身上的裝備） */
+  /** 起始裝備候選（世界裡現有夥伴身上的裝備）；note 是哪一種（武器、衣物、構裝） */
   kit: DesignerRow[]
 }
 
@@ -106,7 +112,7 @@ export interface SeriesHaunt {
   time: SegmentId[]
 }
 
-/** 階段 A：一位新的人物。欄位都對得到現有的人物欄位（DATA 1.4），id、行者或街坊、階級由程式補（SD-8）。 */
+/** 階段 A：一位新的人物。欄位都對得到現有的人物欄位（DATA 1.4）；id、行者或街坊、階級、屬性與基本功由程式補（studio/designer/series/person.ts）。 */
 export interface SeriesPerson {
   slug: string
   name: string
@@ -230,7 +236,7 @@ const PERSON_RULES = [
   '人物的寫法：',
   '1. slug 是英文代號，只用小寫英文、數字、底線，照名字取。name 是名字。gender 填 <catalog> 的性別。age 是 18 以上的整數。occupation 是職業，note 用一句話寫他的身分。',
   '2. home 是他住的街區。haunts 是他平常在哪裡，1～4 處，和他做的事對得上：block 是街區，facility 是那個街區的設施鍵（空字串是在街上），time 列時段，至少一個。',
-  '3. paths 是路數，也就是他的專長，0～3 條，第一條是主職；空陣列是一般居民，不能招募進隊伍。kit 是起始裝備，挑合他身分的；沒有就寫空陣列。',
+  '3. paths 是路數，也就是他的專長，0～3 條，第一條是主職；空陣列是一般居民，不能招募進隊伍。kit 是起始裝備，挑合他身分的，有路數的要有一件武器；沒有就寫空陣列。',
   '4. 下面幾格各寫一到三句具體的事實，沒有就寫空字串。appearance：身材、臉、頭髮、手。outfit：平常的打扮與隨身的東西。personality：怎麼說話、怎麼對人、什麼時候會不一樣。background：別人知道的來歷。work：做什麼營生。wants：現在在追的東西。fears：不敢碰的東西。leanings：和人親近時是什麼樣子。hook：他會把人拉進什麼事，後面的任務與事件從這裡長出來。',
   '5. lines 是他用自己的口氣說的話，每一句都完整，最多 4 句。knows 列他認識的人：npc 填 <catalog> 的人，rel 用一句話寫關係；沒有就寫空陣列。',
 ]
@@ -346,7 +352,7 @@ export function seriesCatalogText(catalog: SeriesCatalog, stage: SeriesStage): s
   const blocks = (): string => groupText('街區與設施', blockLines(c.blocks))
   const groups = stage === 'person'
     ? [blocks(), groupText('時段', SEGMENT_IDS.map((id) => `${id} ${SEGMENT_NAME[id]}`)), groupText('性別', GENDER_IDS.map((id) => `${id} ${GENDER_LABELS[id]}`)),
-      groupText('路數', rows(c.paths)), groupText('起始裝備', rowsOf<DesignerRow>(c.kit).map(nameLine)), groupText('人', rows(c.npcs))]
+      groupText('路數', rows(c.paths)), groupText('起始裝備', rows(c.kit)), groupText('人', rows(c.npcs))]
     : stage === 'events'
       ? [groupText('基本功', rows(c.skills)), groupText('效果速查', effectLines()), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)), groupText('候選物品', rows(c.items))]
       : [blocks(), groupText('人', rows(c.npcs))]
@@ -458,7 +464,7 @@ function refList(p: Problems, o: Record<string, unknown>, k: string, where: stri
 
 /**
  * 人物：名字不是空的；slug 的格式；性別在五種裡；18 以上；住處、出沒的地方（1～4 處，時段至少一個）、路數（最多 3 條）、裝備、認識的人都查得到；
- * 口氣的例句最多 4 句。和世界裡的人同名不擋（介面提醒；SD-8）。
+ * 口氣的例句最多 4 句。和世界裡的人同名不擋（介面提醒）。
  */
 export function checkSeriesPerson(raw: unknown, input: SeriesPersonInput): TaskCheck<SeriesPerson> {
   const p = new Problems()

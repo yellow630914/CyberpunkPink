@@ -9,6 +9,7 @@ import type { SavedDesign, Shape } from '../draft'
 import { OUTCOMES, SCENE, designFits, emptyDesignerForm, fits, packDraft } from '../draft'
 import { designerErrorBrief } from '../errors'
 import type { DesignerOutcome, QuestDesign } from '../types'
+import { catalogOf } from './person'
 import { startSeries } from './plan'
 import type { SeriesDesign, SeriesStale, SeriesUnused } from './types'
 
@@ -66,14 +67,15 @@ function draftFits(raw: unknown): raw is SeriesDraft {
     && recordOf(raw.links, isText) && recordOf(raw.quests, designFits) && recordOf(raw.events, eventFits) && Array.isArray(raw.unused) && raw.unused.every(unusedFits)
     && recordOf(raw.stale, (x) => Array.isArray(x) && x.every((w) => STALE.includes(w as SeriesStale))) && recordOf(raw.errors, isLines) && isLines(raw.planErrors)
     && recordOf(raw.feedback, (x) => typeof x === 'number' && Number.isFinite(x))
-    && (raw.ids === null || (isRecord(raw.ids) && isText(raw.ids.series) && recordOf(raw.ids.items, isText) && recordOf(raw.ids.leads, isText)))
+    && (raw.ids === null || (isRecord(raw.ids) && isText(raw.ids.series) && recordOf(raw.ids.items, isText) && recordOf(raw.ids.leads, isText)
+      && (raw.ids.person === undefined || isText(raw.ids.person))))
     && OUTCOMES.includes(raw.outcome as DesignerOutcome) && (raw.error === undefined || fits(raw.error, { kind: '', message: '' }))
 }
 
 export function unpackSeries(view: WorldView, raw: unknown, state: GameState | null = null): SeriesDesign | null {
   if (!draftFits(raw)) return null
   const { v: _v, settings, quests, unused, error, ...rest } = clone(raw)
-  const base = startSeries(view, settings, state)
+  const base = { ...startSeries(view, settings, state), catalog: catalogOf(view, { settings, person: rest.person, ids: rest.ids }, state) }
   const readQuest = ({ error: failed, ...q }: SavedDesign): QuestDesign => ({
     ...q, catalog: base.catalog, slots: q.outline && q.nodes ? rewardSlots(q.outline, q.nodes) : [], quest: null, problems: [], records: [],
     ...(failed ? { error: { ...failed, details: [] } as NonNullable<QuestDesign['error']> } : {}),

@@ -2,7 +2,8 @@
 // 手寫、不經 AI；和把組好的包疊上正式世界開一局、走過去、選一個選項的小工具。
 
 import { ActionBlocked, Game, buildView } from '../../src'
-import type { ContentEntry, DesignerNode, DesignerOutline, DesignerSettings, Report, SeriesEventDraft, SeriesPlan, SeriesPlanItem, SeriesSettings, WorldContext, WorldView } from '../../src'
+import type { ContentEntry, DesignerNode, DesignerOutline, DesignerSettings, Report, SeriesEventDraft, SeriesPerson, SeriesPlan, SeriesPlanItem, SeriesSettings, WorldContext, WorldView } from '../../src'
+import { SERIES_NEW_PERSON } from '../../src/shell/ai/seriesDesigner'
 import { RULES_PACK } from '../../data'
 import { FIELD_TABLES } from '../../data/schemas'
 import { allFeatures } from '../../src/features'
@@ -24,6 +25,9 @@ export const sd6 = new Proxy({} as SeriesDesigner, {
     return fn
   },
 })
+
+/** SD-8 起的測試用的同一組（名字分開只是讓紅的那一刻看得出是哪一張單）。 */
+export const sd8 = sd6
 
 export const PACK = 'mine'
 export const HEBO = 'npc_hebo'
@@ -100,6 +104,20 @@ export function questDesign(o: { outline?: Partial<DesignerOutline>; settings?: 
 export function written(o: { settings?: SeriesSettings; plan?: SeriesPlan } = {}): SeriesDesign {
   const d = sd6.startSeries(worldView(), o.settings ?? SETTINGS)
   return { ...d, plan: json(o.plan ?? PLAN), quests: { find: questDesign({ settings: o.settings }) }, events: json(EVENTS), outcome: 'done' }
+}
+
+/** 新的人物（SD-8）：槍手兼改造師，中午在麵攤、深夜在四號塔。 */
+export const AHSU: SeriesPerson = {
+  slug: 'ahsu', name: '阿絮', gender: 'female', age: 27, occupation: '修槍的', note: '在麵攤後面修槍的人', home: TOWER, paths: ['gunner', 'medic'],
+  haunts: [{ block: ATRIUM, facility: 'F6', time: ['noon', 'afternoon'] }, { block: TOWER, facility: '', time: ['late'] }], kit: ['wpn_m2_issue_pistol', 'wear_alley_hoodie'],
+  appearance: '個子高，左手少一節手指。', outfit: '洗白的工作服。', personality: '話少，問一句答一句。', background: '以前替幫派修槍。', work: '修槍、換零件。', wants: '找回被拿走的那把槍。',
+  fears: '', leanings: '慢熟。', hook: '她請人去打聽那把槍的下落。', lines: ['槍留著，人走。'], knows: [{ npc: HEBO, rel: '付房租給他' }],
+}
+export const NEW: SeriesSettings = { ...SETTINGS, request: '替一個修槍的人做一個小系列。', person: SERIES_NEW_PERSON }
+/** 同一份系列，主要的人是新的人物：何伯的地方都換成她。 */
+export function withPerson(): SeriesDesign {
+  const d = json(written()), swap = <T,>(v: T): T => JSON.parse(JSON.stringify(v).replaceAll(`"${HEBO}"`, `"${SERIES_NEW_PERSON}"`)) as T
+  return sd8.recutSeries(worldView(), { ...d, settings: { ...NEW }, person: json(AHSU), plan: swap(d.plan), quests: swap(d.quests), events: swap(d.events) }, NEW)
 }
 
 // ---- 組好的包拿去玩 ----

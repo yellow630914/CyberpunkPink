@@ -11,6 +11,7 @@ import type { QuestDesign } from '../types'
 import { seriesCatalog } from './catalog'
 import { contentOfItem, hasDraft, isReady, itemOf, itemsOf, linkOf, markStale, own } from './common'
 import type { SeriesDesign, SeriesItemStatus, SeriesPlanEdit, SeriesUnused } from './types'
+import { SERIES_PLAN_KEY } from './types'
 
 export function startSeries(view: WorldView, settings: SeriesSettings, state: GameState | null = null): SeriesDesign {
   return {
@@ -43,6 +44,7 @@ export function adoptPlan(d: SeriesDesign, plan: SeriesPlan): void {
   const before = itemsOf(d)
   d.plan = plan
   d.planErrors = []
+  delete d.stale[SERIES_PLAN_KEY]
   d.problems = []
   for (const old of before) {
     const now = itemOf(d, old.key)
@@ -77,6 +79,7 @@ export function editPlan(design: SeriesDesign, edit: SeriesPlanEdit): SeriesDesi
   const plan = d.plan
   if (!plan) return d
   d.problems = []
+  delete d.stale[SERIES_PLAN_KEY]
   switch (edit.op) {
     case 'meta':
       if (edit.title !== undefined) plan.title = edit.title
@@ -92,6 +95,11 @@ export function editPlan(design: SeriesDesign, edit: SeriesPlanEdit): SeriesDesi
       unlink(d, edit.key)
       if (edit.quest !== null) d.links[edit.key] = edit.quest
       break
+    case 'move': {
+      const from = plan.items.findIndex((x) => x.key === edit.key), to = from + edit.by
+      if (from >= 0 && to >= 0 && to < plan.items.length) plan.items.splice(to, 0, ...plan.items.splice(from, 1))
+      break
+    }
   }
   return d
 }
