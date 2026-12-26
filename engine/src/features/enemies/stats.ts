@@ -233,6 +233,9 @@ export interface NetStats {
   dmgMult: { hp: number; load: number }
 }
 
+/** 內海首領的感載照進網的人數縮（ENEMIES 第 13 節的對決表；fix-v017 F2）：一個人 ×0.35、兩個人 ×0.5，三人以上不變。精英與雜兵不縮。 */
+const netLoadScale = (rank: EnemyEntry['rank'], allies: number): number => (rank !== 'boss' ? 1 : allies <= 1 ? 0.35 : allies === 2 ? 0.5 : 1)
+
 /** 內海的數字：內海表 × 兵種的修正 × 難度 × 強度係數。位階的傷害倍率在內海不用（hp 倍率是 1，感載照難度與強度）。 */
 function netStatsOf(state: GameState, e: EnemyEntry, grade: Grade, allies: number, override?: number): NetStats {
   const g = grade - 1
@@ -241,7 +244,7 @@ function netStatsOf(state: GameState, e: EnemyEntry, grade: Grade, allies: numbe
   const s = strengthOf(e, allies, override)
   return {
     grade, rank: e.rank,
-    load: Math.round(ENEMY_CURVE.load[e.rank][g]! * (m.load ?? 1) * c.load),
+    load: Math.round(ENEMY_CURVE.load[e.rank][g]! * (m.load ?? 1) * c.load * netLoadScale(e.rank, allies)),
     guard: Math.max(0, NET_CURVE.guard[g]! + (m.guard ?? 0)),
     ram: Math.max(1, NET_CURVE.ram[e.rank][g]! + (m.ram ?? 0)),
     ramRegen: NET_CURVE.ramRegen[g]!,
@@ -349,11 +352,12 @@ export const isOverlay = (e: EnemyEntry): boolean => e.position.size === 'overla
  * 一台掛在格上的敵人（ENEMIES 第 10 節）：耐久 = 生命（目標表 × 修正 × 難度）、護甲照表加修正、迴避 = 目標表的迴避 + 3 + 修正；
  * 武器是 weapons 的第一把（命中照目標表）；傷害倍率照位階與難度（ext.dmgMult）。side、slot、owner 由呼叫的人補。
  * 沒有操作者的（巡邏用的、砲塔）auto；跟著主人的 autonomous——兩個旗標也由呼叫的人給。
+ * attached：跟著主人的，等級最多照主人的（主人借到低一級的委託時，帶的那一台跟著降；fix-v017 F2）。
  */
-export function overlayInit(k: Cx, state: GameState, id: string, o: { grade: number; allyCount: number; strength?: number }): Omit<BattleOverlayInit, 'side' | 'slot'> {
+export function overlayInit(k: Cx, state: GameState, id: string, o: { grade: number; allyCount: number; strength?: number; attached?: boolean }): Omit<BattleOverlayInit, 'side' | 'slot'> {
   const e = resolveEnemy(k.content, id)
   if (!isOverlay(e) || !e.overlay) throw new Error(`${e.name}（${id}）不是掛在格上的兵種（position.size 要是 'overlay'）`)
-  const grade = gradeIn(e, o.grade)
+  const grade = o.attached ? asGrade(Math.min(e.grades[1], Math.floor(o.grade))) : gradeIn(e, o.grade)
   const st = statsOf(state, e, grade, o.allyCount, o.strength)
   const weapon = buildWeapons(k.content, e, grade, st.attack)[0]
   return {

@@ -7,7 +7,7 @@
 // 這個功能不知道委託是什麼，也不知道敵人的資料。
 //
 // 給畫面的純讀視圖：contactView（待選的遭遇卡）、guardView（每一組守衛）、doorView（一扇門的每一種開法）、doorsView（這一張圖頁每一扇門）、carryView（帶著的憑證與人）、cameras（監視器與它拍得到的格子）；動作：contactAct、askGuard、waitTurn（回報告草稿，由外殼或 store 提交）。
-// 規則表 explore_rule（id default，可蓋）：站崗、巡邏、黑暗的視線距離（DATA 9.5 節）；沒有這一筆時用核心的預設（core/grid/sight.ts 的 GUARD_SIGHT）。
+// 規則表 explore_rule（id default，可蓋）：站崗、巡邏、黑暗的視線距離（DATA 9.5 節）、委託地圖的保險箱裡有什麼（safe_loot；safe.ts）；沒有這一筆時用核心的預設（core/grid/sight.ts 的 GUARD_SIGHT）。
 //
 // 戰鬥外快駭（M7-netrun-ext 第二節；NETRUNNING 第 2 節裝置類）：隊上有人會「主控」（衍生數值 master_tier ≥ 1，最高的那一位擲）就能駭開上鎖的門（unlock 的 'hack'：智識＋介面對 DC 基準，失敗警戒 +5）
 // 與迴圈監視器（loopBlock／loopCamera：站在那一區，成功記進 ext.looped、那一區走路不再加警戒，失敗警戒 +2）；不看甲板與程式、不加追蹤度。
@@ -21,6 +21,7 @@ import { reconcile } from './alert'
 import { askGuard, contactAct, contactView, waitTurn } from './contact'
 import { extOf, isRec, strList } from './ext'
 import { sheetOfPost } from './guards'
+import { safeLootProblems } from './safe'
 import { patrolOf } from './sight'
 import { cameras, loopBlock, loopCamera, masterOf, unlock, unlockBlock, useAt, usesAt } from './uses'
 import { arrive, installWalk } from './walk'
@@ -34,9 +35,9 @@ export type { CarryItem, CarryView, DoorView, DoorWay, GroupView, MemberView } f
 export type { CameraView } from './uses'
 export { arrive, askGuard, cameras, contactAct, carryView, contactView, doorView, doorsView, guardView, loopBlock, loopCamera, masterOf, unlock, unlockBlock, waitTurn }
 
-/** explore_rule 的格式檢查（DATA 9.5 節）：三個數字欄都是選填的整數，在範圍內（範圍與核心讀的是同一份 GUARD_SIGHT_LIMITS）。 */
+/** explore_rule 的格式檢查（DATA 9.5 節）：三個數字欄都是選填的整數，在範圍內（範圍與核心讀的是同一份 GUARD_SIGHT_LIMITS）；safe_loot 是每一級的物品清單。 */
 export function ruleProblems(e: Record<string, unknown>): string[] {
-  const p: string[] = []
+  const p: string[] = safeLootProblems(e.safe_loot)
   for (const [key, [lo, hi]] of Object.entries(GUARD_SIGHT_LIMITS)) {
     const v = e[key]
     if (v !== undefined && !(typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
@@ -60,6 +61,8 @@ export const exploreFeature: Feature & { useHere(k: GridKernel, state: GameState
     k.content.defineKind({ kind: EXPLORE_RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     installWalk(k, OWNER)
+    // 撬鎖、破門、駭開沒打開門的那幾次不寫正文、不送 AI（v0.1.7 A-8b；一扇門常常要試好幾次）；打開的那一次照常寫
+    k.chainRoutes.route({ action: 'grid.unlock', chain: 'daily', owner: OWNER, when: (_s, draft) => draft.outcome.result === 'failed' })
     // 副本（或任何開地圖的功能）進圖後問一次：入口就被保全看到時開打或潛行警戒 +5（SITES 12.5）
     k.hooks.on('map.arrive', OWNER, ({ state }) => arrive(k, state) ?? undefined)
 

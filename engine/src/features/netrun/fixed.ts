@@ -17,7 +17,7 @@ import type { Condition, ContentEntry, GameState, Kernel, SheetDef, SpecialMapEn
 import { ActionBlocked, NET_MAP_KINDS, analyzeNetSheet, clone, fixedNetProblems, isRecord, isSafeInt } from '../../core'
 import type { NetRegion, NetRun, NetrunRules, RunKind } from './model'
 import { NET_MAP_KIND, ROUTE_PREFIX, nodeAt } from './model'
-import { regionOf } from './rules'
+import { lastRanks, regionOf } from './rules'
 import type { Built, Parsed, RefHook } from './start'
 import { build, drawnRanks, newNet } from './start'
 
@@ -269,7 +269,7 @@ export function buildFixed(k: Kernel, a: FixedArgs): Built {
   } else base = { sheets: [], results: [], refs: [], net: newNet(region, parsed.grade, parsed.faction) }
   const net = base.net
   if (squad !== undefined && !base.drawn) base.drawn = { from: 0, to: 0 }
-  const ranksFor = (guard: boolean, last: boolean) => drawnRanks(guard ? (parsed.encounter?.length ? parsed.encounter : last ? rules.encounter.boss : rules.encounter.guard) : rules.encounter.plain, parsed.fx, squad, base.drawn)
+  const ranksFor = (guard: boolean, last: boolean) => drawnRanks(guard ? (parsed.encounter?.length ? parsed.encounter : last ? lastRanks(rules, kind, parsed.grade) : rules.encounter.guard) : rules.encounter.plain, parsed.fx, squad, base.drawn)
   plan.sheets.forEach((src, j) => {
     const i = routeN + j
     const last = j === plan.sheets.length - 1

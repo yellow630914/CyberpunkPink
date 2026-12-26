@@ -65,7 +65,7 @@ function hangAll(k: Pick<Kernel, 'content'>, run: BattleRun): void {
           run.say(`${u.name}的${e.name}沒有空的格子可以掛。`, 'overlay', { enemy: a.enemy, owner: u.id, none: true }, u)
           break
         }
-        const init = overlayInit(k, run.state, a.enemy, { grade: u.grade, allyCount })
+        const init = overlayInit(k, run.state, a.enemy, { grade: u.grade, allyCount, attached: true })
         run.addOverlay({ ...init, side: u.side, slot, owner: u.id, autonomous: true })
       }
     }

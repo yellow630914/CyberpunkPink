@@ -707,7 +707,7 @@ export const COVER_LAYOUTS: Record<string, { ally: [number, number, number, numb
   dense: { ally: [1, 1, 2, 2], foe: [1, 1, 2, 2] },
   medium: { ally: [0, 1, 1, 2], foe: [0, 1, 1, 2] },
   sparse: { ally: [0, 0, 0, 1], foe: [0, 0, 0, 1] },
-  one_sided: { ally: [0, 0, 0, 1], foe: [2, 2, 1, 1] },
+  one_sided: { ally: [0, 0, 0, 1], foe: [0, 2, 1, 1] },
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)

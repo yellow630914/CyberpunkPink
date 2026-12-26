@@ -7,6 +7,7 @@ import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../..
 import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, gridHere, inFacilityRoom, isRecord, meterOf, toMinutes } from '../../core'
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
+import { splitOf } from './pay'
 import { repChanges } from './rep'
 import { atShopOf, presenceHoursText, shopClosedReason, shopHoursText } from './shop'
 
@@ -121,8 +122,10 @@ export interface PayOption {
   name: string
   /** 用哪種錢 */
   wallet: 'cash' | 'cred'
-  /** 到手的數字（報酬是現在談好的） */
+  /** 照這種付法付多少（報酬是現在談好的；還沒扣抽成、出場費與分紅） */
   amount: number
+  /** 主角估計實拿多少：照現在的隊伍、評價 B 分帳（pay.ts 的 splitOf，和入帳同一個算法）；報酬不夠付出場費、要自己補時是負數 */
+  net: number
   /** 換人情：多一個人情 */
   favor?: { size: 'small' | 'mid'; who: string }
   /** 匯進帳戶：入帳時目標勢力的敵對值加多少（有人註冊 hostility 才有） */
@@ -134,12 +137,12 @@ export interface PayOption {
 }
 
 /**
- * 三種付法各自到手多少、代價是什麼（FIXER 第 2 節①的表）。沒有人註冊那一種付法要的效果就不列
+ * 三種付法各自付多少、代價是什麼（FIXER 第 2 節①的表）。沒有人註冊那一種付法要的效果就不列
  * （匯進帳戶要 cred、換人情要 owed_to_pc；人情的功能沒裝時只有現金與帳戶）。
  */
-export function payOptions(k: Kernel, offer: Pick<Offer, 'commission' | 'reward'>, npc: string, rules: FixerRules = fixerRules(k)): PayOption[] {
+export function payOptions(k: Kernel, offer: Pick<Offer, 'commission' | 'reward'>, npc: string, rules: FixerRules = fixerRules(k)): Array<Omit<PayOption, 'net'>> {
   const reward = offer.reward
-  const out: PayOption[] = []
+  const out: Array<Omit<PayOption, 'net'>> = []
   if (k.effects.has('cash')) {
     out.push({ id: 'cash', name: PAY_NAME.cash, wallet: 'cash', amount: reward, cost: '查不到；要付帳戶的帳單得先洗錢。', block: null })
   }
@@ -238,6 +241,12 @@ export function netNoteOf(k: Pick<Kernel, 'stats'>, state: GameState, commission
   }
 }
 
+/** 主角照這種付法估計實拿多少（PayOption.net）。 */
+function netOf(k: Kernel, state: GameState, fixer: FixerEntry, offer: Offer, pay: PayKind): number {
+  const job = { id: offer.id, fixer: fixer.id, npc: fixer.npc, commission: offer.commission, terms: { reward: offer.reward, pay, cut: fixer.cut }, aux: {} } as unknown as Job
+  return splitOf(k, state, job).pc_net
+}
+
 function rowOf(k: Kernel, state: GameState, fixer: FixerEntry, offer: Offer, entry: TableEntry | undefined, rep: number, rules: FixerRules): BoardRow {
   const min = Math.max(offer.min_rep ?? 0, fixer.min_rep ?? 0)
   const shown: Offer = { ...offer, reward: entry?.reward ?? offer.reward }
@@ -246,7 +255,7 @@ function rowOf(k: Kernel, state: GameState, fixer: FixerEntry, offer: Offer, ent
   return {
     id: offer.id, fixer: fixer.id, offer: shown, min_rep: min, block, haggled,
     haggle_block: haggled ? '這件委託已經談過一輪了。' : block,
-    brief: briefOf(k, shown), pay: payOptions(k, shown, fixer.npc, rules), net: netNoteOf(k, state, offer.commission),
+    brief: briefOf(k, shown), pay: payOptions(k, shown, fixer.npc, rules).map((p) => ({ ...p, net: netOf(k, state, fixer, shown, p.id) })), net: netNoteOf(k, state, offer.commission),
     ...(offer.extra ? { extra_label: offer.extra.label } : {}),
   }
 }
@@ -450,7 +459,7 @@ export function accept(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
     revealed: [], scouts: 0, alert_start: 0, trace_start: 0, log: [], aux: {}, bond_failed: [], borrow_n: 0, payout: null,
     ...(pushed?.on_done ? { on_done: clone(pushed.on_done) } : {}),
   }
-  const lines = [`接了「${title}」：報酬 ${formatAmount(o.reward)}，${option.name}，到手 ${formatAmount(option.amount)}${option.favor ? `，另外多一個${SIZE_NAME[option.favor.size]}人情` : ''}${o.extra ? `，另外有${o.extra.label}` : ''}。`, option.cost]
+  const lines = [`接了「${title}」：報酬 ${formatAmount(o.reward)}，${option.name} ${formatAmount(option.amount)}，扣掉抽成與分紅估計實拿 ${formatAmount(option.net)}${option.favor ? `，另外多一個${SIZE_NAME[option.favor.size]}人情` : ''}${o.extra ? `，另外有${o.extra.label}` : ''}。`, option.cost]
   return draft(state, 'fixer.accept', 'accepted', `接了「${title}」。`, [{ op: 'fixer.take', job, ...(fixer.npc ? { npc: fixer.npc } : {}) }], { narration: { results: lines }, texts: [{ slot: PITCH_SLOT, ref: REPORT_SELF }] })
 }
 

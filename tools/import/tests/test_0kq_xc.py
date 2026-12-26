@@ -201,6 +201,30 @@ class LootConverter(unittest.TestCase):
         for c in enemy_loot.load_dict()['convert']:
             self.assertIn(c['loot']['item'], items)
 
+    def test_boss_gets_one_sure_drop(self):
+        boss = {'en_b': {'item': 'part_x', 'chance': 1, 'top': True}, 'en_n': {'item': 'part_y', 'chance': 1, 'top': True}, 'en_has': {'item': 'part_z', 'chance': 1}}
+        en = [{'id': 'en_b', 'loot': [{'text': '槍管'}, {'item': 'it_a', 'chance': 0.5}]}, {'id': 'en_n', 'base': 'en_b'},
+              {'id': 'en_has', 'loot': [{'item': 'it_c', 'chance': 1}]}]
+        self.assertEqual(enemy_loot.add_boss_loot(en, boss), 2)
+        self.assertEqual(en[0]['loot'], [boss['en_b'], {'text': '槍管'}, {'item': 'it_a', 'chance': 0.5}])
+        self.assertEqual(en[1]['loot'], [boss['en_n'], {'item': 'it_a', 'chance': 0.5}])
+        self.assertEqual(en[2]['loot'], [{'item': 'it_c', 'chance': 1}])
+        # 重跑不會重複
+        self.assertEqual(enemy_loot.add_boss_loot(en, boss), 0)
+
+    def test_every_boss_in_the_pack_has_a_sure_drop(self):
+        p = os.path.join(IMPORT, '..', '..', 'engine', 'packs', 'base', 'pack.json')
+        if not os.path.exists(p):
+            self.skipTest('沒有正式包')
+        with open(p, encoding='utf-8') as f:
+            en = {e['id']: e for e in json.load(f)['content']['enemy']}
+
+        def field(e, key):
+            return e[key] if key in e else field(en[e['base']], key) if 'base' in e else None
+        bare = [i for i, e in en.items() if field(e, 'rank') == 'boss' and not any(enemy_loot.sure(l) for l in field(e, 'loot') or [])]
+        # 柊（一對一的決鬥）：贏了由任務給她的刃，不走掉落
+        self.assertEqual(bare, ['en_nm_pth_gunner_2'])
+
 
 if __name__ == '__main__':
     unittest.main()

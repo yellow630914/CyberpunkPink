@@ -219,7 +219,7 @@ export const DEFAULT_OPINION_RULES: OpinionRules = {
   grade_fuel: [0, 0, 1, 1, 2], line_cred: { high: 60, low: 30 },
   army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3, round_minutes: 120,
   // custom 這一項留著（格式與舊的內容包照讀），但已經不用到：自訂難度讀存檔規則的 rules.prOffset（foe.ts 的 prPoints）
-  pr_by_difficulty: { story: -1, easy: -1, normal: 0, hard: 1, legend: 2, custom: 0 },
+  pr_by_difficulty: { story: -3, easy: -2, normal: 0, hard: 1, legend: 2, custom: 0 },
   ep_paths: { streamer: 'up', idol: 'up', socialite: 'down', fixer: 'down' }, ep_cap_max: 3, desk_max: 2, bring_max: 6,
   deck: { fuel_div: 2, fuel_max: 4, fuel_two_at: 3, line_two_at: 6, fake_plus: 1 },
   fame: { step: 30, max: 2, counter_at: 60, counter_plus: 1 },

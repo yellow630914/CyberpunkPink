@@ -37,6 +37,33 @@ export function feeOf(k: Pick<Kernel, 'stats'>, state: GameState, actor: string)
   return Math.max(0, Math.round(k.stats.stat(state, actor, 'roster_fee')))
 }
 
+// ---- 出場費的總額上限（fix-v017 F2；NPC_SYSTEM 10.5 節）----
+
+/** 這一件的出場費總共最多付多少：談好的報酬 × fee_cap（不看評價與付法，召集頁與入帳是同一個數字）。 */
+export const feeCapOf = (k: Pick<Kernel, 'content'>, job: Job): number => Math.floor(Math.max(0, job.terms.reward) * fixerRules(k).fee_cap)
+
+/** 還能付給隊伍與新請的人多少：上限減掉輔助面已經付過的出場費（付錢請的；借人的錢不算出場費）。 */
+export const feeRoom = (k: Pick<Kernel, 'content'>, job: Job): number => Math.max(0, feeCapOf(k, job) - auxList(job).reduce((s, e) => s + (e.way === 'pay' ? (e.cost.cash ?? 0) : 0), 0))
+
+/** 一組出場費壓到總和不超過 room：照比例分、取整數，除不盡的零頭從前面的人補起，總和剛好是 room。沒超過就原樣。 */
+export function capFees(fees: readonly number[], room: number): number[] {
+  const total = fees.reduce((s, f) => s + f, 0)
+  if (total <= room) return [...fees]
+  const out = fees.map((f) => Math.floor((f * room) / total))
+  let left = room - out.reduce((s, f) => s + f, 0)
+  for (let i = 0; i < out.length && left > 0; i++) if (out[i]! < fees[i]!) { out[i]! += 1; left -= 1 }
+  return out
+}
+
+/** 隊伍裡（不含主角）這一件各拿多少出場費：raw 是他平常的，fee 是照上限算過的；拿分紅的不在裡面。 */
+export function partyFees(k: Kernel, state: GameState, job: Job, extra?: string): Array<{ id: string; raw: number; fee: number }> {
+  const ids = state.party.filter((id) => id !== state.pc && Object.hasOwn(state.actors, id))
+  if (extra !== undefined && !ids.includes(extra)) ids.push(extra)
+  const rows = ids.map((id) => ({ id, raw: feeOf(k, state, id) })).filter((r) => r.raw > 0)
+  const fees = capFees(rows.map((r) => r.raw), feeRoom(k, job))
+  return rows.map((r, i) => ({ ...r, fee: fees[i]! }))
+}
+
 const hasFavorKind = (k: Kernel): boolean => k.conditions.kinds().includes('has_favor') && !!k.changes.get('favor.spend')
 
 /** 他欠你的人情裡，頂得了一個小人情的那一種（小的先用，沒有再用中的）。 */
@@ -127,10 +154,12 @@ export function hireOptions(k: Kernel, state: GameState, job: Job, face: AuxFace
   const rules = fixerRules(k)
   const first = (specific: string | null): string | null => general[0] ?? specific
 
-  const fee = feeOf(k, state, actor)
+  // 出場費照這一件的上限算（和現在的隊伍一起分額度）；拿分紅的沒有 cash 這一欄（壓到 0 的寫 cash: 0，不當成拿分紅）
+  const raw = feeOf(k, state, actor)
+  const fee = raw > 0 ? partyFees(k, state, job, actor).find((r) => r.id === actor)!.fee : 0
   out.push({
-    way: 'pay', name: HIRE_NAME.pay, price: fee > 0 ? { cash: fee } : {}, chance: 100, roll: null,
-    cost: fee > 0 ? `付對方的出場費 ${formatAmount(fee)} 現金。` : `${name}拿分紅，不收出場費；做完之後分一份。`,
+    way: 'pay', name: HIRE_NAME.pay, price: raw > 0 ? { cash: fee } : {}, chance: 100, roll: null,
+    cost: raw > 0 ? `付對方的出場費 ${formatAmount(fee)} 現金。` : `${name}拿分紅，不收出場費；做完之後分一份。`,
     block: first(fee > state.money.cash ? `出場費要 ${formatAmount(fee)} 現金，你現在只有 ${formatAmount(state.money.cash)}。` : null),
   })
 
@@ -240,8 +269,8 @@ export function hire(k: Kernel, state: GameState, jobId: string, input: HireInpu
   if (opt.way === 'pay') {
     const fee = opt.price.cash ?? 0
     if (fee > 0) changes.push({ op: 'cash', delta: -fee })
-    cost = fee > 0 ? { cash: fee } : {}
-    lines.push(fee > 0 ? `你付了 ${name} 出場費 ${formatAmount(fee)} 現金。` : `${name}答應了：對方拿分紅，做完之後分一份。`)
+    cost = { ...opt.price }
+    lines.push(opt.price.cash !== undefined ? `你付了 ${name} 出場費 ${formatAmount(fee)} 現金。` : `${name}答應了：對方拿分紅，做完之後分一份。`)
   } else if (opt.way === 'use_favor') {
     const f = opt.price.favor!
     changes.push({ op: 'favor.spend', dir: 'owed_to_pc', who: actor, size: f.size })

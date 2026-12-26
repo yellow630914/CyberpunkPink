@@ -13,7 +13,7 @@ export const DIFFICULTY_DC_OFFSET: Record<Exclude<SaveRules['difficulty'], 'cust
 /** 自訂難度的 DC 偏移範圍（CORE_RULES 第 3 節：−4～+4）。 */
 export const CUSTOM_DC_OFFSET_RANGE = [-4, 4] as const
 /** 預設的五個難度的輿論戰對手公關點偏移（BALANCE 7.2 節那一欄；M7-gaps-core）。 */
-export const DIFFICULTY_PR_OFFSET: Record<Exclude<SaveRules['difficulty'], 'custom'>, number> = { story: -1, easy: -1, normal: 0, hard: 1, legend: 2 }
+export const DIFFICULTY_PR_OFFSET: Record<Exclude<SaveRules['difficulty'], 'custom'>, number> = { story: -3, easy: -2, normal: 0, hard: 1, legend: 2 }
 /** 自訂難度的公關點偏移範圍（BALANCE 7.3 節：−3～+3）。 */
 export const CUSTOM_PR_OFFSET_RANGE = [-3, 3] as const
 

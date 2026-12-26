@@ -2,8 +2,8 @@
 
 import type { Kernel } from '../../core'
 import { clone, isRecord } from '../../core'
-import type { AffixFx, LayerCounts, NetRegion, NetrunRules, Rank, SinkRule, UnplugRow } from './model'
-import { COUNT_KEYS, DEFAULT_REGIONS, DEFAULT_RULES, DEFAULT_TRAP, NUMERIC_RULES, RATIO_RULES, REGION_KIND, RULE_KIND, TEXT_LIST_RULES, regionProblems, ruleProblems } from './model'
+import type { AffixFx, LayerCounts, NetRegion, NetrunRules, Rank, RunKind, SinkRule, UnplugRow } from './model'
+import { ACT_NET, COUNT_KEYS, DEFAULT_REGIONS, DEFAULT_RULES, DEFAULT_TRAP, NUMERIC_RULES, RATIO_RULES, REGION_KIND, RULE_KIND, TEXT_LIST_RULES, regionProblems, ruleProblems } from './model'
 
 type Cx = Pick<Kernel, 'content'>
 
@@ -20,9 +20,12 @@ export function netrunRules(k: Cx): NetrunRules {
   if (Array.isArray(e.patrol) && !bad.has('patrol')) out.patrol = (e.patrol as Rank[][]).map((g) => [...g])
   if (Array.isArray(e.load_mult) && !bad.has('load_mult')) out.load_mult = [...(e.load_mult as number[])]
   if (typeof e.master_path === 'string' && !bad.has('master_path')) out.master_path = e.master_path
-  if (isRecord(e.encounter) && !bad.has('encounter')) for (const key of ['plain', 'guard', 'boss'] as const) if (Array.isArray(e.encounter[key])) out.encounter[key] = [...(e.encounter[key] as Rank[])]
+  if (isRecord(e.encounter) && !bad.has('encounter')) for (const key of ['plain', 'guard', 'boss', 'boss_1'] as const) if (Array.isArray(e.encounter[key])) out.encounter[key] = [...(e.encounter[key] as Rank[])]
   return out
 }
+
+/** 最後一層守閘門的組合（位階）：自己去的 I 級（自由潛入、挖出來的、固定子網）是 2 精英＋2 雜兵，其餘是首領戰（CYBERSPACE 8.1；fix-v017 F2）。 */
+export const lastRanks = (rules: Pick<NetrunRules, 'encounter'>, kind: RunKind, grade: number): Rank[] => (kind === ACT_NET && grade <= 1 ? rules.encounter.boss_1 : rules.encounter.boss)
 
 /** 把一筆區補成完整的（沒寫的欄位照內建 subnet 的）。 */
 function complete(e: Record<string, unknown>): NetRegion {

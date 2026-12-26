@@ -147,7 +147,7 @@ export function patrolFight(k: Kernel, state: GameState, w: Work, out: Out, node
 
 // ---- 陷阱 ----
 
-/** 看不看得到的陷阱：每一個進到視野的第一次，全隊最高的介面擲一次對 DC；過了就把那一格改成 net_alarm 或 net_loop（看得到、可以繞）。 */
+/** 看不看得到的陷阱：每一個進到視野的第一次，全隊最高的介面擲一次對 DC；過了就把那一格改成 net_alarm 或 net_loop（看得到、可以繞），這一段路停在這裡（fix-v017 F2：不然同一次走路照原本的路線踩上去）。 */
 export function revealTraps(k: Kernel, state: GameState, w: Work, out: Out, sheet: Sheet, at: GridPos): void {
   const sheetId = at.sheet
   const traps = w.net.traps[sheetId] ?? []
@@ -163,6 +163,7 @@ export function revealTraps(k: Kernel, state: GameState, w: Work, out: Out, shee
     const roll = rollPicked(k, state, pick, w.net.dc, `netrun/${w.run.id}/trap/${sheetId}/${t.at[0]},${t.at[1]}`, ['netrun', 'detect'])
     if (!passed(roll)) continue
     t.found = true
+    out.stop = true
     out.changes.push({ op: 'map.sheet', map: w.run.map, sheet: sheetId, cells: { [pointKey(t.at[0], t.at[1])]: { kind: t.kind } } })
     out.beats.push(checkBeat(k, state, pick, roll, '察覺了陷阱', 'netrun.detect'))
     out.lines.push(`${entryWho(state, pick.id)}察覺了一個陷阱（${TRAP_NAME[t.kind]}）。`)

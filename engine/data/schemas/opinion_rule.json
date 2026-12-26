@@ -1018,8 +1018,8 @@
       "sweeps": 3,
       "round_minutes": 120,
       "pr_by_difficulty": {
-        "story": -1,
-        "easy": -1,
+        "story": -3,
+        "easy": -2,
         "normal": 0,
         "hard": 1,
         "legend": 2,

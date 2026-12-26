@@ -57,7 +57,7 @@ import type { Change, Effect, EffectCtx, Feature, GameState, Kernel, ReportDraft
 import { ContentError, clone, gradeOfRepTier, isRecord, isSafeInt, meterOf, repTierOf } from '../../core'
 import type { AuxEntry, AuxFace, Cat, FixerEntry as FixerEntryDef, Job, PayoutRecord, PendingEnd, ScoutEntry, TableEntry } from './model'
 import {
-  AUX_FACES, CATS, DEGREES, EXT, HIRE_WAYS, KIND, OWNER, REP_METER, RULE_KIND, SCOUT_METHODS, auxList, fixerProblems, hiddenUnknowns, jobByRef, jobOf, latestJob, opinionRewardOf, ratingPartsOf, readFixer, ruleProblems,
+  AUX_FACES, CATS, DEGREES, EXT, HIRE_WAYS, KIND, OWNER, REP_METER, RULE_KIND, SCOUT_METHODS, auxList, fixerProblems, hiddenUnknowns, jobByRef, jobOf, latestJob, opinionRewardOf, ratingPartsOf, readFixer, ruleProblems, slimJobs,
 } from './model'
 import { payoutDraft } from './pay'
 import { retreatRefund } from './hire'
@@ -171,6 +171,7 @@ export const fixerFeature: Feature = {
         const f = fixerState(state)
         f.seq += 1
         f.jobs.push({ ...clone(c.job), seq: f.seq } as Job)
+        slimJobs(f)
         // 接下的是一件指名的委託：它不再留在板子上
         if (f.pushed) f.pushed = f.pushed.filter((p) => !(p.fixer === c.job.fixer && p.offer.id === c.job.id))
         store(state, f)
@@ -385,7 +386,8 @@ export const fixerFeature: Feature = {
           const j = jobByRef(ctx.state, raw.job)
           return j && j.status === 'active' ? [] : [`手上沒有進行中的 ${raw.job} 這件委託`]
         }
-        return latestJob(ctx.state) ? [] : ['手上沒有進行中的委託，沒有東西可以揭開']
+        // 沒指定委託、手上也沒有中間人的委託（例：任務線的委託裡的插曲）：沒有東西可揭，不擋整個選項（擋了那個選項按下去就沒有反應；v0.1.7 F8）
+        return []
       },
       // AI 給的一件事最多揭開一項（EVENTS 2.4 節的精神：未知清單是生成時就決定好的，這裡只是翻開）
       budget(e, ctx) {
@@ -400,7 +402,7 @@ export const fixerFeature: Feature = {
       },
       describe(e, ctx) {
         const job = e.job ? jobByRef(ctx.state, e.job) : latestJob(ctx.state)
-        if (!job) return '踩點：沒有可以揭開的委託'
+        if (!job) return ''
         const ids = revealTargets(job, { ...(e.cat ? { cat: e.cat } : {}), count: e.count ?? 1 })
         const lines = ids.map((id) => job.unknowns.find((u) => u.id === id)!.text)
         return lines.length > 0 ? `踩點：揭開了「${job.title}」的未知（${lines.join('；')}）` : `踩點：「${job.title}」沒有可以揭開的東西了`

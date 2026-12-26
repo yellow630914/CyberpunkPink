@@ -6,6 +6,7 @@
 //   隊伍裡的人（state.party，不含主角）：有出場費（roster_fee > 0）的在入帳時從報酬裡付；拿分紅的（出場費 0）入帳時分一份。
 //   輔助面請來的人：付錢請的，出場費在召集時就付了（預付，不再從報酬裡扣；拿分紅的照樣分一份）；借來的也是預付；
 //     用人情與靠交情請來的不拿錢，也不佔分紅（人情一律不分）。
+// 出場費的總額（隊伍裡的加上付錢請的輔助面）最多是談好的報酬的 fee_cap（0.25）：超過的照比例壓低（hire.ts 的 partyFees；fix-v017 F2）。
 // 報酬 = 談好的數字 × 評價的加成（G16）；照付法給：現金全額、帳戶 85%、人情 70% 現金再加一個人情。
 // 先扣中間人的抽成（算在到手的那一部分上：換成人情的那三成不抽），再付出場費（跟著報酬用同一種錢），剩下的在場拿分紅的人均分、主角多拿一份。
 // 不夠付出場費時從主角身上同一種錢補；補不出來記成欠（一行結果，忠誠照沒付算）。
@@ -14,7 +15,7 @@
 import type { Change, GameState, Kernel, ReportDraft } from '../../core'
 import { clone, effectCtx, formatAmount } from '../../core'
 import { fixerDraft as draft } from './board'
-import { feeOf } from './hire'
+import { partyFees } from './hire'
 import type { AuxEntry, FavorSize, HireWay, Job, PayKind, PayoutRecord, PendingEnd, Rating } from './model'
 import { FAVOR_SIZE_NAME, PAY_NAME, RATING_KEYS, auxList, cleanExtra, favorSizeOf, fixerRules, gradeOf, jobOf, whoName } from './model'
 import { repChanges, repGainOf, repOutcomeOf } from './rep'
@@ -115,13 +116,8 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
 
   // 誰在場拿錢
   const members = state.party.filter((id) => id !== state.pc && Object.hasOwn(state.actors, id))
-  const feeFolks: Array<{ id: string; fee: number }> = []
-  const shareFolks: string[] = []
-  for (const id of members) {
-    const fee = feeOf(k, state, id)
-    if (fee > 0) feeFolks.push({ id, fee })
-    else shareFolks.push(id)
-  }
+  const feeFolks = partyFees(k, state, job)
+  const shareFolks: string[] = members.filter((id) => !feeFolks.some((f) => f.id === id))
   const prepaid: SplitOutside[] = []
   const outside: SplitOutside[] = []
   const went = [...members]
@@ -129,7 +125,7 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
   for (const e of auxList(job)) {
     if (!Object.hasOwn(state.actors, e.actor)) continue
     const row: SplitOutside = { who: e.actor, name: whoName(k, state, e.actor), way: e.way, prepaid: e.cost.cash ?? 0 }
-    if (e.way === 'pay' && row.prepaid === 0) shareFolks.push(e.actor)
+    if (e.way === 'pay' && e.cost.cash === undefined) shareFolks.push(e.actor)
     else if (e.way === 'pay' || e.way === 'borrow') prepaid.push(row)
     else outside.push(row)
     if (e.way !== 'borrow') {
@@ -177,7 +173,7 @@ export function splitOf(k: Kernel, state: GameState, job: Job, rating: Rating = 
   const feeTotal = feeFolks.reduce((s, f) => s + f.fee, 0)
   const wn = WALLET_NAME[wallet]
   const lines = [
-    `報酬 ${formatAmount(reward)}（談好的 ${formatAmount(base)}，評價 ${rating}${bonus !== 0 ? ` ${pct(bonus)}` : ''}），${PAY_NAME[pay]}：到手 ${formatAmount(gross)} ${wn}${favor ? `，另外多一個${FAVOR_SIZE_NAME[favor.size]}人情` : ''}。`,
+    `報酬 ${formatAmount(reward)}（談好的 ${formatAmount(base)}，評價 ${rating}${bonus !== 0 ? ` ${pct(bonus)}` : ''}），${PAY_NAME[pay]}：付 ${formatAmount(gross)} ${wn}${favor ? `，另外多一個${FAVOR_SIZE_NAME[favor.size]}人情` : ''}。`,
     `先扣中間人抽成 ${formatAmount(cut)}${feeTotal > 0 ? `、出場費 ${formatAmount(feeTotal)}` : ''}，剩 ${formatAmount(pool)} 由 ${shares} 份均分（你 ${rules.boss_shares} 份），你實拿 ${formatAmount(boss - covered)} ${wn}${covered > 0 ? `（其中 ${formatAmount(covered)} 是替報酬不夠的出場費補的）` : ''}。`,
   ]
   return {

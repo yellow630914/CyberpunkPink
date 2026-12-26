@@ -7,7 +7,7 @@ import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, Obj
 import type { DigPlan } from './dig'
 import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange } from './model'
 import { makePatrol, moverChanges, nextPatrolId } from './patrol'
-import { countsOf, netrunRules, regionOf } from './rules'
+import { countsOf, lastRanks, netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
 import { applyHot, digCounts, digPlan, digTraceStart, extraWhite, markTraps, markedTrapChanges, reviveDig, tintColor } from './dig'
 import { loginTriggers, tracedOf } from './common'
@@ -399,7 +399,7 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
     const color = dig ? tintColor(dig, parsed.color) : parsed.color
     foes.forEach(({ m }, j) => {
       const guard = j === 0
-      const base = guard ? (parsed.encounter ?? (last ? rules.encounter.boss : rules.encounter.guard)) : rules.encounter.plain
+      const base = guard ? (parsed.encounter ?? (last ? lastRanks(rules, kind, parsed.grade) : rules.encounter.guard)) : rules.encounter.plain
       const ranks = drawnRanks(base, parsed.fx, opts.squad, drawn)
       const list: UnitRef[] = ranks.map((rank, n) => {
         const ref: UnitRef = {

@@ -30,6 +30,7 @@
     "rep_abandon_early": -2,
     "borrow_base": 200,
     "borrow_mult": 1.5,
+    "fee_cap": 0.25,
     "boss_shares": 2,
     "aux_max": 2,
     "bond_dc_base": 20,

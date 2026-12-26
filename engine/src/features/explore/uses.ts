@@ -9,6 +9,7 @@ import { alertTail, clampGain, crossLine, withEntry } from './alert'
 import type { AlertLogEntry } from './alert'
 import type { Ext } from './ext'
 import { CONTACT_PENDING, contactOf, dcBase, extChange, extOf, hasKey, isControlled, isLooped, strList, zoneKey } from './ext'
+import { safeLoot, safeOpened } from './safe'
 import { SURVEILLANCE_ALERT } from './walk'
 import { doorName } from './words'
 
@@ -46,7 +47,8 @@ export function usesAt(_k: GridKernel, ctx: GridCtx, marker: MarkerDef): GridUse
   if (marker.mark === 'T' && !takeable(extOf(ctx.state, ctx.at.map), marker.id)) return []
   if (contactOf(extOf(ctx.state, ctx.at.map))) return [{ id: spec.id, name: spec.name, block: CONTACT_PENDING }]
   if (marker.mark === 'X') return [{ id: spec.id, name: spec.name, block: null }]
-  return [{ id: spec.id, name: spec.name, block: usedAt(ctx.state, ctx.at, marker.at[0], marker.at[1]) ? `${marker.name}已經做過了。` : null }]
+  const done = usedAt(ctx.state, ctx.at, marker.at[0], marker.at[1]) || (marker.mark === '$' && safeOpened(ctx.state, extOf(ctx.state, ctx.at.map), ctx.at, marker.id))
+  return [{ id: spec.id, name: spec.name, block: done ? `${marker.name}已經做過了。` : null }]
 }
 
 export interface Rolled { roll: CheckRoll; skill: string; roller: string }
@@ -122,7 +124,7 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
   // 這一段要拿的不是這一個（或這一段的目標不是拿東西；0la-A）：和 usesAt 一樣不列，硬要做丟同一句
   if (spec.mark === 'T' && !takeable(extOf(state, here.at.map), marker.id)) throw new Error(`這一格沒有「${spec.name}」可以做。`)
   if (contactOf(extOf(state, here.at.map))) throw new ActionBlocked(CONTACT_PENDING)
-  if (usedAt(state, here.at, marker.at[0], marker.at[1])) throw new ActionBlocked(`${marker.name}已經做過了。`)
+  if (usedAt(state, here.at, marker.at[0], marker.at[1]) || (spec.mark === '$' && safeOpened(state, extOf(state, here.at.map), here.at, marker.id))) throw new ActionBlocked(`${marker.name}已經做過了。`)
 
   const map = here.at.map
   const ext = clone(extOf(state, map)) as Ext
@@ -171,8 +173,10 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
       timeline.push(rollBeat(r, `打開${marker.name}`, { marker: marker.id, dc: dc + 2 }, k))
       changes.push(rngChange)
       ok = passed(r)
-      // 保險箱裡沒有放東西（報酬在委託結算給）：照實寫，不讓人以為漏了「得到…」（r55）
-      summary = ok ? `你打開了${marker.name}，裡面沒有值得帶走的東西。` : `${marker.name}沒打開。`
+      // 委託的地圖給一件同級的東西（safe.ts；v0.1.7 F2）；沒有放東西的照實寫，不讓人以為漏了「得到…」（r55）
+      const got = ok ? safeLoot(k, state, ext, here.at, marker.id) : null
+      if (got) changes.push(...got.changes)
+      summary = !ok ? `${marker.name}沒打開。` : got?.name ? `你打開了${marker.name}，拿走了裡面的${got.name}。` : `你打開了${marker.name}，裡面沒有值得帶走的東西。`
     }
   }
   if (ok) {

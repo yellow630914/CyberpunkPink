@@ -29,6 +29,12 @@
         "minion",
         "minion",
         "minion"
+      ],
+      "boss_1": [
+        "elite",
+        "elite",
+        "minion",
+        "minion"
       ]
     },
     "download_turns": 3,
