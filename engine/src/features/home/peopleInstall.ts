@@ -16,7 +16,7 @@ import { sleepBase } from './sleep'
 import { activeJobs, hasJobEffect, residentsOf, roomForResident, visitorCap } from './people'
 import { JOB_EFFECTS, OWNER, homeRules, isText, mainBase, modEntry, readHome, staffJob, writeHome } from './model'
 import { HIDDEN, boxesOf } from './stash'
-import { debtBefore, peopleChanges, peopleDrafts } from './weekly'
+import { debtBefore, peopleChanges, peopleDrafts, visitBefore } from './weekly'
 
 export const WARMTH = 'home_warmth'
 export const WELL_FED = 'well_fed'
@@ -290,6 +290,8 @@ export function installPeople(k: Kernel): void {
   k.hooks.on('report.before', OWNER, ({ state, draft }) => peopleChanges(k, state, draft))
   // 討債：帳單那一份結完之後欠繳週數到了門檻，就在那一份報告上補觸發點（週一結算的當下，不用等下一個週一）
   k.hooks.on('report.before', OWNER, ({ state, draft }) => debtBefore(k, state, draft))
+  // 勢力上門：討債或回收員來的那一週不上（v0.1.7 F20）
+  k.hooks.on('report.before', OWNER, ({ state, draft }) => visitBefore(state, draft))
 }
 
 /** 全部裝好之後：max_hp 有人定義才加「吃得好」的生命上限。 */

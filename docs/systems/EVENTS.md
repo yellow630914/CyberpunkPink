@@ -582,7 +582,7 @@
 | 內海的公開區（港灣、大街、樂園島） | `enter_floor`（走進與走動；M7-engine-G）；登入那一刻的事照舊 `login` | `` `where: { face: net, region: harbor｜avenue｜paradise }` ``（大街 `avenue`、港灣 `harbor`、樂園島 `paradise`） | 子網與內海 |
 | 迷宮館、沉船帶、暗礁、環礁、子網 | `enter_floor` | `` `where: { face: net, region: …, fixed? , faction? }` `` | 子網與內海 |
 | 深海 | `deep_sea` | `` `where: { face: net, region: deep, sea, state, depth }` `` | 子網與內海 |
-| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``（一定來一件：不看範圍的冷卻與每天上限，只抽寫了 `debt` 的，手上有事就延後；回收員來的那一週不來，v0.1.7 F18）；上門的勢力用 `$visit` 指 | 家園 |
+| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``（一定來一件：不看範圍的冷卻與每天上限，只抽寫了 `debt` 的，手上有事就延後；回收員來的那一週不來，v0.1.7 F18）；上門 `` `where: { visit: … }` ``（家擲中就一定來，討債、回收員或有人來搜的那一次不疊，v0.1.7 F20；[DOWNTIME](DOWNTIME.md) 7.10 節），勢力用 `$visit` 指 | 家園 |
 | 委託副本內 | `stage`、`pressure`、`trace` | `` `where: { face, kind, stage, last }` ``；那家企業用 `$faction` 指 | 委託副本內 |
 | 契約 | `order`、`holder_order`、`released`、`overdue`、`rule`、`ask_order`、`negotiate`、`daily`、`home` | `` `where: { order, holder, relation, faction, npc }` ``（`overdue` 多 `penalty`、`rule` 多 `rule`、`at`；4.5 節）；持約人或契約人用 `$a`、他的勢力用 `$faction` 指（M7-engine-H） | 契約指令 |
 | 打工 | `work` | 等切片 C（BL5）；那份工作的雇主寫登場角色 `{ trigger: employer }`（M7-engine-H BO1；生成的雇主 `employer_role` 也是同一位，M7-small-6） | 打工 |

@@ -34,7 +34,7 @@
 import type { Feature, GameState, Kernel, Report, ReportTrigger } from '../../core'
 import { ContentError, dailyCrossings, toMinutes, weeklyCrossings } from '../../core'
 import type { Pass } from './flow'
-import { isDebt, runPasses } from './flow'
+import { isDebt, isVisit, runPasses } from './flow'
 import { CAST_TRIGGERS } from './body'
 import { installChains } from './chains'
 import { installPreview } from './preview'
@@ -82,12 +82,13 @@ export type { Tokens } from './tokens'
  * 一串報告帶的觸發點（turn.end 與 turn.launched 共用）。
  * 這幾份跨過週一的話，weekly 已經由 time.passed 在週一 06:00 擲過了：帳單結算那份報告（bill.settle）帶的 weekly 不再擲第二次（W015）；
  * 討債的（where.debt，也掛在那一份上）照收：導演自己擲的 weekly 不帶 debt，抽不到它（v0.1.7 F18），而且排最前面，同一回合睡醒、進門的事不會把它擠掉。
+ * 勢力上門的（where.visit，掛在家的週報告上）也照收，排最後面：同一回合有人來搜就不疊（v0.1.7 F20）。熟人來訪（dropin）、機娘被駭（hacked）沒有對應的事件，不收。
  * 沒有跨過週一、卻有人給 weekly 的（別的功能自己發的）照收。
  */
 function turnTriggers(k: Kernel, reports: readonly Report[]): ReportTrigger[] {
   const crossedMonday = reports.some((r) => weeklyCrossings(r.time.start, r.time.end, k.timeRules).length > 0)
   const all = reports.flatMap((r) => r.triggers ?? [])
-  return [...all.filter(isDebt), ...all.filter((t) => !isDebt(t) && !(crossedMonday && t.point === 'weekly'))]
+  return [...all.filter(isDebt), ...all.filter((t) => !isDebt(t) && !isVisit(t) && !(crossedMonday && t.point === 'weekly')), ...all.filter(isVisit)]
 }
 
 export const directorFeature: Feature = {

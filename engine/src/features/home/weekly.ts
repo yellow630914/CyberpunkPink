@@ -106,6 +106,8 @@ export interface Plan {
   /** 這一段裡熟人主動上門的結果與被駭的家用機娘（M7-npc-gaps；rolls 才有，之後 report.before 照它套） */
   drops: Drop[]
   hacks: Array<{ at: number; row: string }>
+  /** 擲中的勢力上門要說的那一句（觸發點在 triggers；討債或回收員來的那一週兩個都不上報告，visitBefore） */
+  visits: string[]
   /** 給 B3 與事件的拍子（主動上門） */
   beats: Array<{ text: string; tag: string; data: Record<string, unknown> }>
 }
@@ -122,10 +124,10 @@ const sum = (m: Map<string, number>, key: string, d: number): void => void m.set
 export function planGuests(k: Kernel, state: GameState, to: GameTime): Plan {
   const h = readHome(state)
   const ends = endVisits(k, state, h, toMinutes(to))
-  if (ends.length === 0) return { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [] }
+  if (ends.length === 0) return { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [], visits: [] }
   const hasAff = k.meters.has('affinity')
   const lines = ends.map((e) => `${nameOf(state, e.npc)}回去了${hasAff && e.gain > 0 ? `，你們相處得不錯（親密度 +${e.gain}）` : ''}。`)
-  return { changes: [writeHome(h), ...endChanges(k, ends)], lines, triggers: [], rolled: false, emit: true, drops: [], hacks: [], beats: [] }
+  return { changes: [writeHome(h), ...endChanges(k, ends)], lines, triggers: [], rolled: false, emit: true, drops: [], hacks: [], beats: [], visits: [] }
 }
 
 /** 同居的人親密度低於 40 搬走。 */
@@ -152,7 +154,7 @@ interface Ev {
  * 一次跨好幾天、好幾週就一個一個照時間順序算（親密度與忠誠的門檻用「加上前面累計的量」比）。
  */
 export function planPeople(k: Kernel, state: GameState, from: GameTime, to: GameTime, rolls: boolean, pre?: Rolled): Plan {
-  const none: Plan = { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [] }
+  const none: Plan = { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [], visits: [] }
   const h = readHome(state)
   const b = h.main ? h.bases[h.main] : undefined
   if (!b || toMinutes(to) <= toMinutes(from)) return none
@@ -170,6 +172,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   const drops: Drop[] = []
   const hacks: Array<{ at: number; row: string }> = []
   const beats: Plan['beats'] = []
+  const visits: string[] = []
   const affOf = (npc: string): number => meterOf(k, state, 'affinity', npc) + (dAff.get(npc) ?? 0)
   const loyOf = (npc: string): number => meterOf(k, state, 'loyalty', npc) + (dLoy.get(npc) ?? 0)
   let touched = false
@@ -262,7 +265,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
         if (hit) {
           const spied = leakFactions(k, state, b).includes(odds.faction)
           triggers.push({ point: 'weekly', where: { visit: odds.faction, base: b.id, ...(atShop ? { at_shop: true } : {}), ...(spied ? { spied: true } : {}) } })
-          lines.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
+          visits.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
         }
       }
     }
@@ -286,7 +289,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   for (const [npc, d] of dAff) if (d !== 0 && hasAff) changes.push({ op: 'meter', kind: 'affinity', key: npc, delta: d })
   for (const [npc, d] of dLoy) if (d !== 0 && hasLoy) changes.push({ op: 'meter', kind: 'loyalty', key: npc, delta: d })
   for (const npc of left) changes.push(...tagShift(k, state, npc, 'partner', 'ex'))
-  return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0, drops, hacks, beats }
+  return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0, drops, hacks, beats, visits }
 }
 
 // ---- 討債：欠繳滿 2 週起，每個週一一件（DOWNTIME 7.10 表「第 2 週」；使用者 2026-12-02、2026-12-03） ----
@@ -337,7 +340,11 @@ interface Mark {
   /** time.passed 擲好的主動上門與被駭（M7-npc-gaps） */
   drops?: Drop[]
   hacks?: Array<{ at: number; row: string }>
+  /** 擲中的勢力上門（v0.1.7 F20）：觸發點與句子，提交當下才決定上不上報告 */
+  visits?: { triggers: ReportTrigger[]; lines: string[] }
 }
+
+const isVisit = (t: ReportTrigger): boolean => t.point === 'weekly' && t.where?.visit !== undefined
 
 function marked(part: Mark['part'], from: GameTime, to: GameTime, rolled: boolean, rolls?: Rolled): Record<string, unknown> {
   return { [MARK]: { part, from, to, rolled, ...(rolls && rolls.drops.length > 0 ? { drops: rolls.drops } : {}), ...(rolls && rolls.hacks.length > 0 ? { hacks: rolls.hacks } : {}) } as Mark }
@@ -356,10 +363,12 @@ export function peopleDrafts(k: Kernel, state: GameState, from: GameTime, to: Ga
     const main = planPeople(k, state, from, to, true)
     if (main.emit) {
       const weekly = weeklyCrossings(from, to, k.timeRules).length > 0
-      const summary = main.lines.length > 0 ? main.lines.join('') : weekly ? '這一週家裡沒有什麼事。' : '家裡的人過了一天。'
+      const triggers = main.triggers.filter((t) => !isVisit(t))
+      const summary = main.lines.length > 0 ? main.lines.join('') : main.visits.length > 0 ? '家裡又過了一週。' : weekly ? '這一週家裡沒有什麼事。' : '家裡的人過了一天。'
       const data = marked('main', from, to, main.rolled, main)
+      if (main.visits.length > 0) (data[MARK] as Mark).visits = { triggers: main.triggers.filter(isVisit), lines: main.visits }
       const d = draftOf(state, weekly ? WEEKLY_ACTION : DAILY_ACTION, [], weekly ? 'weekly' : 'daily', summary, {
-        kind: weekly ? 'downtime' : 'social', ...(main.triggers.length > 0 ? { triggers: main.triggers } : {}), data,
+        kind: weekly ? 'downtime' : 'social', ...(triggers.length > 0 ? { triggers } : {}), data,
       })
       // 主動上門的拍子（給 B3 與事件；tag home.dropin）接在總結那一拍後面
       for (const beat of main.beats) d.timeline.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: beat.text, tag: beat.tag, data: beat.data })
@@ -378,6 +387,18 @@ export function peopleDrafts(k: Kernel, state: GameState, from: GameTime, to: Ga
     }
   }
   return out
+}
+
+/**
+ * report.before：擲中的勢力上門寫進家的週報告（觸發點與一句話；v0.1.7 F20）。帳單那一份（同一次提交、先於這一份）帶了討債或回收員的觸發點，
+ * 這一週就不擲上門：什麼都不補（使用者 2026-12-26）。
+ */
+export function visitBefore(state: GameState, draft: ReportDraft): { changes: Change[]; triggers: ReportTrigger[]; lines: string[] } | undefined {
+  const mark = draft.timeline[0]?.data?.[MARK] as Mark | undefined
+  if (!mark?.visits) return undefined
+  const at = toMinutes(mark.to)
+  const collected = state.reports.some((r) => r.action === 'bill.settle' && toMinutes(r.time.end) === at && (r.triggers ?? []).some((t) => t.point === 'bill_recovery' || t.where?.debt === true))
+  return collected ? undefined : { changes: [], ...mark.visits }
 }
 
 /** report.before：帶記號的草稿，用提交當下的狀態重算變更（和草稿的文字、觸發點是同一批事，只是不讀舊的狀態）。 */

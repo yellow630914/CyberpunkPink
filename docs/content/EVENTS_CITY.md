@@ -2874,7 +2874,7 @@
 - **類型**：麻煩；權重 3；7 天。
 - **開場**：門口站著一個西裝筆挺的年輕人，手上提著一盒高級和菓子，名片上的頭銜很長。他說上面很欣賞你的工作，只是有一筆帳需要你幫忙處理。
 - **選項**：
-  - 聽他說：`start_commission {}`（那家企業的抵帳活：做完 `hostility { key: $visit, amount: −30 }`，不給錢）。
+  - 聽他說：`start_commission { pay: 0, why: '不給錢，做完就抵掉那筆帳。', on_done: [{ kind: hostility, key: $visit, amount: −30 }] }`（那家企業的抵帳活：做完敵對值 −30，不給錢；v0.1.7 F20：原本一答應就先減 30、委託照給錢）。
   - 拒絕：`hostility { key: $visit, amount: 5 }`。
   - 偷偷錄音（隱匿 DC 13）：成功：素材一段（醜聞，之後可以拿去輿論戰）；失敗：他看到了，`hostility { key: $visit, amount: 5 }`。
 
