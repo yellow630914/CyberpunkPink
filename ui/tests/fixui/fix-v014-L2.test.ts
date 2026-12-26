@@ -61,7 +61,7 @@ describe('正文寫好立刻存「最近一局」', () => {
     step(x.e); await settle()
     expect(x.writes()).toBe(2)
   })
-  it('讀檔讀進來的正文不是剛寫的：照舊節流', async () => {
+  it('讀檔：立刻寫一次「最近一局」（v0.1.7 F19；不然馬上重新整理會回到讀檔之前），讀進來的正文不另外多寫一次', async () => {
     const x = await start()
     const raw = x.s.pack('手動').raw
     step(x.e); await settle()
@@ -70,7 +70,7 @@ describe('正文寫好立刻存「最近一局」', () => {
     expect(x.s.loadRaw(raw)).toBeNull(); await settle()
     const n = x.writes()
     expect(x.s.loadRaw(withText)).toBeNull(); await settle()
-    expect(x.writes()).toBe(n)
+    expect(x.writes()).toBe(n + 1)
   })
 })
 
