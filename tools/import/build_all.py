@@ -186,6 +186,16 @@ def write_formal(out: str, path: str = FORMAL_PATH) -> int:
     return len(text.encode('utf-8'))
 
 
+def held_quests(out: str) -> list[str]:
+    """被扣住沒進包的任務線：以前只印一行數字，整條線不見了也照樣寫正式包（v0.1.7 的 oth_ward）。"""
+    path = os.path.join(out, 'quest.partial.json')
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        held = json.load(f)['held']
+    return [f'任務線 {h["id"]} 沒進包（{h["doc"]}:{h["line"]}），原因看 quest.unresolved.json' for h in held]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='全量重轉並合成總包')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -197,6 +207,7 @@ def main(argv=None) -> int:
     print('all.pack.json：' + '、'.join(f'{k} {n}' for k, n in counts.items()))
     print(f'（共 {len(counts)} 種、{sum(counts.values())} 筆）')
     bad = pack_checks.problems(pack.read_pack(os.path.join(a.out, 'all.pack.json'))['content'])   # fix-long T2：不過就不寫正式包
+    bad += held_quests(a.out)
     if bad:
         print('\n'.join(['總包檢查不過：', *bad]), file=sys.stderr)
         return 1
