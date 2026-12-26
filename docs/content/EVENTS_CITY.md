@@ -1695,7 +1695,7 @@
 
 **這一節共用的寫法**：
 
-- **目擊數**是故事計數器 `mascot`（0～20，起始 0，宣告在 `engine/data/rules/counters.json`；AUDIT-events E28：原本寫的 `flag … +1` 不會累加，`flags_at [3, 6, 10]` 也沒有程式讀，全部改用計數器），玩家看不到。事件本身不加目擊，只有寫了 `counters { values: { mascot: N } }`（下面寫成「目擊 +N」）的結果才加，因為只有回頭看、拍下來、跟上去的人才算「看到了」；不回頭的人只聽到聲音。條件寫 `counter { key: mascot, min: N }`；到 3、6、10 時**不再立旗標**（`mascot_3`、`mascot_6`、`mascot_10` 取消），給特殊任務「看到氣球不要回頭」的階段用（STORY_QUESTS 第 8 節；那條線原本用 `mascot_3` 與 `mascot_6`，改成讀 `counter { key: mascot, min: 3 }` 與 `min: 6`；`mascot_10` 只讓下面幾件事件出現）。
+- **目擊數**是故事計數器 `mascot`（0～20，起始 0，宣告在 `engine/data/rules/counters.json`；AUDIT-events E28：原本寫的 `flag … +1` 不會累加，`flags_at [3, 6, 10]` 也沒有程式讀，全部改用計數器），玩家看不到。事件本身不加目擊，只有寫了 `counters { values: { mascot: N } }`（下面寫成「目擊 +N」）的結果才加，因為只有回頭看、拍下來、跟上去的人才算「看到了」；不回頭的人只聽到聲音。條件寫 `counter { key: story:mascot, min: N }`；到 3、6、10 時**不再立旗標**（`mascot_3`、`mascot_6`、`mascot_10` 取消），給特殊任務「看到氣球不要回頭」的階段用（STORY_QUESTS 第 8 節；那條線原本用 `mascot_3` 與 `mascot_6`，改成讀 `counter { key: story:mascot, min: 3 }` 與 `min: 6`；`mascot_10` 只讓下面幾件事件出現）。
 - **分階段**：每一件寫明它在哪一段的目擊數出現。0～2 是傳聞與遠遠的影子；3 以上，畫面與懸賞開始指向一條線；6 以上，失蹤過的人回來了；10 以上，牠們開始等你。
 - **跟上去失敗**：照 4.9 節的舊例，主角失去意識、醒在另一區、少一樣東西。寫法是 `move`（另一區的某處）、時間 +4 小時、物品 −1（隨機一件沒裝備的東西）、狀態「受驚」，不扣生命，不算戰敗。每一件直接展開成：`move { block: b_oldport_pier }`（醒在另一區，近似成舊港碼頭）、時間 +4 小時、`gear_take { group: carry, one: true }`（少一樣沒裝備的東西）、狀態「受驚」（「另一區的某處」沒有隨機街區的寫法，固定近似成舊港碼頭；「隨機一件沒裝備的東西」近似成攜帶格的一件）。
 - **打起來**是罕見的分支，只有少數幾件有：戰鬥的敵人是「吉祥物」（不會被誘惑，過載了也不停），戰敗照上一條「跟上去失敗」處理，不走成人的戰敗事件。敵人表還沒有吉祥物，暫時寫成 `fight { ranks: [minion, minion, minion] }`，戰敗的那一面見 BO。
@@ -1753,7 +1753,7 @@
 
 ### 監視器裡的一格（`ev_ms_cctv_frame`）
 
-- **在哪、條件**：吉祥物；`walk`；`stage`；夜晚（任何有監視器的街區，或委託副本裡主角在讀監視器的時候）；`requires: counter { key: mascot, min: 3 }`（目擊 3 以上）。
+- **在哪、條件**：吉祥物；`walk`；`stage`；夜晚（任何有監視器的街區，或委託副本裡主角在讀監視器的時候）；`requires: counter { key: story:mascot, min: 3 }`（目擊 3 以上）。
 - **類型**：傳聞；權重 5；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）（目擊數第一次到 3 之後的第一件目擊必定是這一件；「必定」沒有寫法，用最高的權重近似，見 BO）；重複間隔 36500 天（同一個存檔只出一次）。
 - **開場**：路邊的監視器螢幕在換畫面，有一格停得比別的久：凌晨三點的天井市場，一排玩偶裝站在打烊的攤位之間，最前面的是一隻兔子。畫面角落的時間是今天。
 - **選項**：
@@ -1763,7 +1763,7 @@
 
 ### 蜜糖會的懸賞單（`ev_ms_honey_bounty`）
 
-- **在哪、條件**：吉祥物；`walk`；四十二番街中城段・南（糖罐附近）；夜晚；`requires: counter { key: mascot, min: 3 }`（目擊 3 以上）。
+- **在哪、條件**：吉祥物；`walk`；四十二番街中城段・南（糖罐附近）；夜晚；`requires: counter { key: story:mascot, min: 3 }`（目擊 3 以上）。
 - **類型**：傳聞；權重 3；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）。
 - **開場**：糖罐門口的牆上，一個蜜糖會的姐妹正在貼新的懸賞單，單子上畫著一隻兔子的頭，底下列了十一個名字，最後一個的墨水還沒乾。她貼完轉過頭，問你最近有沒有在夜裡看到氣球。
 - **選項**：
@@ -1773,7 +1773,7 @@
 
 ### 一排玩偶裝（`ev_ms_row_of_suits`）
 
-- **在哪、條件**：吉祥物；`walk`；蜂巢天井市場、四十二番街下城段；深夜；`requires: all [ counter { key: mascot, min: 3 }, not any [夥伴列] ]`（目擊 3 以上；主角獨自；AUDIT-events E21、E28）。
+- **在哪、條件**：吉祥物；`walk`；蜂巢天井市場、四十二番街下城段；深夜；`requires: all [ counter { key: story:mascot, min: 3 }, not any [夥伴列] ]`（目擊 3 以上；主角獨自；AUDIT-events E21、E28）。
 - **類型**：傳聞；權重 3；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）。
 - **開場**：打烊的攤位之間站著三套玩偶裝，一隻熊、一顆桃子、一隻兔子，站成一排面對同一個方向。兔子的頭歪向左邊，另外兩個在同一秒也歪了過去。
 - **選項**：
@@ -1783,7 +1783,7 @@
 
 ### 回來的鄰居（`ev_ms_returned_neighbor`）
 
-- **在哪、條件**：吉祥物；`walk`；蜂巢四號塔（主角認識的人住的區，多半是蜂巢；近似成四號塔）；夜晚；`requires: counter { key: mascot, min: 6 }`（目擊 6 以上；名單上有一個失蹤過的人，原寫旗標 missing 加名字，旗標鍵不能帶變數，這一條先不寫，見 BO）。
+- **在哪、條件**：吉祥物；`walk`；蜂巢四號塔（主角認識的人住的區，多半是蜂巢；近似成四號塔）；夜晚；`requires: counter { key: story:mascot, min: 6 }`（目擊 6 以上；名單上有一個失蹤過的人，原寫旗標 missing 加名字，旗標鍵不能帶變數，這一條先不寫，見 BO）。
 - **類型**：傳聞；權重 5；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）（目擊數第一次到 6 之後的第一件目擊必定是這一件）。
 - **開場**：四號塔的走廊盡頭，一套舊舊的熊玩偶裝站在某戶失蹤鄰居的家門口，用熊掌慢慢地敲門，敲的是那位鄰居以前回家時的節奏。那位鄰居失蹤已經一個多月了。
 - **選項**：
@@ -1793,7 +1793,7 @@
 
 ### 冷庫的玩偶裝（`ev_ms_coldstore_suit`）
 
-- **在哪、條件**：吉祥物；`walk`；舊港倉庫區；夜晚；`requires: counter { key: mascot, min: 6 }`（目擊 6 以上）。
+- **在哪、條件**：吉祥物；`walk`；舊港倉庫區；夜晚；`requires: counter { key: story:mascot, min: 6 }`（目擊 6 以上）。
 - **類型**：傳聞；權重 3；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）。
 - **開場**：拆體客的廂型車停車場，一個拆體客把一顆兔子頭從後車廂拿出來兜售，說是從冷庫收來的，裡面的電路還是好的。玩偶頭的脖子那一圈，有一道縫死的拉鍊。
 - **選項**：
@@ -1804,7 +1804,7 @@
 
 ### 笑容考核（`ev_ms_smile_review`）
 
-- **在哪、條件**：吉祥物；`walk`；夜晚（任何街區）；`requires: all [ counter { key: mascot, min: 6 }, has_bridge {} ]`（目擊 6 以上；主角有橋）。
+- **在哪、條件**：吉祥物；`walk`；夜晚（任何街區）；`requires: all [ counter { key: story:mascot, min: 6 }, has_bridge {} ]`（目擊 6 以上；主角有橋）。
 - **類型**：傳聞；權重 2；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）。
 - **開場**：你的耳語收到一則沒有來源的推播，是一個粉紅色的圖示和一句話：「今天的你有好好笑嗎？」對面大樓的螢幕牆上，同一個圖示亮了一秒。
 - **選項**：
@@ -1814,7 +1814,7 @@
 
 ### 帝國座的燈泡（`ev_ms_teikokuza`）
 
-- **在哪、條件**：吉祥物；`walk`；四十二番街上城段（老劇院「帝國座」）；深夜；`requires: counter { key: mascot, min: 10 }`（目擊 10 以上）。
+- **在哪、條件**：吉祥物；`walk`；四十二番街上城段（老劇院「帝國座」）；深夜；`requires: counter { key: story:mascot, min: 10 }`（目擊 10 以上）。
 - **類型**：傳聞；權重 5；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）（目擊數第一次到 10 之後的第一件目擊必定是這一件）。
 - **開場**：帝國座的燈泡看板只剩一半會亮，今晚亮起來的燈泡排成一顆氣球的形狀。劇院的側門開著，門口站著那隻兔子，對你揮了一下手，轉身走進黑暗裡。
 - **選項**：
@@ -1824,7 +1824,7 @@
 
 ### 雨夜的排水口（`ev_ms_rain_drain`）
 
-- **在哪、條件**：吉祥物；`walk`；蜂巢天井市場的舊排水口、地下層的入口；`requires: all [ district_state { state: flood }, counter { key: mascot, min: 10 } ]`（原本「下雨的深夜，或城市的大事『淹水』進行中；目擊 10 以上」；AUDIT-events E20、E28）。
+- **在哪、條件**：吉祥物；`walk`；蜂巢天井市場的舊排水口、地下層的入口；`requires: all [ district_state { state: flood }, counter { key: story:mascot, min: 10 } ]`（原本「下雨的深夜，或城市的大事『淹水』進行中；目擊 10 以上」；AUDIT-events E20、E28）。
 - **類型**：傳聞；權重 3；`weight_mods: [{ if: flag { key: city_event:masquerade }, mult: 3 }]`（假面夜進行中 ×3）。
 - **開場**：雨水沿著天井市場的地面流向舊排水口，水面上漂著一串氣球，一顆接一顆被吸進黑暗裡。排水口的柵欄被打開了，柵欄上掛著一條黃色的蝴蝶結。
 - **選項**：
@@ -2888,14 +2888,24 @@
   - 開打：`fight { faction: $visit }`。
 
 ### 刺客（`hm_door_assassin`）
-- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, hostility { key: any, min: 80 } ]`（人在自己的據點；某勢力的敵對值 80 以上）。
+- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, hostility { key: any, min: 80 }, slept_within { hours: 0.5 } ]`（人在自己的據點；某勢力的敵對值 80 以上；剛睡醒。`rest` 坐著喘口氣也會擲，醒著的走下一件）。
 - **類型**：麻煩；權重 4；7 天。
-- **開場**：你在半夜醒來，不知道是因為聲音還是因為安靜。窗簾的下緣被風吹起來一角，可是你記得睡前關了窗。
+- **開場**：你忽然醒過來，不知道是因為聲音還是因為安靜。窗簾的下緣被風吹起來一角，可是你記得睡前關了窗。
 - **選項**：
   - 不動聲色地摸到武器（街頭直覺 DC 16）：成功：戰鬥（那個勢力的精英，在據點裡），你們先手；失敗：戰鬥，對方先手。
   - 叫醒同住的人（`need: home_resident {}`）：戰鬥（在據點裡），住戶加入。
   - 家用機娘在看家（`need: home_staff { effect: watch }`）：機娘先擋，戰鬥從對方的第二回合開始（看家而且沒被駭、有充電座，和闖空門先過關讀同一份）。
 - **篩選**：這件標 `combat`；戰鬥中沒有人會死，打輸照那個勢力的戰敗事件。
+
+### 不請自來的人（`hm_door_assassin_awake`）
+- **在哪、條件**：`rest`（在自己的據點坐著喘口氣）；`requires: all [ at_home, hostility { key: any, min: 80 }, not slept_within { hours: 0.5 } ]`（同上一件，人沒有在睡；開場不能寫成睡醒，fix-v017 F14）。
+- **類型**：麻煩；權重 4；7 天。
+- **開場**：你剛坐下來，就聽見一個不該有的聲音，很輕，像鞋底在地上轉了半圈。你沒有約人，門鎖旁邊卻多了一道新的刮痕。
+- **選項**：
+  - 不動聲色地摸到武器（街頭直覺 DC 16）：成功：戰鬥（那個勢力的精英，在據點裡），你們先手；失敗：戰鬥，對方先手。
+  - 叫同住的人過來（`need: home_resident {}`）：戰鬥（在據點裡），住戶加入。
+  - 家用機娘在看家（`need: home_staff { effect: watch }`）：機娘先擋，戰鬥從對方的第二回合開始（同上一件）。
+- **篩選**：同上一件。
 
 ### 有人來過（`hm_break_in`）
 - **在哪、條件**：`home`（自己的據點，一級以上；進家門）；`requires: all [ home_level { min: 1 }, not slept_within { hours: 24 } ]`（離開據點超過一天；近似：用「一天內沒在家睡過」代替「離開超過一天」；通知，不擋行動）。
@@ -3021,7 +3031,7 @@
   - 說你吃過了：$a 的親密度 −1。
 
 ### 半夜的談話（`hm_res_night_talk`）
-- **在哪、條件**：`rest`（自己的據點，睡下去之前；近似）；`requires: all [ at_home, home_resident { type: cohabit } ]`（人在自己的據點；有同居的人）。
+- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, home_resident { type: cohabit }, slept_within { hours: 0.5 } ]`（人在自己的據點；有同居的人；剛睡醒，坐著喘口氣不算）。
 - **類型**：慾望；權重 3；7 天。
 - **登場**：$a: { home: cohabit }（同居的人）。
 - **開場**：你在半夜醒來，旁邊的 $a 也還睜著眼睛，盯著天花板上投影窗的光。{他}小聲問你睡著了沒，說{他}有件事想了很久。
@@ -3095,7 +3105,7 @@
   - 打電話去白手套抱怨：女僕公會好感 −1。
 
 ### 家用機娘更新完韌體之後怪怪的（`hm_res_droid`）
-- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, home_staff { firmware: maker } ]`（人在自己的據點；家裡有家用機娘，付著原廠韌體的訂閱；`home_staff { firmware: maker }` 是在職、沒換成同人韌體的家用機娘，被駭或沒有充電座也還在付訂閱；換成同人韌體之後是 `firmware: doujin`）。
+- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, home_staff { firmware: maker }, slept_within { hours: 0.5 } ]`（人在自己的據點；剛睡醒，坐著喘口氣不算；家裡有家用機娘，付著原廠韌體的訂閱；`home_staff { firmware: maker }` 是在職、沒換成同人韌體的家用機娘，被駭或沒有充電座也還在付訂閱；換成同人韌體之後是 `firmware: doujin`）。
 - **類型**：麻煩；權重 2；7 天。
 - **開場**：你醒來時，家用機娘站在床邊看著你，手裡拿著一杯已經涼掉的咖啡。她說她從凌晨三點就站在這裡了，因為新的韌體要她「確認使用者的作息」。
 - **選項**：
@@ -3136,7 +3146,7 @@
 - **篩選**：住在蜂巢以外時，來的是那一區的中間人。
 
 ### 監視器半夜響了（`hm_sleep_alarm`）
-- **在哪、條件**：`rest`（自己的據點，睡下去之前；近似）；`requires: all [ at_home, home_mod { mod: camera } ]`（人在自己的據點；有監視器的改裝；camera 是 home_mods 的改裝 id，條件收不收改裝見 BM9）。
+- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, home_mod { mod: camera }, slept_within { hours: 0.5 } ]`（人在自己的據點；剛睡醒，坐著喘口氣不算；有監視器的改裝；camera 是 home_mods 的改裝 id，條件收不收改裝見 BM9）。
 - **類型**：麻煩；權重 2；7 天。
 - **開場**：手腕上的耳語把你震醒，監視器的畫面裡有一個戴兜帽的人蹲在你門前，正在拿一張卡片試門鎖的讀卡口。走廊的燈照不到他的臉。
 - **選項**：
