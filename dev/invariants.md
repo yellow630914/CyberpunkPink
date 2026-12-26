@@ -6438,3 +6438,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4961 | 開場的線不在很久的舊局裡纏著人 | v0.1.7 重驗（F25） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
 | 4962 | 地點裡的紀錄跟著更新 | v0.1.7 重驗（F25） | `ui/tests/fix/fix-v017-f25.test.ts` |
 | 4963 | 追蹤度不寫負數 | v0.1.7 重驗（F25） | `ui/tests/fix/fix-v017-f25.test.ts` |
+| 4964 | 欠繳週數只有一個，還清才歸零 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f26.pack.test.ts` |
+| 4965 | 討債的人寫明是緋櫻銀行的，嚇走失敗打的就是門口那兩個人 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f26.pack.test.ts` |
+| 4966 | 住處被鎖，站在門口睡的那一覺寫明家進不去；沒鎖的不寫 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f26.pack.test.ts` |
+| 4967 | 招募進來的零有槍，現實戰會開；舊存檔裡從沒拿過起始裝備的夥伴讀檔補一次，補過不再補 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f26.pack.test.ts` |
+| 4968 | 精簡版一次只展開一個人，入口的標題照樣寫這一場所有的人 | v0.1.7 重驗（F26） | `ui/tests/scene/fix-v017-f26-gate.test.ts` |
+| 4969 | 「一眼看出」：看不出什麼的人不列、都沒有就整欄不列；最敏感的部位寫得出來 | v0.1.7 重驗（F26） | `ui/tests/scene/fix-v017-f26-gate.test.ts` |
+| 4970 | 進場前先不做：那一則紀錄同一句只寫一次；真的有經過的戰報照畫 | v0.1.7 重驗（F26） | `ui/tests/scene/fix-v017-f26-gate.test.ts` |
+| 4971 | 「要先動手嗎」還沒選之前，這一段不結算 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f25.pack.test.ts` |

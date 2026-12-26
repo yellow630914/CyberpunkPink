@@ -12,6 +12,7 @@ import { Game, Sheet, clone, deriveRng, endBattle, meterOf, pointKey, sightOf } 
 import { allFeatures } from '../../src/features'
 import { chooseBranch, chooseFace, commissionRules, commissionView, readRun } from '../../src/features/commission'
 import { fallout } from '../../src/features/commission/close'
+import { standNear } from '../../src/features/commission/guards'
 import { runChange } from '../../src/features/commission/model'
 import type { CreationDraft } from '../../src/features/creation'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
@@ -189,5 +190,36 @@ describe('不變式 4961：F25：開場的線不在很久的舊局裡纏著人',
     expect(readStore(g.state).active.org_week1).toBeUndefined()
     expect(readStore(g.state).done.org_week1).toMatchObject({ ending: 'lapsed' })
     expect(g.state.money.cash).toBe(cash)
+  })
+})
+
+describe('不變式 4971：F26：「要先動手嗎」還沒選之前，這一段不結算', () => {
+  it('人已經站在要走到的那一格、卡還開著：不接里程碑；選完才接', () => {
+    const g = formal()
+    enter(g, 'fc_maids_c_1')
+    const run = readRun(g.state)!
+    put(g, [runChange({ ...run, stage: 3, step: 'face' })])
+    g.commit(chooseFace(g.k, g.state, 'meat'))
+    if (readRun(g.state)!.step === 'branch') g.commit(chooseBranch(g.k, g.state, 'assault'))
+    const r = readRun(g.state)!
+    expect(r).toMatchObject({ stage: 3, step: 'play' })
+    const star = commissionView(g.k, g.state)!.goal!.at!
+    put(g, [{ op: 'map.at', to: { map: r.map!, sheet: star.sheet, x: star.at[0], y: star.at[1] } } as Change])
+    g.state.maps.instances[r.map!]!.ext = { ...g.state.maps.instances[r.map!]!.ext, contact: { group: 'main' } } as never
+    // 走一格之後的 report.after：這一段有沒有接結算
+    const settled = (): boolean => g.k.hooks.run('report.after', { state: g.state, report: { ...g.state.reports.at(-1)!, action: 'explore.step', changes: [], triggers: [] } } as never)
+      .flatMap((h) => (h.result ?? []) as Rec[]).some((d) => d.action === 'commission.milestone')
+    expect(settled()).toBe(false)
+    const { contact: _c, ...ext } = g.state.maps.instances[r.map!]!.ext as Rec
+    g.state.maps.instances[r.map!]!.ext = ext as never
+    expect(settled()).toBe(true)
+  })
+
+  it('指到守衛旁邊時，有別格可站就不站在目標上；只剩那一格才站', () => {
+    const open = new Sheet({ id: 's', size: [3, 3], layout: ['...', '...', '...'] } as never)
+    expect(standNear(open, [1, 1])).toEqual([1, 0])
+    expect(standNear(open, [1, 1], { goals: [[1, 0]], avoid: [[1, 0]] })).not.toEqual([1, 0])
+    const one = new Sheet({ id: 's', size: [1, 2], layout: ['.', '.'] } as never)
+    expect(standNear(one, [0, 1], { goals: [[0, 0]], avoid: [[0, 0]] })).toEqual([0, 0])
   })
 })

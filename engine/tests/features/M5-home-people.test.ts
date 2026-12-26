@@ -993,7 +993,7 @@ describe('上門與曝光', () => {
     expect(main(g).arrears).toBe(2)
     expect(debts()).toHaveLength(1)
     expect(debts()[0]!.triggers).toContainEqual({ point: 'weekly', where: { debt: true, base: 'r_two' } })
-    expect(debts()[0]!.outcome.summary).toContain('房租欠了 2 週，討債的人會上門')
+    expect(debts()[0]!.outcome.summary).toContain('欠繳 2 週：討債人上門。')
     // 之後每個週一照樣一件
     advanceTo(g, 21)
     expect(main(g).arrears).toBe(3)

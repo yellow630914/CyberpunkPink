@@ -106,13 +106,16 @@ export function mainGuardText(k: NameKernel, def: Pick<CommissionEntry, 'target_
  * 站守衛的格子（o.blocked）當作走不過去、上鎖的門當作打得開，從那一格走得到 o.goals 的格子（★）的優先，其次是走得到出入口（E、X、連接格），
  * 兩者都沒有時取走得到的格子最多的一格；同分取順序在前的。（以前一律取第一個：押金第 2 段站到 (7,1)，四周是牆、掩體和守衛，選「繞過去」後守衛那一格還擋路，哪裡都去不了。）
  */
-export function standNear(sheet: Sheet, at: readonly [number, number], o?: { blocked?: ReadonlyArray<readonly [number, number]>; goals?: ReadonlyArray<readonly [number, number]> }): [number, number] | null {
+export function standNear(sheet: Sheet, at: readonly [number, number], o?: { blocked?: ReadonlyArray<readonly [number, number]>; goals?: ReadonlyArray<readonly [number, number]>; avoid?: ReadonlyArray<readonly [number, number]> }): [number, number] | null {
   const cands: Array<[number, number]> = []
   for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
     const x = at[0] + dx
     const y = at[1] + dy
     if (sheet.walkable(x, y)) cands.push([x, y])
   }
+  // 有別格可站就不站在目標上（o.avoid；不然走到就算完成的段，一站過去就做完了；v0.1.7 重驗）
+  const free = cands.filter(([x, y]) => !(o?.avoid ?? []).some((a) => a[0] === x && a[1] === y))
+  if (free.length > 0) cands.splice(0, cands.length, ...free)
   if (!o || cands.length <= 1) return cands[0] ?? null
   const key = (x: number, y: number): string => `${x},${y}`
   const blocked = new Set((o.blocked ?? []).map(([x, y]) => key(x, y)))

@@ -265,7 +265,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
         if (hit) {
           const spied = leakFactions(k, state, b).includes(odds.faction)
           triggers.push({ point: 'weekly', where: { visit: odds.faction, base: b.id, ...(atShop ? { at_shop: true } : {}), ...(spied ? { spied: true } : {}) } })
-          visits.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
+          visits.push(`${factionName(k, odds.faction)}的人找上門來了。`)
         }
       }
     }
@@ -296,7 +296,8 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
 
 /**
  * report.before：帳單結算那一份（bill.settle）接上討債的觸發點。看的是這個週一結完「之後」的欠繳週數（帳單變更裡最後一份家園狀態，沒有就看現在的）：
- * 家的欠繳週數 ≥ debt_arrears（預設 2）就帶 { point: 'weekly', where: { debt: true, base } }，報告補一句；補齊（欠繳歸零）就停。
+ * 欠繳週數 ≥ debt_arrears（預設 2）就帶 { point: 'weekly', where: { debt: true, base } }，報告補一句；補齊（欠繳歸零）就停。
+ * 週數用帳單的那一個（觸發點 weekly 的 where.overdue；帳單那一句已經寫了幾週，這裡不再寫一次；v0.1.7 F26），房租自己欠得比較久時看房租的。
  * 欠 1 週再欠 1 週、結完剛好 2 週的那個週一就來，不用等到下一個週一。一次跨好幾個週一時每週的帳單各是一份報告，各自看自己那一週。
  */
 export function debtBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; triggers: ReportTrigger[]; lines: string[] } | undefined {
@@ -306,16 +307,17 @@ export function debtBefore(k: Kernel, state: GameState, draft: ReportDraft): { c
   const h = readHome(state)
   const home = h.main ? h.bases[h.main] : undefined
   if (!home) return undefined
+  const overdue = (draft.triggers ?? []).find((t) => t.point === 'weekly')?.where?.overdue
   let arrears = home.arrears
   for (const c of draft.changes) {
     if (c.op !== 'ext' || c.key !== EXT || !isRecord(c.value)) continue
     arrears = readHome({ ext: { [EXT]: c.value } }).bases[home.id]?.arrears ?? arrears
   }
-  if (arrears < homeRules(k).people.debt_arrears) return undefined
+  if (Math.max(arrears, typeof overdue === 'number' ? overdue : 0) < homeRules(k).people.debt_arrears) return undefined
   const atShop = ownShopHere(k, state) !== null
   // 債權人（M7-engine-G BM9）：房租的債權人（home_rule 的 rent_creditor，沒寫是緋櫻銀行）；勢力查得到才帶，事件用 $creditor 指那一方
   const creditor = rentCreditor(k)
-  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}), ...(creditor ? { creditor } : {}) } }], lines: [`房租欠了 ${arrears} 週，討債的人會上門。`] }
+  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}), ...(creditor ? { creditor } : {}) } }], lines: draft.outcome.summary.includes('討債人上門') ? [] : ['討債的人會上門。'] }
 }
 
 // ---- 在家待滿 3 小時 ----

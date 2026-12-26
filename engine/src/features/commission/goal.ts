@@ -159,7 +159,7 @@ export function skipStand(k: Kernel, run: Run, sheet: Sheet, plan: { guards: Rec
     // 不能站進死角（0lh-A；guards.ts 的 standNear）：守衛站的格子走不過去，要從站的地方走得到 ★（或出入口）
     const posts = Object.values(plan.guards).flatMap((g) => ((g as { members?: Array<{ post: string }> }).members ?? []).map((m) => sheet.marker(m.post)?.at).filter((a): a is [number, number] => !!a))
     const goals = star && star.sheet === sheet.def.id ? [star.at] : []
-    return { sheet: sheet.def.id, at: standNear(sheet, plan.post.at, { blocked: posts, goals }) ?? [plan.post.at[0], plan.post.at[1]], to: 'guard' }
+    return { sheet: sheet.def.id, at: standNear(sheet, plan.post.at, { blocked: posts, goals, avoid: goals }) ?? [plan.post.at[0], plan.post.at[1]], to: 'guard' }
   }
   const face = faceOf(run, run.stage, 'meat')
   const def = star && face && isText(face.map) ? mapDef(k, face.map).sheets.find((s) => s.id === star.sheet) : undefined

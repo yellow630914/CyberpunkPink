@@ -5,7 +5,7 @@
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, crossings, effectCtx, fromMinutes, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { BillLine, PlanLine, SettledLine, WeekPlan } from './model'
-import { RECOVERY_EVENT, RECOVERY_POINT, STEPS, STEP_TEXT, billPreview, billRules, currentLines, owedTotal, planWeek, readBills, writeBills } from './model'
+import { RECOVERY_EVENT, RECOVERY_POINT, STEPS, STEP_TEXT, billPreview, billRules, collectLines, currentLines, owedTotal, planWeek, readBills, weekOf, writeBills } from './model'
 
 // ---- 掛點（兩邊不互相 import：型別用 declare module 補在核心的掛點表上；別的功能直接 hooks.on 這兩個名字） ----
 
@@ -67,7 +67,7 @@ export function signDebt(k: Kernel, state: GameState): { changes: Change[]; line
     const signed = clone(state)
     k.changes.applyAll(signed, changes)
     const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, signed, { source: 'builtin' }))
-    if (off.errors.length === 0) { changes.push(...off.changes); lines.push(...off.lines) }
+    if (off.errors.length === 0 && off.changes.length > 0) { changes.push(...off.changes); lines.push(...off.lines) }
   }
   return { changes, lines }
 }
@@ -75,9 +75,9 @@ export function signDebt(k: Kernel, state: GameState): { changes: Change[]; line
 function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameState): { changes: Change[]; lines: string[]; recovery: boolean } {
   const wants: Array<Record<string, unknown>> = []
   const before = readBills(state).overdue
-  if (plan.overdue === 1 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: true, why: DEBT_LOCK_WHY })
+  if (plan.short && plan.overdue === 1 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: true, why: DEBT_LOCK_WHY })
   if (plan.overdue === 0 && before > 0 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY })
-  const recovery = plan.overdue >= STEPS.length && owedTotal(plan.next) > 0 && k.effects.has('event_seed') && k.content.hasKind('event') && k.content.has('event', RECOVERY_EVENT) && !bound(k, after)
+  const recovery = plan.short && plan.overdue >= STEPS.length && owedTotal(plan.next) > 0 && k.effects.has('event_seed') && k.content.hasKind('event') && k.content.has('event', RECOVERY_EVENT) && !bound(k, after)
   if (recovery) wants.push({ kind: 'event_seed', id: RECOVERY_EVENT })
   const out: { changes: Change[]; lines: string[]; recovery: boolean } = { changes: [], lines: [], recovery }
   // 一筆一筆各自解：一筆格式不對不連累另一筆
@@ -86,7 +86,8 @@ function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameSta
     const res = k.effects.resolve([want as never], effectCtx(k, after, { source: 'builtin' }))
     if (res.errors.length > 0) continue
     out.changes.push(...res.changes)
-    out.lines.push(...res.lines.filter((x) => x.length > 0))
+    // 沒有東西可鎖、可解（身上沒有帶授權鎖的件）就不寫那一句（v0.1.7 F26）
+    if (res.changes.length > 0) out.lines.push(...res.lines.filter((x) => x.length > 0))
   }
   return out
 }
@@ -114,7 +115,7 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
     const names = dues.filter((l) => l.unpaid > 0).map((l) => l.name)
     parts.push(`，${names.join('、')}沒付成（欠 ${sum(dues.map((l) => l.unpaid))}）。欠繳 ${plan.overdue} 週：${STEP_TEXT[STEPS[Math.min(plan.overdue, STEPS.length) - 1]!]}。`)
   } else {
-    parts.push('。')
+    parts.push(plan.overdue > 0 ? `，寬限中的這週不收，還是欠繳 ${plan.overdue} 週。` : '。')
   }
   if (plan.merged) {
     const name = k.content.get<ContentEntry & { name?: string }>('faction', plan.merged.to)?.name ?? plan.merged.to
@@ -132,6 +133,37 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
   return draftOf(state, 'bill.settle', changes, plan.short ? 'short' : 'paid', parts.join(''), {
     timeline, narration: { results: lines }, triggers: [{ point: 'weekly', where: { overdue: plan.overdue } }, ...(step.recovery ? [{ point: RECOVERY_POINT, where: { overdue: plan.overdue } }] : [])],
   })
+}
+
+/**
+ * report.before：別的功能自己付清了欠款（bills.writeoff；補繳房租）。銷掉之後沒有還沒併債的欠款、也沒有別的項目還欠著，就是還清了：
+ * 欠繳歸零、因為欠債鎖住的解開，不用等下一個週一（v0.1.7 F26）。
+ */
+export function paidOff(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines?: string[] } | undefined {
+  if (!draft.changes.some((c) => c.op === 'bills.writeoff') || readBills(state).overdue === 0) return undefined
+  const after = clone(state)
+  k.changes.applyAll(after, draft.changes)
+  const b = readBills(after)
+  if (b.arrears > 0 || behindWeeks(k, after) > 0) return undefined
+  const changes: Change[] = [writeBills({ ...b, overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null }]
+  if (!k.effects.has('cyber_lock')) return { changes }
+  k.changes.applyAll(after, changes)
+  const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, after, { source: 'builtin' }))
+  return off.errors.length === 0 && off.changes.length > 0 ? { changes: [...changes, ...off.changes], lines: off.lines } : { changes }
+}
+
+/** 各功能的項目裡欠最久的是幾週（BillLine.behind；玩家停掉的不算欠）。 */
+function behindWeeks(k: Kernel, state: GameState): number {
+  const { stopped } = readBills(state)
+  return Math.max(0, ...collectLines(k, state, weekOf(k, state.time)).filter((l) => l.kind === 'due' && !stopped.includes(l.id)).map((l) => l.behind ?? 0))
+}
+
+/** save.loaded：以前寬限的那一週會把欠繳週數歸零，和住處記的對不上（帳單 2 週、房租 4 週）；讀檔時對齊成欠得比較久的那個（v0.1.7 F26）。 */
+export function repairOverdue(k: Kernel, state: GameState): Change[] | undefined {
+  const b = readBills(state)
+  const weeks = behindWeeks(k, state)
+  if (weeks <= b.overdue) return undefined
+  return [writeBills({ ...b, overdue: weeks }), { op: 'flag', key: 'bill_overdue', value: weeks }, { op: 'flag', key: 'bill_step', value: STEPS[Math.min(weeks, STEPS.length) - 1]! }]
 }
 
 const inCommission = (k: Pick<Kernel, 'activity'>, state: GameState): boolean => k.activity.active(state).some((a) => a.kind === 'commission')

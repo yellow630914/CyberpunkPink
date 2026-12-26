@@ -67,8 +67,10 @@ const gate = computed(() => e.scene.gate())
 /** 進場景之前那一次互動的擲骰結果（0fr C13）：確認框最上面先交代 */
 const before = computed(() => resultBeforeScene(e.state.reports))
 const showGate = computed(() => !!v.value && !debrief.value && e.scene.skipBlock() === null && entered.value !== v.value.id && route.query.gate !== '0')
+/** 精簡版一次只展開一個對象：標題寫這一場所有的人（摘要的 with 與旁邊的圈），不只展開的那一個（v0.1.7 F26） */
 const gateTitle = computed(() => {
-  return solo.value ? '你想一個人待一會' : `${theirName.value}就在眼前`
+  const here = [...(gate.value?.with ?? []), ...(gate.value?.circles ?? []).flat()].filter((x) => x.id !== pc.value?.id).map((x) => x.name)
+  return solo.value ? '你想一個人待一會' : `${[...new Set(here)].join('、') || theirName.value}就在眼前`
 })
 
 // ---- 進行中 ----

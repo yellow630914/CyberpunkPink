@@ -137,3 +137,15 @@ export function repairKitWear(k: Kernel, state: GameState): Change[] | undefined
   }
   return out.length > 0 ? out : undefined
 }
+
+/**
+ * 舊存檔的補發（v0.1.7 F26；掛 save.loaded）：在名冊上、卻從來沒給過起始裝備（沒有 kit_given）的夥伴，照進名冊那一次的規矩補一次。
+ * 沒有的話潛網者在現實戰裡兩手空空，每回合什麼都不做。格子已經有東西的不蓋掉，多的留在背包。不是報告，只回變更。
+ */
+export function repairKit(k: Kernel, state: GameState): Change[] | undefined {
+  if (!k.conditions.kinds().includes('in_roster')) return undefined
+  const joined = Object.keys(state.actors).filter((who) => who !== state.pc && !state.flags[`${KIT_FLAG}${who}`]
+    && k.conditions.test({ kind: 'in_roster', who } as never, { state, stats: k.stats, timeRules: k.timeRules }))
+  const out = kitAfterJoin(k, state, joined.map((who) => ({ op: 'roster.join', who }) as Change))
+  return out ? out.flatMap((r) => r.changes) : undefined
+}

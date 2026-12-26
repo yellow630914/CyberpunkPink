@@ -48,7 +48,7 @@ import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, commissionRules, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
-import { achieved, alertRiseChanges, enterDraft, finish, goalView, milestone, preMapAlertChanges, pressureDraft } from './run'
+import { achieved, alertRiseChanges, contactPending, enterDraft, finish, goalView, milestone, preMapAlertChanges, pressureDraft } from './run'
 import { questBonusOf, questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
@@ -223,7 +223,7 @@ export const commissionFeature: Feature = {
         if (out.length > 0) return out
         // 進圖那一刻目標就已經達成（0la-A：接著上一段走，這裡的守衛前面已經打倒了、人就在 ★ 旁邊；或人已經站在要走到的地方）：直接接里程碑，不必再動一步
         // （進圖那一步有事（被看到）時，那一份報告套用之後下面照舊會問）
-        if (!state.battle && achieved(k, state, run)) return [milestone(k, state)]
+        if (!state.battle && !contactPending(state, run) && achieved(k, state, run)) return [milestone(k, state)]
         return undefined
       }
       if (run.step === 'done') return report.action === 'commission.finish' ? undefined : [finish(k, state)]
@@ -234,7 +234,8 @@ export const commissionFeature: Feature = {
       // 一起回兩份的話，pressure 底下的那一輪已經接過 milestone，後面那一份會再結算一次同一個階段
       const pressure = pressureDraft(k, state, run)
       if (pressure) return [pressure]
-      if (achieved(k, state, run)) return [milestone(k, state)]
+      // 「要先動手嗎」還沒選：不先結算（人被指到守衛旁邊、那一格剛好就是目標時，仗還沒決定要不要打；v0.1.7 重驗）
+      if (!contactPending(state, run) && achieved(k, state, run)) return [milestone(k, state)]
     })
   },
 

@@ -8,6 +8,7 @@
 //   內容  bill_rule（id: default，蓋掉內建的規則數字；格式見 model.ts 的 BillRules）
 //   掛點  bill.collect、bill.settled（這個功能宣告，型別在 settle.ts；別的功能直接 hooks.on，不 import 這裡）
 //   掛鉤  time.passed（順序 10）：週一 06:00 的結算、週日 20:00 的提醒；人在副本裡（commission 活動進行中）先記成到期，出來之後的下一次才結（G3）
+//         report.before（補繳銷帳之後還清了：欠繳歸零、解鎖）；save.loaded（舊存檔的欠繳週數對齊住處記的；v0.1.7 F26）
 //   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 的補繳房租用）
 //   效果  bill：{ item, amount }（這一週那一項加減，不超過那一項的一半）或 { name, amount, weeks, pay }（加一個新的項目）；
 //         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）；
@@ -29,7 +30,7 @@ import type { Change, Condition, Effect, EffectCtx, EffectStepCtx, Feature, Game
 import { clone, effectLevel, formatAmount, isSafeInt, moneyCap, toMinutes } from '../../core'
 import type { Debt, ExtraItem, PayWith, Pool } from './model'
 import { EXT, OWNER, PAY_WITH, RECOVERY_EVENT, RULE_KIND, WEEKS_MAX, billRules, currentLines, debtPayOf, isText, owedTotal, readBills, ruleProblems, weeksText } from './model'
-import { bound, signDebt, weeklyDrafts } from './settle'
+import { bound, paidOff, repairOverdue, signDebt, weeklyDrafts } from './settle'
 import { pendingAnswer } from './pending'
 
 export { DEFAULT_BILL_RULES, STEPS, STEP_TEXT, billPreview, billRules, blankBills, collectLines, currentLines, nextMondayMinutes, planWeek, readBills, weekOf } from './model'
@@ -98,13 +99,22 @@ export const billsFeature: Feature = {
       describe: (c, s) => `帳單寬限：${lineName(k, s, c.item)}`,
     })
     // 銷帳（M5 收尾修正批；home 補繳房租用）：別的功能自己把欠的錢付清了，這裡把累積的欠款扣掉同一個數，下一週付清時才不會把它又轉成債（重複收）。
-    // 只動欠款（arrears），不動欠繳週數：之後照帳單自己的算法，這一週付清就歸零、解開鎖住的東西。
+    // 已經併成債的（merged）：欠款不夠扣的部分從那幾筆債的本金扣，扣完的那筆拿掉（補繳了房租，同一筆錢不再留在債裡；v0.1.7 F26）。事件給的債不動。
+    // 銷完沒有欠的了，欠繳週數歸零與解開鎖住的東西由 report.before 的 paidOff 接（v0.1.7 F26）。
     k.changes.register<Change & { amount: number }>({
       op: 'bills.writeoff', owner: OWNER,
       validate: (_s, c) => (isSafeInt(c.amount) && c.amount > 0 ? [] : ['amount 要是大於 0 的整數']),
       apply(state, c) {
         const b = readBills(state)
+        let left = Math.max(0, c.amount - b.arrears)
         b.arrears = Math.max(0, b.arrears - c.amount)
+        for (const d of b.debts) {
+          if (d.merged !== true || left <= 0) continue
+          const off = Math.min(left, d.principal)
+          d.principal -= off
+          left -= off
+        }
+        b.debts = b.debts.filter((d) => d.principal > 0)
         store(state, b)
       },
       describe: (c) => `帳單：銷掉欠款 ${c.amount}`,
@@ -262,6 +272,8 @@ export const billsFeature: Feature = {
 
     // ---- 結算（順序 10：帳單 10、敵對值的消退 12、名冊的每週 14、NPC 自己的日子 16、導演 20） ----
     // 待處理清單（掛點 pending.list；pending.ts）：欠繳與副本裡記著還沒結的週一
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => paidOff(k, state, draft))
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairOverdue(k, state))
     k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(k, state))
 
     k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {

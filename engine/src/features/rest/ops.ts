@@ -335,7 +335,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   const wake = wakeText(fromMinutes(toMinutes(state.time) + length.minutes), k.timeRules)
   // 睡在自己的住處寫明是自己的（L12 0572：請求只有設施名，正文寫成別人的地方）；查不到設施名時 spot.name 就是「自己的住處」
   const sleptAt = spot.id === 'home' && spot.name !== '自己的住處' ? `自己的住處「${spot.name}」` : spot.name
-  lines.push(`你在${sleptAt}睡了一覺（${spanText(length.minutes)}）${cleared ? `，${cleared}` : ''}。${wake}${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
+  // 站在自己的住處卻進不去（門鎖因為欠租被換掉）：先寫為什麼睡在外面（v0.1.7 F26）
+  const shut = spot.id === 'wild' && asks(k, state, { kind: 'home_locked' }) ? `自己的住處「${standingName(k, state) ?? '家'}」門鎖被換掉了，你進不去，只能露宿。` : ''
+  lines.push(`${shut}${spot.id === 'wild' ? '你露宿了一晚' : `你在${sleptAt}睡了一覺`}（${spanText(length.minutes)}）${cleared ? `，${cleared}` : ''}。${wake}${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
   for (const g of gained) lines.push(healLine(nameOf(state, g.id), g.hp, 'sleep', g.capped, badlyHurt(state, g.id)))
   const beats: TimelineBeat[] = lines.map((text, i) => ({
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.sleep' : 'rest.heal',

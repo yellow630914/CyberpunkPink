@@ -444,7 +444,7 @@ export function payArrearsDraft(k: Kernel, state: GameState, base?: string, opts
 /** 帳單項目的 id：家是 rent（M2 以來都叫這個），安全屋是 rent:<id>。 */
 export const rentLineId = (h: HomeState, b: Pick<Base, 'id'>): string => (h.main === b.id ? 'rent' : `rent:${b.id}`)
 
-type RentLine = { id: string; owner: string; name: string; kind: 'due'; amount: number; order: number; pay: 'cred' | 'cash' | 'either' }
+type RentLine = { id: string; owner: string; name: string; kind: 'due'; amount: number; order: number; pay: 'cred' | 'cash' | 'either'; behind?: number }
 
 /** 帳單裡每一處一項：租的是房租、買斷的是管理費；金額是 0 的不收。 */
 export function rentLines(k: Kernel, state: GameState): RentLine[] {
@@ -455,7 +455,7 @@ export function rentLines(k: Kernel, state: GameState): RentLine[] {
     const amount = weeklyCharge(k, b)
     if (amount <= 0) continue
     const r = residenceEntry(k, b.residence)
-    out.push({ id: rentLineId(h, b), owner: 'home', name: `${nameOf(k, b)}的${b.owned ? '管理費' : '房租'}`, kind: 'due', amount, order: rules.rent_order, pay: r ? billPayOf(r) : 'cred' })
+    out.push({ id: rentLineId(h, b), owner: 'home', name: `${nameOf(k, b)}的${b.owned ? '管理費' : '房租'}`, kind: 'due', amount, order: rules.rent_order, pay: r ? billPayOf(r) : 'cred', ...(b.arrears > 0 ? { behind: b.arrears } : {}) })
   }
   return out
 }
