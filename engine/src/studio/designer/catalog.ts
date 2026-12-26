@@ -4,11 +4,14 @@
 import type {
   DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
-import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, isAdultDesign } from '../../shell/ai/questDesigner'
+import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_DESIGNER_TASK, isAdultDesign } from '../../shell/ai/questDesigner'
 import type { TextFold } from '../../core'
-import { textHas } from '../../core'
+import { NPC_DESC_FIELDS, textHas } from '../../core'
 import type { WorldView } from '../world/types'
-import { DESIGNER_ENEMIES_MAX, DESIGNER_ITEMS_MAX, DESIGNER_ITEM_CATEGORIES } from './types'
+import { findEntry, winnerOf } from '../world/view'
+import {
+  DESIGNER_ENEMIES_MAX, DESIGNER_INTRO_FIRST, DESIGNER_INTRO_REST, DESIGNER_ITEMS_MAX, DESIGNER_ITEM_CATEGORIES, DESIGNER_PERSON_QUESTS, DESIGNER_QUEST_LINE,
+} from './types'
 
 type Rec = Record<string, unknown>
 
@@ -49,16 +52,111 @@ function standsInMeat(all: ReadonlyMap<string, Rec>, e: Rec): boolean {
 
 const gradeOf = (e: Rec): number | undefined => (typeof e.grade === 'number' ? e.grade : undefined)
 
-/** 點名的人的描述（DATA 1.4 的描述欄位，有才寫）。 */
-function personText(n: Rec): string {
+// ---- 點名的人的介紹（SD-1；dev/work/quest-designer-v2.md 6.1 節）----
+// 描述欄位（DATA 1.4）→ 沒有就帶寫他的世界書條目 → 都沒有就一句話的身分；再附已經有他的任務線。字原樣送，只照長度截，不看內容（最高準則）。
+// 出現條件與保密照遊戲裡的（features/lore/answer.ts、features/npcs/describe.ts）；這裡沒有局面，要旗標或沉溺才揭露的當成還沒揭露，不送。
+
+/** 描述欄位的順序：設計任務用得到的在前，外觀與穿著放最後（超過上限時先截掉）。 */
+const LOOKS: readonly string[] = ['appearance', 'outfit']
+const DESC_ORDER = [...NPC_DESC_FIELDS.filter((f) => !LOOKS.includes(f.id)), ...NPC_DESC_FIELDS.filter((f) => LOOKS.includes(f.id))]
+
+const chars = (s: string): string[] => Array.from(s)
+
+/** 前 max 個字，截在句尾或行尾；後半段都沒有句尾就硬截。 */
+function head(text: string, max: number): string {
+  const all = chars(text)
+  if (all.length <= max) return text
+  const cut = all.slice(0, max).join('')
+  let end = 0
+  for (const m of cut.matchAll(/[。！？!?\n][」』”’）)]*|\.(?=\s)/gu)) end = m.index + m[0].length
+  return (end >= cut.length / 2 ? cut.slice(0, end) : cut).trimEnd()
+}
+
+/** 揭露條件（世界書的 gate、人物的 secret.gate）：有寫旗標或沉溺下限就是還沒揭露。 */
+const gated = (gate: unknown): boolean => isRec(gate) && (strs(gate.flags).length > 0 || (typeof gate.minSink === 'number' && gate.minSink > 0))
+
+/** 人物資料的描述欄位，一行一項；都沒寫是空字串。 */
+function descText(n: Rec, names: ReadonlyMap<string, string>, adult: boolean): string {
   const lines: string[] = []
-  const fields: Array<[string, string]> = [['personality', '性格'], ['wants', '想要'], ['fears', '怕'], ['work', '本業']]
-  for (const [key, label] of fields) {
-    const v = n[key]
-    const text = typeof v === 'string' ? v : Array.isArray(v) ? strs(v).join('、') : ''
-    if (text.trim() !== '') lines.push(`${label}：${text}`)
+  for (const f of DESC_ORDER) {
+    const v = n[f.id]
+    if (f.adult && !adult) continue
+    let text = typeof v === 'string' ? v : strs(v).join('／')
+    if (f.special === 'secret') text = isRec(v) && isRec(v.gate) && !gated(v.gate) ? str(v.text) : ''
+    else if (f.special === 'knows') {
+      text = (Array.isArray(v) ? v : []).filter(isRec).filter((x) => names.has(str(x.npc)) && str(x.rel) !== '').map((x) => `${names.get(str(x.npc))}（${str(x.rel)}）`).join('、')
+    }
+    if (text.trim() !== '') lines.push(`${f.name}：${text}`)
   }
-  return lines.length > 0 ? lines.join('\n') : `說明：${str(n.note) || '（沒有）'}`
+  return lines.join('\n')
+}
+
+/** 名字的寫法：全名，和「・」隔開的每一段（兩個字以上）。 */
+const nameParts = (name: string): string[] => [name, ...name.split(/[・·\s]+/u).filter((x) => chars(x).length >= 2)].map((x) => x.trim().toLowerCase()).filter((x) => x !== '')
+
+/** 這個條目寫的是不是他（和 features/lore/answer.ts 的 ownersOf 同一套）：標題就是他的名字、第一個關鍵字是他，或別的關鍵字是他而且標題也寫著。 */
+function isAbout(e: Rec, names: readonly string[]): boolean {
+  const title = (str(e.name).trim() || str(e.comment).trim()).toLowerCase()
+  return title === names[0] || strs(e.key).map((k) => k.trim().toLowerCase()).some((k, i) => names.includes(k) && (i === 0 || title.includes(k)))
+}
+
+/** 寫這個人的世界書條目，現在就看得到的：同一個包寫的在前，再照 order、uid。short 時有短版的用短版。沒有是空字串。 */
+function loreText(view: WorldView, n: Rec, adult: boolean, short: boolean): string {
+  const names = nameParts(str(n.name))
+  if (names.length === 0) return ''
+  const home = findEntry(view, 'npc', str(n.id))
+  const pack = home ? winnerOf(home).pack : ''
+  const num = (v: unknown, or: number): number => (typeof v === 'number' ? v : or)
+  const hits: Array<{ own: number; order: number; uid: number; text: string }> = []
+  for (const w of (view.kinds.lore_entry ?? []).map(winnerOf)) {
+    const e = w.entry as Rec
+    const cpp = isRec(e.extensions) && isRec(e.extensions.cpp) ? e.extensions.cpp : {}
+    const tasks = strs(cpp.tasks)
+    if (!isAbout(e, names) || e.disable === true || ['off', 'district', 'layer'].includes(str(cpp.mode))) continue
+    if (gated(cpp.gate) || (cpp.adult === true && !adult) || (tasks.length > 0 && !tasks.includes(QUEST_DESIGNER_TASK))) continue
+    const text = ((short && str(cpp.brief).trim()) || str(e.content)).trim()
+    if (text !== '') hits.push({ own: w.pack === pack ? 0 : 1, order: num(e.order, 100), uid: num(e.uid, 0), text })
+  }
+  return hits.sort((a, b) => a.own - b.own || a.order - b.order || a.uid - b.uid).map((h) => h.text).join('\n')
+}
+
+/** 資料裡（值或鍵）有沒有寫到這幾個 id。 */
+const mentions = (v: unknown, ids: ReadonlySet<string>): boolean =>
+  typeof v === 'string' ? ids.has(v)
+    : Array.isArray(v) ? v.some((x) => mentions(x, ids))
+      : isRec(v) && Object.entries(v).some(([k, x]) => ids.has(k) || mentions(x, ids))
+
+/** 已經有他的任務線（免得設計出重複的）：由他開頭的在前，再來是要找他的，其他寫到他的在後。帶題材標籤的線，不是成人路由時只寫名稱（ADR 0125 第 6 節）。 */
+function questLines(quests: readonly Rec[], n: Rec, adult: boolean): string[] {
+  const id = str(n.id)
+  // 流竄 AI 的角色是 npc_<產品>、牠自己是 ai_<產品>（同 features/colony/model.ts）
+  const ids = new Set(n.rogue_ai === true ? [id, id.replace(/^npc_/, 'ai_')] : [id])
+  const rank = (q: Rec): number => {
+    if (isRec(q.start) && (ids.has(str(q.start.npc)) || ids.has(str(q.start.rogue)))) return 0
+    return Array.isArray(q.nodes) && q.nodes.some((x) => isRec(x) && isRec(x.at) && ids.has(str(x.at.npc))) ? 1 : 2
+  }
+  return quests.filter((q) => mentions(q, ids)).map((q) => ({ q, r: rank(q) })).sort((a, b) => a.r - b.r).slice(0, DESIGNER_PERSON_QUESTS).map(({ q }) => {
+    const title = head(str(q.title) || str(q.id), DESIGNER_QUEST_LINE)
+    const summary = adult || strs(q.tags).length === 0 ? head(str(q.summary).trim(), DESIGNER_QUEST_LINE) : ''
+    return `- ${title}${summary === '' ? '' : `：${summary}`}`
+  })
+}
+
+/** 點名的人的那一段。first 是第一位（帶全文），其他人只帶前段。 */
+function personText(view: WorldView, n: Rec, quests: readonly Rec[], names: ReadonlyMap<string, string>, adult: boolean, first: boolean): string {
+  const max = first ? DESIGNER_INTRO_FIRST : DESIGNER_INTRO_REST
+  const desc = descText(n, names, adult)
+  const lore = desc === '' ? loreText(view, n, adult, !first) : ''
+  const job = str(n.occupation) || (n.rogue_ai === true ? '流竄 AI' : '')
+  // note 是編輯用的備註（DATA 1.4）：什麼介紹都沒有時才拿來當身分
+  const who = desc !== '' || lore !== '' ? job : str(n.note) || job || '（沒有）'
+  const lines = questLines(quests, n, adult)
+  return [
+    ...(who !== '' ? [`說明：${who}`] : []),
+    ...(desc !== '' ? [head(desc, max)] : []),
+    ...(lore !== '' ? [`介紹：${head(lore, max)}`] : []),
+    ...(lines.length > 0 ? ['已經有這個人的任務線：', ...lines] : []),
+  ].join('\n')
 }
 
 /** 這個人住在、或出沒在這幾個區裡。 */
@@ -157,9 +255,11 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings): De
     .sort(byId)
 
   const personRows: DesignerPerson[] = []
+  const npcNames = new Map(npcAll.filter((n) => str(n.name) !== '').map((n) => [str(n.id), str(n.name)]))
+  const quests = people.length > 0 ? winners(view, 'quest') : []
   for (const id of people) {
     const n = npcAll.find((x) => x.id === id)
-    if (n) personRows.push({ id, name: str(n.name) || id, text: personText(n) })
+    if (n) personRows.push({ id, name: str(n.name) || id, text: personText(view, n, quests, npcNames, isAdultDesign(settings), personRows.length === 0) })
   }
 
   const foes = new Map(winners(view, 'enemy').map((e) => [str(e.id), e]))
