@@ -2,9 +2,9 @@
 // M6-quest 先做「開頭」的那一半（開啟點）；M6-quest-run 補回報點（開著的任務點）、期限（remaining_days、urgent）與已錯過的任務點。
 // 加上牆報貼文「第一次成立」的記錄：每天 08:00 寫進 state.ext.quest.posted（run.ts 的 tick 呼叫 applyPosted），視圖只讀。
 
-import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
+import type { Condition, ContentEntry, GameState, GameTime, Kernel } from '../../core'
 import type { SheetDef } from '../../core'
-import { compareText, isRecord, markersInLayout, tagsAllowed, toMinutes } from '../../core'
+import { Sheet, compareText, isRecord, markersInLayout, pointKey, sightOf, standCells, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -12,7 +12,7 @@ import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { explainOnce } from './convert'
 import { facilityHint, npcHint } from './hint'
-import { NO_PLAY, availability, cityEventsOf, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
+import { NO_PLAY, availability, cityEventsOf, cityWaitText, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -258,6 +258,12 @@ function laterWhy(k: Kernel, x: unknown, waits: ReadonlyMap<string, string>, ctx
   return hit.length === 0 || (x.kind === 'all' && hit.length < rows.length) ? null : [...new Set(hit)].join('；')
 }
 
+/** 沒成立的條件的說明句；等城市大事的加上要等多久（cityWaitText）。 */
+function explainCity(k: Kernel, state: GameState, requires: readonly Condition[], x: Condition): string | null {
+  const why = explainOnce(k, x, { state, stats: k.stats, timeRules: k.timeRules })
+  return why ? `${why}${cityWaitText(k, state, requires, x)}` : why
+}
+
 /** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……，與做完之後排好日子的旗標）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
 function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string>; picks: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
   const out: NextNodeView[] = []
@@ -269,7 +275,7 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
     const failing = c.requires.filter((x) => !k.conditions.test(x, ctx))
     const wait = new Map(failing.map((x) => [x, laterWhy(k, x, waits, ctx)]))
     if (failing.length === 0 || failing.some((x) => !wait.get(x) && needsFlag(x as { kind?: unknown; of?: unknown }))) continue
-    const why = failing.map((x) => wait.get(x) ?? explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+    const why = failing.map((x) => wait.get(x) ?? explainCity(k, state, c.requires, x)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
     const play = playWait(k, state, c, blocked)
@@ -296,7 +302,7 @@ function homeFailing(k: Kernel, c: { kind?: unknown; of?: unknown }, ctx: Parame
 function waitingOf(k: Kernel, state: GameState, requires: readonly unknown[]): { why: string | null; home: boolean } {
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   const failing = requires.filter((x) => isRecord(x) && !k.conditions.test(x as never, ctx))
-  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => explainOnce(k, x as never, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => explainCity(k, state, requires as readonly Condition[], x as unknown as Condition)).filter((x): x is string => typeof x === 'string' && x !== '')
   return { why: why.length > 0 ? why.join('；') : null, home: failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx)) }
 }
 
@@ -500,7 +506,33 @@ function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unk
   return where.facility === undefined || place.facility === undefined || place.facility === where.facility
 }
 
-/** 一張圖（sheet）上找格子：先看 cells 的 id（標記）、再看版面掃描出來的 id；沒給 marker 時取第一個 E（沒有 E 取 cells 第一個）。 */
+/**
+ * 沒有任何標記的一層要標任務時的那一格：站得了人的地板裡，從最多個樓梯口一到就看得到的（地圖只畫看過的格子，標在看不到的地方等於沒標）；
+ * 一樣多時離圖中心近的先，再照掃描順序。只看版面，同一張圖只算一次。
+ */
+const MIDDLE = new WeakMap<object, [number, number] | null>()
+function middleOf(sheet: Raw): [number, number] | null {
+  const kept = MIDDLE.get(sheet)
+  if (kept !== undefined) return kept
+  let best: { at: [number, number]; seen: number; far: number } | null = null
+  if (Array.isArray(sheet.layout) && Array.isArray(sheet.size)) {
+    const def = sheet as unknown as SheetDef
+    const s = new Sheet(def)
+    const views = (def.links ?? []).flatMap((l) => l.at.map(([x, y]) => s.visibleFrom({ x, y }, sightOf(def))))
+    for (const at of standCells(s)) {
+      const seen = views.filter((v) => v.has(pointKey(at[0], at[1]))).length
+      const far = Math.abs(at[0] - (s.w - 1) / 2) + Math.abs(at[1] - (s.h - 1) / 2)
+      if (best === null || seen > best.seen || (seen === best.seen && far < best.far)) best = { at, seen, far }
+    }
+  }
+  MIDDLE.set(sheet, best?.at ?? null)
+  return best?.at ?? null
+}
+
+/**
+ * 一張圖（sheet）上找格子：先看 cells 的 id（標記）、再看版面掃描出來的 id；沒給 marker 時取第一個 E（沒有 E 取 cells 第一個）；
+ * 這一層一個標記都沒有（九號塔的 2F、3F）取一到這一層就看得到、離中間近的一格（middleOf），地圖上才看得到「!」（v0.1.7 重驗 F25）。
+ */
 function cellOn(sheet: Raw, marker?: string): [number, number] | null {
   const cells = (Array.isArray(sheet.cells) ? sheet.cells : []).filter(isRecord).filter((c) => Array.isArray(c.at) && c.at.length === 2 && typeof c.at[0] === 'number' && typeof c.at[1] === 'number') as unknown as Array<{ id?: unknown; at: [number, number]; mark?: unknown; rogue_door?: unknown }>
   if (marker !== undefined) {
@@ -510,7 +542,7 @@ function cellOn(sheet: Raw, marker?: string): [number, number] | null {
     return scanned ? scanned.at : null
   }
   const first = cells.find((c) => c.mark === 'E') ?? cells[0]
-  return first ? first.at : null
+  return first ? first.at : middleOf(sheet)
 }
 
 const sheetsOf = (map: Raw | null): Raw[] => (Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [])

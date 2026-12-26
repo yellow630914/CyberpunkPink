@@ -124,7 +124,7 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
     expect(story).not.toBeNull()
     expect(story).toContain(`任務「小麥「收件人」」的任務點「收件人」：${MUGI_TEXT}${SWAP_LINE}`)
     expect(story).not.toContain(KEEP_LINE)
-    expect(story!.split('\n')).toContain('你選了「請她念給你聽」')
+    expect(story!.split('\n')).toContain('你選了「請她念給你聽」。')
     expect(story).toContain('結果：她念到第三行就停下來，貼到你的身邊。')
     // 不另外送一份 <input>（fix-v016 S1）
     expect(sectionOf(req, 'input')).toBeNull()
@@ -164,7 +164,7 @@ describe('0cn 正式包：小麥線 bq_mugi_1 的寫正文請求', () => {
     expect(story).toContain(KEEP_LINE)
     expect(story).not.toContain(SWAP_LINE)
     // 選項沒有寫結果的字：只有任務點與選了的選項兩段，不放程式組的「做完了」
-    expect(story.split('\n')).toEqual([`任務「小麥「收件人」」的任務點「收件人」：${MUGI_TEXT}她說那封寫給自己的信已經投進四號塔頂樓的信箱，這是第二封。`, '你選了「收下，說回去再看」'])
+    expect(story.split('\n')).toEqual([`任務「小麥「收件人」」的任務點「收件人」：${MUGI_TEXT}她說那封寫給自己的信已經投進四號塔頂樓的信箱，這是第二封。`, '你選了「收下，說回去再看」。'])
   })
 })
 

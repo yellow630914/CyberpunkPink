@@ -89,7 +89,10 @@ export const cityeventFeature: Feature = {
         const phase = c.phase ?? 'on'
         return asList(c.event).some((id) => (phase !== 'on' && s.soon[id] !== undefined) || (phase !== 'soon' && s.on[id] !== undefined))
       },
-      describe(c) {
+      describe(c, { state }) {
+        // 預告中、要等它開始：寫還有幾天（v0.1.7 重驗；任務的「下一步」也問這一句，見 quest/convert.ts 的 explainOnce）
+        const coming = (c.phase ?? 'on') === 'on' ? asList(c.event).flatMap((id) => { const s = readCityEvents(state).soon[id]; return s ? [{ id, left: s.starts - state.time.day }] : [] }).sort((a, b) => a.left - b.left)[0] : undefined
+        if (coming) return `要等「${k.content.get<CityEventEntry>(KIND, coming.id)?.name ?? coming.id}」開始（${coming.left > 0 ? `再 ${coming.left} 天` : '今天'}）`
         const names = asList(c.event).map((id) => (k.content.get<CityEventEntry>(KIND, id)?.name ?? id))
         const what = names.length === 1 ? `「${names[0]}」` : `「${names.join('」或「')}」`
         const phase = c.phase ?? 'on'

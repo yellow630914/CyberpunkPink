@@ -6424,3 +6424,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4947 | 任務或事件寫了對手勢力的敵對值時，和輿論戰本身的那一份只算一份、取大的，贏輸一樣 | docs/systems/OPINION.md 第 9 節（v0.1.7 F23） | `engine/tests/features/fix-v017-f23-opinion.test.ts` |
 | 4948 | 對手開價收買時，右上角的選單開著也按得到「接受」與「拒絕」 | v0.1.7 重驗（F23） | `ui/tests/fixui/fix-v017-f23-bribe.test.ts` |
 | 4949 | 自己開始（auto）的夥伴線，開始條件的好感只寫了一個人就是開頭的人：字裡只寫「她」時，送給 AI 的在場的人有他 | v0.1.7 重驗（真 AI 組第 4 條） | `engine/tests/features/fix-v017-f19.pack.test.ts` |
+| 4950 | 等城市大事的步驟寫得出還要等多久，舊存檔也等得到 | 使用者決定 12（v0.1.7 F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
+| 4951 | 委託人就是目標勢力自己時，這件委託不加它的敵對值 | docs/systems/COMMISSIONS.md 第 8 節（v0.1.7 F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
+| 4952 | 引號收尾的一句照樣補句號 | v0.1.7 重驗（F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
+| 4953 | 內海戰的敵人照進場人數縮減，敘述不寫死隻數與波數 | v0.1.7 重驗（F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |
+| 4954 | v0.1.6 以前的存檔裡在名冊上的零與澄，讀檔後有甲板與構裝 | v0.1.7 重驗（F24） | `engine/tests/features/fix-v017-f24-quests.test.ts` |

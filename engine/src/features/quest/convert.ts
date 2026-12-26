@@ -55,12 +55,19 @@ export function explainOnce(k: Kernel, cond: Condition, ctx: Parameters<Kernel['
     const c = (cond.of as Condition[]).find((x) => !k.conditions.test(x, ctx))
     return c ? explainOnce(k, c, ctx) : null
   }
-  const own = ownText(k, cond)
+  const own = cityComing(k, cond, ctx) ?? ownText(k, cond)
   if (own !== undefined) return k.conditions.test(cond, ctx) ? null : own
   const why = k.conditions.explain(cond, ctx)
   if (why === null) return null
   const parts = why.split('，或')
   return parts.length < 2 ? why : [...new Set(parts)].join('，或')
+}
+
+/** 要等的大事（旗標 city_event:<id>）已經在預告：借條件 city_event 的說明句寫還有幾天（v0.1.7 重驗）；沒在預告是 undefined。 */
+function cityComing(k: Kernel, c: Condition, ctx: Parameters<Kernel['conditions']['explain']>[1]): string | undefined {
+  if (c.kind !== 'flag' || !isText(c.key) || c.text !== undefined || !c.key.startsWith('city_event:') || !k.conditions.kinds().includes('city_event')) return undefined
+  const event = c.key.slice('city_event:'.length)
+  return k.conditions.test({ kind: 'city_event', event, phase: 'soon' } as Condition, ctx) ? k.conditions.explain({ kind: 'city_event', event } as Condition, ctx) ?? undefined : undefined
 }
 
 /** 說明句：軌道（沉溺……）的上下限、要先認識某人、等城市的大事開始；別的條件是 undefined。 */

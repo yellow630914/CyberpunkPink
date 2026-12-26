@@ -19,7 +19,7 @@ import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, Rep
 import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, effectCtx, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
 import { START_ACTION, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
-import { availability, cityWait, compiledNode, findNode, hereMatches, nodeList, titleOfEntry, waitForOf } from './nodes'
+import { CITY_RETRY_DAYS, availability, cityWait, compiledNode, findNode, hereMatches, nodeList, titleOfEntry, waitForOf } from './nodes'
 import { blockedFlags } from './exclusive'
 import { forStory } from './prose'
 import { convertRequires } from './convert'
@@ -653,10 +653,10 @@ export function bondPool(k: Kernel, state: GameState, scope: string, point: stri
 /**
  * 任務點只差城市的大事（v0.1.7 C2b；使用者決定 12）：前面的步驟、好感、信譽……都到了，就把那件大事排上（照它自己的預告天數），不受冷卻擋。
  * 以前是前一步的結果直接開大事：在冷卻中什麼都不做，好感還沒到大事就過了，都要等它自己再來。
+ * 只有某個選項在等大事的任務點也算（v0.1.7 重驗；cityWait）。
  * 這一點曾經開過（大事來過、玩家沒去做）的隔 CITY_RETRY_DAYS 天再排，免得不做的時候大事一直接著開。
  * 已經在預告、進行中的由效果自己擋（沒有變更就不出報告）；預告的報告由大事那邊補。不寫正文（和「翻日誌」同一條安靜的鏈）。
  */
-export const CITY_RETRY_DAYS = 14
 export function cityEventDraft(k: Kernel, state: GameState): ReportDraft | null {
   if (!k.effects.has('city_event')) return null
   const store = peekStore(state)

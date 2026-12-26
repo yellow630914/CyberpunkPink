@@ -179,7 +179,7 @@ describe('0e1 最小資料：程式組的那一句與 narration.next', () => {
     expect(d.timeline.map((b) => b.text)).toContain('第一場仗：選了「下去打」。')
     expect(d.narration?.next).toEqual(['任務「測試線」的下一個任務點「第一場仗：下去打」：你接上線，下到子網的第二層。'])
     // 玩家讀過的字（0cn）照舊：任務點與選了的選項，不放程式組的那一句、不放下一點
-    expect(d.narration?.story).toEqual(['任務「測試線」的任務點「第一場仗」：中間人說子網裡還有一份帳，有橋的話你下去打。', '你選了「下去打」'])
+    expect(d.narration?.story).toEqual(['任務「測試線」的任務點「第一場仗」：中間人說子網裡還有一份帳，有橋的話你下去打。', '你選了「下去打」。'])
   })
 
   it('結果有寫字：照舊（選項、結果那一句）；next 換成 c', () => {
@@ -211,7 +211,7 @@ describe('0e1 最小資料：程式組的那一句與 narration.next', () => {
     const { g } = rig(q)
     const d = act(g, 'a', '下去打')
     expect(d.narration?.next).toHaveLength(NEXT_NODES_MAX)
-    expect(d.narration!.next![0]).toBe('任務「測試線」的下一個任務點「後面0」')
+    expect(d.narration!.next![0]).toBe('任務「測試線」的下一個任務點「後面0」。')
     expect(d.narration!.next![1]).toBe('任務「測試線」的下一個任務點「後面1」：第1件。')
   })
 

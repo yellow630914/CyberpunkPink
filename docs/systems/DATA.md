@@ -3577,7 +3577,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ### 18.2 旗標、條件與效果
 
 - **旗標**（`state.flags`，不加 `story:` 前綴，正式包讀的就是這個寫法）：預告中 `city_event:<id>:soon`；進行中 `city_event:<id>`；`soon_flags` 在預告期間也立。緋夜祭的 `soon_flags` 是 `city_event:hiyasai_eve`，理事會年會的是 `city_event:council`（預告也立同一個旗標）。結束時都清掉。
-- **任務要的大事由引擎排**（v0.1.7，使用者 2026-12-26 決定 12；`quest/triggers.ts` 的 `cityEventDraft`）：進行中的線有一個任務點只差「某件大事進行中」（旗標 `city_event:<id>`；其他條件，例如好感、信譽，都成立了；時段視為會到），引擎就排那件大事，照它自己的預告天數，不看它的冷卻。那一點曾經開過（大事來過、玩家沒去做）的，隔 `CITY_RETRY_DAYS`（14）天再排。任務點的結果不用自己寫 `city_event`；備忘錄的下一步寫「要等「<大事>」開始」。
+- **任務要的大事由引擎排**（v0.1.7，使用者 2026-12-26 決定 12；`quest/triggers.ts` 的 `cityEventDraft`）：進行中的線有一個任務點只差「某件大事進行中」（旗標 `city_event:<id>`；其他條件，例如好感、信譽，都成立了；時段視為會到），引擎就排那件大事，照它自己的預告天數，不看它的冷卻。那一點曾經開過（大事來過、玩家沒去做）的，隔 `CITY_RETRY_DAYS`（14）天再排。任務點本身已經做得了、只有某個選項在等大事的也排。任務點的結果不用自己寫 `city_event`；備忘錄的下一步寫「要等「<大事>」開始」與還要多久：已在預告的「再 N 天」，還缺別的條件的「別的條件都到了之後 N 天內開始」，剛錯過一次的「最多再 N 天」。
 - **條件** `city_event { event, phase? }`：`event` 是 id 或 id 陣列（任一）；`phase` 是 `soon`、`on`（預設）、`any`。讀 `state.ext.cityevent`，不讀旗標（理事會年會的預告旗標和進行中同名）。查不到的大事、`phase` 寫錯是載入錯誤。
 - **效果** `city_event { id, delay_days?, end? }`：開始預告（`delay_days` 預設等於 `announce_days`，0～14）；已在預告、進行中或冷卻中什麼都不做（寫原因）。`end: true` 提早結束。內建專用（`ai: false`）。
 - **狀態** `state.ext.cityevent`：`{ soon: { [id]: { at, starts } }, on: { [id]: { from, until } }, last: { [id]: 結束的日子 } }`。

@@ -687,6 +687,10 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
     if df_id:
         ent['defeat_event'] = df_id
+    # 「委託人：」寫的就是目標勢力那一邊的人（自己人裡面的事：沃克請你對付星旗基地的軍需官）→ employer：引擎不加它的敵對值（v0.1.7 重驗）
+    em = re.search(r'｜\s*委託人[：:]\s*([^｜\n]+)', T)
+    if em and tf != 'none' and any(fid == tf and nm2 in em.group(1) for nm2, fid in cx.names.factions.items()):
+        ent['employer'] = tf
     # 「護送的人：葵」→ who（v0.1.7 決定 14）：目標句與給 AI 的委託進度寫要護送的是誰；護送沒寫就記一筆
     wm = re.search(r'護送的人[：:]\s*([^。；｜，,（\n]+)', T)
     if wm:

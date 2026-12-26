@@ -2,8 +2,8 @@
 // 把資料裡的一個任務點「編譯」成執行器要的樣子（條件、結果、選項、隊友、標籤），算「這一點現在開不開著」「站的地方對不對」「還缺哪些隊友」。
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
-import type { ActorId, BattleEntryBlock, BattleEntryOpts, Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { NO_BRIDGE_LACK, battleEntrants, entryWho, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, netBurnLeft, placeMatch, tagsAllowed } from '../../core'
+import type { ActorId, BattleEntryBlock, BattleEntryOpts, Condition, ContentEntry, Effect, GameState, Kernel } from '../../core'
+import { NO_BRIDGE_LACK, battleEntrants, effectCtx, entryWho, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, netBurnLeft, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -204,15 +204,40 @@ function cityLack(k: Kernel, c: Condition, ctx: CondCtx): string[] | null {
   return null
 }
 
+/** 大事來過、玩家沒去做的，隔這麼多天再排（triggers.ts 的 cityEventDraft）。 */
+export const CITY_RETRY_DAYS = 14
+/** 城市大事沒寫 announce_days 時的預告天數（和 cityevent 的 DEFAULT_ANNOUNCE_DAYS 同一個數字）。 */
+const CITY_ANNOUNCE_DAYS = 3
+
+/**
+ * 沒成立的條件裡有「等大事開始」而那件大事還沒在預告時，補一句要等多久（v0.1.7 重驗；玩家以為要等它自己再來，新年參拜 120 天一次）：
+ * 大事由任務排（cityEventDraft），別的條件都到了之後預告幾天就開始；剛錯過一次的要先隔 CITY_RETRY_DAYS 天。不是這種條件、已經在預告（說明句自己寫了幾天）是空字串。
+ */
+export function cityWaitText(k: Kernel, state: GameState, requires: readonly Condition[], x: Condition): string {
+  if (!readsCity(x) || !k.effects.has('city_event')) return ''
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  const id = cityLack(k, x, ctx)?.[0]
+  if (id === undefined || k.conditions.test({ kind: 'city_event', event: id, phase: 'soon' } as Condition, ctx)) return ''
+  const def = k.content.get<ContentEntry & { announce_days?: unknown }>('city_event', id)
+  const days = Math.max(1, typeof def?.announce_days === 'number' ? def.announce_days : CITY_ANNOUNCE_DAYS)
+  if (requires.some((r) => cityLack(k, r, ctx) === null)) return `（別的條件都到了之後 ${days} 天內開始）`
+  const now = k.effects.resolve([{ kind: 'city_event', id, cooldown_days: CITY_RETRY_DAYS } as Effect], effectCtx(k, state, { source: 'builtin' }))
+  return `（最多再 ${now.changes.length > 0 ? days : CITY_RETRY_DAYS + days} 天）`
+}
+
 /**
  * 進行中的線上，這一點只差城市的大事開始就能做（前面的步驟、好感、信譽……都到了）：回要開的那幾件；不是這樣就是空的。
+ * 這一點已經做得了、只有某個選項在等大事的也算（選項沒成立時畫面不列，不排就永遠看不到；v0.1.7 重驗）。
  * 做完、錯過、被互斥或期限或題材關掉的不算。
  */
 export function cityWait(k: Kernel, state: GameState, entry: QuestEntry, a: ActiveQuest, node: Raw, blocked: ReadonlySet<string>): string[] {
   const c = compiledNode(k, node)
-  if (!c.requires.some(readsCity)) return []
+  const waiting = c.options.filter((o) => o.requires.some(readsCity) && tagsAllowed(state.rules, o.tags))
+  if (!c.requires.some(readsCity) && waiting.length === 0) return []
   if (a.nodes[c.id] === 'done' || a.nodes[c.id] === 'closed' || !tagsAllowed(state.rules, entry.tags) || nodeBlocked(entry, c, state, blocked)) return []
-  const lack = cityLack(k, { kind: 'all', of: c.requires } as unknown as Condition, { state, stats: k.stats, timeRules: k.timeRules })
+  const lackOf = (requires: readonly Condition[]): string[] | null => cityLack(k, { kind: 'all', of: requires } as unknown as Condition, { state, stats: k.stats, timeRules: k.timeRules })
+  let lack = lackOf(c.requires)
+  if (lack?.length === 0) lack = waiting.map((o) => lackOf(o.requires)).find((x) => x !== null && x.length > 0) ?? null
   if (!lack || lack.length === 0) return []
   return c.deadline && deadlineGate(k, state, a, c.id, c.deadline) !== 'ok' ? [] : lack
 }

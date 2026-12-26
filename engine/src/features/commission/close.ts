@@ -102,13 +102,22 @@ export interface Fallout {
 }
 
 /**
+ * 這件委託會惹到的目標勢力：沒有目標勢力是 null；委託人就是目標勢力自己（employer；勢力線裡自己人的事，例：沃克請你對付星旗基地的軍需官）也是 null——
+ * 替它做事不加它的敵對值，做完、輸掉輿論戰、被定位都一樣（v0.1.7 重驗）。
+ */
+function hostileTarget(run: Run): string | null {
+  const t = run.def.target_faction
+  return t !== 'none' && t.trim() && t !== run.def.employer ? t : null
+}
+
+/**
  * 路線的後果（COMMISSIONS 第 8 節、FACTIONS 6.2 節）：有階段走了現實，目標勢力的敵對值 +5，每個強攻的階段再 +3，最多 +15；全部走潛行或交涉成功不加。
  * 有階段走了內海（N34）：每 20 點追蹤度（做完時整趟最後的值）目標勢力的敵對值 +1（進位、最多 5），不算被定位的那一次（不算失敗的戰敗而且是被定位：另外 +5）；
  * 管網路的勢力（規則表 net_watchers）各 +2。
  * 輿論面的敵對值不在這裡：輸掉的那一場的對手勢力 +op_enemy_hostility，在那一場交回時加（opinionEnd；B071）。
  */
 export function fallout(run: Run, rules: CommissionRules, netR: NetRules = DEFAULT_NET_RULES): Fallout {
-  const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
+  const faction = hostileTarget(run)
   const real = run.route.filter((r) => r.face === 'meat' && r.roll !== 'pass')
   const assault = real.filter((r) => r.kind === 'assault' || r.roll === 'fail').length
   const meat = faction !== null && real.length > 0 ? Math.min(rules.hostility_max, rules.hostility_base + rules.hostility_per_assault * assault) : 0
@@ -394,7 +403,7 @@ export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: strin
     next.alert = clamp(before + rules.op_lost_alert, 0, 100)
     next.peak = Math.max(next.peak, next.alert)
     if (next.alert > before) lines.push(`委託的警戒 +${next.alert - before}。`)
-    const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
+    const faction = hostileTarget(run)
     // 目標勢力與輸給的對手勢力各加一次；兩個是同一個勢力時只加一次，取大的那一筆（使用者 2026-12-25；以前兩筆都加）
     const hostile = new Map<string, number>()
     if (faction !== null && rules.op_lost_hostility > 0) hostile.set(faction, rules.op_lost_hostility)
@@ -484,7 +493,7 @@ function ransomHeal(k: Kernel, state: GameState): { changes: Change[]; lines: st
 export function failReturn(k: Pick<Kernel, 'content'>, run: Run, defeat: Record<string, unknown>, located: boolean, foe: { faction: string; amount: number } | null = null): ActivityEndReturn {
   const name = run.def.name ?? run.def.id
   const rules = netRules(k)
-  const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
+  const faction = hostileTarget(run)
   const hostile = located && faction !== null && rules.net_located_hostility > 0 ? { faction, amount: rules.net_located_hostility } : null
   const mark: FailedMark = {
     commission: run.def.id, name, origin: clone(run.origin), pending: true,
