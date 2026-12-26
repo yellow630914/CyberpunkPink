@@ -20,7 +20,7 @@
 // 報告（kind netrun）：colony.enter、colony.leave、colony.go、colony.back、colony.rest、colony.talk、colony.stall、colony.dive、colony.unplug；
 //   觸發點 colony（範圍 rogue_ai）：where { axis, site }（渡口是 { site, wall: true, ais }；無燈海是 { site, deep: true }）、colony_ai { site, rogue }、colony_stall { site }。
 // 無燈海（0ct；SPEC-0cl-sea 決定 9）：colony.deep: true 的 net_site（最多一筆、不寫 axis／doors；residents 寫中間人的門）。從深海三選一的「往更深處」走進來
-//   （setup { deep: true, back: 'deep' }；全隊沉溺到 colony_rule.deep_sink，預設 100）；回到入口「回到海流」交回給 deep（還在三選一）。
+//   （setup { deep: true, back: 'deep' }；主角沉溺到 colony_rule.deep_sink，預設 100）；回到入口「回到海流」交回給 deep（還在三選一）。
 // 不碰別的功能：deep 只經由活動名字 colony 與 launch；netrun 經由活動名字、setup 的格式與掛點；永晝園只問有沒有人定義它的內容種類。
 // 對外：colonyView、startDraft／enterBlock、leaveDraft／leaveBlock、routeDraft／routesOf、doorStatus、readColony、colonyRules。
 

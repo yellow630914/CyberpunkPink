@@ -8,6 +8,7 @@ import type { GameState, Kernel, ReportWhereAnswer } from '../../core'
 import { isRecord, mapDef } from '../../core'
 import { goalView } from './goal'
 import { faceOf, readRun, stageName } from './model'
+import { KIND_ASSASSINATE, KIND_ESCORT } from './guards'
 
 export interface RunPlace {
   /** 委託的名字 */
@@ -85,6 +86,8 @@ export function reportWhere(k: Kernel, state: GameState): ReportWhereAnswer | un
  */
 export interface RunProgress {
   commission: string
+  /** 這件委託裡的那個人（def.who；v0.1.7 決定 14、15）：護送是「要護送的是葵」、暗殺是「目標是韓鐸」；沒寫 who 沒有這個鍵 */
+  who?: string
   total: number
   step: 'face' | 'branch' | 'play' | 'done'
   /** 現在的階段（1 起算）；全部做完是 total + 1 */
@@ -113,5 +116,6 @@ export function runProgressOf(k: Kernel, state: GameState): RunProgress | undefi
     const g = goalView(k, state, run)
     goal = { text: g.text, done: g.done, ...(g.here ? { here: true as const } : {}) }
   }
-  return { commission: run.def.name ?? run.def.id, total, step: run.step, stage: cur, stageName: names[cur - 1] ?? '', names, finished, ahead, ...(goal ? { goal } : {}) }
+  const who = typeof run.def.who === 'string' ? (run.def.kind === KIND_ESCORT ? `要護送的是${run.def.who}` : run.def.kind === KIND_ASSASSINATE ? `目標是${run.def.who}` : undefined) : undefined
+  return { commission: run.def.name ?? run.def.id, ...(who !== undefined ? { who } : {}), total, step: run.step, stage: cur, stageName: names[cur - 1] ?? '', names, finished, ahead, ...(goal ? { goal } : {}) }
 }

@@ -102,7 +102,7 @@ export interface ColonyRules {
   wall_ais: number
   /** 渡口的長休格睡一覺花幾分鐘（0～1440） */
   rest_minutes: number
-  /** 無燈海（colony.deep）：隊上每個人的沉溺要到這個數字才走得進去（SPEC-0cl-sea 決定 9；0ct） */
+  /** 無燈海（colony.deep）：主角的沉溺要到這個數字才走得進去，隊友不看（SPEC-0cl-sea 決定 9；0ct；v0.1.7 決定 8） */
   deep_sink: number
 }
 
@@ -148,7 +148,7 @@ export interface ColonyDef {
   axis?: Axis
   /** 渡口（牆邊的群落）：整份內容最多一筆；不寫 axis、doors、residents */
   wall?: true
-  /** 無燈海（更深的地方，SPEC-0cl-sea 決定 9）：整份內容最多一筆；不寫 axis、doors；residents 寫中間人的門。從深海三選一的「往更深處」走進來（全隊沉溺到 colony_rule.deep_sink） */
+  /** 無燈海（更深的地方，SPEC-0cl-sea 決定 9）：整份內容最多一筆；不寫 axis、doors；residents 寫中間人的門。從深海三選一的「往更深處」走進來（主角沉溺到 colony_rule.deep_sink） */
   deep?: true
   name: string
   /** 群落的地圖（special_map 的 id；M6-sites-core 的 placeProblems 讀 colony.map） */

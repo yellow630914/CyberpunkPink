@@ -88,9 +88,15 @@ export function defaultGuardText(k: NameKernel, faction: string): { name: string
 /** 這一段是不是「最後一段、目標是動手的檢定」：主遭遇不放（COMMISSIONS 2.3 節）。 */
 export const isDecisiveCheck = (run: Run, face: FaceDef | undefined): boolean => isLast(run) && face?.goal?.kind === 'check'
 
+/** 這兩種類型的副本會寫 who（目標是誰、送的是誰；v0.1.7 決定 14、15） */
+export const KIND_ASSASSINATE = 'ct_type_assassinate'
+export const KIND_ESCORT = 'ct_type_escort'
+
 /** 主遭遇這一組的名字與交代：資料寫了用寫的，沒寫用目標勢力的預設。 */
-export function mainGuardText(k: NameKernel, def: Pick<CommissionEntry, 'target_faction'>, face: FaceDef | undefined): { name: string; why: string } {
-  const dflt = defaultGuardText(k, def.target_faction)
+export function mainGuardText(k: NameKernel, def: Pick<CommissionEntry, 'target_faction'> & Partial<Pick<CommissionEntry, 'kind' | 'who' | 'stages'>>, face: FaceDef | undefined): { name: string; why: string } {
+  // 暗殺的最後一段：站在那裡的就是目標本人和他的護衛（v0.1.7 決定 15）
+  const target = def.kind === KIND_ASSASSINATE && isText(def.who) && face !== undefined && def.stages?.at(-1)?.faces.meat === face ? def.who : undefined
+  const dflt = target !== undefined ? { name: `${target}與護衛`, why: `${target}今晚就在這裡，身邊帶著護衛。` } : defaultGuardText(k, def.target_faction)
   return { name: isText(face?.encounter_name) ? face!.encounter_name! : dflt.name, why: isText(face?.encounter_why) ? face!.encounter_why! : dflt.why }
 }
 

@@ -18,9 +18,9 @@ import { doorsOn, rememberDoors, reopenDoors } from './doors'
 import { lastPosOf, rememberCleared, resumePlace } from './resume'
 import type { GoalAt } from './goal'
 import { advanceOf } from './pay'
-import { achieved, goalAt, goalText, goalView, markerFor, skipStand, standingAt, starOf } from './goal'
+import { achieved, goalAt, goalText, goalView, markerFor, skipStand, standingAt, starOf, targetFate } from './goal'
 import { foeRef, guardFaction, planGuards, squadOf } from './guards'
-import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry } from './model'
+import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry, SceneAlt } from './model'
 import {
   ACTIVITY, EXT, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, faceOf, gradeOf,
   isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
@@ -497,6 +497,9 @@ function controlledBy(map: ReturnType<typeof mapDef>, run: Run, n: number): Reco
   return out
 }
 
+/** 這件戰敗事件只在內海演（內容的 net: true） */
+const netOnlyDefeat = (k: Kernel, id: unknown): boolean => typeof id === 'string' && k.content.get<{ id: string; net?: boolean }>('defeat_event', id)?.net === true
+
 /**
  * 開這一段的地圖（現實面）：照連動的效果算遭遇與入口、寫好實例的 ext、把警戒放到新的實例上。
  * alertFrom 是這一段開始前的警戒；失敗的潛行再加 stealth_fail_alert。
@@ -553,7 +556,8 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
       ...(isLast(run) ? { decisive: true } : {}),
       // 這件委託到現在拿到的連動 id（橋權：mech 看資料裡 mech_stand_down 的連動有沒有拿到；M6-mech-counter，W12）
       links: run.links.map((l) => l.id),
-      ...(def.defeat_event !== undefined ? { defeat_event: def.defeat_event } : {}),
+      // 內海專用的戰敗事件（net: true：被釘在節點上那幾件）不帶進現實面（v0.1.7 D14）：讓戰敗系統照對手的勢力選
+      ...(def.defeat_event !== undefined && !netOnlyDefeat(k, def.defeat_event) ? { defeat_event: def.defeat_event } : {}),
       ...(typeof def.employer === 'string' ? { employer: def.employer } : isText((run.setup.terms as { employer?: unknown } | undefined)?.employer) ? { employer: (run.setup.terms as { employer: string }).employer } : {}),
     },
   }
@@ -825,6 +829,9 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
     lines.push(`拿到連動「${run.def.links[face.gives]?.name ?? face.gives}」。`)
   }
   const last = isLast(run)
+  // 暗殺：目標最後怎麼了（v0.1.7 決定 15）
+  const fate = last ? targetFate(run) : undefined
+  if (fate !== undefined) lines.unshift(fate)
   // 這一段的帳（0hi）：開始時與做完時的警戒、整趟追蹤度
   const opened = run.open ?? { alert: run.start_alert ?? run.alert, trace: run.trace }
   const logged = [...(run.stage_log ?? []), { stage: n, face: run.face!, ...(run.branch ? { branch: run.branch } : {}), alert_from: opened.alert, alert_to: alert, trace_from: opened.trace, trace_to: run.trace }]
@@ -863,12 +870,21 @@ export function checkBlock(k: Kernel, state: GameState): string | null {
   if (!run) return NO_RUN
   if (run.step !== 'play') return STEP_TEXT[run.step]
   const goal = faceOf(run)?.goal
-  if (run.face !== 'meat' || !goal || goal.kind !== 'check') return '這一段的目標不是動手的檢定。'
-  if (run.checked) return '這一次動手已經成功了。'
+  const alt = goal?.kind === 'scene' ? goal.alt : undefined
+  if (run.face !== 'meat' || !goal || (goal.kind !== 'check' && !alt)) return '這一段的目標不是動手的檢定。'
+  if (run.checked || (alt && run.scene === 'done')) return '這一次動手已經成功了。'
   // 遭遇卡還沒選（探索的 ext.contact 有值）：地圖暫停，先決定要不要動手（dev/adr/0111 第四節）
   if (contactPending(state, run)) return CONTACT_TEXT
-  const m = markerFor(k, run, goal.at)
-  if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker.at)) return `要先走到${m?.marker.name ?? goal.at}才能動手。`
+  if (alt) {
+    // 和「★ 進行場景」站同一格（sceneBlock 同一條）：★ 算不出來（版面沒有 T）時不擋
+    if (!run.map || !state.maps.instances[run.map]) return '要先走到目標的地方才能動手。'
+    const star = goalAt(k, state, run)
+    if (star && !standingAt(state, run.map, star.sheet, star.at)) return `要先走到${star.marker ? markerFor(k, run, star.marker)?.marker.name ?? star.marker : '目標的地方'}才能動手。`
+    return null
+  }
+  const at = (goal as Extract<GoalDef, { kind: 'check' }>).at
+  const m = markerFor(k, run, at)
+  if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker.at)) return `要先走到${m?.marker.name ?? at}才能動手。`
   return null
 }
 
@@ -895,7 +911,9 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const block = checkBlock(k, state)
   if (block !== null) throw new ActionBlocked(block)
   const run = needRun(state)
-  const goal = faceOf(run)!.goal as Extract<GoalDef, { kind: 'check' }>
+  const def = faceOf(run)!.goal as Extract<GoalDef, { kind: 'check' | 'scene' }>
+  if (def.kind === 'scene') return altGoal(k, state, run, def.alt!)
+  const goal = def
   const m = markerFor(k, run, goal.at)!
   const rules = commissionRules(k)
   const checks = effectsFor(run, run.stage).checks
@@ -911,6 +929,25 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const tail = full ? '警戒已經滿了，這一次比平常難' : ''
   const summary = ok ? `在${m.marker.name}動手成功了。${full ? `（${tail}。）` : ''}` : `在${m.marker.name}動手沒有成功${rules.check_fail_alert > 0 ? `，警戒 +${rules.check_fail_alert}` : ''}，可以再試${full ? `（${tail}，再試也還是更難）` : ''}。`
   return draft(state, 'commission.check', ok ? 'done' : 'failed', summary, changes, { timeline: [rollBeat(k, state, r, `在${m.marker.name}動手`)] })
+}
+
+/**
+ * 目標是場景、這一段寫了 alt（不走成人場景的那一條；v0.1.7 決定 7）：站在 ★ 上擲 alt.basic 對寫定的 alt.dc（情報的檢定加減照算；
+ * 警戒滿了照動手的檢定一樣難一級）。過了＝場景達成目的（run.scene: done，之後的結算同一條路）；沒過警戒 +check_fail_alert，可以再試，也可以改走場景。
+ */
+function altGoal(k: Kernel, state: GameState, run: Run, alt: SceneAlt): ReportDraft {
+  const rules = commissionRules(k)
+  const full = checkAtFull(k, state, run)
+  const grade = gradeOf(run.def.grade)!
+  const harder = full ? dcBaseOf(rules, Math.min(5, grade + rules.hard_grade_up)) - dcBaseOf(rules, grade) : 0
+  const r = rollFor(k, state, [alt.basic], checkDc(alt.dc + harder, effectsFor(run, run.stage).checks, alt.basic, run.face ?? 'meat'), `commission/${run.def.id}/${run.stage}/alt`, ['commission', 'check'])
+  const ok = passedRoll(r)
+  const changes: Change[] = [{ op: 'rng', advance: 1 }]
+  if (ok) changes.push(runChange({ ...run, scene: 'done' }))
+  else if (rules.check_fail_alert > 0 && k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: run.map!, delta: rules.check_fail_alert })
+  const what = alt.name ?? '動手'
+  const summary = ok ? `${what}成功了，目的達成。` : `${what}沒有成功${rules.check_fail_alert > 0 ? `，警戒 +${rules.check_fail_alert}` : ''}，可以再試${full ? '（警戒已經滿了，這一次比平常難，再試也還是更難）' : ''}。`
+  return draft(state, 'commission.check', ok ? 'done' : 'failed', summary, changes, { timeline: [rollBeat(k, state, r, what)] })
 }
 
 /**

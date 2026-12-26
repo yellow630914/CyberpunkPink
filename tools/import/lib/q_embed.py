@@ -53,6 +53,7 @@ class World:
         self.district = {d['id']: d for d in _jl('district')}
         self.goals = {g['id']: g for g in _jl('stream_goal')}
         self.factions = {f['id'] for f in _jl('faction')}
+        self.npc_faction = {n['id']: n.get('faction') for n in _jl('npc')}
         p = os.path.join(ROOT, 'engine', 'data', 'rules', 'opinion_cards.json')
         self.cards = {c['id'] for c in json.load(open(p, encoding='utf-8'))} if os.path.exists(p) else set()
         self.cards |= {c['id'] for c in _jl('opinion_card')}   # IMP-53：COMMISSION_TEMPLATES 的自訂牌（out/opinion_card.json）
@@ -386,6 +387,18 @@ def _hand_basic(text: str) -> Optional[str]:
     return ids.get(m.group('n'))
 
 
+def _scene_alt(text: str) -> Optional[dict]:
+    """「不走場景：套話的對峙（交涉 DC 19）」→ goal.alt { basic, dc, name }（v0.1.7 決定 7）：最後一段是成人場景時，不走場景的那一次檢定；過了等於場景達成目的，結算一樣。
+    基本功的名字要在 engine/data/rules/skills.json 裡；沒寫或對不上就沒有。"""
+    m = re.search(r'不走場景\s*[：:]\s*(?P<n>[^（(。；;]+?)\s*[（(]\s*(?P<sk>[^\s（(）)0-9]+?)\s*DC\s*(?P<dc>\d{1,2})\s*[）)]', text)
+    if not m:
+        return None
+    with open(os.path.join(ROOT, 'engine', 'data', 'rules', 'skills.json'), encoding='utf-8') as f:
+        ids = {x['name']: x['id'] for x in json.load(f)}
+    sid = ids.get(m.group('sk'))
+    return {'basic': sid, 'dc': int(m.group('dc')), 'name': m.group('n').strip()} if sid else None
+
+
 def _reach_goal(text: str, cells: list) -> Optional[dict]:
     """「目標：走到「<標記的名字>」」→ { kind: reach, at: <標記 id> }（0ew-4；COMMISSIONS 2.3 節：每一段一個 ★）。標記的名字對不上就沒有。"""
     m = re.search(r'目標\s*[：:]\s*走到\s*「?(?P<n>[^」。；，,]+?)」?\s*(?:[。；，,]|$)', text)
@@ -519,6 +532,21 @@ def variant_lines(lines: list, keep: str, drop: str) -> list:
     return out
 
 
+def _own_side(qid: str, node: dict, cx, w) -> set:
+    """這件委託是替誰做的（勢力 id）：勢力線自己的勢力、這條線開頭找你的那位 NPC 的勢力、做完會加好感的勢力（v0.1.7 D11）。"""
+    out: set = set()
+    fm = re.match(r'^fc_([a-z0-9]+)$', qid)
+    if fm and fm.group(1) in w.factions:
+        out.add(fm.group(1))
+    npc = getattr(cx, 'start_npc', None)
+    if npc and w.npc_faction.get(npc):
+        out.add(w.npc_faction[npc])
+    for e in (node.get('success') or {}).get('effects') or []:
+        if e.get('kind') == 'favor' and (e.get('amount') or 0) > 0 and e.get('key'):
+            out.add(e['key'])
+    return out
+
+
 def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_district: Optional[str], line_at: Optional[dict], num: str, variant: Optional[dict] = None) -> tuple[Optional[dict], list, list]:
     """(commission 內容 or None, notes, problems)。lines 是這個任務點的原文行（標頭＋本文）。
     variant（IMP-50）：{ keep, drop, name_suffix, target_faction, defeat_kind, defeat_faction }：兩種寫法並列的委託只取 keep 那一邊。"""
@@ -624,7 +652,11 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     cands = [d for d in w.defeat if dm and d.get('kind') == dm.group(1)]
     if tf is None and cands:
         fs = {f for d in cands for f in (d.get('factions') or [])}
-        if len(fs) == 1:
+        mine = _own_side(qid, node, cx, w)
+        if len(fs) == 1 and fs & mine:
+            # v0.1.7 D11：戰敗事件的勢力就是委託人那一邊（被丟在路上、欠債做工）：不是對手，不猜
+            notes.append(f'目標勢力文件沒寫，戰敗事件「{dm.group(1)}」的勢力 {next(iter(fs))} 是委託人那一邊：不猜，請在文件補「目標勢力：…」')
+        elif len(fs) == 1:
             tf = next(iter(fs))
             notes.append(f'目標勢力文件沒寫：照戰敗事件「{dm.group(1)}」的勢力 {tf}（暫定）')
     if tf is None:
@@ -655,6 +687,12 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
     if df_id:
         ent['defeat_event'] = df_id
+    # 「護送的人：葵」→ who（v0.1.7 決定 14）：目標句與給 AI 的委託進度寫要護送的是誰；護送沒寫就記一筆
+    wm = re.search(r'護送的人[：:]\s*([^。；｜，,（\n]+)', T)
+    if wm:
+        ent['who'] = wm.group(1).strip()
+    elif type_id == 'ct_type_escort':
+        notes.append('護送沒寫「護送的人：…」：目標句不會寫是誰')
     # 預付（0ia）：「預付與報酬：預付 30%；`旗標` 成立時預付 40%。」→ advance { pct, flags }（只給任務線內嵌的委託；沒寫就不給，引擎用預設三成）
     am = re.search(r'預付與報酬\*{0,2}\s*[：:]([^\n]*)', T)
     if am:
@@ -798,6 +836,10 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     if g and g.get('with') == 'target':
                         ent['target'] = {'id': cid + '_target', 'faction': tf}
                         g['with'] = cid + '_target'
+                    if g and g.get('kind') == 'scene':
+                        alt = _scene_alt(txt) or _scene_alt(T)
+                        if alt:
+                            g['alt'] = alt
                     if g and g.get('kind') == 'fight' and not enc:
                         g = None
                     if g and g.get('kind') == 'check':

@@ -90,7 +90,10 @@ export type GoalDef =
   | { kind: 'reach' | 'take'; at: string }
   | { kind: 'check'; at: string; basic: string }
   /** at：場景要走到哪個標記才開（0ew-3，暫定）；沒寫是這張圖頁第一個 T */
-  | { kind: 'scene'; with: string; goal: string; nature?: string; at?: string }
+  | { kind: 'scene'; with: string; goal: string; nature?: string; at?: string; alt?: SceneAlt }
+
+/** 不走成人場景的那一條（v0.1.7 決定 7）：站在同一個 ★ 上擲 basic 對寫定的 dc，過了等於場景達成目的（結算一樣），沒過和動手的檢定一樣可以再試。name 是按鈕上的字，沒寫用基本功的名字。 */
+export interface SceneAlt { basic: string; dc: number; name?: string }
 
 export interface FaceDef {
   /** 現實面：地圖（內容種類 special_map）與其中的哪一張圖 */
@@ -206,6 +209,8 @@ export interface CommissionEntry extends ContentEntry {
   stream_goals?: string[]
   /** 這件委託的目標（M7-engine-followups-5 X4）：類型的 scene 寫 with: "target" 時生成；演的時候不在就問 director.cast（targetCast） */
   target?: { id: string; faction?: string }
+  /** 這件委託裡的那個人（玩家看得到的字；v0.1.7 決定 14、15）：護送要送的是誰（貨也寫在這裡）、暗殺的目標是誰。目標句、守衛的名字、給 AI 的委託進度會寫它；沒寫照舊 */
+  who?: string
   /** 詞條在副本裡生效的部分（M7-engine-followups-5 GP10；生成時定好階段，沒寫 stage 是每個階段） */
   mod_fx?: ModFx[]
 }
@@ -589,6 +594,10 @@ function goalProblems(g: unknown, at: string, face: FaceDef): string[] {
     if (!isText(g.goal)) p.push(`${at}.goal 要是場景的目的（info、please、obey、stall、footage）`)
     if (g.nature !== undefined && !isText(g.nature)) p.push(`${at}.nature 要是場景的性質`)
     if (g.at !== undefined && !isText(g.at)) p.push(`${at}.at 要是版面上標記的 id（走到那裡才開場景）`)
+    if (g.alt !== undefined) {
+      const a = g.alt
+      if (!isRecord(a) || !isText(a.basic) || !(isSafeInt(a.dc) && a.dc >= 1) || (a.name !== undefined && !isText(a.name))) p.push(`${at}.alt 要是 { basic, dc, name? }（basic 是基本功的 id，dc 是 1 以上的整數）`)
+    }
   }
   return p
 }
@@ -741,6 +750,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
   if (gradeOf(e.grade) === undefined) p.push('grade 要是 1～5 的整數，或 I～V')
   if (!isText(e.target_faction)) p.push('target_faction 要是勢力的 id')
   if (!isText(e.district)) p.push('district 要是區的 id')
+  if (e.who !== undefined && !isText(e.who)) p.push('who 要是文字（護送要送的人、暗殺的目標）')
   for (const key of ['employer', 'client', 'defeat_event'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是 id（字串）`)
   if (e.advance !== undefined && !(isRecord(e.advance) && Object.keys(e.advance).every((k) => k === 'pct' || k === 'flags') && intIn(e.advance.pct, 0, 100) && (e.advance.flags === undefined || (isRecord(e.advance.flags) && Object.values(e.advance.flags).every((v) => intIn(v, 0, 100)))))) p.push('advance 要是 { pct: 0～100 的整數, flags?: { 旗標: 0～100 的整數 } }（預付的比例）')
   for (const key of ['conditions', 'modifiers', 'stream_goals'] as const) if (e[key] !== undefined && !isTextList(e[key])) p.push(`${key} 要是字串的陣列`)

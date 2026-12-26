@@ -674,6 +674,14 @@
         "ref": "stream_goal"
       }
     },
+    "who": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "那個人",
+        "help": "護送要送的是誰（貨也寫在這裡）、暗殺的目標是誰；目標句、守衛的名字與給 AI 的委託進度會寫它。"
+      }
+    },
     "target": {
       "type": "object",
       "properties": {
@@ -1383,6 +1391,45 @@
           "x-cpp": {
             "label": "場景的性質",
             "help": "mutual、trade、work、contract、forced。"
+          }
+        },
+        "alt": {
+          "type": "object",
+          "properties": {
+            "basic": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "基本功",
+                "help": "不走成人場景時擲哪一種基本功。",
+                "ref": "skill"
+              }
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "DC",
+                "help": "寫定的難度，不照等級算。"
+              }
+            },
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "按鈕的字",
+                "help": "例：套話。沒寫用基本功的名字。"
+              }
+            }
+          },
+          "required": [
+            "basic",
+            "dc"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "不走場景的檢定",
+            "help": "只給場景目標：站在同一個 ★ 上擲這一次，過了等於場景達成目的。"
           }
         }
       },

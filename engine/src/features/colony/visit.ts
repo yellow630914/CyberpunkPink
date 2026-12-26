@@ -32,11 +32,15 @@ function parseSetup(raw: unknown): ColonySetup {
   return { axis, back: 'deep' }
 }
 
-/** 隊上沉溺不到 enter_sink 的人（W80）；deep 是無燈海的 deep_sink（0ct）。 */
+/**
+ * 沉溺還不夠、走不進去的人。四軸的群落看隊上每一個人的 enter_sink（W80）。
+ * 無燈海（deep）只看主角的 deep_sink：夥伴沉溺到 100 會離隊，要全隊都到就等於不能帶人（v0.1.7 決定 8）；沒有主角的局才看隊上的每一個人。
+ */
 export function lackingOf(k: Kernel, state: GameState, deep = false): string[] {
   const rules = colonyRules(k)
   const min = deep ? rules.deep_sink : rules.enter_sink
-  return partyIds(state).filter((id) => (state.actors[id]?.sink ?? 0) < min)
+  const who = deep && state.pc ? [state.pc] : partyIds(state)
+  return who.filter((id) => (state.actors[id]?.sink ?? 0) < min)
 }
 
 /** 現在去得了無燈海嗎：擋住的原因（一句完整的話）；去得了是 null（0ct；SPEC-0cl-sea 決定 9）。 */

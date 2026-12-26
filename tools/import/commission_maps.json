@@ -69,18 +69,18 @@
     {
       "commission": "fc_rose_c_2",
       "stage": 3,
-      "map": "map_container_yard",
-      "sheet": "yard",
-      "doc": "docs/content/QUESTS.md 行 7543（fc_rose 點 2）；階段「荒地邊緣，沙暴裡」",
-      "reason": "荒地邊緣的沙暴裡，用貨櫃堆場的空地頁（沒有更貼的荒地圖；area 類的圖不是委託格式）。暫定。"
+      "map": "map_checkpoint",
+      "sheet": "checkpoint",
+      "doc": "docs/content/QUESTS.md fc_rose 點 2「這條路上的檢查哨」",
+      "reason": "沙暴裡的路障，用檢查哨頁；原本是碼頭貨櫃區（v0.1.7 F7，D16）。"
     },
     {
       "commission": "fc_rose_c_2",
       "stage": 4,
-      "map": "map_parking",
-      "sheet": "b1",
-      "doc": "docs/content/QUESTS.md 行 7543（fc_rose 點 2）；階段「抵達」（文件沒寫抵達的地點）",
-      "reason": "抵達用停車場（車隊落腳處）；文件沒指定地點，暫定。"
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md fc_rose 點 2「抵達」",
+      "reason": "車隊把貨送到倉庫；原本是停車場地下一層（v0.1.7 F7，D16）。"
     },
     {
       "commission": "fx_chihaya_c_3",
@@ -109,10 +109,10 @@
     {
       "commission": "fx_mara_c_2",
       "stage": 3,
-      "map": "map_container_yard",
-      "sheet": "yard",
-      "doc": "docs/content/QUESTS.md 行 1912（fx_mara 點 2）；階段「抵達」（文件沒寫抵達的地點；敵人是骨場出來的拾荒者幫）",
-      "reason": "抵達用貨櫃堆場（骨場一帶）；文件沒指定，暫定。"
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md fx_mara 點 2「抵達」",
+      "reason": "車隊把貨送到倉庫；原本是碼頭貨櫃區（v0.1.7 F7，D16）。"
     },
     {
       "commission": "fx_monroe_c_move",
@@ -201,6 +201,284 @@
       "sheet": "yard",
       "doc": "docs/content/QUESTS.md 行 4701（rg_roam 點 3）；「④ 抵達：荒地邊緣的野薔薇車隊」",
       "reason": "抵達荒地邊緣的車隊，用貨櫃堆場頁（沒有更貼的荒地圖），暫定。"
+    },
+    {
+      "commission": "rg_encore_c_tape",
+      "stage": 1,
+      "map": "map_studio",
+      "sheet": "studio",
+      "doc": "docs/content/QUESTS.md rg_encore 點 2「緋櫻映畫本社的片庫」",
+      "reason": "片庫用片場、攝影棚頁（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_encore_c_tape",
+      "stage": 2,
+      "map": "map_studio",
+      "sheet": "studio",
+      "doc": "docs/content/QUESTS.md rg_encore 點 2「緋櫻映畫本社的片庫」",
+      "reason": "片庫用片場、攝影棚頁（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_encore_c_tape",
+      "stage": 3,
+      "map": "map_studio",
+      "sheet": "studio",
+      "goal_at": "T2",
+      "doc": "docs/content/QUESTS.md rg_encore 點 2「緋櫻映畫本社的片庫」",
+      "reason": "片庫用片場、攝影棚頁，帶子在母帶櫃（T2）（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_haze_c_3",
+      "stage": 1,
+      "map": "map_cold_store",
+      "sheet": "cold_store",
+      "doc": "docs/content/QUESTS.md rg_haze 點 3「試驗田的換班與冷藏庫、實驗棟的走廊、一批樣品」",
+      "reason": "試驗田的冷藏庫用冷庫頁（實驗室只有兩個入口，會少掉交涉）（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_haze_c_3",
+      "stage": 2,
+      "map": "map_lab",
+      "sheet": "upper",
+      "doc": "docs/content/QUESTS.md rg_haze 點 3「試驗田的換班與冷藏庫、實驗棟的走廊、一批樣品」",
+      "reason": "試驗田的實驗棟用小型實驗室上層（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_haze_c_3",
+      "stage": 3,
+      "map": "map_lab",
+      "sheet": "upper",
+      "goal_at": "T1",
+      "doc": "docs/content/QUESTS.md rg_haze 點 3「試驗田的換班與冷藏庫、實驗棟的走廊、一批樣品」",
+      "reason": "實驗棟用小型實驗室上層，配方與樣品在主任的研究室（T1；下層沒有撤離點）（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_signet_c_steal",
+      "stage": 1,
+      "map": "map_office_small",
+      "sheet": "office",
+      "doc": "docs/content/QUESTS.md rg_signet 點 3a「茶樓的換班、後廚的暗門、保險櫃」",
+      "reason": "茶樓的後面用小辦公室（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_signet_c_steal",
+      "stage": 2,
+      "map": "map_office_small",
+      "sheet": "office",
+      "doc": "docs/content/QUESTS.md rg_signet 點 3a「茶樓的換班、後廚的暗門、保險櫃」",
+      "reason": "茶樓的後面用小辦公室（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_signet_c_steal",
+      "stage": 3,
+      "map": "map_office_small",
+      "sheet": "office",
+      "goal_at": "T1",
+      "doc": "docs/content/QUESTS.md rg_signet 點 3a「茶樓的換班、後廚的暗門、保險櫃」",
+      "reason": "茶樓的後面用小辦公室，圖稿在牆上的保險櫃（T1）（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_firstsight_c_skin",
+      "stage": 1,
+      "map": "map_studio",
+      "sheet": "studio",
+      "doc": "docs/content/QUESTS.md rg_firstsight 點 2「原始檔」",
+      "reason": "拿到入口的地方用片場、攝影棚頁（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_alleyes_c_3",
+      "stage": 1,
+      "map": "map_office_floor",
+      "sheet": "lobby",
+      "doc": "docs/content/QUESTS.md rg_alleyes 點 3「冠冕區的一隻眼」",
+      "reason": "冠冕區的大樓用辦公樓層的大廳頁（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_majesty_c_3",
+      "stage": 1,
+      "map": "map_office_small",
+      "sheet": "office",
+      "doc": "docs/content/QUESTS.md rg_majesty 點 3「樂園的員工憑證，或伊甸園門市的資料埠」",
+      "reason": "門市後面的辦公室用小辦公室（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_unfinished_c_field",
+      "stage": 1,
+      "map": "map_lab",
+      "sheet": "upper",
+      "doc": "docs/content/QUESTS.md rg_unfinished 點 2「蜜腺試驗田的隔離室」",
+      "reason": "隔離室用小型實驗室上層（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_unfinished_c_field",
+      "stage": 2,
+      "map": "map_lab",
+      "sheet": "upper",
+      "doc": "docs/content/QUESTS.md rg_unfinished 點 2「蜜腺試驗田的隔離室」",
+      "reason": "隔離室用小型實驗室上層（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_unfinished_c_field",
+      "stage": 3,
+      "map": "map_lab",
+      "sheet": "upper",
+      "doc": "docs/content/QUESTS.md rg_unfinished 點 2「蜜腺試驗田的隔離室」",
+      "reason": "隔離室用小型實驗室上層（搬到上層的路上；下層只有一個入口，會少掉潛行）（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_unfinished_c_field",
+      "stage": 4,
+      "map": "map_cold_store",
+      "sheet": "cold_store",
+      "doc": "docs/content/QUESTS.md rg_unfinished 點 2「把人帶出來」",
+      "reason": "從試驗田的冷庫卸貨口把人帶走（實驗室上層的入口就在撤離點旁邊，一進去就到）（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_next_c_ward",
+      "stage": 1,
+      "map": "map_clinic",
+      "sheet": "clinic",
+      "doc": "docs/content/QUESTS.md rg_next 點 2a「天使急救的白金待命站」",
+      "reason": "待命站用診所（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_next_c_ward",
+      "stage": 2,
+      "map": "map_clinic",
+      "sheet": "clinic",
+      "doc": "docs/content/QUESTS.md rg_next 點 2a「天使急救的白金待命站」",
+      "reason": "待命站用診所（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_next_c_ward",
+      "stage": 3,
+      "map": "map_clinic",
+      "sheet": "clinic",
+      "doc": "docs/content/QUESTS.md rg_next 點 2a「天使急救的白金待命站」",
+      "reason": "待命站用診所（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_sarge_c_record",
+      "stage": 1,
+      "map": "map_office_small",
+      "sheet": "office",
+      "doc": "docs/content/QUESTS.md rg_sarge 點 3a「星旗領事樓的舊檔案」",
+      "reason": "領事樓的檔案室用小辦公室（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "rg_sarge_c_record",
+      "stage": 2,
+      "map": "map_office_small",
+      "sheet": "office",
+      "doc": "docs/content/QUESTS.md rg_sarge 點 3a「星旗領事樓的舊檔案」",
+      "reason": "領事樓的檔案室用小辦公室（文件沒指定地圖，工具自動配的對不上場景；v0.1.7 F6，D16）。"
+    },
+    {
+      "commission": "cp_akari_c_2a",
+      "stage": 1,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md cp_akari 點 2a「攔下一輛蜜腺的送藥車」",
+      "reason": "送藥車停在倉庫的卸貨區（T3 是卸貨區的一輛貨車）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "cp_akari_c_2a",
+      "stage": 2,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md cp_akari 點 2a「攔下一輛蜜腺的送藥車」",
+      "reason": "送藥車停在倉庫的卸貨區（T3 是卸貨區的一輛貨車）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "cp_akari_c_2a",
+      "stage": 3,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "goal_at": "T3",
+      "doc": "docs/content/QUESTS.md cp_akari 點 2a「攔下一輛蜜腺的送藥車」",
+      "reason": "送藥車停在倉庫的卸貨區（T3 是卸貨區的一輛貨車）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "fx_kuga_c_1a",
+      "stage": 1,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md fx_kuga 點 1a「緋櫻的分公司倉庫」",
+      "reason": "文件寫的就是倉庫（T2 是貨架中指定的貨箱）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "fx_kuga_c_1a",
+      "stage": 2,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md fx_kuga 點 1a「緋櫻的分公司倉庫」",
+      "reason": "文件寫的就是倉庫（T2 是貨架中指定的貨箱）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "fx_kuga_c_1a",
+      "stage": 3,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "goal_at": "T2",
+      "doc": "docs/content/QUESTS.md fx_kuga 點 1a「緋櫻的分公司倉庫」",
+      "reason": "文件寫的就是倉庫（T2 是貨架中指定的貨箱）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "pth_pilot_c_hangar",
+      "stage": 1,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md pth_pilot 點 4b「緋櫻映畫本社一樓的整備庫」",
+      "reason": "服務口與庫房用倉庫頁；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "pth_pilot_c_hangar",
+      "stage": 2,
+      "map": "map_factory",
+      "sheet": "floor",
+      "doc": "docs/content/QUESTS.md pth_pilot 點 4b「緋櫻映畫本社一樓的整備庫」",
+      "reason": "整備庫用廠房頁（T1 是生產線上的那一樣）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "pth_pilot_c_hangar",
+      "stage": 3,
+      "map": "map_factory",
+      "sheet": "floor",
+      "doc": "docs/content/QUESTS.md pth_pilot 點 4b「緋櫻映畫本社一樓的整備庫」",
+      "reason": "整備庫用廠房頁（T1 是生產線上的那一樣）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "pth_pilot_c_hangar",
+      "stage": 4,
+      "map": "map_factory",
+      "sheet": "floor",
+      "goal_at": "T1",
+      "doc": "docs/content/QUESTS.md pth_pilot 點 4b「緋櫻映畫本社一樓的整備庫」",
+      "reason": "整備庫用廠房頁（T1 是生產線上的那一樣）；原本是賭場（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "cp_ray_c_2",
+      "stage": 1,
+      "map": "map_lab",
+      "sheet": "upper",
+      "doc": "docs/content/QUESTS.md cp_ray 點 2「玻璃岸的蜜腺療養院」",
+      "reason": "療養院的分析區用實驗室上層；原本是人偶館（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "fc_starbelle_c_2",
+      "stage": 1,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md fc_starbelle 點 2「緋櫻警備局鏽帶倉儲」",
+      "reason": "文件寫的就是倉儲；原本是診所（v0.1.7 F7，D16）。"
+    },
+    {
+      "commission": "cp_penny_c_1",
+      "stage": 1,
+      "map": "map_yacht",
+      "sheet": "deck",
+      "doc": "docs/content/QUESTS.md cp_penny 點 1「玻璃岸・遊艇碼頭」",
+      "reason": "地點是遊艇碼頭；原本是人偶館（v0.1.7 F7，D16）。"
     }
   ]
 }
