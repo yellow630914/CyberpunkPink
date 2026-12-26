@@ -675,3 +675,30 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
     expect(Object.values(game.state.maps.instances).filter((m) => m.owner === 'cm_fx_tw_broker__3__0').every((m) => m.gen === undefined)).toBe(true)
   })
 })
+
+describe('找路先繞開看得到的陷阱（警報節點、迴圈碎片；v0.1.7 F13；不變式待編號）', () => {
+  // 上面那條近、中間有陷阱；下面那條遠
+  const RING = (trap: string, low = '.') => netMap('trap_ring', ['#######', `#E.${trap}..#`, '#.###.#', `#..${low}..#`, '#######'])
+  const start = (map: SpecialMapEntry): Game => { const { game } = makeGame(); openGen(game, map); return game }
+  const steps = (game: Game, to: [number, number]): string => { const r = game.gridMove(to); expect(r.status).toBe('applied'); return r.reports[0]!.outcome.summary }
+
+  it.each(['w', 'o'])('%s 看得到：走遠的那一條；點的就是那一格時照走', (ch) => {
+    const game = start(RING(ch))
+    expect(game.gridView()!.cells[1]![3]).toMatch(/^net_(alarm|loop)$/)
+    expect(steps(game, [5, 1])).toBe('走了 8 格。')
+    const direct = start(RING(ch))
+    expect(steps(direct, [3, 1])).toBe('走了 2 格。')
+    expect(direct.state.maps.at).toMatchObject({ x: 3, y: 1 })
+  })
+
+  it('沒有別的路才穿過去；普通的格子照最短的', () => {
+    expect(steps(start(RING('w', '#')), [5, 1])).toBe('走了 4 格。')
+    expect(steps(start(RING('.')), [5, 1])).toBe('走了 4 格。')
+  })
+
+  it('還沒看過的陷阱不繞（繞路會洩漏它在哪）', () => {
+    const game = start(RING('w'))
+    game.state.maps.instances.m1!.sheets.l1!.seen = Array(5).fill('0000000')
+    expect(steps(game, [5, 1])).toBe('走了 4 格。')
+  })
+})

@@ -1,9 +1,9 @@
 // v0.1.7 平衡分析：內海（一般子網）與深海的單場戰鬥。
-//   node tools/balance/v017-net-run.mjs v017-net-battle.ts --n=200 --grades=1,2 --mates=0,2 --where=subnet|deep --enc=plain,guard,boss --policy=simple|smart --gear=auto [--abil] [--patch=名字]
+//   node tools/balance/v017-net-run.mjs v017-net-battle.ts --n=200 --grades=1,2 --mates=0,2 --where=subnet|deep --enc=plain,guard,boss --policy=simple|smart --gear=auto [--abil] [--patch=名字] [--team=real [--grow]] [--bossload=0.5]
 // 敵人照遊戲的規矩抽（enemy_pick、深海照海域抽），人數照遊戲的縮減（少一人扣 1.5 點）。輸出一行一格 JSON，最後一張表。
 import { argsOf, mean, newGame, quant, winText } from './v017-net-lib'
 import type { BuildOpts } from './v017-net-build'
-import { party } from './v017-net-build'
+import { matesFor, party, realParty } from './v017-net-build'
 import { playNet } from './v017-net-play'
 import { PATCHES, UNIT_PATCH } from './v017-net-patches'
 import { drawnRanks } from '@engine/src/features/netrun/start'
@@ -32,7 +32,8 @@ export async function main(argv: string[], { engine }: { engine: string }): Prom
     for (let i = 0; i < n; i++) {
       s.battle = null; s.reports = []; s.snapshots = []; s.logArchive = Array.isArray(s.logArchive) ? [] : s.logArchive
       s.rng = { seed: 1000 + i, cursor: 0 }
-      party(game, g, m, build)
+      if (a.team === 'real') realParty(game, g, { ...build, mates: matesFor(i, m), grow: a.grow === '1' })
+      else party(game, g, m, build)
       const rr = netrunRules(game.k)
       const ranks = drawnRanks(rr.encounter[enc] as never, {} as never, m + 1)
       const faction = factions[i % factions.length]!
@@ -45,6 +46,8 @@ export async function main(argv: string[], { engine }: { engine: string }): Prom
       try {
         game.startBattle({ mode: 'net', grade: g, cover: 'medium', allies: s.party.map((id: string) => ({ from: 'actor', id })), foes, field: deep ? {} : { trace: Number(a.trace ?? 0) }, origin: { escapable: true, place: '模擬' } } as never, { snapshot: false })
       } catch (e) { res.push({ outcome: 'error', msg: String((e as Error).message).slice(0, 100) }); continue }
+      // --bossload=0.5：開戰後把首領的感載上限改乘這個倍率（stats.ts 自己還有倍率的話會疊上去）
+      if (a.bossload) for (const u of Object.values((game.battle as any).units) as any[]) if (u.side === 'foe' && u.load && (u.rank ?? game.k.content.get<any>('enemy', u.enemy)?.rank) === 'boss') u.load.max = Math.max(1, Math.round(u.load.max * Number(a.bossload)))
       if (unitPatch) unitPatch(game)
       const r = playNet(game, { style: (a.policy ?? 'smart') as never, gear: (a.gear ?? 'auto') as never })
       const us = Object.values((game.battle as any).units) as any[]

@@ -157,7 +157,7 @@ export function outfit(g: Any, state: Any, id: string, path: string, grade: numb
 }
 
 /** 主角＋（size 3 時）兩位真的夥伴：喬（槍手）與雷（掮客／槍手），拿同級的裝備。 */
-export function makeParty(g: Any, path: string, grade: number, size: number, o: { difficulty?: string; gels?: number; subdermal?: boolean; starter?: boolean; mates?: string[]; main?: string; side?: string; tier?: number } = {}): { state: Any; list: string[] } {
+export function makeParty(g: Any, path: string, grade: number, size: number, o: { difficulty?: string; gels?: number; subdermal?: boolean; starter?: boolean; mates?: string[]; matePaths?: string[]; main?: string; side?: string; tier?: number } = {}): { state: Any; list: string[] } {
   const state = makeState({ seed: 7 })
   state.location = { district: 'hive', block: 'b_hive_atrium', scene: '' }
   if (o.difficulty) { state.rules.difficulty = o.difficulty; state.rules.enemyCoef = structuredClone(DIFFICULTY_ENEMY_COEF[o.difficulty]) }
@@ -168,7 +168,7 @@ export function makeParty(g: Any, path: string, grade: number, size: number, o: 
   mates.forEach((m, i) => {
     g.k.changes.applyAll(state, actorOf(g.k, state, m))
     // 夥伴的階數：開場 2～3 階；進名冊後的成長照等級加（最多 5）
-    outfit(g, state, m, i === 0 ? 'gunner' : 'fixer', grade, { npc: true, gels: o.gels, subdermal: o.subdermal })
+    outfit(g, state, m, o.matePaths?.[i] ?? (i === 0 ? 'gunner' : 'fixer'), grade, { npc: true, gels: o.gels, subdermal: o.subdermal })
     state.actors[m].role = 'companion'
     state.party.push(m)
   })

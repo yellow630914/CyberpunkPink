@@ -233,8 +233,8 @@ export interface NetStats {
   dmgMult: { hp: number; load: number }
 }
 
-/** 內海首領的感載照進網的人數縮（ENEMIES 第 13 節的對決表；fix-v017 F2）：一個人 ×0.35、兩個人 ×0.5，三人以上不變。精英與雜兵不縮。 */
-const netLoadScale = (rank: EnemyEntry['rank'], allies: number): number => (rank !== 'boss' ? 1 : allies <= 1 ? 0.35 : allies === 2 ? 0.5 : 1)
+/** 內海首領的感載：一個人進網時 ×0.75，兩個人以上不變（ENEMIES 第 13 節的對決；v0.1.7 F13 用真的夥伴重測）。精英與雜兵不縮；0.75 還是比同級的精英高。 */
+const netLoadScale = (rank: EnemyEntry['rank'], allies: number): number => (rank === 'boss' && allies <= 1 ? 0.75 : 1)
 
 /** 內海的數字：內海表 × 兵種的修正 × 難度 × 強度係數。位階的傷害倍率在內海不用（hp 倍率是 1，感載照難度與強度）。 */
 function netStatsOf(state: GameState, e: EnemyEntry, grade: Grade, allies: number, override?: number): NetStats {

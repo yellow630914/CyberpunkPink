@@ -1,10 +1,11 @@
 // v0.1.7 平衡分析：內海的玩家與隊友（每一級一套合理的裝備；價錢與等級都照商店買得到的），直接放進狀態（不經手術與購物）。
 import type { Game } from '@engine/src'
+import { actorOf } from '@engine/src/features/npcs'
 import { makeActor } from '@engine/src/testkit/factory'
 
 const N = <T>(g: number, a: T[]): T => a[Math.min(a.length, g) - 1]!
 
-export interface BuildOpts { abilities?: boolean; scripts?: boolean; slots?: (g: number) => string[]; sink?: number }
+export interface BuildOpts { abilities?: boolean; scripts?: boolean; slots?: (g: number) => string[]; sink?: number; mates?: string[]; grow?: boolean }
 
 /** 主角：專心走內海的人（反應最高、同步與槍械優先）。 */
 export function pcOf(g: number, o: BuildOpts = {}) {
@@ -70,4 +71,26 @@ export function party(game: Game, g: number, mates: number, o: BuildOpts = {}): 
   if (o.scripts !== false) s.inventory.push({ id: script, qty: 2 * people.length })
   s.pc = 'pc'
   s.party = people.map((p) => p.id)
+}
+
+/** 隊伍裡用真的夥伴（v0.1.7 F13）：F1 補過的屬性、基本功、橋參數與路數照內容，構裝與甲板拿同級的。有橋的夥伴才進得了內海（喬、奈奈、小麥、琥珀、柚沒有橋）。 */
+export const NET_MATES = ['npc_zero', 'npc_ray', 'npc_mashiro', 'npc_penny', 'npc_cheng', 'npc_akari', 'npc_shiori', 'npc_sumire']
+/** 第 i 場的隊友：兩個人輪流帶每一位；三個人輪流帶隔三位的兩位。 */
+export const matesFor = (i: number, n: number): string[] => Array.from({ length: n }, (_, j) => NET_MATES[(i + j * 3) % NET_MATES.length]!)
+
+/** 把隊伍放進一局：主角加真的夥伴（o.mates）。grow：夥伴的槍械、同步、沉著跟著等級練（每一級 +1，最高 5）；沒寫就是剛進隊的樣子。 */
+export function realParty(game: Game, g: number, o: BuildOpts = {}): void {
+  party(game, g, 0, o)
+  const s = game.state as any
+  const pc = s.actors.pc
+  for (const id of o.mates ?? []) {
+    game.k.changes.applyAll(s, actorOf(game.k, s, id) as never)
+    const a = s.actors[id]
+    a.role = 'companion'
+    if (o.grow) for (const x of ['firearms', 'sync', 'composure']) a.skills[x] = Math.max(a.skills[x] ?? 0, Math.min(5, (a.skills[x] ?? 0) + g - 1))
+    a.ext.cyber = { pieces: pc.ext.cyber.pieces.map((p: any) => ({ ...p, uid: p.uid.replace('pc_', `${id}_`) })) }
+    a.ext.deck = structuredClone(pc.ext.deck)
+    for (const it of s.inventory) it.qty += it.id.startsWith('it_script') ? 2 : 1
+    s.party.push(id)
+  }
 }
