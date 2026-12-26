@@ -11,7 +11,7 @@
 
 ## 任務線輿論戰
 沒有媒體路數、II 級、照任務寫的強度：48%（主播 85%）。最難 13 場：3%。主因是公關點 4 對 2。
-提案：否認花費 1→2；最難 13 場強度寫成 1（police 2a、angel 2a、akari 4、jo 4、shiori 4、mashiro 3、nora 2a、chihaya 5d、blackspring 3c、kunlun 3b、monroe 4a／4b）→ 13 場 59%、全部 60%（只改第一項時）。改後仍難：mashiro 3 8%，akari 4、chihaya 5d、shiori 4、jo 4 28～33%。
+提案：否認花費 1→2；最難 13 場裡的 12 場強度寫成 1（police 2a、angel 2a、akari 4、jo 4、shiori 4、mashiro 3、nora 2a、chihaya 5d、blackspring 3c、kunlun 3b、monroe 4a／4b）→ 13 場 59%、全部 60%（只改第一項時）。第 13 場 chihaya 3 本來就是強度 1，只靠否認改價（25%）。akari 4、mashiro 3 是委託，改 `opinion_setup`；其餘改任務點的 `opinion`。改後仍難：mashiro 3 8%，akari 4、chihaya 5d、shiori 4、jo 4 28～33%。
 
 ## 任務線內海戰
 任務點寫死的敵人不照人數縮；22 點中 15 點單人低於 40%，多半是 0%。兩人也過不了的：rg_lock 3b 0、fc_nightingale 2 0、fc_kunlun 3c 6、rg_queen 2b 6。
