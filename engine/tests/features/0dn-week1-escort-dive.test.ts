@@ -122,6 +122,16 @@ describe('核心：battleEntrants 的 escort（一場的帶潛；CYBERSPACE 2.3 
     expect(e.out.map((x) => [x.id, x.lack])).toEqual([['pc', '沒有橋']])
   })
 
+  it('還在燒傷中（net_burn 沒過期）的人帶潛也進不來，有沒有甲板都一樣；過期了照樣被帶（v0.1.7 F13；不變式待編號）', () => {
+    const g = kOf()
+    const now = toMinutes(g.state.time)
+    const burn = (until: number) => { g.state.actors.pc!.conditions = [{ id: 'net_burn', until }] as never }
+    burn(now + 25)
+    expect(battleEntrants(g.k, g.state, ['pc'], 'net', { escort: ['pc'] })).toEqual({ in: [], escorted: [], out: [{ id: 'pc', lack: '剛在網內倒下，還在燒傷中（還要 25 分鐘）', why: '你剛在網內倒下，還在燒傷中（還要 25 分鐘），不能在內海戰鬥。' }] })
+    burn(now)
+    expect(battleEntrants(g.k, g.state, ['pc'], 'net', { escort: ['pc'] }).escorted).toEqual(['pc'])
+  })
+
   it('沒給 escort：回傳和 0dk 一樣（沒有 escorted）；現實不看甲板，escort 給了也沒有人被帶', () => {
     const g = kOf()
     expect(battleEntrants(g.k, g.state, ['pc'], 'net')).toEqual({ in: [], out: [{ id: 'pc', lack: '沒有甲板', why: PC_NO_DECK }] })

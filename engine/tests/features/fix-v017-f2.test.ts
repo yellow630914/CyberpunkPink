@@ -1,5 +1,5 @@
 // 驗收測試：工單 fix-v017-waves 的 F2（平衡）。用正式基本包。
-//   ① 挑出來的敵人數值最多照委託的等級；指名的照自己的　② 內海首領的感載照進網的人數縮　⑤ 輿論戰的難度　⑦ 三個價錢　⑧ 首領的保證掉落、委託地圖的保險箱
+//   ① 挑出來的敵人數值最多照委託的等級；指名的照自己的　② 內海首領的感載一個人進網時縮　⑤ 輿論戰的難度　⑦ 三個價錢　⑧ 首領的保證掉落、委託地圖的保險箱
 //   ③ 在 0ci-net-scale、④ 在 M2-fixer-pay、⑥ 在 B011 與 battle.test、陷阱與按鈕在 M3-netrun-nodes。
 // 不變式：待編號（交給總指揮）。
 import { describe, expect, it, vi } from 'vitest'
@@ -61,16 +61,15 @@ describe('① 敵人的數值最多照委託的等級', () => {
   })
 })
 
-describe('② 內海首領的感載照進網的人數縮', () => {
+describe('② 內海首領的感載一個人進網時縮（F13 重測後的倍率）', () => {
   const loadOf = (id: string, allies: number): number => {
     const g = fresh(1)
     return enemyUnit(g.k, g.state, { from: 'enemy', id, grade: 3 }, { grade: 3, allyCount: allies, mode: 'net' }).load!.max!
   }
-  it('首領：一人 ×0.35、兩人 ×0.5、三人以上不變', () => {
+  it('首領：一人 ×0.75、兩人以上不變', () => {
     const full = loadOf('en_lace_gatekeeper', 4)
-    expect(loadOf('en_lace_gatekeeper', 3)).toBe(full)
-    expect(loadOf('en_lace_gatekeeper', 2) / full).toBeCloseTo(0.5, 1)
-    expect(loadOf('en_lace_gatekeeper', 1) / full).toBeCloseTo(0.35, 1)
+    expect([2, 3].map((n) => loadOf('en_lace_gatekeeper', n))).toEqual([full, full])
+    expect(loadOf('en_lace_gatekeeper', 1)).toBe(Math.round(full * 0.75))
   })
 })
 

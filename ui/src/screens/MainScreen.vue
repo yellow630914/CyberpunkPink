@@ -236,10 +236,10 @@ function onCell(p: Point) {
 }
 function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
 function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p.x, p.y]) }
-/** 右欄「任務」或清單裡點一個標記：不自動走路（0jw），只說在哪；蓋在人身上的標記，人就在旁邊時直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9） */
+/** 右欄「任務」或清單裡點一個標記：不自動走路（0jw），只說在哪；蓋在人身上的標記，人就在旁邊、或在自己隊上時直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9。隊員不在「附近的人」名單裡；v0.1.7 C1c） */
 function pickMarker(m: QuestMarker) {
   popCell.value = null
-  if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
+  if (m.where.kind === 'npc' && (e.state.party.includes(m.where.id) || e.people.nearby().near.some(p => p.id === m.where.id))) { ui.openRoot('talk', { npcId: m.where.id }); return }
   ui.toast(markerToast(m, hintShown))
 }
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])

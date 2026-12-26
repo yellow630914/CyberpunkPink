@@ -38,18 +38,18 @@
 //   掛鉤  rewind.keep：回到快照之後性經歷留著；scene.body（這個功能宣告：義體、調校、內海的化身回答多出來的部位、各部位的敏感度修正與標籤）
 //   讀別人的  actor.ext.bridge、actor.ext.tendency（只認格式）、k.stats（ap_max、load_cap、afterglow_cap、bridge_sensitivity、bridge_docility；沒有人註冊就照設計書的公式）、
 //            k.content（item）、state.inventory、效果 affinity／bridge／tendency（沒有人註冊的略過）
-// 報告：scene.start、scene.act、scene.next（對方的一步與回合的結算）、scene.end（adult: true、kind social；強制結束與略過也是它）。
+// 報告：scene.start、scene.act、scene.next（對方的一步與回合的結算）、scene.cancel（進場前先不做）、scene.end（adult: true、kind social；強制結束與略過也是它）。
 //
 // 對外：sceneStart／startProblems（開場的摘要）、sceneAct、sceneNext、sceneSkip、sceneInterrupt、sceneView、sceneOptions、scenePreview、sceneRawOf（第二版的原樣）、setSceneMode。
 // 外面來的東西（SceneEnv）：dice、moves（外殼從 scene_turn 拿到的某個人這一步的一串行動）、talk（scene_talk 的結果）、gears（每個人這一步換到哪一檔；partner_gear 是舊的鍵）、
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
-import type { ActorId, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear, TimelineBeat } from '../../core'
+import type { ActorId, Change, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear, TimelineBeat } from '../../core'
 import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, formatCtx, isRecord, syncGearIndex, toMinutes } from '../../core'
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
-import { endDraft, logBeats, mountChanges, sceneDraft, stepDraft, trackChanges } from './end'
+import { endDraft, logBeats, mountChanges, sceneDraft, sceneFold, stepDraft, trackChanges } from './end'
 export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
@@ -72,7 +72,7 @@ export { INTRO_WEAR_MAX, causeText, goalSourceOf, introOf } from './intro'
 export * from './model'
 export type { MountInfo, MountRec } from './mount'
 export { MOUNT_EXT, UNMOUNT_MINUTES, carriedMounts, grantsOf, liveMounts, mountInfos, unmountBlock, unmountDraft } from './mount'
-export type { SceneWindow, SceneWindowAnswer } from './window'
+export type { SceneCancelAnswer, SceneWindow, SceneWindowAnswer } from './window'
 export { sceneWindow } from './window'
 export { cameraOn, recordingNow, watchedNow } from './watch'
 export type { WatchScene } from './watch'
@@ -668,6 +668,35 @@ export function sceneSkip(k: Kernel, state: GameState, env: SceneEnv = {}): Repo
   if (p.s.goal !== null) p.s.goal_progress = Math.min(p.rules.skip_goal.cap, p.rules.skip_goal.base + Math.floor(Math.round(fits.reduce((a, b) => a + b, 0) / Math.max(1, fits.length)) / 2))
   p.line(p.pc, '這一場略過了：寫成一段敘事，自動結算。', 'skip')
   return endDraft(k, p, 'skip', [], env.closing)
+}
+
+/** 掛點 scene.cancel 的回答合起來；沒有人把那一步放回去（沒有 beats）是 null。 */
+function cancelAnswer(k: Pick<Kernel, 'hooks'>, state: GameState, scene: SceneRaw): { changes: Change[]; beats: TimelineBeat[] } | null {
+  const got = k.hooks.run('scene.cancel', { state, origin: clone(scene.origin) }).flatMap((h) => (h.result ? [h.result] : []))
+  return got.some((r) => r.beats) ? { changes: got.flatMap((r) => r.changes), beats: got.flatMap((r) => r.beats ?? []) } : null
+}
+
+/**
+ * 進場前能不能「先不做」（v0.1.7，Q6）：能是 null，不能是原因。條件和略過一樣（還沒有任何行動），沒有在直播，而且開這一場的功能放得回去（掛點 scene.cancel；任務點）。
+ * 畫面的確認框照它決定要不要給「先不做」。
+ */
+export function sceneCancelBlock(k: Pick<Kernel, 'hooks' | 'activity'>, state: GameState): string | null {
+  const why = sceneCanSkip(state)
+  if (why) return why
+  if (k.activity.active(state).some((a) => a.kind === 'live')) return '正在直播，這一場不能先不做。'
+  return cancelAnswer(k, state, needScene(state)) ? null : '這一場不能先不做：可以進入，或略過。'
+}
+
+/** 先不做：這一場當作沒開過（沒有結算、不花時間、不記性經歷，也不發 activity.end），開它的那一步回到還沒做的樣子。回傳 scene.cancel。 */
+export function sceneCancel(k: Kernel, state: GameState): ReportDraft {
+  const scene = needScene(state)
+  const why = sceneCancelBlock(k, state)
+  if (why) throw new ActionBlocked(why)
+  const got = cancelAnswer(k, state, scene)!
+  const p = new Play(k, state, scene, diceOf(state, scene))
+  const d = sceneDraft(state, p, 'scene.cancel', got.beats, [{ op: 'ext', key: EXT, value: null }, ...mountChanges(p, true), ...got.changes, sceneFold(p)], 'cancel', got.beats.map((b) => b.text).join(''))
+  delete d.fold
+  return d
 }
 
 /** 被外面的事打斷（事件、追兵、時間到了的工作）：強制結束，照現在的樣子結算。留給別的功能呼叫的入口。 */

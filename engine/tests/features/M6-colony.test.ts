@@ -765,12 +765,13 @@ const ABYSS = { special_map: [MAP_ABYSS], net_site: [COL_ABYSS] }
 const goAbyss = (g: G) => g.launch('colony', { deep: true, back: 'deep' }, ORIGIN)
 
 describe('無燈海（colony.deep；0ct）', () => {
-  it('全隊沉溺到 deep_sink（預設 100）才去得了；不到的點名；沒有無燈海一句話', () => {
+  it('主角沉溺到 deep_sink（預設 100）才去得了、同伴不看（v0.1.7 決定 8）；不到的一句話；沒有無燈海一句話', () => {
     const g = rig({ sink: 100, content: ABYSS })
-    setSink(g, 'c1', 99)
-    expect(deepEnterBlock(g.k, g.state)).toBe('沉溺要到 100：同伴1還不夠。')
-    expect(() => goAbyss(g)).toThrow('沉溺要到 100：同伴1還不夠。')
-    setSink(g, 'c1', 100)
+    setSink(g, 'c1', 0)
+    setSink(g, g.state.pc!, 99)
+    expect(deepEnterBlock(g.k, g.state)).toBe('沉溺要到 100：你還不夠。')
+    expect(() => goAbyss(g)).toThrow('沉溺要到 100：你還不夠。')
+    setSink(g, g.state.pc!, 100)
     expect(deepEnterBlock(g.k, g.state)).toBeNull()
     const h = rig({ sink: 100 })
     expect(deepEnterBlock(h.k, h.state)).toBe('海流再往下沒有路了。')

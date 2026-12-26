@@ -137,11 +137,19 @@ describe('變成角色與進名冊', () => {
 })
 
 describe('正式流程：一起接委託、選內海面', () => {
-  it('零和主角都在 netTeam 裡、一起進網；走進守備開戰時兩個人都上場，零用構裝打得了人；沒有橋的雷留在外面', async () => {
+  it('零和主角都在 netTeam 裡、一起進網；走進守備開戰時兩個人都上場，零用構裝打得了人；沒有甲板的雷留在外面', async () => {
     const g = started(content('new'))
     onJob(g)
     expect(netTeam(g.k, g.state)).toEqual(['pc', 'npc_zero'])
-    expect(commissionView(g.k, g.state)!.faces.find((f) => f.face === 'net')!.block).toBeNull()
+    // 選得了、但有人幫不上忙：說誰留在現實、為什麼；拿掉零的構裝就多說她進去打不了（v0.1.7 A-1b、2c；不變式待編號）
+    const net = (): Rec => commissionView(g.k, g.state)!.faces.find((f) => f.face === 'net')!
+    expect(net().block).toBeNull()
+    expect(net().notes).toEqual([expect.stringMatching(/^留在現實：雷（沒有(橋|甲板)）$/)])
+    const bare = clone(g.state)
+    delete bare.actors.npc_zero!.ext.deck
+    expect(deckOf(g.k, bare, 'npc_zero')).toMatchObject({ has: true, equipped: [] })
+    const face = commissionView(g.k, bare)!.faces.find((f) => f.face === 'net') as Rec
+    expect([face.block, face.notes]).toEqual([null, expect.arrayContaining(['進去打不了：零（沒有武器構裝）'])])
     g.commit(chooseFace(g.k, g.state, 'net'))
     const branch = commissionView(g.k, g.state)!.branches.find((b) => b.block === null)!
     g.commit(chooseBranch(g.k, g.state, branch.id as never))
@@ -196,7 +204,7 @@ describe('舊存檔', () => {
     expect(deckOf(g.k, g.state, 'npc_zero').equipped.map((p) => p.id)).toEqual([GUN])
     expect(count(g, GUN)).toBe(guns + 1)
     expect(netTeam(g.k, { ...g.state, party: ['pc', 'npc_zero'] })).toEqual(['pc', 'npc_zero'])
-    expect(pieces(g, 'npc_ray')).toEqual([])
+    expect(pieces(g, 'npc_ray')).toEqual(pieces(old, 'npc_ray'))
     const again = reload(g, content('new'))
     expect(again.state.actors.npc_zero).toEqual(g.state.actors.npc_zero)
     expect(count(again, GUN)).toBe(guns + 1)
@@ -264,7 +272,7 @@ describe('deck_bp 的檢查與資料', () => {
     const bad = (id: string, more: Rec) => () => blank(content('new', (c) => { Object.assign(c.npc!.find((n) => n.id === id)!, more) }))
     expect(bad('npc_zero', { deck_bp: 'cyb_nope' })).toThrow(/npc_zero.*deck_bp/)
     expect(bad('npc_zero', { deck_bp: 'cyb_hive_generic_100' })).toThrow(/npc_zero.*deck_bp/)
-    expect(bad('npc_ray', { deck_bp: DECK })).toThrow(/npc_ray.*bridge_bp/)
+    expect(bad('npc_ray', { deck_bp: DECK, bridge_bp: undefined })).toThrow(/npc_ray.*bridge_bp/)
   })
 
   it.skipIf(!ready)('正式包：七位都有、只有七位有；甲板與構裝是內容裡現成的 I 級', () => {

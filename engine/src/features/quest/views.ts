@@ -332,7 +332,8 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
     const d = Object.prototype.hasOwnProperty.call(store.done, id) ? store.done[id] : undefined
     if (d) {
       const ending = Array.isArray(e.endings) ? e.endings.find((x) => isRecord(x) && x.id === d.ending) : undefined
-      const endTitle = isRecord(ending) && typeof ending.title === 'string' ? ending.title : d.ending
+      // 結局沒有名字（線沒列結局、結果寫 complete: true）：只寫「已完成」，不露結局的 id（v0.1.7）
+      const endTitle = isRecord(ending) && typeof ending.title === 'string' && ending.title.trim() !== '' ? ending.title : '已完成'
       put(e, { ...base(e), status: 'done', since: null, day: d.day, ending: { id: d.ending, title: endTitle }, open: [], done: doneNodes(e), missed: missedNodes(e, closedFromLog(e.id)) })
       continue
     }
@@ -532,8 +533,12 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     switch (s.kind) {
       case 'npc': {
         const npc = typeof s.npc === 'string' ? s.npc : ''
-        if (s.where !== undefined) { const w = whereOf(k, s.where, state); if (placeIs(k, place, w, s.where)) where = w }
-        else if (hasHere && npc && place.block !== undefined) {
+        if (s.where !== undefined) {
+          const w = whereOf(k, s.where, state)
+          // 開頭寫了地點的：提示寫這個人什麼時候在那一塊（v0.1.7；以前只寫店的營業時間，不知道哪個時段等得到他）
+          const hint = w?.kind === 'block' && npc && !state.party.includes(npc) ? npcHint(k, npc, w.id) : undefined
+          if (w && placeIs(k, place, w, s.where)) where = hint ? { ...w, hint } : w
+        } else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
           if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc, state)

@@ -6,12 +6,12 @@ import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft } f
 import { ActionBlocked, attrMod, clone, countCrossings, deriveRng, effectCtx, isRecord, joinSentences, makeCheck, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { CandidateSource, Member, PayKind } from './model'
 import {
-  absentReasons, busyReasons, hasCondition, isRunner, nameOf, readRoster, reliabilityOf, capOf, rosterRules, startLoyalty,
+  absentReasons, busyReasons, hasCondition, isRunner, nameOf, readRoster, reliabilityOf, capOf, rosterRules, startLoyalty, strangerName,
 } from './model'
 
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
 const placeOf = (state: Pick<GameState, 'location'>) => ({ ...state.location })
-const draftOf = (state: GameState, kind: ReportDraft['kind'], action: string, changes: Change[], result: string, summary: string): ReportDraft => ({
+export const draftOf = (state: GameState, kind: ReportDraft['kind'], action: string, changes: Change[], result: string, summary: string): ReportDraft => ({
   kind, action, location: placeOf(state), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes, outcome: { result, summary },
 })
 
@@ -31,10 +31,20 @@ export interface JoinOpts {
   weekly?: number
 }
 
+/**
+ * 固定的 NPC 還沒認識（還不是角色）就先認識（v0.1.7：任務的結局把沒見過面的人列成候選，招募鈕灰掉）。
+ * 經登錄表問效果 meet，不 import npcs；已經是角色、內容裡沒有他、或認識不了（meet 擋下）是空的。
+ */
+export function meetStranger(k: Pick<Kernel, 'content' | 'effects'>, state: GameState, id: string): Change[] {
+  if (own(state.actors, id) || !k.effects.has('meet') || !k.content.hasKind('npc') || !k.content.has('npc', id)) return []
+  const res = k.effects.resolve([{ kind: 'meet', npc: id }], effectCtx(k as Kernel, state, { source: 'builtin' }))
+  return res.errors.length === 0 && res.changes.some((c) => c.op === 'actor.add') ? res.changes : []
+}
+
 /** 現在能不能把他放進名冊：回傳擋住的原因，可以就是 null。（只管容量與是不是角色；要不要是行者由招募自己看。） */
 export function joinBlock(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: string): string | null {
   if (id === state.pc) return '主角不用進自己的名冊。'
-  if (!own(state.actors, id)) return `查不到 ${id} 這個角色：要先讓對方變成角色才能進名冊。`
+  if (!own(state.actors, id)) return `還不認識${strangerName(k, state, id)}：要先認識對方才能進名冊。`
   const name = state.actors[id]!.name
   const r = readRoster(state)
   if (own(r.members, id)) return `${name}已經在你的名冊上了。`
@@ -251,7 +261,7 @@ export function musterBlocks(k: Pick<Kernel, 'content'>, state: GameState, input
   })
   for (const id of party) {
     const name = nameOf(state, id)
-    if (!own(state.actors, id)) out.push(`查不到 ${id} 這個人。`)
+    if (!own(state.actors, id)) out.push(`還不認識${strangerName(k, state, id)}。`)
     else if (!own(roster.members, id)) out.push(`${name}不在你的名冊上，不能進隊伍（只能同行）。`)
     else if (!isRunner(state, id)) out.push(`${name}不是行者，不能進隊伍（只能同行）。`)
     else out.push(...busyReasons(state, id))
@@ -259,7 +269,7 @@ export function musterBlocks(k: Pick<Kernel, 'content'>, state: GameState, input
   }
   tagalong.forEach((id, i) => {
     const name = nameOf(state, id)
-    if (!own(state.actors, id)) out.push(`查不到 ${id} 這個人。`)
+    if (!own(state.actors, id)) out.push(`還不認識${strangerName(k, state, id)}。`)
     // 已經在隊伍那邊說過沒空的不重複
     else if (!party.includes(id)) out.push(...absentReasons(state, id))
     if (i >= rules.tagalong_max) out.push(`同行最多 ${rules.tagalong_max} 位，${name}排不進去。`)

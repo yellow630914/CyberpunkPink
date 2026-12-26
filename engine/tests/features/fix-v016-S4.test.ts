@@ -134,7 +134,7 @@ const HACK = 'cs_blind'
 
 describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
   const fight = nodeRaw('pth_pilot', '3')
-  const reason = (st: GameState): string | null => playBlock(g.k, st, 'netfight', fight)
+  const reason = (st: GameState): string | null => playBlock(g.k, st, 'netfight', { raw: fight })
 
   it('沒有甲板：原因寫進日誌的下一步', () => {
     const st = clone(g.state)
@@ -171,7 +171,7 @@ describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
   it('C 三 5：第一週的教學戰由中間人帶，沒裝武器構裝也打得了', () => {
     const st = clone(g.state)
     withDeck(st, [SHIELD])
-    expect(playBlock(g.k, st, 'netfight', nodeRaw('org_week1', '4a'))).toBeNull()
+    expect(playBlock(g.k, st, 'netfight', { raw: nodeRaw('org_week1', '4a') })).toBeNull()
   })
 })
 

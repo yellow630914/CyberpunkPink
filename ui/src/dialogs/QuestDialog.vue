@@ -2,7 +2,7 @@
 import { tidyTitle } from '../lib/displayName'
 import { hintShown } from '../lib/hoursShown'
 import { withAdultMark, withoutAdultMark } from '../lib/adultMark'
-import { computed, inject } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { routeLocationKey } from 'vue-router'
 import { inRunMode } from '../lib/runMode'
 import Dialog from '../components/Dialog.vue'
@@ -48,7 +48,7 @@ const resultChanges = computed(() => resultEntry.value?.changes ?? [])
 
 /** 和戰鬥畫面、成人場景（0jd：結果小窗不疊在開場確認上，場景結束後再出現）、事件視窗、戰敗的畫面搶不到：那些在最上面時讓出來 */
 // 0jn：場景結束後的結算頁（等玩家按「繼續」）還開著時也讓出來——不然結果小窗疊在結算頁上，沒按繼續就擋住字
-const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.scene.debrief() !== null || eng.eventInline > 0 || eng.event.view() !== null)
+const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.scene.debrief() !== null || eng.eventInline > 0 || eng.event.view() !== null || ui.fronts.event)
 // 「等待中」不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：開出去的玩法（委託編輯台、輿論戰頁、戰鬥……）本身就是眼前的畫面，
 // 視窗蓋在它們上面會擋操作；改成角落一張不吃點擊的小卡（badge）
 const mode = computed<'intro' | 'window' | 'result' | null>(() => {
@@ -60,6 +60,9 @@ const mode = computed<'intro' | 'window' | 'result' | null>(() => {
   if (result.value) return 'result'
   return null
 })
+// 結果小窗開著時遭遇卡、選面視窗先讓（v0.1.7 C9a）；開頭的小窗不蓋全畫面，不用讓
+watch(() => mode.value === 'window' || mode.value === 'result', (on) => ui.setFront('quest', on), { immediate: true, flush: 'sync' })
+onBeforeUnmount(() => ui.setFront('quest', false))
 /** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
 // 0ki：成人場景進行中（和場景結束後的結算頁）不放：任務點等場景結束才結算（視窗是 wait），小卡浮在場景畫面上沒有用，也擋字
 const badge = computed(() => (win.value?.step === 'wait' && !eng.scene.active() && eng.scene.debrief() === null ? win.value : null))
@@ -81,9 +84,15 @@ const checkText = (c: CheckView): string => `${c.attr_name}・${c.skill_name}，
 const locks = computed(() => (win.value ? eng.quest.dressLocks(win.value.quest, win.value.node) : []))
 const missing = computed(() => (win.value?.allies_missing ?? []).map(id => eng.contentName('npc', id) ?? id))
 
+/** 按下去卻開不起來的原因：除了一閃而過的提示，也留在視窗裡，看得到為什麼沒有動（v0.1.7 Q6）；再按一次或換了一步就清 */
+const refused = ref<string | null>(null)
+watch(() => `${win.value?.quest ?? ''}.${win.value?.node ?? ''}.${win.value?.step ?? ''}`, () => { refused.value = null })
 async function go(f: () => Promise<{ status: string; reason?: string }>) {
+  refused.value = null
   const r = await f()
-  if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
+  if (r.status === 'applied') return
+  refused.value = r.reason ?? '現在做不了。'
+  ui.toast(refused.value, 'warn')
 }
 const choose = (label?: string) => go(() => eng.quest.act(label))
 const leave = () => go(() => eng.quest.leave())
@@ -127,6 +136,7 @@ const leave = () => go(() => eng.quest.leave())
       <p v-if="missing.length" class="note">還要帶：{{ missing.join('、') }}</p>
       <div v-for="(l, i) in locks" :key="i" class="lock" data-quest-dress><b>鎖</b><span>這一點要你穿著：{{ l.reason }}<small>{{ l.by }}・{{ l.until }}</small></span></div>
       <p v-if="roll" class="roll" data-quest-roll>{{ roll.text }}</p>
+      <p v-if="refused" class="refused" role="alert" data-quest-refused>{{ refused }}</p>
 
       <div v-if="win!.options.length" class="opts">
         <button v-for="o in win!.options" :key="o.label" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why || o.locked || undefined" data-quest-option :data-label="o.label"
@@ -168,6 +178,7 @@ const leave = () => go(() => eng.quest.leave())
 .end { margin: 0; color: var(--ok); font-weight: 800; }
 .chg { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 800; }
 .chg .plus { color: var(--ok); } .chg .minus { color: var(--warn); }
+.refused { margin: 0; color: var(--warn); font-size: var(--fs-sm); font-weight: 800; }
 .roll { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); font: 700 var(--fs-sm) var(--mono); color: var(--ink-2); }
 .lock { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-ui); }
 .lock b { flex: none; font-size: var(--fs-tiny); padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--warn); color: var(--on-a); }

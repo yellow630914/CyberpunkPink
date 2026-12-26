@@ -78,9 +78,9 @@ function newGame(): Game {
   g.state.actors.pc = makeActor({ id: 'pc', name: '測試', role: 'pc', gender: 'female', sink: 120 } as never)
   g.state.pc = 'pc'
   g.state.party = ['pc']
-  // 甲板不是這裡要測的：內海戰鬥的步驟當成帶了甲板
+  // 甲板、載具不是這裡要測的：當成有
   const test = g.k.conditions.test.bind(g.k.conditions)
-  g.k.conditions.test = ((c: Rec, ctx: never) => (c?.kind === 'has_deck' ? true : test(c as never, ctx))) as never
+  g.k.conditions.test = ((c: Rec, ctx: never) => (c?.kind === 'has_deck' || c?.kind === 'has_vehicle' ? true : test(c as never, ctx))) as never
   const stat = g.k.stats.stat.bind(g.k.stats)
   g.k.stats.stat = ((st: never, id: never, key: string) => (key === 'deck_grade' ? 1 : stat(st, id, key as never))) as never
   return g
@@ -163,7 +163,8 @@ function walk(g: Game, id: string, path: Step[]): string | null {
   const q = JSON.parse(JSON.stringify(quest(id))) as Rec
   const s = readStore(g.state)
   s.active[id] = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
-  commit(g, [storeChange(s) as Change])
+  // 錢不夠的選項選不了（v0.1.7）：先給夠
+  commit(g, [storeChange(s) as Change, { op: 'cash', delta: 50_000 } as Change, { op: 'cred', delta: 50_000 } as Change])
   const trail: string[] = []
   for (const [i, step] of path.entries()) {
     const rs = play(g, q, step, trail)

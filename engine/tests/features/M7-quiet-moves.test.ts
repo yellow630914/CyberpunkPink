@@ -39,7 +39,7 @@ const QUIET2: Record<string, string[]> = {
   quest: ['quest.leave', 'quest.skip'],
   fixer: ['fixer.drop', 'fixer.unhire'],
   curtain: ['curtain.taste'],
-  roster: ['roster.muster', 'roster.leave'],
+  roster: ['roster.muster', 'roster.leave', 'roster.meet'],
   away: ['away.assign', 'away.recall'],
 }
 const ALL_QUIET2 = Object.values(QUIET2).flat()
@@ -55,6 +55,9 @@ const KEPT = [
   'grid.use', 'grid.unlock', 'explore.loop', 'fixer.hire', 'fixer.haggle', 'fixer.scout', 'fixer.buy_intel', 'fixer.go',
   'favor.use', 'social.post', 'unreg.order', 'unreg.window', 'auction.ref', 'idol.guard', 'director.window',
 ]
+
+/** 有路由、但只有一種結果走日常的（路由的 when）：門沒打開（v0.1.7 F8；不變式待編號）；打開的照舊寫，所以同時在 KEPT。 */
+const PARTLY = ['grid.unlock']
 
 const floorOf = (g: { state: { seq: { floor: number } } }) => g.state.seq.floor
 const tail = (g: { state: { reports: Report[] } }): Report => g.state.reports[g.state.reports.length - 1]!
@@ -195,7 +198,7 @@ describe('不變式 1937：路由登記在自己的功能、每一個 action 都
     const { game } = make()
     for (const [owner, actions] of [...Object.entries(QUIET), ...Object.entries(QUIET2)]) for (const action of actions) expect(game.k.chainRoutes.of(action)?.owner, action).toBe(owner)
     const quiet = game.k.chainRoutes.list().filter((r) => r.chain === 'daily').map((r) => r.action).sort()
-    expect(quiet).toEqual([...ALL_QUIET, 'rest.breath', 'commission.breathe'].sort())
+    expect(quiet).toEqual([...ALL_QUIET, ...PARTLY, 'rest.breath', 'commission.breathe'].sort())
   })
 
   it('原始碼裡真的有人用這幾個 action 名字出報告（改名時這裡先紅）', () => {
@@ -360,7 +363,7 @@ describe('不變式 1976：續單的每一個 action，AI 關著：報告除了 
 describe('不變式 1977：續單沒改的照舊走 narrated，照舊寫', () => {
   it('KEPT（含這張單沒碰的 home.rent 等與 quest.intro）沒有路由；AI 開著發一次、多一樓', async () => {
     const { game } = make({ fake: true })
-    for (const action of KEPT) expect(game.k.chainRoutes.of(action), action).toBeUndefined()
+    for (const action of KEPT.filter((a) => !PARTLY.includes(a))) expect(game.k.chainRoutes.of(action), action).toBeUndefined()
     for (const action of ['shop.open', 'channel.open', 'fixer.go', 'quest.act']) {
       const g = make({ fake: true })
       const floor = floorOf(g.game)
@@ -381,7 +384,7 @@ describe('不變式 1978：續單的路由登記在自己的功能，action 名�
   it('owner 與 daily 的全表', () => {
     const { game } = make()
     for (const [owner, actions] of Object.entries(QUIET2)) for (const action of actions) expect(game.k.chainRoutes.of(action)?.owner, action).toBe(owner)
-    expect(game.k.chainRoutes.list().filter((r) => r.chain === 'daily').map((r) => r.action).sort()).toEqual([...ALL_QUIET, 'rest.breath', 'commission.breathe'].sort())
+    expect(game.k.chainRoutes.list().filter((r) => r.chain === 'daily').map((r) => r.action).sort()).toEqual([...ALL_QUIET, ...PARTLY, 'rest.breath', 'commission.breathe'].sort())
   })
 
   it('原始碼裡有人用這些名字出報告', () => {
@@ -392,7 +395,7 @@ describe('不變式 1978：續單的路由登記在自己的功能，action 名�
       ['channel/staff.ts', "'channel.hire'"], ['channel/staff.ts', "'channel.dismiss'"],
       ['quest/run.ts', "'quest.leave'"], ['quest/triggers.ts', "'quest.skip'"],
       ['fixer/board.ts', "'fixer.drop'"], ['fixer/hire.ts', "'fixer.unhire'"], ['curtain/model.ts', "'curtain.taste'"],
-      ['roster/ops.ts', "'roster.muster'"], ['roster/ops.ts', "'roster.leave'"], ['away/model.ts', "'away.assign'"], ['away/model.ts', "'away.recall'"],
+      ['roster/ops.ts', "'roster.muster'"], ['roster/ops.ts', "'roster.leave'"], ['roster/index.ts', "'roster.meet'"], ['away/model.ts', "'away.assign'"], ['away/model.ts', "'away.recall'"],
     ]
     for (const [file, literal] of where) expect(src(file), `${file} ${literal}`).toContain(literal)
   })

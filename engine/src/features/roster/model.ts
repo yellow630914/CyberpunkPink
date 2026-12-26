@@ -387,15 +387,23 @@ export function recruitDc(k: Pick<Kernel, 'content' | 'meters'>, state: GameStat
   return { dc: mods.reduce((s, m) => s + m.value, 0), mods }
 }
 
+/** 還不是角色的人給玩家看的名字：內容裡 npc 的名字，查不到是「這個人」；不露內部的 id（v0.1.7）。 */
+export function strangerName(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, id: string): string {
+  if (own(state.actors, id)) return nameOf(state, id)
+  const name = k.content.hasKind('npc') ? (k.content.get('npc', id) as { name?: unknown } | undefined)?.name : undefined
+  return typeof name === 'string' && name.trim() !== '' ? name.trim() : '這個人'
+}
+
 /** 現在能不能招募他：回傳擋住的原因（給玩家看的完整句子），可以就是 null。 */
 export function recruitBlock(k: Pick<Kernel, 'content' | 'stats' | 'meters'>, state: GameState, id: string | undefined): string | null {
   if (id === undefined || id === '') return '要先指定對象。'
   if (id === state.pc) return '你不用招募自己。'
-  if (!own(state.actors, id)) return `查不到 ${id} 這個人：要先認識對方。`
+  if (!own(state.actors, id)) return `還不認識${strangerName(k, state, id)}：要先認識對方。`
   const name = state.actors[id]!.name
   const r = readRoster(state)
   if (own(r.members, id)) return `${name}已經在你的名冊上了。`
-  if (!isRunner(state, id)) return `${name}不是行者，沒辦法招募（街坊與職員只能同行）。`
+  // 列成候選的街坊（任務、事件裡救的人；NPC_SYSTEM 10.7）招得進名冊，只是進不了隊伍（v0.1.7：以前列成候選卻永遠招不了）
+  if (!isRunner(state, id) && !r.candidates.some((c) => c.who === id)) return `${name}不是行者，沒辦法招募（街坊與職員只能同行）。`
   if (r.thinking.includes(id)) return `${name}說要再想想：睡一覺之後才能再問。`
   const cap = capOf(k, state)
   const size = Object.keys(r.members).length

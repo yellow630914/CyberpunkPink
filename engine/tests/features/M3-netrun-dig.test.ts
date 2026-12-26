@@ -253,7 +253,7 @@ describe('生成：層數與名字照設施類型，每一層照密度表放東�
     for (let seed = 1; seed <= 20; seed++) {
       // 四個人：看的是預算本身（0ci 之後內海的遭遇照進網的人數縮減）
       const { game: g } = setup({ seed, party: 4 })
-      dig(g, { facility: 'fac_four', seed })
+      dig(g, { facility: 'fac_four', seed, grade: 2 })
       const net = ext(g)
       expect(Object.keys(net.graph), `種子 ${seed}`).toHaveLength(4)
       Object.keys(net.graph).forEach((sheet, i) => {

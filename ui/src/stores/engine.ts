@@ -70,7 +70,7 @@ import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactVi
 import type { CarryView, ContactView, DoorView, GroupView } from '@engine/src/features/explore'
 import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras, carryView as exploreCarryView, doorsView as exploreDoorsView } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
-import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf, mountInfos, unmountDraft } from '@engine/src/features/scene'
+import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneCancel, sceneCancelBlock, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf, mountInfos, unmountDraft } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
 import { learnBlock as nightLearnBlock, learnDraft as nightLearnDraft, nightList } from '@engine/src/features/nightclass'
 import type { NightListView } from '@engine/src/features/nightclass'
@@ -708,9 +708,12 @@ export const useEngine = defineStore('engine', () => {
    * 封存的紀錄（M7-log-ui-2；引擎的 logArchive，舊到新）：存檔時比「完整保留最近幾則」更舊的紀錄整理成只有文字的精簡紀錄。
    * 只讀引擎給的；讀檔、回到快照之後才會有（遊玩中的狀態不動）。
    */
-  const archived = computed<LogArchiveEntry[]>(() => { void state.value; return game.logArchive().entries })
-  /** 封存的紀錄畫成的列（新的在前；過濾與 log 一樣） */
-  const archivedRows = computed<ArchiveRow[]>(() => archiveRows(archived.value, placeName, state.value.reports[0]?.location, (e) => archiveShown(e, logTierCfg.value)))
+  const archiveNow = computed(() => state.value.logArchive)
+  const kernelNow = computed(() => { void state.value; return game.k })
+  const afterArchive = computed(() => state.value.reports[0]?.location)
+  const archived = computed<LogArchiveEntry[]>(() => { void archiveNow.value; return game.logArchive().entries })
+  /** 封存的紀錄畫成的列（新的在前；過濾與 log 一樣）。封存、下一則的地點、內容包（地名）、分層設定都沒變就不重畫（v0.1.7 F8：以前每走一格整份重算） */
+  const archivedRows = computed<ArchiveRow[]>(() => { void kernelNow.value; return archiveRows(archived.value, placeName, afterArchive.value, (e) => archiveShown(e, logTierCfg.value)) })
   /** 存檔裡記得到的用量（引擎的 logUsage：完整的報告、封存的、合計；失敗的請求不在裡面，完整的帳在 AI 工坊的用量） */
   const usage = computed<LogUsage>(() => { void state.value; return game.logUsage() })
   /** 現在的「完整保留最近幾則日誌」（引擎夾過的值） */
@@ -1399,6 +1402,9 @@ export const useEngine = defineStore('engine', () => {
     gate: (): StartSummary | null => { void state.value; return sceneGateSummary(game.k, game.state) },
     /** 現在能不能略過（引擎的 sceneCanSkip：還沒有任何行動才行）：能略過是 null，不能是引擎的原因。確認框看它決定要不要出來 */
     skipBlock: (): string | null => { void state.value; return sceneCanSkip(game.state) },
+    /** 進場前能不能「先不做」（引擎的 sceneCancelBlock：任務點開的、還沒有任何行動）：能是 null；cancel 照做，那一步回到還沒做的樣子 */
+    cancelBlock: (): string | null => { void state.value; return sceneCancelBlock(game.k, game.state) },
+    cancel: (): string | null => commitMade(() => sceneCancel(game.k, game.state)),
     /** 評價的名字（引擎的評價表；契合條旁邊與別的圈用） */
     rating: (fit: number): string => ratingOf(sceneRules(game.k), fit).name,
     /** 成人場景的 AI 走到哪裡（引擎的 sceneRoute）：pure 沒有 AI、text 只有整場的正文、closing 進場與收尾、full 每回合都問 */
@@ -1974,7 +1980,7 @@ export const useEngine = defineStore('engine', () => {
 
   const world = {
     /** 現在在哪一區哪一塊、出口與設施（引擎的 worldView） */
-    view: (): WorldView => { void state.value; return worldView(game.k, game.state) },
+    view: byState((): WorldView => worldView(game.k, game.state)),
     /** 區與街區怎麼連（城市地圖用） */
     graph: (): CityGraph => { void state.value; return cityGraph(game.k) },
     /** 指路的目的地（lib/wayView）；沒選是 null。只記著要去哪，不走路 */
@@ -3709,7 +3715,7 @@ export const useEngine = defineStore('engine', () => {
     /** 這一塊街區上已知、還沒做的線索標記（引擎的 leadMarkers；位置是它的 cell）；不在街區上、人在店裡（畫的是店內地圖）是空的 */
     markers: byState((): LeadMarker[] => ask((): LeadMarker[] => {
       const block = game.state.location.block
-      return block && !worldView(game.k, game.state).room ? leadMarkers(game.k, game.state, block) : []
+      return block && !world.view().room ? leadMarkers(game.k, game.state, block) : []
     }, [])),
     /** 牆報板上這一區這一批公開、還沒讀的線索（引擎的 leadBoard）；不在牆報板前是空的 */
     board: byState((): LeadBoardRow[] => ask((): LeadBoardRow[] => {
@@ -3829,8 +3835,8 @@ export const useEngine = defineStore('engine', () => {
     reframeChoices: (id: string): mechFx.ReframeQuote[] => ask(() => mechFx.reframeOptions(game.k, game.state, id), []),
     reframe: (id: string, frame: string): Done => commitDone(() => mechFx.reframeDraft(game.k, game.state, { id, frame })),
     /** 放哪：放進車庫、帶出來、在整備坑領走、放上車、從車上卸下 */
-    moveBlock: (id: string, to: 'garage' | 'carried'): string | null => ask(() => mechFx.garageBlock(game.k, game.state, { id, to }), '現在搬不了。'),
-    move: (id: string, to: 'garage' | 'carried'): Done => commitDone(() => mechFx.garageDraft(game.k, game.state, { id, to })),
+    moveBlock: (id: string, to: mechFx.GarageOpts['to']): string | null => ask(() => mechFx.garageBlock(game.k, game.state, { id, to }), '現在搬不了。'),
+    move: (id: string, to: mechFx.GarageOpts['to']): Done => commitDone(() => mechFx.garageDraft(game.k, game.state, { id, to })),
     takeBlock: (id: string): string | null => ask(() => mechFx.takeBlock(game.k, game.state, id), '現在領不了。'),
     take: (id: string): Done => commitDone(() => mechFx.takeDraft(game.k, game.state, id)),
     stowBlock: (id: string): string | null => ask(() => mechFx.stowBlock(game.k, game.state, id), '現在放不上車。'),
@@ -4465,7 +4471,7 @@ export const useEngine = defineStore('engine', () => {
   const quest = {
     /** 這一塊街區的任務標記：只問引擎的 questMarkers 一次（不帶設施，設施上的點也在裡面；位置是它的 at，對位在 lib/questView 的 markerLayout） */
     markerSet: byState((): QuestMarkerSet => {
-      const w = worldView(game.k, game.state)
+      const w = world.view()
       if (!w.block) return { block: [], boards: [] }
       const place = { ...(w.district ? { district: w.district.id } : {}), block: w.block.id }
       // 哪幾間是牆報板：引擎的 boardsHere（M7-ui-wire-3；介面不自己讀 facility_type.board）
@@ -4515,6 +4521,10 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 開任務點的視窗（格子上「任務：…」那一項；引擎擋下回傳原因） */
     open: async (quest: string, node: string): Promise<ActOutcome> => {
+      // 按下去當場走到結局的故事點沒有視窗：走「提交並寫正文」，結局才有正文（v0.1.7）；現在開不了就照舊由 launch 說原因
+      if (game.blockOf(`${questFx.QUEST_ACTIVITY}.start`) === null && questFx.endingDraft(game.k, game.state, quest, node)) {
+        return commitDrafts(() => questFx.endingDraft(game.k, game.state, quest, node)!, '任務')
+      }
       try {
         const reports = game.launch(questFx.QUEST_ACTIVITY, { quest, node })
         refresh()

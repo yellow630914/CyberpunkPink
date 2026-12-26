@@ -21,8 +21,8 @@ const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/p
 
 const DESIGN_NUMBER = /DC\s*[+＋\-−－]?\s*\d|(?<![A-Za-z])(?:IV|V|I{1,3})\s*級|×\s*\d/
 
-function formalGame(seed: number): Game {
-  const g = new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)
+function formalGame(seed: number, quests: Rec[] = []): Game {
+  const g = new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }, ...(quests.length ? [{ id: 'fake', content: { quest: quests } }] : [])] as never, strict: true, ai: { ai: 0 } } as never)
   g.newGame({
     seed, setup: (state, k) => {
       const lim = creationLimits(k, state)
@@ -69,19 +69,20 @@ describe('0h6 forStory：拿掉 DC、級別、倍率', () => {
 })
 
 describe('0h6 正式包：給 AI 的任務字沒有設計數字，玩家的視窗照舊', () => {
-  // 0me／0mf：原本的例子（fd_viv、fc_nora）本文的 DC 已拿掉；改用本文還寫著 DC 的 rg_absolve 第 2 點。
-  it('rg_absolve 第 2 點（交涉 DC 16）：資料的字有 DC 16、nodeStoryOf 沒有', () => {
-    const g = formalGame(4)
-    activate(g, 'rg_absolve')
-    const story = nodeStoryOf(g.k, g.state, 'rg_absolve', '2')
-    expect(story.length).toBeGreaterThan(0)
-    expect(story.join('\n')).toContain('交涉')
-    expect(story.join('\n')).not.toMatch(DESIGN_NUMBER)
-    // 資料的原文照舊（視窗讀的就是它；forStory 只在放進 narration.story 之前處理那一份）
-    expect(FORMAL.content.quest!.find((q) => q.id === 'rg_absolve')!.nodes.find((n: Rec) => n.id === '2').text).toContain('DC 16')
+  // 0me、v0.1.7 F6／F7／F9 起，正式包的本文把 DC、級別與倍率都搬走了，找不到例子；濾掉記號的行為改用自己帶的一條線測。
+  it('本文還寫著「DC、級、倍率」的任務（自帶的假任務）：開頭與任務點給 AI 的字都沒有，資料的原文照舊', () => {
+    const text = '門後面有兩層（I 級，兩層），調查 DC 10 找得到，工錢 ×1.5。'
+    const fake = { id: 'oth_tq_numbers', title: '測試', line: 'other', start: { kind: 'auto', text }, nodes: [{ id: '1', title: '門', kind: 'story', text, success: { complete: true } }] }
+    const g = formalGame(4, [fake])
+    expect(startStory(questEntry(g.k, 'oth_tq_numbers')!).join('\n')).not.toMatch(DESIGN_NUMBER)
+    activate(g, 'oth_tq_numbers')
+    const story = nodeStoryOf(g.k, g.state, 'oth_tq_numbers', '1').join('\n')
+    expect(story).toContain('兩層')
+    expect(story).not.toMatch(DESIGN_NUMBER)
+    expect((g.k.content.get('quest', 'oth_tq_numbers') as unknown as Rec).nodes[0].text).toBe(text)
   })
 
-  it('org_hive 開頭與第 1 點（I 級的小委託）：startStory 與 nodeStoryOf 都沒有「I 級」；資料的原文保留', () => {
+  it('org_hive 開頭與第 1 點（I 級的小委託）：startStory 與 nodeStoryOf 都沒有「I 級」', () => {
     const g = formalGame(4)
     const entry = questEntry(g.k, 'org_hive')!
     expect(startStory(entry).join('\n')).not.toMatch(DESIGN_NUMBER)
@@ -89,12 +90,10 @@ describe('0h6 正式包：給 AI 的任務字沒有設計數字，玩家的視�
     const story = nodeStoryOf(g.k, g.state, 'org_hive', '1').join('\n')
     expect(story).toContain('找回控制板')
     expect(story).not.toMatch(DESIGN_NUMBER)
-    expect(FORMAL.content.quest!.find((q) => q.id === 'org_hive')!.nodes.find((n: Rec) => n.id === '1').text).toContain('I 級')
   })
 
-  it('整個正式包：每一條任務線的開頭與每一個任務點的 story 都沒有設計數字（資料裡的原文照舊有）', () => {
+  it('整個正式包：每一條任務線的開頭與每一個任務點的 story 都沒有設計數字', () => {
     const g = formalGame(4)
-    let withNumbers = 0
     let asked = 0
     activate(g, ...FORMAL.content.quest!.map((e) => e.id as string))
     for (const e of FORMAL.content.quest!) {
@@ -102,13 +101,11 @@ describe('0h6 正式包：給 AI 的任務字沒有設計數字，玩家的視�
       if (!entry) continue
       expect(startStory(entry).join('\n'), `${e.id} 開頭`).not.toMatch(DESIGN_NUMBER)
       for (const n of (e.nodes ?? []) as Rec[]) {
-        if (DESIGN_NUMBER.test(`${n.text ?? ''}`)) withNumbers++
         const story = nodeStoryOf(g.k, g.state, e.id as string, n.id as string)
         if (story.length > 0) asked++
         expect(story.join('\n'), `${e.id}/${n.id}`).not.toMatch(DESIGN_NUMBER)
       }
     }
     expect(asked, '大部分的任務點問得到 story（不是全都被擋成空的）').toBeGreaterThan(500)
-    expect(withNumbers, '資料原文裡確實有設計數字（這條測試不是空轉）').toBeGreaterThan(20)
   }, 120_000)
 })

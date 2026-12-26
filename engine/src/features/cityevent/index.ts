@@ -4,7 +4,7 @@
 // 接上核心的地方：
 //   內容  city_event（不可蓋；model.ts 的 CityEventEntry）；引用的區域狀態、區、城市事件卡在載入時查（refs），start.when 的條件與裡面的大事 id 在 ready 查
 //   條件  city_event { event: id | id[], phase?: soon | on | any }：讀 state.ext.cityevent（不讀旗標：預告也立同名旗標的大事分得出階段）
-//   效果  city_event { id, delay_days?, end? }（ai: false）：開始預告（delay_days 預設等於 announce_days；已經在預告、進行中、冷卻中什麼都不做）、end 提早結束
+//   效果  city_event { id, delay_days?, cooldown_days?, end? }（ai: false）：開始預告（delay_days 預設等於 announce_days；已經在預告、進行中、冷卻中什麼都不做；cooldown_days 換掉這一次看的冷卻天數）、end 提早結束
 //   推進  time.passed 順序 19（導演 20 之前）：每天 08:00 一拍（advance.ts）；報告 cityevent.soon、cityevent.start、cityevent.end 帶觸發點 city_event（where: { event, phase }）
 //   掛點  report.after：效果開的預告補一份 cityevent.soon；quest.board_more（回答：有預告中或進行中的大事，牆報就有城市公告）；social.feed（回答：預告與開始各一則城市傳聞）；opinion.city（回答：進行中大事的 opinion_card）；log.keep
 //   狀態  state.ext.cityevent：{ soon, on, last }（只經由報告裡的 ext 變更寫）；旗標 city_event:<id>:soon（預告）、city_event:<id>（進行中）、soon_flags
@@ -34,6 +34,8 @@ interface CityEffect {
   kind: 'city_event'
   id: string
   delay_days?: number
+  /** 這一次照幾天算冷卻（沒寫照那件大事自己的；0 是不看冷卻；v0.1.7 C2b：任務要的大事用它） */
+  cooldown_days?: number
   end?: boolean
   [field: string]: unknown
 }
@@ -42,12 +44,12 @@ const PHASES = ['soon', 'on', 'any']
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v : [v]).filter(isText)
 
 /** 「開始預告」現在能不能做：不能的回原因（一句），能是 null。 */
-function openBlock(k: Kernel, state: { ext: Record<string, unknown>; time: { day: number } }, def: CityEventEntry): string | null {
+function openBlock(k: Kernel, state: { ext: Record<string, unknown>; time: { day: number } }, def: CityEventEntry, cooldown = cooldownOf(def)): string | null {
   const s = readCityEvents(state)
   if (s.soon[def.id]) return `「${def.name}」已經在預告了。`
   if (s.on[def.id]) return `「${def.name}」正在進行。`
   const last = s.last[def.id]
-  if (last !== undefined && state.time.day - last < cooldownOf(def)) return `「${def.name}」才剛結束，還在冷卻。`
+  if (last !== undefined && state.time.day - last < cooldown) return `「${def.name}」才剛結束，還在冷卻。`
   void k
   return null
 }
@@ -99,11 +101,12 @@ export const cityeventFeature: Feature = {
     k.effects.register<CityEffect>({
       kind: 'city_event', owner: OWNER, ai: false,
       validate(raw, ctx) {
-        const p: string[] = Object.keys(raw).filter((key) => !['kind', 'asked', 'id', 'delay_days', 'end'].includes(key)).map((key) => `${key}：沒有這個欄位`)
+        const p: string[] = Object.keys(raw).filter((key) => !['kind', 'asked', 'id', 'delay_days', 'cooldown_days', 'end'].includes(key)).map((key) => `${key}：沒有這個欄位`)
         if (!isText(raw.id)) return [...p, 'id 要是城市大事的 id']
         if (raw.delay_days !== undefined && !(isSafeInt(raw.delay_days) && raw.delay_days >= 0 && raw.delay_days <= MAX_ANNOUNCE_DAYS)) p.push(`delay_days 要是 0～${MAX_ANNOUNCE_DAYS} 的整數`)
+        if (raw.cooldown_days !== undefined && !(isSafeInt(raw.cooldown_days) && raw.cooldown_days >= 0 && raw.cooldown_days <= 3650)) p.push('cooldown_days 要是 0～3650 的整數')
         if (raw.end !== undefined && raw.end !== true) p.push('end 只能寫 true')
-        if (raw.end === true && raw.delay_days !== undefined) p.push('提早結束（end）時不寫 delay_days')
+        if (raw.end === true && (raw.delay_days !== undefined || raw.cooldown_days !== undefined)) p.push('提早結束（end）時不寫 delay_days、cooldown_days')
         if (!ctx.formatOnly && !k.content.has(KIND, raw.id)) p.push(`id：查不到城市大事 ${raw.id}`)
         return p
       },
@@ -112,7 +115,7 @@ export const cityeventFeature: Feature = {
         if (!def) return { effect: null, note: { from: 'city_event', to: null, notice: `查不到城市大事 ${e.id}` } }
         const s = readCityEvents(ctx.state)
         if (e.end) return s.soon[e.id] || s.on[e.id] ? { effect: e } : { effect: null, note: { from: 'city_event', to: null, notice: `「${def.name}」現在沒有在預告或進行。` } }
-        const block = openBlock(k, ctx.state, def)
+        const block = openBlock(k, ctx.state, def, e.cooldown_days)
         return block ? { effect: null, note: { from: 'city_event', to: null, notice: block } } : { effect: e }
       },
       toChanges(e, ctx) {

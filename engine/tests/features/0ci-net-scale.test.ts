@@ -3,6 +3,7 @@
 //   內海面照「進網內的人數」縮減：一般遭遇、閘門前的層主、最後一張的首領戰（生成的子網與固定子網抽出來的）；
 //   巡邏、追蹤度叫來的、被定位時的增援、net_map.foes 寫死的、稽核週加的白蕾絲不縮減；縮減過的那一趟，進網的報告多一句。
 // 規格：ENEMIES 第 13 節（每少一人 −1.5、至少留一個、四人以上不加）；CYBERSPACE 8.1 節「人數少於四人時，預算照 ENEMIES 第 13 節扣」；dev/adr/0075、0090（草稿）。
+// v0.1.7 F2：I 級自己潛入的最後一層改 2 精英＋2 雜兵，這裡原本的案例改用 II 級（照舊是首領戰）；I 級的另外一組在最後。
 // 內容用測試自帶的最小假資料（一個網內的區、四種蕾絲、一張固定子網），不讀 engine/data 與正式包。
 // 跑法：npx vitest run tests/features/0ci-net-scale.test.ts
 
@@ -79,7 +80,7 @@ function sheet(id: string, name: string, layout: string[]): SheetDef {
 }
 const FIXED_SHEET = sheet('hall', '主廳', ['###########', '#E.f...f.g#', '#####f#####', '###########'])
 const GIVEN = { from: 'enemy', id: 'en_given', grade: 1 }
-const NET_MAP = { id: 'nm_0ci', name: '測試固定子網', region: 'r0ci', grade: 1, faction: 'f_a', map: 'map_0ci', foes: { hall: { f1: { foes: [GIVEN, GIVEN, GIVEN] } } } }
+const NET_MAP = { id: 'nm_0ci', name: '測試固定子網', region: 'r0ci', grade: 2, faction: 'f_a', map: 'map_0ci', foes: { hall: { f1: { foes: [GIVEN, GIVEN, GIVEN] } } } }
 
 const PACK: ContentPack = {
   id: 'ci_net_scale',
@@ -90,7 +91,7 @@ const PACK: ContentPack = {
     net_region: [REGION, PATROLLED],
     enemy: [lace('en_min', 'minion'), lace('en_elite', 'elite'), lace('en_boss', 'boss', 'black'), lace('en_given', 'minion')],
     special_map: [{ id: 'map_0ci', kind: 'subnet', size: [11, 4], sheets: [FIXED_SHEET] }],
-    net_map: [NET_MAP],
+    net_map: [NET_MAP, { ...NET_MAP, id: 'nm_0ci_1', grade: 1, foes: undefined }],
   },
 } as unknown as ContentPack
 
@@ -102,7 +103,7 @@ function game(squad: number, seed = 7): G {
   return makeGame({ seed, features: FEATURES, content: [PACK], actors }).game
 }
 
-const enter = (g: G, setup: Rec): Report[] => g.launch(ACT_NET, { region: 'r0ci', grade: 1, faction: 'f_a', seed: 11, ...setup })
+const enter = (g: G, setup: Rec): Report[] => g.launch(ACT_NET, { region: 'r0ci', grade: 2, faction: 'f_a', seed: 11, ...setup })
 /** 這一趟每一個遭遇點的位階（照節點 id 排）；寫死的、不是挑出來的寫 id。 */
 function foesOf(g: G): Array<{ node: string; gate: boolean; ranks: string[] }> {
   const ext = netExt(g.state, readRun(g.state)!.map)!
@@ -198,5 +199,25 @@ describe('內海面：固定子網抽出來的遭遇也縮減，資料寫死的�
     const f = foesOf(g)
     expect(f.filter((x) => x.gate).map((x) => x.ranks)).toEqual([['boss', 'minion', 'minion', 'minion']])
     expect(f.filter((x) => !x.gate && x.node !== 'hall/f1').map((x) => x.ranks.length)).toEqual([4])
+  })
+})
+
+describe('I 級自己潛入的最後一層（v0.1.7 F2；CYBERSPACE 8.1 節；不變式待編號）', () => {
+  const gate = (g: G): string[][] => foesOf(g).filter((x) => x.gate).map((x) => x.ranks)
+
+  it('生成的子網：四人 2 精英＋2 雜兵、一人剩一個精英，沒有首領；II 級照舊是首領戰', () => {
+    const at = (squad: number, grade: number): string[][] => { const g = game(squad); enter(g, { grade }); return gate(g) }
+    expect(at(4, 1)).toEqual([['elite', 'elite', 'minion', 'minion']])
+    expect(at(1, 1)).toEqual([['elite']])
+    expect(at(1, 2)).toEqual([['boss']])
+  })
+
+  it('固定子網同一條；setup.encounter 指定的不變', () => {
+    const g = game(1)
+    g.launch(ACT_NET, { fixed: 'nm_0ci_1' })
+    expect(gate(g)).toEqual([['elite']])
+    const h = game(1)
+    enter(h, { grade: 1, encounter: ['boss'] })
+    expect(gate(h)).toEqual([['boss']])
   })
 })

@@ -90,8 +90,8 @@ describe('不變式 2782：附近的人不列無名路人（待修 0w）', () =>
     const view = npcs.nearbyPeople(g.k, g.state)
     const all = [...view.near, ...view.folded]
     expect(all.filter((p) => p.role === npcs.PASSER_ROLE)).toEqual([])
-    // 列出來的就是格子上看得到、不是路人的那幾位
-    const seen = peopleOf(g).filter((p) => p.seen && p.role !== npcs.PASSER_ROLE).map((p) => p.id).sort()
+    // 列出來的就是格子上看得到、不是路人的那幾位，加上任務要找的人（何伯有開頭等著；v0.1.7 視野外也列）
+    const seen = peopleOf(g).filter((p) => (p.seen || p.id === 'npc_tw6_hebo') && p.role !== npcs.PASSER_ROLE).map((p) => p.id).sort()
     expect(all.map((p) => p.id).sort()).toEqual(seen)
   })
 

@@ -134,7 +134,7 @@ describe('不變式 3495 甲：畢業小線進包——oth_graduation、line oth
   it('不變式 3495 甲：筆數——quest 202（0dp-5、0dp-4、0dp-5b、0ix、0dp6a 各加一條、0dp6b 加了白槌之夜、0dp6c 加了母帶）、lore_entry 328、event 830（之後 0cs、0js 等加了城市與系列事件）', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(860) // 0kq-XC：詞條的四件事件（cm_*）進包 +4
+    expect(FORMAL.content.event!.length).toBe(862) // v0.1.7 F8 加 hm_door_visit、F14 加 hm_door_assassin_awake；0kq-XC：詞條的四件事件（cm_*）進包 +4
   })
 
   it('不變式 3495 甲：玩家看得到的字裡沒有設計備註、工單、舊附錄與旗標名', () => {
@@ -218,7 +218,7 @@ describe('不變式 3498 丁：地點照規格——劇場、四號塔、帶子�
     expect(need('2')).toEqual({ flags: ['oth_graduation_ask'] })
     expect(need('3')).toEqual({ flags: ['oth_graduation_records'] })
     expect(need('4')).toEqual({ flags: ['oth_graduation_tape'] })
-    expect(need('5')).toEqual({ flags: ['oth_graduation_alumna'] })
+    expect(need('5')).toEqual({ flags: ['oth_graduation_alumna'], has_bridge: true })   // v0.1.7 F9：接上鏈路要有橋
     expect(need('6')).toEqual({ flags: ['oth_graduation_echo'] })
     expect(need('7')).toEqual({ flags: ['oth_graduation_toka'] })
     expect(need('8')).toEqual({ flags_any: [...BACKUP, 'oth_graduation_backup_burned'] })

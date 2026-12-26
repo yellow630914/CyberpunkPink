@@ -766,7 +766,7 @@ describe('人物資料（PROMPTS 10.8；不變式 1412、1416；所有角色都�
   it('給玩家看的地名（報告帶的）優先當分鏡的地點', async () => {
     const ai = board1(), g = s4({ ai })
     const r = commit(g.game)
-    g.game.state.reports.find((x) => x.id === r.id)!.location.label = ['霓虹區', '巷口']
+    g.game.state.reports = g.game.state.reports.map((x) => (x.id === r.id ? { ...x, location: { ...x.location, label: ['霓虹區', '巷口'] } } : x))
     g.img.illustrate(r.id)
     await g.img.idle()
     expect(JSON.stringify(ai.requestsFor('storyboard')[0]!.messages)).toContain('地點：霓虹區・巷口')

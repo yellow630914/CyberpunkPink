@@ -122,24 +122,25 @@ describe('邊界 FIXER 8、NPC_SYSTEM 10.5：分帳', () => {
     const over = scene({ reward: 1000, cut: 3, pay: 'cash', cash: 0, cred: 0, feeFolks: 0, shareFolks: 0 })
     expect(splitOf(k, over.state, over.job, 'B').cut_rate).toBe(1)
 
-    // 一個拿出場費的人，報酬 1 塊、主角身上沒有錢：出場費全記成欠
-    const broke = scene({ reward: 1, cut: 0, pay: 'cash', cash: 0, cred: 0, feeFolks: 1, shareFolks: 0 })
+    // 一個拿出場費的人，報酬全被抽走、主角身上沒有錢：出場費（總額最多是報酬的四分之一；v0.1.7 F2）全記成欠
+    const broke = scene({ reward: 1000, cut: 1, pay: 'cash', cash: 0, cred: 0, feeFolks: 1, shareFolks: 0 })
     const b = splitOf(k, broke.state, broke.job, 'B')
     const fee = b.segments.find((x) => x.kind === 'fee')!
     expect(fee.amount).toBeGreaterThan(1)
+    expect(fee.amount).toBeLessThanOrEqual(250)
     expect(fee.paid).toBeLessThanOrEqual(1)
     expect(fee.covered).toBe(0)
     expect(fee.debt).toBe(fee.amount - (fee.paid ?? 0))
     expect(b.debt).toBe(fee.debt)
     expect(b.pc_net).toBe(0)
     // 主角身上有錢：補得起就補（剛好補得起、少 1 元）
-    const need = fee.amount - 1
-    const exact = scene({ reward: 1, cut: 0, pay: 'cash', cash: need, cred: 0, feeFolks: 1, shareFolks: 0 })
+    const need = fee.amount
+    const exact = scene({ reward: 1000, cut: 1, pay: 'cash', cash: need, cred: 0, feeFolks: 1, shareFolks: 0 })
     const e = splitOf(k, exact.state, exact.job, 'B')
     expect(e.debt).toBe(0)
     expect(e.covered).toBe(need)
     expect(e.pc_net).toBe(-need)
-    const short = scene({ reward: 1, cut: 0, pay: 'cash', cash: need - 1, cred: 0, feeFolks: 1, shareFolks: 0 })
+    const short = scene({ reward: 1000, cut: 1, pay: 'cash', cash: need - 1, cred: 0, feeFolks: 1, shareFolks: 0 })
     const sh = splitOf(k, short.state, short.job, 'B')
     expect(sh.debt).toBe(1)
     expect(sh.covered).toBe(need - 1)

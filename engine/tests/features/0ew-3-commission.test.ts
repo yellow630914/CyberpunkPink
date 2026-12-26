@@ -757,8 +757,8 @@ describe('0ew-3 第七節：不變式 3030：委託地圖上的入口，進圖�
 describe('0if 項 2c：評價每一項的加減一句話（ratingPartsLine）', () => {
   const parts = (over: Rec = {}) => ({ stealth: 0, links: 0, alert: 0, peak: 0, score: 0, ...over }) as never
   it('有加減的逐項寫出（正負號、名字），沒有的不寫；全是 0 寫沒有加減', () => {
-    expect(commission.ratingPartsLine(parts({ stealth: 1, alert: -1, score: 0 }))).toBe('評價從 B 起算：潛行或交涉成功的階段 +1、警戒最後偏高 −1。')
-    expect(commission.ratingPartsLine(parts({ links: 2, peak: -1, client: -1 }))).toBe('評價從 B 起算：拿到的連動 +2、警戒到過上限 −1、雇主不滿 −1。')
+    expect(commission.ratingPartsLine(parts({ stealth: 1, alert: -1, score: 0 }))).toBe('評價從 B 起算：潛行或交涉成功的階段 +1、警戒或追蹤度最後偏高 −1。')
+    expect(commission.ratingPartsLine(parts({ links: 2, peak: -1, client: -1 }))).toBe('評價從 B 起算：拿到的連動 +2、警戒或追蹤度到過上限 −1、雇主不滿 −1。')
     expect(commission.ratingPartsLine(parts())).toBe('評價從 B 起算，沒有加減。')
   })
 })

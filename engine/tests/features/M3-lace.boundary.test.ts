@@ -29,10 +29,11 @@ const PACK: ContentPack = {
   } as never,
 }
 
-function foesAt(grade: number) {
+/** 四個人（首領的感載一個人進去時會縮；v0.1.7 F2、F13）。 */
+function foesAt(grade: number, squad = 4) {
   const { game } = makeNetBattleGame({ noBattle: true, content: [PACK] as never })
   game.startBattle({
-    mode: 'net', grade, cover: 'medium', allies: [{ from: 'actor', id: 'pc' }],
+    mode: 'net', grade, cover: 'medium', allies: ['pc', 'a_tw_n1', 'a_tw_n2', 'a_tw_n3'].slice(0, squad).map((id) => ({ from: 'actor', id })),
     foes: RANKS.map((rank) => ({ from: 'enemy_pick', faction: 'f_wb', grade, rank, color: 'pink', seed: `wb/${rank}` })), origin: { escapable: true, place: '白箱', faction: 'f_wb' },
   } as never)
   const units = Object.values(game.battle!.units).filter((u) => u.side === 'foe')
@@ -58,6 +59,17 @@ describe('邊界 ENEMIES 1.5 節（內海）：每一級每一種位階的蕾絲
       })
     })
   }
+
+  it('首領的感載：一個人進網 ×0.75、兩人以上照表；雜兵與精英不縮；每一級的首領都不低於精英（v0.1.7 F13；不變式待編號）', () => {
+    const load = (squad: number): number[] => foesAt(3, squad).map((u) => u.load!.max!)
+    expect(load(1)).toEqual([33, 55, 58])
+    expect(load(2)).toEqual([33, 55, 77])
+    expect(load(3)).toEqual([33, 55, 77])
+    for (const grade of [1, 2, 3, 4, 5]) {
+      const [, elite, boss] = foesAt(grade, 1).map((u) => u.load!.max!)
+      expect(boss, `${grade} 級`).toBeGreaterThanOrEqual(elite!)
+    }
+  })
 
   it('性質：感載上限、RAM、防護、攻擊加值、傷害骰都隨等級只增不減，隨位階只增不減（雜兵 ≤ 精英 ≤ 首領）', () => {
     const all = [1, 2, 3, 4, 5].map((g) => foesAt(g))

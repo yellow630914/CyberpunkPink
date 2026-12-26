@@ -352,7 +352,7 @@ describe('0dp-5b：筆數', () => {
   it('不變式 3524 甲：quest 202（0dp-5b 加了那場爆炸、0ix 加了久我玲的小任務、0dp6a 加了緋夜祭、0dp6b 加了白槌之夜、0dp6c 加了母帶）、lore_entry 328、event 830（之後 0cs、0js 等加了城市與系列事件）', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(860) // 0kq-XC：詞條的四件事件（cm_*）進包 +4
+    expect(FORMAL.content.event!.length).toBe(862) // v0.1.7 F8 加 hm_door_visit、F14 加 hm_door_assassin_awake；0kq-XC：詞條的四件事件（cm_*）進包 +4
   })
 })
 

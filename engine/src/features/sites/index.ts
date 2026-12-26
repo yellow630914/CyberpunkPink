@@ -100,6 +100,8 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
       if (report.rewind) return
       const run = readRun(state)
       if (!run) return
+      // 在這裡接下的委託（任務點開的副本；v0.1.7 C4）：人暫時站在副本的地圖上，做完、撤退、失敗會放回來這一格，這一趟留著；副本裡的戰敗由副本自己收
+      if (k.activity.get('commission')?.active(state)) return
       const defeat = report.action === 'defeat.accept' || report.action === 'defeat.option'
       if (!defeat && state.maps.at?.map === run.map) return
       return [run.kind === 'area' ? thrownAreaDraft(k, state, run) : thrownDraft(k, state, run)]

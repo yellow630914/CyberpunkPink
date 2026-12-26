@@ -188,12 +188,17 @@ describe('車族開局的二手街車', () => {
 
 describe.skipIf(!ready)('資料（正式包重建之後）', () => {
   const npc = new Map(FORMAL.npc!.map((n) => [n.id as string, n]))
-  it('七位潛網者照 NPCS 第 4 節「潛網者的橋」；路數有潛網者的都有橋，其他人沒有這兩欄', () => {
+  // 任務或角色資料寫明有橋、不是潛網者的五位（NPCS 第 16 節；v0.1.7 E-6e）：只有橋、沒有甲板
+  const ONLY: Record<string, string> = {
+    npc_ray: 'cyb_nectar_prototype_bloom', npc_mashiro: 'cyb_hizakura_service_s3', npc_shiori: 'cyb_orihime_standard_300',
+    npc_hikari: 'cyb_hizakura_service_s5', npc_fengfeng: 'cyb_orihime_standard_300',
+  }
+  it('七位潛網者照 NPCS 第 4 節「潛網者的橋」；路數有潛網者的都有橋，另有五位只有橋，其他人沒有這兩欄', () => {
     for (const [id, n] of npc) {
       const net = ((n.paths ?? []) as Rec[]).some((p) => p.path === 'netrunner')
       expect(net, id).toBe(id in BRIDGES)
-      expect(n.bridge_bp, id).toBe(BRIDGES[id])
-      expect(n.bridge, id).toEqual(id in BRIDGES ? PARAMS : undefined)
+      expect(n.bridge_bp, id).toBe(BRIDGES[id] ?? ONLY[id])
+      expect(n.bridge, id).toEqual(id in BRIDGES || id in ONLY ? PARAMS : undefined)
     }
   })
   it('二手街車：價是街車 I 的六成捨入到 10、一趟 +2、掩體 −5；二手車行買得到；只有車族寫 start_vehicle', () => {

@@ -1,6 +1,6 @@
 // 不變式 3233、3234（dev/work/0il-deep-sea.md 第三節）。
 // 驗收測試：dev/work/0il-deep-sea.md（0il 的引擎端）。0s 做的強角色存檔（tests/fixtures/deep-sea/，正式包）讀進來：
-// ⑤ 往更深處：全隊每個人的沉溺都 ≥ 100 才列（帶一個沉溺 99 的夥伴不列、100 才列；沒有夥伴的主角照列）；
+// ⑤ 往更深處：只看主角的沉溺 ≥ 100（v0.1.7 決定 8；帶沉溺 0 的夥伴也列，主角 99 不列）；
 // ③ 無燈海一進來就可能抽到「不想走了」（wa_col_stay，群落的觸發點 colony 本來就是走進來那一刻發）：選「往出口走」「找居民送你到出口」不會把人帶出群落，要自己走到入口按「回到海流」；
 // ④ 居民名字是流竄 AI 的自稱（rogue_ai.name），「@all_eyes」本來就是牠的帳號式自稱（NPCS 8.3 節），不是程式代號。
 // 不變式（待編號）：見 dev/work/0il-deep-sea.md 第三節。
@@ -47,36 +47,30 @@ describe('存檔夾具：強角色・沉溺 100，站在深海第一個海域的
   })
 })
 
-describe('⑤ 往更深處：全隊每個人的沉溺都要 ≥ deep_sink', () => {
+describe('⑤ 往更深處：主角的沉溺要 ≥ deep_sink，隊友不看', () => {
   it('沒有夥伴、主角 134：三選一列「往更深處」', () => {
     const g = load('strong-sink100.json')
     pass(g)
     expect(ids(g)).toEqual(['surface', 'current', 'colony', 'ferry', 'deeper'])
   })
-  it('隊上有人沉溺 99：不列；原因是沒列（不灰掉），直接用也被擋', () => {
+  it('主角沉溺 99：不列（隊友 100 也一樣）；直接用也被擋', () => {
     const g = load('strong-sink100.json')
-    withMate(g, 99)
+    withMate(g, 100)
+    sys(g, 'netrun.test_sink', [{ op: 'actor.track', id: g.state.pc!, track: 'sink', delta: 99 - g.state.actors[g.state.pc!]!.sink } as Change])
     pass(g)
     expect(ids(g)).not.toContain('deeper')
     expect(ids(g)).toEqual(['surface', 'current', 'colony', 'ferry'])
     expect(() => useDeep(g.k, g.state, 'deep.deeper')).toThrow(ActionBlocked)
     expect(() => useDeep(g.k, g.state, 'deep.deeper')).toThrow('海流底下沒有你們走得進去的路。')
   })
-  it('夥伴 100：列；夥伴 0（沒碰過沉溺）：不列', () => {
-    const a = load('strong-sink100.json')
-    withMate(a, 100)
-    pass(a)
-    expect(ids(a)).toContain('deeper')
-    const b = load('strong-sink100.json')
-    withMate(b, 0)
-    pass(b)
-    expect(ids(b)).not.toContain('deeper')
-  })
-  it('夥伴 99 但不在隊上（名冊裡的人）不算：只看 state.party', () => {
+  it('夥伴 0（沒碰過沉溺）：照列，一起走得進無燈海，夥伴還在隊上', () => {
     const g = load('strong-sink100.json')
-    sys(g, 'netrun.test_mate', [{ op: 'actor.add', actor: makeActor({ id: 'mate_off', name: '沒跟來的人', role: 'companion', sink: 99 }) } as Change])
+    withMate(g, 0)
     pass(g)
     expect(ids(g)).toContain('deeper')
+    g.commit(useDeep(g.k, g.state, 'deep.deeper'))
+    expect(colonyView(g.k, g.state)?.deep).toBe(true)
+    expect(g.state.party).toContain('mate_0il')
   })
 })
 

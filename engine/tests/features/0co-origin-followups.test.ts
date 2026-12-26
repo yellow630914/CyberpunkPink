@@ -15,7 +15,7 @@ import { buildCreationReport, creationLimits } from '../../src/features/creation
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
 import { enterDraft, exitDraft, insideOf } from '../../src/features/home'
-import { acceptIntro, introView, skipIntro, startBlock } from '../../src/features/quest'
+import { acceptIntro, introView, skipIntro, skippedIntros, startBlock } from '../../src/features/quest'
 import { readStore } from '../../src/features/quest/model'
 import { sleepDraft } from '../../src/features/rest'
 import { counterOf, whereIs, whereNow } from '../../src/features/npcs'
@@ -133,7 +133,7 @@ describe('0co-1 阿蓮線 fx_lian：開局不掛著，第一次走進阿蓮雜�
     expect(startLogs(g, 'fx_lian')).toBe(1)
   })
 
-  it('選「現在不管」：離開再進來才再問', () => {
+  it('選「現在不管」：當天離開再進來不再問，隔天走進來才再問；備忘錄隨時拿得出來（v0.1.7 F16）', () => {
     const g = newFormal('hive')
     goOut(g)
     g.commit(skipIntro(g.k, g.state))
@@ -145,7 +145,15 @@ describe('0co-1 阿蓮線 fx_lian：開局不掛著，第一次走進阿蓮雜�
     clearEvents(g)
     expect(introView(g.k, g.state)).toBeNull()
     g.commit(arrive(g.k, g.state, 'b_hive_atrium', 'F1'))
-    expect(introView(g.k, g.state)?.quest, '離開再進來').toBe('fx_lian')
+    clearEvents(g)
+    expect(introView(g.k, g.state), '同一天再進來').toBeNull()
+    expect(skippedIntros(g.k, g.state).find((x) => x.quest === 'fx_lian')?.block).toBeNull()
+    g.commit(arrive(g.k, g.state, 'b_hive_atrium'))
+    clearEvents(g)
+    g.commit({ kind: 'system', action: 'test.wait', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 24 * 60 }], outcome: { result: 'ok', summary: '（測試）' } })
+    clearEvents(g)
+    g.commit(arrive(g.k, g.state, 'b_hive_atrium', 'F1'))
+    expect(introView(g.k, g.state)?.quest, '隔天走進來').toBe('fx_lian')
   })
 })
 

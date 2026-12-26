@@ -132,6 +132,14 @@ async function skip(direction: string): Promise<void> {
   }
 }
 
+/** 進場前先不做（任務點開的）：這一場當作沒開過，回到來的畫面，任務點還沒做 */
+function cancelScene(): void {
+  if (playing.value) return
+  const why = e.judgeWhy ?? e.scene.cancel()
+  if (why) { ui.toast(why, 'warn'); return }
+  void router.push(from.value)
+}
+
 // ---- 選部位：技能、說話、道具要選部位與對象的部位時，照引擎宣告的選項點卡上的部位（完整版） ----
 interface Picking { input: SceneInput; picks: ScenePick[]; pairs: ScenePair[] }
 const picking = ref<Picking | null>(null)
@@ -292,7 +300,7 @@ function onKey(ev: KeyboardEvent): void {
   <div class="scene-screen" :data-layer="v?.layer ?? 'meat'" :data-kind="v?.kind ?? ''">
     <StatusBar :back="!v" title="成人場景" />
 
-    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" :before="before" @enter="entered = v.id" @skip="skip" />
+    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" :before="before" @enter="entered = v.id" @skip="skip" :can-cancel="e.scene.cancelBlock() === null" @cancel="cancelScene" />
     <LiveLayer />
 
     <div v-if="v && opts && pc" class="sc" data-scene>

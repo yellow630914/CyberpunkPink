@@ -72,7 +72,7 @@ export function registerEffects(k: Kernel): void {
     validate: (raw, ctx) => laterProblems(k, raw, ctx),
     clamp(e, ctx) {
       const skip = (notice: string) => ({ effect: null, note: { from: 'later', to: null, limit: 'later', notice } })
-      if (!personKnown(k, ctx.state, e.npc)) return skip(`查不到 ${e.npc} 這個人，這筆之後的事沒有排。`)
+      if (!personKnown(k, ctx.state, e.npc)) return skip('查不到這個人，這筆之後的事沒有排。')
       if (e.at && slotStartMinutes(ctx.state.time, k.timeRules, e.at.day_offset, e.at.slot) <= toMinutes(ctx.state.time)) return skip('指定的那個時段已經開始了，這筆之後的事沒有排。')
       if (readLater(ctx.state).queue.length >= MAX_QUEUE) return skip(`之後的事已經排了 ${MAX_QUEUE} 件，這一筆沒有再排。`)
       return { effect: e }

@@ -532,10 +532,14 @@ describe('帳單：付不出來的後果（DOWNTIME 5.2 節）發效果', () => 
     billWeek(g, 4) // 第 4 週：債的本金 1500 ＋ 這一週沒付的（房租 500 加債息 75）
     expect(callsOf(g, 'contract_sign')).toEqual([{ kind: 'contract_sign', holder: 'f_alpha', type: 'debt', debt: 2075 }])
     expect(g.state.flags.signed_for_debt).toBe(2075)
-    const owed = (): number => readBills(g.state).arrears + readBills(g.state).debts.reduce((n, d) => n + d.principal, 0)
-    expect(owed()).toBe(2075)
+    // 簽成了：帳單這一邊銷掉、欠繳歸零、鎖住的解開（v0.1.7 F16；不變式（待編號））；再欠是新的一輪
+    expect(readBills(g.state)).toMatchObject({ arrears: 0, debts: [], overdue: 0 })
+    expect(g.state.flags.bill_overdue).toBeUndefined()
+    expect(g.state.flags.bill_step).toBeUndefined()
+    expect(callsOf(g, 'cyber_lock').at(-1)).toEqual({ kind: 'cyber_lock', on: false, why: 'debt' })
     billWeek(g, 5)
-    expect(callsOf(g, 'contract_sign').map((c) => c.debt)).toEqual([2075, owed()])
+    expect(callsOf(g, 'contract_sign')).toHaveLength(1)
+    expect(readBills(g.state)).toMatchObject({ overdue: 1, arrears: 500 })
   })
 
   it('債主是規則表 bill_rule 的 debt_faction，沒寫是伊甸園', () => {

@@ -240,7 +240,13 @@ export interface ActiveQuest {
   expired?: Record<string, number>
   /** 進到這一點時已經套過 dress 的任務點 id（M6-quest-run；沒有就省略這個欄位） */
   dressed?: string[]
+  /**
+   * 走到成人場景前按了「先不做」的任務點（v0.1.7，Q6）：任務點 id → 那一次選的選項（沒選項是 null）與要照哪一支結算。
+   * 再做同一個就照它走，不重擲、不重打（沒有就省略這個欄位；做完就拿掉）
+   */
+  held?: Record<string, HeldStep>
 }
+export interface HeldStep { option: string | null; branch: 'success' | 'fail' | 'alt' }
 /** 開著的任務點視窗（M6-quest-run）：一個任務點一個視窗；wait 是已經開了戰鬥、輿論戰或委託、等它交回結果。 */
 export interface QuestWindow {
   quest: string
@@ -294,21 +300,34 @@ const NODE_STATES = ['open', 'done', 'closed']
 const CLOSED_WHY: readonly string[] = ['missed', 'expired', 'failed']
 const LOG_KINDS: readonly string[] = ['start', 'node', 'ending', 'closed', 'deadline']
 
+const isBranch = (v: unknown): v is HeldStep['branch'] => v === 'success' || v === 'fail' || v === 'alt'
+
 function readActive(v: unknown): ActiveQuest | null {
   if (!isRecord(v) || !isSafeInt(v.since)) return null
   const expired = numMap(v.expired)
   const dressed = Array.isArray(v.dressed) ? v.dressed.filter((x): x is string => typeof x === 'string') : []
+  const held: Record<string, HeldStep> = {}
+  for (const [id, h] of Object.entries(recordOf(v.held))) if (isRecord(h) && isBranch(h.branch)) held[id] = { option: typeof h.option === 'string' ? h.option : null, branch: h.branch }
   return {
     since: v.since, via: typeof v.via === 'string' ? v.via : 'auto',
     nodes: Object.fromEntries(Object.entries(recordOf(v.nodes)).filter(([, x]) => NODE_STATES.includes(x as string))) as ActiveQuest['nodes'],
     picks: textMap(v.picks), clocks: numMap(v.clocks), picked: textMap(v.picked),
     ...(Object.keys(expired).length > 0 ? { expired } : {}), ...(dressed.length > 0 ? { dressed } : {}),
+    ...(Object.keys(held).length > 0 ? { held } : {}),
   }
+}
+
+function readDone(v: unknown): DoneQuest | null {
+  return isRecord(v) && typeof v.ending === 'string' && isSafeInt(v.day) ? { ending: v.ending, day: v.day, picks: textMap(v.picks) } : null
+}
+
+function readClosed(v: unknown): ClosedQuest | null {
+  return isRecord(v) && CLOSED_WHY.includes(v.why as string) && isSafeInt(v.day) ? { why: v.why as ClosedWhy, day: v.day } : null
 }
 
 function readWindow(v: unknown): QuestWindow | null {
   if (!isRecord(v) || typeof v.quest !== 'string' || typeof v.node !== 'string' || (v.step !== 'open' && v.step !== 'wait')) return null
-  return { quest: v.quest, node: v.node, step: v.step, ...(typeof v.option === 'string' ? { option: v.option } : {}), ...(typeof v.launched === 'string' ? { launched: v.launched } : {}), ...(v.branch === 'success' || v.branch === 'fail' || v.branch === 'alt' ? { branch: v.branch } : {}) }
+  return { quest: v.quest, node: v.node, step: v.step, ...(typeof v.option === 'string' ? { option: v.option } : {}), ...(typeof v.launched === 'string' ? { launched: v.launched } : {}), ...(isBranch(v.branch) ? { branch: v.branch } : {}) }
 }
 
 function readIntro(v: unknown): QuestIntro | null {
@@ -326,10 +345,12 @@ export function readStore(state: Pick<GameState, 'ext'>): QuestStore {
     if (a) s.active[id] = a
   }
   for (const [id, v] of Object.entries(recordOf(raw.done))) {
-    if (isRecord(v) && typeof v.ending === 'string' && isSafeInt(v.day)) s.done[id] = { ending: v.ending, day: v.day, picks: textMap(v.picks) }
+    const d = readDone(v)
+    if (d) s.done[id] = d
   }
   for (const [id, v] of Object.entries(recordOf(raw.closed))) {
-    if (isRecord(v) && CLOSED_WHY.includes(v.why as string) && isSafeInt(v.day)) s.closed[id] = { why: v.why as ClosedWhy, day: v.day }
+    const c = readClosed(v)
+    if (c) s.closed[id] = c
   }
   if (Array.isArray(raw.log)) {
     for (const x of raw.log) {
@@ -374,13 +395,25 @@ export type QuestRecord =
   | ({ status: 'done' } & DoneQuest)
   | ({ status: 'closed' } & ClosedQuest)
 
-/** 一條線在存檔裡的進度；還沒開頭是 null。 */
+/** 一條線進行中的進度（和 readStore(state).active[id] 一樣）；不在進行中是 null。只讀這一條，不清整份進度。 */
+export function activeOf(state: Pick<GameState, 'ext'>, id: string): ActiveQuest | null {
+  const active = recordOf(recordOf(state.ext[EXT]).active)
+  return own(active, id) ? readActive(active[id]) : null
+}
+
+/**
+ * 一條線在存檔裡的進度；還沒開頭是 null。只讀這一條（結果和從 readStore 整份讀出來再找一樣）：
+ * 畫面每走一步對每一條線各問一次，每次都清整份進度的話，線開得越多越慢（v0.1.7 越玩越慢）。
+ */
 export function questOf(state: Pick<GameState, 'ext'>, id: string): QuestRecord | null {
-  const s = peekStore(state)
-  if (own(s.active, id)) return { status: 'active', ...s.active[id]! }
-  if (own(s.done, id)) return { status: 'done', ...s.done[id]! }
-  if (own(s.closed, id)) return { status: 'closed', ...s.closed[id]! }
-  return null
+  const a = activeOf(state, id)
+  if (a) return { status: 'active', ...a }
+  const raw = recordOf(state.ext[EXT])
+  const done = recordOf(raw.done), closed = recordOf(raw.closed)
+  const d = own(done, id) ? readDone(done[id]) : null
+  if (d) return { status: 'done', ...d }
+  const c = own(closed, id) ? readClosed(closed[id]) : null
+  return c ? { status: 'closed', ...c } : null
 }
 
 /**

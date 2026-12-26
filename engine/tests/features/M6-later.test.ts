@@ -215,7 +215,7 @@ describe('W44：人不存在整筆不排；到時不存在整筆作廢', () => {
       expect(r.errors).toEqual([])
       expect(r.changes.filter((c) => c.op === 'ext')).toEqual([])
       expect(r.changes.some((c) => c.op === 'flag')).toBe(true)
-      expect(r.clamps.map((c) => c.notice)).toEqual([expect.stringContaining(npc)])
+      expect(r.clamps.map((c) => c.notice)).toEqual(['查不到這個人，這筆之後的事沒有排。'])   // 不露內部代號（v0.1.7）
     }
     expect(pendingLater(g.state)).toEqual([])
   })

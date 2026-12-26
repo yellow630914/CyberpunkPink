@@ -342,20 +342,49 @@ export const netArmed = (k: Kernel, state: GameState, actor: string): boolean =>
  * 這個動作現在做不做得了（玩法與人）：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有），
  * 但隊上要有人進得了內海（核心的 battleEntrants：有橋、有甲板；0dk，dev/adr/0097，CYBERSPACE 2.3 節）——一個都進不去時原因是每個人那一句接起來。
  * 進得去的人一件武器構裝都沒裝也擋（進去只能拔線；v0.1.6 S4）。
- * netfight 寫了 escort（0dn）：沒有甲板的主角由帶的人帶潛、有甲板沒裝武器構裝的借武器構裝，照樣進得去（raw 是這一步的任務點或選項；沒給照沒寫 escort 算）。
+ * netfight 寫了 escort（0dn）：沒有甲板的主角由帶的人帶潛、有甲板沒裝武器構裝的借武器構裝，照樣進得去（c 是這一步的任務點或選項）。
+ * 錢不夠付也擋（payBlock；v0.1.7，使用者「錢不夠就不能選」）。
  * 其餘一定做得了。沒問題是 null。「這裡」的灰掉、視窗的 locked、actNode 都讀它。
  */
-export function playBlock(k: Kernel, state: GameState, kind: string | null, raw?: Raw | null): string | null {
+export function playBlock(k: Kernel, state: GameState, kind: string | null, c: Payer): string | null {
   if (kind === 'opinion' || kind === 'commission') {
     if (!k.activity.get(kind)) return NO_PLAY
   }
   if (kind === 'netfight') {
-    const spec = escortOf(k, state, raw)
+    const spec = escortOf(k, state, c.raw)
     const e = battleEntrants(k, state, state.party, 'net', escortEntryOpts(state, spec))
     if (e.in.length === 0 && e.out.length > 0) return netOutWhy(k, state, e.out)
     if (e.in.length > 0 && !e.in.some((id) => (spec !== null && id === state.pc) || netArmed(k, state, id))) {
       return e.in.length === 1 ? `${entryWho(state, e.in[0]!)}的甲板上沒有裝武器構裝，不能在內海戰鬥。` : '進得了內海的人甲板上都沒有裝武器構裝，不能在內海戰鬥。'
     }
+  }
+  return payBlock(state, kind, c)
+}
+
+type Payer = Pick<CompiledOption, 'raw' | 'success' | 'fail' | 'alt'>
+
+/** 一種結果要先備好多少錢（照效果的順序扣與加，最低的那一刻差多少）；不扣是 0。 */
+function dueOf(o: Outcome | undefined, wallet: 'cash' | 'cred'): number {
+  let sum = 0, low = 0
+  for (const e of o?.effects ?? []) {
+    if (e.kind !== wallet || typeof e.amount !== 'number') continue
+    sum += e.amount
+    low = Math.min(low, sum)
+  }
+  return -low
+}
+
+/**
+ * 錢不夠付這一步的原因（和事件選項的 moneyShort 同一種句子）：這一步走得到的每一種結果都會扣現金（或帳戶）時，取扣得最少的那一種比；
+ * 有任何一種結果不扣就不擋。沒有動作的只有 success（寫 goes: alt 的是 alt）；檢定、戰鬥……是 success 與 fail（沒寫 fail 是不扣的「再試」），檢定寫了 alt_on 再加 alt。extra 有條件，不算。
+ */
+function payBlock(state: GameState, kind: string | null, c: Payer): string | null {
+  const check = c.raw.check
+  const ends: Array<Outcome | undefined> = kind === null ? [c.raw.goes === 'alt' && c.alt ? c.alt : c.success]
+    : [c.success, c.fail, ...(c.alt && isRecord(check) && check.alt_on !== undefined ? [c.alt] : [])]
+  for (const [wallet, name] of [['cash', '現金'], ['cred', '帳戶']] as const) {
+    const due = Math.min(...ends.map((o) => dueOf(o, wallet)))
+    if (due > state.money[wallet]) return `${name}不夠（要 ${due}，現在 ${state.money[wallet]}）。`
   }
   return null
 }
@@ -373,7 +402,7 @@ export function optionVisible(k: Kernel, state: GameState, o: CompiledOption, bl
 
 /** 這一步的動作現在做不了的原因（playBlock）：choice 是看得到的選項每一個都做不了時的第一個原因；做得了是 null。 */
 export function stepBlock(k: Kernel, state: GameState, c: CompiledNode, blocked: ReadonlySet<string>): string | null {
-  if (c.kind !== 'choice') return playBlock(k, state, nodeAction(c), c.raw)
-  const reasons = c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => playBlock(k, state, o.action, o.raw))
+  if (c.kind !== 'choice') return playBlock(k, state, nodeAction(c), c)
+  const reasons = c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => playBlock(k, state, o.action, o))
   return reasons.length > 0 && reasons.every((r) => r !== null) ? reasons[0]! : null
 }

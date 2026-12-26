@@ -483,7 +483,7 @@ describe('邊界 MEDIA 4.5：頻道等級（訂閱 1,000、10,000 升級）與�
     expect(hireBlock(t.k, t.state, { role: 'pr', who: 'a_t1' }), '同一個人不能坐兩個位子').toMatch(/已經坐在/)
     expect(hireBlock(t.k, t.state, { role: 'producer', who: 'a_t2' }), '位子已經有人').toMatch(/已經有人/)
     expect(hireBlock(t.k, t.state, { role: 'pr', who: t.state.pc! })).toMatch(/不用坐編制/)
-    expect(hireBlock(t.k, t.state, { role: 'pr', who: 'nobody' })).toMatch(/查不到/)
+    expect(hireBlock(t.k, t.state, { role: 'pr', who: 'nobody' })).toMatch(/還不認識這個人/)
     expect(hireBlock(t.k, t.state, { role: 'boss' as never, who: 'a_t2' })).toMatch(/[。！]$/)
   })
 

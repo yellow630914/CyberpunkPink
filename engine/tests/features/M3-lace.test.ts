@@ -440,12 +440,12 @@ describe('enemy_pick 照戰場與勢力挑兵種', () => {
     expect(pickProblems(k, { faction: 'f_a', grade: 3, rank: 'elite', field: 'net', color: 'red' as never })[0]).toMatch(/color/)
   })
 
-  it('等級照現實的規則：範圍含這一級；都不含時挑範圍最近的（粉雜兵 2～4 級，放在 I 級與 V 級）', () => {
+  it('等級照現實的規則：範圍含這一級；都不含時挑範圍最近的（粉雜兵 2～4 級，放在 I 級與 V 級）；數值最多照場景的等級', () => {
     const spec = { faction: 'f_a', grade: 1, rank: 'minion', field: 'net', color: 'pink' } as const
     expect(pickCandidates(k, spec)).toEqual(['en_pink_m'])
     expect(pickCandidates(k, { ...spec, grade: 5 })).toEqual(['en_pink_m'])
-    // 粉雜兵的等級夾在它自己的範圍裡（2～4）：放在 I 級的場景，數值照 II 級；放在 V 級照 IV 級
-    expect(build(netSetup([pickRef({ faction: 'f_a', grade: 1, rank: 'minion', color: 'pink' })], 1)).foe(1).grade).toBe(2)
+    // 粉雜兵是 2～4 級：借到 I 級的場景，數值照 I 級（v0.1.7 F2）；放在 V 級照它的上限 IV 級
+    expect(build(netSetup([pickRef({ faction: 'f_a', grade: 1, rank: 'minion', color: 'pink' })], 1)).foe(1).grade).toBe(1)
     expect(build(netSetup([pickRef({ faction: 'f_a', grade: 5, rank: 'minion', color: 'pink' })], 5)).foe(1).grade).toBe(4)
   })
 

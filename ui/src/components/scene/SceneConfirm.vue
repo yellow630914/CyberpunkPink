@@ -11,17 +11,18 @@ import type { BeforeScene } from '../../lib/scene/sceneBefore'
  * 成人場景開始前的確認框（scene_gate，LEWD_SYSTEM 3.1 節；UI 第 10 節）：誰、性質、身分、目的、會碰到的標籤、是不是單人、在哪一層、不展開的別的圈——
  * 全是引擎 startProblems 給的摘要（summary），這裡不判斷第幾步、不推論任何事。進入或略過；略過旁邊一格選填的「想怎麼發生」，原樣交給略過的那一步。
  * 所有參與者都是成年人。略過的結果（契合與體悟）是引擎直接算的，這裡只說明。
+ * 任務點開的這一場可以「先不做」（canCancel；v0.1.7 Q6）：那一步回到還沒做的樣子，Esc 與左上的返回也是它；別的地方開的沒有這顆，照舊鎖住。
  * summary 問不出來（引擎擋下）時退回場景畫面資料裡有的名字。
  */
-const props = defineProps<{ view: SceneView; summary: StartSummary | null; title: string; busy: boolean; aiLive: boolean; before?: BeforeScene | null }>()
-const emit = defineEmits<{ (e: 'enter'): void; (e: 'skip', direction: string): void }>()
+const props = defineProps<{ view: SceneView; summary: StartSummary | null; title: string; busy: boolean; aiLive: boolean; before?: BeforeScene | null; canCancel?: boolean }>()
+const emit = defineEmits<{ (e: 'enter'): void; (e: 'skip', direction: string): void; (e: 'cancel'): void }>()
 const direction = ref('')
 const withNames = (): string => (props.summary ? props.summary.with.map((x) => x.name).join('、') : props.view.seats.slice(1).map((x) => x.name).join('、'))
 const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).join('、')
 </script>
 
 <template>
-  <Dialog :entry-id="0" :title="title" label="成人場景的確認" size="md" locked silent data-gate>
+  <Dialog :entry-id="0" :title="title" label="成人場景的確認" size="md" :locked="!canCancel || busy" no-backdrop-close silent data-gate @close="emit('cancel')">
     <div class="box">
       <div v-if="before" class="before" data-gate-before>
         <p class="b-sum" data-gate-before-summary>{{ before.summary }}</p>
@@ -48,6 +49,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
     </div>
     <template #footer>
       <LiveGo />
+      <button v-if="canCancel" type="button" class="btn sm" data-sfx="cancel" data-cancel :class="{ 'is-unavailable': busy }" @click="!busy && emit('cancel')">先不做</button>
       <button type="button" class="btn sm" data-skip :class="{ 'is-unavailable': busy }" @click="emit('skip', direction)">略過</button>
       <button data-sfx="confirm" type="button" class="btn sm pri" data-enter @click="emit('enter')">進入場景</button>
     </template>

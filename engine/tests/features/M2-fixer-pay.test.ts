@@ -31,6 +31,8 @@ const PACK: ContentPack = {
     faction: [{ id: 'hizakura', name: '緋櫻重工', short: '緋櫻', class: 'corp' }],
     npc: [{ id: 'npc_mama', name: '媽媽桑' }],
     fixer: [{ id: 'fx_a', name: '半夢的媽媽桑', npc: 'npc_mama', district: 'glass_shore', kinds: ['steal_item'], cut: 0.1 }],
+    // 這一份測的是每個人的出場費原數：把總額上限放到不會碰到（上限自己的測試在 fix-v017-f2.test.ts）
+    fixer_rule: [{ id: 'default', name: '中間人規則', fee_cap: 10 }],
   },
 }
 
@@ -1328,5 +1330,55 @@ describe('街頭信譽：非委託來源的正值最多加到下一階門檻的�
     const r = g.k.effects.resolve([{ kind: 'rep', amount: 5, asked: '我要信譽' }], effectCtx(g.k, g.state, { source: 'player', clampAsked: false, playerInput: '我要信譽' }))
     g.commit(sysDraft(r.changes))
     expect(rep(g)).toBe(39)
+  })
+})
+
+// ===================================================================================================================
+// 出場費的總額上限（v0.1.7 F2；NPC_SYSTEM 10.5 節；不變式待編號）
+// ===================================================================================================================
+
+describe('出場費總共最多是報酬的四分之一（fixer_rule.fee_cap）', () => {
+  const CAPPED: ContentPack = { ...PACK, content: { ...PACK.content, fixer_rule: [{ id: 'default', name: '中間人規則' }] } }
+  const feesOf = (g: G): Array<[string, number]> => splitPreview(g.k, g.state, job(g)).segments.filter((s) => s.kind === 'fee').map((s) => [s.who, s.amount])
+
+  it('兩個同伴 400＋700、報酬 2,000：照比例壓到 500；入帳和預覽同一組數字', () => {
+    const g = setup({ content: [CAPPED], party: ['pf', 'pg'] })
+    take(g)
+    expect(DEFAULT_FIXER_RULES.fee_cap).toBe(0.25)
+    expect(feesOf(g)).toEqual([['pf', 182], ['pg', 318]])
+    const preview = splitPreview(g.k, g.state, job(g))
+    expect(preview.pc_net).toBe(2000 - 200 - 500)
+    doGo(g)
+    endStub(g, 'done', { rating: 'B', xp: 35 })
+    expect(cash(g)).toBe(1000 + preview.pc_net)
+  })
+
+  it('評價加錢不會放寬上限；沒超過的原樣', () => {
+    const g = setup({ content: [CAPPED], party: ['pf'] })
+    take(g)
+    expect(feesOf(g)).toEqual([['pf', 400]])
+    const h = setup({ content: [CAPPED], party: ['pf', 'pg'] })
+    take(h)
+    doGo(h)
+    const split = payout(endStub(h, 'done', { rating: 'S', xp: 35 })).timeline[0]!.data!.split as ReturnType<typeof splitPreview>
+    expect(split.segments.filter((s) => s.kind === 'fee').reduce((n, s) => n + s.amount, 0)).toBe(500)
+  })
+
+  it('付錢請的輔助面也算在內：先付的先佔，召集頁寫的就是扣的；額度用完寫 0，不會變成拿分紅的', () => {
+    const g = setup({ content: [CAPPED], cash: 5000 })
+    take(g)
+    expect(optionOf(g, 'ann', 'pay')!.price).toEqual({ cash: 400 })
+    doHire(g, 'ann', 'pay')
+    expect(cash(g)).toBe(4600)
+    expect(optionOf(g, 'bob', 'pay')!.price).toEqual({ cash: 100 })
+    doHire(g, 'bob', 'pay')
+    expect(cash(g)).toBe(4500)
+    expect(optionOf(g, 'dee', 'pay', 'opinion')!.price).toEqual({ cash: 0 })
+    expect(optionOf(g, 'cy', 'pay', 'opinion')!.price).toEqual({})
+    doHire(g, 'dee', 'pay', 'opinion')
+    const p = splitPreview(g.k, g.state, job(g))
+    expect(p.shares).toBe(2)
+    expect(p.segments.filter((s) => s.kind === 'share')).toEqual([])
+    expect(p.prepaid.map((r) => [r.who, r.prepaid]).sort()).toEqual([['ann', 400], ['bob', 100], ['dee', 0]])
   })
 })

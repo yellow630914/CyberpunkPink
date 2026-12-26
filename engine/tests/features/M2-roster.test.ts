@@ -184,7 +184,11 @@ describe('招募能不能做：只有行者；每一個原因一句', () => {
   it('街坊（沒有路數）不能招募；查不到的人、自己、已經在名冊上的人、「再想想」的人也都擋', () => {
     const g = make()
     expect(recruitBlock(g.k, g.state, 'c_bob')).toBe('街坊鮑勃不是行者，沒辦法招募（街坊與職員只能同行）。')
-    expect(recruitBlock(g.k, g.state, 'nobody')).toBe('查不到 nobody 這個人：要先認識對方。')
+    // 列成候選的街坊招得了（v0.1.7）
+    const h = make()
+    put(h, [{ op: 'roster.candidate', who: 'c_bob', at: { ...h.state.time }, source: 'rescued' }])
+    expect(recruitBlock(h.k, h.state, 'c_bob')).toBeNull()
+    expect(recruitBlock(g.k, g.state, 'nobody')).toBe('還不認識這個人：要先認識對方。')
     expect(recruitBlock(g.k, g.state, 'pc')).toBe('你不用招募自己。')
     expect(recruitBlock(g.k, g.state, undefined)).toBe('要先指定對象。')
     expect(recruitBlock(g.k, g.state, 'r_ann')).toBeNull()
@@ -344,7 +348,7 @@ describe('進名冊 join、離開 leave', () => {
   it('放不進去的原因：主角、查不到的人、已經在名冊上；街坊可以放進名冊（只是不能進隊伍）', () => {
     const g = make()
     expect(reasonOf(() => join(g.k, g.state, 'pc'))).toBe('主角不用進自己的名冊。')
-    expect(reasonOf(() => join(g.k, g.state, 'nobody'))).toContain('nobody')
+    expect(reasonOf(() => join(g.k, g.state, 'nobody'))).toBe('還不認識這個人：要先認識對方才能進名冊。')
     add(g, 'r_ann')
     expect(reasonOf(() => join(g.k, g.state, 'r_ann'))).toBe('安已經在你的名冊上了。')
     expect(joinBlock(g.k, g.state, 'c_bob')).toBeNull()
@@ -444,7 +448,7 @@ describe('muster：隊伍含主角最多 4 人、同行最多 2 位', () => {
     add(g, 'r_ann', 'c_bob')
     expect(musterBlocks(g.k, g.state, { party: ['r_bob'] })).toEqual(['鮑不在你的名冊上，不能進隊伍（只能同行）。'])
     expect(musterBlocks(g.k, g.state, { party: ['c_bob'] })).toEqual(['街坊鮑勃不是行者，不能進隊伍（只能同行）。'])
-    expect(musterBlocks(g.k, g.state, { party: ['nobody'] })).toEqual(['查不到 nobody 這個人。'])
+    expect(musterBlocks(g.k, g.state, { party: ['nobody'] })).toEqual(['還不認識這個人。'])
     expect(reasonOf(() => muster(g.k, g.state, { party: ['r_bob', 'c_bob'] }))).toBe('鮑不在你的名冊上，不能進隊伍（只能同行）。街坊鮑勃不是行者，不能進隊伍（只能同行）。')
   })
 
@@ -455,7 +459,7 @@ describe('muster：隊伍含主角最多 4 人、同行最多 2 位', () => {
     expect(musterBlocks(g.k, g.state, { tagalong: ['c_bob', 'r_bob'] })).toEqual([])
     expect(musterBlocks(g.k, g.state, { tagalong: ['c_bob', 'r_bob', 'r_cora'] })).toEqual(['同行最多 2 位，柯拉排不進去。'])
     expect(reasonOf(() => muster(g.k, g.state, { tagalong: ['c_bob', 'r_bob', 'r_cora'] }))).toBe('同行最多 2 位，柯拉排不進去。')
-    expect(musterBlocks(g.k, g.state, { tagalong: ['nobody'] })).toEqual(['查不到 nobody 這個人。'])
+    expect(musterBlocks(g.k, g.state, { tagalong: ['nobody'] })).toEqual(['還不認識這個人。'])
     expect(musterBlocks(g.k, g.state, { party: ['r_ann'], tagalong: ['r_ann'] })).toEqual(['安已經在隊伍裡了，不用再當同行。'])
     // 主角不用也不能當同行：寫了就略過
     expect(musterBlocks(g.k, g.state, { tagalong: ['pc'] })).toEqual([])
@@ -1117,7 +1121,7 @@ describe('存檔往返、回到快照、npcs 的人變成角色之後照樣進�
     expect(rosterView(g.k, g.state).members.map((m) => m.id)).toEqual(['r_bob'])
     expect(weeklyPay(g.state)).toEqual([])
     advance(g, 14 * DAY)
-    expect(musterBlocks(g.k, g.state, { party: ['r_ann'] })).toEqual(['查不到 r_ann 這個人。'])
+    expect(musterBlocks(g.k, g.state, { party: ['r_ann'] })).toEqual(['還不認識這個人。'])
   })
 
   it('同一個種子、同一串輸入：兩局的結果一模一樣（招募、召集、每週）', async () => {
@@ -1178,12 +1182,11 @@ describe('npcs 把人變成角色之後，名冊照樣接得上（兩個功能�
     expect(readRoster(g.state).tagalong).toEqual(['npc_bob'])
   })
 
-  it('roster_add 之後候選名單有那個人；還沒認識的人（不是角色）也先記著，認識了才進得了名冊', () => {
+  it('roster_add 之後候選名單有那個人；還沒認識的固定 NPC 同一份就算認識，直接進得了名冊（v0.1.7）', () => {
     const g = withNpcs()
     give(g, [{ kind: 'roster_add', who: 'npc_ann', source: 'introduced' }])
     expect(candidatesOf(g.state).map((c) => c.who)).toEqual(['npc_ann'])
-    expect(joinBlock(g.k, g.state, 'npc_ann')).toBe('查不到 npc_ann 這個角色：要先讓對方變成角色才能進名冊。')
-    give(g, [{ kind: 'meet', npc: 'npc_ann' }])
+    expect(joinBlock(g.k, g.state, 'npc_ann')).toBeNull()
     g.commit(join(g.k, g.state, 'npc_ann'))
     expect(loyalty(g as never, 'npc_ann')).toBe(40)
     expect(candidatesOf(g.state)).toEqual([])

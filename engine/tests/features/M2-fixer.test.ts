@@ -3,7 +3,7 @@
 // 內容一律是測試自帶的最小假資料：委託用測試掛在 fixer.offers 上的假副本；副本本體用替身活動（commission）；人情與敵對值用真的 favors 或測試裝的量表。
 // 骰面：測試把存檔的亂數游標撥到想要的骰面（findNatural），再提交，所以每一條結果都是固定的。
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ContentPack, Feature, Kernel, Report, ReportDraft } from '../../src'
 import { ActionBlocked, ContentError, attachActivityEnd, deriveRng, effectCtx, endActivity, isRecord, meterOf, toMinutes } from '../../src'
 import { favorsFeature, favorsOf } from '../../src/features/favors'
@@ -690,9 +690,26 @@ describe('效果 scout_reveal', () => {
     expect(jobOf(g.state, 'o_small')!.revealed).toEqual(['u_path', 'u_guard', 'u_stage'])
   })
 
+  it('人在副本裡：揭的是正在做的那一件，不是最近接的；正在做的不是中間人的委託（任務線的）就不揭（v0.1.7 F16；不變式（待編號））', () => {
+    const g = setup()
+    take(g)
+    take(g, 'o_mid')
+    const at = (id: string) => vi.spyOn(g.k.activity, 'active').mockReturnValue([{ kind: 'commission', id, label: '副本' }] as never)
+    const spy = at('cm_small')
+    const run = (): { lines: string[]; changes: unknown[] } => g.k.effects.resolve([{ kind: 'scout_reveal', cat: 'employer' }], effectCtx(g.k, g.state, { source: 'builtin' }))
+    expect(run().changes).toMatchObject([{ op: 'fixer.reveal', job: jobOf(g.state, 'o_small')!.id }])
+    spy.mockRestore()
+    const quest = at('fx_lian_c_1a')
+    expect(run()).toMatchObject({ errors: [], changes: [] })
+    expect(run().lines.join('')).not.toMatch(/踩點/)
+    quest.mockRestore()
+    expect(run().changes).toMatchObject([{ job: jobOf(g.state, 'o_mid')!.id }])
+  })
+
   it('沒有手上的委託、指定的不是進行中的、格式不對都不收', () => {
     const g = setup()
-    expect(reveal(g, {}).errors[0]).toMatch(/沒有進行中的委託/)
+    // 沒指定哪一件、手上又沒有：不擋、不做事（任務線的委託沒有中間人的 job；v0.1.7 E-11c）
+    expect(reveal(g, {})).toMatchObject({ errors: [], changes: [] })
     take(g)
     expect(reveal(g, { job: 'o_none' }).errors[0]).toMatch(/o_none/)
     expect(reveal(g, { cat: 'bogus' }).errors[0]).toMatch(/cat/)

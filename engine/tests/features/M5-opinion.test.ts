@@ -540,14 +540,15 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
     }
   })
 
-  it('難度加減公關點（故事 −1、困難 +1、傳奇 +2），最少 1', () => {
+  it('難度加減公關點（故事 −3、簡單 −2、困難 +1、傳奇 +2），最少 1', () => {
     const pr = (difficulty: string, strength: number): number => {
       const g = make({ difficulty })
       begin(g, { strength })
       return (opinionView(g.k, g.state) as { foe: { pr: number } }).foe.pr
     }
     expect(pr('story', 1)).toBe(1)
-    expect(pr('story', 3)).toBe(5)
+    expect(pr('story', 3)).toBe(3)
+    expect(pr('easy', 3)).toBe(4)
     expect(pr('normal', 2)).toBe(4)
     expect(pr('hard', 2)).toBe(5)
     expect(pr('legend', 1)).toBe(4)

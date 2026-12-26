@@ -3,7 +3,7 @@
 // 純讀：不改狀態、不問 AI。位置照管人的功能（npcs）的 whereNow（出沒表加約見面、不算不在城裡的人），再補上名字、「在不在主角這一塊」與走過去的下一塊街區：
 //   - 名字：區、街區、設施都查內容那一筆的 name（設施寫的是種類時，取這塊街區第一間那個種類的設施）。
 //   - here：她在主角現在站的這塊街區（街上、設施裡都算）。
-//   - next：不在這一塊時，沿街區之間的出口（cityGraph 的走道）到她那一塊的路上，下一塊街區（廣度優先，最少塊數；不看橋現在封不封，封了走的時候引擎會說原因）；找不到路是 null。
+//   - next：不在這一塊時，沿街區之間的出口（cityGraph 的走道）到她那一塊的路上，下一塊街區（廣度優先，最少塊數；先避開現在封住的橋，避不開才照原來最短的走，封住的原因由畫面照引擎的出口寫；v0.1.7 C8a）；找不到路是 null。
 // 這個檔案放在外殼是因為它同時用到 npcs（人）與 world（街區怎麼連）兩個功能，功能之間不能互相 import（分層檢查）。字都是內容資料的名字，原樣照用。
 
 import { gridPeople } from '../core'
@@ -12,7 +12,7 @@ import type { GameState } from '../core/types'
 import { isRecord } from '../core/util/sanitize'
 import { mainBase } from '../features/home'
 import { npcOf, npcsHere, whereNow } from '../features/npcs'
-import { cityGraph } from '../features/world'
+import { cityGraph, exitClosed } from '../features/world'
 
 export interface WhereNowView {
   id: string
@@ -62,8 +62,8 @@ function facilityIn(k: Pick<Kernel, 'content'>, block: string, want: string): { 
   return { name: nameIn(k, 'facility_type', want) }
 }
 
-/** 從 from 到 to 的街區路徑（含頭尾；同一塊是 [from]；沒有路是 null）。邊是街區之間的走道（雙向）。 */
-function blockPath(k: Pick<Kernel, 'content'>, from: string, to: string): string[] | null {
+/** 從 from 到 to 的街區路徑（含頭尾；同一塊是 [from]；沒有路是 null）。邊是街區之間的走道（雙向）；shut 說走不進去的街區（封住的橋）不經過。 */
+function blockPath(k: Pick<Kernel, 'content'>, from: string, to: string, shut: (block: string) => boolean = () => false): string[] | null {
   if (from === to) return [from]
   const adj = new Map<string, string[]>()
   const link = (a: string, b: string): void => { adj.set(a, [...(adj.get(a) ?? []), b]) }
@@ -73,7 +73,7 @@ function blockPath(k: Pick<Kernel, 'content'>, from: string, to: string): string
   for (let i = 0; i < queue.length; i++) {
     const cur = queue[i]!
     for (const n of adj.get(cur) ?? []) {
-      if (prev.has(n)) continue
+      if (prev.has(n) || shut(n)) continue
       prev.set(n, cur)
       if (n === to) {
         const out = [to]
@@ -86,11 +86,11 @@ function blockPath(k: Pick<Kernel, 'content'>, from: string, to: string): string
   return null
 }
 
-/** 往一塊街區怎麼走（純讀）。主角不在任何街區（網內、要地、委託的地圖裡）或街區不存在：null。 */
+/** 往一塊街區怎麼走（純讀）：先避開現在封住的橋，避不開才照最短的（v0.1.7 C8a）。主角不在任何街區（網內、要地、委託的地圖裡）或街區不存在：null。 */
 export function routeToBlock(k: Kernel, state: GameState, blockId: string): RouteView | null {
   if (!k.content.hasKind('block') || !k.content.get('block', blockId)) return null
   const from = state.location.block
-  const path = from ? blockPath(k, from, blockId) : null
+  const path = from ? (blockPath(k, from, blockId, (b) => exitClosed(k, state, b) !== null) ?? blockPath(k, from, blockId)) : null
   return {
     block: { id: blockId, name: nameIn(k, 'block', blockId) },
     here: from === blockId,

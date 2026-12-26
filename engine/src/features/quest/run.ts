@@ -26,7 +26,7 @@ import type { Deadline } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
-import type { ActiveQuest, QuestStore, QuestWindow } from './model'
+import type { ActiveQuest, HeldStep, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneCastOf, sceneCastOpen, sceneSetupOf, settlePcTokens } from './roles'
 import type { SceneCast } from './roles'
 import { mentionedHere, openerInStep, whoName } from './who'
@@ -89,6 +89,25 @@ export const WINDOW_PLACES: readonly string[] = ['site', 'colony', 'dive', 'deep
  */
 function staleWait(k: Kernel, state: GameState, w: QuestWindow): boolean {
   return w.step === 'wait' && !k.activity.active(state).some((a) => a.kind !== QUEST_ACTIVITY && !(w.launched && WINDOW_PLACES.includes(a.kind)))
+}
+
+/**
+ * 這一點走到成人場景前按過「先不做」（v0.1.7，Q6）：那一次選的選項已經擲過（打過）的，照它的結果走，不再來一次；沒擲沒打的（kind 是 null）沒有記。
+ * heldFor：這個選項（沒選項的點給 null）有沒有。heldBlock：上一次沒成功的，別的選項不能再選（不然等於重擲）。
+ */
+const heldFor = (l: Loaded, opt: CompiledOption | null): HeldStep['branch'] | null => {
+  const h = l.a.held?.[l.c.id]
+  return h && h.option === (opt?.label ?? null) ? h.branch : null
+}
+function heldBlock(l: Loaded, opt: CompiledOption): string | null {
+  const h = l.a.held?.[l.c.id]
+  if (!h || h.branch !== 'fail' || h.option === opt.label || !l.c.options.some((o) => o.label === h.option)) return null
+  return `你已經選過「${noAdultMark(h.option!)}」而且沒有成功，只能接著做那一個。`
+}
+function dropHeld(a: ActiveQuest, node: string): void {
+  if (!a.held) return
+  delete a.held[node]
+  if (Object.keys(a.held).length === 0) delete a.held
 }
 
 interface Loaded { entry: QuestEntry; a: ActiveQuest; c: CompiledNode }
@@ -440,6 +459,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     const a = s.active[qid]
     if (!a) return
     a.nodes[l.c.id] = 'done'
+    dropHeld(a, l.c.id)
     if (picked !== null) a.picks[l.c.id] = picked
     if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
@@ -876,10 +896,12 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
   }
   const raw: Raw = opt ? opt.raw : l.c.raw
   const kind: ActionKind | null = opt ? opt.action : nodeAction(l.c)
-  const why = playBlock(k, state, kind, raw)
+  const held = heldFor(l, opt)
+  const why = opt ? heldBlock(l, opt) ?? (held ? null : playBlock(k, state, kind, opt)) : held ? null : playBlock(k, state, kind, l.c)
   if (why) throw new ActionBlocked(why)
   const team = (opt ? opt.allies : l.c.allies).length > 0 || l.c.allies.length > 0
 
+  if (held) return settleDraft(k, state, l, opt, held, [], [])
   if (kind === null) return settleDraft(k, state, l, opt, opt?.raw.goes === 'alt' && opt.alt ? 'alt' : 'success', [], [])
   if (kind === 'check') return checkDraft(k, state, l, opt, raw, team)
   return launchDraft(k, state, l, opt, raw, kind)
@@ -1035,6 +1057,29 @@ export function leaveNode(k: Kernel, state: GameState): ReportDraft {
   return draft(state, LEAVE_ACTION, 'leave', text, run)
 }
 
+/**
+ * 走到成人場景前先不做（掛點 scene.cancel；v0.1.7，Q6）：視窗正等著這一場時，把這一點放回還沒選的樣子——有選項、有動作的點視窗退回來重選（可以「先放著」），
+ * 沒有的（按下去就進場景的故事點）關掉視窗、點還開著。擲過、打過才走到的記住那一次的結果（held）。這一步的結果本來就等場景結束才給，沒有東西要收回。
+ */
+function onSceneCancel(k: Kernel, p: { state: GameState; origin: { by: string; ext?: Record<string, unknown> } }): { changes: Change[]; beats: TimelineBeat[] } | undefined {
+  const { state, origin } = p
+  const w = windowOf(state)
+  if (origin.by !== OWNER || !w || w.step !== 'wait' || w.launched !== 'scene' || w.quest !== origin.ext?.quest || w.node !== origin.ext?.node) return undefined
+  let l: Loaded
+  try { l = load(k, state, w.quest, w.node) } catch (e) { if (e instanceof ActionBlocked) return undefined; throw e }
+  const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
+  const played = (opt ? opt.action : nodeAction(l.c)) !== null
+  const run = new Run(k, state, false)
+  run.store((s) => {
+    const a = s.active[w.quest]!
+    if (played) a.held = { ...a.held, [w.node]: { option: w.option ?? null, branch: w.branch ?? 'success' } }
+    if (settlesOnOpen(l.c)) delete s.window
+    else s.window = { quest: w.quest, node: w.node, step: 'open' }
+  })
+  const text = `你決定先不要，「${titleNamed(k, state, l.c.title)}」這一步還沒做。`
+  return { changes: run.changes, beats: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: LEAVE_ACTION, data: { quest: w.quest, node: w.node, scene: true } }] }
+}
+
 // ---- 日誌看過 ----
 
 /**
@@ -1109,12 +1154,13 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const base = waiting ? WAIT_BLOCK : !av.open ? av.reason : miss.length > 0 ? alliesReason(k, miss) : null
   const team = l.c.allies.length > 0
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
-    const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
+    const action = heldFor(l, o) ? null : o.action
+    const check = action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
-    const pay = o.action === 'commission' ? payPreview(k, state, o.raw) : undefined
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}), ...(openableScene(k, state, l, o) || leadsToScene(k, state, l, o) ? { adult: true as const } : {}) }
+    const pay = action === 'commission' ? payPreview(k, state, o.raw) : undefined
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action, locked: base ?? heldBlock(l, o) ?? playBlock(k, state, action, o), ...(check ? { check } : {}), ...(pay ? { pay } : {}), ...(openableScene(k, state, l, o) || leadsToScene(k, state, l, o) ? { adult: true as const } : {}) }
   })
-  const kind = nodeAction(l.c)
+  const kind = heldFor(l, null) ? null : nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
   const pay = kind === 'commission' ? payPreview(k, state, l.c.raw) : undefined
   const again = kind === 'check' && (l.c.fail ? l.c.fail.retry === true : !failSettles(k, state, l, null)) ? retryHours(k, l.c.fail).hours : null
@@ -1122,7 +1168,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at, state), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
-    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
   }
 }
 
@@ -1429,6 +1475,7 @@ export function installRun(k: Kernel): void {
   installActivity(k)
   k.grid.usesOf(OWNER, (ctx, marker) => questUses(ctx.k as Kernel, ctx.state, ctx.map.kind ?? '', marker.id))
   k.hooks.on('activity.end', OWNER, (p) => onEnd(k, p))
+  ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('scene.cancel', OWNER, ((p: Parameters<typeof onSceneCancel>[1]) => onSceneCancel(k, p)) as never)
   // 先於別的功能：同一份報告之後別人接的草稿若也整份換 ext.quest（start_quest），它們排在後面、以它們為準；我們掃的東西下一份報告會補回來
   k.hooks.on('report.after', OWNER, ({ state, report }) => {
     const out = tick(k, state, report)

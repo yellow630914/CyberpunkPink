@@ -4,7 +4,7 @@
 // |---|---|
 // | auto  | report.after：建角完成那一份（action creation.commit）與報告的時間跨過 08:00（dailyCrossings；一次跨好幾天只檢查一次，看現在的狀態）各檢查一次，條件成立的線開頭（via: 'auto'；有 start.notice 報告帶一句） |
 // | npc   | 回答掛點 npcs.topics：這個人的線 → { id: 'quest:<線>', label: '談那件事', act: 'quest.talk' }（條件不成立灰掉帶原因）；入口 talkQuest：開頭，第一個開著的任務點在這個人身上時一併開那一點的視窗（launch 活動 quest） |
-// | block | report.after：這一份報告把人帶進那個街區（設施）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（state.ext.quest.intro；活動 quest 進行中）；答 acceptIntro（接下來）開頭，答 skipIntro（現在不管）記 skipped[線] |
+// | block | report.after：這一份報告把人帶進那個街區（設施）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（state.ext.quest.intro；活動 quest 進行中）；答 acceptIntro（接下來）開頭，答 skipIntro（現在不管）記 skipped[線]（當天不再問，隔天進來才再問） |
 // | door  | report.after：這一份報告是出門（action home.exit；0cg）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（和 block 同一個 intro 流程；開頭的字 start.text，沒寫用線的 summary）；答「接下來」開頭（via: 'door'）、「現在不管」記 skipped（0co：當天不再問，隔天第一次出門才再問；遊戲時間的日）。待在家裡（休息、整理背包）不發這份報告，所以不彈 |
 // | event | 只有效果 start_quest（start.ts）開；這裡不寫觸發 |
 // | board | k.grid.usesOf：站在 board: true 的設施上列「看牆報」；視圖 boardPosts（views.ts）；入口 acceptPost（via: 'board'）；板上沒有任務貼文時再問掛點 quest.board_more（城市公告、線索貼文，0jr） |
@@ -97,26 +97,30 @@ export function autoCandidates(k: Kernel, state: GameState): string[] {
 
 /**
  * 一次檢查：照順序開頭每一條成立的 auto 線（一份草稿；後面的線在前面開頭之後的狀態上查條件）。沒有就是 null。
- * 有 start.notice 的線，報告多一句通知。
+ * 有 start.notice 的線，報告多一句通知。摘要（日誌顯示的那一行）接著寫每一條線第一步的標題與內容（v0.1.7；不送寫正文，不補就只看得到「…開始了」）。
  */
 export function autoDraft(k: Kernel, state: GameState): ReportDraft | null {
   const work = clone(state)
   const changes: Change[] = []
   const beats: TimelineBeat[] = []
   const notices: string[] = []
+  const told: string[] = []
   for (const e of questEntries(k)) {
     if (kindOf(e) !== 'auto') continue
     const plan = startPlan(k, work, e.id, 'auto')
     if (!plan) continue
+    const first = firstSteps(k, work, e, plan.changes).map((t) => t.replace(`任務「${titleOfEntry(e)}」的下一個任務點`, '第一步'))
     k.changes.applyAll(work, plan.changes)
     changes.push(...plan.changes)
-    beats.push(startBeat(state, e.id, 'auto', plan.title))
+    const beat = startBeat(state, e.id, 'auto', plan.title)
+    beats.push(beat)
+    told.push(`${beat.text}${first.join('')}`)
     const notice = startOf(e)?.notice
     if (isText(notice)) notices.push(notice)
   }
   if (changes.length === 0) return null
   const lines = notices.map((n) => n.replace(/。+$/, ''))
-  return draftOf(state, 'system', START_ACTION, 'started', `${beats.map((b) => b.text).join('')}${joinSentences(lines)}`, changes, beats, lines.length > 0 ? { narration: { results: lines } } : {})
+  return draftOf(state, 'system', START_ACTION, 'started', `${told.join('')}${joinSentences(lines)}`, changes, beats, lines.length > 0 ? { narration: { results: lines } } : {})
 }
 
 // ---- 二、block：開頭那一幕 ----
@@ -127,10 +131,18 @@ const sameSpot = (loc: { block?: string; facility?: string } | undefined, block:
 const spotOf = (s: Record<string, unknown>): { where: 'block'; block: string; facility?: string } | null =>
   isText(s.block) ? { where: 'block', block: s.block, ...(isText(s.facility) ? { facility: s.facility } : {}) } : null
 
-/** 這一份報告把人帶進了哪些 block 線的地方（報告帶 location 變更、報告之前不在、現在在；條件成立、沒開頭）。 */
+/** 遊戲時間的「日」（0co；日曆的第幾天，和畫面上的日期一樣，午夜換日；不看真實時間）。 */
+const gameDayOfMinutes = (minutes: number): number => Math.floor(minutes / MINUTES_PER_DAY) + 1
+
+/** 選過「現在不管」的線，**當天**（遊戲時間的日）不再自動跳（0co 的 door；v0.1.7 F16 起 block 同一條）；skipped 記的是那一幕彈出的總分鐘。備忘錄「先放著的」隨時可以再拿出來。 */
+const skippedToday = (state: GameState, skipped: QuestStore['skipped'], id: string): boolean =>
+  skipped[id] !== undefined && gameDayOfMinutes(skipped[id]!) === gameDayOfMinutes(nowMinutes(state))
+
+/** 這一份報告把人帶進了哪些 block 線的地方（報告帶 location 變更、報告之前不在、現在在；條件成立、沒開頭、今天沒選過「現在不管」）。 */
 export function enteredLines(k: Kernel, state: GameState, report: Pick<Report, 'changes' | 'location'>): string[] {
   if (!report.changes.some((c) => c.op === 'location')) return []
   const mapKind = currentMapKind(k, state)
+  const skipped = readStore(state).skipped
   const out: string[] = []
   for (const e of questEntries(k)) {
     const s = startOf(e)
@@ -138,14 +150,11 @@ export function enteredLines(k: Kernel, state: GameState, report: Pick<Report, '
     if (!s || !spot) continue
     if (sameSpot(report.location, spot.block, s.facility)) continue
     if (!hereMatches(k, state, spot, mapKind)) continue
-    if (startBlock(k, state, e.id) !== null) continue
+    if (skippedToday(state, skipped, e.id) || startBlock(k, state, e.id) !== null) continue
     out.push(e.id)
   }
   return out
 }
-
-/** 遊戲時間的「日」（0co；日曆的第幾天，和畫面上的日期一樣，午夜換日；不看真實時間）。 */
-const gameDayOfMinutes = (minutes: number): number => Math.floor(minutes / MINUTES_PER_DAY) + 1
 
 /**
  * 這一份報告是出門（home.exit）時，哪些 door 線開得了頭（條件成立、沒開頭、題材沒關）。其他報告是空的。
@@ -154,10 +163,9 @@ const gameDayOfMinutes = (minutes: number): number => Math.floor(minutes / MINUT
 export function doorLines(k: Kernel, state: GameState, report: Pick<Report, 'action'>): string[] {
   if (report.action !== EXIT_ACTION) return []
   const skipped = readStore(state).skipped
-  const today = gameDayOfMinutes(nowMinutes(state))
   return questEntries(k)
     .filter((e) => kindOf(e) === 'door' && startBlock(k, state, e.id) === null)
-    .filter((e) => skipped[e.id] === undefined || gameDayOfMinutes(skipped[e.id]!) !== today)
+    .filter((e) => !skippedToday(state, skipped, e.id))
     .map((e) => e.id)
 }
 
@@ -301,7 +309,7 @@ export function acceptIntro(k: Kernel, state: GameState): ReportDraft {
   return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, via, plan.title)], storyPart(startStory(questEntry(k, i.quest)!), firstSteps(k, state, questEntry(k, i.quest)!, plan.changes)))
 }
 
-/** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（block：離開再進來才再問；door：當天不再問，隔天出門才再問，0co）、排下一條。 */
+/** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（當天不再問；block 隔天第一次走進來、door 隔天第一次出門才再問，0co、v0.1.7 F16）、排下一條。 */
 export function skipIntro(k: Kernel, state: GameState): ReportDraft {
   const i = introOf(k, state)
   if (!i) throw new ActionBlocked('現在沒有等著你回答的任務。')
@@ -359,6 +367,29 @@ function nodesAt(k: Kernel, state: GameState, entry: QuestEntry, npc: string | n
   return [...out.filter((x) => x.block === null), ...out.filter((x) => x.block !== null)]
 }
 
+/**
+ * npc 開頭寫的地點對不對得上：沒寫是哪裡都行；寫了街區裡的一間設施的，只要在同一塊街區（人就在旁邊才談得了）——
+ * 設施是他常在的那一間，行程寫他這個時段在同一塊的街上或別間時照樣談得了（v0.1.7：霜黃金時段在書店街的街上）。
+ */
+function startHere(k: Kernel, state: GameState, where: unknown, mapKind: string | null): boolean {
+  if (where === undefined) return true
+  if (!isRecord(where) || where.where !== 'block' || where.facility === undefined) return hereMatches(k, state, where, mapKind)
+  const { facility: _usual, ...block } = where
+  return hereMatches(k, state, block, mapKind)
+}
+
+/** 掛點 npcs.sought 的回答：現在有事要當面找的人——開得了的 npc 開頭（地點對得上的）、進行中的線上掛在人身上而且開著的任務點。 */
+export function soughtNpcs(k: Kernel, state: GameState): string[] {
+  const out = new Set<string>()
+  const mapKind = currentMapKind(k, state)
+  for (const e of questEntries(k)) {
+    const s = startOf(e)
+    if (s && s.kind === 'npc' && isText(s.npc) && !out.has(s.npc) && startHere(k, state, s.where, mapKind) && startBlock(k, state, e.id) === null) out.add(s.npc)
+    for (const n of nodesAt(k, state, e, null)) out.add(n.npc)
+  }
+  return [...out]
+}
+
 /** 掛點 npcs.topics 的回答：這個人身上的 npc 線（沒開頭、題材沒關、where 對得上）；條件不成立的灰掉帶原因。進行中的線上掛在他身上的任務點多一列「任務：<任務點>」（NODE_ACT）。 */
 export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] {
   const out: TopicRow[] = []
@@ -366,7 +397,7 @@ export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] 
   for (const e of questEntries(k)) {
     const s = startOf(e)
     if (s && s.kind === 'npc' && s.npc === npc && unstarted(state, e) && tagsAllowed(state.rules, e.tags)) {
-      if (s.where !== undefined && !hereMatches(k, state, s.where, mapKind)) continue
+      if (!startHere(k, state, s.where, mapKind)) continue
       const block = skippedWhy(k, state, startRequiresWhy(k, state, e))
       out.push({ id: `${TOPIC_PREFIX}${e.id}`, label: TALK_LABEL, act: TALK_ACT, ...(block !== null ? { block } : {}) })
       continue
@@ -439,7 +470,7 @@ export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remot
   } else {
     const absent = npcAbsent(k, state, s.npc)
     if (absent !== null) throw new ActionBlocked(absent)
-    if (s.where !== undefined && !hereMatches(k, state, s.where, currentMapKind(k, state))) throw new ActionBlocked('這裡不是談這件事的地方。')
+    if (!startHere(k, state, s.where, currentMapKind(k, state))) throw new ActionBlocked('這裡不是談這件事的地方。')
   }
   const why = startBlock(k, state, quest)
   if (why !== null) throw new ActionBlocked(why)
@@ -709,6 +740,10 @@ export function installTriggers(k: Kernel): void {
   onHook('npcs.topics', OWNER, (({ state, npc }: { state: GameState; npc: string }) => {
     const rows = topicRows(k, state, npc)
     return rows.length > 0 ? rows : undefined
+  }) as never)
+  onHook('npcs.sought', OWNER, (({ state }: { state: GameState }) => {
+    const ids = soughtNpcs(k, state)
+    return ids.length > 0 ? ids : undefined
   }) as never)
   onHook('director.pool', OWNER, (({ state, scope, point }: { state: GameState; scope: string; point: string }) => bondPool(k, state, scope, point)) as never)
   // 開場白（0cw）：開局停在家裡時，出門會遇到的出身線開頭那一幕與找你的人

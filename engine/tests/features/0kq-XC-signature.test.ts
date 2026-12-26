@@ -217,13 +217,14 @@ describe('敵人掉落：常見的幾種純文字項目轉成 { item, chance }�
   it('鎮溺隊的抑制劑、蜜腺醫師的冷卻劑、酒保的感官藥劑、煙火師的炸藥：物品查得到、機率在 0～1', () => {
     const items = new Map((FORMAL.content.item as Rec[]).map((i) => [i.id as string, i]))
     for (const id of ['en_suppress_vanguard', 'en_suppress_marksman', 'en_suppress_leader', 'en_suppress_ace', 'en_honey_medic', 'en_chrome_pourer', 'en_fest_pyro']) {
-      const ds = drops(id)
+      // 首領另外有一件保證的（v0.1.7 F2），這裡只看轉出來的那一件
+      const ds = drops(id).filter((d) => d.top !== true)
       expect(ds.length, id).toBe(1)
       expect(items.has(ds[0]!.item as string), `${id} 的 ${String(ds[0]!.item)}`).toBe(true)
       expect(ds[0]!.chance as number).toBeGreaterThan(0)
       expect(ds[0]!.chance as number).toBeLessThanOrEqual(1)
     }
-    expect(drops('en_suppress_ace')[0]).toMatchObject({ item: 'it_suppressant' })
+    expect(drops('en_suppress_ace')[1]).toMatchObject({ item: 'it_suppressant' })
   })
   it('「預設」「照預設」不再當掉落項目；轉不了的原樣留 { text }', () => {
     const texts = ENEMIES.flatMap((e) => ((e as Rec & { loot?: Rec[] }).loot ?? []).map((l) => l.text))

@@ -42,7 +42,7 @@ describe('邊界 FIXER 6、NPC_SYSTEM 10.0：名冊容量', () => {
     const t = makeCityGame({ seed: 7, pc: { attrs: { charm: 20 } }, actors: [makeRunner()] })
     const { game } = t
     expect(joinBlock(game.k, game.state, 'pc')).toContain('主角')
-    expect(joinBlock(game.k, game.state, 'nobody')).toContain('查不到')
+    expect(joinBlock(game.k, game.state, 'nobody')).toContain('還不認識這個人')
     game.commit(join(game.k, game.state, 'a_tw_runner'))
     expect(joinBlock(game.k, game.state, 'a_tw_runner')).toContain('已經在你的名冊上')
   })
@@ -78,8 +78,8 @@ describe('邊界 NPC_SYSTEM 10.0：召集', () => {
     expect(three[0]).toContain('街坊丙')
     expect(musterBlocks(g.k, g.state, { party: ['ct_a'] }).join('')).toContain('不在你的名冊上')
     expect(musterBlocks(g.k, g.state, { party: ['rn_0'], tagalong: ['rn_0'] }).join('')).toContain('已經在隊伍裡')
-    expect(musterBlocks(g.k, g.state, { tagalong: ['nobody'] }).join('')).toContain('查不到')
-    expect(musterBlocks(g.k, g.state, { party: ['nobody'] }).join('')).toContain('查不到')
+    expect(musterBlocks(g.k, g.state, { tagalong: ['nobody'] }).join('')).toContain('還不認識這個人')
+    expect(musterBlocks(g.k, g.state, { party: ['nobody'] }).join('')).toContain('還不認識這個人')
   })
 
   it('性質：任意挑隊伍與同行（可重複、可含主角與不存在的人）：成立時 state.party 剛好是主角加上不重複的隊伍，不超過 4 人；不成立時狀態不動', () => {

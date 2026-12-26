@@ -1077,6 +1077,27 @@ describe('陷阱（N8）：看不到；進視野時全隊最高的介面擲一�
     expect(ext(f).traps.l1!.find((x) => x.kind === 'net_alarm')!.checked).toBe(true)
   })
 
+  it('走到一半察覺：停在察覺的那一格，不照原本的路踩上去（v0.1.7 F2；不變式待編號）', () => {
+    // 找一條路：陷阱在路中間、走到旁邊之前先看得到
+    const plan = (g: G, mapSeed: number): { target: [number, number]; trap: [number, number] } | null => {
+      open(g, { ...TRAPS(), seed: mapSeed })
+      for (const t of ext(g).traps.l1!) {
+        const target = nodes(g).find((n) => sheetOf(g).findPath({ x: at(g)[0], y: at(g)[1] }, { x: n.at[0], y: n.at[1] })?.slice(3, -1).some((p) => p.x === t.at[0] && p.y === t.at[1]))
+        if (target) return { target: target.at, trap: t.at }
+      }
+      return null
+    }
+    const mapSeed = Array.from({ length: 60 }, (_, i) => i + 1).find((n) => plan(setup().game, n) !== null)!
+    expect(mapSeed).toBeTruthy()
+    const seed = seedWhere({}, (g) => { const p = plan(g, mapSeed); if (!p) return false; go(g, p.target); return ext(g).traps.l1!.some((t) => key(t.at) === key(p.trap) && t.found === true) })
+    const g = setup({ seed }).game
+    const p = plan(g, mapSeed)!
+    go(g, p.target)
+    expect(lastMove(g).outcome.summary).toContain('察覺了一個陷阱')
+    expect([key(p.trap), key(p.target)]).not.toContain(key(at(g)))
+    expect(ext(g).traps.l1!.every((t) => !t.used)).toBe(true)
+  })
+
   it('沒看到而踩上去：警報節點追蹤度 +10、那一格失效（改回鏈路）、走路停在那一格；踩過的第二次沒事', () => {
     const { game: g } = setup()
     open(g, TRAPS())
@@ -1415,7 +1436,7 @@ describe('擦痕跡：主控的人才有；每一層最多主控階數次；每�
     const g = setup({ seed: win }).game
     open(g, { layers: ['staff', 'core'], region: NX() })
     setTrace(g, 20)
-    expect(freeUses(g.k, g.state)).toEqual([{ id: 'wipe', name: '擦痕跡（−5）', block: null }])
+    expect(freeUses(g.k, g.state)).toEqual([{ id: 'wipe', name: '擦痕跡（成功率 90%・追蹤度 −4，失敗 +6）', block: null }])
     expect(netrunView(g.k, g.state)!.admin.map((u) => u.id)).toEqual(['wipe'])
     const d = make(g, 'wipe')
     expect(d.timeline.find((t) => t.roll)!.roll!.dc).toBe(10)
