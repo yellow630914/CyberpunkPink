@@ -44,19 +44,22 @@ describe('第 8 條：這一場用掉的人情，結算有一行', () => {
   })
 })
 
-describe('第 24 條：被贖回的說明寫清楚委託算失敗時錢也退回', () => {
+describe('第 24 條：被贖回的說明寫清楚委託算失敗時錢等於沒付', () => {
   const { game } = makeGame({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never })
   const option = (origin: Rec, fails: boolean): Rec => {
     const state = { ...game.state, money: { cred: 0, cash: 5000 }, ext: { ...game.state.ext, ransom: { battle: 'b9', cost: 1000, by: '雷' } } } as GameState
     const all = (game.k.hooks as unknown as { run: (n: string, p: unknown) => Array<{ result: Rec[] }> }).run('defeat.options', { state, pending: { outcome: 'lose', battle: 'b9', fails_commission: fails, origin } })
     return all.flatMap((r) => r.result ?? []).find((x) => x?.id === 'ransom')!
   }
-  it('委託算失敗：選之前與選了之後都寫回到進去之前、錢退回來', () => {
+  it('委託算失敗：選之前與選了之後都寫回到進去之前、這筆錢等於沒付；不記現金的變更、不說付了多少（fix-v017 F14）', () => {
     const o = option({ by: 'commission' }, true)
-    expect(o.desc).toContain('這一趟的委託照樣算失敗：回到進去之前，付的錢也退回來。')
-    expect(o.summary).toContain('付的現金 1000 C$ 也退回來')
+    expect(o.desc).toBe('雷叫來的人把你們贖回來，跳過戰敗事件的內容（身上要有現金 1000 C$ 才叫得動人）。這一趟的委託照樣算失敗，回到進去之前，這筆錢等於沒付。')
+    expect(o.summary).toBe('你們被贖回來了，沒有經歷戰敗事件。這一趟的委託算失敗，回到進去之前，贖金等於沒付。')
+    expect([o.summary, ...o.lines].join('')).not.toMatch(/付了|付現金|退回/)
+    expect(o.changes).toEqual([{ op: 'ext', key: 'ransom', value: null }])
   })
   it('委託不算失敗、不在委託裡：不寫退回', () => {
+    expect(option({ by: 'commission' }, false).changes).toContainEqual({ op: 'cash', delta: -1000 })
     expect(option({ by: 'commission' }, false).desc).toMatch(/這一趟的委託還在，生命不到一半的人補到一半。$/)
     expect(option({ by: 'quest' }, true).desc).not.toMatch(/委託|退回/)
     expect(option({ by: 'quest' }, true).summary).toBe('你們被贖回來了，付了現金 1000 C$，沒有經歷戰敗事件。')

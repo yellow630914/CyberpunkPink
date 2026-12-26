@@ -45,7 +45,8 @@ describe('4277 讀起來像換了地方的段：換圖，而且圖上有這一�
       expect(meat.map).toBe(o.map)
       expect(meat.sheet).toBe(o.sheet)
       // 換圖：上一個現實段不是同一張圖的同一頁（第一段沒有上一段，不比）
-      const prev = previousMeat(c, o.stage)
+      // 整件換成對得上場景的圖（v0.1.7 D16）的不是「換了地方」：前後兩段本來就可以同一頁，不比
+      const prev = o.reason.includes('D16') ? undefined : previousMeat(c, o.stage)
       if (prev) expect(`${prev.map}/${prev.sheet ?? MAPS.get(prev.map)!.sheets[0].id}`).not.toBe(`${meat.map}/${meat.sheet}`)
       const def = sheetOf(meat.map, meat.sheet)!
       expect(def, `${meat.map} 有圖頁 ${meat.sheet}`).toBeDefined()

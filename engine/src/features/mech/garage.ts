@@ -1,13 +1,17 @@
 // L6 功能 mech：車庫（放進去、帶出來）與給畫面的整備視圖 garageView（CRAFTING 15.7；工單 M6-mech-garage）。
 //
-//   mech.garage { id, to: 'garage' | 'carried' }：背著的（carried）放進家裡的車庫；車庫裡的帶出來。放進去要有自己的車庫（條件 home_use { use: 'garage' }；沒有家園的功能就沒有）而且人在家；
-//        帶出來要人在家，家園整個拿掉的時候不看（機甲不能卡在車庫出不來）。整備坑的領走在 carry.ts。
+//   mech.garage { id, to: 'garage' | 'yard' | 'carried' }：背著的（carried）放進自己的車庫或放回整備坑；車庫裡的帶出來。
+//        放進車庫要有自己的車庫（條件 home_use { use: 'garage', base: 'any' }：家或另外租的那一處都算；沒有家園的功能就沒有）而且人在有車庫的住處；
+//        放回整備坑（yard）要站在整備坑（mech_service: 'yard' 的設施）：那裡本來就是拿到機甲的落腳處，不收錢、沒大修的也收（ITEMS 14.6）。放回去之後主武器格就空出來。整備坑的領走在 carry.ts。
+//        帶出來要人在有車庫的住處；車庫沒了（退租、搬走整備架、家園整個拿掉）見 garageLostHere：機甲不能卡在車庫出不來。
 //   garageView(k, state, id)：全身圖要的骨架資料、耐久條的分段、三種槽（裝了什麼、板材加多少耐久、輔助槽的效果）、啟動時的數值摘要、修理與升級的估價、放哪的入口。純函式、唯讀。
 // 報告（kind action）：mech.garage。
 
 import type { ActorId, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone } from '../../core'
-import { atGarage, hasGarage, homeInstalled, nameOf, servicesHere } from './garage_common'
+import { serviceHere } from './carry'
+import { garageLostHere, hasGarage, homeInstalled, nameOf, rackHere, servicesHere } from './garage_common'
+import { rackHint } from './sources'
 import type { Service } from './garage_rules'
 import { pilotSync } from './loadout'
 import type { MechFrame } from './model'
@@ -26,15 +30,16 @@ import type { AuxType } from './parts'
 
 export const GARAGE_ACTION = 'mech.garage'
 
-const NO_GARAGE = '要有自己的車庫。'
-const NOT_HOME = '要先回到家裡的車庫。'
+const NOT_HOME = '要先回到有車庫的住處。'
+const GARAGE_GONE = '自己的住處已經沒有車庫了，機甲跟著東西收在住處：回到任何一處自己的住處就能帶出來。'
 
 export interface GarageOpts {
   id: string
-  to: 'garage' | 'carried'
+  /** garage 放進自己的車庫、yard 放回整備坑、carried 從車庫帶出來 */
+  to: 'garage' | 'yard' | 'carried'
 }
 
-/** 放進車庫、帶出來現在做得到嗎：回傳原因；做得到是 null。 */
+/** 放進車庫、放回整備坑、帶出來現在做得到嗎：回傳原因；做得到是 null。 */
 export function garageBlock(k: Kernel, state: GameState, o: GarageOpts): string | null {
   if (state.battle) return '戰鬥中不能搬機甲。'
   const doing = k.activity.blockOf(state, `commit:${GARAGE_ACTION}`)
@@ -44,24 +49,29 @@ export function garageBlock(k: Kernel, state: GameState, o: GarageOpts): string 
   if (m.where === 'seized') return `這具機甲${seizedText(k, m)}，拿不到。`
   if (o.to === 'garage') {
     if (m.where !== 'carried') return m.where === 'garage' ? '這具機甲已經在車庫裡了。' : '要先把機甲背在身上（從整備坑領走、從車上卸下），才能放進車庫。'
-    if (!hasGarage(k, state)) return NO_GARAGE
-    return atGarage(k, state) ? null : NOT_HOME
+    if (!hasGarage(k, state)) return `要有自己的車庫${rackHint(k)}。`
+    return rackHere(k, state) ? null : NOT_HOME
   }
-  if (o.to !== 'carried') return `to 只能是 garage 或 carried。`
+  if (o.to === 'yard') {
+    if (m.where !== 'carried') return m.where === 'yard' ? '這具機甲已經在整備坑裡了。' : '要先把機甲背在身上（從車庫帶出來、從車上卸下），才能放回整備坑。'
+    return serviceHere(k, state, 'yard') ? null : '要站在機甲墳場的整備坑才能放回去。'
+  }
+  if (o.to !== 'carried') return `to 只能是 garage、yard 或 carried。`
   if (m.where !== 'garage') return '這具機甲不在車庫裡。'
   // 家園整個拿掉的存檔：機甲不能卡在車庫出不來
-  if (!homeInstalled(k)) return null
-  return atGarage(k, state) ? null : NOT_HOME
+  if (!homeInstalled(k) || rackHere(k, state)) return null
+  if (hasGarage(k, state)) return NOT_HOME
+  return garageLostHere(k, state) ? null : GARAGE_GONE
 }
 
-/** 放進車庫、帶出來。不成立丟 ActionBlocked。報告 mech.garage。 */
+/** 放進車庫、放回整備坑、帶出來。不成立丟 ActionBlocked。報告 mech.garage。 */
 export function garageDraft(k: Kernel, state: GameState, o: GarageOpts): ReportDraft {
   const why = garageBlock(k, state, o)
   if (why) throw new ActionBlocked(why)
   const m = mechOf(state, o.id)!
   const who = nameOf(state, m.pilot)
   const name = frameWord(k, m)
-  const text = o.to === 'garage' ? `${who}把${name}放進家裡的車庫。` : `${who}把${name}從車庫帶出來，摺起來背在背上。`
+  const text = o.to === 'garage' ? `${who}把${name}放進車庫。` : o.to === 'yard' ? `${who}把${name}放回整備坑。` : `${who}把${name}從車庫帶出來，摺起來背在背上。`
   return {
     kind: 'action', action: GARAGE_ACTION, location: clone(state.location), actor: m.pilot, party: [],
     timeline: [{ layer: 'meat', actor: m.pilot, text, tag: GARAGE_ACTION, data: { id: m.id, to: o.to } }],
@@ -110,8 +120,8 @@ export interface GarageView {
   /** 修理的估價（滿了或不能修也照給）、升級的估價（沒有更高一級是 null） */
   repair: RepairQuote | null
   upgrade: UpgradeQuote | null
-  /** 放哪的入口：放進車庫、帶出來；灰掉的帶原因 */
-  moves: Array<{ to: 'garage' | 'carried'; name: string; block: string | null }>
+  /** 放哪的入口：放進車庫、放回整備坑、帶出來；灰掉的帶原因 */
+  moves: Array<{ to: GarageOpts['to']; name: string; block: string | null }>
   /** 現在站的地方提供哪幾種整備 */
   places: Service[]
 }
@@ -163,6 +173,7 @@ export function garageView(k: Kernel, state: GameState, id: string): GarageView 
   const by = state.pc ?? m.pilot
   const moves: GarageView['moves'] = [
     { to: 'garage', name: '放進車庫', block: garageBlock(k, state, { id, to: 'garage' }) },
+    { to: 'yard', name: '放回整備坑', block: garageBlock(k, state, { id, to: 'yard' }) },
     { to: 'carried', name: '從車庫帶出來', block: garageBlock(k, state, { id, to: 'carried' }) },
   ]
   return {

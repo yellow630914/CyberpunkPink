@@ -76,7 +76,7 @@ class Formal(unittest.TestCase):
                  ('fx_lian', '2', '借', '2b', 'fx_lian_repaid', 1344, 'npc_lian'),
                  ('fx_lu', '1', '借', '2', 'fx_lu_repaid', 1344, 'npc_lubo'))
         for qid, nid, label, reader, flag, hours, npc in cases:
-            opt = next(o for o in self._n(qid, nid)['options'] if o['label'] == label)
+            opt = next(o for o in self._n(qid, nid)['options'] if o['label'].split('，之後')[0] == label)   # v0.1.7 F9：選項寫金額
             self.assertEqual(opt['success']['later'], {'npc': npc, 'after_hours': hours, 'flags': {flag: True}}, qid)
             req = repr(self._n(qid, reader)['requires'])
             self.assertIn(f"'key': '{flag}'", req, qid)        # 核心條件 flag { key }，不帶 story:

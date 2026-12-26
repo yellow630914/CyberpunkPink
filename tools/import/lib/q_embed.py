@@ -1078,8 +1078,8 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
     ym = re.search(r'從(?:下排)?「([^」]+)」開場', seg)
     if ym and ym.group(1) in CELL_ZH:
         your = CELL_ZH[ym.group(1)]
-    elif re.search(r'從夜鶯直播那一格開場', seg):
-        your = 'nightingale'
+    elif re.search(r'從地下轉播站那一格開場', seg):   # 點火只能從街頭那一排開場（OPINION 4.2）；以前寫夜鶯直播，開不起來
+        your = 'relay'
     tid = f'tp_{qid}_{re.sub(r"[^a-z0-9]", "", num.lower())}'
     topic: dict = {'id': tid, 'name': tn.group(1) if tn else (node.get('title') or tid), 'kind': kind, 'scores': scores,
                    'involves': {'factions': [foe[3:]] if foe[3:] in w.factions else [], 'people': [], 'types': []}}

@@ -56,7 +56,7 @@ class ShioriFourA(unittest.TestCase):
     def setUpClass(cls):
         cls.n = node('cp_shiori', '4a')
         cls.deal = next(o for o in cls.n['options'] if o['label'] == '談條件')
-        cls.sold = next(o for o in cls.n['options'] if o['label'] == '收下他的錢')
+        cls.sold = next(o for o in cls.n['options'] if o['label'] == '收下他的錢 C$13,000')   # v0.1.7 F9：選項寫金額
 
     def test_dc_if_is_data(self):
         c = self.deal['check']
@@ -89,9 +89,9 @@ class ShioriFourA(unittest.TestCase):
         self.assertEqual(f['set_flags'], ['cp_shiori_deal_failed'])
         self.assertNotIn('text', f)
         self.assertEqual([t['requires'] for t in f['text_if']], [{'flags': ['cp_shiori_onair']}, {'flags_none': ['cp_shiori_onair']}])
-        self.assertIn('自己打開小鳥的燈下樓', f['text_if'][0]['text'])
+        self.assertIn('詩織自己下了樓', f['text_if'][0]['text'])
         self.assertTrue(f['text_if'][1]['text'].startswith('他請主角下車'))
-        self.assertIn('他也可以付錢讓主角勸她回家', self.sold['success']['text'])
+        self.assertIn('他要你勸她回家', self.sold['success']['text'])
 
     def test_text_is_story_and_mechanics_in_design_note(self):
         t, dn = self.n['text'], self.n['design_note']

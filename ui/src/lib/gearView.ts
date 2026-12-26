@@ -294,11 +294,13 @@ export function bagEntries(look: GearLookup, inventory: readonly ItemStack[], fi
  * 武器的提醒（0fu；K15）：攜帶格沒有武器時說一句。背包裡有武器、只是沒拿在手上：叫玩家帶上；背包裡也沒有：說明戰鬥會空手、去槍店買。
  * 有武器拿在手上是 null。只看「攜帶格裡的東西是不是武器」「背包裡有沒有組好的武器」，不寫規則；買得到的店名由建角時的引擎提醒給（weaponShopLine）。
  */
-export function weaponHint(look: GearLookup, inventory: readonly ItemStack[], gear: Gear, canEquip: (what: string) => boolean = () => true): { kind: 'none' | 'in_bag'; text: string } | null {
+export function weaponHint(look: GearLookup, inventory: readonly ItemStack[], gear: Gear, canEquip: (what: string) => boolean = () => true, taken: ReadonlyArray<{ slot: string; name: string }> = []): { kind: 'none' | 'in_bag'; text: string } | null {
   const carry = (gear.carry ?? {}) as Record<string, string | undefined>
-  const armed = Object.values(carry).some((ref) => ref && carriedItem(look, inventory, 'carry', ref)?.category === 'weapon')
+  // 被機甲佔著的格不算拿著（引擎的 dressView.taken）
+  const armed = Object.entries(carry).some(([slot, ref]) => ref && !taken.some((t) => t.slot === slot) && carriedItem(look, inventory, 'carry', ref)?.category === 'weapon')
   if (armed) return null
   // canEquip 是引擎的 equipBlock 是不是 null：夥伴手上的槍在共用的背包裡，但主角帶不了，不算「背包裡有武器」（0gq④）
+  if (taken.length) return { kind: 'in_bag', text: `背著${taken.map((t) => t.name).join('、')}，佔著${taken.map((t) => slotName(t.slot)).join('、')}格：沒有別的武器在手上，機甲沒啟動時戰鬥裡是空手。帶上副武器或近戰，或先把機甲放下。` }
   const inBag = bagEntries(look, inventory).some((e) => e.category === 'weapon' && e.what !== null && canEquip(e.what))
   return inBag
     ? { kind: 'in_bag', text: '背包裡有武器，但攜帶格是空的：選一個攜帶格，把它帶上。不然戰鬥裡是空手。' }
@@ -342,6 +344,8 @@ export interface GearCell {
   item: SlotItem | null
   /** 外套扣上、這一格被蓋住 */
   covered: boolean
+  /** 這一格被別的東西佔著（引擎的 dressView.taken：摺起來背著的機甲）的名字；沒有是 null。佔著時格子裡的武器留在背包、戰鬥裡不帶 */
+  taken: string | null
 }
 export interface GearGroupRow { id: GearGroupId; title: string; cells: GearCell[] }
 
@@ -359,7 +363,7 @@ export function carriedItem(look: GearLookup, inventory: readonly ItemStack[], g
 }
 
 /** 穿著、飾品、攜帶三組格子。連身的衣服佔著的每一格都顯示它。 */
-export function gearGroups(look: GearLookup, inventory: readonly ItemStack[], gear: Gear): GearGroupRow[] {
+export function gearGroups(look: GearLookup, inventory: readonly ItemStack[], gear: Gear, taken: ReadonlyArray<{ slot: string; name: string }> = []): GearGroupRow[] {
   const covered = look.covered?.() ?? []
   return (['worn', 'acc', 'carry'] as const).map((group) => ({
     id: group,
@@ -370,6 +374,7 @@ export function gearGroups(look: GearLookup, inventory: readonly ItemStack[], ge
       return {
         group, slot, label: slotName(slot), icon: SLOT_META[slot]?.icon ?? 'ic-unknown', uid: entry ? ref : null, item: entry?.slotItem ?? null,
         covered: group === 'worn' && !!entry && covered.includes(slot),
+        taken: group === 'carry' ? taken.find((t) => t.slot === slot)?.name ?? null : null,
       }
     }),
   }))

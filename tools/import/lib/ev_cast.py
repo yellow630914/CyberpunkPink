@@ -4,7 +4,7 @@
   `$a: { npc: npc_amber }`、`$d: { known: { stage: familiar } }`、`$a: { gen: { gender: { default: male, masc: female }, occupation: 主管 } }`、
   `$a: { home: cohabit }`、`$a: { trigger: with }`；也收引擎格式 `{ role: a, gen: {…} }`。
   挑人的簡寫：`affinity_min: N` → `known: {}` 加事件的 `requires: affinity { key: $a, min: N }`；`stage: familiar` → `known.stage`。
-  挑人：`pick: { roster, gate_waiting, relation_step, top_tag, otherwise }`（ADR 0056 第二節）；`roster`、`gate_waiting`、`relation_step`（舊說法 `relation_next`）寫在位上的簡寫收進 `pick`；`pick` 不和 npc、gen、trigger 一起寫。
+  挑人：`pick: { roster, gate_waiting, relation_step, top_tag, party, otherwise }`（ADR 0056 第二節）；`roster`、`gate_waiting`、`relation_step`（舊說法 `relation_next`）寫在位上的簡寫收進 `pick`；`pick` 不和 npc、gen、trigger 一起寫。
   `carry: false`：chain 帶出來的這一件，這一位不沿用前一件同名的人、重抽（ADR 0056 第三節；只能寫 false）。
 寫法二（白話，NPC_SYSTEM 4.9）：`$a 生成的收藏家（男性或扶他，wealth 3 以上）`、`$a、$b 兩名巡警（男）`；用 lib/ev_gen.py 的字典換成 `gen`；有說法不在字典就整件記 unknown，不猜。
 只用標準庫。
@@ -23,7 +23,7 @@ GEN_KEYS = ('kind', 'faction', 'name', 'district', 'gender', 'occupation', 'weal
 KNOWN_KEYS = ('stage', 'kind', 'district', 'faction', 'requires')
 CAST_KEYS = ('role', 'npc', 'known', 'gen', 'trigger', 'home', 'pick', 'carry')
 PICK_ONLY = ('roster', 'gate_waiting', 'relation_step', 'relation_next')   # 簡寫：收進 pick（ADR 0056 第二節；relation_next 是 relation_step: true 的舊說法）
-PICK_KEYS = ('roster', 'gate_waiting', 'relation_step', 'top_tag', 'otherwise')
+PICK_KEYS = ('roster', 'gate_waiting', 'relation_step', 'top_tag', 'party', 'otherwise')
 VERSIONS = ('default', 'masc', 'yuri')
 
 

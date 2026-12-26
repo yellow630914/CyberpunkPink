@@ -20,7 +20,7 @@ type Rec = Record<string, any>
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 const quest = (id: string): Rec => FORMAL.content.quest!.find((q) => q.id === id)!
 const node = (qid: string, nid: string): Rec => quest(qid).nodes.find((n: Rec) => n.id === nid)!
-const option = (qid: string, nid: string, label: string): Rec => node(qid, nid).options.find((o: Rec) => o.label === label)!
+const option = (qid: string, nid: string, label: string): Rec => node(qid, nid).options.find((o: Rec) => o.label === label || o.label.startsWith(`${label}，之後`))!   // v0.1.7 F9：選項寫金額
 const flagsOf = (o: Rec | undefined): string[] => (o?.set_flags ?? []) as string[]
 const event = (id: string): Rec => FORMAL.content.event!.find((e) => e.id === id)!
 

@@ -19,13 +19,19 @@ BRIDGES = {
     'npc_sumire': 'cyb_orihime_standard_300', 'npc_yoi': 'cyb_nightingale_deepwater_silent_night', 'npc_nova': 'cyb_nightingale_deepwater_silent_night',
 }
 
+# 任務或角色資料寫明有橋、不是潛網者的五位（第 16 節；v0.1.7 E-6e）：只有橋、沒有甲板
+ONLY = {
+    'npc_ray': 'cyb_nectar_prototype_bloom', 'npc_mashiro': 'cyb_hizakura_service_s3', 'npc_shiori': 'cyb_orihime_standard_300',
+    'npc_hikari': 'cyb_hizakura_service_s5', 'npc_fengfeng': 'cyb_orihime_standard_300',
+}
+
 
 class Bridges(unittest.TestCase):
     def test_table(self):
         doc = load_doc('NPCS')
         got, line = world_people._bridges(doc, md.headings(doc))
-        self.assertEqual(got, {k: (v, P30, 'cyb_starter_deck_100') for k, v in BRIDGES.items()})
-        self.assertEqual(set(line), set(BRIDGES))
+        self.assertEqual(got, {k: (v, P30, 'cyb_starter_deck_100') for k, v in BRIDGES.items()} | {k: (v, P30, None) for k, v in ONLY.items()})
+        self.assertEqual(set(line), set(BRIDGES) | set(ONLY))
 
     def test_convert_only_netrunners(self):
         r = world_people.convert_npcs()
@@ -33,10 +39,10 @@ class Bridges(unittest.TestCase):
             net = any(p['path'] == 'netrunner' for p in e.get('paths', []))
             self.assertEqual(net, e['id'] in BRIDGES, e['id'])
             self.assertEqual('夥伴的起始裝備' in str(r['src'][e['id']]), any(k['id'].startswith('wpn_') for k in e.get('kit', [])), e['id'])
-            self.assertEqual(e.get('bridge_bp'), BRIDGES.get(e['id']), e['id'])
+            self.assertEqual(e.get('bridge_bp'), {**BRIDGES, **ONLY}.get(e['id']), e['id'])
             self.assertEqual(e.get('deck_bp'), 'cyb_starter_deck_100' if net else None, e['id'])
             self.assertEqual([k for k in e.get('kit', []) if k['id'].startswith('cs_')], [{'id': 'cs_starter_pistol_1'}] if net else [], e['id'])
-            self.assertEqual(e.get('bridge'), P30 if net else None, e['id'])
+            self.assertEqual(e.get('bridge'), P30 if net or e['id'] in ONLY else None, e['id'])
             self.assertEqual('潛網者的橋' in str(r['src'][e['id']]), net, e['id'])
 
 

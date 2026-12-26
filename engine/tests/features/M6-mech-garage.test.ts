@@ -572,7 +572,7 @@ describe('車庫與整備坑', () => {
     expect(m(g).where).toBe('garage')
     expect(garageBlock(g.k, g.state, { id: 'm1', to: 'garage' })).toMatch(/已經在車庫/)
     g.state.ext.test_home = false
-    expect(garageBlock(g.k, g.state, { id: 'm1', to: 'carried' })).toMatch(/回到家/)
+    expect(garageBlock(g.k, g.state, { id: 'm1', to: 'carried' })).toMatch(/回到有車庫的住處/)
     g.state.ext.test_home = true
     run(g, garageDraft(g.k, g.state, { id: 'm1', to: 'carried' }))
     expect(m(g).where).toBe('carried')
@@ -847,7 +847,7 @@ describe('給畫面的：garageView、規則表驗證', () => {
     expect(v.summary).toMatchObject({ sync_need: 3, duration: 5, backlash_pct: [10, 15, 25, 45], aux: ['sensor', 'neuron'], weapons: ['mw_gun'] })
     expect(v.repair!.missing).toBe(30)
     expect(v.upgrade!.to.id).toBe('mf_mustang_4')
-    expect(v.moves).toEqual([{ to: 'garage', name: '放進車庫', block: null }, { to: 'carried', name: '從車庫帶出來', block: expect.stringMatching(/不在車庫/) }])
+    expect(v.moves).toEqual([{ to: 'garage', name: '放進車庫', block: null }, { to: 'yard', name: '放回整備坑', block: expect.stringMatching(/整備坑/) }, { to: 'carried', name: '從車庫帶出來', block: expect.stringMatching(/不在車庫/) }])
     expect(v.places.sort()).toEqual(['rack', 'shop'])
     expect(garageView(g.k, g.state, 'nothing')).toBeNull()
   })

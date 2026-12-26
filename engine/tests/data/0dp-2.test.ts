@@ -25,7 +25,7 @@ const LINES = [
   { id: 'oth_unload', hook: 'quest_hook:hoko_unload_before', event: 'si_hoko_message', nodes: 4, endings: ['end_hidden', 'end_chihaya', 'end_returned'] },
   { id: 'oth_auction', hook: 'quest_hook:eden_before_auction', event: 'si_eden_catalog', nodes: 3, endings: ['end_bought', 'end_withdrawn', 'end_left'] },
   { id: 'oth_rescue', hook: 'quest_hook:eden_rescue_contractee', event: 'si_eden_buy_me', nodes: 5, endings: ['end_sugar', 'end_bare', 'end_rose'] },
-  { id: 'oth_tank', hook: 'quest_hook:nectar_tank_person', event: 'si_nectar_tank', nodes: 5, endings: ['end_home', 'end_witness'] },
+  { id: 'oth_tank', hook: 'quest_hook:nectar_tank_person', event: 'si_nectar_tank', nodes: 7, endings: ['end_home', 'end_witness'] },
   { id: 'oth_ward', hook: 'quest_hook:nectar_ward', event: 'si_nectar_ward', nodes: 4, endings: ['end_home', 'end_stitch'] },
 ] as const
 
@@ -206,6 +206,6 @@ describe('0dp-2：筆數', () => {
   it('quest 198（0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊、0dp-5b 加了那場爆炸）、lore_entry 328、event 812 不變', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(860) // 工單 0mc：收保護費拆成三區三件（V-C2 C2-028）加 2 件；0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(862) // v0.1.7 F8 加 hm_door_visit、F14 加 hm_door_assassin_awake；工單 0mc：收保護費拆成三區三件（V-C2 C2-028）加 2 件；0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

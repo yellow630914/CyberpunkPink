@@ -37,6 +37,9 @@ const bag = computed(() => away.value ? [] : eng.gear.inventory().filter((st) =>
   .map((st) => { const what = typeof st.data?.uid === 'string' ? st.data.uid : st.id; return { what, name: eng.contentName('item', st.id) ?? eng.contentName('blueprint', st.id) ?? st.id } })
   .filter((b) => !ownHeld.value.has(b.what)))
 const carry = computed(() => view.value?.carry ?? [])
+/** 被機甲佔著的攜帶格：那一把留在背包、戰鬥裡不帶（引擎的 dressView.taken） */
+const taken = computed(() => view.value?.taken ?? [])
+const takenIn = (slot: string): string | null => taken.value.find((t) => t.slot === slot)?.name ?? null
 const pick = ref('')
 
 const say = (why: string | null, ok: string): void => { if (why) ui.toast(why, 'warn'); else ui.toast(ok) }
@@ -63,11 +66,12 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
       <small v-if="s.locked" class="blocking" data-pd-lock>{{ s.reason }}</small>
       <ItemInfo v-if="s.item" class="pinfo" :id="infoIdOf(eng.gear.inventory(), s.item)" fold data-pd-info />
     </div>
-    <template v-if="carry.length">
+    <template v-if="carry.length || taken.length">
       <p class="h">手上帶的</p>
+      <div v-for="t in taken" :key="`taken-${t.slot}`" class="prow" :data-pd-taken="t.slot"><span class="sn">{{ slotName(t.slot) }}</span><b>{{ t.name }}</b></div>
       <div v-for="c in carry" :key="c.slot" class="prow" :data-pd-carry="c.slot">
         <span class="sn">{{ slotName(c.slot) }}</span>
-        <b>{{ c.name }}</b>
+        <b>{{ c.name }}<template v-if="takenIn(c.slot)">（留在背包，放下機甲才帶）</template></b>
         <ReasonButton sm :reason="away ?? eng.gear.unequipBlock(c.slot, actor)" data-pd-stow @go="takeOff(c.item, c.name)">收起</ReasonButton>
         <ItemInfo class="pinfo" :id="infoIdOf(eng.gear.inventory(), c.item)" fold data-pd-info />
       </div>

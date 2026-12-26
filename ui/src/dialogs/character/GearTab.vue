@@ -31,11 +31,13 @@ const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.program)
 const gear = computed(() => eng.gear.of())
 const inventory = computed(() => eng.gear.inventory())
 const lock = computed(() => eng.gear.lock())
-const groups = computed(() => gearGroups(look, inventory.value, gear.value))
+/** 被別的東西佔著的攜帶格（摺起來背著的機甲；引擎的 dressView.taken） */
+const taken = computed(() => eng.gear.dress()?.taken ?? [])
+const groups = computed(() => gearGroups(look, inventory.value, gear.value, taken.value))
 const cap = computed(() => eng.gear.quickCapacity())
 const quick = computed(() => quickCells(look, gear.value, cap.value))
 /** 攜帶格沒有武器的提醒（0fu） */
-const noWeapon = computed(() => weaponHint(look, inventory.value, gear.value, (what) => eng.gear.equipBlock(what) === null))
+const noWeapon = computed(() => weaponHint(look, inventory.value, gear.value, (what) => eng.gear.equipBlock(what) === null, taken.value))
 const quickUsed = computed(() => quick.value.filter((c) => c.item).length)
 
 function say(why: string | null, ok?: string) {
@@ -100,9 +102,11 @@ const conceal = computed(() => eng.gear.concealment())
 const strength = ref(2)
 const STRENGTHS = [1, 2, 3]
 const carried = computed(() =>
-  (groups.value.find((g) => g.id === 'carry')?.cells ?? []).filter((c) => c.uid && c.item).map((c) => ({ uid: c.uid!, name: c.item!.name, slot: c.label })),
+  (groups.value.find((g) => g.id === 'carry')?.cells ?? []).filter((c) => c.uid && c.item && !c.taken).map((c) => ({ uid: c.uid!, name: c.item!.name, slot: c.label })),
 )
 const found = computed(() => new Set(eng.gear.scanFinds(strength.value)))
+/** 露出來的：引擎說藏不住的武器，加上背著的機甲（藏不住，ITEMS 14.1） */
+const shownNames = computed(() => [...taken.value.map((t) => t.name), ...conceal.value.shown.map(nameOfUid)])
 const nameOfUid = (uid: string) => carried.value.find((c) => c.uid === uid)?.name ?? uid
 function setCoat(coat: 'open' | 'closed') {
   if (gear.value.coat === coat) return
@@ -117,7 +121,7 @@ function setCoat(coat: 'open' | 'closed') {
       <template v-for="grp in groups" :key="grp.id">
         <p class="h">{{ grp.title }}・{{ grp.cells.length }} 格</p>
         <div class="eqgrid" :data-group="grp.id">
-          <ItemSlot v-for="c in grp.cells" :key="c.slot" :item="c.item" :slot-icon="c.icon" :label="c.label" show-name :covered="c.covered" :locked="!!slotDress(c.slot)?.locked" :title="lockTitle(c.slot)" :note="slotDress(c.slot)?.locked ? '被鎖住' : c.covered ? '被外套蓋住' : undefined"
+          <ItemSlot v-for="c in grp.cells" :key="c.slot" :item="c.taken ? null : c.item" :slot-icon="c.icon" :label="c.label" show-name :covered="c.covered" :locked="!!slotDress(c.slot)?.locked" :title="lockTitle(c.slot)" :note="slotDress(c.slot)?.locked ? '被鎖住' : c.taken ? `背著${c.taken}` : c.covered ? '被外套蓋住' : undefined"
             :selected="sel?.kind === 'slot' && sel.group === c.group && sel.slot === c.slot" :data-slot="c.slot" data-reveal @select="pickCell(c)" />
         </div>
       </template>
@@ -146,6 +150,7 @@ function setCoat(coat: 'open' | 'closed') {
       <!-- 選到一格 -->
       <template v-else-if="selCell">
         <p class="h">{{ selCell.label }}</p>
+        <div v-if="selCell.taken" class="blocking" data-slot-taken>這一格背著{{ selCell.taken }}<template v-if="selEntry">，{{ withoutGradeMark(selEntry.name, selEntry.grade) }}留在背包，戰鬥裡不帶。放下機甲就回到這一格</template>。</div>
         <template v-if="selEntry">
           <div class="dh">
             <ItemSlot :item="selEntry.slotItem" size="md" inert />
@@ -164,7 +169,7 @@ function setCoat(coat: 'open' | 'closed') {
           <div v-if="selEntry.crafted && selEntry.category === 'armor'" class="kv" data-protect><span>護甲</span><b>{{ Math.floor(eng.gear.armorOfStack(selEntry.stack)) }}</b></div>
           <ItemInfo :id="selEntry.stack.id" lean :crafted="selEntry.crafted" data-gear-info />
         </template>
-        <div v-else class="empty-note">這一格是空的。</div>
+        <div v-else-if="!selCell.taken" class="empty-note">這一格是空的。</div>
         <div v-if="selDress?.locked" class="blocking" data-slot-lock>{{ selDress.reason }}</div>
         <div v-if="selDress?.stashed" class="kv" data-slot-stash><span>原本穿的（收起來了）</span><b>{{ selDress.stashed.name }}</b></div>
         <p class="h mt">背包裡放得進{{ selCell.label }}的</p>
@@ -190,12 +195,13 @@ function setCoat(coat: 'open' | 'closed') {
       </template>
       <div class="kv"><span>藏匿量</span><b data-conceal>{{ conceal.capacity }}</b></div>
       <div class="kv"><span>藏著</span><b data-hidden>{{ conceal.hidden.length ? conceal.hidden.map(nameOfUid).join('、') : '沒有' }}</b></div>
-      <div class="kv"><span>露出來</span><b data-shown :class="{ 'warn-t': conceal.shown.length }">{{ conceal.shown.length ? conceal.shown.map(nameOfUid).join('、') : '沒有' }}</b></div>
+      <div class="kv"><span>露出來</span><b data-shown :class="{ 'warn-t': shownNames.length }">{{ shownNames.length ? shownNames.join('、') : '沒有' }}</b></div>
       <p class="h mt">被掃到時<Hint title="掃描強度">掃描強度 1 只掃得到大小 2 以上的物品；強度 2 以上全部掃得到。生體件與防掃描的零件掃不到。</Hint></p>
       <div class="seg" role="group" aria-label="掃描強度">
         <button v-for="n in STRENGTHS" :key="n" type="button" :class="{ on: strength === n }" :data-strength="n" @click="strength = n">強度 {{ n }}</button>
       </div>
-      <div v-if="!carried.length" class="empty-note">身上沒有帶武器。</div>
+      <div v-if="!carried.length && !taken.length" class="empty-note">身上沒有帶武器。</div>
+      <div v-for="t in taken" :key="t.slot" class="kv" data-scan-taken><span>{{ slotName(t.slot) }}・{{ t.name }}</span><b class="warn-t">會被發現</b></div>
       <div v-for="w in carried" :key="w.uid" class="kv" data-scan><span>{{ slotName(w.slot) }}・{{ w.name }}</span><b :class="{ 'warn-t': found.has(w.uid) }">{{ found.has(w.uid) ? '會被發現' : '掃不到' }}</b></div>
     </template>
     <template v-if="sel?.kind === 'quick' || selCell" #foot>

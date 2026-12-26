@@ -1326,7 +1326,7 @@
           "type": "object",
           "x-cpp": {
             "label": "挑人的規則",
-            "help": "M7-engine-I IM4：{ roster?: true, gate_waiting?: true, relation_step?: true 或 0～9, top_tag?: 傾向的軸, otherwise?: 固定 NPC 的 id }。從主角認識的人（寫了 known 再照它篩）裡挑：roster 在名冊上、gate_waiting 主角正停在他的關係關卡、relation_step 他的關係線走到那一步（true 是任何一步）、top_tag 從流竄 AI 裡挑主角那一軸傾向標籤等級最高的（同分照事件、代號、日子的種子挑一個）；都挑不到時用 otherwise，沒寫 otherwise 這件事不發。",
+            "help": "M7-engine-I IM4：{ roster?: true, gate_waiting?: true, relation_step?: true 或 0～9, top_tag?: 傾向的軸, party?: true 或 false, otherwise?: 固定 NPC 的 id }。從主角認識的人（寫了 known 再照它篩）裡挑：roster 在名冊上、gate_waiting 主角正停在他的關係關卡、relation_step 他的關係線走到那一步（true 是任何一步）、top_tag 從流竄 AI 裡挑主角那一軸傾向標籤等級最高的（同分照事件、代號、日子的種子挑一個）、party 是 true 只收同行的人、false 只收人在別處來得了的人（不同行、沒住在主角家、沒被抓、不在忙、沒在躲風頭）；都挑不到時用 otherwise，沒寫 otherwise 這件事不發。",
             "widget": "json",
             "onlyWhen": {
               "npc": "absent",

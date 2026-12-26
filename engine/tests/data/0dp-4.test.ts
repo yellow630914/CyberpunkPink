@@ -67,7 +67,8 @@ describe('0dp-4：牆的另一邊進包', () => {
     for (let i = 1; i < q.nodes.length; i++) {
       expect(q.nodes[i].requires?.flags, q.nodes[i].id).toEqual([CHAIN[i - 1]])
     }
-    expect(q.nodes[0].requires).toBeUndefined()
+    // v0.1.7 F9：整條在內海，開頭要有橋與甲板
+    expect(q.nodes[0].requires).toEqual({ has_bridge: true, has_deck: true })
   })
 
   it('載入檢查：這條線沒有問題；全包任務檢查也沒有問題', () => {
@@ -251,6 +252,6 @@ describe('0dp-4：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(860) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(862) // v0.1.7 F8 加 hm_door_visit、F14 加 hm_door_assassin_awake；0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

@@ -629,7 +629,7 @@ export const SOURCES_M7_STYLE: Record<string, string> = {
 
 /** 0ew-4：探索規則表（守衛的視線）。 */
 export const SOURCES_0EW: Record<string, string> = {
-  explore_rule: 'DATA 9.5 節（explore_rule：站崗 3、巡邏 2、黑暗減 1）、SITES 12.5 節「守衛」「被看到」；dev/adr/0111；使用者 2026-12-10（0ew）。數字等於核心 GUARD_SIGHT',
+  explore_rule: 'DATA 9.5 節（explore_rule：站崗 3、巡邏 2、黑暗減 1）、SITES 12.5 節「守衛」「被看到」；dev/adr/0111；使用者 2026-12-10（0ew）。數字等於核心 GUARD_SIGHT；safe_loot：SITES 12.5 節（v0.1.7 F2）',
 }
 
 /** 0cs-2：線索規則表（線索池）。 */
