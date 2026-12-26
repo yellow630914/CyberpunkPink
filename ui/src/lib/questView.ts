@@ -78,7 +78,7 @@ export function foggedGoal(g: MarkerGroup): { kind: 'void'; quest: { icon: 'repo
  * hint 由呼叫的人轉成顯示用的字（hintShown）。
  */
 export function markerToast(m: Pick<QuestMarker, 'role' | 'where'>, hint: (h: string) => string = (h) => h): string {
-  const name = (m.where.name ?? '').trim()
+  const name = (m.where.name ?? '').replace(/^跟著 /, '').trim()
   const tail = m.where.hint ? hint(m.where.hint) : ''
   const start = m.role === 'start'
   if (name === '') return tail !== '' ? `${start ? '可以開始：' : ''}${tail}。` : '這一步還沒有固定的地方。'

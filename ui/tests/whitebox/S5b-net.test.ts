@@ -173,6 +173,7 @@ describe('任務標記與日誌（UI 3.1 節；0hi、0ih）', () => {
   })
   it('點標記說的那一句：每一種組合都讀得通', () => {
     const t = (role: string, where: object) => Q.markerToast(c({ role, where }))
+    expect(t('step', { kind: 'npc', name: '跟著 小麥' })).toBe('找小麥。')  // 日誌的地名帶「跟著」，這一句不帶（v0.1.7 抽驗）
     expect([t('start', {}), t('start', { hint: '晚上' }), t('report', { name: ' ', hint: '晚上' }), t('start', { kind: 'npc', name: '小麥' }), t('report', { kind: 'npc', name: '小麥', hint: '平常在店裡' }), t('start', { kind: 'block', name: '巷' }), t('report', { kind: 'block', name: '巷' })])
       .toEqual(['這一步還沒有固定的地方。', '可以開始：晚上。', '晚上。', '找小麥可以開始。', '找小麥。（平常在店裡）', '在巷可以開始。', '在巷。'])
     expect([Q.markerText(m('a', { role: 'start' }), (x) => `<${x}>`), Q.markerText(m('a'))]).toEqual(['開頭：<a>', '接著：a'])
