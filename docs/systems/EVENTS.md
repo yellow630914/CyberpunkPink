@@ -582,7 +582,7 @@
 | 內海的公開區（港灣、大街、樂園島） | `enter_floor`（走進與走動；M7-engine-G）；登入那一刻的事照舊 `login` | `` `where: { face: net, region: harbor｜avenue｜paradise }` ``（大街 `avenue`、港灣 `harbor`、樂園島 `paradise`） | 子網與內海 |
 | 迷宮館、沉船帶、暗礁、環礁、子網 | `enter_floor` | `` `where: { face: net, region: …, fixed? , faction? }` `` | 子網與內海 |
 | 深海 | `deep_sea` | `` `where: { face: net, region: deep, sea, state, depth }` `` | 子網與內海 |
-| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``（一定來一件：不看範圍的冷卻與每天上限，只抽寫了 `debt` 的，手上有事就延後；回收員來的那一週不來，v0.1.7 F18）；上門 `` `where: { visit: … }` ``（家擲中就一定來，討債、回收員或有人來搜的那一次不疊，v0.1.7 F20；[DOWNTIME](DOWNTIME.md) 7.10 節），勢力用 `$visit` 指 | 家園 |
+| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``（一定來一件：不看範圍的冷卻與每天上限，只抽寫了 `debt` 的，不在自己的住處或手上有事就排著，下一次週結前作廢，v0.1.7 F22；回收員來的那一週不來，v0.1.7 F18）；上門 `` `where: { visit: … }` ``（家擲中就一定來，等人在自己的住處的規則和討債一樣；討債、回收員或有人來搜的那一次不疊，v0.1.7 F20；[DOWNTIME](DOWNTIME.md) 7.10 節），勢力用 `$visit` 指 | 家園 |
 | 委託副本內 | `stage`、`pressure`、`trace` | `` `where: { face, kind, stage, last }` ``；那家企業用 `$faction` 指 | 委託副本內 |
 | 契約 | `order`、`holder_order`、`released`、`overdue`、`rule`、`ask_order`、`negotiate`、`daily`、`home` | `` `where: { order, holder, relation, faction, npc }` ``（`overdue` 多 `penalty`、`rule` 多 `rule`、`at`；4.5 節）；持約人或契約人用 `$a`、他的勢力用 `$faction` 指（M7-engine-H） | 契約指令 |
 | 打工 | `work` | 等切片 C（BL5）；那份工作的雇主寫登場角色 `{ trigger: employer }`（M7-engine-H BO1；生成的雇主 `employer_role` 也是同一位，M7-small-6） | 打工 |
@@ -612,7 +612,7 @@
 | 伺服器牆在叫你 | 聖堂，沉溺 40 以上 | 聽（沉溺 +2，得到一段牆的資料）；拒絕（定力 16）；拔掉一條線（介面 19） | 拔線成功：牆語者敵對值 +5、一個構裝；拒絕失敗：照聽 |
 
 - **掛點 `director.fight`**（M6 收尾，ADR 0022）：事件的 `fight` 指示開戰時，導演問一次，傳入 `{ state, event }`；人在內海時 netrun 回答 `{ setup }`，戰鬥改成網內戰（`mode: 'net'`），`origin.ext.net` 對回網內的位置（`node` 是 `event:<事件 id>`）。沒人回答就是原本的現實戰鬥。
-- **掛點 `director.pending`**（M7-media-gaps，暫定）：唯讀地問「某個範圍現在有哪些事件在等處理」，傳入 `{ state, scope }`，回答 `{ scope, events }`，每件 `{ id, name, state, trigger, since, until, minutes_left, text? }`：`state` 是 `open`（事件視窗開著；資料裡的事件看事件內容的 `scope`，內嵌的事件看那一筆自己寫的 `scope`；沒有觸發點與時刻，都是 null）、`deferred`（另一個活動佔著而延後的擋住型事件）、`notice`（排隊的通知，帶內文）；`open` 在最前，其餘照排進去的時刻、再照事件 id；已過期與內容查不到的略過。頻道的事件佇列用它（`channelEvents`，MEDIA 4.7 節）；channel 不 import 導演，沒人回答是空的。
+- **掛點 `director.pending`**（M7-media-gaps，暫定）：唯讀地問「某個範圍現在有哪些事件在等處理」，傳入 `{ state, scope }`，回答 `{ scope, events }`，每件 `{ id, name, state, trigger, since, until, minutes_left, text?, home? }`（`home`：找上家門的，主角回到自己的住處才放行；待處理清單寫「回到自己的住處才會來。」，v0.1.7 F22）：`state` 是 `open`（事件視窗開著；資料裡的事件看事件內容的 `scope`，內嵌的事件看那一筆自己寫的 `scope`；沒有觸發點與時刻，都是 null）、`deferred`（另一個活動佔著而延後的擋住型事件）、`notice`（排隊的通知，帶內文）；`open` 在最前，其餘照排進去的時刻、再照事件 id；已過期與內容查不到的略過。頻道的事件佇列用它（`channelEvents`，MEDIA 4.7 節）；channel 不 import 導演，沒人回答是空的。
 - **掛點 `director.preview`**（M6 收尾）：問「這一集（或這個觸發點）可能抽到哪些事件」，傳入 `{ state, scope, point, where }`，回答每件的機率（百分比）；直播的「這一集可能遇到什麼」預覽用它，channel 不 import 導演，沒人回答是空的。
 - **掛點 `netrun.event_sink`**（M6 收尾，netrun 宣告）：事件在內海沉溺區給的沉溺，先問這個掛點，海況可以讓每一筆正的增量多加 N 點（深海的漲潮；回答 `{ plus, label }`），合計夾在這一來源的上限 6（`hit_cap`）之內；戰敗結算不夾（[CYBERSPACE](CYBERSPACE.md) 8.1 節，使用者 2026-12-04 裁決）。
 

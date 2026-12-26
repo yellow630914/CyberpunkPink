@@ -1,4 +1,4 @@
-// v0.1.7 F20（dev/work/decisions：docs/log/DECISIONS.md 2026-12-26「勢力上門接上」）：每週一的勢力上門真的來。讀正式內容包。不變式（待編號）。
+// v0.1.7 F20（dev/work/decisions：docs/log/DECISIONS.md 2026-12-26「勢力上門接上」）：每週一的勢力上門真的來。讀正式內容包。不變式 4921。
 // 一：敵對 100 連過幾個週一會來，敵對 30 不來；二：討債、回收員來的那一週不擲；有人來搜的那一次不疊；
 // 三：hm_door_corp_talk、hm_door_visit 的每個選項在有住處（沒曝光、曝光）、有店面三種情況都走得完，文字和效果一致。
 
@@ -90,7 +90,7 @@ function broke(g: Game, home: number, bills: number): void {
 }
 const noBills = (g: Game): Report[] => g.state.reports.filter((r) => r.action === 'home.weekly' && /找上門/.test(r.outcome.summary))
 
-describe('F20：勢力上門接上', () => {
+describe('不變式 4921：F20：勢力上門接上', () => {
   it('敵對 100 連過六個週一：多半會來（一週最多一件，是那個勢力的那一件）；敵對 30 一次也不來', () => {
     for (const [f, id] of [['hizakura', VISITS[0]], ['rouge', VISITS[1]]] as const) {
       const g = formal(); rich(g)
@@ -182,7 +182,7 @@ function stage(place: (typeof PLACES)[number], f: string): Game {
 }
 const choose = (g: Game, i: number): Report[] => { const n = g.state.reports.length; g.commit(chooseOption(g.k, g.state, eventView(g.k, g.state)!.options[i]!.id)); return g.state.reports.slice(n) }
 
-describe('F20：兩件上門事件的每個選項走得完', () => {
+describe('不變式 4921：F20：兩件上門事件的每個選項走得完', () => {
   it('企業（三種情況、十二家）：聽他說＝一件不給錢的指名委託，做完才減 30；拒絕 +5；錄音成功有素材、失敗 +5', () => {
     for (const place of PLACES) {
       const picks = place === 'quiet' ? CORPS : CORPS.slice(0, 2)

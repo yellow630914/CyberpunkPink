@@ -27,7 +27,7 @@ export function pendingAnswer(k: Pick<Kernel, 'content'>, state: GameState): Pen
   for (const scope of scopes) {
     for (const e of pendingOf(k, state, scope)) {
       if (e.state === 'open') out.push({ id: `director:open:${e.id}`, kind: kindOf(scope), title: e.name, blocking: true, due: null, ref: e.id })
-      else if (e.state === 'deferred') out.push({ id: `director:deferred:${e.id}:${e.since}`, kind: kindOf(scope), title: e.name, blocking: false, due: e.until, ref: e.id })
+      else if (e.state === 'deferred') out.push({ id: `director:deferred:${e.id}:${e.since}`, kind: kindOf(scope), title: e.name, ...(e.home ? { body: '回到自己的住處才會來。' } : {}), blocking: false, due: e.until, ref: e.id })
     }
   }
   return out

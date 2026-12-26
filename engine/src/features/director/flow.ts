@@ -3,17 +3,18 @@
 //   觸發點 ──▶ 每個範圍：冷卻過了、每天上限沒到、擲機率 ──▶ 篩選、依權重抽一件 ──▶ 候選
 //   候選 ──▶ 通知：先放排隊的、再放新的，一回合最多 per_turn.notices 則，多的排到下一回合
 //        └▶ 擋住型：有活動要開或進行中（副本、放行事件的活動如車上不算）→ 全部延後；否則先放延後的，沒有才在新的候選裡挑一件
+//           找上家門的（討債、勢力上門；v0.1.7 F22）：主角不在自己的住處也延後，回去才放；到下一次週結還沒放就作廢
 //
 // 導演不改狀態：提交由外殼做。這裡回傳報告草稿（通知、開事件視窗的草稿、狀態的更新）。
 // 一個「回合」裡可以走好幾次（turn.end 一次；time.passed 每個跨過的每天、每週各一次），它們共用同一個回合的上限：
 // 回合的記號是那個行動的報告 id，存在 state.ext.director.turn。
 
 import type { Change, GameState, GameTime, Kernel, Launch, ReportDraft, ReportTrigger } from '../../core'
-import { ActionBlocked, clone, deriveRng, effectCtx, isRecord, toMinutes } from '../../core'
+import { ActionBlocked, clone, deriveRng, effectCtx, fromMinutes, isRecord, toMinutes, weeklyCrossings } from '../../core'
 import { eventOpenable } from './cast'
 import type { DirectorState, EventEntry, EventRules, Queued, Scope } from './model'
 import {
-  EVENT_KIND, EXT, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, peopleHere, scopeCountToday, scopeOf, scopesOf,
+  EVENT_KIND, EXT, atOwnHome, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, peopleHere, scopeCountToday, scopeOf, scopesOf,
 } from './model'
 import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
@@ -41,6 +42,10 @@ interface Candidate {
   trigger: string
   /** 「長出來」的事件（效果 event_seed）：略過範圍的機率與冷卻、通知的每回合上限（W42） */
   forced?: boolean
+  /** 找上家門的（討債、勢力上門）：主角在自己的住處才放行（F22） */
+  home?: true
+  /** 排著的那一筆是哪一刻排進去的（總分鐘）；找上家門的用它記「哪一天來過」 */
+  since?: number
   /** 觸發點帶來的代號（where 的字串值，例：$faction；見 tokens.ts）；沒有是沒有這個欄位 */
   tokens?: Tokens
 }
@@ -266,6 +271,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
     }
     // 每個週一的討債（weekly 帶 debt）必有一件（使用者 2026-12-02；v0.1.7 F18）：只在寫了 where.debt 的事件裡抽，不看範圍的冷卻與每天上限，手上有事就延後
     const debt = isDebt(trigger)
+    // 找上家門的在委託裡也排（之前週報告寫了有人上門、事件卻不見），委託結束回到住處才跳
     // 勢力上門（weekly 帶 visit）機率已經由家擲過，同一個辦法：只在寫了 where.visit 的事件裡抽、一定來。
     // 同一個範圍別的 weekly 事件（有人來搜、討債）今天來過、排著、或這一次就要來，就不疊上去
     const visit = isVisit(trigger)
@@ -274,7 +280,6 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       const prob = scope.triggers[trigger.point]
       if (prob === undefined || (got.has(scope.id) && !visit)) continue
       if (sure === null && !scopeOpen(d, run.commission, scope, pass.at)) continue
-      if (sure !== null && !allowedHere(run, scope)) continue
       if (visit && k.content.list<EventEntry>(EVENT_KIND).some((e) => e.scope === scope.id && e.triggers.includes('weekly')
         && (queued.has(e.id) || d.seen[e.id] === pass.at.day || out.some((c) => c.event.id === e.id)))) continue
       // 所有亂數用「存檔種子＋時間＋觸發點＋範圍」：回退之後重來會得到同樣的結果
@@ -287,7 +292,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       if (weighted.length === 0) continue
       const pick = rng.weighted(weighted, (x) => x.w)
       got.add(scope.id)
-      out.push({ scope, event: pick.e, trigger: trigger.point, ...(sure !== null ? { forced: true } : {}), ...(pick.tokens ? tokenField(pick.tokens) : tokens) })
+      out.push({ scope, event: pick.e, trigger: trigger.point, ...(sure !== null ? { forced: true, home: true as const } : {}), ...(pick.tokens ? tokenField(pick.tokens) : tokens) })
     }
   }
   return out
@@ -300,7 +305,8 @@ function recordRelease(run: Run, c: Candidate, at: GameTime): void {
   const now = minutesOf(at)
   const prev = d.scopes[c.scope.id]
   d.scopes[c.scope.id] = { until: now + Math.round(c.scope.cooldown_hours * 60), day: at.day, count: (prev?.day === at.day ? prev.count : 0) + 1 }
-  d.seen[c.event.id] = at.day
+  // 找上家門的（F22）：記它排進去的那一天，不是回到家的那一天；不然週四才開門，下個週一的那一件會被 repeat_days 擋掉
+  d.seen[c.event.id] = c.home && c.since !== undefined ? fromMinutes(c.since).day : at.day
   // 保底只送一次：放行過（保底或隨機抽到）就記下，之後照原本的機率與 repeat_days（0it）
   if (c.event.guarantee_once === true && !(d.guaranteed ?? []).includes(c.event.id)) d.guaranteed = [...(d.guaranteed ?? []), c.event.id]
   // 長出來的事件放行一次就拿掉（排隊之後才放行的也算）
@@ -321,7 +327,16 @@ function recordRelease(run: Run, c: Candidate, at: GameTime): void {
   run.changed = true
 }
 
-const queueOf = (c: Candidate, at: GameTime): Queued => ({ event: c.event.id, scope: c.scope.id, trigger: c.trigger, from: minutesOf(at), until: minutesOf(at) + Math.round(c.scope.defer_hours * 60), ...tokenField(c.tokens) })
+/** 下一次週結（週一 06:00）的總分鐘。 */
+const nextWeek = (k: Kernel, at: GameTime): number => {
+  const next = weeklyCrossings(at, { ...at, day: at.day + 7 }, k.timeRules)[0]
+  return next ? minutesOf(next) : minutesOf(at) + 7 * 1440
+}
+
+const queueOf = (k: Kernel, c: Candidate, at: GameTime): Queued => ({
+  event: c.event.id, scope: c.scope.id, trigger: c.trigger, from: minutesOf(at),
+  until: c.home ? nextWeek(k, at) : minutesOf(at) + Math.round(c.scope.defer_hours * 60), ...tokenField(c.tokens), ...(c.home ? { home: true as const } : {}),
+})
 
 function enqueue(list: Queued[], q: Queued): boolean {
   if (list.some((x) => x.event === q.event)) return false
@@ -377,7 +392,7 @@ function releaseNotices(run: Run, fresh: Candidate[], at: GameTime): void {
   for (const c of fresh) {
     // 長出來的事件不受每回合的通知上限管（W42）
     if (c.forced || d.turn.notices + mine.length < limit) mine.push(c)
-    else if (enqueue(d.notices, queueOf(c, at))) run.changed = true
+    else if (enqueue(d.notices, queueOf(k, c, at))) run.changed = true
   }
   for (const c of mine) {
     const draft = noticeDraft(run, c)
@@ -411,7 +426,7 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
   const { k, d, rules } = run
   const day = at.day
   const defer = (c: Candidate): void => {
-    if (enqueue(d.deferred, queueOf(c, at))) run.changed = true
+    if (enqueue(d.deferred, queueOf(k, c, at))) run.changed = true
   }
   // 沒有人登記事件視窗：全部改成排隊，不丟錯（之後有人登記了，下一個可以放行的回合就放）
   if (!k.activity.get('event')) {
@@ -422,6 +437,12 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
   if (run.otherActive || run.launchPending || d.turn.blocking >= rules.per_turn.blocking) {
     fresh.forEach(defer)
     return
+  }
+  // 找上家門的，主角在委託裡、或不在自己的住處：排著等他回去
+  const home = !run.commission && atOwnHome(k, run.state)
+  if (!home) {
+    fresh.filter((c) => c.home).forEach(defer)
+    fresh = fresh.filter((c) => !c.home)
   }
   const cityOk = (scope: Scope): boolean => scope.in_commission || cityBlockingToday(d, day) < rules.city_daily_blocking
   const scopeOk = (scope: Scope): boolean => scope.daily_cap === null || scopeCountToday(d, scope.id, day) < scope.daily_cap
@@ -438,8 +459,9 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
       run.changed = true
       continue
     }
+    if (q.home && !home) continue
     if (q.until <= now || !allowedHere(run, scope) || !cityOk(scope) || !scopeOk(scope) || !peopleHere(k, run.state, event, q.tokens)) continue
-    if (startEvent(run, { scope, event, trigger: q.trigger, ...tokenField(q.tokens) }, at)) {
+    if (startEvent(run, { scope, event, trigger: q.trigger, ...tokenField(q.tokens), ...(q.home ? { home: q.home, since: q.from } : {}) }, at)) {
       released = true
       break
     }
@@ -487,6 +509,7 @@ export function callBlock(k: Kernel, state: GameState, event: string): string | 
   const scope = scopeOf(k, q.scope)
   if (!entry || !scope || !eventOpenable(state.rules, entry)) return '這件事已經不在了。'
   if (!peopleHere(k, state, entry, q.tokens)) return '要找的人現在不在。'
+  if (q.home && !atOwnHome(k, state)) return '要先回到自己的住處。'
   if (!k.activity.get('event')) return '現在沒有辦法打開事件。'
   const active = k.activity.active(state)
   if (active.some((a) => a.kind === 'commission') && !scope.in_commission) return '委託進行中，這件事要等委託結束再處理。'
@@ -511,7 +534,7 @@ export function callDeferred(k: Kernel, state: GameState, event: string): Report
   }
   const entry = k.content.get<EventEntry>(EVENT_KIND, q.event)!
   const scope = scopeOf(k, q.scope)!
-  if (!startEvent(run, { scope, event: entry, trigger: q.trigger, ...tokenField(q.tokens) }, state.time)) throw new ActionBlocked('現在打不開這件事。')
+  if (!startEvent(run, { scope, event: entry, trigger: q.trigger, ...tokenField(q.tokens), ...(q.home ? { home: q.home, since: q.from } : {}) }, state.time)) throw new ActionBlocked('現在打不開這件事。')
   takeOpen(run)
   const drafts = run.starts
   const value: Record<string, unknown> = { ...clone(run.d) }

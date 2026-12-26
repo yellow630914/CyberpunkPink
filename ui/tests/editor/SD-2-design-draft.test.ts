@@ -69,7 +69,7 @@ const fill = (s: Rec): void => { Object.assign(s.form, { request: '找回一箱�
 const stagesOf = (fake: FakeProvider): string[] => fake.requestsFor(TASK).map(r => String(inputOf<Rec>(r).stage))
 const seven = (d: Rec): Rec => { const o = json(d.outline); o.beats = Array.from({ length: 7 }, (_, i) => ({ ...json(o.beats[1]), key: `b${i}`, title: `第${i}件`, after: i ? [`b${i - 1}`] : [] })); return o }
 
-describe('不變式（待編號）：需求與稿存在瀏覽器：關掉面板、重新整理都還在；一個世界包一份', () => {
+describe('不變式 4924：需求與稿存在瀏覽器：關掉面板、重新整理都還在；一個世界包一份', () => {
   it('只打了需求：關掉面板再開還在；重新整理還在', async () => {
     const b = browser()
     const a = await b.open()
@@ -158,7 +158,7 @@ describe('不變式（待編號）：需求與稿存在瀏覽器：關掉面板�
   })
 })
 
-describe('不變式（待編號）：跑到一半停下來，接著做；關掉面板不中斷', () => {
+describe('不變式 4896：跑到一半停下來，接著做；關掉面板不中斷', () => {
   it('關掉面板照樣跑完；每一次請求記一筆', async () => {
     const { ed, panel, fake } = await browser().open()
     const p = panel()
@@ -226,7 +226,7 @@ describe('不變式（待編號）：跑到一半停下來，接著做；關掉�
   })
 })
 
-describe('不變式（待編號）：任務點與報酬在面板看得到、改得了；只重寫報酬', () => {
+describe('不變式 4897：任務點與報酬在面板看得到、改得了；只重寫報酬', () => {
   it('畫面列出每一點與每一格報酬的內容；沒跑完之前沒有', async () => {
     const { ed, panel, pinia } = await browser().open()
     const p = panel()
@@ -299,7 +299,7 @@ describe('不變式（待編號）：任務點與報酬在面板看得到、改�
   })
 })
 
-describe('不變式（待編號）：設計時把進行中那一局的狀態傳給設計師', () => {
+describe('不變式 4899：設計時把進行中那一局的狀態傳給設計師', () => {
   const introOf = (ed: Rec): string => ed.design.catalog.people[0].text
   const rogueOf = (ed: Rec, high: Rec): string => (ed.view.kinds.npc as Rec[]).map(x => x.layers.at(-1).entry).filter(n => n.rogue_ai)
     .map(n => String(n.id)).find(id => startDesign(ed.view, { request: 'x', prefix: 'oth', districts: ['hive'], people: [id], tags: [] }, high as never).catalog.people[0]!.text.includes('介紹：'))!

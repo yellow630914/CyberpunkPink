@@ -334,6 +334,8 @@ export interface Queued {
   until: number
   /** 觸發點帶來的代號（where 的字串值，例：faction；M6-data-seams，見 tokens.ts）；沒有是沒有這個欄位 */
   tokens?: Record<string, string>
+  /** 找上家門的（討債、勢力上門；v0.1.7 F22）：等主角在自己的住處才放行；沒有是哪裡都行 */
+  home?: true
 }
 
 export interface ScopeState {
@@ -395,7 +397,7 @@ const isQueued = (v: unknown): v is Queued => isRecord(v) && isText(v.event) && 
 
 /** 排隊的一筆讀回來：代號只留字串值（形狀不對的代號拿掉，那一筆照留）。 */
 function readQueued(q: Queued): Queued {
-  const out: Queued = { event: q.event, scope: q.scope, trigger: q.trigger, from: q.from, until: q.until }
+  const out: Queued = { event: q.event, scope: q.scope, trigger: q.trigger, from: q.from, until: q.until, ...(q.home === true ? { home: true as const } : {}) }
   if (isRecord(q.tokens)) {
     const tokens = Object.fromEntries(Object.entries(q.tokens).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length > 0))
     if (Object.keys(tokens).length > 0) out.tokens = tokens
@@ -606,6 +608,10 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     return false
   })
 }
+
+/** 主角現在在不在自己的住處（條件 at_home 由 home 註冊；沒裝就當在，不擋）。找上家門的事件等這個（v0.1.7 F22）。 */
+export const atOwnHome = (k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState): boolean =>
+  !k.conditions.kinds().includes('at_home') || k.conditions.test({ kind: 'at_home' }, condCtx(k, state))
 
 /** 類型平衡：最近放行的 category_recent 件裡，這個類型出現過幾次，權重就 × category_penalty 幾次。 */
 export function categoryFactor(k: Pick<Kernel, 'content'>, state: GameState, category: string | undefined): number {

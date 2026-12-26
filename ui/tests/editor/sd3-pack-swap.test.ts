@@ -98,7 +98,7 @@ async function healthy(e: ReturnType<typeof useEngine>, ui: ReturnType<typeof us
 }
 
 describe('SD-3 套用改過內容的包', () => {
-  it('不變式（待編號）：已經在用的包改了內容，套用鈕按得下去；套上之後讀得到新內容、按鈕又灰掉；別的視窗收掉、設定留著', async () => {
+  it('不變式 4925：已經在用的包改了內容，套用鈕按得下去；套上之後讀得到新內容、按鈕又灰掉；別的視窗收掉、設定留著', async () => {
     const { e, ui, store } = await world()
     ui.open('talk'); ui.open('settings')
     const m = await swapPanel()
@@ -118,7 +118,7 @@ describe('SD-3 套用改過內容的包', () => {
   })
 
   for (const what of ['event', 'node'] as const) {
-    it(`不變式（待編號）：${what === 'event' ? '事件' : '任務點的'}視窗開著時不換：說原因、包與狀態都不動`, async () => {
+    it(`不變式 4926：${what === 'event' ? '事件' : '任務點的'}視窗開著時不換：說原因、包與狀態都不動`, async () => {
       const { e, ui, store } = await world({ [what]: true })
       const m = await swapPanel()
       const before = JSON.stringify(e.state), packs = JSON.stringify(e.packsInUse())
@@ -133,7 +133,7 @@ describe('SD-3 套用改過內容的包', () => {
     })
   }
 
-  it('不變式（待編號）：新內容有套不上的筆：先列出來、什麼都不換；再按一次才套；改了選擇就重新來過', async () => {
+  it('不變式 4927：新內容有套不上的筆：先列出來、什麼都不換；再按一次才套；改了選擇就重新來過', async () => {
     const { e, store } = await world()
     const m = await swapPanel()
     const before = JSON.stringify(e.state)
@@ -154,7 +154,7 @@ describe('SD-3 套用改過內容的包', () => {
     expect(errorsOf(m.errors)).toEqual([])
   })
 
-  it('不變式（待編號）：包蓋掉的內建人物變成角色之後，改內容、拿掉、再套回去：屬性與基本功只照內建的補一次，不會越補越多', () => {
+  it('不變式 4928：包蓋掉的內建人物變成角色之後，改內容、拿掉、再套回去：屬性與基本功只照內建的補一次，不會越補越多', () => {
     const base = (FORMAL_CONTENT.flatMap((p) => ((p.content as Rec).npc ?? []) as Rec[])).find((n) => n.id === 'npc_xiaomai')!
     const { attrs, skills, ...plain } = structuredClone(base)
     const mine = (o: Rec): WorldPack => pack({ npc: [{ ...plain, ...o }] })
@@ -191,7 +191,7 @@ describe('SD-3 套用改過內容的包', () => {
     ['全部拿掉', {}],
   ]
   for (const [name, next] of cases) {
-    it(`不變式（待編號）：${name}：套得上、存檔讀得回來、常開的視窗都畫得出來；認識的人還在，任務進度收進 orphans`, async () => {
+    it(`不變式 4929：${name}：套得上、存檔讀得回來、常開的視窗都畫得出來；認識的人還在，任務進度收進 orphans`, async () => {
       const { e, ui, store } = await world()
       const m = await swapPanel()
       await store.put(pack(next))

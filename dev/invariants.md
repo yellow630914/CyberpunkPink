@@ -6394,3 +6394,19 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4917 | 用假的服務商從大綱一路寫到放進世界包，整組檢查沒有錯，開一局第一件事件就遇得到、有選得了的選項 | dev/work/quest-designer-v2.md 第 3 節（SD-6） | `engine/tests/studio/SD-6-series-whitebox.test.ts` |
 | 4918 | 系列的接線由程式照大綱寫：保底一次、只發生一次、先後與好感、成功失敗各自的旗標、線索由前一件揭開、一定要付的錢補門檻；還沒寫好的不在裡面；同一份稿每次組出一樣的東西 | dev/work/quest-designer-v2.md 第 3.7 節（SD-6）；dev/adr/0141 | `engine/tests/studio/SD-6-series-wiring.test.ts` |
 | 4919 | 組好的系列在正式世界走得完：第一件遇得到、好感不夠時任務不開始、成功與失敗各開對的事件、線索照得到、沒錢時仍有選得了的選項 | dev/work/quest-designer-v2.md 第 3.7 節（SD-6）；dev/adr/0141 | `engine/tests/studio/SD-6-series-wiring.test.ts` |
+| 4920 | 欠繳滿四週不自動簽伊甸契約：回收員找上門，簽不簽由玩家選；欠滿兩週起每個週一討債的一定來一件 | docs/log/DECISIONS.md 2026-12-26（F18） | `engine/tests/features/fix-v017-f18.pack.test.ts` |
+| 4921 | 敵對值夠高的勢力，週一擲中就一定上門；討債、回收員或有人來搜的那一次不疊；每個選項都走得完，企業的抵帳委託不給錢、做完才減敵對 | docs/log/DECISIONS.md 2026-12-26（F20） | `engine/tests/features/fix-v017-f20.pack.test.ts` |
+| 4922 | 討債與勢力上門等玩家在自己的住處才跳，在委託裡擲中的也排著；下一次週結還沒碰到就作廢，不累積；沒有住處的人不會永遠排著 | docs/systems/DOWNTIME.md 7.10（F22） | `engine/tests/features/fix-v017-f22.pack.test.ts` |
+| 4923 | 否認花 2 點；最難的 12 場任務輿論戰強度是 1；任務寫死的內海敵人照進場人數縮減（同 4794）；霜與回聲感載是 base 的八成 | docs/log/DECISIONS.md 2026-12-26（F17、F21） | `engine/tests/features/fix-v017-f17-odds.test.ts` |
+| 4924 | 單條任務設計的需求與稿存在瀏覽器：關掉面板、重新整理都還在；一個世界包一份 | dev/work/quest-designer-v2.md SD-2 | `ui/tests/editor/SD-2-design-draft.test.ts` |
+| 4925 | 已經在用的世界包改了內容，可以套進現在這一局：讀得到新內容，別的視窗收掉、設定留著 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
+| 4926 | 事件或任務點的視窗開著時不換包：說原因，包與狀態都不動 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
+| 4927 | 新內容有套不上的筆：先列出來、什麼都不換，再按一次才套；改了選擇就重新來過 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
+| 4928 | 包蓋掉的內建人物變成角色之後，改內容、拿掉、再套回去：屬性與基本功只照內建的補一次 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
+| 4929 | 換包之後套得上、存檔讀得回來、常開的視窗都畫得出來；認識的人還在，任務進度收進 orphans | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
+| 4930 | 系列設計的入口用一個開關擋著；單條任務設計不受影響 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4931 | 系列設計五步走完：畫面只編排，請求照引擎的順序送 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4932 | 改大綱不用重叫 AI；加一件只跑那一件 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4933 | 只重寫任務的一部分；沒寫成時原本的稿還在 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4934 | 整組放進世界包；再放一次是更新同一筆，玩家改過的與這次沒有的先問 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4935 | 系列的稿存在瀏覽器，一個世界包可以有好幾份；第一版的草稿不受影響 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |

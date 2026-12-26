@@ -1,5 +1,5 @@
 // v0.1.7 F17：任務輿論戰與任務點的內海戰變好打（使用者 2026-12-26 核准；dev/work/fix-v017-waves.md；OPINION 5.2 節、ENEMIES 第 13 節、DATA 14.4 節）。用正式基本包。
-// 不變式（待編號）：否認花 2 點；最難的 12 場任務輿論戰強度是 1；任務點寫死的內海敵人照進場人數縮減，和委託同一套，最重的留到最後；霜與回聲的感載是 base 的八成、base 其他的加值照留；甲板休養中又燒傷時寫燒傷。
+// 不變式 4923：否認花 2 點；最難的 12 場任務輿論戰強度是 1；任務點寫死的內海敵人照進場人數縮減，和委託同一套，最重的留到最後；霜與回聲的感載是 base 的八成、base 其他的加值照留；甲板休養中又燒傷時寫燒傷。
 import { describe, expect, it, vi } from 'vitest'
 import type { Kernel } from '../../src'
 import { battleEntryBlock, encounterPoints, scaleEncounter, toMinutes } from '../../src'
@@ -16,7 +16,7 @@ const g = packGame(1)
 const quests = listOf('quest') as Rec[]
 const nodeOf = (q: string, n: string): Rec => quests.find((x) => x.id === q)!.nodes.find((x: Rec) => x.id === n)
 
-describe('輿論戰', () => {
+describe('不變式 4923：輿論戰', () => {
   it('否認花 2 點（規則表與預設表一樣）；每個對手的否認都有輪得到的時候', () => {
     expect((RULES_PACK.content as Record<string, Rec[]>).pr_action!.find((x) => x.id === 'deny')!.cost).toBe(2)
     expect(DEFAULT_PR_ACTIONS.find((x) => x.id === 'deny')!.cost).toBe(2)
@@ -33,7 +33,7 @@ describe('輿論戰', () => {
   })
 })
 
-describe('任務點的內海戰照進場人數縮', () => {
+describe('不變式 4923：任務點的內海戰照進場人數縮', () => {
   const written = (q: string, n: string): string[] => (nodeOf(q, n).netfight.foes as Rec[]).flatMap((f) => Array.from({ length: f.n ?? 1 }, () => f.en as string))
   const rankOf = (id: string) => (g.k.content.get('enemy', id) as unknown as Rec).rank
   const points = (ids: string[]): number => encounterPoints(ids.map(rankOf))
@@ -67,7 +67,7 @@ describe('任務點的內海戰照進場人數縮', () => {
   })
 })
 
-describe('單人與兩人太難的三場（F21，使用者核准）', () => {
+describe('不變式 4923：單人與兩人太難的三場（F21，使用者核准）', () => {
   it('霜與「回聲」的感載是 base 的八成，base 的防護、RAM、攻擊不丟', () => {
     for (const [id, base, q, n] of [['en_nm_rg_queen_2', 'en_netvigil_agent', 'rg_queen', '2b'], ['en_nm_fc_whisper_1', 'en_whisper_ferryman', 'fc_whisper', '3a']] as const) {
       const b = resolveEnemy(g.k.content, base)!.mods!
@@ -85,7 +85,7 @@ describe('單人與兩人太難的三場（F21，使用者核准）', () => {
   })
 })
 
-describe('進不去的原因', () => {
+describe('不變式 4923：進不去的原因', () => {
   it('甲板休養中又燒傷：寫燒傷；燒傷過了才寫甲板還在休養', () => {
     const pc = g.state.pc!
     const k = { hooks: { run: () => [{ result: { ready: false, left: 300 } }] } } as unknown as Kernel

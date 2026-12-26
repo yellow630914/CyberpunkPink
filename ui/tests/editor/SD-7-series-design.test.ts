@@ -81,7 +81,7 @@ async function written(o: Opened): Promise<void> {
 const mine = (ed: Rec, kind: string): Rec[] => ed.pack.content?.[kind] ?? []
 const tasksOf = (fake: FakeProvider): string[] => [...fake.requestsFor('series_designer'), ...fake.requestsFor('quest_designer')].map(r => String(inputOf<Rec>(r).stage))
 
-describe('不變式（待編號）：入口用一個開關擋著；單條任務設計不受影響', () => {
+describe('不變式 4930：入口用一個開關擋著；單條任務設計不受影響', () => {
   it('關著：任務清單只有「請 AI 起草一條」；打開才有「請 AI 起草一個系列」', async () => {
     const { ed, pinia } = await browser().open()
     ed.setCategory('quests' as never)
@@ -101,7 +101,7 @@ describe('不變式（待編號）：入口用一個開關擋著；單條任務�
   })
 })
 
-describe('不變式（待編號）：五步走完；只編排，請求照引擎的順序送', () => {
+describe('不變式 4931：五步走完；只編排，請求照引擎的順序送', () => {
   it('沒填齊之前寫不了大綱；填好之後大綱、任務、事件都寫好，用量一次請求記一筆', async () => {
     const o = await browser().open()
     const { s, fake, pinia } = o
@@ -160,7 +160,7 @@ describe('不變式（待編號）：五步走完；只編排，請求照引擎�
   })
 })
 
-describe('不變式（待編號）：改大綱不用重叫 AI；加一件只跑那一件', () => {
+describe('不變式 4932：改大綱不用重叫 AI；加一件只跑那一件', () => {
   it('加一件：代號不撞，只送那一件；刪掉的稿收進沒用到的，放得回來', async () => {
     const o = await browser().open()
     await written(o)
@@ -208,7 +208,7 @@ describe('不變式（待編號）：改大綱不用重叫 AI；加一件只跑�
   })
 })
 
-describe('不變式（待編號）：只重寫任務的一部分；沒寫成時原本的稿還在', () => {
+describe('不變式 4933：只重寫任務的一部分；沒寫成時原本的稿還在', () => {
   it('只重寫內容、只重寫報酬：只送那幾個階段', async () => {
     const o = await browser().open()
     await written(o)
@@ -239,7 +239,7 @@ describe('不變式（待編號）：只重寫任務的一部分；沒寫成時�
   })
 })
 
-describe('不變式（待編號）：整組放進世界包；再放一次是更新同一筆', () => {
+describe('不變式 4934：整組放進世界包；再放一次是更新同一筆', () => {
   it('放進去：系列、任務、事件、線索都在包裡、沒有錯；原樣再放一次不多一份', async () => {
     const o = await browser().open()
     await written(o)
@@ -330,7 +330,7 @@ describe('不變式（待編號）：整組放進世界包；再放一次是更�
   })
 })
 
-describe('不變式（待編號）：系列的稿存在瀏覽器，一個世界包可以有好幾份；第一版的草稿不受影響', () => {
+describe('不變式 4935：系列的稿存在瀏覽器，一個世界包可以有好幾份；第一版的草稿不受影響', () => {
   it('重新整理：每一份都在，停在原本那一步；第一版的草稿照樣讀得到', async () => {
     const b = browser()
     const a = await b.open()
