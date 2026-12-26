@@ -3,7 +3,7 @@
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
 import type { ActorId, BattleEntryBlock, BattleEntryOpts, Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { NO_BRIDGE_LACK, battleEntrants, entryWho, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import { NO_BRIDGE_LACK, battleEntrants, entryWho, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, netBurnLeft, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -321,10 +321,10 @@ export function escortOf(k: Kernel, state: GameState, raw: Raw | null | undefine
 /** 問 battleEntrants 時的選項：這一步寫了帶潛（換得到人）就帶主角（一位帶一位，和 deck.lend 一樣只帶一個人）。 */
 export const escortEntryOpts = (state: GameState, escort: EscortSpec | null): BattleEntryOpts => (escort && state.pc ? { escort: [state.pc as ActorId] } : {})
 
-/** 上不了內海的人缺什麼（「你沒有甲板」）：甲板裝上了、還在休養的寫還要多久（掛點 deck.source 的回答，只認格式；v0.1.6 S4）。 */
+/** 上不了內海的人缺什麼（「你沒有甲板」）：甲板裝上了、還在休養的寫還要多久（掛點 deck.source 的回答，只認格式；v0.1.6 S4）。擋下的原因是燒傷時照燒傷那一句，不看甲板（v0.1.7 F17）。 */
 export function lackText(k: Kernel, state: GameState, x: BattleEntryBlock): string {
   const who = entryWho(state, x.id)
-  if (x.lack !== NO_BRIDGE_LACK) {
+  if (x.lack !== NO_BRIDGE_LACK && netBurnLeft(state, x.id) === 0) {
     const src = (k.hooks.run.bind(k.hooks) as unknown as (name: string, payload: unknown) => Array<{ result: unknown }>)('deck.source', { state, actor: x.id })[0]?.result
     const left = isRecord(src) && src.ready === false && typeof src.left === 'number' ? src.left : 0
     if (left > 0) return `${who}的甲板還在休養，還要 ${left >= 60 ? `${Math.ceil(left / 60)} 小時` : `${left} 分鐘`}`

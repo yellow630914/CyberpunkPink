@@ -44,6 +44,7 @@ import { installRide } from './ride'
 import { registerDirectorAi } from './ai'
 import { registerEventSeed } from './seed'
 import { installFightWin } from './win'
+import { installLostEvent } from './lost'
 import { registerRumor } from './rumor'
 import { eventRoleCheck } from './roleCheck'
 import type { EventEntry } from './model'
@@ -80,11 +81,14 @@ export type { Tokens } from './tokens'
 /**
  * 一串報告帶的觸發點（turn.end 與 turn.launched 共用）。
  * 這幾份跨過週一的話，weekly 已經由 time.passed 在週一 06:00 擲過了：帳單結算那份報告（bill.settle）帶的 weekly 不再擲第二次（W015）；
+ * 討債的（where.debt，也掛在那一份上）照收：導演自己擲的 weekly 不帶 debt，抽不到它（v0.1.7 F18），而且排最前面，同一回合睡醒、進門的事不會把它擠掉。
  * 沒有跨過週一、卻有人給 weekly 的（別的功能自己發的）照收。
  */
 function turnTriggers(k: Kernel, reports: readonly Report[]): ReportTrigger[] {
   const crossedMonday = reports.some((r) => weeklyCrossings(r.time.start, r.time.end, k.timeRules).length > 0)
-  return reports.flatMap((r) => r.triggers ?? []).filter((t) => !(crossedMonday && t.point === 'weekly'))
+  const isDebt = (t: ReportTrigger): boolean => t.point === 'weekly' && t.where?.debt === true
+  const all = reports.flatMap((r) => r.triggers ?? [])
+  return [...all.filter(isDebt), ...all.filter((t) => !isDebt(t) && !(crossedMonday && t.point === 'weekly'))]
 }
 
 export const directorFeature: Feature = {
@@ -125,6 +129,9 @@ export const directorFeature: Feature = {
 
     // 戰鬥指示的 on_win（M7-engine-H BO8；win.ts）：事件開的那一場打贏了，結算打贏才給的效果
     installFightWin(k, OWNER)
+
+    // 讀檔時開著的那一件事件不在這份內容裡了：收掉視窗（lost.ts；v0.1.7 SD-3）
+    installLostEvent(k)
 
     // 散文槽 event_open（M7-ai-wiring-a）：事件的開頭由 AI 改寫
     registerDirectorAi(k)

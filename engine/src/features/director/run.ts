@@ -126,7 +126,7 @@ export interface OpenEvent {
   after_scene?: true
 }
 
-function readOpen(raw: unknown): OpenEvent | null {
+export function readOpen(raw: unknown): OpenEvent | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.event !== 'string' || typeof raw.version !== 'string') return null
   if (typeof raw.stage !== 'number' || !isRecord(raw.cast) || !isRecord(raw.origin) || typeof raw.origin.by !== 'string') return null
   if (raw.tokens === undefined) return raw as unknown as OpenEvent
@@ -143,7 +143,7 @@ export function openEventOf(state: Pick<GameState, 'ext'>): OpenEvent | null {
 }
 
 /** 把 state.ext.director 改成帶（或不帶）open 的樣子：整份是一個 ext 變更，導演自己的部分原樣帶著。 */
-function openChange(state: Pick<GameState, 'ext'>, open: OpenEvent | null): Change {
+export function openChange(state: Pick<GameState, 'ext'>, open: OpenEvent | null): Change {
   const d: Record<string, unknown> = { ...clone(directorOf(state)) }
   if (open) d.open = clone(open)
   else delete d.open
@@ -930,6 +930,16 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
  * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示（只開成人場景的不算：場景做完接下一段，4502），就收尾（event.close）：發 activity.end、清掉 open、
  * 把指示變成報告的 launch（fight 開戰鬥、chain 開另一件、start 開登記過而且在 startable 裡的活動、adult_scene 在成功程度對得上 when 而且有人登記 scene 時開場景）。
  */
+/** 失敗那一格寫的是不是損失：扣錢、扣血、扣關係（負的量），或帳單、被拿東西、狀態、被鎖、耗時間、敵對值上升。 */
+const LOSS_KINDS = new Set(['bill', 'gear_take', 'home_burgle', 'home_expose', 'condition', 'cyber_lock', 'time'])
+const isLoss = (e: Record<string, unknown>): boolean =>
+  LOSS_KINDS.has(String(e.kind)) || (typeof e.amount === 'number' && (e.kind === 'hostility' ? e.amount > 0 : e.amount < 0)) || (e.kind === 'item' && typeof e.qty === 'number' && e.qty < 0)
+
+/** 檢定過了、這一格卻什麼都沒寫，而失敗會有損失：結果寫這一句（v0.1.7 E-6c；原本整份報告沒有結果，玩家看不出檢定過了換到什麼）。 */
+export const NO_LOSS = '沒有損失。'
+const spared = (o: OptionDef, degree: Degree | null): boolean =>
+  (degree === 'success' || degree === 'critical') && outcomeList(o, degree).length === 0 && outcomeList(o, 'fail').some(isLoss)
+
 export function chooseOption(k: Kernel, state: GameState, id: string): ReportDraft {
   const l = load(k, state)
   const o = l.stage.options.find((x) => x.id === id)
@@ -967,6 +977,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const res = k.effects.resolve([...dropIdleSeams(k, list.filter((e) => !isDirective(e))), ...seams], effectCtx(k, state, { source: 'builtin' }))
   if (res.errors.length > 0) throw new ActionBlocked(`這個選項現在做不成：${res.errors.join('；')}。`)
   const lines = res.lines.filter((x) => x.length > 0)
+  if (lines.length === 0 && spared(o, degree)) lines.push(NO_LOSS)
   const after = touchesDirector(res.changes) ? stateAfter(k, state, res.changes) : undefined
   // chain 的下一件先照選了之後的狀態驗（M7-engine-I BP13）：requires 不成立、內容篩選開不了的不開，寫一句原因；這件事照樣收尾
   const gated = gateChains(k, state, res.changes, launch)

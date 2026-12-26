@@ -27,6 +27,7 @@ import { counterFixups, installCounters } from './counters'
 import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
 import type { Orphan } from './model'
 import { installLegend } from './legend'
+import { installLostWindow, lostWindow } from './lost'
 import { LEAVE_ACTION, SEEN_ACTION, installRun } from './run'
 import { installStart } from './start'
 import { installTips } from './tips'
@@ -63,11 +64,14 @@ export type { Variant } from './legend'
 
 /**
  * 讀檔修復的孤兒：進度引用的線在現在的資料裡沒有 → 整筆搬到 orphans；線還在、進行中的任務點不在 → 只搬那一點的狀態與選擇。
- * 不崩、不進日誌（日誌只增不改）。回傳變更；沒有東西要搬是 []。
+ * 開著的視窗指到的線或任務點不在的，視窗一起收掉（lost.ts）：不然活動 quest 一直擋著，視窗又畫不出來。
+ * 不崩、不進日誌（日誌只增不改）。回傳變更；沒有東西要搬、要收是 []。
  */
 export function orphanChanges(k: Kernel, state: GameState): Change[] {
   const store = readStore(state)
   const moved: Orphan[] = []
+  const lost = lostWindow(k, store) !== null
+  if (lost) delete store.window
   for (const from of ['active', 'done', 'closed'] as const) {
     for (const id of Object.keys(store[from])) {
       const e = questEntry(k, id)
@@ -88,7 +92,7 @@ export function orphanChanges(k: Kernel, state: GameState): Change[] {
       }
     }
   }
-  if (moved.length === 0) return []
+  if (moved.length === 0 && !lost) return []
   store.orphans.push(...moved)
   return [storeChange(store)]
 }
@@ -107,6 +111,7 @@ export const questFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: COUNTER_KIND, owner: OWNER, overridable: true, validate: counterProblems })
     installCounters(k)
+    installLostWindow(k)
     installStart(k)
 
     k.hooks.on('game.new', OWNER, ({ state }) => {

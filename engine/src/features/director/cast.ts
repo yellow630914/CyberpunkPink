@@ -13,6 +13,7 @@
 //   gate_waiting: true    親密度停在要一件關係事件的門檻上、還沒清（條件 gate_waiting）
 //   relation_step: true｜N 親密度停在關係線的下一步（夥伴式模板讀 $line_N 的那一道；寫 N 只收那一步）
 //   top_tag: <軸>         主角在那條軸上狀態最高的傾向標籤（深 > 有 > 心底）對應的流竄 AI（不必認識；同分照種子抽一位）
+//   party: true｜false    true 只收現在同行的（隊上，或這一趟的同行）；false 只收人在別處、來得了的：不在隊上也不同行、沒住在主角家、沒有被抓、在忙、躲風頭（v0.1.7）
 //   otherwise: <npc id>   都挑不到時用這一位固定 NPC
 // carry: false（M7-engine-I BP3；dev/adr/0056 第三節）：chain 帶出來時這一位不沿用前一件同名的人，照自己的寫法重抽。
 
@@ -92,17 +93,18 @@ function genProblems(gen: Record<string, unknown>, at: string): string[] {
 export const CAST_TRIGGERS = ['with', 'employer'] as const
 
 /** cast 的 pick 認得的鍵（M7-engine-I；dev/adr/0056 第二節）。 */
-export const PICK_KEYS = ['roster', 'gate_waiting', 'relation_step', 'top_tag', 'otherwise'] as const
+export const PICK_KEYS = ['roster', 'gate_waiting', 'relation_step', 'top_tag', 'party', 'otherwise'] as const
 /** 關係線最多幾步（夥伴式模板是 $line_0～$line_3；留到 9） */
 export const RELATION_STEP_MAX = 9
 
-/** pick 的格式：至少一條挑人的規則；roster、gate_waiting 只寫 true；relation_step 是 true 或 0～9；top_tag 是軸的 id；otherwise 是固定 NPC 的 id。 */
+/** pick 的格式：至少一條挑人的規則；roster、gate_waiting 只寫 true；party 是 true 或 false；relation_step 是 true 或 0～9；top_tag 是軸的 id；otherwise 是固定 NPC 的 id。 */
 export function pickProblems(v: unknown, at: string): string[] {
-  if (!isRecord(v)) return [`${at} 要是 { roster?, gate_waiting?, relation_step?, top_tag?, otherwise? }`]
+  if (!isRecord(v)) return [`${at} 要是 { roster?, gate_waiting?, relation_step?, top_tag?, party?, otherwise? }`]
   const p: string[] = []
   for (const key of Object.keys(v)) if (!(PICK_KEYS as readonly string[]).includes(key)) p.push(`${at}.${key}：沒有這個鍵（可以寫：${PICK_KEYS.join('、')}）`)
-  if (!['roster', 'gate_waiting', 'relation_step', 'top_tag'].some((key) => v[key] !== undefined)) p.push(`${at}：至少要寫一條挑人的規則（roster、gate_waiting、relation_step、top_tag）`)
+  if (!['roster', 'gate_waiting', 'relation_step', 'top_tag', 'party'].some((key) => v[key] !== undefined)) p.push(`${at}：至少要寫一條挑人的規則（roster、gate_waiting、relation_step、top_tag、party）`)
   for (const key of ['roster', 'gate_waiting'] as const) if (v[key] !== undefined && v[key] !== true) p.push(`${at}.${key} 只能寫 true`)
+  if (v.party !== undefined && typeof v.party !== 'boolean') p.push(`${at}.party 要是 true（同行的人）或 false（人在別處、來得了的）`)
   const step = v.relation_step
   if (step !== undefined && step !== true && !(isSafeInt(step) && step >= 0 && step <= RELATION_STEP_MAX)) p.push(`${at}.relation_step 要是 true（下一步是哪一步都可以）或 0～${RELATION_STEP_MAX} 的整數`)
   if (v.top_tag !== undefined && !(isText(v.top_tag) && /^[a-z][a-z0-9_]*$/.test(v.top_tag))) p.push(`${at}.top_tag 要是傾向的軸（relation、sense、body、costume）`)

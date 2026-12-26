@@ -301,7 +301,7 @@ export function leaveDraft(k: Kernel, state: GameState, entryId: string): Report
 // ---- 戰敗被接受之後（第 7 項） ----
 
 /** 往上找一處第一個在街上的入口（地下通道的入口一路往回找；找不到是 null）。 */
-function streetEntry(k: Kernel, entry: SiteEntryDef, depth = 0): SiteEntryDef | null {
+export function streetEntry(k: Kernel, entry: SiteEntryDef, depth = 0): SiteEntryDef | null {
   if (isStreetFrom(entry.from)) return entry
   if (depth > 6) return null
   const other = siteOf(k, entry.from.site)

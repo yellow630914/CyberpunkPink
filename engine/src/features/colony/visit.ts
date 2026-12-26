@@ -12,6 +12,7 @@ import {
 import { draftOf, isEntrance, standing } from './common'
 import { mapOfColony } from './doors'
 import { NO_LEAVE, ferryFrom, ferryStart, ferryUses } from './ferry'
+import { lostColonyDraft } from './lost'
 
 export { isEntrance }
 
@@ -215,6 +216,9 @@ export function afterReport(k: Kernel, state: GameState, report: Report): Report
   if (report.rewind) return undefined
   const c = readColony(state)
   const v = c.visit
+  // 群落不在這份內容裡了（讀檔時人在網內的一趟或戰鬥裡，做完才收；lost.ts）
+  const lost = v ? lostColonyDraft(k, state) : null
+  if (lost) return [lost]
   if (!v?.out) return undefined
   if (k.activity.active(state).some((a) => a.kind === ACT_NETRUN)) return undefined
   const { out: _out, ...rest } = v

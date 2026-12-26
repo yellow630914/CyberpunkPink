@@ -24,7 +24,7 @@
 // 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）與 marker（那一間的標記 id，例：F5；0ls）。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
-import { ActionBlocked, ContentError, addMinutes, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
+import { ActionBlocked, ContentError, addMinutes, clone, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
 import { arrive, blockTrigger, doorRepairs, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
@@ -587,6 +587,12 @@ export const worldFeature: Feature = {
     // 讀檔修復（0ft）：人在街區上卻不在任何格子地圖上（舊版委託做完留下的），站回那塊街區的入口。
     // 0ka：到過的街區，店單上的門補成看過（舊存檔）；放在前面，站回入口的那一筆（planArrive，也帶門）蓋在它後面
     k.hooks.on('save.loaded', OWNER, ({ state }) => [...doorRepairs(k, state), ...(repairStreetPosition(k, state) ?? [])])
+    // 別的功能在同一次讀檔裡收掉了擋著的活動（站的要地、開著的事件不在這份內容裡了；v0.1.7 SD-3）：收完再看一次，人還不在任何地圖上就站回街上
+    k.hooks.on('report.after', OWNER, ({ state, report }) => {
+      const changes = report.action === 'save.repair' ? repairStreetPosition(k, state) : undefined
+      if (!changes?.length) return
+      return [{ kind: 'system', action: 'save.repair', location: clone(state.location), party: [], timeline: [], changes, outcome: { result: 'repaired', summary: '已經把你移到安全的地方。' } }]
+    })
     // 路網上的遠近（0ct 併入的 0i1 ③）：給要「最近的」的功能（dive 的接入點清單）
     k.hooks.on('route.hops', OWNER, ({ from, to }) => routeHops(k, from, to))
   },

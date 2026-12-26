@@ -29,6 +29,7 @@ import { ActionBlocked, ContentError, NET_MAP_KINDS, isNetMapKind } from '../../
 import { markFlag } from './common'
 import { doorStatus, doorZoneOf, hasEvergleam, mapOfColony, markersOf, rogueDoorOf, doorUses } from './doors'
 import { diveDraft, ferryPeople, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
+import { installLostColony } from './lost'
 import { netPlace, talkCast } from './net'
 import { reportWhere } from './where'
 import type { ColonyDef } from './model'
@@ -193,6 +194,8 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
 
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
+    // 站的群落不在這份內容裡了：收掉這一次造訪（lost.ts；v0.1.7 SD-3）
+    installLostColony(k)
     // 給 AI 請求（0cv；net.ts）：所在的群落（掛點 ai.net）、搭話的對象（掛點 relate.cast：寫正文把牠列進 people）
     k.hooks.on('ai.net', OWNER, ({ state }) => netPlace(k, state))
     // 報告的地名（掛點 report.where；0im ②；where.ts）：人在群落的地圖上時日誌寫群落的名字，不寫走進網內之前的接入點

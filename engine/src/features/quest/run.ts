@@ -14,9 +14,9 @@
 //   quest.end   一拍 tag 'quest.end'，data { quest, ending }
 // 不 import 別的 L6：用效果 xp、feed、later、dress 與活動 battle、opinion、commission、scene 都先問「有沒有人登記」。
 
-import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
+import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, ContentEntry, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat, UnitRank } from '../../core'
 import {
-  ActionBlocked, assistFrom, battleEntrants, battleEntryBlock, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, battleEntrants, battleEntryBlock, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, encounterPoints, endSentence, entryWho, isRecord, joinSentences, rollCheck, scaleEncounter, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -842,14 +842,29 @@ function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
 }
 
 /**
+ * netfight 寫好的敵人照進場的人數縮減（v0.1.7 F17；ENEMIES 第 13 節）：和委託同一套點數與砍法（核心的 scaleEncounter），四個人以上原樣。
+ * 那一套從尾巴砍，委託的組合一律把最重的寫在最前面；任務點的不一定，所以先把位階高的、同位階裡具名的排到前面再砍，留下來的照原本的順序。
+ */
+export function fewerNetFoes(k: Kernel, foes: readonly string[], squad: number): string[] {
+  const rows = foes.map((id, i) => {
+    const e = k.content.hasKind('enemy') ? k.content.get<ContentEntry & { rank?: UnitRank; named?: boolean }>('enemy', id) : undefined
+    return { id, i, rank: e?.rank ?? ('minion' as UnitRank), named: e?.named === true }
+  })
+  const weight = (r: { rank: UnitRank; named: boolean }): number => encounterPoints([r.rank]) * 2 + (r.named ? 1 : 0)
+  rows.sort((a, b) => weight(b) - weight(a) || a.i - b.i)
+  return scaleEncounter(rows, encounterPoints(rows.map((r) => r.rank)), squad).foes.sort((a, b) => a.i - b.i).map((r) => r.id)
+}
+
+/**
  * combat 與 netfight：戰鬥在人現在站的地方開（任務點要先到要地就先走 move 效果，開戰不傳送）。
  * combat 是現實戰（meat），netfight 直接開一場內海戰（net，不靠潛網；打完回到任務點，掉線照 jack_out 算脫離）。
  * 我方是隊上上得了這個戰場的人（核心的 battleEntrants；0dk）：內海只帶有橋、有甲板的，其餘留在外面（out，開戰那一拍寫出來）；
  * 現實沒有門檻，等於整隊。一個都上不了時 playBlock 早就擋下，這裡再擋一次（同一句）。
  * netfight 寫了 escort（0dn；dev/adr/0099）：沒有甲板的主角由帶的人帶潛照樣上場（escorted），借來的位置寫進開戰設定的 origin.ext.escort
  * （核心 BattleEscort；features/deck 在 unit.ready 裝到單位上，只在這一場）。主角本來就有甲板時不帶潛；甲板上沒裝武器構裝的，一樣寫進 escort.to，只借武器構裝（v0.1.6 S4）。
+ * netfight 的敵人照進場的人數縮減（fewerNetFoes；被帶潛的也算一個），縮了就在開戰那一拍說一句（cut）；combat 照寫的放。
  */
-function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null } {
+function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null; cut: string } {
   const spec = kind === 'netfight' ? escortOf(k, state, raw) : null
   const entrants = battleEntrants(k, state, state.party, fightMode(kind)!, escortEntryOpts(state, spec))
   if (entrants.in.length === 0 && entrants.out.length > 0) throw new ActionBlocked(kind === 'netfight' ? netOutWhy(k, state, entrants.out) : entrants.out.map((x) => x.why).join(''))
@@ -858,11 +873,15 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
     ? { by: spec.by, to: lendTo, grade: spec.grade, firewall: spec.firewall, constructs: [...spec.constructs] }
     : null
   const c = isRecord(raw[kind]) ? raw[kind] as Raw : {}
-  const foes: Array<Record<string, unknown>> = []
+  const written: string[] = []
   for (const f of Array.isArray(c.foes) ? c.foes.filter(isRecord) : []) {
     const n = typeof f.n === 'number' && f.n >= 1 ? Math.floor(f.n) : 1
-    for (let i = 0; i < n; i++) foes.push({ from: 'enemy', id: f.en })
+    for (let i = 0; i < n; i++) written.push(String(f.en))
   }
+  const squad = entrants.in.length
+  const kept = kind === 'netfight' ? fewerNetFoes(k, written, squad) : written
+  const foes = kept.map((id) => ({ from: 'enemy', id }))
+  const cut = kept.length < written.length ? `進網的只有 ${squad} 人，對手照人數縮減：${written.length} 個減成 ${kept.length} 個。` : ''
   const grade = typeof c.grade === 'number' ? c.grade : typeof l.c.raw.grade === 'number' ? l.c.raw.grade : undefined
   const map = kind === 'combat' ? mapPart(k, c.map) : {}
   const { place, ...rest } = map
@@ -875,7 +894,7 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
     },
     origin: originOf(l, opt, { ...(isText(c.defeat) ? { defeat_event: c.defeat } : {}), ...(isText(c.map) ? { map: c.map } : {}) }),
   }
-  return { launch, out: entrants.out, escort }
+  return { launch, out: entrants.out, escort, cut }
 }
 
 /** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；不成立丟 ActionBlocked。 */
@@ -1015,7 +1034,8 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   // 帶潛（0dn）：先接一句「{帶的人}帶{誰}潛，借來的構裝槽只在這一場算數。」
   let stayOut: BattleEntryBlock[] = []
   let escort: BattleEscort | null = null
-  if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut, escort } = fightLaunch(k, l, state, opt, raw, kind))
+  let cut = ''
+  if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut, escort, cut } = fightLaunch(k, l, state, opt, raw, kind))
   else if (kind === 'opinion') {
     const o = isRecord(raw.opinion) ? raw.opinion : {}
     launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
@@ -1034,7 +1054,7 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
   const outs = stayOut.map((x) => `${kind === 'netfight' ? lackText(k, state, x) : `${entryWho(state, x.id)}${x.lack}`}，這一場留在外面。`).join('')
   const carried = escort ? escort.to.map((id) => (battleEntryBlock(k, state, id, 'net') ? `${escort!.by}帶${entryWho(state, id)}潛，借來的構裝槽只在這一場算數。` : `${escort!.by}借${entryWho(state, id)}武器構裝，只在這一場算數。`)).join('') : ''
-  const text = `${opt ? endSentence(causeOfOption(state, opt.label, k) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}`
+  const text = `${opt ? endSentence(causeOfOption(state, opt.label, k) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}${cut}`
   run.story.push(...nodeStory(k, state, l, opt))
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
   run.launch.push(launch)

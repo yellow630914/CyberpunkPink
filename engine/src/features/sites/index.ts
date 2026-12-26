@@ -31,6 +31,7 @@ import { onFloodStep } from './flood'
 import { answerAreaMove, areaInsideUses, areaOnSheet, areaStreetUses, areaUseHere, isAreaSetup, onBattleEnd, onEncounter, onTrap, startArea, thrownAreaDraft } from './areaRun'
 import { insideUses, placeName, startSite, streetUses, thrownDraft, useHere } from './enter'
 import { onSheet } from './floors'
+import { installLostPlace, lostPlaceDraft } from './lost'
 import type { SiteEntity } from './model'
 import { ACT_THROWN, ACTIVITY, KIND, OWNER, SITE_ALLOW, readRun, siteOf, siteProblems, siteReadyProblems, siteWarnings } from './model'
 import { answerMove } from './move'
@@ -102,10 +103,16 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
       if (!run) return
       // 在這裡接下的委託（任務點開的副本；v0.1.7 C4）：人暫時站在副本的地圖上，做完、撤退、失敗會放回來這一格，這一趟留著；副本裡的戰敗由副本自己收
       if (k.activity.get('commission')?.active(state)) return
+      // 那一處不在這份內容裡了（lost.ts；讀檔時正在戰鬥或委託裡，做完才收）
+      const lost = lostPlaceDraft(k, state)
+      if (lost) return [lost]
       const defeat = report.action === 'defeat.accept' || report.action === 'defeat.option'
       if (!defeat && state.maps.at?.map === run.map) return
       return [run.kind === 'area' ? thrownAreaDraft(k, state, run) : thrownDraft(k, state, run)]
     })
+
+    // 讀檔時站的那一處不在這份內容裡了：收掉這一趟、人回到街上（lost.ts；v0.1.7 SD-3）
+    installLostPlace(k)
 
     // 導演宣告的掛點：只認名字與格式（不 import director）
     const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void

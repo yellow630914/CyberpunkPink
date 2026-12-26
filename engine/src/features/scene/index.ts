@@ -65,6 +65,7 @@ import { sceneWindow } from './window'
 import { watchedNow } from './watch'
 import { installSceneAudience } from './audience'
 import { goalSourceOf, introOf } from './intro'
+import { installLostPosition } from './lost'
 import { grantsOf } from './mount'
 export type { SceneIntro } from './intro'
 export { INTRO_WEAR_MAX, causeText, goalSourceOf, introOf } from './intro'
@@ -868,6 +869,9 @@ export const sceneFeature: Feature = {
 
     // 掛點 scene.grants（0kn-S4）：身上掛著的東西（掛載）給的標籤；gear 的 wearing 與 cyberware 的 beast 問，場景回答
     k.hooks.on('scene.grants', OWNER, ({ state, actor }) => grantsOf(k, state, actor))
+
+    // 讀檔時這一場的體位不在內容裡了：換一個，不然畫面與每一步都做不下去（v0.1.7 SD-3；lost.ts）
+    installLostPosition(k)
 
     // 回到快照之後性經歷留著（工單；AI_TASKS 第 1 節：場景之後的紀錄不隨回退消失）
     k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => {

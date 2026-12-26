@@ -96,6 +96,8 @@ export function decayDraft(k: Kernel, state: GameState, from: GameTime, to: Game
   const hiding = crossings.map((c) => lyingLowAtHome(k, state, toMinutes(c)))
   const rows: Array<{ faction: string; from: number; to: number }> = []
   for (const faction of Object.keys(state.meters.hostility ?? {}).sort()) {
+    // 這份內容裡沒有的勢力（拿掉了世界包）：不動它、數字留著（寫一筆它的變更會整份不收，時間就再也過不去；v0.1.7 SD-3）
+    if (!k.content.has('faction', faction)) continue
     const start = meterOf(k, state, 'hostility', faction)
     if (start <= 0) continue
     // 下限照每一個週一那一刻算：有期限的下限在中間到期的話，到期之後的週一就往下掉

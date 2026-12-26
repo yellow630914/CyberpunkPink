@@ -73,6 +73,8 @@ export interface DefeatEventEntry extends ContentEntry {
   foes?: string[]
   /** 只在內海的戰鬥裡由勢力層挑到（事件本身寫的是網內的場面；0ma） */
   net?: boolean
+  /** 內容寫的是主角的橋：主角沒有橋時不挑它（v0.1.7） */
+  bridge?: boolean
 }
 
 /** 戰敗時多出來的一個選項（別的功能經 defeat.options 掛點給）。選了就套 changes、不進戰敗事件的內容。 */
@@ -246,6 +248,7 @@ export function entryProblems(e: Raw): string[] {
   if (e.cast !== undefined && !(Array.isArray(e.cast) && e.cast.every(isRec))) p.push('cast 要是登場角色（物件）的陣列')
   if (e.foes !== undefined && !(Array.isArray(e.foes) && e.foes.every(isText))) p.push('foes 要是敵人 id 的陣列（可以是空的）')
   if (e.net !== undefined && typeof e.net !== 'boolean') p.push('net 要是 true 或 false')
+  if (e.bridge !== undefined && typeof e.bridge !== 'boolean') p.push('bridge 要是 true 或 false')
   return p
 }
 
