@@ -40,7 +40,7 @@ export const LOG_TIER_CFG_DEFAULT: LogTierCfg = { min: LOG_TIER_DEFAULT, narrate
  */
 export const LOG_FIXED_TIER4: ReadonlySet<string> = new Set([
   'bill.due', 'bill.notice', 'bill.settle', 'contract.warn', 'contract.overdue', 'away.trouble', 'rewind', 'roster.leave', 'event.joe_leaves', 'roster.sunk',
-  'contract.sign', 'contract.end', 'contract.done', 'netrun.end', 'arena.result', 'save.repair', 'home.arrears',
+  'contract.sign', 'contract.end', 'contract.done', 'netrun.end', 'arena.result', 'save.repair', 'home.arrears', 'bill.repay',
 ])
 
 /** 預設層：完全相同的 action */

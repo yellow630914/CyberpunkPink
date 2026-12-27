@@ -6446,3 +6446,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4969 | 「一眼看出」：看不出什麼的人不列、都沒有就整欄不列；最敏感的部位寫得出來 | v0.1.7 重驗（F26） | `ui/tests/scene/fix-v017-f26-gate.test.ts` |
 | 4970 | 進場前先不做：那一則紀錄同一句只寫一次；真的有經過的戰報照畫 | v0.1.7 重驗（F26） | `ui/tests/scene/fix-v017-f26-gate.test.ts` |
 | 4971 | 「要先動手嗎」還沒選之前，這一段不結算 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
+| 4972 | 帳單的債可以一次還清本金；併進來的房租要先補繳，同一筆錢不付兩次 | v0.1.7（使用者 2026-12-27） | `engine/tests/features/fix-v017-f26.pack.test.ts`、`ui/tests/life/M2-ui-life.test.ts` |

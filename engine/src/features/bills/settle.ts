@@ -3,8 +3,8 @@
 // 規格：DOWNTIME 第 5 節；dev/adr/0016 第六節與 G3；dev/work/M2-bills.md。
 
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, crossings, effectCtx, fromMinutes, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
-import type { BillLine, PlanLine, SettledLine, WeekPlan } from './model'
+import { ActionBlocked, clone, crossings, effectCtx, formatAmount, fromMinutes, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
+import type { BillLine, Debt, PlanLine, Pool, SettledLine, WeekPlan } from './model'
 import { RECOVERY_EVENT, RECOVERY_POINT, STEPS, STEP_TEXT, billPreview, billRules, collectLines, currentLines, owedTotal, planWeek, readBills, weekOf, writeBills } from './model'
 
 // ---- 掛點（兩邊不互相 import：型別用 declare module 補在核心的掛點表上；別的功能直接 hooks.on 這兩個名字） ----
@@ -137,14 +137,15 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
 
 /**
  * report.before：別的功能自己付清了欠款（bills.writeoff；補繳房租）。銷掉之後沒有還沒併債的欠款、也沒有別的項目還欠著，就是還清了：
- * 欠繳歸零、因為欠債鎖住的解開，不用等下一個週一（v0.1.7 F26）。
+ * 欠繳歸零、因為欠債鎖住的解開，不用等下一個週一（v0.1.7 F26）。玩家還清一筆債（bills.repay）也一樣，只是併進來的債要全部還掉才算。
  */
 export function paidOff(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines?: string[] } | undefined {
-  if (!draft.changes.some((c) => c.op === 'bills.writeoff') || readBills(state).overdue === 0) return undefined
+  const repay = draft.changes.some((c) => c.op === 'bills.repay')
+  if ((!repay && !draft.changes.some((c) => c.op === 'bills.writeoff')) || readBills(state).overdue === 0) return undefined
   const after = clone(state)
   k.changes.applyAll(after, draft.changes)
   const b = readBills(after)
-  if (b.arrears > 0 || behindWeeks(k, after) > 0) return undefined
+  if (b.arrears > 0 || behindWeeks(k, after) > 0 || (repay && b.debts.some((d) => d.merged === true))) return undefined
   const changes: Change[] = [writeBills({ ...b, overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null }]
   if (!k.effects.has('cyber_lock')) return { changes }
   k.changes.applyAll(after, changes)
@@ -235,6 +236,51 @@ function noticeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime):
   if (p.stopsAt !== null) parts.push(`。會停在「${p.lines.find((l) => l.id === p.stopsAt)!.name}」`)
   parts.push('。')
   return draftOf(state, 'bill.notice', [], p.stopsAt === null ? 'enough' : 'short', parts.join(''))
+}
+
+// ---- 玩家還清一筆債（v0.1.7；使用者 2026-12-27） ----
+
+export interface DebtRow {
+  id: string
+  /** 帳單上那一列利息的 id（debt:<id>） */
+  line: string
+  /** 債主的名字 */
+  to: string
+  principal: number
+  pay: Pool
+  /** 現在還不了的原因；還得了是 null */
+  block: string | null
+}
+
+type Asker = Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeRules'>
+
+/**
+ * 還不了的原因。併進來的債（merged）裡可能有別的功能自己也記著的欠款（房租）：要先在那邊補繳（補繳的錢從這筆本金扣），再還剩下的；
+ * 先還債的話，之後補繳房租會把同一筆錢再付一次。
+ */
+function repayBlock(k: Asker, state: GameState, d: Debt): string | null {
+  if (d.merged === true) {
+    const behind = currentLines(k, state).filter((l) => (l.behind ?? 0) > 0)
+    if (behind.length > 0) return `這筆債裡有${behind.map((l) => l.name).join('、')}：先補繳，補繳的錢會從本金扣掉，再還剩下的。`
+  }
+  const have = state.money[d.pay]
+  return have < d.principal ? `還清要 ${formatAmount(d.principal)}（${POOL_NAME[d.pay]}），現在有 ${formatAmount(have)}。` : null
+}
+
+/** 現在欠的每一筆債：本金多少、從哪一種錢還、還不還得了。 */
+export function debtRows(k: Asker, state: GameState): DebtRow[] {
+  return readBills(state).debts.map((d) => ({
+    id: d.id, line: `debt:${d.id}`, to: k.content.get<ContentEntry & { name?: string }>('faction', d.to)?.name ?? d.to, principal: d.principal, pay: d.pay, block: repayBlock(k, state, d),
+  }))
+}
+
+/** 一次還清一筆債的本金：照那筆債收的錢種扣，之後沒有利息。查不到、還不起丟 ActionBlocked。 */
+export function repayDebt(k: Asker, state: GameState, id: string): ReportDraft {
+  const row = debtRows(k, state).find((x) => x.id === id)
+  if (!row) throw new ActionBlocked('這筆債已經不在了。')
+  if (row.block) throw new ActionBlocked(row.block)
+  return draftOf(state, 'bill.repay', [{ op: row.pay, delta: -row.principal }, { op: 'bills.repay', debt: id }], 'paid',
+    `你還清了欠${row.to}的 ${formatAmount(row.principal)}（${POOL_NAME[row.pay]}），之後不再收這筆的利息。`)
 }
 
 // ---- 玩家改設定 ----

@@ -317,6 +317,22 @@ describe('每週帳單（引擎的 bills）', () => {
     expect(slopeCells(e.bills.preview()).find((c) => c.now)).toBeTruthy()
   })
 
+  it('不變式 4972：債的那一列寫出本金與「還清」；錢不夠灰掉寫原因，還完那一列不見', async () => {
+    const { e, pinia } = await rentAndCross(0)
+    e.ledger([{ op: 'cred', delta: -e.money.cred }, { op: 'bills.debt', to: 'eden', principal: 1200, rate: 0.05, pay: 'cred' } as never])
+    const d = e.bills.debts()[0]!
+    expect(d.block).toContain('還清要 1,200')
+    const text = strip(await html(pinia, BillsDialog))
+    expect(text).toContain('本金 1,200')
+    expect(text).toContain('還清')
+    e.ledger([{ op: 'cred', delta: 1500 }])
+    expect(e.bills.debts()[0]!.block).toBeNull()
+    expect((await e.bills.repay(d.id)).status).toBe('applied')
+    expect(e.money.cred).toBe(300)
+    expect(e.bills.debts()).toEqual([])
+    expect(strip(await html(pinia, BillsDialog))).not.toContain('本金')
+  })
+
   it('下坡路四格：現在在哪一格、付不清會走到哪一格都是引擎的', async () => {
     const { e } = await rentAndCross(0)
     e.ledger([{ op: 'cred', delta: -e.money.cred }, { op: 'cash', delta: -e.money.cash }])

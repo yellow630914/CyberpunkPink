@@ -9,7 +9,7 @@
 //   掛點  bill.collect、bill.settled（這個功能宣告，型別在 settle.ts；別的功能直接 hooks.on，不 import 這裡）
 //   掛鉤  time.passed（順序 10）：週一 06:00 的結算、週日 20:00 的提醒；人在副本裡（commission 活動進行中）先記成到期，出來之後的下一次才結（G3）
 //         report.before（補繳銷帳之後還清了：欠繳歸零、解鎖）；save.loaded（舊存檔的欠繳週數對齊住處記的；v0.1.7 F26）
-//   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 的補繳房租用）
+//   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 的補繳房租用）、bills.repay（玩家一次還清一筆債）
 //   效果  bill：{ item, amount }（這一週那一項加減，不超過那一項的一半）或 { name, amount, weeks, pay }（加一個新的項目）；
 //         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）；
 //         debt_contract：{}（把帳單欠的全部簽成一份債務契約，帳單這一邊銷掉；回收員事件的「簽字」用）
@@ -17,14 +17,14 @@
 //   掛點（導演宣告的）director.bind：回收員那一件的 $debt 是現在真的欠多少
 //         bill_item { name }：有一筆叫這個名字的臨時項目正在付（玩家停掉的不算）；事件用它「已經有這筆帳單就不再出」、home 用它算保護費的看門
 //   狀態  state.ext.bills（形狀見 model.ts 的 BillsState）；旗標 bill_overdue（欠繳週數）、bill_step（下坡走到哪一步）給事件與之後的功能接
-// 報告：bill.settle（downtime；每一項付了多少、欠多少，帶觸發點 weekly { overdue }）、bill.notice（週日晚上的提醒，不擋）、bill.set（玩家改設定）、bill.due（人在副本裡先記著）。
-// 對外：billPreview、setBill、settleDraft、weeklyDrafts、planWeek、currentLines、readBills、billRules、overdueWeeks。
+// 報告：bill.settle（downtime；每一項付了多少、欠多少，帶觸發點 weekly { overdue }）、bill.notice（週日晚上的提醒，不擋）、bill.set（玩家改設定）、bill.repay（玩家還清一筆債的本金）、bill.due（人在副本裡先記著）。
+// 對外：billPreview、setBill、debtRows、repayDebt、settleDraft、weeklyDrafts、planWeek、currentLines、readBills、billRules、overdueWeeks。
 //
 // 付不出來的後果（M4-followups；settle.ts 的 stepEffects）：欠繳第 1 週發效果 cyber_lock { on: true, why: 'debt' }（不給選擇器）、補繳之後 { on: false, why: 'debt' }、
 //   第 4 週起排事件 hm_door_eden_recovery（event_seed ＋ 觸發點 bill_recovery）讓回收員上門，不自動簽（v0.1.7 F18）；效果沒人註冊就照舊只留旗標（bill_step）與觸發點。bill.settled 的行多 why（stopped、grace）。
 //
 // 不在這裡（DOWNTIME 第 5 節）：四個快捷的檔位（只有倍率）、換門鎖的後果（只留旗標與觸發點）、
-// 帳戶被凍結、洗錢補差額、債的還款。
+// 帳戶被凍結、洗錢補差額。
 
 import type { Change, Condition, Effect, EffectCtx, EffectStepCtx, Feature, GameState, Kernel } from '../../core'
 import { clone, effectLevel, formatAmount, isSafeInt, moneyCap, toMinutes } from '../../core'
@@ -35,9 +35,9 @@ import { pendingAnswer } from './pending'
 
 export { DEFAULT_BILL_RULES, STEPS, STEP_TEXT, billPreview, billRules, blankBills, collectLines, currentLines, nextMondayMinutes, planWeek, readBills, weekOf } from './model'
 export type { BillLine, BillPreview, BillRules, BillsState, Debt, ExtraItem, PayWith, PlanLine, SettledLine, WeekPlan } from './model'
-export { setBill, settleDraft, weeklyDrafts } from './settle'
+export { debtRows, repayDebt, setBill, settleDraft, weeklyDrafts } from './settle'
 export { pendingAnswer as billsPending } from './pending'
-export type { BillSetting } from './settle'
+export type { BillSetting, DebtRow } from './settle'
 
 /** 現在欠繳幾週（沒裝這個功能、沒欠是 0）。 */
 export const overdueWeeks = (state: Pick<GameState, 'ext'>): number => readBills(state).overdue
@@ -61,6 +61,7 @@ export const billsFeature: Feature = {
   install(k: Kernel) {
     // 玩家改帳單的付法（用現金、不付了）：設定，不寫正文、不算一樓（M7-quiet-moves）
     k.chainRoutes.route({ action: 'bill.set', chain: 'daily', owner: OWNER })
+    k.chainRoutes.route({ action: 'bill.repay', chain: 'daily', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     // ---- 變更（效果的結果；結算與玩家的設定整份寫 ext） ----
@@ -118,6 +119,20 @@ export const billsFeature: Feature = {
         store(state, b)
       },
       describe: (c) => `帳單：銷掉欠款 ${c.amount}`,
+    })
+    // 還清一筆債（v0.1.7；使用者 2026-12-27）：本金付掉，那一筆拿掉，下一週起沒有利息。還了多少、還得起嗎由 repayDebt 查。
+    k.changes.register<Change & { debt: string }>({
+      op: 'bills.repay', owner: OWNER,
+      validate: (s, c) => (isText(c.debt) && readBills(s).debts.some((d) => d.id === c.debt) ? [] : ['debt 要是現在還欠著的一筆債的 id']),
+      apply(state, c) {
+        const b = readBills(state)
+        b.debts = b.debts.filter((d) => d.id !== c.debt)
+        b.stopped = b.stopped.filter((x) => x !== `debt:${c.debt}`)
+        delete b.grace[`debt:${c.debt}`]
+        delete b.tweaks[`debt:${c.debt}`]
+        store(state, b)
+      },
+      describe: () => '帳單：還清一筆債',
     })
     // 預設的付法（0f9；開局的錢全是現金晶片，收現金的房租預設用現金付）：和玩家在帳單視窗按「用現金付」同一件事，只是由別的功能在開局時替玩家設好。
     // 只動 cash 清單，不查那一項現在有沒有（開局那一刻家剛換好）；不收現金的項目照舊由 setBill 擋，這裡由呼叫的人先查。

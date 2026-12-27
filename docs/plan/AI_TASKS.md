@@ -669,7 +669,7 @@
 |---|---|---|
 | home | `home.enter`、`home.exit` | 進門、出門 |
 | npcs | `npc.call`、`npc.watch`、`npc.memory`、`npc.rel`、`npc.life_rules` | 改稱呼、關注、改記憶與刪記憶、關係標籤（改、確認、不採用）、NPC 日子的規則 |
-| bills | `bill.set` | 帳單改用現金付、這一項不付了 |
+| bills | `bill.set`、`bill.repay` | 帳單改用現金付、這一項不付了；還清一筆債的本金 |
 | creation | `creation.private` | 建角之後改私處 |
 | quest | `quest.seen` | 翻日誌（條目標成看過） |
 | media | `media.rec`、`media.retitle` | 錄影開關、改片的標題與簡介 |

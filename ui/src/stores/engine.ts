@@ -124,8 +124,8 @@ import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, Routes
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
 import { dealInput as npcDealInput } from '@engine/src/features/npcs'
 import type { FormResult, MoreTextMode, MoreTextResult } from '@engine/src'
-import { billPreview, setBill } from '@engine/src/features/bills'
-import type { BillPreview, BillSetting } from '@engine/src/features/bills'
+import { billPreview, debtRows, repayDebt, setBill } from '@engine/src/features/bills'
+import type { BillPreview, BillSetting, DebtRow } from '@engine/src/features/bills'
 import { jobsHere, shift as workShift, shiftBlock as workShiftBlock } from '@engine/src/features/work'
 import type { JobView } from '@engine/src/features/work'
 import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, sleepLengths, sleepOptions } from '@engine/src/features/rest'
@@ -2688,6 +2688,13 @@ export const useEngine = defineStore('engine', () => {
     lock: (): string | null => { void state.value; return game.blockOf('commit:bill.set') },
     /** 一項改成用現金付、或這一項不付了 */
     set: (item: string, patch: BillSetting) => commitDrafts(() => setBill(game.k, game.state, item, patch), '帳單'),
+    /** 現在欠的每一筆債：本金、從哪一種錢還、還不了的原因（副本裡不能還也算） */
+    debts: byState((): DebtRow[] => {
+      const lock = game.blockOf('commit:bill.repay')
+      return debtRows(game.k, game.state).map((d) => ({ ...d, block: lock ?? d.block }))
+    }),
+    /** 一次還清一筆債的本金 */
+    repay: (id: string) => commitDrafts(() => repayDebt(game.k, game.state, id), '還債'),
     /** 最近一份結算的報告（bill.settle）；還沒結過是 null。每一項付了多少、欠多少在 timeline 的 data */
     lastSettle: (): Report | null => {
       const list = state.value.reports

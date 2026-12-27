@@ -1,5 +1,5 @@
 // v0.1.7 F26：欠租滿四週（正常過週、不擺欠繳週數）回收員真的來；寬限的那一週不歸零；補繳就還清；舊存檔對齊；
-// 討債的人與開打的對手一致；住處被鎖的那一覺寫明原因；夥伴的起始裝備舊存檔補發。讀正式內容包。不變式 4964～4967。
+// 討債的人與開打的對手一致；住處被鎖的那一覺寫明原因；夥伴的起始裝備舊存檔補發。讀正式內容包。不變式 4964～4967、4972。
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +8,7 @@ import { RULES_PACK } from '../../data'
 import type { Change, Report } from '../../src'
 import { Game, clone, effectCtx } from '../../src'
 import { allFeatures } from '../../src/features'
-import { billPreview, billsPending, readBills } from '../../src/features/bills'
+import { billPreview, billsPending, debtRows, readBills, repayDebt } from '../../src/features/bills'
 import type { CreationDraft } from '../../src/features/creation'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import { eventView } from '../../src/features/director'
@@ -210,4 +210,59 @@ it('不變式 4967：F26：招募進來的零有槍，現實戰會開；舊存�
   expect(guns(l)).toEqual(['通用手槍框 初版'])
   const again = load(l)
   expect(again.state.inventory.length).toBe(l.state.inventory.length)
+})
+
+describe('不變式 4972：帳單的債可以一次還清本金，同一筆錢不付兩次', () => {
+  const rich = (g: Game, n = 50_000): void => put(g, [{ op: 'cash', delta: n }, { op: 'cred', delta: n }] as never)
+  const debt = (g: Game, amount: number, to = 'eden'): void => put(g, [{ op: 'bills.debt', to, principal: amount, rate: 0.05, pay: to === 'rouge' ? 'cash' : 'cred' }] as never)
+
+  it('事件給的債：照它收的錢種扣掉本金，利息那一列不見；別筆不動、欠繳不動；再還一次不成立', () => {
+    const g = formal()
+    monday(g, 1)
+    debt(g, 2000); debt(g, 300, 'rouge')
+    const [a, b] = debtRows(g.k, g.state)
+    expect(a).toMatchObject({ principal: 2000, pay: 'cred' })
+    expect(a!.block).toContain('還清要 2,000（帳戶）')
+    expect(() => repayDebt(g.k, g.state, a!.id)).toThrow()
+    rich(g)
+    const before = { ...g.state.money }
+    g.commit(repayDebt(g.k, g.state, a!.id))
+    expect([before.cred - g.state.money.cred, before.cash - g.state.money.cash]).toEqual([2000, 0])
+    expect(billPreview(g.k, g.state).lines.map((l) => l.id)).not.toContain(a!.line)
+    expect(debtRows(g.k, g.state).map((x) => x.id)).toEqual([b!.id])
+    expect(readBills(g.state).overdue).toBe(1)
+    expect(() => repayDebt(g.k, g.state, a!.id)).toThrow('這筆債已經不在了')
+    g.commit(repayDebt(g.k, g.state, b!.id))
+    expect(before.cash - g.state.money.cash).toBe(300)
+  })
+
+  it('併進來的房租：要先補繳，補繳扣本金；全部付出去的錢剛好是欠的', () => {
+    const g = formal()
+    monday(g, 1); monday(g, 2); monday(g, 3)
+    const owed = readBills(g.state).debts[0]!.principal
+    rich(g)
+    expect(debtRows(g.k, g.state)[0]!.block).toContain('先補繳')
+    const before = g.state.money.cred + g.state.money.cash
+    g.commit(payArrearsDraft(g.k, g.state))
+    const left = debtRows(g.k, g.state)[0]
+    if (left) {
+      expect(left.block).toBeNull()
+      g.commit(repayDebt(g.k, g.state, left.id))
+    }
+    expect(before - g.state.money.cred - g.state.money.cash).toBe(owed)
+    expect(readBills(g.state)).toMatchObject({ overdue: 0, arrears: 0, debts: [] })
+  })
+
+  it('欠的不是房租：還清事件的債不算還清欠繳；併進來的那筆還完才歸零、旗標拿掉', () => {
+    const g = formal()
+    debt(g, 100)
+    put(g, [{ op: 'ext', key: 'bills', value: { ...readBills(g.state), overdue: 3, debts: [...readBills(g.state).debts, { id: 'd99', to: 'eden', principal: 700, rate: 0.05, pay: 'cred', merged: true }] } }, { op: 'flag', key: 'bill_overdue', value: 3 }, { op: 'flag', key: 'bill_step', value: 'debt' }] as never)
+    rich(g)
+    const [a, m] = debtRows(g.k, g.state)
+    g.commit(repayDebt(g.k, g.state, a!.id))
+    expect(readBills(g.state).overdue).toBe(3)
+    g.commit(repayDebt(g.k, g.state, m!.id))
+    expect(readBills(g.state).overdue).toBe(0)
+    expect([g.state.flags.bill_overdue, g.state.flags.bill_step]).toEqual([undefined, undefined])
+  })
 })
