@@ -125,7 +125,7 @@ export function deadFailEndings(packId: string, quest: ContentEntry, design: Pic
   return (error ? dead.slice(0, 1) : dead).map((e): DesignerProblem => {
     const id = String(e.id), title = String(e.title ?? '') || id
     const why = `沒有任何任務點走得到${error ? '，系列裡接在這條任務失敗之後的永遠不會開' : ''}`
-    const at = fail ? { path: `${fail.path}.fail_ends`, ai: `把這裡的 fail_ends 寫成 ${id}，fail 寫一句失敗了怎麼樣`, player: '這裡失敗之後改成走到它' }
+    const at = fail ? { path: `${fail.path}.fail_ends`, ai: `把這裡的 fail_ends 寫成 ${id}、retry 寫 false，fail 寫一句失敗了怎麼樣`, player: '這裡失敗之後改成走到它' }
       : pick ? { path: `${pick.path}.ends`, ai: `把這裡的 ends 寫成 ${id}，success 照這個結局寫`, player: '這裡選了之後改成走到它' }
         : { path: `endings[${recs(quest.endings).indexOf(e)}]`, ai: '把後面的一個任務點的 kind 改成 check、combat 或 choice，才失敗得了', player: '每一點都只有劇情，要有一點會失敗' }
     const shown = `${plainPath(at.path, design)}：失敗的結局「${title}」${why}。${at.player}。`

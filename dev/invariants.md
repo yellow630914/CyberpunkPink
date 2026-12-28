@@ -6563,3 +6563,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5086 | 簽約的旗標和正式內容立的是同一個（`pth_idol_signed`）；簽了的主角唱不了「唱出來」，隊友照唱 | v0.1.8 G12 | `engine/tests/features/fix-v018-g12.test.ts` |
 | 5087 | 隊上有人會、選的是片，素材庫才有「唱出來」；預估的數字和唱完的一致；沒有人會時右欄不變 | v0.1.8 G12 | `ui/tests/media/fix-v018-g12-sing.test.ts` |
 | 5088 | 先看哪一位中間人問引擎的 `firstFixer`，結果和以前一樣 | v0.1.8 G12 | `ui/tests/media/fix-v018-g12-sing.test.ts` |
+| 5089 | 保底事件還沒答過，隔一天條件成立時再保證遇到 | v0.1.8 F1 | `engine/tests/features/fix-v018-f1-again.test.ts` |
+| 5090 | 內建的保底事件都不走這一條 | v0.1.8 F1 | `engine/tests/features/fix-v018-f1-again.test.ts` |
+| 5091 | 「任一」的任務點，做完一條其餘的收起來 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5092 | 失敗的句子與失敗之後能不能再試分開寫 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5093 | 寫事件的請求講後面哪幾件看它的成功或失敗 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5094 | 整組檢查提醒接不下去的與好感不夠的，不擋也不回送 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5095 | 任務設計師的請求講人與主角在哪；一段目錄只有一個結尾 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5096 | 失敗之後「可以再試」「算做完」「結局」選得到，和失敗的句子分開 | v0.1.8 F1 | `ui/tests/editor/fix-v018-f1-retry-ui.test.ts` |

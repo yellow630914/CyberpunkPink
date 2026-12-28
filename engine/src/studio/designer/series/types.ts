@@ -18,7 +18,7 @@ export const SERIES_FEEDBACK_MAX = 1
 /** 接在事件後面、不分成功失敗的：前一件沒答過時，好感到「自己的門檻＋這麼多」也算數；沒寫門檻的用 SERIES_SKIP_AFFINITY。 */
 export const SERIES_SKIP_EXTRA = 20
 export const SERIES_SKIP_AFFINITY = 40
-/** 系列的事件在隨機池裡的權重（玩家選了「做別的」之後，保底已經用掉，靠它再遇到）。 */
+/** 系列的事件在隨機池裡的權重（遇到主要靠保底：還沒答過的，隔一天條件成立時會再保證一次）。 */
 export const SERIES_EVENT_WEIGHT = 100
 /** stale、errors 與放進世界包的清單裡，新的人物與整份大綱用的代號（大綱自己的代號不會有 @，撞不到）。 */
 export const SERIES_PERSON_KEY = '@person'

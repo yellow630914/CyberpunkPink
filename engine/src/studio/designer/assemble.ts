@@ -6,7 +6,7 @@ import { SEGMENT_IDS } from '../../core'
 import type {
   DesignerCatalog, DesignerEffect, DesignerNode, DesignerOption, DesignerOutline, DesignerPlace, DesignerScene, DesignerSettings, DesignerSlot, DesignerSlotReward,
 } from '../../shell/ai/questDesigner'
-import { DESIGNER_EFFECTS, resolvePlaces } from '../../shell/ai/questDesigner'
+import { DESIGNER_EFFECTS, canRetry, resolvePlaces } from '../../shell/ai/questDesigner'
 import { uniqueId } from '../world/view'
 
 type Rec = Record<string, unknown>
@@ -80,6 +80,37 @@ export const someTimes = (time: readonly string[] | undefined): boolean => time 
 /** 那一區比敵人的範圍低時壓到那一區的等級（v0.1.8 S4）；不用壓就是 undefined（遊戲自己照那一區打，最高到他的範圍）。組裝與目錄（catalog.ts）都用這一條。 */
 export const pressedGrade = (here: number | undefined, low: number | undefined): number | undefined => (here !== undefined && low !== undefined && here < low ? here : undefined)
 
+/** 「任一」的接點：前面有好幾點、做完任一個就開。 */
+const anyJoin = (b: DesignerOutline['beats'][number]): boolean => b.need === 'any' && b.after.length > 1
+
+/**
+ * 任一的接點做完一條，其餘的收起來（遊戲現成的 missable：做完的那一點立了旗標，寫在 closed_by 的點就關掉）。
+ * 收得起來的是後面全部接在含這一點的「任一」上的點，和只通往那些點的前幾步；別處還用得到的、這一點自己的前面幾步不收。
+ */
+function missableOf(outline: DesignerOutline, nodeIdOf: ReadonlyMap<string, string>, flagOf: (key: string) => string): Rec[] {
+  const beats = outline.beats.map((b) => ({ ...b, after: [...new Set(b.after.filter((k) => nodeIdOf.has(k)))] }))
+  const next = new Map(beats.map((b) => [b.key, beats.filter((x) => x.after.includes(b.key))]))
+  const before = (key: string, seen = new Set<string>()): Set<string> => {
+    for (const k of beats.find((b) => b.key === key)?.after ?? []) if (!seen.has(k)) { seen.add(k); before(k, seen) }
+    return seen
+  }
+  const closers = new Map<string, string[]>()
+  for (const done of beats) {
+    if (!next.get(done.key)!.some(anyJoin)) continue
+    const mine = before(done.key), shut = new Set<string>()
+    for (let grew = true; grew;) {
+      grew = false
+      for (const b of beats) {
+        const after = next.get(b.key)!
+        if (b.key === done.key || shut.has(b.key) || mine.has(b.key) || after.length === 0 || before(b.key).has(done.key)) continue
+        if (after.every((x) => shut.has(x.key) || (anyJoin(x) && x.after.includes(done.key)))) { shut.add(b.key); grew = true }
+      }
+    }
+    for (const key of shut) closers.set(key, [...(closers.get(key) ?? []), flagOf(done.key)])
+  }
+  return beats.filter((b) => closers.has(b.key)).map((b) => ({ node: nodeIdOf.get(b.key)!, closed_by: closers.get(b.key)! }))
+}
+
 /** 組裝要看的目錄：區與敵人的等級、街區與要地在哪一區。 */
 export type FoeCatalog = Pick<DesignerCatalog, 'districts' | 'blocks' | 'sites' | 'enemies'>
 
@@ -118,9 +149,9 @@ export function assembleQuest(
   }
 
   /** 一個點（或選項）的成功與失敗兩邊 */
-  const sides = (key: string, d: Pick<DesignerOption, 'success' | 'fail' | 'ends' | 'fail_ends'>, reward: DesignerSlotReward | undefined): Rec => {
+  const sides = (key: string, d: Pick<DesignerOption, 'success' | 'fail' | 'retry' | 'ends' | 'fail_ends' | 'check' | 'fight'>, reward: DesignerSlotReward | undefined): Rec => {
     const leaf = !referenced.has(key)
-    const hasFail = d.fail !== '' || d.fail_ends !== ''
+    const risky = d.check.attr !== '' || d.fight.foes.length > 0
     const win: Rec = {}
     if (d.success !== '') win.text = d.success
     if (!leaf) win.set_flags = [flagOf(key)]
@@ -128,7 +159,10 @@ export function assembleQuest(
     if (complete) win.complete = complete
     Object.assign(win, rewardPart(reward))
     const out: Rec = { success: win }
-    if (hasFail) {
+    if (canRetry(d)) {
+      // 可以再試：遊戲現成的 fail.retry（那一句照念，任務點還開著）。舊稿什麼都沒寫的不用寫，沒有 fail 就是可以再試
+      if (risky && d.retry === true) out.fail = { ...(d.fail !== '' ? { text: d.fail } : {}), retry: true }
+    } else if (risky || d.fail !== '' || d.fail_ends !== '') {
       const lose: Rec = {}
       if (d.fail !== '') lose.text = d.fail
       if (!leaf && d.fail_ends === '') lose.set_flags = [flagOf(key)]
@@ -160,7 +194,7 @@ export function assembleQuest(
     const need = b.after.filter((k) => nodeIdOf.has(k))
     // 任一個就開的寫 flags_any；時段寫成核心條件 time（六個都有等於不限）
     const requires: Rec = {
-      ...(need.length > 0 ? { [b.need === 'any' && need.length > 1 ? 'flags_any' : 'flags']: need.map(flagOf) } : {}),
+      ...(need.length > 0 ? { [anyJoin({ ...b, after: need }) ? 'flags_any' : 'flags']: need.map(flagOf) } : {}),
       ...(someTimes(b.time) ? { time: { segment: [...b.time!] } } : {}),
     }
     if (Object.keys(requires).length > 0) node.requires = requires
@@ -204,6 +238,8 @@ export function assembleQuest(
   if (adult) quest.tags = [...settings.tags]
   quest.start = startOf(outline)
   quest.nodes = questNodes
+  const missable = missableOf(outline, nodeIdOf, flagOf)
+  if (missable.length > 0) quest.missable = missable
   quest.endings = endings
   return quest as ContentEntry
 }

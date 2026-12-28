@@ -112,7 +112,7 @@ describe('不變式 5040：事件的「先不要」選了等於還沒遇過，�
     expect(errorsOf({ ...withLater({ hint: '有人看過他。' }), key: 'old' })).toContain('一次機會')
   })
 
-  it('接線：不立旗標、不揭線索；選了之後當天再走過去不會再跳，隔幾天還會遇到，後面那幾件沒開', () => {
+  it('接線：不立旗標、不揭線索；選了之後當天再走過去不會再跳，隔一天還會遇到，後面那幾件沒開', () => {
     const d = { ...written(), events: { ...written().events, meet: withLater() } }
     const { entries, ids } = sd6.assembleSeries(worldView(), d)
     const event = entries.find((e) => e.key === 'meet')!.entry as Rec
@@ -124,13 +124,9 @@ describe('不變式 5040：事件的「先不要」選了等於還沒遇過，�
     expect(Object.keys(g.state.flags).filter((k) => k.startsWith('s:'))).toEqual([])
     commit(g, [{ op: 'location', to: { district: 'hive', block: 'b_hive_tower4' } }])
     for (let i = 0; i < 6; i++) { expect(visit(g, 'street')).not.toBe(id); closed(g) }
-    let again = false
-    for (let day = 0; day < 20 && !again; day++) {
-      commit(g, [{ op: 'time', minutes: 1440 }]); closed(g)
-      again = visit(g, 'street') === id
-      if (again) { expect(day).toBeGreaterThan(0); expect(eventView(g.k, g.state)!.options.map((o: Rec) => o.id)).toContain('o1') } else closed(g)
-    }
-    expect(again).toBe(true)
+    commit(g, [{ op: 'time', minutes: 1440 }]); closed(g)
+    expect(visit(g, 'street')).toBe(id)
+    expect(eventView(g.k, g.state)!.options.map((o: Rec) => o.id)).toContain('o1')
   })
 
   it('接在失敗之後：先不要那一格留著的檢定不算', () => {

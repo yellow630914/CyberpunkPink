@@ -763,6 +763,7 @@
             "options": [],
             "success": "你記下何伯說的地方，往市場走。",
             "fail": "",
+            "retry": false,
             "ends": "",
             "fail_ends": ""
           },
@@ -793,6 +794,7 @@
                 },
                 "success": "阿蓮說那人住在四號塔，鑰匙已經還給管理室了。",
                 "fail": "阿蓮只是聳肩，說不記得了。",
+                "retry": false,
                 "ends": "",
                 "fail_ends": ""
               },
@@ -810,12 +812,14 @@
                 },
                 "success": "阿蓮收下鈔票，說鑰匙被送去管理室了。",
                 "fail": "",
+                "retry": false,
                 "ends": "",
                 "fail_ends": ""
               }
             ],
             "success": "",
             "fail": "",
+            "retry": false,
             "ends": "",
             "fail_ends": ""
           },
@@ -834,6 +838,7 @@
             "options": [],
             "success": "鎖開了，你把鑰匙交還何伯。",
             "fail": "鎖芯卡住了，鑰匙折在裡面。",
+            "retry": false,
             "ends": "found",
             "fail_ends": "lost"
           }

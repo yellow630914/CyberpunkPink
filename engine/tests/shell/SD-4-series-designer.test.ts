@@ -145,9 +145,9 @@ describe('不變式 4902：系列設計師的請求與格式', () => {
     expect(seriesBrief(PLAN, CATALOG, 'q1')).toBe(`${seriesPlanText(PLAN, CATALOG)}\n現在要寫的是第 2 件：任務「標題q1」。`)
     expect(seriesBrief(PLAN, CATALOG, 'nope')).toBe('')
   })
-  it('這一批的每一行講要不要 hint、後面有沒有接在失敗之後的', () => {
+  it('這一批的每一行講要不要 hint、後面哪幾件看它的成功或失敗', () => {
     const plan = { ...PLAN, items: [PLAN.items[0]!, item('e4', 'event', { after: ['e1'], on: 'bad' }), PLAN.items[3]!] }
-    expect(sectionOf(preview(eventsIn({ plan, keys: ['e1', 'e3'] })).request, 'batch')).toBe('e1：第 1 件「標題e1」（後面有一件接在失敗之後，要有帶檢定的選項）\ne3：第 3 件「標題e3」（要寫 hint）')
+    expect(sectionOf(preview(eventsIn({ plan, keys: ['e1', 'e3'] })).request, 'batch')).toBe('e1：第 1 件「標題e1」（失敗才開第 2 件，要有帶檢定的選項；成功了後面全都走不到）\ne3：第 3 件「標題e3」（要寫 hint）')
   })
 })
 

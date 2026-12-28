@@ -22,6 +22,7 @@ const deepFreeze = <T,>(v: T): T => {
   if (v && typeof v === 'object') { for (const x of Object.values(v as Rec)) deepFreeze(x); Object.freeze(v) }
   return v
 }
+const errorsIn = (d: SeriesDesign) => d.problems.filter((p) => p.problem.level === 'error')
 const frozen = (d: SeriesDesign): SeriesDesign => deepFreeze(json(d))
 const newGame = (byTask: Record<string, FakeScriptEntry[]> = {}) => {
   const fake = new FakeProvider({ byTask })
@@ -140,13 +141,13 @@ describe('不變式 4939：新的人物和系列一起放進世界包；id 不�
 
   it('整組檢查包含他：沒有錯；他有錯時算在他頭上，別件連帶的不列，也不送 AI', async () => {
     const d = withPerson()
-    expect(sd8.checkSeries(worldCtx(), PACK, frozen(d)).problems).toEqual([])
+    expect(errorsIn(sd8.checkSeries(worldCtx(), PACK, frozen(d)))).toEqual([])
     const all = checkWorld(put(worldCtx(), sd8.assembleSeries(worldView(), d).entries))
     expect(all.problems.filter((p) => p.pack === PACK && p.level === 'error')).toEqual([])
     const young = sd8.checkSeries(worldCtx(), PACK, frozen({ ...d, person: { ...AHSU, age: 17 } }))
-    expect([...new Set(young.problems.map((p) => p.key))]).toEqual([series.SERIES_PERSON_KEY])
-    expect(young.problems[0]!.shown).toContain('「阿絮」')
-    expect(young.problems[0]!.shown).toContain('年齡')
+    expect([...new Set(errorsIn(young).map((p) => p.key))]).toEqual([series.SERIES_PERSON_KEY])
+    expect(errorsIn(young)[0]!.shown).toContain('「阿絮」')
+    expect(errorsIn(young)[0]!.shown).toContain('年齡')
     const { fake, game } = newGame()
     await sd8.runSeriesFix(game, worldCtx(), PACK, frozen({ ...d, person: { ...AHSU, age: 17 } }))
     expect(fake.requests).toEqual([])
@@ -156,7 +157,7 @@ describe('不變式 4939：新的人物和系列一起放進世界包；id 不�
     const d = withPerson()
     d.events.regret!.options[1]!.success = [{ kind: 'item', who: '', amount: 0, item: 'it_nope', qty: 1 }]
     const r = sd8.checkSeries(worldCtx(), PACK, d)
-    expect(r.problems.map((p) => p.key)).toEqual(['regret'])
+    expect(errorsIn(r).map((p) => p.key)).toEqual(['regret'])
     expect(JSON.stringify(r.problems.map((p) => [p.line, p.shown]))).not.toContain('npc_ahsu')
   })
 })

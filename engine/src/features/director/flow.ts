@@ -10,11 +10,11 @@
 // 回合的記號是那個行動的報告 id，存在 state.ext.director.turn。
 
 import type { Change, GameState, GameTime, Kernel, Launch, ReportDraft, ReportTrigger } from '../../core'
-import { ActionBlocked, clone, deriveRng, effectCtx, fromMinutes, isRecord, toMinutes, weeklyCrossings } from '../../core'
+import { ActionBlocked, clone, deriveRng, effectCtx, fromMinutes, isRecord, segmentDayOf, toMinutes, weeklyCrossings } from '../../core'
 import { eventOpenable } from './cast'
 import type { DirectorState, EventEntry, EventRules, Queued, Scope } from './model'
 import {
-  EVENT_KIND, EXT, atOwnHome, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, peopleHere, scopeCountToday, scopeOf, scopesOf,
+  EVENT_KIND, EXT, GUARANTEE_AGAIN_DAYS, answerFlags, atOwnHome, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, peopleHere, scopeCountToday, scopeOf, scopesOf,
 } from './model'
 import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
@@ -219,10 +219,23 @@ export function previewScope(k: Kernel, state: GameState, scopeId: string, point
   return { chance: prob, events }
 }
 
-/** 還欠著保底的事件 id（guarantee_once 而且還沒放行過；沒有就是空的）。 */
-function guaranteeOwed(k: Kernel, d: DirectorState): Set<string> {
+/**
+ * 還欠著保底的事件 id：guarantee_once 而且還沒放行過；或放行過、隔了 GUARANTEE_AGAIN_DAYS 天、它自己的「答過了」旗標還沒立（again；選了「先不要」「做別的」）。
+ */
+function guaranteeOwed(k: Kernel, state: GameState, d: DirectorState, at: GameTime): { owed: Set<string>; again: Set<string> } {
   const done = d.guaranteed ?? []
-  return new Set(k.content.list<EventEntry>(EVENT_KIND).filter((e) => e.guarantee_once === true && !done.includes(e.id)).map((e) => e.id))
+  const today = segmentDayOf(at, k.timeRules)
+  const owed = new Set<string>(), again = new Set<string>()
+  for (const e of k.content.list<EventEntry>(EVENT_KIND)) {
+    if (e.guarantee_once !== true) continue
+    if (!done.includes(e.id)) { owed.add(e.id); continue }
+    if (today - (d.seen[e.id] ?? -Infinity) < GUARANTEE_AGAIN_DAYS) continue
+    const flags = answerFlags(e)
+    if (flags.length === 0 || flags.some((key) => state.flags[key] === true)) continue
+    owed.add(e.id)
+    again.add(e.id)
+  }
+  return { owed, again }
 }
 
 /** 帳單結算那一份帶的討債觸發點（features/home 的 debtBefore 發的）。 */
@@ -256,15 +269,16 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       }
     }
     // 保底一次（guarantee_once；0it）：條件第一次全部成立的這個觸發點就放行，不擲範圍的機率與冷卻；放行過的（recordRelease 記）不再保底。
-    // 其餘照查（eligibleEvents：內容篩選、repeat_days、where、when、requires），所以條件沒成立、被篩選關掉的這一次不送也不記
-    const owed = guaranteeOwed(k, d)
+    // 其餘照查（eligibleEvents：內容篩選、repeat_days、where、when、requires），所以條件沒成立、被篩選關掉的這一次不送也不記。
+    // 放行過而玩家還沒答的，隔一天再保一次（guaranteeOwed 的 again）
+    const { owed, again } = guaranteeOwed(k, state, d, pass.at)
     if (owed.size > 0) {
       for (const scope of scopes) {
         if (!allowedHere(run, scope)) continue
         const bound = new Map<string, Tokens>()
         const taken = out.filter((c) => c.forced)
         const exclude = taken.length > 0 ? new Set([...queued, ...taken.map((c) => c.event.id)]) : queued
-        for (const event of eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude, only: owed, bound })) {
+        for (const event of eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude, only: owed, again, bound })) {
           out.push({ scope, event, trigger: trigger.point, forced: true, ...(bound.has(event.id) ? tokenField(bound.get(event.id)) : tokens) })
         }
       }
@@ -307,7 +321,7 @@ function recordRelease(run: Run, c: Candidate, at: GameTime): void {
   d.scopes[c.scope.id] = { until: now + Math.round(c.scope.cooldown_hours * 60), day: at.day, count: (prev?.day === at.day ? prev.count : 0) + 1 }
   // 找上家門的（F22）：記它排進去的那一天，不是回到家的那一天；不然週四才開門，下個週一的那一件會被 repeat_days 擋掉
   d.seen[c.event.id] = c.home && c.since !== undefined ? fromMinutes(c.since).day : at.day
-  // 保底只送一次：放行過（保底或隨機抽到）就記下，之後照原本的機率與 repeat_days（0it）
+  // 保底只送一次：放行過（保底或隨機抽到）就記下，之後照原本的機率與 repeat_days（0it）；還沒答過的例外看 guaranteeOwed
   if (c.event.guarantee_once === true && !(d.guaranteed ?? []).includes(c.event.id)) d.guaranteed = [...(d.guaranteed ?? []), c.event.id]
   // 長出來的事件放行一次就拿掉（排隊之後才放行的也算）
   if (d.seeded?.some((x) => x.id === c.event.id)) {

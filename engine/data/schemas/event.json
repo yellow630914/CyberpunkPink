@@ -230,7 +230,7 @@
       "type": "boolean",
       "x-cpp": {
         "label": "條件第一次成立時保底送一次",
-        "help": "true：requires、where、when、repeat_days 與內容篩選第一次全部成立的那個觸發點一定放行（不擲範圍的機率與冷卻），只保這一次；放行過就記在存檔，之後照原本的機率與 repeat_days。不能和 chain_only 同寫。"
+        "help": "true：requires、where、when、repeat_days 與內容篩選第一次全部成立的那個觸發點一定放行（不擲範圍的機率與冷卻），只保這一次；放行過就記在存檔，之後照原本的機率與 repeat_days；requires 寫了「這支旗標還沒立」、旗標由它自己的選項立起來的，還沒答過時隔一天再保底。不能和 chain_only 同寫。"
       }
     },
     "repeat_days": {

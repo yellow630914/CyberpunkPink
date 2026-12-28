@@ -77,9 +77,9 @@ export const timeFits = (v: unknown): boolean => isRecord(v) && (v.time === unde
 const outlineFits = (v: unknown): boolean => fits(v, OUTLINE)
   && (v as { beats: Array<{ need?: unknown }> }).beats.every((b) => timeFits(b) && (b.need === undefined || typeof b.need === 'string'))
 
-/** 任務點與選項的場景是選填的：有就要整個對。 */
+/** 任務點與選項的場景是選填的：有就要整個對；能不能再試（F1 才加）舊的草稿沒有。 */
 const nodesFit = (v: unknown): boolean => fits(v, NODES)
-  && (v as Array<{ scene?: unknown; options: Array<{ scene?: unknown }> }>).every((n) => [n, ...n.options].every((x) => x.scene === undefined || fits(x.scene, SCENE)))
+  && (v as Array<{ scene?: unknown; retry?: unknown; options: Array<{ scene?: unknown; retry?: unknown }> }>).every((n) => [n, ...n.options].every((x) => (x.scene === undefined || fits(x.scene, SCENE)) && (x.retry === undefined || typeof x.retry === 'boolean')))
 
 export function designFits(d: unknown): d is SavedDesign {
   if (!isRecord(d) || !fits(d.settings, SETTINGS) || !fits(d.errors, LINES) || !isRecord(d.status)) return false

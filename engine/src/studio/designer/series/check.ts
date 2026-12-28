@@ -13,6 +13,7 @@ import { SERIES_NEW_PERSON } from '../../../shell/ai/seriesDesigner'
 import { assembleSeries } from './assemble'
 import { itemOf, own, waitsForFail } from './common'
 import { plainPersonPath } from './person'
+import { reachNotes } from './reach'
 import type { SeriesDesign, SeriesPackEntry, SeriesProblem } from './types'
 
 type Lines = Pick<SeriesProblem, 'line' | 'shown'>
@@ -50,7 +51,7 @@ function splitProblem(p: WorldProblem, e: SeriesPackEntry): { path: string; msg:
 export function checkSeries(ctx: WorldContext, packId: string, design: SeriesDesign): SeriesDesign {
   const d = clone(design)
   d.problems = []
-  const { entries } = assembleSeries(buildView(ctx), d)
+  const view = buildView(ctx), { ids: madeIds, entries } = assembleSeries(view, d)
   if (entries.length === 0) return d
   let pack: WorldPack = ctx.packs.find((p) => p.id === packId) ?? emptyPack(packId)
   for (const e of entries) pack = putEntry(pack, e.kind, e.entry)
@@ -96,6 +97,8 @@ export function checkSeries(ctx: WorldContext, packId: string, design: SeriesDes
     if (e.kind !== 'quest') continue
     for (const { problem, line, shown } of deadFailEndings(packId, e.entry, own(d.quests, e.key!)!, waitsForFail(d, e.key!))) d.problems.push({ problem, key: e.key, line, shown: `${titleOf(e)}${shown}` })
   }
+  // 接不下去的、好感不夠的：只提醒，不擋也不回送
+  d.problems.push(...reachNotes(view, d, madeIds, entries, packId))
   // 整個包或整個世界載不進去：不是哪一件的錯，各說一次
   for (const problem of check.problems) {
     if (problem.kind === undefined && (problem.source === 'world' || (problem.source === 'pack' && problem.pack === packId))) d.problems.push({ problem, key: null, line: problem.msg, shown: problem.msg })

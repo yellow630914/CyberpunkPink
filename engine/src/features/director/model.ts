@@ -91,6 +91,7 @@ export interface EventEntry extends ContentEntry {
   /**
    * 保底一次（0it；EVENTS 2.1 節）：true 的事件，**requires、where、when、repeat_days 與內容篩選第一次全部成立的那一個觸發點**一定放行（不擲範圍的機率與冷卻），
    * 只保這一次：放行過（保底或隨機抽到，都算）就記在 state.ext.director.guaranteed，之後照原本的機率與 repeat_days。條件沒成立、被篩選關掉的不放行、不記。
+   * 自己記得「答過了沒有」的（requires 有「還沒立某支旗標」，那支旗標由它自己的結果立起來；answerFlags）：還沒答過就再保一次，隔 GUARANTEE_AGAIN_DAYS 天。
    */
   guarantee_once?: boolean
   repeat_days?: number
@@ -555,6 +556,27 @@ export function bindCandidates(k: Pick<Kernel, 'hooks'>, state: GameState, scope
   return (alts.length > 0 ? alts : [{}]).map((alt) => ({ ...under, ...alt, ...base }))
 }
 
+/** 保底過、還沒答過的事件，隔幾天再保底一次（日子照作息算：跨過午夜還沒天亮算前一天）。 */
+export const GUARANTEE_AGAIN_DAYS = 1
+
+/** 這件事件的「答過了」旗標：requires 頂層（陣列或 all）寫了「還沒立」、而且它自己的結果會立起來的。選「先不要」「做別的」都不會立。純函式。 */
+export function answerFlags(e: EventEntry): string[] {
+  const { requires, ...body } = e
+  const list = Array.isArray(requires) ? requires : isRecord(requires) && requires.kind === 'all' && Array.isArray(requires.of) ? (requires.of as unknown[]) : requires ? [requires] : []
+  const asked = (list as unknown[]).flatMap((c) => (isRecord(c) && c.kind === 'not' && isRecord(c.of) && c.of.kind === 'flag' && isText(c.of.key) ? [c.of.key] : []))
+  if (asked.length === 0) return []
+  const raised = new Set<unknown>()
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk)
+    else if (isRecord(v)) {
+      if (v.kind === 'flag' && v.value === true) raised.add(v.key)
+      Object.values(v).forEach(walk)
+    }
+  }
+  walk(body)
+  return asked.filter((key) => raised.has(key))
+}
+
 export interface EligibleOpts {
   /** 觸發點帶的 where */
   where?: Record<string, unknown>
@@ -568,6 +590,8 @@ export interface EligibleOpts {
   seeded?: boolean
   /** 給了就只看這幾件（保底：只查 guarantee_once 還沒送過的；0it） */
   only?: ReadonlySet<string>
+  /** 這幾件不看範圍預設的 repeat_days（保底過、還沒答過、又欠一次的）；事件自己寫了 repeat_days 的照看 */
+  again?: ReadonlySet<string>
   /** 給了就記下每一件通過的事件綁到的代號（事件 id → 代號；M7-engine-H BN14）。沒有代號的不記 */
   bound?: Map<string, Tokens>
 }
@@ -593,7 +617,7 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     if (!eventOpenable(state.rules, e)) return false
     // 長出來的事件（event_seed）略過冷卻（seed.ts：「略過範圍的機率與冷卻」）：repeat_days 是範圍的機率擲到它的冷卻，
     // 事件自己用 event_seed 重新排進去（接待失敗、下一班還會來）時不該被它擋 7 天（0i2 ③）
-    const repeat = e.repeat_days ?? scope.repeat_days
+    const repeat = e.repeat_days ?? (o.again?.has(e.id) ? 0 : scope.repeat_days)
     const last = d.seen[e.id]
     if (o.seeded !== true && last !== undefined && day - last < repeat) return false
     if (!(matchesWhere(e.where, o.where, state.location as Record<string, unknown>) && matchesWhen(k, state, e.when))) return false
