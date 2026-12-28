@@ -101,7 +101,10 @@ describe('M7-small-5 下游 B：委託通知的收尾效果寫成 start_commissi
     for (const e of allPack().content.event ?? []) {
       for (const s of findKind(e, 'start_commission')) {
         if (s.on_done === undefined) continue
-        bad.push(...g.k.effects.validate(s.on_done, ctx, 'on_done').map((m) => `${e.id}：${m}`))
+        // 觸發點帶來的代號（$visit）放行時才換：拿事件自己 where 寫的第一個勢力代進去驗（v0.1.7 F20）
+        const visit = (e as Rec).where?.visit?.[0]
+        const done = JSON.parse(JSON.stringify(s.on_done).replaceAll('"$visit"', JSON.stringify(visit ?? '$visit')))
+        bad.push(...g.k.effects.validate(done, ctx, 'on_done').map((m) => `${e.id}：${m}`))
       }
     }
     expect(bad).toEqual([])

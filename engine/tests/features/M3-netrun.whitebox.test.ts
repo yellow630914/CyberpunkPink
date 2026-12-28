@@ -298,8 +298,8 @@ describe('白箱 netrun：區、規則、設施、詞條的格式檢查（DATA �
 
   it('ruleProblems（netrun_rule）：master_path 不是字串、encounter 的形狀', () => {
     expect(ruleProblems({ master_path: 3 } as never)).toEqual(['master_path 要是路數的 id'])
-    expect(ruleProblems({ encounter: 3 } as never)).toEqual(['encounter 要是 { plain?, guard?, boss? }'])
-    expect(ruleProblems({ encounter: { other: [], boss: ['god'] } } as never)).toEqual(['encounter.other 不認得（plain、guard、boss）', 'encounter.boss 要是位階（minion、elite、boss）的陣列，最多八個'])
+    expect(ruleProblems({ encounter: 3 } as never)).toEqual(['encounter 要是 { plain?, guard?, boss?, boss_1? }'])
+    expect(ruleProblems({ encounter: { other: [], boss: ['god'] } } as never)).toEqual(['encounter.other 不認得（plain、guard、boss、boss_1）', 'encounter.boss 要是位階（minion、elite、boss）的陣列，最多八個'])
   })
 
   it('facilityProblems、affixProblems：region 不是字串', () => {

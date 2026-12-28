@@ -47,6 +47,7 @@ import { OPINION_CELLS, cardOf, cardText, capture, concede, defenseOf, deskOptio
 import type { Cell, War } from '../../src/features/opinion'
 import { summonsFeature } from '../../src/features/summons'
 import { makeGame, METER_CONTENT } from '../../src/testkit'
+import { solo } from '../helpers/opinion-solo'
 import { BROKER, OPINION_TREES_B, SOCIALITE } from '../fixtures/skills'
 import type { Tree } from '../fixtures/skills'
 import { TEST_STATUSES } from '../helpers/battle'
@@ -182,6 +183,8 @@ const use = (g: G, name: string, input: Rec = {}) => first(g.commit(useMove(g.k,
 const play = (g: G, index: number, extra: Rec = {}) => first(g.commit(playCard(g.k, g.state, { index, ...extra })))
 const cap = (g: G, cell: string) => first(g.commit(capture(g.k, g.state, { cell })))
 const turn = (g: G, input: Rec = {}) => first(g.commit(endTurn(g.k, g.state, input)))
+/** 對手只動一次的那種回合（看對手的一次行動做了什麼；接連兩回合在 fix-v018-g1-turn-order） */
+const turn1 = (g: G, input: Rec = {}) => { solo(W(g)); return turn(g, input) }
 const reason = (fn: () => unknown): string => {
   try { fn() } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e }
   return ''
@@ -439,7 +442,7 @@ describe('名媛：入戲（逐條在真的輿論戰裡用一次）', () => {
   })
 
   it('蜜罐：對手下一回合的公關點 −2（最少 0）；花 1 編，每場 2 次', () => {
-    const pts = (g: G): number => beats(turn(g), 'opinion.foe.start')[0]!.data.pts as number
+    const pts = (g: G): number => beats(turn1(g), 'opinion.foe.start')[0]!.data.pts as number
     const base = pts(war({ equip: [] }))
     expect(base).toBeGreaterThanOrEqual(2)
     const g = war({ equip: [SO('honey_pot')], ep: 9 })
@@ -792,7 +795,7 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
 
   it('用人情擋降流：對手的降流無效（聲量不變、它花的公關點照扣），少一個小人情（結算時）；沒有人情就沒有這一擋', () => {
     const g = guardG({ favors: favorAdd(1) })
-    const d = turn(g)
+    const d = turn1(g)
     expect(beats(d, 'opinion.foe.mute')[0]!.data).toMatchObject({ blocked: true })
     expect(W(g).voice.you).toBe(5) // 沒被降流
     expect(beats(d, 'opinion.react')).toHaveLength(1)
@@ -802,7 +805,7 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
     expect(favorLeft(g)).toBe(0)
     // 沒有小人情：降流照中
     const none = guardG()
-    turn(none)
+    turn1(none)
     expect(W(none).voice.you).toBe(3)
     expect(W(none).out).toEqual([])
   })
@@ -819,7 +822,7 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
 
   it('預留 1 點編輯點擋降流：不用人情，編輯點從這回合沒用完的扣', () => {
     const g = guardG({ ep: 4 })
-    const d = turn(g, { reserve: [key(0)] })
+    const d = turn1(g, { reserve: [key(0)] })
     expect(beats(d, 'opinion.foe.mute')[0]!.data).toMatchObject({ blocked: true })
     expect(W(g).voice.you).toBe(5)
     expect(W(g).out).toEqual([])
@@ -827,7 +830,7 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
 
   it('兩種付法都有的時候，預留了就走編輯點、沒預留才花人情；同一個觸發點只擋一次（後面也要 negate 的反應不再發動，不白花人情）', () => {
     const g = guardG({ favors: favorAdd(2), ep: 4 })
-    turn(g, { reserve: [key(0)] })
+    turn1(g, { reserve: [key(0)] })
     expect(W(g).out).toEqual([]) // 走編輯點，沒有花人情
     expect(favorLeft(g)).toBe(2)
     // 次數合算：兩種付法共用每場 2 次
@@ -836,7 +839,7 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
 
   it('每場 2 次（兩種付法合算）：第三次不再擋；用人情擋的次數也算進去', () => {
     const g = guardG({ favors: favorAdd(3), ep: 4, foe: 'pr_mute' })
-    for (let i = 0; i < 3; i++) turn(g)
+    for (let i = 0; i < 3; i++) turn1(g)
     // 前兩回合擋住（聲量 5 不變）、第三回合降流中了（5 → 3）
     expect(W(g).voice.you).toBe(3)
     expect(W(g).out).toHaveLength(2)

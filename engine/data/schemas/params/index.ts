@@ -43,6 +43,7 @@ import effectCyberLock from './effect/cyber_lock.json'
 import effectCyberTake from './effect/cyber_take.json'
 import effectCyberUnlock from './effect/cyber_unlock.json'
 import effectDebt from './effect/debt.json'
+import effectDebtContract from './effect/debt_contract.json'
 import effectDeckKit from './effect/deck_kit.json'
 import effectDeckRental from './effect/deck_rental.json'
 import effectDeckScriptUse from './effect/deck_script_use.json'
@@ -246,6 +247,7 @@ import conditionAuctionMember from './condition/auction_member.json'
 import conditionAvatar from './condition/avatar.json'
 import conditionAwayOut from './condition/away_out.json'
 import conditionBeast from './condition/beast.json'
+import conditionBillItem from './condition/bill_item.json'
 import conditionBillOverdue from './condition/bill_overdue.json'
 import conditionBridge from './condition/bridge.json'
 import conditionBuzz from './condition/buzz.json'
@@ -425,6 +427,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCyberTake as ParamTable,
   effectCyberUnlock as ParamTable,
   effectDebt as ParamTable,
+  effectDebtContract as ParamTable,
   effectDeckKit as ParamTable,
   effectDeckRental as ParamTable,
   effectDeckScriptUse as ParamTable,
@@ -630,6 +633,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionAvatar as ParamTable,
   conditionAwayOut as ParamTable,
   conditionBeast as ParamTable,
+  conditionBillItem as ParamTable,
   conditionBillOverdue as ParamTable,
   conditionBridge as ParamTable,
   conditionBuzz as ParamTable,

@@ -1097,6 +1097,8 @@ def convert(root: str = ROOT) -> dict:
             e['foes'] = list(EVENT_FOES[eid])
         if e.get('factions') and '在哪' in f and f['在哪'].body.strip().startswith('內海'):
             e['net'] = True   # 網內的場面：照勢力挑時只有內海的戰鬥挑得到（C4-048）
+        if 'bridge' in f and f['bridge'].body.strip().startswith('true'):
+            e['bridge'] = True   # 內容寫的是主角的橋：主角沒有橋時不挑（v0.1.7 校對）
         over: dict = {}
         if '登場' in f:
             cast, over = _cast_of(f['登場'], names, un, eid, f['登場'].line)

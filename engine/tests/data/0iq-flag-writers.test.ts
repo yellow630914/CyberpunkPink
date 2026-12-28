@@ -29,7 +29,7 @@ type Rec = Record<string, any>
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 const quest = (id: string): Rec => FORMAL.content.quest!.find((q) => q.id === id)!
 const node = (qid: string, nid: string): Rec => quest(qid).nodes.find((n: Rec) => n.id === nid)!
-const option = (qid: string, nid: string, label: string): Rec => node(qid, nid).options.find((o: Rec) => o.label === label)!
+const option = (qid: string, nid: string, label: string): Rec => node(qid, nid).options.find((o: Rec) => o.label === label || o.label.startsWith(`${label}，之後`))!   // v0.1.7 F9：選項寫金額
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /**
@@ -41,7 +41,6 @@ const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !
 const ALLOWED: Record<string, { why: 'engine' | 'design' | 'pending'; reason: string }> = {
   wall_crossed: { why: 'engine', reason: 'deep（第一次過牆）與 wreck（沉船帶過牆）寫 story:wall_crossed（DATA 14.7 的世界旗標）' },
   // 夥伴線的開頭 cp_<夥伴>_trust（12 個）：0iq-B 起由名冊規則 roster_rule.trust 寫（委託做完時隊上親密度 20 以上的夥伴；engine/tests/features/0iq-b.test.ts），不在白名單；久我玲的 cp_rei_trust 0ix 起由小任務 cp_rei_trust_run 寫（任務點的 set_flags），也不在白名單
-  fx_lian_late: { why: 'pending', reason: '「有一週沒還」沒有訊號（借款沒有帳單）；只影響選項（dev/work/0iq.md 第四節 7）' },
   // 夥伴「離開」的旗標：寫它的離隊機制還沒有；只在 bq_ 線的 flags_none 讀（守門），不會卡住
   cp_jo_sold: { why: 'pending', reason: '夥伴被賣掉／離開的機制還沒有；只在 bq_jo 的 flags_none 讀（dev/work/0iq.md 第四節 8）' },
   cp_cheng_exposed: { why: 'pending', reason: '夥伴離開的機制還沒有；只在 bq_cheng 的 flags_none 讀（dev/work/0iq.md 第四節 8）' },

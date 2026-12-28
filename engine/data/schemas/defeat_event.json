@@ -164,6 +164,13 @@
         "label": "只在內海",
         "help": "事件寫的是網內的場面：照勢力挑的時候，只有內海的戰鬥會挑到它（指名的、敵人寫的照舊）。"
       }
+    },
+    "bridge": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "主角要有橋",
+        "help": "內容寫的是主角的橋（拔橋、鎖橋、讀橋）：主角沒有橋時不挑這一件。"
+      }
     }
   },
   "required": [
@@ -1214,6 +1221,7 @@
         "en_demo"
       ],
       "net": false,
+      "bridge": false,
       "fails_commission": false,
       "versions": {
         "default": {

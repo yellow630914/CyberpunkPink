@@ -463,6 +463,11 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
         state: dict = {}
         if brief_b:
             bt = re.sub(r'^\*\*簡介\*\*（`brief`）[：:]\s*', '', brief_b.text).strip()
+            # 同一行後面的「**人選**（`who`）：甲；乙（說明）」→ who（護送要送的人、暗殺的目標；v0.1.7 決定 14、15）
+            wm = re.search(r'\*\*人選\*\*（`who`）[：:]\s*([^（。]+)', bt)
+            if wm:
+                ent['who'] = [x.strip() for x in wm.group(1).split('；') if x.strip()]
+                bt = bt[:wm.start()].strip()
             if not bt or pending.has_pending(bt):
                 state['brief'] = 'pending'
             else:

@@ -3,7 +3,7 @@
 
 import type { ContentEntry } from '../../core'
 import type {
-  DesignerEffect, DesignerNode, DesignerOption, DesignerOutline, DesignerPlace, DesignerScene, DesignerSettings, DesignerSlot, DesignerSlotReward,
+  DesignerCatalog, DesignerEffect, DesignerNode, DesignerOption, DesignerOutline, DesignerPlace, DesignerScene, DesignerSettings, DesignerSlot, DesignerSlotReward,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_EFFECTS } from '../../shell/ai/questDesigner'
 import { uniqueId } from '../world/view'
@@ -32,7 +32,7 @@ export function rewardSlots(outline: DesignerOutline, nodes: readonly DesignerNo
 }
 
 /** 一個效果換成物件寫法（DATA 14.6）：affinity、favor、hostility、standing 寫 key；item 寫 id、qty；time 寫 hours。 */
-function effectOf(e: DesignerEffect): Rec {
+export function effectOf(e: DesignerEffect): Rec {
   if (e.kind === 'item') return { kind: 'item', id: e.item, qty: e.qty }
   if (e.kind === 'time') return { kind: 'time', hours: e.amount }
   const spec = DESIGNER_EFFECTS[e.kind]
@@ -112,11 +112,23 @@ export function resolvePlaces(outline: DesignerOutline, nodes: readonly Designer
   return out
 }
 
+/** 組裝要看的目錄：區與敵人的等級、街區與要地在哪一區。 */
+export type FoeCatalog = Pick<DesignerCatalog, 'districts' | 'blocks' | 'sites' | 'enemies'>
+
+/** 這個地點打起來是幾級（戰鬥照所在區的等級；core 的 areaGrade）：街區與要地照它的區；不指定地方、跟著人走的，照選的區裡最高的。 */
+function placeGrade(cat: FoeCatalog, settings: DesignerSettings, p: DesignerPlace): number | undefined {
+  const spot = p.where === 'block' ? cat.blocks.find((b) => b.id === p.id) : p.where === 'site' ? cat.sites.find((s) => s.id === p.id) : undefined
+  const ids = spot ? [spot.district] : settings.districts
+  const grades = cat.districts.filter((d) => ids.includes(d.id)).flatMap((d) => (d.grade !== undefined ? [d.grade] : []))
+  return grades.length > 0 ? Math.max(...grades) : undefined
+}
+
+/** 給了 catalog 時，那一區的等級比敵人的範圍低，foes 就寫那一區的等級（v0.1.8 S4；不寫的話遊戲照敵人範圍的最低一級打）。 */
 export function assembleQuest(
-  parts: { settings: DesignerSettings; outline: DesignerOutline; nodes: readonly DesignerNode[]; rewards: readonly DesignerSlotReward[] },
+  parts: { settings: DesignerSettings; outline: DesignerOutline; nodes: readonly DesignerNode[]; rewards: readonly DesignerSlotReward[]; catalog?: FoeCatalog },
   taken: ReadonlySet<string>,
 ): ContentEntry {
-  const { settings, outline, nodes, rewards } = parts
+  const { settings, outline, nodes, rewards, catalog } = parts
   const adult = Array.isArray(settings.tags) && settings.tags.length > 0
   const id = uniqueId(`${settings.prefix}_${outline.slug}`, taken)
   const nodeIdOf = new Map(outline.beats.map((b, i) => [b.key, String(i + 1)]))
@@ -160,8 +172,15 @@ export function assembleQuest(
   }
 
   const checkOf = (c: DesignerNode['check']): Rec | null => (c.attr !== '' ? { attr: c.attr, skill: c.skill, dc: c.dc } : null)
-  const combatOf = (f: DesignerNode['fight']): Rec | null =>
-    f.foes.length > 0 ? { foes: f.foes.map((x) => ({ en: x.en, n: x.n })), ...(f.defeat !== '' ? { defeat: f.defeat } : {}) } : null
+  const combatOf = (f: DesignerNode['fight'], at: DesignerPlace): Rec | null => {
+    if (f.foes.length === 0) return null
+    const here = catalog && placeGrade(catalog, settings, at)
+    const foes = f.foes.map((x) => {
+      const low = catalog?.enemies.find((e) => e.id === x.en)?.grade
+      return { en: x.en, n: x.n, ...(here !== undefined && low !== undefined && here < low ? { grade: here } : {}) }
+    })
+    return { foes, ...(f.defeat !== '' ? { defeat: f.defeat } : {}) }
+  }
 
   const places = resolvePlaces(outline, nodes)
   const questNodes = outline.beats.map((b, i) => {
@@ -180,7 +199,7 @@ export function assembleQuest(
         if (o.text !== '') opt.text = o.text
         const c = checkOf(o.check)
         if (c) opt.check = c
-        const f = combatOf(o.fight)
+        const f = combatOf(o.fight, places[i]!)
         if (f) opt.combat = f
         Object.assign(opt, sides(b.key, o, slot.get(`beat:${b.key}:${j + 1}`)), sceneOf(o.scene))
         return opt
@@ -190,7 +209,7 @@ export function assembleQuest(
     }
     const c = checkOf(d.check)
     if (c) node.check = c
-    const f = combatOf(d.fight)
+    const f = combatOf(d.fight, places[i]!)
     if (f) node.combat = f
     Object.assign(node, sides(b.key, d, slot.get(`beat:${b.key}`)), sceneOf(d.scene))
     return node

@@ -17,6 +17,7 @@ import {
 } from '../../src/features/opinion'
 import type { Cell, OpMove, OpOpen, OpPassive, War } from '../../src/features/opinion'
 import { makeActor, makeGame, METER_CONTENT } from '../../src/testkit'
+import { solo } from '../helpers/opinion-solo'
 
 // ===================================================================================================================
 // 假資料與小工具
@@ -138,6 +139,8 @@ const begin = (g: G, setup: Rec = {}) => g.launch('opinion', { topic: 'tp_ignite
 const play = (g: G, index: number, extra: Rec = {}) => g.commit(playCard(g.k, g.state, { index, ...extra }))
 const cap = (g: G, cell: string) => g.commit(capture(g.k, g.state, { cell }))
 const turn = (g: G, input: Rec = {}) => g.commit(endTurn(g.k, g.state, input))
+/** 對手只動一次的那種回合（看對手的一次行動做了什麼；接連兩回合在 fix-v018-g1-turn-order） */
+const turn1 = (g: G, input: Rec = {}) => { solo(W(g)); return turn(g, input) }
 const mv = (g: G, id: string, input: Rec = {}) => g.commit(useMove(g.k, g.state, { id, ...input }))
 const reason = (fn: () => unknown): string => {
   try { fn() } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e }
@@ -465,7 +468,7 @@ describe('公信力與豔名（OPINION 1、4.3c）', () => {
       const g = make()
       if (fame > 0) setMeter(g, 'fame', fame, 'd_a')
       begin(g, { foe: 'pr_counter' })
-      turn(g)
+      turn1(g)
       return W(g).wind
     }
     expect(windAfter(0)).toBe(-2)
@@ -829,15 +832,15 @@ describe('被動的修正（OP_MODS）', () => {
   it('shield：每場抵銷幾次對手的律師函、下架、降流（公關點照扣）；free_army：每場第一張水軍不花點、拆穿的門檻改成 n', () => {
     const g = make()
     start(g, [{ kind: 'shield', what: 'lawyer', n: 1 }], { foe: 'pr_law' })
-    turn(g)
+    turn1(g)
     expect(W(g).desk[0]!.ep).toBe(2)
     expect(W(g).shield[0]!.left).toBe(0)
-    turn(g)
+    turn1(g)
     expect(W(g).desk[0]!.ep).toBe(1)
     const h = make()
     start(h, [{ kind: 'shield', what: ['lawyer', 'mute'], n: 1 }], { foe: 'pr_mute' })
     W(h).voice.you = 5
-    const [r] = turn(h)
+    const [r] = turn1(h)
     expect(W(h).voice.you).toBe(5)
     expect(beats(r!, 'opinion.foe.mute')[0]!.data).toMatchObject({ blocked: true })
     const i = make()
@@ -867,13 +870,13 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     }
     // 沒預留：被搶走
     const g = setup()
-    const [r1] = turn(g)
+    const [r1] = turn1(g)
     expect(W(g).cells.whisper.owner).toBe('foe')
     expect(beats(r1!, 'opinion.react')).toHaveLength(0)
     // 預留了：擋下來、對手不扣聲量、風向 +1
     const h = setup()
     expect((opinionView(h.k, h.state) as { reserve: Array<{ key: string; can: boolean }> }).reserve).toMatchObject([{ key: 'r:0', can: true }])
-    const [r2] = turn(h, { reserve: ['r:0'] })
+    const [r2] = turn1(h, { reserve: ['r:0'] })
     expect(beats(r2!, 'opinion.reserve')).toHaveLength(1)
     expect(beats(r2!, 'opinion.react')).toHaveLength(1)
     expect(W(h).cells.whisper.owner).toBe('you')
@@ -890,10 +893,10 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     const g = make()
     ANS.passives = [react('foe.release', [{ kind: 'voice', amount: 1 }], { limit: { per: 'turn', n: 1 } })]
     begin(g, { foe: 'pr_rel2' })
-    const [r1] = turn(g)
+    const [r1] = turn1(g)
     expect(beats(r1!, 'opinion.foe.release').length).toBeGreaterThan(1)
     expect(beats(r1!, 'opinion.react')).toHaveLength(1)
-    const [r2] = turn(g)
+    const [r2] = turn1(g)
     expect(beats(r2!, 'opinion.react')).toHaveLength(1)
     expect(W(g).moves_used['war:r:0']).toBe(2)
   })
@@ -903,20 +906,21 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     ANS.passives = [react('foe.mute', [{ kind: 'negate' }])]
     begin(g, { foe: 'pr_mute' })
     W(g).voice.you = 5
-    turn(g)
+    turn1(g)
     expect(W(g).voice.you).toBe(5)
     const h = make()
     ANS.passives = [react(['foe.deny', 'foe.counter'], [{ kind: 'reverse' }])]
     begin(h, { foe: 'pr_deny' })
-    const [r] = turn(h)
-    expect(W(h).wind).toBe(2) // 兩次否認（2 點公關點、一次 1 點）都反過來
+    const [r] = turn1(h)
+    expect(W(h).wind).toBe(1) // 一次否認（2 點公關點、一次 2 點）反過來
     expect(beats(r!, 'opinion.foe.deny')[0]!.data).toMatchObject({ reversed: true })
     const i = make()
     ANS.passives = [react('foe.deny', [{ kind: 'reverse' }], { if_mark: 'ready' })]
     ANS.moves = [move('mk', [{ kind: 'mark', key: 'ready' }], { cost: 0 })]
     begin(i, { foe: 'pr_deny' })
-    turn(i)
-    expect(W(i).wind).toBe(-2)
+    turn1(i)
+    expect(W(i).wind).toBe(-1)
+    solo(W(i))
     mv(i, 'mk')
     turn(i)
     expect(W(i).wind).toBe(0)
@@ -928,7 +932,7 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     begin(g, { foe: 'pr_hunt' })
     setCells(g, ['whisper', 'wall'], ['kaleido'])
     W(g).voice.foe = 6
-    const [rr] = turn(g)
+    const [rr] = turn1(g)
     expect(['whisper', 'wall'].map((c) => W(g).cells[c as Cell].owner).filter((o) => o === 'you')).toHaveLength(2)
     expect(beats(rr!, 'opinion.foe.capture')[0]!.data).toMatchObject({ def: 3 })
     expect(W(g).voice.foe).toBe(6 + 4 - 3) // 兩次發稿（2 點公關點）再付 3
@@ -937,7 +941,7 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     begin(h, { foe: 'pr_hunt' })
     setCells(h, ['whisper'], ['kaleido'])
     W(h).voice.foe = 6
-    turn(h)
+    turn1(h)
     expect(W(h).cells.whisper.owner).toBe('you')
     expect(W(h).wind).toBe(2)
     expect(W(h).turn).toBe('you')
@@ -945,7 +949,7 @@ describe('反應（OP_TRIGGERS）：預留編輯點、次數、negate、reverse�
     ANS.passives = [react('turn.start', [{ kind: 'voice', amount: 1 }])]
     begin(i)
     expect(W(i).voice.you).toBe(1)
-    turn(i)
+    turn1(i)
     expect(W(i).voice.you).toBe(2)
   })
 
@@ -1036,9 +1040,9 @@ describe('開場表（opinion.open）', () => {
     expect(W(g).hand.length).toBe(3 + 2 + 2)
     expect(beats(r!, 'opinion.start')[0]!.data).toMatchObject({ pr: 2 })
     expect(beats(r!, 'opinion.notice').map((b) => (b as unknown as { text: string }).text).join()).toContain('card_nope')
-    const [r2] = turn(g)
+    const [r2] = turn1(g)
     expect(beats(r2!, 'opinion.foe.start')[0]!.data).toMatchObject({ pts: 0 })
-    const [r3] = turn(g)
+    const [r3] = turn1(g)
     expect(beats(r3!, 'opinion.foe.start')[0]!.data).toMatchObject({ pts: 2 })
   })
 })
@@ -1262,18 +1266,20 @@ describe('M5-opinion 留下的三個鍵（OPINION 5.2 的性格表）', () => {
   const fooPack = (opps: Rec[]): ContentPack => ({ id: 'foes', content: { pr_opponent: opps } }) as unknown as ContentPack
   const base = { strength: 1, start: 'opposite', cell_priority: {}, faction: 'f_alpha' }
 
-  it('緋櫻 capture_when：前三回合只發稿存聲量，不佔領；第四回合起才佔', () => {
+  it('capture_when：條件成立之前只發稿存聲量，不佔領（這裡用第四回合起；正式的緋櫻是第三回合起）', () => {
     const g = make({ packs: [fooPack([{ ...base, id: 'pr_hz', name: '緋櫻', strength: 3, actions: act(['release', 'always']), capture_when: 'round >= 4' }])] })
     begin(g, { foe: 'pr_hz' })
     setCells(g, ['whisper', 'kaleido'], ['tape'])
-    for (let i = 0; i < 3; i++) {
-      const [r] = turn(g)
-      expect(beats(r!, 'opinion.foe.capture')[0]!.data).toMatchObject({ hold: true })
-      expect(W(g).cells.tape.owner).toBe('foe')
-      expect(Object.values(W(g).cells).filter((c) => c.owner === 'foe')).toHaveLength(1)
-    }
+    // 第一、第二回合它接連動，都只存聲量
+    const [r] = turn(g)
+    expect(beats(r!, 'opinion.foe.capture').map((b) => (b.data as Rec).hold)).toEqual([true, true])
+    expect(Object.values(W(g).cells).filter((c) => c.owner === 'foe')).toHaveLength(1)
     expect(W(g).voice.foe).toBeGreaterThan(0)
     turn(g)
+    // 第三回合的後手還是存著，接著第四回合的先手才佔
+    const [r3] = turn(g)
+    expect(beats(r3!, 'opinion.foe.capture').map((b) => (b.data as Rec).hold ?? false)[0]).toBe(true)
+    expect(beats(r3!, 'opinion.foe.capture').slice(1).every((b) => (b.data as Rec).hold !== true)).toBe(true)
     expect(Object.values(W(g).cells).filter((c) => c.owner === 'foe').length).toBeGreaterThan(1)
   })
 
@@ -1321,20 +1327,21 @@ describe('M5-opinion 留下的三個鍵（OPINION 5.2 的性格表）', () => {
     const guard = make({ packs: [fooPack([mimic('guard')])] })
     begin(guard, { foe: 'pr_m' })
     setCells(guard, ['whisper'], ['kaleido'])
-    turn(guard)
-    expect(W(guard).foe_state.guard).toBe(2)
+    turn1(guard)
+    // 第 2 回合的後手設的：管你第 3 回合
+    expect(W(guard).foe_state.guard).toBe(3)
     expect(defenseOf(W(guard), 'kaleido', 'you', opinionRules(guard.k))).toBe(4)
     const shift = make({ packs: [fooPack([mimic('shift')])] })
     begin(shift, { foe: 'pr_m' })
     W(shift).voice.you = 5
     W(shift).voice.foe = 5
-    turn(shift)
+    turn1(shift)
     expect(W(shift).voice.you).toBeLessThan(5)
     const host = make({ packs: [fooPack([mimic('host')])] })
     begin(host, { foe: 'pr_m' })
     setCells(host, ['whisper'], ['kaleido'])
     W(host).voice.foe = 6
-    const [r] = turn(host)
+    const [r] = turn1(host)
     expect(beats(r!, 'opinion.foe.capture').length).toBeGreaterThanOrEqual(1)
     expect(beats(r!, 'opinion.foe.host')).toHaveLength(1)
   })

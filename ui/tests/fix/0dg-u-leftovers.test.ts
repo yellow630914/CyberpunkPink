@@ -35,7 +35,9 @@ describe('項 2 移動報告的位置', () => {
     expect(rows.map((r) => r.place)).toEqual(['d · c', 'd · b'])
   })
   it('store 把下一份完整報告的位置傳給 archiveRows', () => {
-    expect(src('stores/engine.ts')).toMatch(/archiveRows\(archived\.value, placeName, state\.value\.reports\[0\]\?\.location[,)]/) // 後面多了第四參數（日誌層級過濾 callback），第三參數仍是 reports[0] 的位置
+    // v0.1.7 F8：位置先算成 afterArchive（不變就不重算整串列），一樣是 reports[0] 的位置
+    expect(src('stores/engine.ts')).toMatch(/afterArchive = .*reports\[0\]\?\.location/)
+    expect(src('stores/engine.ts')).toMatch(/archiveRows\(archived\.value, placeName, afterArchive\.value[,)]/)
   })
 })
 

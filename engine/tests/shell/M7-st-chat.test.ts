@@ -145,8 +145,7 @@ describe('messages 的排法與對話紀錄', () => {
     expect(users.slice(0, 5)).toEqual(['第3句', '第4句', '第5句', '第6句', '第7句'])
     expect(users[5]!.startsWith('第8句\n\n<')).toBe(true)
     // 收回第 7 句那一份：下一次的對話紀錄裡沒有它，往前多取一份
-    const seventh = g.game.state.reports.find((r) => r.input === '第7句')!
-    seventh.retracted = true
+    g.game.state.reports = g.game.state.reports.map((r) => (r.input === '第7句' ? { ...r, retracted: true } : r))
     await act(g, '第9句')
     const users2 = lastReq(g.fake, 'narrate').messages.filter((m) => m.role === 'user').map((m) => m.content)
     expect(users2.slice(0, 5)).toEqual(['第3句', '第4句', '第5句', '第6句', '第8句'])

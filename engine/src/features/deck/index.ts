@@ -33,7 +33,7 @@ import { AVATAR_ACTION, avatarBody, avatarFieldProblems, migrateAvatarParts } fr
 import { constructFactoryFieldProblems, constructShopFieldProblems, installBody } from './body'
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
-import { npcDeckKit } from './npcKit'
+import { deckKitAfterJoin, npcDeckKit, repairDeckKit } from './npcKit'
 import { startSlots } from './start'
 import { installEffects } from './effects'
 import { installEscort } from './escort'
@@ -89,6 +89,8 @@ export const deckFeature: Feature = {
     k.hooks.on('report.before', OWNER, ({ state, draft }) => startSlots(k, state, draft))
     // 夥伴進名冊時帶著的構裝（npc.kit；npcKit.ts）
     k.hooks.on('report.before', OWNER, ({ state, draft }) => npcDeckKit(k, state, draft))
+    k.hooks.on('report.after', OWNER, ({ state, report }) => deckKitAfterJoin(k, state, report.changes))
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairDeckKit(k, state))
   },
 
   // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下

@@ -6,7 +6,7 @@
 //   浮點        區的 handled: ['b']：netrun 不列安全點的用途，由這裡列「從浮點上浮」（k.grid.usesOf）；站上去報告 deep.surface，要求 netrun 以 done 收掉（netrun.finish_request）
 //               第二層的浮點在首領之後才接得上外面（守閘門的那一場還沒處理完時列出來但擋下）
 //   海域的最後  第二層的閘門過了 = 海流：netrun 以 done 收掉，run.pending 記 'current'；三選一（上浮、跟著海流、去群落、回渡口、往更深處）是 deepView.options 與 useDeep（不在格子上）
-//               往更深處（0ct；SPEC-0cl-sea 決定 9）：內容有無燈海（net_site 的 colony.deep）、全隊沉溺到 colony_rule.deep_sink（預設 100）才列；launch colony { deep: true, back: 'deep' }，回來還在三選一
+//               往更深處（0ct；SPEC-0cl-sea 決定 9）：內容有無燈海（net_site 的 colony.deep）、主角沉溺到 colony_rule.deep_sink（預設 100）才列（隊友不看）；launch colony { deep: true, back: 'deep' }，回來還在三選一
 //   收尾        上浮（浮點或三選一的上浮）、拔線登出、戰敗被接受、三選一的「回渡口」（colony；人不登出，launch 渡口 { from: 'deep' }）：清掉 run、記 last；run 清掉的那一份報告之後接一份 deep.end
 // 和別的功能的交界只認名字與格式：活動 colony（沒有人登記就不列「去群落」「回渡口」「往更深處」）、net_site 的 colony.axis、colony.wall 與 colony.deep、colony_rule 的 deep_sink、netrun 的活動與掛點、地圖實例的 ext.net。
 
@@ -164,7 +164,7 @@ export function deeperSink(k: Pick<Kernel, 'content'>): number {
 /**
  * 現在的三選一（海域走完、等著選才有；其他時候是空的）。去群落：沒有人登記活動 colony、或這一軸沒有群落，就不列。
  * 回渡口：有登記活動 colony 而且內容裡有渡口時，每個海域都列、不看軸、不查沉溺（過牆時查過了）。
- * 往更深處：有登記活動 colony、內容裡有無燈海，而且全隊沉溺都到 deeperSink 時才列（SPEC-0cl-sea 決定 9：「全隊沉溺 ≥ 100 時多一項」；不到的時候不列、不灰掉）。
+ * 往更深處：有登記活動 colony、內容裡有無燈海，而且主角的沉溺到 deeperSink 時才列（SPEC-0cl-sea 決定 9；隊友不看：夥伴到 100 會離隊，v0.1.7 決定 8；不到的時候不列、不灰掉）。
  */
 export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   const run = readDeep(state).run
@@ -174,7 +174,7 @@ export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   const left = seasLeft(k, state, run.seas)
   const out: ChoiceOption[] = [
     { id: 'surface', use: USES.surface, name: '上浮', block: busy },
-    { id: 'current', use: USES.current, name: '跟著海流往下', block: busy ?? (left.length ? null : `八個海域你們都走過了：海流只通往更深的地方，那裡沉溺 ${deeperSink(k)} 以上的人才進得去。`) },
+    { id: 'current', use: USES.current, name: '跟著海流往下', block: busy ?? (left.length ? null : `八個海域你們都走過了：海流只通往更深的地方，要你自己的沉溺到 ${deeperSink(k)} 才走得進去。`) },
   ]
   const sea = seaById(k, run.sea)
   if (k.activity.get(ACT_COLONY) && sea && colonySite(k, sea.axis)) {
@@ -184,7 +184,8 @@ export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   if (k.activity.get(ACT_COLONY) && ferrySite(k)) out.push({ id: 'ferry', use: USES.ferry, name: '回渡口', block: busy })
   if (k.activity.get(ACT_COLONY) && deeperSite(k)) {
     const min = deeperSink(k)
-    if (partyIds(state).every((id) => (state.actors[id]?.sink ?? 0) >= min)) out.push({ id: 'deeper', use: USES.deeper, name: '往更深處', block: busy })
+    const who = state.pc ? [state.pc] : partyIds(state)   // 和群落開門時查的同一個人（colony/visit.ts 的 lackingOf）
+    if (who.every((id) => (state.actors[id]?.sink ?? 0) >= min)) out.push({ id: 'deeper', use: USES.deeper, name: '往更深處', block: busy })
   }
   return out
 }

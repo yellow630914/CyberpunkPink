@@ -40,7 +40,9 @@ describe('自畫的視窗換成共用外框', () => {
       expect(src(p), p).not.toContain('#000a')
     }
     // 要回應才會消失的三個：鎖住（Esc 被吃掉、不開系統選單），點遮罩照舊什麼都不做
-    for (const p of ['components/scene/SceneConfirm.vue', 'components/scene/SceneDebrief.vue', 'components/commission/ContactCard.vue']) expect(src(p), p).toMatch(/<Dialog [^>]* locked silent /)
+    for (const p of ['components/scene/SceneDebrief.vue', 'components/commission/ContactCard.vue']) expect(src(p), p).toMatch(/<Dialog [^>]* locked silent /)
+    // 確認框：任務點開的可以「先不做」，那時 Esc 就是它；點遮罩照舊什麼都不做（v0.1.7）
+    expect(src('components/scene/SceneConfirm.vue')).toMatch(/<Dialog [^>]* :locked="!canCancel \|\| busy" no-backdrop-close silent /)
   })
   it('全域快捷鍵把掛著的視窗當成開著的對話框', () => {
     expect(src('App.vue')).toMatch(/dialogOpen: [^\n]*ui\.layers\.length > 0/)

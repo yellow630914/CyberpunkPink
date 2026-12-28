@@ -39,7 +39,7 @@ function shownTexts(n: Record<string, any>): Array<[string, string]> {
   return out
 }
 
-const DESIGN = /🔞|工單|設計備註|canon[：:]|被篩選關掉|關掉成人題材|關掉時|AUDIT|adult_scene/
+const DESIGN = /🔞|工單|設計備註|canon[：:]|被篩選關掉|關掉成人題材|關掉時|AUDIT|adult_scene|強度 \d|」，(?:IV|V|I{1,3}) 級）|這條線關閉|結局照/
 
 describe('0gu：任務點的玩家文字沒有設計說明', () => {
   it('整包的任務點：玩家文字不含 🔞、工單備註、關掉時…等', () => {

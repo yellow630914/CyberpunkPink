@@ -22,7 +22,8 @@ const inCommission = computed(() => props.v.face !== null)
       <li v-if="inCommission" class="bad" data-bribe-fail>這件委託會失敗（委託人的好感 −{{ rules.favor }}）。</li>
       <li>拒絕：這一回合照常打下去。這是一個選擇，不是攻擊。</li>
     </ul>
-    <div class="go">
+    <!-- 按鈕靠左：右上角的選單（Esc）打開時蓋住卡片右邊，「拒絕」會按不到（v0.1.7 F23） -->
+    <div class="go left">
       <button type="button" class="btn" :aria-disabled="busy || undefined" data-bribe-accept @click="busy ? undefined : emit('answer', true)">接受</button>
       <button type="button" class="btn pri" :aria-disabled="busy || undefined" data-bribe-decline @click="busy ? undefined : emit('answer', false)">拒絕</button>
     </div>

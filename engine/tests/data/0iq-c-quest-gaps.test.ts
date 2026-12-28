@@ -20,7 +20,7 @@ type Rec = Record<string, any>
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 const quest = (id: string): Rec => FORMAL.content.quest!.find((q) => q.id === id)!
 const node = (qid: string, nid: string): Rec => quest(qid).nodes.find((n: Rec) => n.id === nid)!
-const option = (qid: string, nid: string, label: string): Rec => node(qid, nid).options.find((o: Rec) => o.label === label)!
+const option = (qid: string, nid: string, label: string): Rec => node(qid, nid).options.find((o: Rec) => o.label === label || o.label.startsWith(`${label}，之後`))!   // v0.1.7 F9：選項寫金額
 const flagsOf = (o: Rec | undefined): string[] => (o?.set_flags ?? []) as string[]
 const event = (id: string): Rec => FORMAL.content.event!.find((e) => e.id === id)!
 
@@ -40,7 +40,7 @@ const newGame = (): Game => makeGame({ features: allFeatures(), content: [{ id: 
 describe('0iq-C 鉻娘線：委託做完之後「給她看照片」', () => {
   const n4c = (): Rec => node('fc_chrome', '4c')
 
-  it('4c 在委託 4 之後、讀 fc_chrome_c_photo_done；表演與交涉各一個 DC 19，成功立 anchored、失敗立 pushed；不給她看立 pushed', () => {
+  it('4c 在委託 4 之後、讀 fc_chrome_c_photo_done；表演與交涉各一個 DC 19，成功立 anchored、失敗立 pushed；不給她看立 pushed 與 hid_photo（v0.1.7 F7：4b 的字分兩種）', () => {
     expect(n4c().kind).toBe('choice')
     expect(n4c().requires.flags).toEqual(['fc_chrome_c_photo_done'])
     const ids = quest('fc_chrome').nodes.map((n: Rec) => n.id)
@@ -53,7 +53,7 @@ describe('0iq-C 鉻娘線：委託做完之後「給她看照片」', () => {
       expect(flagsOf(o.success)).toEqual(['fc_chrome_anchored'])
       expect(flagsOf(o.fail)).toEqual(['fc_chrome_pushed'])
     }
-    expect(flagsOf(option('fc_chrome', '4c', '不給她看').success)).toEqual(['fc_chrome_pushed'])
+    expect(flagsOf(option('fc_chrome', '4c', '不給她看').success)).toEqual(['fc_chrome_pushed', 'fc_chrome_hid_photo'])
   })
 
   it('4a、4b 照舊讀 anchored／pushed；沒有 dc_if（照片與 photo_whole 是委託內部的連動，任務讀不到：待決定）', () => {

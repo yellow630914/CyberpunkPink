@@ -199,10 +199,10 @@ describe('開局與地圖標記（1）', () => {
     const list = await render(pinia, QuestMarkerList, { items: g.items })
     expect([...clean(list).matchAll(/data-quest-role="(\w+)"/g)].map(m => m[1])).toEqual(['start', 'report'])
     // 接下阿蓮的線：兩個回報點，後接的（新的）在上
-    expect(e.commit({ summary: '過了一小時', changes: [{ op: 'time', minutes: 60 }] as never })).toBeNull()
+    expect(e.commit({ summary: '過了一天', changes: [{ op: 'time', minutes: 24 * 60 }] as never })).toBeNull()
     await stand(e, BOARD)
     await stand(e, ALIAN)
-    // 離開再進來又問一次（引擎的規則）：這次接下來，兩個回報點照 since 新的在上（阿蓮的線後開，在上面）
+    // 當天不再問，隔天走進來再問一次（引擎的規則；v0.1.7 F16）：這次接下來，兩個回報點照 since 新的在上（阿蓮的線後開，在上面）
     expect(e.quest.intro()?.quest).toBe(Q_ORDER)
     expect((await e.quest.acceptIntro()).status).toBe('applied')
     expect(layout(e).cells[cellKey(e, ALIAN)]!.items.map(m => [m.role, m.quest])).toEqual([['report', Q_ORDER], ['report', Q_KEYS]])

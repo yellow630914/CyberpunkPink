@@ -3868,7 +3868,7 @@
 | 主流 | 緋櫻映畫 | 萬華鏡 | 夜鶯直播 |
 | 街頭 | 牆報 | 街上的耳語 | 地下轉播站 |
 
-行動只用 OPINION 5.2 節的那一張表：發稿（1）、否認（1）、降流（1）、反爆料（2）、律師函（2）、下架（2）、追擊（2，強度 2 以上）；收買與找上門每場一次、不花點。「它落後 N 分」指結算分數的差。風向的正負照玩家這一邊（正的偏你）。
+行動只用 OPINION 5.2 節的那一張表：發稿（1）、否認（2）、降流（1）、反爆料（2）、律師函（2）、下架（2）、追擊（2，強度 2 以上）；收買與找上門每場一次、不花點。「它落後 N 分」指結算分數的差。風向的正負照玩家這一邊（正的偏你）。
 
 每個對手底下多一塊「**欄位**」，是 `pr_opponent` 的資料（[DATA](../systems/DATA.md) 6.3 節，樣本是 `pr_hizakura`）。行動的中文照 `do` 的代碼：發稿 `release`、否認 `deny`、降流 `mute`、反爆料 `counter`、律師函 `lawyer`、下架 `takedown`、追擊 `chase`；收買 `bribe`、找上門 `visit` 寫在 `once`。條件照 `when` 的文法（[DATA](../systems/DATA.md) 6.3 節；變數另有強度、佔著哪一格、你上一回合出了什麼、`or`，M7-engine-followups-5 AC5 (a) 起）：「第 N 回合起」是 `round >= N`、「風向偏你」是 `wind > 0`、「你手上有 N 張以上的牌」是 `hand >= N`、「你的聲量 N 以上」是 `your_voice >= N`、「它落後 N 分」是 `score_gap <= -N`、「落後」是 `score_gap < 0`、「其他時候」是 `always`；「強度 N 以上」是 `strength >= N`、「它佔著地下轉播站」是 `foe_relay == 1`、「你出了說法牌之後的下一回合」是 `you_line >= 1`、「你佔了它的格子之後」是 `you_took >= 1`。「（原文：……）」是條件原來的寫法，新寫法照 dev/work/M7-engine-followups-5.md 9.1 節的對照表；「你的料打在某某身上」的五條（姐妹、櫻町、雇主、它的上面、溺感者）近似成 `you_fuel >= 1`（你出了料就算，反應會比原文更頻繁，GQ4）；原文沒寫條件的 11 個收買一律 `score_gap <= -3`，原文寫「很少收買」的用 `-5`（GQ5）。招牌招式照 9.2 節：寫得出的放 `signature`（`cost`、`lawyer_ep`、`weak_line`、`def_minus`、`bribe_times`、`cred_def`）或對手層的 `first_capture`、`capture_when`，其餘近似成行動表的列；只有「發稿擲 d20」（同人眾）刪（原因：發稿的量是 `pr_action` 的表、對手層沒有亂數）。`visit` 的 `squad` 是敵人小隊的 id（`en_squad_` 開頭，照「收買與找上門」寫的派誰命名；小隊本身的敵人資料另案補）。`cell_priority` 照原文的先後給預設權重（列出的格子由大到小遞減，最後一格 1；「其餘」的格子 1），`offer_per_grade` 給預設價（2000，第二次收買 3000），兩者都寫「（預設，待平衡）」；`strength` 每一場指定，不寫。
 
@@ -3879,7 +3879,7 @@
 - **開場**：對面。
 - **先搶的格子**：緋櫻映畫（它自己的平台，丟了等於自家電視台播別人的稿）；應援圈（戰姬事業部的偶像在那裡）；帶子街（機師的戰鬥帶子是它的商品）；萬華鏡（宿敵的地盤，能搶就搶）。
 - **行動的優先順序**：
-  - 第一到第三回合，只發稿，把聲量存起來。
+  - 第一到第三回合，先發稿；前兩回合一格也不佔，把聲量存起來。
   - 第四回合起，聲量夠搶兩格時，追擊。
   - 風向偏你的時候，反爆料。
   - 風向還沒到 −3 時，否認。
@@ -3889,6 +3889,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `sakura`、`fanclub`、`tape`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 4, "sakura": 5, "kaleido": 2, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
+  - `capture_when`：`"round >= 3"`（前兩回合不佔格子，聲量存著，第三回合起每一回合都佔；四回合的短戰才有兩回合在搶）
   - `signature`：`{"id": "prepared_counter", "text": "它的反爆料只花 1 點公關點。", "effect": {"cost": {"counter": 1}}}`
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 3" }`
@@ -3899,7 +3900,7 @@
   - `once`：
     - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
     - `{ "do": "visit", "when": "score_gap <= -4 and round >= 4", "squad": "en_squad_housekeeping" }`
-- **一句話**：它前三個時段安靜得讓人以為佔了上風，第四個時段起每一回合都在搶你的格子。
+- **一句話**：它前兩個時段安靜得讓人以為佔了上風，第三個時段起每一回合都在搶你的格子。
 
 #### 星旗防務的公關（`pr_starbelle`）
 
@@ -4104,8 +4105,8 @@
 - **開場**：對面。
 - **先搶的格子**：緋櫻映畫（日本牌子的機娘靠宅文化賣）；牆報（電器街的招牌與看板）；同人圈（「這台機娘好像有自我意識」的討論在那裡，它要壓下來）。
 - **行動的優先順序**：
-  - 每一回合，先發稿，花到只剩 1 點。
-  - 剩 1 點時，否認。
+  - 每一回合，先發稿。
+  - 剩 2 點時，否認。
   - 你佔了同人圈時，降流。
 - **招牌招式**：流水線。同一回合裡的第三次發稿起，每次聲量 +3。
 - **收買與找上門**：很少收買；落後 4 分以上時找上門，派保全機娘，擋不住時改走 `arrest`。
@@ -4115,8 +4116,8 @@
   - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：行動表最上面多一列 `release`、`when: "releases >= 2"`（發得多）。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "releases >= 2" }`
-    2. `{ "do": "release", "when": "points >= 2" }`（原文：每一回合先發稿，花到只剩 1 點）
-    3. `{ "do": "deny", "when": "points == 1" }`（原文：剩 1 點時）
+    2. `{ "do": "release", "when": "always" }`（原文：每一回合，先發稿）
+    3. `{ "do": "deny", "when": "points == 2" }`（原文：剩 2 點時）
     4. `{ "do": "mute", "when": "you_doujin == 1" }`（原文：你佔了同人圈時）
   - `once`：
     - `{ "do": "bribe", "when": "score_gap <= -5", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，「很少收買」照 GQ5 用 -5）
@@ -4602,7 +4603,7 @@
 
 ## 七、具名敵人
 
-特殊任務裡的具名敵人（[ENEMIES](../systems/ENEMIES.md) 2.1 節），照它們出現的線分組。等級照那個任務點所在區的等級；詳細的資料寫在 [QUESTS](QUESTS.md) 各條線裡。
+特殊任務裡的具名敵人（[ENEMIES](../systems/ENEMIES.md) 2.1 節），照它們出現的線分組。等級照那個任務點所在區的等級；詳細的資料寫在 [QUESTS](QUESTS.md) 各條線裡。委託副本裡要他出場，遭遇那一句寫他的 id（[DATA](../systems/DATA.md) 9.5 節的 `encounter_who`，v0.1.8 G2）。
 
 **強度係數**（ENEMIES 第 13 節）：下面的具名精英與首領，沒有另外寫係數的一律 ×1.3，生命與傷害一起乘，遭遇的點數也乘（精英 3.25、首領 6.5）；具名的雜兵不乘。少於四個人的對決（柊、鐵蘭、凌霄、蘇凝、齒輪）不乘 ×1.3，改照 ENEMIES 第 13 節的對決的修正。
 
@@ -4645,6 +4646,7 @@
 | 名字 | 線 | 任務點 | base | 等級與位階 | 戰場 | 戰敗事件 |
 |---|---|---|---|---|---|---|
 | 封網令 | 大家 | ② 副歌之前 | `en_netvigil_censor` | II 首領 | 內海 | `bridge_lock` |
+| 戒律隊員（化身） | 大家 | ② 副歌之前 | `en_netvigil_trooper` | II 雜兵／III 雜兵 | 內海 | `bridge_lock` |
 | 六指琴 | 這杯我請 | ② 老船工阿海 | `en_rouge_collector` | II 精英 | 現實 | `debt_work` |
 | 收線的薇拉 | 絲 | ② 糖罐裡的小椿 | `en_ed_collector` | II 精英 | 現實 | `contract`（篩選關掉走 `ransom`） |
 | 登記簿 | 陛下 | ② 改成誓約（副本第三階段） | `en_ed_lace_concierge` | IV 首領 | 內海 | `pinned` |

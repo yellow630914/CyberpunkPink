@@ -8,7 +8,7 @@
 // 讀別人的只經由量表（rep、favor）、條件（has_favor、at_own_shop）、核心的 REP_TIERS。不 import 別的功能。
 
 import type { Change, Condition, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, REP_TIERS, REP_TIER_NAME, clone, formatAmount, meterOf, repTierOf, toMinutes, weekdayOf, weeklyRule } from '../../core'
+import { ActionBlocked, REP_TIERS, REP_TIER_NAME, clone, formatAmount, meterOf, repTierLabel, repTierOf, toMinutes, weekdayOf, weeklyRule } from '../../core'
 import type { LaunderSite, ShopEntry, TradeItem } from './model'
 import { districtShut, round, shopEntry, shopTypeOf, shopsAt, tradeChange, tradeOf, tradeRules } from './model'
 
@@ -44,7 +44,7 @@ export function blackAccess(k: Kernel, state: GameState, shop: string | ShopEntr
   const r = tradeRules(k).black
   const tier = repTier(k, state)
   if (tradeOf(state).passes[entry.id] === state.time.day) return { ok: true, reason: null, tier: Math.max(tier, r.rep_min), via: 'pass' }
-  if (tier < r.rep_min) return { ok: false, reason: `你的街頭信譽（${tierName(tier)}）進不了${entry.name}，要「${tierName(r.rep_min)}」以上，或請中間人帶你進去一次。`, tier, via: null }
+  if (tier < r.rep_min) return { ok: false, reason: `你的街頭信譽（${meterOf(k, state, 'rep')}，${tierName(tier)}）進不了${entry.name}，要「${repTierLabel(r.rep_min)}」以上，或請中間人帶你進去一次。`, tier, via: null }
   if (entry.backer) {
     const favor = meterOf(k, state, 'favor', entry.backer)
     if (favor < r.favor_min) return { ok: false, reason: `${nameOfFaction(k, entry.backer)}對你的好感只有 ${favor}，${entry.name}要 ${r.favor_min} 以上才讓你進去。`, tier, via: null }

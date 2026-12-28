@@ -14,7 +14,7 @@
   {
     "id": "deny",
     "name": "否認",
-    "cost": 1,
+    "cost": 2,
     "amount": [
       1,
       1,

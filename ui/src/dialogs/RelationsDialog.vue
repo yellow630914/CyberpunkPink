@@ -32,9 +32,10 @@ const filter = ref<PersonFilter>('全部')
 
 const members = computed(() => new Set(e.people.roster().members.map((m) => m.id)))
 const favors = computed(() => e.people.favors())
-const all = computed(() => personRows(e.people.known(), (id) => ({
+/** 認識、但現在的內容裡查不到的人（換掉或拿掉了世界包，SD-3）不列：先濾掉再組列 */
+const all = computed(() => personRows(e.people.known().filter((id) => e.people.npc(id)), (id) => ({
   npc: e.people.npc(id)!, affinity: e.people.affinity(id), stageName: e.people.stage(id).name, rel: e.people.rel(id), loyalty: e.people.loyalty(id), member: members.value.has(id),
-}), favors.value, e.people.look).filter((r) => e.people.npc(r.id)))
+}), favors.value, e.people.look))
 const list = computed(() => filterPersons(all.value, filter.value))
 /** 看著的那一位：取消關注、名單重排都不換人（lib/usePick.ts）；沒點過人的，換篩選時帶新名單的第一位 */
 const { id: selId, reset: resetSel } = usePick(() => list.value, (r) => r.id, props.npcId, (_l, id) => all.value.find((r) => r.id === id))

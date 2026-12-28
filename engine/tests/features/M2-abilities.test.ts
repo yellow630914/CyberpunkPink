@@ -963,7 +963,7 @@ describe('歷練點的效果 xp（委託結算用這個名字發）：主角與�
     expect(r.errors).toEqual([])
     for (const c of r.changes) g.commit({ kind: 'system', location: {}, party: [], timeline: [], changes: [c], outcome: { result: 'ok', summary: '測試。' } })
     expect([xpOf(g, 'pc'), xpOf(g, 'along'), xpOf(g, 'tag'), xpOf(g, 'home'), xpOf(g, 'stranger')]).toEqual([30, 20, 20, 6, 0])
-    expect(r.lines).toEqual(['歷練點 +20；同行者 +20、留守者（留在家） +6、跟班 +20'])
+    expect(r.lines).toEqual(['歷練點 +20；同行者 +20、留守者（沒有同行） +6、跟班 +20'])
   })
 
   it('主角在內海時，沒有橋、留在艙外的隊友不算一起出門：名冊上的照留家的拿三成，不在名冊上的沒有；出了內海照舊（長局 L5）', () => {
@@ -974,7 +974,7 @@ describe('歷練點的效果 xp（委託結算用這個名字發）：主角與�
     g.state.actors.along!.ext.bridge = null
     g.state.actors.tag!.ext.bridge = null
     expect(shares()).toEqual({ pc: 10, along: 3, home: 3, tag: 3 })
-    expect(resolve(g, 10).lines).toEqual(['歷練點 +10；同行者（留在艙外） +3、留守者（留在家） +3、跟班（留在家） +3'])
+    expect(resolve(g, 10).lines).toEqual(['歷練點 +10；同行者（留在艙外） +3、留守者（沒有同行） +3、跟班（沒有同行） +3'])
     g.state.flags.roster = ['home'] as never
     expect(shares()).toEqual({ pc: 10, home: 3 })
     g.state.flags.roster = ['along', 'home', 'tag'] as never
@@ -1007,7 +1007,7 @@ describe('歷練點的效果 xp（委託結算用這個名字發）：主角與�
     const g = game()
     expect(resolve(g, -3).errors[0]).toMatch(/amount/)
     expect(resolve(g, 2.5).errors[0]).toMatch(/amount/)
-    expect(resolve(g, 25, 'ai').lines[0]).toBe('歷練點 +10；同行者 +10、留守者（留在家） +3、跟班 +10')
+    expect(resolve(g, 25, 'ai').lines[0]).toBe('歷練點 +10；同行者 +10、留守者（沒有同行） +3、跟班 +10')
     expect(resolve(g, 25, 'ai').clamps).toHaveLength(1)
     expect(resolve(g, 25).clamps).toHaveLength(0)
   })

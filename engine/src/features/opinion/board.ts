@@ -3,7 +3,7 @@
 // 被動的修正（def_own、def_first_empty、def_cell）、效果 def_mod 留下的加減、豔名（看臉三格）、效果 take 的 foe_def_zero。
 
 import type { OpinionRules, War, Who } from './model'
-import { CELLS, CELL_NAME, DEFAULT_OPINION_RULES, FREE_ADJ_TURN, cellsOfRow, neighbors, type Cell } from './model'
+import { CELLS, CELL_NAME, DEFAULT_OPINION_RULES, FREE_ADJ_TURN, cellsOfRow, foeRound, neighbors, type Cell } from './model'
 import type { Env } from './mods'
 import { DEFAULT_ENV, modSum, modsOf } from './mods'
 
@@ -104,6 +104,9 @@ export function defenseOf(war: War, c: Cell, who: Who, rules: DefRules = DEFAULT
 /** 這一方的格子旁邊、還不是它的格子。 */
 export const frontier = (war: War, who: Who): Cell[] => CELLS.filter((c) => war.cells[c].owner !== who && neighbors(c).some((n) => war.cells[n].owner === who))
 
+/** 你的格子設著防：對手下一次動的時候搶不了（它這一回合動過了，就看設到下一回合沒有）。 */
+export const guarded = (war: War, c: Cell): boolean => war.cells[c].owner === 'you' && (war.cells[c].guard ?? 0) >= foeRound(war)
+
 /**
  * 這一格現在能不能被這一方佔（不看聲量與這回合的次數）：回傳原因，可以回 null。
  * 對手的格子被你搶沒有設防的問題；你設防的格子對手那一回合搶不了。
@@ -115,10 +118,7 @@ export function cellBlock(war: War, c: Cell, who: Who): string | null {
   if (owner === who) return `「${name}」已經是${mine}的了。`
   if (!neighbors(c).some((n) => war.cells[n].owner === who) && !(who === 'you' && freeAdjacent(war))) return `「${name}」和${mine}佔著的格子不相鄰（只算上下左右）。`
   if (lockedCells(war).includes(c)) return `「${name}」這一回合不能被佔（城市事件）。`
-  if (who === 'foe' && owner === 'you') {
-    const g = war.cells[c].guard
-    if (g !== undefined && g >= war.round) return `「${name}」設了防，這一回合搶不了。`
-  }
+  if (who === 'foe' && guarded(war, c)) return `「${name}」設了防，這一回合搶不了。`
   return null
 }
 

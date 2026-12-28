@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed, shallowRef } from 'vue'
+import { ref, computed, reactive, shallowRef } from 'vue'
 import type { Point } from '../data/types'
 import { closesOnLog, closesOnWait } from '../lib/closeOnLog'
 
@@ -52,6 +52,13 @@ export const useUi = defineStore('ui', () => {
 
   const top = computed(() => stack.value[stack.value.length - 1] ?? null)
 
+  /**
+   * 自動跳出的視窗的排隊（v0.1.7 C9）：事件（與選完的結果）→ 任務視窗與結果 → 遭遇卡、選面視窗。前面的開著，後面的先不畫；關掉再出現。
+   * 事件視窗與任務視窗開關時自己寫進來。
+   */
+  const fronts = reactive({ event: false, quest: false })
+  const setFront = (id: keyof typeof fronts, on: boolean): void => { fronts[id] = on }
+  const frontOpen = computed(() => fronts.event || fronts.quest)
   /** 設定或存讀檔開著（底下那一層也算）：自己跳出來的事件、任務視窗等它關掉再出現 */
   const systemOpen = computed(() => stack.value.some((d) => d.name === 'settings' || d.name === 'saves'))
 
@@ -110,5 +117,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, systemOpen, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
+  return { stack, top, systemOpen, fronts, setFront, frontOpen, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
 })

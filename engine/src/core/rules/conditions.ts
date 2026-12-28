@@ -128,7 +128,8 @@ export class ConditionRegistry {
 const inRange = (v: number, c: { min?: number; max?: number }) => (c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max)
 
 const WEEKDAY_NAME = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'] as const
-const SEGMENT_NAME: Record<SegmentId, string> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '黃金時段', late: '深夜' }
+/** 時段的中文名。 */
+export const SEGMENT_NAME: Readonly<Record<SegmentId, string>> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '黃金時段', late: '深夜' }
 
 /** 「要在 min 以上」「要在 max 以下」「要在 min 到 max 之間」：條件說明句的尾巴（M4 收尾修正批；ConditionDef.describe）。 */
 export const rangeText = (c: { min?: number; max?: number }): string =>
@@ -144,7 +145,7 @@ function conditionTextProblems(text: unknown): string[] {
 }
 
 /** has_item 的 legal（M7-small-9）：一個合法性、或合法性的陣列（至少一個）→ 合法性的清單；格式不對是 undefined。 */
-function legalListOf(raw: unknown): string[] | undefined {
+export function legalListOf(raw: unknown): string[] | undefined {
   const isLegal = (x: unknown): x is string => (LEGALITIES as readonly unknown[]).includes(x)
   if (isLegal(raw)) return [raw]
   return Array.isArray(raw) && raw.length > 0 && raw.every(isLegal) ? [...raw] : undefined

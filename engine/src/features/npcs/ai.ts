@@ -15,7 +15,7 @@ import { generateNpc, takenNames } from './generate'
 import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
-import { MEMORY_MERGE_QUEUE, MERGE_FORM, mateOutside, mentionedIn, recallForAi } from './memory'
+import { MEMORY_MERGE_QUEUE, MERGE_FORM, mateOutside, mentionedIn, plainMemory, recallForAi } from './memory'
 import { npcSame } from './cells'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, placeWhereMet, readNpcs } from './model'
 import type { Memory, Npc } from './model'
@@ -311,12 +311,19 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   k.prompts.data.define({
     id: 'memories', owner: OWNER, name: '共同的記憶',
     // 照對象、重要程度與時間挑（recallForAi），最該給的在前。寫上是和誰的事：隊友與對象的記憶混在一起，不寫就分不出誰在場
-    // 對象不在裡面的多寫一句「他沒參與」：問甲關於乙的事時，帶的是主角和乙的記憶，不寫就會寫成甲也在
+    // 對象不在裡面的多寫一句「他沒參與」：問甲關於乙的事時，帶的是主角和乙的記憶，不寫就會寫成甲也在；只是在旁邊的寫「也在場」；
+    // 沒記下是誰的（舊存檔的任務，who 與 with 都空）不寫人，也不寫誰沒參與（不知道）
     rows: (state, q) => {
       const target = q.who.find((id) => id !== state.pc)
       return recallForAi(k, state, q).map((m) => {
-        const out = target !== undefined && !m.who.includes(target) && !m.with?.includes(target) ? `；${nameOf(k, state, target)}沒參與` : ''
-        return `第 ${m.at.day} 天（${m.who.map((id) => whoName(k, state, id, m)).join('、')}${out}）：${m.text}`
+        const beside = (m.with ?? []).filter((id) => q.who.includes(id) && id !== state.pc && !m.who.includes(id))
+        const known = m.who.length > 0 || beside.length > 0
+        const notes = [
+          ...(m.who.length > 0 ? [m.who.map((id) => whoName(k, state, id, m)).join('、')] : []),
+          ...(beside.length > 0 ? [`${beside.map((id) => nameOf(k, state, id)).join('、')}${m.who.length > 0 ? '也' : ''}在場`] : []),
+          ...(known && target !== undefined && !m.who.includes(target) && !m.with?.includes(target) ? [`${nameOf(k, state, target)}沒參與`] : []),
+        ]
+        return `第 ${m.at.day} 天${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${plainMemory(m.text)}`
       })
     },
   })

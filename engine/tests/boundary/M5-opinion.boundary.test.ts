@@ -36,6 +36,7 @@ import { Run } from '../../src/features/opinion'
 import { EP_MAX } from '../../src/features/opinion/desk'
 import { FAME_CELLS, frontier } from '../../src/features/opinion/board'
 import { METER_CONTENT, OPINION_SETUPS, makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
+import { solo } from '../helpers/opinion-solo'
 
 vi.setConfig({ testTimeout: 180_000 })
 
@@ -517,6 +518,7 @@ describe('邊界 OPINION 4.4／AI_TASKS 4.3：foe_plan 只是建議（任意的�
   it('性質：任意的垃圾（fc.anything、重複的 id、超長的清單、__proto__）當 foe_plan——不丟錯、戰役合格；降流、律師函、下架、追擊每回合最多各一次', () => {
     const { g } = makeOpinion({ seed: 21 })
     begin(g, 'pr_3')
+    solo(W(g.state))
     fc.assert(fc.property(garbage, fc.integer({ min: 1, max: 99999 }), (plan, seed) => {
       const s = clone(g.state)
       s.rng = { ...s.rng, seed }
@@ -535,6 +537,7 @@ describe('邊界 OPINION 4.4／AI_TASKS 4.3：foe_plan 只是建議（任意的�
   it('性質：沒有可用的行動 id（空的、清單以外的格子）時，和沒有計畫逐位元組相同；行動 id 全是清單以外的：每一步改照性格表（OPINION 4.4：不合的那一步改成性格表第一個做得了的），結果仍合格、花的點數不超過公關點', () => {
     const { g } = makeOpinion({ seed: 33 })
     begin(g, 'pr_mix')
+    solo(W(g.state))
     const base = JSON.stringify(unText(endTurn(g.k, clone(g.state), {})))
     const pts = prPoints(new Run(g.k, g.state, W(g.state), 'x'))
     const cost = new Map(foePreview(g.k, g.state)!.actions.map((a) => [a.id, a.cost]))
@@ -553,6 +556,7 @@ describe('邊界 OPINION 4.4／AI_TASKS 4.3：foe_plan 只是建議（任意的�
     for (const foe of ['pr_1', 'pr_mix', 'pr_3']) {
       const { g } = makeOpinion({ seed: 41 })
       begin(g, foe)
+      solo(W(g.state))
       const pts = prPoints(new Run(g.k, g.state, W(g.state), 'x'))
       const preview = foePreview(g.k, g.state)!
       const cost = new Map(preview.actions.map((a) => [a.id, a.cost]))
@@ -575,6 +579,8 @@ describe('邊界 AI_TASKS 2.5、4.3、4.8：對手的判讀 pr_move 與一句公
       const { g } = makeOpinion({ seed: 7, fake: { byTask: { intent: [{ json: picksOk }] }, adversarial: { mode, tasks: ['intent'] }, } as FakeProviderOpts, ai: { retry: { intent: 1 } } })
       begin(g, 'pr_mix')
       for (let i = 0; i < 8 && W(g.state).turn === 'you' && !W(g.state).pending; i++) {
+        // 對手這一回合已經動過（它先手的回合）：不必問計畫
+        if (W(g.state).foe_done) { g.commit(endTurn(g.k, g.state)); continue }
         const legal = foePreview(g.k, g.state)!
         const r = await g.readIntent('pr_move', foePlanText(g.k, g.state))
         expect(['ai', 'fallback'], mode).toContain(r.source)

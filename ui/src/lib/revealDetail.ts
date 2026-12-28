@@ -26,5 +26,11 @@ export function showEl(el: HTMLElement | null | undefined, block?: ScrollLogical
   el.scrollIntoView({ block: block ?? (r.height > window.innerHeight ? 'start' : 'nearest'), behavior: reducedMotion() ? 'auto' : 'smooth' })
 }
 
+/** 換了一頁內容：頂端已經捲過去了才捲回來；還看得到就不動。 */
+export function showTop(el: HTMLElement | null | undefined): void {
+  if (!el || el.getBoundingClientRect().top >= 0) return
+  el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+}
+
 /** 就地冒出來的確認（v-reveal-ask）：長在開口的下面時，會落到畫面外或底部分頁列後面，出現時捲到按得到的地方。 */
 export const vRevealAsk = { mounted: (el: HTMLElement): void => { el.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }) } }

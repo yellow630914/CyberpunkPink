@@ -322,7 +322,9 @@ const WHOLE_BATTLE: ReadonlySet<string> = new Set(['battle.end', 'battle.abort']
 /** 漲了是壞事的（敵對值、警戒、追蹤度、感載、餘韻、沉溺、成癮、帳單）：顏色反過來。「感載上限」漲了是好事，不算 */
 const BAD_WHEN_UP = /敵對值|警戒|追蹤度|感載(?!上限)|餘韻|沉溺|成癮|帳單/
 /** 變更列的一格：plus 是好的（綠）、minus 是壞的（警示色），照意思不照正負號（長局 L10：敵對值 +14 是綠的、下降是紅的） */
-export function changeChip(text: string): { text: string; kind?: 'plus' | 'minus' } {
+export function changeChip(raw: string): { text: string; kind?: 'plus' | 'minus' } {
+  // 追蹤度起點是負的（連動先壓下去）：寫 0 與還有多少緩衝，不寫負數（v0.1.7 重驗 F25）
+  const text = raw.replace(/(追蹤度.* 設為 )-(\d+)$/, (_, head: string, n: string) => `${head}0（還有 ${n} 點緩衝）`)
   const up = text.includes('+') ? true : text.includes('−') ? false : undefined
   return up === undefined ? { text } : { text, kind: up !== BAD_WHEN_UP.test(text) ? 'plus' : 'minus' }
 }
@@ -376,7 +378,8 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
   // AI 關著（或正文還沒寫）時的戰報：收掉一段活動的那一則才有（FIX-scene-log）
   if (paras.length === 0) {
     const digest = foldDigest(report)
-    if (digest) entry.digest = digest
+    // 只有一拍、和摘要同一句（進場前先不做）：不再寫一次（v0.1.7 F26）
+    if (digest && digest.join('').trim() !== report.outcome.summary.trim()) entry.digest = digest
   }
   const th = report.narration?.thinking
   if (th && (th.judge || th.text)) entry.thinking = { ...(th.judge ? { judge: th.judge } : {}), ...(th.text ? { text: th.text } : {}) }

@@ -148,7 +148,7 @@ describe('高優先 3：夥伴的同意與門檻', () => {
   it('不在名冊上的人不能做（就算親密度夠）；查不到的人也不行', () => {
     const g = make({ outOfRoster: true })
     expect(courseQuote(g.k, g.state, cells, NPC)).toBe('林不在你的名冊上。')
-    expect(courseQuote(g.k, g.state, cells, 'nobody')).toBe('查不到 nobody 這個人。')
+    expect(courseQuote(g.k, g.state, cells, 'nobody')).toBe('查不到這個人。')
   })
 
   it('療養院這一關照舊：蜜腺的好感不夠、不在療養院，夥伴也做不了', () => {

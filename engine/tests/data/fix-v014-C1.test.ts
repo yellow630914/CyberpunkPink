@@ -9,10 +9,14 @@ const one = (kind: string, id: string): Rec => C[kind]!.find((x) => x.id === id)
 const node = (q: string, id: string): Rec => (one('quest', q).nodes as Rec[]).find((n) => n.id === id)!
 
 describe('C1：說明和引擎一致', () => {
-  it('蚌殼市驗貨：失敗不扣錢；成功付一次錢、拿到憑證，和直接買同一個價', () => {
+  it('蚌殼市驗貨：失敗不扣錢；直接買 400，驗貨成功砍到 200，拿到同一張憑證（v0.1.7 F2）', () => {
     const [buy, look] = one('event', 'nt_reef_clam').options as [Rec, Rec]
     expect((look.outcomes.fail as Rec[]).some((e) => e.kind === 'cred' || e.kind === 'cash')).toBe(false)
-    expect(look.outcomes.success).toEqual(buy.outcomes.any)
+    const priceOf = (fx: Rec[]): number => fx.filter((e) => e.kind === 'cred').reduce((n, e) => n + (e.amount as number), 0)
+    const goods = (fx: Rec[]): Rec[] => fx.filter((e) => e.kind !== 'cred')
+    expect([priceOf(buy.outcomes.any), priceOf(look.outcomes.success)]).toEqual([-400, -200])
+    expect(goods(look.outcomes.success)).toEqual(goods(buy.outcomes.any))
+    expect([buy.need, look.need]).toEqual([{ kind: 'money', wallet: 'cred', min: 400 }, { kind: 'money', wallet: 'cred', min: 200 }])
   })
   it('第一週的帳單：第 7 天起就能完成，不限週一、不限在家', () => {
     expect(node('org_week1', '6').requires).toEqual({ flags: ['org_week1_craft'], time: { min_day: 7 } })

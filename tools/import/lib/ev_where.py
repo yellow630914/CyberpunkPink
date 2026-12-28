@@ -96,6 +96,8 @@ def _cond_simple(seg: str, names: Names, w: Where) -> bool:
     return False
 
 
+SLEPT_WORDS = re.compile(r'長休(?:醒來|中)')
+
 TRIGGER_WORDS = {'進家門': 'home', '回到據點': 'home', '長休醒來': 'rest', '長休': 'rest', '短休': 'rest', '登入時': 'login', '登入': 'login', '每天': 'daily', '每日': 'daily', '露宿醒來': 'sleep_out',
                  '指令逾期': 'overdue', '規矩快到時': 'rule', '主動要求指令': 'ask_order', '提出談判': 'negotiate'}  # EVENTS 3.1 觸發點表（後四個：契約，M7-engine-H BN16）
 
@@ -179,10 +181,12 @@ def parse_where(line: str, h2_scope: str, names: Names, d: dict, adult: bool = F
     segs = split_top(line.strip().rstrip('。'), '；;')
     trig_table = SCOPES.get(h2_scope, {}).get('triggers', {})
     place_seen = False
+    slept = False
     w.names = names
     for seg in segs:
         s = norm(seg)
         s = _take_marked(s, seg, w, names)
+        slept = slept or bool(SLEPT_WORDS.search(s))
         if not s.strip() or re.fullmatch(r'\s*[（(][^）)]*[）)]\s*', s):
             continue
         ticks = re.findall(r'`([^`]+)`', s)
@@ -254,6 +258,9 @@ def parse_where(line: str, h2_scope: str, names: Names, d: dict, adult: bool = F
                 place_seen = True
                 continue
         w.prob('dict-miss', seg, '這一段讀不懂（不是地點、時段、觸發點或已知條件）')
+    # rest 坐著喘口氣也會擲：只寫「長休醒來」「長休中」的，補上剛睡醒的條件（和 EVENTS_CITY 家門事件同一個寫法；v0.1.7 F16）
+    if slept and w.triggers == ['rest'] and 'slept_within' not in json.dumps(w.requires):
+        w.requires.append({'kind': 'slept_within', 'hours': 0.5})
     return w
 
 

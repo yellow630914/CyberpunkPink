@@ -125,7 +125,7 @@ describe('fix-v015 Q1：已經有一具又從任務拿到一具', () => {
     const outs: Array<{ at: string; effects: Rec[] }> = []
     const branches = (n: Rec, at: string): void => { for (const k of ['success', 'fail']) if ((n[k]?.effects ?? []).some((e: Rec) => e.kind === 'mech_grant')) outs.push({ at: `${at}.${k}`, effects: n[k].effects }) }
     for (const n of C.quest!.find((q) => q.id === 'pth_pilot')!.nodes as Rec[]) { branches(n, n.id); for (const o of (n.options ?? []) as Rec[]) branches(o, `${n.id}/${o.label}`) }
-    expect(outs.map((o) => o.at)).toEqual(['4a.success', '4a.fail', '4b.success', '4c/付錢.success', '4d.success'])
+    expect(outs.map((o) => o.at)).toEqual(['4a.success', '4a.fail', '4b.success', '4c/付錢 C$15,000.success', '4d.success'])
     for (const o of outs) {
       const g = formal()
       effect(g, { kind: 'mech_grant', frame: 'mf_salvager_1', pilot: '$pc' })

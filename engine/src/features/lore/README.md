@@ -6,6 +6,10 @@
 - `answer.ts`：`answerLore`：判斷順序、比對、預算、變體（檔頭有完整的順序）。
 - `zh.ts`：比對用的繁簡折疊（只收常見字的對照，要補字加在 `PAIRS`）。
 
+## 對象與隊友（v0.1.7）
+
+`LoreQuery.cast`（這場的對象，重要的在前）自己的條目一定進、最先拿預算、送全文；`LoreQuery.mates`（隊友）與只被提到名字的人送短版（`brief`，沒寫取第一段：`autoBrief`）。詳細在 PROMPTS 9.6 與 `answer.ts` 檔頭。
+
 ## 提示詞組的 lore（`Promptset.lore`，外殼原樣轉交 `LoreQuery.overrides`）
 
 ```json

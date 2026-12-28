@@ -120,7 +120,7 @@ describe('甲 10：重複與沒換掉的字', () => {
     const states = boot().k.content.list<Rec & { id: string }>('district_state')
     expect(states.length).toBeGreaterThan(10)
     expect(states.filter((s) => s.no_drive && String(s.text).startsWith(s.name)).map((s) => s.id)).toEqual([])
-    for (const [state, district, want] of [['sandstorm', 'rustbelt', '沙暴：'], ['protest', 'sakuramachi', '抗議（伊甸）：']] as const) {
+    for (const [state, district, want] of [['sandstorm', 'rustbelt', '沙暴：'], ['protest', 'sakuramachi', '抗議（伊甸園）：']] as const) {
       const g = boot()
       const block = g.k.content.list<Rec & { id: string }>('block').find((b) => b.district === district)!.id
       g.commit(arrive(g.k, g.state, block, 'E1'))

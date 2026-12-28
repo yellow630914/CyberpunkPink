@@ -219,12 +219,12 @@ describe('0lg-4 實跑：拿到連動之後那一段真的變了', () => {
     expect((instOf(plain.g).ext as Rec).direct).toBeUndefined()
   })
 
-  it('4338 減壓（遭遇少一個）：cp_cheng_c_coldstore 的「竄改班表」對第 3 段（兩個守衛）：守備只剩 1 個；不帶連動沒有這一句', () => {
+  it('4338 減壓（遭遇少一個）：cp_cheng_c_coldstore 的「竄改班表」對第 3 段（老溫與兩個守衛；v0.1.8 G2）：守備只剩 2 個；不帶連動沒有這一句', () => {
     const { br } = playStage('cp_cheng_c_coldstore', 3, { id: 'shift_rigged', from: 2 })
     expect(br.outcome.summary).toContain('連動生效：竄改班表。')
-    expect(br.narration?.results).toContain('守備只剩 1 個。')
+    expect(br.narration?.results).toContain('守備只剩 2 個。')
     const plain = playStage('cp_cheng_c_coldstore', 3, null)
-    expect(plain.br.narration?.results ?? []).not.toContain('守備只剩 1 個。')
+    expect(plain.br.narration?.results ?? []).not.toContain('守備只剩 2 個。')
   })
 
   it('4338 減壓（警戒 −10）：fc_nora_c_contract 的「關掉監視器」對第 4 段：起始警戒的明細多一筆連動 −10、起始警戒少 10', () => {

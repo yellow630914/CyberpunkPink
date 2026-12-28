@@ -11,13 +11,14 @@
 //   5. 通用的那一件（標 default: true）
 // 同一層有好幾件符合時（0ma，使用者 2026-12-23）照骰值挑一件（among）：勢力層、種類層都是。種類層先看事件的 foes（指名哪些敵人贏了才優先）；
 // 勢力層不在內海打輸時不挑標 net 的那幾件（只有內海才說得通）。篩選關掉的那幾件不進抽籤；一件都沒得抽時照舊走第一件的 fallback。
+// 標 bridge 的（內容寫的是主角的橋；v0.1.7 校對）：主角沒有橋時每一層都不挑它。
 // 內海那一場是被定位而結束的（battle.field.located 是 true；M3-defeat-net）：天使急救 → origin.ext.located_event → 贏的那一方勢力的預設
 // （跳過個別敵人寫的 defeat，也不看 defeat_event）→ 通用的。
 // 版本：照主角的性別與骰值（pickVersion）。
 
 import type { BattleState, BattleUnit, RulesKernel } from '../../core'
 import { districtMods, openVersions, pickVersion, resolveFiltered } from '../../core'
-import type { GameState, VersionId } from '../../core'
+import type { Condition, GameState, VersionId } from '../../core'
 import type { DefeatEventEntry, PickTier } from './model'
 import { KIND, notFaction } from './model'
 
@@ -98,13 +99,28 @@ export const hasAngel = (state: Pick<GameState, 'flags'>): boolean => !!(state.f
 /** 所在的區的天使急救帳單倍率（區的 mods 與進行中的區域狀態相乘；沒有是 1；0 是沒有急救）。 */
 export const angelBillOf = (k: Pick<RulesKernel, 'content' | 'timeRules'>, state: Pick<GameState, 'rng' | 'districts' | 'time' | 'location'>): number => districtMods(k, state).angel_bill
 
+/** 選事件要用的 kernel：問主角有沒有橋（條件 has_bridge）要 conditions 與 stats，沒給就當作有。 */
+type ChooseKernel = Pick<RulesKernel, 'content' | 'timeRules'> & Partial<Pick<RulesKernel, 'conditions' | 'stats'>>
+type ChooseState = Pick<GameState, 'rules' | 'flags' | 'actors' | 'pc' | 'rng' | 'districts' | 'time' | 'location'>
+
+/** 主角確定沒有橋（has_bridge 沒有人註冊、或沒有主角時當作有）。 */
+function noBridge(k: ChooseKernel, state: ChooseState): boolean {
+  if (!state.pc || !k.conditions || !k.stats || !k.conditions.kinds().includes('has_bridge')) return false
+  return !k.conditions.test({ kind: 'has_bridge' } as Condition, { state: state as GameState, actor: state.pc, stats: k.stats, timeRules: k.timeRules })
+}
+
 /** 選事件（還沒挑版本）。沒有任何可用的事件回傳 undefined。 */
-export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state: Pick<GameState, 'rules' | 'flags' | 'rng' | 'districts' | 'time' | 'location'>, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined {
-  const all = k.content.list<DefeatEventEntry>(KIND)
+export function chooseEntry(k: ChooseKernel, state: ChooseState, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined {
+  const bare = noBridge(k, state)
+  const fits = (e: DefeatEventEntry): boolean => !(bare && e.bridge === true)
+  const all = k.content.list<DefeatEventEntry>(KIND).filter(fits)
   const get = (id: string) => k.content.get<DefeatEventEntry>(KIND, id)
   const generic = all.find((e) => e.default === true)
-  const usableSelf = (e: DefeatEventEntry) => resolveFiltered(state.rules, e, get)?.id === e.id
-  const ref = (id: string) => resolveDefeatRef(k, id, o.faction, { roll: o.roll, winners: o.winners ?? [], usable: usableSelf })
+  const usableSelf = (e: DefeatEventEntry) => fits(e) && resolveFiltered(state.rules, e, get)?.id === e.id
+  const ref = (id: string) => {
+    const e = resolveDefeatRef(k, id, o.faction, { roll: o.roll, winners: o.winners ?? [], usable: usableSelf })
+    return e && fits(e) ? e : undefined
+  }
   const found = (): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined => {
     if ((o.angel ?? hasAngel(state)) && angelBillOf(k, state) > 0) {
       const e = all.find((x) => x.angel === true)
@@ -115,7 +131,7 @@ export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state
       const e = ref(custom)
       if (e) return { entry: e, tier: 'origin' }
     }
-    const own = o.located ? [] : [...new Set(o.enemies ?? [])].filter((id) => resolveDefeatRef(k, id, o.faction))
+    const own = o.located ? [] : [...new Set(o.enemies ?? [])].filter((id) => ref(id))
     if (own.length > 0) {
       // 第二顆骰值：和版本的骰值錯開，不然「挑第幾件」和「抽哪個版本」連在一起
       const r2 = (Math.min(Math.max(o.roll, 0), 0.999999) * 7919) % 1
@@ -144,7 +160,7 @@ export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state
   return fallback ? { entry: fallback, tier: 'generic' } : undefined
 }
 
-export function pick(k: Pick<RulesKernel, 'content' | 'timeRules'>, state: Pick<GameState, 'rules' | 'flags' | 'actors' | 'pc' | 'rng' | 'districts' | 'time' | 'location'>, o: PickOpts): Picked | undefined {
+export function pick(k: ChooseKernel, state: ChooseState, o: PickOpts): Picked | undefined {
   const c = chooseEntry(k, state, o)
   if (!c) return undefined
   // 只在開得了的版本裡抽：登場角色的性別全被內容篩選關掉的那一版不抽（M7-engine-A GA1，M7-DD3）；一版都開不了照寫了的全部（放寬，事件視窗那邊拿掉 gender）

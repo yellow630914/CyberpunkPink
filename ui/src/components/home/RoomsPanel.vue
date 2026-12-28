@@ -37,6 +37,7 @@ async function choose(zone: string, ev: Event) {
         <Hint v-if="r.use && !r.fixed_use" :title="r.use.name" :text="`條件：${r.qualified.find((u) => u.id === r.use!.id)?.need ?? ''}。效果：${r.qualified.find((u) => u.id === r.use!.id)?.effect ?? ''}。`" />
         <Hint v-else-if="!r.fixed_use" title="用途從家具來">房間的用途由裡面的家具推出來；條件同時滿足好幾種時，自己選一種。</Hint>
       </div>
+      <p v-if="r.garage_tip" class="t-fine" data-garage-tip>擺上{{ r.garage_tip.item }}就是{{ r.garage_tip.use }}<template v-if="r.garage_tip.shops.length">（{{ r.garage_tip.shops.join('、') }}有賣）</template></p>
       <div class="chips"><button v-for="f in r.furniture" :key="f.uid" type="button" class="fchip" :class="{ on: selected === f.uid }" @click="emit('select', f.uid)">{{ f.name }}</button></div>
     </div>
   </div>

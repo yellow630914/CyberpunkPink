@@ -244,8 +244,8 @@ describe('不變式 2417：opponent_pr_per_round 每一回合都算、最少 1�
     const g = opGame({ modFx: [{ id: 'm1', opinion: { opponent_pr_per_round: 1, opponent_pr_first_round: 2 } }] })
     openOp(g)
     expect(W(g).foe_state.pr_round).toBe(1)
-    expect(beats(g.commit(endTurn(g.k, g.state, {})), 'opinion.foe.start')[0]!.data.pts).toBe(5)
-    expect(beats(g.commit(endTurn(g.k, g.state, {})), 'opinion.foe.start')[0]!.data.pts).toBe(3)
+    // 結束第一回合：對手接連動第一回合的後手與第二回合的先手（輪流先手，v0.1.8 G1），第一回合的加減只算第一次
+    expect(beats(g.commit(endTurn(g.k, g.state, {})), 'opinion.foe.start').map((b) => b.data.pts)).toEqual([5, 3])
   })
   it('−3：每回合最少 1', () => {
     const g = opGame({ modFx: [{ id: 'm1', opinion: { opponent_pr_per_round: -3 } }] })

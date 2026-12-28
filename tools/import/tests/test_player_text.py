@@ -363,8 +363,8 @@ class QuestTextIf(unittest.TestCase):
                     if where == '' and h.get('text') and pt.split_branch_sentence(h['text']):
                         bad.append((q['id'], n['id'], 'text 還留著分支句'))
         self.assertEqual(bad, [])
-        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；0dp-3 加 oth_tower9 ⑪「那盞燈」（1 個點、1 段）→ 23 個點、46 段；0dp-5 加 oth_graduation ①④⑤⑦⑧（5 個點、6 段）→ 28 個點、52 段；0dp-7 加 oth_dolly ⑤「傳教所的後門」（1 個點、1 段）→ 29 個點、53 段；0dp-5b 加 oth_blast（6 個點、11 段）→ 35 個點、64 段；0dp-6c 加 end_tape ④⑧⑨（3 個點、7 段）→ 38 個點、71 段；0ja 母帶 ⑧ 加有／沒有「end_fest_arashi_secret」兩段（同一個點）→ 38 個點、73 段；0ja 畢業 ④ 加「hoko_message_carried」一段（同一個點）→ 38 個點、74 段；0jb 加 fc_nora 3a、3b「三毛送食物進九號塔」各一段（2 個點、2 段）→ 40 個點、76 段；第三波內容修正（0me、0mf）把寫在註記裡的分支改成照條件顯示 → 48 個點、89 段；fix-v016 S6 加「某人在隊上時」與槿的第二段 → 59 個點、102 段；改轉換器或設計書時跟著改
-        self.assertEqual((nodes, clauses), (59, 102))
+        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；0dp-3 加 oth_tower9 ⑪「那盞燈」（1 個點、1 段）→ 23 個點、46 段；0dp-5 加 oth_graduation ①④⑤⑦⑧（5 個點、6 段）→ 28 個點、52 段；0dp-7 加 oth_dolly ⑤「傳教所的後門」（1 個點、1 段）→ 29 個點、53 段；0dp-5b 加 oth_blast（6 個點、11 段）→ 35 個點、64 段；0dp-6c 加 end_tape ④⑧⑨（3 個點、7 段）→ 38 個點、71 段；0ja 母帶 ⑧ 加有／沒有「end_fest_arashi_secret」兩段（同一個點）→ 38 個點、73 段；0ja 畢業 ④ 加「hoko_message_carried」一段（同一個點）→ 38 個點、74 段；0jb 加 fc_nora 3a、3b「三毛送食物進九號塔」各一段（2 個點、2 段）→ 40 個點、76 段；第三波內容修正（0me、0mf）把寫在註記裡的分支改成照條件顯示 → 48 個點、89 段；fix-v016 S6 加「某人在隊上時」與槿的第二段 → 59 個點、102 段；v0.1.7 F3、F6、F7、F9（決定 7、17：文字照狀態分開寫）→ 67 個點、115 段；改轉換器或設計書時跟著改
+        self.assertEqual((nodes, clauses), (67, 115))
 
     def test_formal_pack_known_examples(self):
         with open(PACK, encoding='utf-8') as f:

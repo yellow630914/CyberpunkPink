@@ -3,7 +3,7 @@
 // （Base.rooms[區塊].use）；條件不再滿足、或和預設一樣時改選就失效（擺放、搬走、收起之後會被拿掉）；浴廁這類 fixed_use 的房間用途寫死、不推。
 // 每一種用途可以寫 tags，被玩家關掉的內容篩選（tagsAllowed）標籤在其中，這個用途不出現（遊戲間：契約支配）。純函式。
 
-import type { GameState, Kernel } from '../../core'
+import type { ContentEntry, GameState, Kernel } from '../../core'
 import { tagsAllowed } from '../../core'
 import type { FurnDef, Layout, RoomDef } from './furn'
 import { defOfRow, furnDef, layoutAt, roomAtCell } from './furn'
@@ -131,6 +131,8 @@ export interface RoomView {
   /** 現在的用途；固定用途的房間是它的名字 */
   use: { id: string; name: string } | null
   chosen: boolean
+  /** 沒有用途、但放得下機甲的房間：擺哪一件家具就有車庫的用途、那一件在哪幾間店買（內容的 shop.fixed）。其他房間沒有這一欄（fix-v017 F14） */
+  garage_tip?: { use: string; item: string; shops: string[] }
 }
 
 /** 每一張圖上這些格子的外框。 */
@@ -149,11 +151,25 @@ function rectsOf(tiles: ReadonlyArray<{ sheet: string; x: number; y: number }>):
   return [...out.values()].map((r) => ({ sheet: r.sheet, x: r.x0, y: r.y0, w: r.x1 - r.x0 + 1, h: r.y1 - r.y0 + 1 }))
 }
 
+/** 放得下機甲、還沒有用途的房間差哪一件家具，與哪幾間店固定賣它（只讀內容；內容沒有就沒有這一欄）。 */
+function garageTip(k: Kernel, uses: readonly UseRule[]): RoomView['garage_tip'] {
+  const use = uses.find((u) => u.room === 'garage')
+  const c = k.content
+  const rack = use?.any && c.hasKind('item') ? c.list<ContentEntry & { name?: string }>('item').find((i) => furnDef(k, i.id)?.funcs.some((f) => use.any!.includes(f))) : undefined
+  if (!use || !rack) return undefined
+  type Shop = ContentEntry & { name?: string; district?: string; block?: string; fixed?: string[] }
+  const name = (kind: string, id: string | undefined): string => (id && c.hasKind(kind) ? (c.get<ContentEntry & { name?: string }>(kind, id)?.name ?? '') : '')
+  const shops = c.hasKind('shop') ? c.list<Shop>('shop').filter((s) => (s.fixed ?? []).includes(rack.id)).map((s) => `${name('district', s.district)}${name('block', s.block)}的${s.name ?? s.id}`) : []
+  return { use: use.name, item: rack.name ?? rack.id, shops }
+}
+
 /** 每一處房間的畫面資料：名字、格數、家具幾件／家具位、滿足的用途、現在的用途（UI 第 12 節的「房間」）。base 不寫是人在的那一處（在裡面的、站著的），再沒有是家。 */
 export function roomsView(k: Kernel, state: GameState, baseId?: string): RoomView[] {
   const b = pickBase(state, baseId)
   if (!b) return []
+  const tip = garageTip(k, homeRules(k).uses)
   return roomsInfo(k, state, b).map((r) => ({
+    ...(tip && r.garage && !r.use && r.fixed_use === undefined ? { garage_tip: tip } : {}),
     zone: r.zone, name: r.name, cells: r.cells, tiles: r.tiles.map((t) => ({ ...t })), rects: rectsOf(r.tiles),
     furniture: r.furniture.map((uid) => {
       const row = b.furniture.find((f) => f.uid === uid)!

@@ -8,19 +8,19 @@
 
 import type { Change, GameState, Kernel, Launch, Origin, ReportDraft } from '../../core'
 import {
-  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, entryWho, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes,
+  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, entryWho, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes, typeShortCode,
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
 import type { NetWhy } from './assist'
-import { netTeam, netWhy, settleAux } from './assist'
+import { netTeam, netWhy, settleAux, stayBehind } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import { doorsOn, rememberDoors, reopenDoors } from './doors'
 import { lastPosOf, rememberCleared, resumePlace } from './resume'
 import type { GoalAt } from './goal'
 import { advanceOf } from './pay'
-import { achieved, goalAt, goalText, goalView, markerFor, skipStand, standingAt, starOf } from './goal'
-import { foeRef, planGuards, squadOf } from './guards'
-import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry } from './model'
+import { achieved, goalAt, goalText, goalView, markerFor, skipStand, standingAt, starOf, targetFate } from './goal'
+import { foeRef, guardFaction, planGuards, squadOf } from './guards'
+import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry, SceneAlt } from './model'
 import {
   ACTIVITY, EXT, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, faceOf, gradeOf,
   isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
@@ -75,6 +75,8 @@ export interface FaceView {
   block: string | null
   /** 玩家選了這一面 */
   chosen: boolean
+  /** 選得了、可是隊上有人幫不上忙（內海：誰留在現實與原因、誰沒有武器構裝）；沒有就沒有這個欄位 */
+  notes?: string[]
   /** 隔離區的原因（沒拿到 locked_by 的連動；這時 block 也是這一句）；不是隔離區或已經打開就沒有這個欄位 */
   locked?: string
 }
@@ -86,6 +88,22 @@ function lockOf(run: Run, face: Face): string | null {
   return typeof lock === 'string' && !run.links.some((l) => l.id === lock) ? AIRGAP_TEXT : null
 }
 
+/** 一個人進不了內海的原因（短句，接在名字後面）。 */
+const netWhyText = (w: NetWhy): string => {
+  switch (w.kind) {
+    case 'bridge': return '沒有橋'
+    case 'none': return '沒有甲板'
+    case 'recovering': return `甲板還在休養（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時）`
+    case 'wound': return '頭部的重創讓腦裡的甲板失效了'
+    case 'lock': return '腦裡的甲板被授權鎖住了'
+    case 'timed': return `腦裡的甲板被暫時鎖住了（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時後解開）`
+    case 'broken': return '腦裡的甲板壞了，要先修'
+    case 'off': return '腦裡的甲板現在沒有生效'
+    case 'bag': return '甲板只放在背包裡，要裝進腦裡'
+    case 'rental': return '租的甲板已經被收回了'
+  }
+}
+
 /** 隊上沒有人進得了內海時的原因：照每個人實際的原因說（還在休養、被鎖、壞了、重創、只有背包甲板、租的收回），都是「沒有橋」「沒有甲板」才用總括的那一句（0ke-C）。 */
 function netBlockText(k: Kernel, state: GameState): string {
   const rows = state.party.flatMap((id) => {
@@ -94,26 +112,33 @@ function netBlockText(k: Kernel, state: GameState): string {
     return a && why ? [{ who: id === state.pc ? '你' : a.name, why }] : []
   })
   const specific = rows.filter((r) => r.why.kind !== 'bridge' && r.why.kind !== 'none')
-  if (specific.length === 0) return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+  if (specific.length === 0) {
+    // 缺哪一樣照實寫（v0.1.7 重驗 F25）：有橋的人只差甲板時，不說成連橋都沒有
+    const bridged = rows.filter((r) => r.why.kind === 'none')
+    const lack = bridged.length === 0 ? '隊上沒有人有橋與甲板' : `隊上沒有人有甲板（${bridged.map((r) => r.who).join('、')}有橋）`
+    return `${lack}，進不了內海：先備齊再來，或選別的面。`
+  }
   // 甲板剛裝上還在休養：那一副算沒有（deck_grade 是 0），可是人是有的；照實說還要等多久，不要說成「沒有」（0kd-B）
   if (specific.every((r) => r.why.kind === 'recovering')) {
     const left = Math.min(...specific.map((r) => r.why.left ?? 0))
     return `隊上有人的甲板還在休養（還要約 ${Math.max(1, Math.ceil(left / 60))} 小時才用得了），現在進不了內海：等休養好再來，或選別的面。`
   }
-  const clause = (w: NetWhy): string => {
-    switch (w.kind) {
-      case 'recovering': return `甲板還在休養（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時）`
-      case 'wound': return '頭部的重創讓腦裡的甲板失效了'
-      case 'lock': return '腦裡的甲板被授權鎖住了'
-      case 'timed': return `腦裡的甲板被暫時鎖住了（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時後解開）`
-      case 'broken': return '腦裡的甲板壞了，要先修'
-      case 'off': return '腦裡的甲板現在沒有生效'
-      case 'bag': return '甲板只放在背包裡，要裝進腦裡'
-      case 'rental': return '租的甲板已經被收回了'
-      default: return ''
-    }
-  }
-  return `隊上沒有人進得了內海（${specific.map((r) => `${r.who}：${clause(r.why)}`).join('；')}）：處理好再來，或選別的面。`
+  return `隊上沒有人進得了內海（${specific.map((r) => `${r.who}：${netWhyText(r.why)}`).join('；')}）：處理好再來，或選別的面。`
+}
+
+/** 這個人在內海有東西可用嗎：手上有武器構裝或腳本（內容沒有甲板這一種的世界不查）。 */
+const armedInNet = (k: Kernel, state: GameState, id: string): boolean => {
+  if (!k.content.hasKind('deck')) return true
+  const lo = k.battle.loadoutOf(state, id, 'net')
+  return lo.weapons.length > 0 || lo.quick.length > 0
+}
+
+/** 選得了內海面、可是有人幫不上忙：誰留在現實、為什麼；進得去的人裡誰沒有武器構裝（v0.1.7 A-1b、A-2c）。 */
+function netNotes(k: Kernel, state: GameState): string[] {
+  const who = (id: string): string => (id === state.pc ? '你' : state.actors[id]!.name)
+  const stay = stayBehind(k, state).map((id) => { const why = netWhy(k, state, id); return why ? `${who(id)}（${netWhyText(why)}）` : who(id) })
+  const bare = netTeam(k, state).filter((id) => !armedInNet(k, state, id)).map((id) => `${who(id)}（沒有武器構裝）`)
+  return [...(stay.length > 0 ? [`留在現實：${stay.join('、')}`] : []), ...(bare.length > 0 ? [`進去打不了：${bare.join('、')}`] : [])]
 }
 
 /** 要進內海的人裡有人剛在網內倒下（net_burn 還沒過）：和 netrun 開始那一趟的擋法同一句，選面與選路時就說，按鈕才灰得掉。 */
@@ -135,8 +160,7 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
     if (team.length === 0) return netBlockText(k, state)
     // 有甲板、可是手上沒有武器構裝也沒有腳本（0ik⑨）：進去之後攻擊、打牆、監視全是灰的，只能乾等被定位。選面時就說，不讓人白走一趟
     // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
-    const armed = !k.content.hasKind('deck') || team.some((id) => { const lo = k.battle.loadoutOf(state, id, 'net'); return lo.weapons.length > 0 || lo.quick.length > 0 })
-    if (!armed) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
+    if (!team.some((id) => armedInNet(k, state, id))) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
     return burnBlock(k, state)
   }
   return null
@@ -144,10 +168,15 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
 
 /** 現在這個階段的三個面各自能不能選（沒有開的面也列出來）。 */
 export function faceViews(k: Kernel, run: Run, probing = false, state?: GameState): FaceView[] {
-  return (['meat', 'net', 'opinion'] as const).map((face) => ({
-    face, name: FACE_NAME[face], open: !!run.def.stages[run.stage - 1]?.faces[face], block: faceBlock(k, run, face, probing, state), chosen: run.face === face,
-    ...(run.def.stages[run.stage - 1]?.faces[face] && lockOf(run, face) ? { locked: AIRGAP_TEXT } : {}),
-  }))
+  return (['meat', 'net', 'opinion'] as const).map((face) => {
+    const block = faceBlock(k, run, face, probing, state)
+    const notes = face === 'net' && block === null && state && !probing ? netNotes(k, state) : []
+    return {
+      face, name: FACE_NAME[face], open: !!run.def.stages[run.stage - 1]?.faces[face], block, chosen: run.face === face,
+      ...(run.def.stages[run.stage - 1]?.faces[face] && lockOf(run, face) ? { locked: AIRGAP_TEXT } : {}),
+      ...(notes.length > 0 ? { notes } : {}),
+    }
+  })
 }
 
 // ---- 分支 ----
@@ -351,12 +380,14 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
  * 導演篩事件用的 where：委託的類型、這一面、目標勢力、第幾階段與是不是最後一個（M7-engine-C，AUD-E9）、詞條（EVENTS 4.4 節）、
  * 委託的區（district）與這一段這一面的地圖（map：special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）。
  * stage 與 pressure 兩個觸發點、內海與輿論面的 setup.where 共用。
+ * kind 是全 id 與短碼兩個都給（v0.1.8 G2）：內建的事件寫短碼（rescue），玩家與匯入的世界包寫全 id（ct_type_rescue）也對得上；沒有前綴的類型就一個字串。
  * sheet 是現實面現在站的圖頁（r53 甲 5：辦公大樓的大廳和辦公室樓層是同一張地圖，事件寫的地方要對得上人在的那一頁）；沒給就不帶。
  */
 export const stageWhere = (run: Run, face: Face, sheet?: string): Record<string, unknown> => {
   const map = run.def.stages[run.stage - 1]?.faces[face]?.map
+  const code = typeShortCode(run.def.kind)
   return {
-    kind: run.def.kind, face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
+    kind: code === run.def.kind ? code : [run.def.kind, code], face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
     ...(typeof run.def.district === 'string' ? { district: run.def.district } : {}), ...(typeof map === 'string' ? { map } : {}), ...(sheet !== undefined ? { sheet } : {}),
   }
 }
@@ -497,6 +528,9 @@ function controlledBy(map: ReturnType<typeof mapDef>, run: Run, n: number): Reco
   return out
 }
 
+/** 這件戰敗事件只在內海演（內容的 net: true） */
+const netOnlyDefeat = (k: Kernel, id: unknown): boolean => typeof id === 'string' && k.content.get<{ id: string; net?: boolean }>('defeat_event', id)?.net === true
+
 /**
  * 開這一段的地圖（現實面）：照連動的效果算遭遇與入口、寫好實例的 ext、把警戒放到新的實例上。
  * alertFrom 是這一段開始前的警戒；失敗的潛行再加 stealth_fail_alert。
@@ -524,7 +558,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const { guards, post, second } = plan
   // 增援：詞條可以換勢力、改人數（0 是這一段沒有增援）；跟著這一段碰到的那一場，這一段一場都沒有就不另外生
   const reinforceN = Object.keys(guards).length > 0 ? (fx.reinforce?.count ?? rules.reinforce_count) : 0
-  const reinforceFaction = fx.reinforce?.faction ?? def.target_faction
+  const reinforceFaction = guardFaction(k, state, fx.reinforce?.faction ?? def.target_faction, grade, 'minion')
   const scoutedGuards = (run.setup.scouted?.guards ?? []).includes(n)
   const stealth = run.route.at(-1)?.stealth === true
   // 內海那邊接管了控制節點：連動寫明的控制區（或這張地圖全部的）進 ext.controlled，探索本來就認；是哪個連動接管的另寫 controlled_by
@@ -553,12 +587,15 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
       ...(isLast(run) ? { decisive: true } : {}),
       // 這件委託到現在拿到的連動 id（橋權：mech 看資料裡 mech_stand_down 的連動有沒有拿到；M6-mech-counter，W12）
       links: run.links.map((l) => l.id),
-      ...(def.defeat_event !== undefined ? { defeat_event: def.defeat_event } : {}),
+      // 內海專用的戰敗事件（net: true：被釘在節點上那幾件）不帶進現實面（v0.1.7 D14）：讓戰敗系統照對手的勢力選
+      ...(def.defeat_event !== undefined && !netOnlyDefeat(k, def.defeat_event) ? { defeat_event: def.defeat_event } : {}),
       ...(typeof def.employer === 'string' ? { employer: def.employer } : isText((run.setup.terms as { employer?: unknown } | undefined)?.employer) ? { employer: (run.setup.terms as { employer: string }).employer } : {}),
     },
   }
   // 接著上一段走（0la-A）：同一張地圖、上一段走現實面；從撤離點離開再進（resume）的、代勞直接到遭遇（或 ★）那裡的不接
-  const cont = resume === undefined && !skip ? resumePlace(k, run, face, map) : undefined
+  // 指定的人只剩人腳下那一格的崗位可站（v0.1.8 G2；pickPost）時也不接：從入口走進來
+  const back = resume === undefined && !skip ? resumePlace(k, run, face, map) : undefined
+  const cont = back && Object.keys(guards).length > 0 && post && back.sheet === sheetId && back.at[0] === post.at[0] && back.at[1] === post.at[1] ? undefined : back
   const startSheet = skip?.sheet ?? cont?.sheet ?? sheetId
   const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: startSheet, at: skip?.at ?? cont?.at ?? (b.entry as string), ext })
   const changes: Change[] = [...opened.changes]
@@ -594,7 +631,10 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   // 這一段的目標（進這一段那份報告的摘要第一句；和開圖之後 goalView().text 是同一句）
   const goal = face.goal
   const star = starOf(k, run, { taken: false })
-  const goal_text = goalText(k, run, { star, hasGuards: (goal === undefined || goal.kind === 'fight') && Object.keys(guards).length > 0, taken: false })
+  const fight = goal === undefined || goal.kind === 'fight'
+  const at = opened.changes.flatMap((c) => (c.op === 'map.at' && c.to ? [c.to as { sheet: string; x: number; y: number }] : [])).at(0)
+  const far = star && at && at.sheet === star.sheet ? Math.abs(at.x - star.at[0]) + Math.abs(at.y - star.at[1]) : Number.POSITIVE_INFINITY
+  const goal_text = goalText(k, run, { star, hasGuards: fight && Object.keys(guards).length > 0, taken: false, here: far <= (fight ? 1 : 0) })
   const alert_parts = resume !== undefined ? replayParts(run.alert_parts, run.start_alert ?? run.alert, start) : stageParts(k, run, n, extraAlert, start)
   return { changes, map: opened.id, sheet: startSheet, start_alert: start, alert_parts, frozen: fx.frozen, goal_text, notes, scene }
 }
@@ -825,6 +865,9 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
     lines.push(`拿到連動「${run.def.links[face.gives]?.name ?? face.gives}」。`)
   }
   const last = isLast(run)
+  // 暗殺：目標最後怎麼了（v0.1.7 決定 15）
+  const fate = last ? targetFate(run) : undefined
+  if (fate !== undefined) lines.unshift(fate)
   // 這一段的帳（0hi）：開始時與做完時的警戒、整趟追蹤度
   const opened = run.open ?? { alert: run.start_alert ?? run.alert, trace: run.trace }
   const logged = [...(run.stage_log ?? []), { stage: n, face: run.face!, ...(run.branch ? { branch: run.branch } : {}), alert_from: opened.alert, alert_to: alert, trace_from: opened.trace, trace_to: run.trace }]
@@ -863,12 +906,21 @@ export function checkBlock(k: Kernel, state: GameState): string | null {
   if (!run) return NO_RUN
   if (run.step !== 'play') return STEP_TEXT[run.step]
   const goal = faceOf(run)?.goal
-  if (run.face !== 'meat' || !goal || goal.kind !== 'check') return '這一段的目標不是動手的檢定。'
-  if (run.checked) return '這一次動手已經成功了。'
+  const alt = goal?.kind === 'scene' ? goal.alt : undefined
+  if (run.face !== 'meat' || !goal || (goal.kind !== 'check' && !alt)) return '這一段的目標不是動手的檢定。'
+  if (run.checked || (alt && run.scene === 'done')) return '這一次動手已經成功了。'
   // 遭遇卡還沒選（探索的 ext.contact 有值）：地圖暫停，先決定要不要動手（dev/adr/0111 第四節）
   if (contactPending(state, run)) return CONTACT_TEXT
-  const m = markerFor(k, run, goal.at)
-  if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker.at)) return `要先走到${m?.marker.name ?? goal.at}才能動手。`
+  if (alt) {
+    // 和「★ 進行場景」站同一格（sceneBlock 同一條）：★ 算不出來（版面沒有 T）時不擋
+    if (!run.map || !state.maps.instances[run.map]) return '要先走到目標的地方才能動手。'
+    const star = goalAt(k, state, run)
+    if (star && !standingAt(state, run.map, star.sheet, star.at)) return `要先走到${star.marker ? markerFor(k, run, star.marker)?.marker.name ?? star.marker : '目標的地方'}才能動手。`
+    return null
+  }
+  const at = (goal as Extract<GoalDef, { kind: 'check' }>).at
+  const m = markerFor(k, run, at)
+  if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker.at)) return `要先走到${m?.marker.name ?? at}才能動手。`
   return null
 }
 
@@ -895,7 +947,9 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const block = checkBlock(k, state)
   if (block !== null) throw new ActionBlocked(block)
   const run = needRun(state)
-  const goal = faceOf(run)!.goal as Extract<GoalDef, { kind: 'check' }>
+  const def = faceOf(run)!.goal as Extract<GoalDef, { kind: 'check' | 'scene' }>
+  if (def.kind === 'scene') return altGoal(k, state, run, def.alt!)
+  const goal = def
   const m = markerFor(k, run, goal.at)!
   const rules = commissionRules(k)
   const checks = effectsFor(run, run.stage).checks
@@ -911,6 +965,25 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const tail = full ? '警戒已經滿了，這一次比平常難' : ''
   const summary = ok ? `在${m.marker.name}動手成功了。${full ? `（${tail}。）` : ''}` : `在${m.marker.name}動手沒有成功${rules.check_fail_alert > 0 ? `，警戒 +${rules.check_fail_alert}` : ''}，可以再試${full ? `（${tail}，再試也還是更難）` : ''}。`
   return draft(state, 'commission.check', ok ? 'done' : 'failed', summary, changes, { timeline: [rollBeat(k, state, r, `在${m.marker.name}動手`)] })
+}
+
+/**
+ * 目標是場景、這一段寫了 alt（不走成人場景的那一條；v0.1.7 決定 7）：站在 ★ 上擲 alt.basic 對寫定的 alt.dc（情報的檢定加減照算；
+ * 警戒滿了照動手的檢定一樣難一級）。過了＝場景達成目的（run.scene: done，之後的結算同一條路）；沒過警戒 +check_fail_alert，可以再試，也可以改走場景。
+ */
+function altGoal(k: Kernel, state: GameState, run: Run, alt: SceneAlt): ReportDraft {
+  const rules = commissionRules(k)
+  const full = checkAtFull(k, state, run)
+  const grade = gradeOf(run.def.grade)!
+  const harder = full ? dcBaseOf(rules, Math.min(5, grade + rules.hard_grade_up)) - dcBaseOf(rules, grade) : 0
+  const r = rollFor(k, state, [alt.basic], checkDc(alt.dc + harder, effectsFor(run, run.stage).checks, alt.basic, run.face ?? 'meat'), `commission/${run.def.id}/${run.stage}/alt`, ['commission', 'check'])
+  const ok = passedRoll(r)
+  const changes: Change[] = [{ op: 'rng', advance: 1 }]
+  if (ok) changes.push(runChange({ ...run, scene: 'done' }))
+  else if (rules.check_fail_alert > 0 && k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: run.map!, delta: rules.check_fail_alert })
+  const what = alt.name ?? '動手'
+  const summary = ok ? `${what}成功了，目的達成。` : `${what}沒有成功${rules.check_fail_alert > 0 ? `，警戒 +${rules.check_fail_alert}` : ''}，可以再試${full ? '（警戒已經滿了，這一次比平常難，再試也還是更難）' : ''}。`
+  return draft(state, 'commission.check', ok ? 'done' : 'failed', summary, changes, { timeline: [rollBeat(k, state, r, what)] })
 }
 
 /**
@@ -1045,8 +1118,9 @@ export function finish(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)
   if (run.step !== 'done') throw new ActionBlocked(run.step === 'play' ? '最後一個階段還沒有做完。' : STEP_TEXT[run.step])
   // 評價、路線留下的後果（敵對值）、歷練點（close.ts）：變更接在清掉狀態的後面，結果（rating、xp、terms……）交給 activity.end
-  const settled = settleDone(k, state, run)
-  const end = endActivity(k, { state, kind: ACTIVITY, id: run.def.id, origin: run.origin, outcome: 'done', result: resultOf(run, settled.result) })
+  // 發起的人（任務點）交回的變更拿到之後才算自己的那一份：同一個勢力的敵對值只算一份、取大的（v0.1.8 G2）
+  const end = endActivity(k, { state, kind: ACTIVITY, id: run.def.id, origin: run.origin, outcome: 'done', result: resultOf(run, settleDone(k, state, run).result) })
+  const settled = settleDone(k, state, run, end.changes)
   const mine = state.snapshots.filter((s) => s.owner === run.def.id && (s.kind === 'entry' || s.kind === 'stage' || s.kind === 'opinion'))
   const changes: Change[] = [{ op: 'ext', key: 'commission', value: null }, ...mine.map((s) => ({ op: 'snapshot.drop', id: s.id }) as Change), ...settled.changes, ...end.changes]
   // 0ft：每一階段做完都把那張副本地圖關了（人不在任何格子地圖上）；做完時把人放回進去之前站的那一格，不然回到街上沒有格子、出口與任務都動不了

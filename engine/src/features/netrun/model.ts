@@ -22,6 +22,8 @@ export const RULE_KIND = 'netrun_rule'
 export const FACILITY_KIND = 'net_facility'
 export const AFFIX_KIND = 'net_affix'
 export const TRACE = 'trace'
+/** 給玩家看的追蹤度：負的是比 0 還低的緩衝，寫成 0 與還有多少緩衝，不寫負數（v0.1.7 重驗 F25；數值規則不變） */
+export const traceText = (v: number): string => (v < 0 ? `0（還有 ${-v} 點緩衝）` : String(v))
 /** 固定子網（M6-net-maps）：內容種類 net_map；前面接的生成路線那幾層的圖 id 用這個開頭（固定的圖不能用） */
 export const NET_MAP_KIND = 'net_map'
 export const ROUTE_PREFIX = 'route_'
@@ -226,8 +228,8 @@ export interface NetrunRules {
   unpinned_rounds: number
   /** 潛行繞過用的基本功（全隊各擲，取合計最高的那一項） */
   sneak_skills: string[]
-  /** 遭遇的組合（位階；ENEMIES 第 13 節的點數：一般 4 點、層主 6 點、最後一場的首領戰 8 點）：plain 一般、guard 閘門前的層主、boss 最後一層的閘門守衛 */
-  encounter: { plain: Rank[]; guard: Rank[]; boss: Rank[] }
+  /** 遭遇的組合（位階；ENEMIES 第 13 節的點數：一般 4 點、層主 6 點、最後一場的首領戰 8 點）：plain 一般、guard 閘門前的層主、boss 最後一層的閘門守衛、boss_1 自己去的 I 級那一趟最後一層（委託的階段照 boss） */
+  encounter: { plain: Rank[]; guard: Rank[]; boss: Rank[]; boss_1: Rank[] }
   // ---- 第二張：節點 ----
   /** 下載與放東西沒寫 turns 時要做幾次「繼續」（8.1 節：2～4 個回合；放東西 2 個） */
   download_turns: number
@@ -282,7 +284,7 @@ export interface NetrunRules {
 
 export const DEFAULT_RULES: NetrunRules = {
   decay: 0, t1: 30, t2: 60, t3: 90, locate_rounds: 3, gate_t1_dc: 2, unpinned_rounds: 1, sneak_skills: ['stealth'],
-  encounter: { plain: ['minion', 'minion', 'minion', 'minion'], guard: ['elite', 'elite', 'minion'], boss: ['boss', 'minion', 'minion', 'minion'] },
+  encounter: { plain: ['minion', 'minion', 'minion', 'minion'], guard: ['elite', 'elite', 'minion'], boss: ['boss', 'minion', 'minion', 'minion'], boss_1: ['elite', 'elite', 'minion', 'minion'] },
   download_turns: 3, plant_turns: 2, download_trace: 2, admin_trace: 1, fail_trace: 5, wipe: 5,
   patrol_every: 3, patrol_route: [3, 5], patrol: [['elite'], ['minion', 'minion']], patrol_t1: 1,
   lose_max: 3, load_mult: [1, 1.22, 1.49, 1.82, 2.22], master_path: 'netrunner', talk_skills: ['negotiate'], admin_skills: ['interface'], hack_skills: ['interface'],
@@ -733,10 +735,10 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.master_path !== undefined && !isText(e.master_path)) p.push('master_path 要是路數的 id')
   if (e.encounter !== undefined) {
     const en = e.encounter
-    if (!isRecord(en)) p.push('encounter 要是 { plain?, guard?, boss? }')
+    if (!isRecord(en)) p.push('encounter 要是 { plain?, guard?, boss?, boss_1? }')
     else {
-      for (const key of Object.keys(en)) if (!['plain', 'guard', 'boss'].includes(key)) p.push(`encounter.${key} 不認得（plain、guard、boss）`)
-      for (const key of ['plain', 'guard', 'boss']) {
+      for (const key of Object.keys(en)) if (!['plain', 'guard', 'boss', 'boss_1'].includes(key)) p.push(`encounter.${key} 不認得（plain、guard、boss、boss_1）`)
+      for (const key of ['plain', 'guard', 'boss', 'boss_1']) {
         const v = en[key]
         if (v !== undefined && !(Array.isArray(v) && v.length <= 8 && v.every((r) => (RANKS as readonly unknown[]).includes(r)))) p.push(`encounter.${key} 要是位階（${RANKS.join('、')}）的陣列，最多八個`)
       }

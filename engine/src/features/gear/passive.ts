@@ -14,7 +14,7 @@
 import type { ActorId, GameState, ItemEntry, Kernel, PassiveEffect } from '../../core'
 import { isRecord, partStatEffects } from '../../core'
 import { gearOf, productOfStack, wornPieces } from './model'
-import { carriedWeapons, slotsTaken } from './numbers'
+import { heldWeapons } from './numbers'
 
 const effectsOf = (raw: unknown, label: string): PassiveEffect[] =>
   Array.isArray(raw) ? raw.filter((e): e is PassiveEffect => isRecord(e)).map((e) => ({ label, ...e }) as PassiveEffect) : []
@@ -26,8 +26,7 @@ export function wornPassives(k: Kernel, state: GameState, actor: ActorId): Passi
   if (!state.actors[actor]?.ext.gear) return tools
   const gear = gearOf(state, actor)
   const out: PassiveEffect[] = []
-  const taken = new Set(slotsTaken(k, state, actor).map((t) => t.slot))
-  const pieces = [...wornPieces(k, state, gear), ...carriedWeapons(k, state, gear).filter((w) => !taken.has(w.slot))]
+  const pieces = [...wornPieces(k, state, gear), ...heldWeapons(k, state, actor)]
   for (const p of pieces) {
     out.push(...effectsOf(p.bp.effects, p.bp.name))
     const info = productOfStack(k, p.stack)

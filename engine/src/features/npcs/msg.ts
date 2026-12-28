@@ -204,7 +204,7 @@ export function installMessages(k: Kernel): void {
     const ok = draft.outcome.result === 'critical' || draft.outcome.result === 'success'
     const day = state.time.day
     const out: Change[] = [{ op: 'npcs.did', npc: n.id, what: DID[kind], day }]
-    if (kind === MSG_CHAT) out.push({ op: 'npcs.did', npc: n.id, what: 'chat', day })
+    if (kind === MSG_CHAT && ok) out.push({ op: 'npcs.did', npc: n.id, what: 'chat', day })
     if (kind === MSG_MEET && ok) {
       const place = placeOf(state, args)
       if (place !== undefined && k.content.hasKind('block') && k.content.has('block', place)) {

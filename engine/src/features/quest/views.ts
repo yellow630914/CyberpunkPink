@@ -2,9 +2,9 @@
 // M6-quest 先做「開頭」的那一半（開啟點）；M6-quest-run 補回報點（開著的任務點）、期限（remaining_days、urgent）與已錯過的任務點。
 // 加上牆報貼文「第一次成立」的記錄：每天 08:00 寫進 state.ext.quest.posted（run.ts 的 tick 呼叫 applyPosted），視圖只讀。
 
-import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
+import type { Condition, ContentEntry, GameState, GameTime, Kernel } from '../../core'
 import type { SheetDef } from '../../core'
-import { compareText, isRecord, markersInLayout, tagsAllowed, toMinutes } from '../../core'
+import { Sheet, compareText, isRecord, markersInLayout, pointKey, sightOf, standCells, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -12,7 +12,7 @@ import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { explainOnce } from './convert'
 import { facilityHint, npcHint } from './hint'
-import { NO_PLAY, availability, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
+import { NO_PLAY, availability, cityEventsOf, cityWaitText, compiledNode, insideFacility, nodeList, stepBlock, waitForOf } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -212,8 +212,8 @@ const WHY: Record<ClosedWhy, string> = { missed: '已錯過', expired: '期限�
 const titleOf = (e: QuestEntry): string => (typeof e.title === 'string' && e.title.trim() ? e.title : e.id)
 const nodeOf = (e: QuestEntry, id: string): Raw | undefined => (Array.isArray(e.nodes) ? e.nodes.find((n) => isRecord(n) && n.id === id) : undefined)
 
-/** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。 */
-const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => c.kind === 'flag' || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
+/** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。城市大事的旗標（city_event:…）是等日子，不算（v0.1.7 C2b）。 */
+const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => (c.kind === 'flag' && cityEventsOf(c).length === 0) || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
 
 /** 這一步的玩法現在做不了的原因（內海戰沒有橋、沒有甲板、沒裝武器構裝……；v0.1.6 S4）；玩法沒裝的不寫。 */
 function playWait(k: Kernel, state: GameState, c: ReturnType<typeof compiledNode>, blocked: ReadonlySet<string>): string | null {
@@ -221,16 +221,61 @@ function playWait(k: Kernel, state: GameState, c: ReturnType<typeof compiledNode
   return why === NO_PLAY ? null : why
 }
 
-/** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
-function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
+/** 幾個小時寫成話：滿兩週的整週數寫週，整天寫天，其他寫小時。 */
+const spanText = (hours: number): string => (hours >= 336 && hours % 168 === 0 ? `${hours / 168} 週` : hours % 24 === 0 ? `${hours / 24} 天` : `${hours} 小時`)
+
+/**
+ * 做完的任務點排了日子才會成立的旗標（結果的 `later`：借錢之後八週、三天後再見面）→「做完『某一點』之後要等多久」（v0.1.7 F19）。
+ * 只讀這條線自己的內容與走過的點（選擇點只看選了的那一個選項），不讀 later 的存檔。
+ */
+function laterWaits(k: Kernel, e: QuestEntry, a: { nodes: Record<string, string>; picks: Record<string, string> }): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const n of nodeList(e)) {
+    const c = compiledNode(k, n)
+    if (a.nodes[c.id] !== 'done') continue
+    const picked = c.options.find((o) => o.label === a.picks[c.id])
+    for (const h of picked ? [c, picked] : [c]) {
+      for (const o of [h.success, h.fail, h.alt, ...h.extra.map((x) => x.outcome)]) {
+        for (const l of o?.later ?? []) {
+          const hours = l.after_hours
+          if (typeof hours !== 'number' || hours <= 0) continue
+          const flags = Array.isArray(l.flags) ? l.flags : isRecord(l.flags) ? Object.keys(l.flags) : []
+          for (const f of flags) if (typeof f === 'string') out.set(f, `做完「${c.title}」之後要等 ${spanText(hours)}`)
+        }
+      }
+    }
+  }
+  return out
+}
+
+/** 這個不成立的條件缺的只是在等日子的旗標時，要等多久（laterWaits 的那句話）；缺別的旗標是 null。any 有一個等得到就算，all 要每一個不成立的都等得到。 */
+function laterWhy(k: Kernel, x: unknown, waits: ReadonlyMap<string, string>, ctx: Parameters<Kernel['conditions']['test']>[1]): string | null {
+  if (!isRecord(x) || waits.size === 0) return null
+  if (x.kind === 'flag') return (typeof x.key === 'string' ? waits.get(x.key) : undefined) ?? null
+  if ((x.kind !== 'any' && x.kind !== 'all') || !Array.isArray(x.of)) return null
+  const rows = x.of.filter((y) => !k.conditions.test(y as never, ctx)).map((y) => laterWhy(k, y, waits, ctx))
+  const hit = rows.filter((y): y is string => y !== null)
+  return hit.length === 0 || (x.kind === 'all' && hit.length < rows.length) ? null : [...new Set(hit)].join('；')
+}
+
+/** 沒成立的條件的說明句；等城市大事的加上要等多久（cityWaitText）。 */
+function explainCity(k: Kernel, state: GameState, requires: readonly Condition[], x: Condition): string | null {
+  const why = explainOnce(k, x, { state, stats: k.stats, timeRules: k.timeRules })
+  return why ? `${why}${cityWaitText(k, state, requires, x)}` : why
+}
+
+/** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……，與做完之後排好日子的旗標）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
+function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string>; picks: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
   const out: NextNodeView[] = []
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  const waits = laterWaits(k, e, a)
   for (const n of nodeList(e)) {
     const c = compiledNode(k, n)
     if (a.nodes[c.id] !== undefined || nodeBlocked(e, c, state, blocked)) continue
     const failing = c.requires.filter((x) => !k.conditions.test(x, ctx))
-    if (failing.length === 0 || failing.some((x) => needsFlag(x as { kind?: unknown; of?: unknown }))) continue
-    const why = failing.map((x) => explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+    const wait = new Map(failing.map((x) => [x, laterWhy(k, x, waits, ctx)]))
+    if (failing.length === 0 || failing.some((x) => !wait.get(x) && needsFlag(x as { kind?: unknown; of?: unknown }))) continue
+    const why = failing.map((x) => wait.get(x) ?? explainCity(k, state, c.requires, x)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
     const play = playWait(k, state, c, blocked)
@@ -257,7 +302,7 @@ function homeFailing(k: Kernel, c: { kind?: unknown; of?: unknown }, ctx: Parame
 function waitingOf(k: Kernel, state: GameState, requires: readonly unknown[]): { why: string | null; home: boolean } {
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   const failing = requires.filter((x) => isRecord(x) && !k.conditions.test(x as never, ctx))
-  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => explainOnce(k, x as never, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => explainCity(k, state, requires as readonly Condition[], x as unknown as Condition)).filter((x): x is string => typeof x === 'string' && x !== '')
   return { why: why.length > 0 ? why.join('；') : null, home: failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx)) }
 }
 
@@ -332,7 +377,8 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
     const d = Object.prototype.hasOwnProperty.call(store.done, id) ? store.done[id] : undefined
     if (d) {
       const ending = Array.isArray(e.endings) ? e.endings.find((x) => isRecord(x) && x.id === d.ending) : undefined
-      const endTitle = isRecord(ending) && typeof ending.title === 'string' ? ending.title : d.ending
+      // 結局沒有名字（線沒列結局、結果寫 complete: true）：只寫「已完成」，不露結局的 id（v0.1.7）
+      const endTitle = isRecord(ending) && typeof ending.title === 'string' && ending.title.trim() !== '' ? ending.title : '已完成'
       put(e, { ...base(e), status: 'done', since: null, day: d.day, ending: { id: d.ending, title: endTitle }, open: [], done: doneNodes(e), missed: missedNodes(e, closedFromLog(e.id)) })
       continue
     }
@@ -460,7 +506,33 @@ function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unk
   return where.facility === undefined || place.facility === undefined || place.facility === where.facility
 }
 
-/** 一張圖（sheet）上找格子：先看 cells 的 id（標記）、再看版面掃描出來的 id；沒給 marker 時取第一個 E（沒有 E 取 cells 第一個）。 */
+/**
+ * 沒有任何標記的一層要標任務時的那一格：站得了人的地板裡，從最多個樓梯口一到就看得到的（地圖只畫看過的格子，標在看不到的地方等於沒標）；
+ * 一樣多時離圖中心近的先，再照掃描順序。只看版面，同一張圖只算一次。
+ */
+const MIDDLE = new WeakMap<object, [number, number] | null>()
+function middleOf(sheet: Raw): [number, number] | null {
+  const kept = MIDDLE.get(sheet)
+  if (kept !== undefined) return kept
+  let best: { at: [number, number]; seen: number; far: number } | null = null
+  if (Array.isArray(sheet.layout) && Array.isArray(sheet.size)) {
+    const def = sheet as unknown as SheetDef
+    const s = new Sheet(def)
+    const views = (def.links ?? []).flatMap((l) => l.at.map(([x, y]) => s.visibleFrom({ x, y }, sightOf(def))))
+    for (const at of standCells(s)) {
+      const seen = views.filter((v) => v.has(pointKey(at[0], at[1]))).length
+      const far = Math.abs(at[0] - (s.w - 1) / 2) + Math.abs(at[1] - (s.h - 1) / 2)
+      if (best === null || seen > best.seen || (seen === best.seen && far < best.far)) best = { at, seen, far }
+    }
+  }
+  MIDDLE.set(sheet, best?.at ?? null)
+  return best?.at ?? null
+}
+
+/**
+ * 一張圖（sheet）上找格子：先看 cells 的 id（標記）、再看版面掃描出來的 id；沒給 marker 時取第一個 E（沒有 E 取 cells 第一個）；
+ * 這一層一個標記都沒有（九號塔的 2F、3F）取一到這一層就看得到、離中間近的一格（middleOf），地圖上才看得到「!」（v0.1.7 重驗 F25）。
+ */
 function cellOn(sheet: Raw, marker?: string): [number, number] | null {
   const cells = (Array.isArray(sheet.cells) ? sheet.cells : []).filter(isRecord).filter((c) => Array.isArray(c.at) && c.at.length === 2 && typeof c.at[0] === 'number' && typeof c.at[1] === 'number') as unknown as Array<{ id?: unknown; at: [number, number]; mark?: unknown; rogue_door?: unknown }>
   if (marker !== undefined) {
@@ -470,7 +542,7 @@ function cellOn(sheet: Raw, marker?: string): [number, number] | null {
     return scanned ? scanned.at : null
   }
   const first = cells.find((c) => c.mark === 'E') ?? cells[0]
-  return first ? first.at : null
+  return first ? first.at : middleOf(sheet)
 }
 
 const sheetsOf = (map: Raw | null): Raw[] => (Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [])
@@ -532,8 +604,12 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     switch (s.kind) {
       case 'npc': {
         const npc = typeof s.npc === 'string' ? s.npc : ''
-        if (s.where !== undefined) { const w = whereOf(k, s.where, state); if (placeIs(k, place, w, s.where)) where = w }
-        else if (hasHere && npc && place.block !== undefined) {
+        if (s.where !== undefined) {
+          const w = whereOf(k, s.where, state)
+          // 開頭寫了地點的：提示寫這個人什麼時候在那一塊（v0.1.7；以前只寫店的營業時間，不知道哪個時段等得到他）
+          const hint = w?.kind === 'block' && npc && !state.party.includes(npc) ? npcHint(k, npc, w.id) : undefined
+          if (w && placeIs(k, place, w, s.where)) where = hint ? { ...w, hint } : w
+        } else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
           if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc, state)

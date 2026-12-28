@@ -3,7 +3,7 @@
 // 這一步玩家送出的行動換成它，原因一句話記進這一步的紀錄）。玩家按「停下」不換（結束的決定永遠在玩家手上）；換進去的行動現在做不到（blocks 不是空的）就不換。
 // 自由行動的同一種視窗是核心的掛點 action.window。回答的人只讀，不改狀態；沒有人回答什麼都不變。
 
-import type { ActorId, GameState, Kernel } from '../../core'
+import type { ActorId, Change, GameState, Kernel, Origin, TimelineBeat } from '../../core'
 import { clone, isRecord } from '../../core'
 import type { SceneRaw } from './model'
 import type { Play, SceneInput } from './play'
@@ -23,8 +23,16 @@ declare module '../../core' {
      * 回答一句完整的原因（開不起來、選項不列）；不擋就不回答。lure 回答（題材「暴露」＝「公開場合」關掉時擋 place_kind: public）。
      */
     'scene.start_block': [{ state: GameState; setup: Record<string, unknown> }, string | void]
+    /**
+     * 進場前玩家按「先不做」（sceneCancel；features/scene 宣告）：開這一場的功能（origin.by 是自己的）把自己等著這一場的那一步放回還沒做的樣子，回答要套的變更與那一拍（beats）。
+     * 沒有人回答 beats 時這一場不能先不做（sceneCancelBlock）；只要收拾的功能（臨時對象）回答 changes 就好。這一場當作沒開過，不發 activity.end。唯讀，不改 state。
+     */
+    'scene.cancel': [{ state: GameState; origin: Origin }, SceneCancelAnswer | void]
   }
 }
+
+/** 掛點 scene.cancel 的回答：要套的變更；開這一場的功能另外給記進紀錄的拍子（給了才算放得回去）。 */
+export interface SceneCancelAnswer { changes: Change[]; beats?: TimelineBeat[] }
 
 /** 視窗的結果：插進來的選項（每個帶是誰插的）與替玩家選的（第一個合格的算數）。 */
 export interface SceneWindow {

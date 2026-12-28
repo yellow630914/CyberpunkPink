@@ -137,11 +137,19 @@ describe('變成角色與進名冊', () => {
 })
 
 describe('正式流程：一起接委託、選內海面', () => {
-  it('零和主角都在 netTeam 裡、一起進網；走進守備開戰時兩個人都上場，零用構裝打得了人；沒有橋的雷留在外面', async () => {
+  it('零和主角都在 netTeam 裡、一起進網；走進守備開戰時兩個人都上場，零用構裝打得了人；沒有甲板的雷留在外面；選面時寫誰留在現實、誰進去打不了（不變式 4798）', async () => {
     const g = started(content('new'))
     onJob(g)
     expect(netTeam(g.k, g.state)).toEqual(['pc', 'npc_zero'])
-    expect(commissionView(g.k, g.state)!.faces.find((f) => f.face === 'net')!.block).toBeNull()
+    // 選得了、但有人幫不上忙：說誰留在現實、為什麼；拿掉零的構裝就多說她進去打不了（v0.1.7 A-1b、2c；不變式 4798）
+    const net = (): Rec => commissionView(g.k, g.state)!.faces.find((f) => f.face === 'net')!
+    expect(net().block).toBeNull()
+    expect(net().notes).toEqual([expect.stringMatching(/^留在現實：雷（沒有(橋|甲板)）$/)])
+    const bare = clone(g.state)
+    delete bare.actors.npc_zero!.ext.deck
+    expect(deckOf(g.k, bare, 'npc_zero')).toMatchObject({ has: true, equipped: [] })
+    const face = commissionView(g.k, bare)!.faces.find((f) => f.face === 'net') as Rec
+    expect([face.block, face.notes]).toEqual([null, expect.arrayContaining(['進去打不了：零（沒有武器構裝）'])])
     g.commit(chooseFace(g.k, g.state, 'net'))
     const branch = commissionView(g.k, g.state)!.branches.find((b) => b.block === null)!
     g.commit(chooseBranch(g.k, g.state, branch.id as never))
@@ -184,6 +192,47 @@ describe('正式流程：一起接委託、選內海面', () => {
   })
 })
 
+/** 招募談成的那一份：行動 npc_recruit，名冊的掛鉤自己接 roster.join（報告裡原本沒有這一筆）。 */
+const recruited = (g: Game, id: string): void => {
+  g.commit({ kind: 'action', action: 'npc_recruit', args: { target: id }, location: clone(g.state.location), party: [], timeline: [], changes: [], outcome: { result: 'success', summary: '測試' } } as never)
+}
+
+describe('不變式 4936：招募進來的潛網者也拿得到自己的構裝（v0.1.7 重驗）', () => {
+  it('招募談成：接著一份 deck.kit，構裝在背包也在槽裡；再來一次不重給', () => {
+    const g = started(content('new'))
+    closeEvents(g)
+    sys(g, actorOf(g.k, g.state, 'npc_penny'))
+    const n = count(g, GUN)
+    recruited(g, 'npc_penny')
+    expect(g.k.conditions.test({ kind: 'in_roster', who: 'npc_penny' } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules })).toBe(true)
+    expect(count(g, GUN)).toBe(n + 1)
+    expect(deckOf(g.k, g.state, 'npc_penny').equipped.map((p) => p.id)).toEqual([GUN])
+    expect(g.state.reports.filter((r) => r.action === 'deck.kit')).toHaveLength(1)
+    expect(count(reload(g, content('new')), GUN)).toBe(n + 1)
+  })
+
+  it('以前招募進來沒拿到的：讀檔補上，只補一次；玩家換過甲板的不補', () => {
+    const lost = (id: string, swap: boolean): Game => {
+      const g = started(content('new'))
+      closeEvents(g)
+      sys(g, actorOf(g.k, g.state, id))
+      recruited(g, id)
+      sys(g, [{ op: 'flag', key: `deck_kit:${id}`, value: null }, { op: 'item', id: GUN, qty: -1 }, { op: 'actor.ext', id, key: 'deck', value: { ...(g.state.actors[id]!.ext.deck as Rec), slots: [] } },
+        ...(swap ? [{ op: 'actor.ext', id, key: 'cyber', value: { pieces: cyberOf(g.state, id).map((p) => (p.slot === 'brain' ? { ...p, bp: 'cyb_starter_deck_200' } : p)) } }] : [])])
+      delete g.state.flags[`deck_kit:${id}`]
+      return g
+    }
+    const old = lost('npc_penny', false)
+    const n = count(old, GUN)
+    const g = reload(old, content('new'))
+    expect(count(g, GUN)).toBe(n + 1)
+    expect(deckOf(g.k, g.state, 'npc_penny').equipped.map((p) => p.id)).toEqual([GUN])
+    expect(count(reload(g, content('new')), GUN)).toBe(n + 1)
+    const mine = lost('npc_penny', true)
+    expect(count(reload(mine, content('new')), GUN)).toBe(count(mine, GUN))
+  })
+})
+
 describe('舊存檔', () => {
   it('有橋沒有甲板（D2 之後的存檔）：補甲板與構裝，橋與別的義體原樣；再讀一次不變；雷不動', () => {
     const old = started(content('d2'))
@@ -196,7 +245,7 @@ describe('舊存檔', () => {
     expect(deckOf(g.k, g.state, 'npc_zero').equipped.map((p) => p.id)).toEqual([GUN])
     expect(count(g, GUN)).toBe(guns + 1)
     expect(netTeam(g.k, { ...g.state, party: ['pc', 'npc_zero'] })).toEqual(['pc', 'npc_zero'])
-    expect(pieces(g, 'npc_ray')).toEqual([])
+    expect(pieces(g, 'npc_ray')).toEqual(pieces(old, 'npc_ray'))
     const again = reload(g, content('new'))
     expect(again.state.actors.npc_zero).toEqual(g.state.actors.npc_zero)
     expect(count(again, GUN)).toBe(guns + 1)
@@ -264,7 +313,7 @@ describe('deck_bp 的檢查與資料', () => {
     const bad = (id: string, more: Rec) => () => blank(content('new', (c) => { Object.assign(c.npc!.find((n) => n.id === id)!, more) }))
     expect(bad('npc_zero', { deck_bp: 'cyb_nope' })).toThrow(/npc_zero.*deck_bp/)
     expect(bad('npc_zero', { deck_bp: 'cyb_hive_generic_100' })).toThrow(/npc_zero.*deck_bp/)
-    expect(bad('npc_ray', { deck_bp: DECK })).toThrow(/npc_ray.*bridge_bp/)
+    expect(bad('npc_ray', { deck_bp: DECK, bridge_bp: undefined })).toThrow(/npc_ray.*bridge_bp/)
   })
 
   it.skipIf(!ready)('正式包：七位都有、只有七位有；甲板與構裝是內容裡現成的 I 級', () => {

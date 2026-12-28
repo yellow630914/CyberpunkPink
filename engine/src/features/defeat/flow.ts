@@ -405,14 +405,15 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
   const block = acceptBlock(k, state, pending)
   if (block) throw new ActionBlocked(block)
   if (pending.disconnect) return acceptDisconnect(k, state, pending)
+  // 事件不在這份內容裡了（存檔之後拿掉了世界包；v0.1.7 SD-3）：沒有效果可以結算，照樣接受得了，不然三選一剩下的路都走不掉時會卡住
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
-  if (!entry) throw new Error(`戰敗事件 ${pending.event} 不在內容裡。`)
   const played = pending.played && !pending.skipped ? pending.played : undefined
   let changes: Change[] = []
   let lines: string[] = []
   let timeline: TimelineBeat[] = []
   let flags: string[] = []
-  if (!played) {
+  if (!played && !entry) lines = [`這一次的戰敗事件「${pending.event}」在這份內容裡找不到了，沒有結果可以結算。`]
+  else if (!played && entry) {
     const s = settleSkipped(k, state, entry, pending.version, pending.battle, true)
     if (s.errors.length) throw new Error(`戰敗事件 ${pending.event} 的效果有問題：${s.errors.join('；')}`)
     changes = s.changes
@@ -423,7 +424,7 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
   const fails = played ? pending.fails_commission : failsAfter(pending.fails_commission, flags)
   const end = endActivity(k, {
     state, kind: 'defeat', id: pending.battle, origin: pending.origin ?? { by: 'core' }, outcome: 'accept',
-    result: { battle: pending.battle, event: pending.event, kind: entry.kind, version: pending.version, fails_commission: fails, option: played ? played.option : 'skip', ...netResult(pending), ...entryResult(pending) },
+    result: { battle: pending.battle, event: pending.event, kind: kindOf(k, pending), version: pending.version, fails_commission: fails, option: played ? played.option : 'skip', ...netResult(pending), ...entryResult(pending) },
   })
   const results = [...lines, ...companionLine(k, state, pending), ...end.lines]
   // 兩段的第二段：接受之後開戰敗入口演 then（origin 是戰敗自己：發起的人只收第一段）
@@ -479,11 +480,11 @@ function entryStageWhy(state: GameState, pending: PendingDefeat): string | null 
   return kind !== undefined && hasSnapshot(state, kind) ? null : '這個階段開始時沒有留快照，不能回去。'
 }
 
-function rewindReport(state: GameState, action: string, kind: string, summary: string, fresh: boolean): ReportDraft {
+function rewindReport(state: GameState, action: string, kind: string, summary: string): ReportDraft {
   return {
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', text: summary, tag: action, data: { kind } }], changes: [],
-    outcome: { result: 'rewound', summary }, rewind: { kind, summary, ...(fresh ? { fresh: true } : {}) },
+    outcome: { result: 'rewound', summary }, rewind: { kind, summary, fresh: true },
     narration: { results: [summary] },
   }
 }
@@ -503,16 +504,16 @@ export function retryDefeat(_k: Kernel, state: GameState): ReportDraft {
   const pending = entryPending(state)
   const why = entryRetryWhy(state, pending)
   if (why) throw new ActionBlocked(why)
-  return rewindReport(state, 'defeat.retry', pending.entry!.retry!, '你回到這一場開打之前。剛才那一切像一段太真的預演。', true)
+  return rewindReport(state, 'defeat.retry', pending.entry!.retry!, '你回到這一場開打之前。剛才那一切像一段太真的預演。')
 }
 
-/** 入口來的戰敗，選「回到這個階段開始時」：回到階段開始的快照；沒有就退而用重來的那一種（骰子換一批）。 */
+/** 入口來的戰敗，選「回到這個階段開始時」：回到階段開始的快照；沒有就退而用重來的那一種。兩種都換一批骰子（和 Game.rewindToStage 一樣）。 */
 export function stageDefeat(_k: Kernel, state: GameState): ReportDraft {
   const pending = entryPending(state)
   const why = entryStageWhy(state, pending)
   if (why) throw new ActionBlocked(why)
   const stage = hasSnapshot(state, 'stage')
-  return rewindReport(state, 'defeat.stage', stage ? 'stage' : pending.entry!.retry!, '你回到這個階段開始的時候。', !stage)
+  return rewindReport(state, 'defeat.stage', stage ? 'stage' : pending.entry!.retry!, '你回到這個階段開始的時候。')
 }
 
 // ---- 給畫面的檢視 ----

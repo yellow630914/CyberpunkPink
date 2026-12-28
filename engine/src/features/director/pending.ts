@@ -26,6 +26,8 @@ export interface PendingEvent {
   minutes_left: number | null
   /** 通知的內文（事件有寫才有） */
   text?: string
+  /** 找上家門的：主角回到自己的住處才會放行（F22） */
+  home?: true
 }
 
 export interface ScopePending {
@@ -67,7 +69,7 @@ export function pendingOf(k: Pick<Kernel, 'content'>, state: GameState, scope: s
     const e = eventOf(k, q.event)
     if (!e) continue
     waiting.push({
-      id: q.event, name: nameOf(e, q.event), state: kind, trigger: q.trigger, since: q.from, until: q.until, minutes_left: q.until - now,
+      id: q.event, name: nameOf(e, q.event), state: kind, trigger: q.trigger, since: q.from, until: q.until, minutes_left: q.until - now, ...(q.home ? { home: q.home } : {}),
       ...(kind === 'notice' && typeof e.text === 'string' && e.text.trim().length > 0 ? { text: e.text } : {}),
     })
   }

@@ -54,6 +54,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
         <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="act(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
         <ReasonButton v-if="goalHere && goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}<small class="t-fine" data-check-note>（擲骰；沒過警戒會上升，可以再試）</small></ReasonButton>
         <ReasonButton v-if="goalHere && goal?.kind === 'scene'" :reason="e.commission.sceneBlock()" data-scene @go="act(() => e.commission.scene())">★ {{ goal.button ?? goal.text }}</ReasonButton>
+        <ReasonButton v-if="goalHere && goal?.kind === 'scene' && goal.alt" :reason="e.commission.checkBlock()" data-scene-alt @go="act(() => e.commission.check())">★ {{ goal.alt }}<small class="t-fine">（擲骰；沒過警戒會上升，可以再試）</small></ReasonButton>
         <span v-if="!uses.length && !(goalHere && (goal?.kind === 'check' || goal?.kind === 'scene'))" class="empty-note">這一格沒有可以做的事。</span>
       </div>
     </section>

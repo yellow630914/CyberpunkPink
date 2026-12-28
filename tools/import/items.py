@@ -1186,7 +1186,7 @@ def do_drone(c: Ctx, row: Row, state: dict) -> None:
     if grade not in (1, 2, 3, 4):
         c.u('item', sid, 'field-mismatch', row.line, txt(row.get('等級')), '等級不是 1～4，這一筆不轉')
         return
-    e: dict = {'id': sid, 'name': name, 'category': 'misc', '_raw': {}, '_miss': {}}
+    e: dict = {'id': sid, 'name': name, 'category': 'misc', 'tags': ['drone'], '_raw': {}, '_miss': {}}   # 標籤 drone：條件 has_item { tag: drone } 問的就是它
     if desc:
         e['desc'] = desc
     e['grade'] = grade

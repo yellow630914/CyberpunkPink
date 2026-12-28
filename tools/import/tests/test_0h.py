@@ -170,7 +170,7 @@ class QuestDesignWords(unittest.TestCase):
         a = text.index('### 第一週（`org_week1_`')
         b = text.index('\n### ', a + 10)
         self.assertNotRegex(text[a:b], r'。教：')
-        self.assertIn('這一步會學到：', text[a:b])
+        self.assertNotIn('這一步會學到', text[a:b])   # v0.1.7 F9（決定 17）：教學說明不寫在玩家讀的文字裡
 
 
 class EventPronoun(unittest.TestCase):

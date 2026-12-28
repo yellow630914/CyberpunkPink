@@ -2,7 +2,7 @@
 //   listSeries：世界裡所有的系列（資料寫的，加上由任務線推出來的故事系列）；編輯器「任務」底下的資料夾。
 //   seriesMembers：一個系列的成員清單，依分段排好；每一個成員標出世界裡有沒有這一筆。
 //   seriesFlags：依系列列出旗標的讀寫（系列自己的條件與效果、成員的內容）、讀了沒人寫、寫了沒人讀、引用不存在的成員。
-//   exportSeries：一個系列匯出成世界包的一部分（系列本身加成員的內容）。
+//   exportSeries：一個系列匯出成世界包的一部分（系列本身加成員的內容，加上它們用到的新人物）。
 // studio 不 import 功能：系列的格式（members、sections）在這裡只當資料讀（和 features/series/model.ts 的 SeriesEntry 同一個形狀），讀不懂的地方略過、不丟例外。
 // 故事系列由任務線推出來（DATA 20.4）：一條 quest 加上 series 等於它的委託；資料裡寫了同 id 的系列以資料為準。
 // 系列只是分組：這裡只讀、只報，不改任何內容。純函式。
@@ -258,10 +258,35 @@ export function seriesFlags(ctx: WorldContext, id: string): SeriesFlags | null {
 /** 匯出的包的 id（世界包 id 的格式：小寫英文、數字、底線）。 */
 const packIdOf = (id: string): string => `series_${id.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`.slice(0, 80)
 
+/** 一筆內容裡出現的每一個字串（值與鍵都算：親密度這類寫成 { <人物 id>: … } 的，id 在鍵上）。 */
+function* stringsIn(v: unknown): Generator<string> {
+  if (typeof v === 'string') yield v
+  else if (Array.isArray(v)) for (const x of v) yield* stringsIn(x)
+  else if (isRecord(v)) for (const [key, x] of Object.entries(v)) { yield key; yield* stringsIn(x) }
+}
+
+/**
+ * 這些內容用到的新人物（SD-3）：npc 裡內建的世界沒有、玩家的包新增的那些，id 出現在內容的任何一格；人物自己用到的別的新人物（認識的人……）也帶。
+ * 內建的人物（含玩家的包改過的）不帶：疊上去的世界本來就有。照世界裡的順序。
+ */
+function newPeopleOf(view: WorldView, entries: readonly ContentEntry[]): ContentEntry[] {
+  const fresh = new Map((view.kinds.npc ?? []).filter((e) => e.layers[0]!.status === 'new').map((e) => [e.id, winnerOf(e).entry]))
+  const used = new Set<string>()
+  const queue = [...entries]
+  while (fresh.size > 0 && queue.length > 0) {
+    for (const s of stringsIn(queue.shift())) {
+      if (used.has(s) || !fresh.has(s)) continue
+      used.add(s)
+      queue.push(fresh.get(s)!)
+    }
+  }
+  return [...fresh].filter(([id]) => used.has(id)).map(([, entry]) => entry)
+}
+
 /**
  * 把一個系列匯出成世界包的一部分（SERIES 第 9 節；DATA 第 15 節）：系列本身（資料寫的才有；任務線推出來的故事系列沒有這一筆）
- * 加上每個存在的成員的內容（生效的那一筆，照原樣複製）。世界裡沒有的成員略過（seriesFlags 的 missing 列得出來）。
- * 不帶成員引用的別的東西（地圖、中間人、勢力、話題……）：疊在有這些的世界上用。包是玩家的包（role player），id 是 `series_<系列 id>`。系列不存在回 null。
+ * 加上每個存在的成員的內容（生效的那一筆，照原樣複製），再加上它們用到的新人物（newPeopleOf）。世界裡沒有的成員略過（seriesFlags 的 missing 列得出來）。
+ * 不帶成員引用的別的東西（內建的人物、地圖、中間人、勢力、話題……）：疊在有這些的世界上用。包是玩家的包（role player），id 是 `series_<系列 id>`。系列不存在回 null。
  */
 export function exportSeries(ctx: Pick<WorldContext, 'builtin' | 'packs' | 'tables'>, id: string): WorldPack | null {
   const view = buildView(ctx)
@@ -277,5 +302,6 @@ export function exportSeries(ctx: Pick<WorldContext, 'builtin' | 'packs' | 'tabl
     seen.add(`${m.type}/${m.id}`)
     put(m.type, winnerOf(e).entry)
   }
+  for (const entry of newPeopleOf(view, Object.values(content).flat())) put('npc', entry)
   return { format: WORLDPACK_FORMAT, id: packIdOf(id), name: `系列：${src.name}`, version: 1, role: 'player', content }
 }

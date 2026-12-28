@@ -73,7 +73,7 @@ const GARAGE_NO_SURGERY = '車庫只做身體療程，不動手術。'
  */
 export function companionProblem(k: Kernel, state: GameState, rule: BodyworkRule, need: 'course' | 'surgery', who?: string): string | null {
   if (isSelf(state, who) || who === undefined) return null
-  if (!Object.hasOwn(state.actors, who)) return `查不到 ${who} 這個人。`
+  if (!Object.hasOwn(state.actors, who)) return '查不到這個人。'
   const name = nameOf(state, who)
   const inRoster = k.conditions.kinds().includes('in_roster') && k.conditions.test({ kind: 'in_roster', who }, { state, stats: k.stats, timeRules: k.timeRules })
   if (!inRoster) return `${name}不在你的名冊上。`

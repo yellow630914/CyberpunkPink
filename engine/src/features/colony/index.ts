@@ -20,7 +20,7 @@
 // 報告（kind netrun）：colony.enter、colony.leave、colony.go、colony.back、colony.rest、colony.talk、colony.stall、colony.dive、colony.unplug；
 //   觸發點 colony（範圍 rogue_ai）：where { axis, site }（渡口是 { site, wall: true, ais }；無燈海是 { site, deep: true }）、colony_ai { site, rogue }、colony_stall { site }。
 // 無燈海（0ct；SPEC-0cl-sea 決定 9）：colony.deep: true 的 net_site（最多一筆、不寫 axis／doors；residents 寫中間人的門）。從深海三選一的「往更深處」走進來
-//   （setup { deep: true, back: 'deep' }；全隊沉溺到 colony_rule.deep_sink，預設 100）；回到入口「回到海流」交回給 deep（還在三選一）。
+//   （setup { deep: true, back: 'deep' }；主角沉溺到 colony_rule.deep_sink，預設 100）；回到入口「回到海流」交回給 deep（還在三選一）。
 // 不碰別的功能：deep 只經由活動名字 colony 與 launch；netrun 經由活動名字、setup 的格式與掛點；永晝園只問有沒有人定義它的內容種類。
 // 對外：colonyView、startDraft／enterBlock、leaveDraft／leaveBlock、routeDraft／routesOf、doorStatus、readColony、colonyRules。
 
@@ -29,6 +29,7 @@ import { ActionBlocked, ContentError, NET_MAP_KINDS, isNetMapKind } from '../../
 import { markFlag } from './common'
 import { doorStatus, doorZoneOf, hasEvergleam, mapOfColony, markersOf, rogueDoorOf, doorUses } from './doors'
 import { diveDraft, ferryPeople, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
+import { installLostColony } from './lost'
 import { netPlace, talkCast } from './net'
 import { reportWhere } from './where'
 import type { ColonyDef } from './model'
@@ -193,6 +194,8 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
 
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
+    // 站的群落不在這份內容裡了：收掉這一次造訪（lost.ts；v0.1.7 SD-3）
+    installLostColony(k)
     // 給 AI 請求（0cv；net.ts）：所在的群落（掛點 ai.net）、搭話的對象（掛點 relate.cast：寫正文把牠列進 people）
     k.hooks.on('ai.net', OWNER, ({ state }) => netPlace(k, state))
     // 報告的地名（掛點 report.where；0im ②；where.ts）：人在群落的地圖上時日誌寫群落的名字，不寫走進網內之前的接入點

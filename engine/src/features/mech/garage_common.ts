@@ -160,14 +160,18 @@ export function rackHere(k: Kernel, state: GameState): boolean {
   return k.conditions.test({ kind: 'at_home', use: 'garage' }, ctxOf(k, state))
 }
 
-/** 家裡有沒有車庫（home_use；不問人在不在）：沒有家園的功能就沒有。 */
+/** 自己的任何一處住處（家或另外租的）有沒有車庫（home_use；不問人在不在）：沒有家園的功能就沒有。只看家的話，另外租的車庫擺了整備架也放不進去（fix-v017 F14）。 */
 export function hasGarage(k: Kernel, state: GameState): boolean {
-  return homeInstalled(k) && k.conditions.test({ kind: 'home_use', use: 'garage' }, ctxOf(k, state))
+  return homeInstalled(k) && k.conditions.test({ kind: 'home_use', use: 'garage', base: 'any' }, ctxOf(k, state))
 }
 
-/** 人在家（主住處）而且那裡有車庫。 */
-export function atGarage(k: Kernel, state: GameState): boolean {
-  return homeInstalled(k) && k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home', use: 'garage', base: 'main' }, ctxOf(k, state))
+/**
+ * 機甲停在車庫裡，但自己的住處已經沒有車庫了（退租、搬走整備架）：現在站的地方拿不拿得出來。東西跟著搬到剩下的住處，所以站在任何一處自己的住處就拿得到；
+ * 一處住處都沒有的時候在哪裡都拿得到（機甲不能卡在車庫出不來）。
+ */
+export function garageLostHere(k: Kernel, state: GameState): boolean {
+  const ask = (kind: string): boolean => k.conditions.kinds().includes(kind) && k.conditions.test({ kind }, ctxOf(k, state))
+  return !ask('has_home') || ask('at_home')
 }
 
 /** 修理的地方：家裡的整備架（rack）與設施種類的 mech_service（修車廠 shop、整備坑 yard、原廠 factory）。 */

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleSetup, BattleUnitInit, Change, ContentPack, Feature, GameState, Report, TimelineBeat } from '../../src'
-import { ActionBlocked, ROUND_PROSE_QUIET_MAX, battleEntrants, battleEntryBlock, clone, modeOf, quietRounds, roundBeats } from '../../src'
+import { ActionBlocked, ROUND_PROSE_QUIET_MAX, battleEntrants, battleEntryBlock, clone, fromMinutes, modeOf, quietRounds, roundBeats, toMinutes } from '../../src'
 import { actNode, openNode, questFeature, questUses, storyFlag, windowOf, windowView } from '../../src/features/quest'
 import { TEST_COMBAT, TEST_NET_COMBAT, laceUnit, makeActor, makeGame, netAvatar, netWeapon, stateHash } from '../../src/testkit'
 
@@ -123,6 +123,24 @@ describe('核心：誰上得了這個戰場（battleEntryBlock、battleEntrants�
     expect(e.out.map((x) => [x.id, x.lack])).toEqual([['pc', '沒有甲板'], ['b', '沒有橋']])
     expect(battleEntrants(g.k, g.state, ['pc', 'a', 'b', 'c'], 'meat')).toEqual({ in: ['pc', 'a', 'b', 'c'], out: [] })
   })
+
+  it('內海：身上有還沒過期的燒傷（net_burn）進不去，寫誰、還要多久；過期了照常；現實不看（v0.1.7 F13；不變式 4793）', () => {
+    const g = kOf(true, [{ id: 'npc_joe', name: '喬', role: 'companion', ext: { t_deck: 1 } }])
+    g.state.actors.pc!.ext.t_deck = 1
+    const now = toMinutes(g.state.time)
+    const burn = (id: string, until?: number) => { g.state.actors[id]!.conditions = [{ id: 'net_burn', ...(until === undefined ? {} : { until }) }] as never }
+    burn('pc', now + 40)
+    expect(battleEntryBlock(g.k, g.state, 'pc', 'net')).toEqual({ id: 'pc', lack: '剛在網內倒下，還在燒傷中（還要 40 分鐘）', why: '你剛在網內倒下，還在燒傷中（還要 40 分鐘），不能在內海戰鬥。' })
+    expect(battleEntryBlock(g.k, g.state, 'pc', 'meat')).toBeNull()
+    burn('npc_joe', now + 90)
+    expect(battleEntryBlock(g.k, g.state, 'npc_joe', 'net')!.why).toBe('喬剛在網內倒下，還在燒傷中（還要 1 小時 30 分鐘），不能在內海戰鬥。')
+    burn('npc_joe', now + 60)
+    expect(battleEntryBlock(g.k, g.state, 'npc_joe', 'net')!.lack).toContain('（還要 1 小時）')
+    burn('npc_joe', now)
+    expect(battleEntrants(g.k, g.state, ['pc', 'npc_joe'], 'net').in).toEqual(['npc_joe'])
+    burn('pc')
+    expect(battleEntryBlock(g.k, g.state, 'pc', 'net')!.lack).toBe('剛在網內倒下，還在燒傷中')
+  })
 })
 
 // =================================================================================================================================
@@ -161,6 +179,38 @@ describe('任務的 netfight：只帶進得了內海的人；一個都進不去�
   it('隊上都進不去：原因一人一句（沒有甲板、沒有橋）', () => {
     const g = rig({ nodes: [NET_NODE], joe: { bridge: null, t_deck: 2 } })
     expect(useOf(g, '越牆者')?.block).toBe(`${PC_NO_DECK}喬沒有橋，不能在內海戰鬥。`)
+  })
+
+  it('燒傷中的人留在外面、別人照打；只有一個人時這一步灰掉，過了那段時間又做得了，任務不會卡死（v0.1.7 F13；不變式 4793）', () => {
+    const burn = (g: G, id: string) => { g.state.actors[id]!.conditions = [{ id: 'net_burn', until: toMinutes(g.state.time) + 60 }] as never }
+    const two = rig({ nodes: [NET_NODE], pc: { t_deck: 1 }, joe: { t_deck: 1 } })
+    burn(two, 'npc_joe')
+    open(two, 'n')
+    const rs = act(two)
+    expect(allyActors(two)).toEqual(['pc'])
+    expect(rs.find((x) => x.action === 'quest.act')!.outcome.summary).toContain('喬剛在網內倒下，還在燒傷中（還要 1 小時），這一場留在外面。')
+    const g = rig({ nodes: [NET_NODE], pc: { t_deck: 1 } })
+    burn(g, 'pc')
+    const why = '你剛在網內倒下，還在燒傷中（還要 1 小時），不能在內海戰鬥。'
+    expect(useOf(g, '越牆者')?.block).toBe(why)
+    expect(() => openNode(g.k, g.state, 'fx_t', 'n')).toThrow(why)
+    g.state.time = fromMinutes(toMinutes(g.state.time) + 60)
+    expect(useOf(g, '越牆者')?.block).toBeNull()
+    open(g, 'n')
+    act(g)
+    expect(allyActors(g)).toEqual(['pc'])
+  })
+
+  it('寫好的敵人照進場的人數縮（不算留在外面的），開戰那一拍說一句；現實戰照寫的（v0.1.7 F17；不變式 4794）', () => {
+    const foesOf = (g: G): number => Object.values(g.state.battle!.units).filter((u) => u.side === 'foe').length
+    const g = rig({ nodes: [{ ...NET_NODE, netfight: { foes: [{ en: 'en_hound', n: 4 }], grade: 1 } }], pc: { t_deck: 1 }, joe: {} })
+    open(g, 'n')
+    expect(act(g).find((x) => x.action === 'quest.act')!.outcome.summary).toContain('進網的只有 1 人，對手照人數縮減：4 個減成 1 個。')
+    expect(foesOf(g)).toBe(1)
+    const m = rig({ nodes: [{ ...MEAT_NODE, combat: { foes: [{ en: 'en_hound', n: 4 }], grade: 1 } }] })
+    open(m, 'm')
+    expect(act(m).find((x) => x.action === 'quest.act')!.outcome.summary).not.toContain('縮減')
+    expect(foesOf(m)).toBe(4)
   })
 
   it('choice 的選項接 netfight：只有那個選項灰掉寫原因，別的選項照常；硬做丟 ActionBlocked、狀態不變', () => {

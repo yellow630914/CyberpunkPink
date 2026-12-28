@@ -213,7 +213,7 @@ describe('0dp6b：終幕（兩版委託副本）', () => {
 
   it('不變式 3575 巳：近似處理沒有加系統：沒有新 NPC、沒有新敵人、沒有週繳的內容；赤鳶的具名替身與戰敗事件、卡門的公關都是原本就有的', () => {
     expect(FORMAL.content.npc!.length).toBe(146)
-    expect(FORMAL.content.enemy!.length).toBe(325)
+    expect(FORMAL.content.enemy!.length).toBe(326)   // fix-v017：多一筆戒律隊員的內海版（en_nm_rg_everyone_2），和這條線無關
     expect(FORMAL.content.enemy!.some((e) => e.id === 'en_nm_legend_akatobi')).toBe(true)
     expect(FORMAL.content.counter!.length).toBe(42)
     const text = JSON.stringify(Q())
@@ -268,7 +268,7 @@ describe('0dp6b：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(860) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(876) // v0.1.8 G3 加 14 件； v0.1.7 F8 加 hm_door_visit、F14 加 hm_door_assassin_awake；0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
     expect(FORMAL.content.npc!.length).toBe(146)
     expect(FORMAL.content.counter!.length).toBe(42)
   })

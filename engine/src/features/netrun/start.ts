@@ -5,9 +5,9 @@ import type { Change, GameState, GenPlace, GenResult, GenSpec, Kernel, MarkerDef
 import { ActionBlocked, NET_MAP_KINDS, clone, deriveRng, encounterPoints, generateSheet, instanceDef, isRecord, openMap, scaleEncounter, seedRand, toMinutes, entryWho } from '../../core'
 import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind } from './model'
 import type { DigPlan } from './dig'
-import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange } from './model'
+import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange, traceText } from './model'
 import { makePatrol, moverChanges, nextPatrolId } from './patrol'
-import { countsOf, netrunRules, regionOf } from './rules'
+import { countsOf, lastRanks, netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
 import { applyHot, digCounts, digPlan, digTraceStart, extraWhite, markTraps, markedTrapChanges, reviveDig, tintColor } from './dig'
 import { loginTriggers, tracedOf } from './common'
@@ -399,7 +399,7 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
     const color = dig ? tintColor(dig, parsed.color) : parsed.color
     foes.forEach(({ m }, j) => {
       const guard = j === 0
-      const base = guard ? (parsed.encounter ?? (last ? rules.encounter.boss : rules.encounter.guard)) : rules.encounter.plain
+      const base = guard ? (parsed.encounter ?? (last ? lastRanks(rules, kind, parsed.grade) : rules.encounter.guard)) : rules.encounter.plain
       const ranks = drawnRanks(base, parsed.fx, opts.squad, drawn)
       const list: UnitRef[] = ranks.map((rank, n) => {
         const ref: UnitRef = {
@@ -603,7 +603,7 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   ]
   const notes: string[] = []
   if (parsed.fx.from && parsed.fx.from.length > 0) notes.push(`連動生效：${parsed.fx.from.join('、')}。`)
-  if (parsed.fx.trace_start && hasTrace) notes.push(`連動讓追蹤度從 ${traceStart} 起算。`)
+  if (parsed.fx.trace_start && hasTrace) notes.push(`連動讓追蹤度從 ${traceText(traceStart)}${traceStart < 0 ? '' : ' '}起算。`)
   if (parsed.fx.skip || parsed.fx.near_core) notes.push('不必從頭探索，直接到了閘門前面。')
   if (parsed.fx.lace_down) notes.push('蕾絲弱了一級。')
   if (parsed.fx.gate_open) notes.push('閘門不用破解。')

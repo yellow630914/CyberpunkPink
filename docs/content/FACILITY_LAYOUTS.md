@@ -541,7 +541,7 @@
 | `b_sakuramachi_theater` | F5 | 女僕公會宿舍 | in |
 | `b_sakuramachi_theater` | F6 | 親衛隊的據點（一） | in |
 | `b_sakuramachi_theater` | F11 | 巨型螢幕廣場 | out |
-| `b_under_backbone` | F6 | 門（通往粉牆的接入點） | in |
+| `b_under_backbone` | F6 | 門（通往粉牆） | in |
 | `b_under_bookstreet` | F4 | 舊網節點 | in |
 | `b_under_relay` | F1 | 播音室 | in |
 | `b_under_relay` | F4 | 唱片牆 | in |

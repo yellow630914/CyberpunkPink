@@ -71,7 +71,7 @@ const isOn = (n: GraphNode): boolean => !!picked.value && picked.value.type === 
     <p v-if="layout.nodes.length === 1" class="empty-note">這一筆沒有讀寫旗標或計數器，也沒有引用別的內容、沒有人引用它。</p>
 
     <div v-if="picked && pickedLinks" class="same" data-same>
-      <p class="h">{{ picked.type === 'flag' ? '旗標' : '計數器' }} <span class="mono">{{ picked.name }}</span> 在世界裡的讀寫</p>
+      <p class="h idh">{{ picked.type === 'flag' ? '旗標' : '計數器' }} <span class="mono">{{ picked.name }}</span> 在世界裡的讀寫</p>
       <small class="k">這一筆自己：{{ pickedLinks.selfReads ? '讀' : '' }}{{ pickedLinks.selfReads && pickedLinks.selfWrites ? '、' : '' }}{{ pickedLinks.selfWrites ? '寫' : '' }}</small>
       <template v-for="[title, list] in ([['寫它的', pickedLinks.writers], ['讀它的', pickedLinks.readers]] as const)" :key="title">
         <p class="h2">{{ title }}</p>
@@ -108,6 +108,8 @@ svg { display: block; max-width: 100%; height: auto; background: var(--bg-1); }
 .lb.mono { font-family: var(--mono); font-weight: 600; }
 .same { display: grid; gap: var(--space-2); }
 .h, .h2 { margin: 0; font-weight: 800; font-size: var(--fs-sm); }
+/* 旗標名很長又斷不了行：不用 .h 的橫排（同 SeriesPanel） */
+.idh { display: block; overflow-wrap: anywhere; }
 .h2 { font-size: var(--fs-fine); color: var(--ink-2); margin-top: var(--space-2); }
 .row { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); text-align: left; width: 100%; font-size: var(--fs-sm); cursor: pointer; font-family: inherit; overflow-wrap: anywhere; }
 .grow { flex: 1; min-width: 0; }

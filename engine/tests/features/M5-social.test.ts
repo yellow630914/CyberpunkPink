@@ -719,7 +719,7 @@ describe('動態牆（MEDIA 13.2；SERIES 5.3；V30）', () => {
     finish(g, '「被收回的委託」做完了。')
     finish(g, '「留下來的委託」做完了。')
     // 回到快照時，核心把那段經歷的報告標成被收回（紀錄留著）：這裡直接標一份
-    g.state.reports[g.state.reports.length - 2]!.retracted = true
+    g.state.reports[g.state.reports.length - 2] = { ...g.state.reports.at(-2)!, retracted: true }
     expect(feed(g).map((p) => p.text)).toEqual(['路過的人拍到一角：「留下來的委託」做完了。'])
     advance(g, 2 * 1440 + 23 * 60)
     expect(feed(g)).toHaveLength(1)

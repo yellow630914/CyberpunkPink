@@ -2,7 +2,7 @@
 // 純函式、唯讀。
 
 import type { GameState, Kernel } from '../../core'
-import { isRecord, meterOf } from '../../core'
+import { isRecord, meterOf, roundMeterAmount } from '../../core'
 import { heldParts } from './alert'
 import type { AuxChance } from './assist'
 import type { CloseForecast } from './close'
@@ -11,7 +11,7 @@ import { auxChance, auxPeople, openFaces, peopleAt, resting } from './assist'
 import type { GoalView } from './goal'
 import { goalView } from './goal'
 import type { AlertLogEntry, AlertPart, AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Run, StageLogEntry, Step } from './model'
-import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
+import { FACES, FACE_NAME, branchName, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
 import type { PreviewView } from './preview'
 import { previewOf } from './preview'
 import type { BranchView, FaceView } from './run'
@@ -32,7 +32,7 @@ export interface TrackNode {
   /** 揭開時：這個階段可選的面 */
   faces?: Face[]
   /** 做完或進行中的階段：選了什麼 */
-  chose?: { face: Face; branch?: string; /** 選路時擲了（潛行、交涉）：過了沒有；fail 是照強攻走（長局第二輪 B12） */ roll?: 'pass' | 'fail' }
+  chose?: { face: Face; branch?: string; /** 那條路的名字（分支寫的，沒寫照種類；v0.1.7 重驗：以前畫面自己記，讀檔後就不見） */ name?: string; /** 選路時擲了（潛行、交涉）：過了沒有；fail 是照強攻走（長局第二輪 B12） */ roll?: 'pass' | 'fail' }
 }
 
 export interface LinkRow {
@@ -198,10 +198,11 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     const scouted = (run.setup.scouted?.stages ?? []).includes(n)
     const known = st !== 'ahead' || n === total || scouted
     const route = run.route.find((r) => r.stage === n)
+    const branch = route && s.faces[route.face]?.branches.find((b) => b.id === route.branch)
     return {
       index: n, name: stageName(run.def, n), state: st, known, decisive: n === total,
       ...(known ? { faces: Object.keys(s.faces) as Face[] } : {}),
-      ...(route ? { chose: { face: route.face, branch: route.branch, ...(route.roll ? { roll: route.roll } : {}) } } : n === stage && run.face ? { chose: { face: run.face } } : {}),
+      ...(route ? { chose: { face: route.face, branch: route.branch, ...(branch ? { name: branchName(branch) } : {}), ...(route.roll ? { roll: route.roll } : {}) } } : n === stage && run.face ? { chose: { face: run.face } } : {}),
     }
   })
   const alertNow = run.step === 'play' && run.face === 'meat' && run.map && state.maps.instances[run.map] ? meterOf(k, state, 'alert', run.map) : run.alert
@@ -239,8 +240,21 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     trace: { value: live.value, marks: [...TRACE_MARKS], peak: live.peak },
     breathe: { can: breatheWhy === null, reason: breatheWhy },
     retreat: { can: retreatWhy === null, reason: retreatWhy },
-    close: forecast(state, live.value !== run.trace ? { ...run, trace: live.value, net_peak: Math.max(run.net_peak, live.peak) } : run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k)),
+    close: scaledForecast(k, state, forecast(state, live.value !== run.trace ? { ...run, trace: live.value, net_peak: Math.max(run.net_peak, live.peak) } : run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k))),
   }
+}
+
+/** 預估的敵對值寫實際會加的數（v0.1.7 重驗 F25）：做完時敵對值的量表照區與區域狀態乘倍率（FACTIONS 6.2 節），預估以前寫的是乘之前的，和結算對不上。沒有這個量表照原樣。 */
+function scaledForecast(k: Kernel, state: GameState, f: CloseForecast): CloseForecast {
+  const def = k.meters.get('hostility')
+  if (!def?.adjust) return f
+  const real = (faction: string | null, n: number): number => (faction === null || n <= 0 ? n : roundMeterAmount(def, def.adjust!(state, faction, n)))
+  const { faction, net, watchers } = f.fallout
+  return { ...f, fallout: {
+    ...f.fallout, delta: real(faction, f.fallout.delta),
+    ...(net ? { net: { ...net, delta: real(faction, net.delta), located: real(faction, net.located) } } : {}),
+    ...(watchers ? { watchers: watchers.map((w) => ({ ...w, delta: real(w.faction, w.delta) })) } : {}),
+  } }
 }
 
 /** 現在這個階段有哪些連動會生效（畫面的「這一段會有什麼不一樣」）；不在副本裡是空的。 */

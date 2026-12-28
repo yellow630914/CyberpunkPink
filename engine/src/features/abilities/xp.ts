@@ -68,7 +68,7 @@ export function registerXp(k: Kernel): void {
     describe(e, ctx) {
       const name = (id: ActorId): string => ctx.state.actors[id]?.name ?? id
       const rest = xpShares(k, ctx.state, ctx.actor, e.amount).filter((s) => s.who !== 'self' && s.share > 0 && ctx.state.actors[s.id])
-      const tail = rest.map((s) => `${name(s.id)}${s.who !== 'home' ? '' : leftOutside(k, ctx.state, ctx.actor, s.id) && ctx.state.party.includes(s.id) ? '（留在艙外）' : '（留在家）'} +${s.share}`)
+      const tail = rest.map((s) => `${name(s.id)}${s.who !== 'home' ? '' : leftOutside(k, ctx.state, ctx.actor, s.id) && ctx.state.party.includes(s.id) ? '（留在艙外）' : '（沒有同行）'} +${s.share}`)
       return `歷練點 +${scaledXp(ctx.state.rules, e.amount)}${tail.length ? `；${tail.join('、')}` : ''}`
     },
   })

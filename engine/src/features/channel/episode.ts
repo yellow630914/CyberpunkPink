@@ -321,7 +321,7 @@ function showBlocks(k: Kernel, state: GameState, show: ShowEntry, tier: TierId, 
   if (act) out.push(act)
   if (host === null) out.push('要先決定誰上鏡。')
   else {
-    if (!Object.hasOwn(state.actors, host)) out.push(`查不到 ${host} 這個人，沒辦法上鏡。`)
+    if (!Object.hasOwn(state.actors, host)) out.push('查不到這個人，沒辦法上鏡。')
     else if (!state.party.includes(host)) out.push(`${actorName(state, host)}不在你的隊伍裡，沒辦法上鏡。`)
     const busy = busyReason(state, host)
     if (busy) out.push(busy.replace('現在沒空', '現在沒空上鏡'))

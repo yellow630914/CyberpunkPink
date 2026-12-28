@@ -110,6 +110,21 @@ export interface CellUnit {
    */
   hidden?: true
 }
+/** 退出戰鬥的方式（引擎的 BattleUnit.out）怎麼叫；沒列的一律「已經退出」 */
+const OUT_NAMES: Record<string, string> = { down: '倒下', burnout: '倒下', subdued: '被制伏', pinned: '被釘住', jacked_out: '已拔線' }
+/** 退出了、人還留在原地的幾種：格子上留一張變暗的卡片。逃走、拔線、被帶走、沒上場的人不在那裡，不畫 */
+const STAY_OUT: readonly string[] = ['down', 'burnout', 'subdued', 'pinned']
+
+/** 退出戰鬥的人（倒下、被釘住、拔線）：先攻條與留在格子上的卡片寫的字 */
+export function outLabel(out: string | undefined): string | undefined {
+  return out ? OUT_NAMES[out] ?? '已經退出' : undefined
+}
+/** 留在格子上的人的一行資料：名字、怎麼退出的、退出時的生命、感載、餘韻；blur 是生命不寫數字（痛覺編輯器） */
+export function fallenText(u: CellUnit, blur = false): string {
+  const at = (m: { now: number; max: number }): string => `${m.now}／${m.max}`
+  return `${u.name}：${[outLabel(u.out), u.hp && !blur ? `生命 ${at(u.hp)}` : '', u.load ? `感載 ${at(u.load)}` : '', `餘韻 ${u.layers}／${u.layersMax}`].filter(Boolean).join('・')}`
+}
+
 /** 主砲充能標出來的格：誰充的、是不是已經能開火（下一個他的回合） */
 export interface CellCharge { by: string; byName: string; bySide: 'ally' | 'foe'; ready: boolean }
 export interface BattleCell {
@@ -117,6 +132,8 @@ export interface BattleCell {
   slot: number
   cover: { level: 0 | 1 | 2; name: string; hp: number; max: number; soft?: string }
   unit: CellUnit | null
+  /** 留在這一格的隊友（倒下、被制伏、被釘住；STAY_OUT）：不佔格，別人站得上來，這時和 unit 一起在。敵方倒下就空出來，不留 */
+  fallen: CellUnit[]
   overlays: Array<{ id: string; name: string; kind: string; hp: { now: number; max: number }; hidden?: true }>
   /** 這一格被斷路（引擎的 battle.field 的 cut:<方>:<格>，field.ts 的 cutUntil）：until 是到第幾輪結束為止；沒被斷路沒有這個欄位。畫面那一份沒藏這個鍵，雙方放的都畫 */
   cut?: { until: number }
@@ -227,6 +244,7 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
       side, slot,
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
       unit: unit ? cellUnit(unit, nameOf, ruleOf, tokensOf) : null,
+      fallen: side === 'foe' ? [] : Object.values(battle.units).filter((u) => u.side === side && u.slot === slot && STAY_OUT.includes(u.out ?? '')).map((u) => cellUnit(u, nameOf, ruleOf, tokensOf)),
       charges: [],
       ...(cutUntil(battle, side, slot) !== undefined ? { cut: { until: cutUntil(battle, side, slot)! } } : {}),
       overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max }, ...((o as { hidden?: true }).hidden ? { hidden: true as const } : {}) })),

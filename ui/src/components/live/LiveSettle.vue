@@ -43,6 +43,8 @@ h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
 .rec { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .lnk { background: none; border: 0; color: var(--a); font: 800 var(--fs-sm) var(--font); cursor: pointer; text-decoration: underline; padding: 0 var(--space-2); }
 .go { display: flex; justify-content: flex-end; }
+/* 比畫面高時卡片自己捲，「知道了」留在底下（手機橫放） */
+.floating .go { position: sticky; bottom: 0; }
 /* 手機：浮在底部分頁列上面，不蓋住它（不在主畫面底下，取不到 --mtabs-h 時用同一個高度） */
-@media (--bp-phone) { .st.floating { left: 12px; right: 12px; bottom: calc(12px + var(--mtabs-h, 64px) + var(--qbadge-h, 0px)); width: auto; } }
+@media (--bp-phone) { .st.floating { left: 12px; right: 12px; bottom: calc(12px + var(--mtabs-h, 64px) + var(--qbadge-h, 0px)); width: auto; max-height: calc(100dvh - 24px - var(--mtabs-h, 64px) - var(--qbadge-h, 0px)); overflow: auto; } }
 </style>

@@ -95,7 +95,8 @@ describe('0i0 寫作指示不外露', () => {
   it('寫法指示進 design_note，writeHints 取得到', () => {
     expect(writeHints(notes(byId('quest', 'fc_kunlun')).join('\n')).join('')).toContain('之後它說的話照選的人格寫')
     const hints = writeHints(notes(byId('quest', 'oth_return')).join('\n')).join('｜')
-    expect(hints).toContain('拉你的人也沉下去了一點')
+    // 「拉你的人也沉下去了一點」v0.1.7 起不寫：任務指不到他是誰
+    expect(hints).not.toContain('拉你的人也沉下去了一點')
     expect(hints).toContain('他沒有再來')
   })
 

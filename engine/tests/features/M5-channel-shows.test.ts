@@ -625,7 +625,7 @@ describe('四種評價的結算（MEDIA 4.4 的表）', () => {
     expect(episodePreview(g.k, g.state, { ...standard(g), host: 'maker' }).blocks).toContain('製作人不在你的隊伍裡，沒辦法上鏡。')
     setCond(g, 'bud', 'injured')
     expect(episodePreview(g.k, g.state, { ...standard(g), host: 'bud' }).blocks).toContain('夥伴受傷了，現在沒空上鏡。')
-    expect(episodePreview(g.k, g.state, { ...standard(g), host: 'ghost' }).blocks).toContain('查不到 ghost 這個人，沒辦法上鏡。')
+    expect(episodePreview(g.k, g.state, { ...standard(g), host: 'ghost' }).blocks).toContain('查不到這個人，沒辦法上鏡。')
   })
 
   it('報告：kind broadcast、action channel.episode；旁白的結果句子不帶數字（數字在那一拍的 data）', () => {
@@ -1108,7 +1108,7 @@ describe('編制三種位子（MEDIA 4.5；V15）', () => {
     expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'pc' }))).toBe('你自己不用坐編制的位子。')
     expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'maker' }))).toBe('製作人已經坐在「製作」的位子上了。')
     expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'producer', who: 'ace' }))).toBe('「製作」的位子已經有人（製作人）：先請對方離開。')
-    expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'ghost' }))).toBe('查不到 ghost 這個人：要先認識對方。')
+    expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'ghost' }))).toBe('還不認識這個人：要先認識對方。')
     // 訂閱 1,000 是 2 級（3 格）：第三個位子坐得下
     g.commit(seatStaff(g.k, g.state, { role: 'pr', who: 'spy' }))
     expect(staffSlots(g.k, g.state)).toMatchObject({ seats: 3, used: 3, free: 0 })

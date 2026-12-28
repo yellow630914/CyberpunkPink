@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-/** 0～上限的量條（生命、感載、沉溺、追蹤度……）。marks 畫門檻刻度。 */
-const props = defineProps<{ value: number; max: number; color: string; label?: string; marks?: number[]; striped?: boolean; height?: number }>()
+/** 0～上限的量條（生命、感載、沉溺、追蹤度……）。marks 畫門檻刻度；text 換掉右邊的「值 / 上限」。 */
+const props = defineProps<{ value: number; max: number; color: string; label?: string; marks?: number[]; striped?: boolean; height?: number; text?: string }>()
 const pct = computed(() => Math.max(0, Math.min(100, (props.value / props.max) * 100)))
 </script>
 
 <template>
   <div class="tb">
-    <div v-if="label" class="lab"><span>{{ label }}</span><span class="mono">{{ value }} / {{ max }}</span></div>
+    <div v-if="label" class="lab"><span>{{ label }}</span><span class="mono">{{ text ?? `${value} / ${max}` }}</span></div>
     <div class="tr" :style="{ height: (height ?? 8) + 'px' }" role="meter" :aria-valuenow="value" :aria-valuemin="0" :aria-valuemax="max" :aria-label="label">
       <b :class="{ striped }" :style="{ width: pct + '%', background: striped ? undefined : color, '--c': color }" />
       <i v-for="m in marks ?? []" :key="m" class="mark" :style="{ left: (m / max) * 100 + '%' }" />

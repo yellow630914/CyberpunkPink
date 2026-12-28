@@ -199,9 +199,11 @@ describe('DATA 14.12「動作欄位齊全」：check、combat／netfight、opini
     ['dc_if 的 dc 不是整數', { kind: 'check', check: { attr: 'charm', skill: 'persuade', dc: 12, dc_if: [{ requires: { flags: ['fx_lian_met'] }, dc: 'x' }] } }, 'nodes[0].check.dc_if[0].dc：要是整數'],
     ['check 有不認得的欄位', { kind: 'check', check: { attr: 'charm', skill: 'persuade', dc: 12, bonus: 2 } }, 'nodes[0].check.bonus：不認得'],
     ['combat 不是物件', { kind: 'combat', combat: 'en_thug' }, 'nodes[0].combat：要是 { foes, … }'],
-    ['combat 的 foes 是空的', { kind: 'combat', combat: { foes: [] } }, 'nodes[0].combat.foes：要是 [{ en, n? }]（至少一個敵人）'],
-    ['foes 的一筆不是 { en }', { kind: 'combat', combat: { foes: ['en_thug'] } }, 'nodes[0].combat.foes[0]：要是 { en: "<敵人的 id>", n? }'],
+    ['combat 的 foes 是空的', { kind: 'combat', combat: { foes: [] } }, 'nodes[0].combat.foes：要是 [{ en, n?, grade? }]（至少一個敵人）'],
+    ['foes 的一筆不是 { en }', { kind: 'combat', combat: { foes: ['en_thug'] } }, 'nodes[0].combat.foes[0]：要是 { en: "<敵人的 id>", n?, grade? }'],
     ['foes 的 n 是 0', { kind: 'combat', combat: { foes: [{ en: 'en_thug', n: 0 }] } }, 'nodes[0].combat.foes[0].n：要是 1 以上的整數'],
+    ['foes 的 grade 是 6', { kind: 'combat', combat: { foes: [{ en: 'en_thug', grade: 6 }] } }, 'nodes[0].combat.foes[0].grade：要是 1～5 的整數'],
+    ['netfight 的 foes 的 grade 不是整數', { kind: 'netfight', netfight: { foes: [{ en: 'en_thug', grade: 'I' }] } }, 'nodes[0].netfight.foes[0].grade：要是 1～5 的整數'],
     ['foes 的敵人查不到（ready）', { kind: 'combat', combat: { foes: [{ en: 'en_none' }] } }, 'nodes[0].combat.foes[0].en：查不到敵人 en_none', 'ready'],
     ['combat 寫了 region（那是 netfight 的）', { kind: 'combat', combat: { foes: [{ en: 'en_thug' }], region: 'r1' } }, 'nodes[0].combat.region：不認得（combat 只有 foes、defeat、map、grade）'],
     ['netfight 寫了 map（那是 combat 的）', { kind: 'netfight', netfight: { foes: [{ en: 'en_thug' }], map: 'm1' } }, 'nodes[0].netfight.map：不認得（netfight 只有 foes、defeat、region、grade、escort）'],
@@ -218,7 +220,7 @@ describe('DATA 14.12「動作欄位齊全」：check、combat／netfight、opini
   for (const [name, n, needle, phase] of cases) it(`${name}（錯誤）`, () => expectHas(probs(node(n), phase ?? 'load'), needle))
 
   it('combat 的敵人查得到、沒有 npc 欄位：沒有錯（基準）', () => {
-    expect(probs(node({ kind: 'combat', combat: { foes: [{ en: 'en_thug', n: 2 }], grade: 3 } }))).toEqual([])
+    expect(probs(node({ kind: 'combat', combat: { foes: [{ en: 'en_thug', n: 2, grade: 1 }], grade: 3 } }))).toEqual([])
   })
   it('commission 的委託 series 是這條線：沒有錯（基準）', () => {
     expect(probs(node({ kind: 'commission', commission: 'cm_lian' }))).toEqual([])

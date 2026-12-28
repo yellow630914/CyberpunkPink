@@ -2,7 +2,7 @@
 //
 // 一個任務點在一個視窗裡做完：
 //   quest.open   在「這裡」點了「任務：<任務點>」：開視窗（state.ext.quest.window = { quest, node, step: 'open' }）。story 開了就結算（不留視窗）。
-//   quest.act    視窗裡做這一步：choice 選一個選項（label）；check 擲、combat／opinion／commission 開出去（step 變 wait，等活動交回結果）。
+//   quest.act    視窗裡做這一步：choice 選一個選項（label）；check 擲、combat／opinion／commission 開出去（step 變 wait，等活動交回結果）；opinion 可以帶 pick（誰坐編輯台、帶哪些料），併進 setup。
 //   quest.node   結算（success／fail）：旗標、計數器、效果、歷練點、feed、later、extra、complete → 結局的 reward → 線轉 done。
 //   quest.leave  先不做，把視窗關掉（任務點還開著）。
 // 戰鬥、輿論戰、委託做完時交回：掛點 activity.end（origin.by 是 quest 的才處理），在結束那一份報告裡一起結算。
@@ -14,9 +14,9 @@
 //   quest.end   一拍 tag 'quest.end'，data { quest, ending }
 // 不 import 別的 L6：用效果 xp、feed、later、dress 與活動 battle、opinion、commission、scene 都先問「有沒有人登記」。
 
-import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
+import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, ContentEntry, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat, UnitRank } from '../../core'
 import {
-  ActionBlocked, assistFrom, battleEntrants, battleEntryBlock, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, battleEntrants, battleEntryBlock, DEGREE_NAME, NET_TAG, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, encounterPoints, endSentence, entryWho, isRecord, joinSentences, rollCheck, scaleEncounter, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -26,11 +26,12 @@ import type { Deadline } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
-import type { ActiveQuest, QuestStore, QuestWindow } from './model'
+import type { ActiveQuest, HeldStep, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneCastOf, sceneCastOpen, sceneSetupOf, settlePcTokens } from './roles'
 import type { SceneCast } from './roles'
+import { mentionedHere, namedIn, openerInStep, whoName } from './who'
 import { forStory, noAdultMark, writeHints } from './prose'
-import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
+import { EXT, endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
   alliesMissing, alliesReason, availability, compiledNode, currentMapKind, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, lackText, netArmed, netOutWhy, nodeAction, nodeList, optionVisible, playBlock, stepBlock, titleOfEntry, waitForOf,
@@ -38,7 +39,7 @@ import {
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
 import { nextTip, tipNote } from './tips'
-import { applyPosted, nameOf, whereOf } from './views'
+import { applyPosted, whereOf } from './views'
 
 export { currentMapKind } from './nodes'
 
@@ -80,9 +81,33 @@ export function windowOf(state: Pick<GameState, 'ext'>): QuestWindow | null {
   return w && own(s.active, w.quest) ? w : null
 }
 
-/** 已經開出去的活動不在了（回到快照、撤退之後）：視窗退回「還沒做」的樣子。 */
+/** 人所在的地方也是活動的那幾種（要地、群落與它底下的潛入）：任務視窗開在它們裡面，它們一直在進行（v0.1.7 C4）。 */
+export const WINDOW_PLACES: readonly string[] = ['site', 'colony', 'dive', 'deep']
+/**
+ * 已經開出去的活動不在了（回到快照、撤退之後）：視窗退回「還沒做」的樣子。別的活動還在進行（打輸之後的戰敗事件……）就還不算；
+ * 人所在的地方不算「別的活動」（不然在要地裡撤退之後視窗永遠停在等）。沒有 launched 的舊存檔照舊：有任何別的活動就當作還在等。
+ */
 function staleWait(k: Kernel, state: GameState, w: QuestWindow): boolean {
-  return w.step === 'wait' && !k.activity.active(state).some((a) => a.kind !== QUEST_ACTIVITY)
+  return w.step === 'wait' && !k.activity.active(state).some((a) => a.kind !== QUEST_ACTIVITY && !(w.launched && WINDOW_PLACES.includes(a.kind)))
+}
+
+/**
+ * 這一點走到成人場景前按過「先不做」（v0.1.7，Q6）：那一次選的選項已經擲過（打過）的，照它的結果走，不再來一次；沒擲沒打的（kind 是 null）沒有記。
+ * heldFor：這個選項（沒選項的點給 null）有沒有。heldBlock：上一次沒成功的，別的選項不能再選（不然等於重擲）。
+ */
+const heldFor = (l: Loaded, opt: CompiledOption | null): HeldStep['branch'] | null => {
+  const h = l.a.held?.[l.c.id]
+  return h && h.option === (opt?.label ?? null) ? h.branch : null
+}
+function heldBlock(l: Loaded, opt: CompiledOption): string | null {
+  const h = l.a.held?.[l.c.id]
+  if (!h || h.branch !== 'fail' || h.option === opt.label || !l.c.options.some((o) => o.label === h.option)) return null
+  return `你已經選過「${noAdultMark(h.option!)}」而且沒有成功，只能接著做那一個。`
+}
+function dropHeld(a: ActiveQuest, node: string): void {
+  if (!a.held) return
+  delete a.held[node]
+  if (Object.keys(a.held).length === 0) delete a.held
 }
 
 interface Loaded { entry: QuestEntry; a: ActiveQuest; c: CompiledNode }
@@ -119,6 +144,8 @@ class Run {
   readonly start: GameState
   /** 這一步不另外給任務點寫的歷練點（內嵌的委託做完時，歷練點由委託照規模給，不再給一次；0ia） */
   noXp = false
+  /** 這一步不另外給任務點寫的、這些勢力增加的敵對值（內嵌的委託自己加的比較多；同一件事只算一份、取大的，v0.1.8 G2） */
+  noHostility: ReadonlySet<string> = new Set()
   constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
@@ -136,7 +163,11 @@ class Run {
   effects(list: Effect[]): void {
     // 主角代號（$pc.corp 等；roles.ts）：結算前換成 id，換不到的那一筆整筆略過
     list = settlePcTokens(this.k, this.work, list)
+    if (this.noHostility.size > 0) list = list.filter((e) => !(e.kind === 'hostility' && Number((e as { amount?: unknown }).amount) > 0 && this.noHostility.has(String((e as { key?: unknown }).key))))
     if (list.length === 0) return
+    // 敵對值也照寫的給：adjusted 是「量已經是修正過的」，不再乘主角當下站的區的倍率（使用者 2026-12-26，v0.1.7 決定 9；verify-v017-D 的 D2：寫 +10 變 +20 或 0）。
+    // 只管任務點、結局、期限結果寫的這一份；事件、委託、輿論戰的結算照舊乘
+    list = list.map((e) => (e.kind === 'hostility' && (e as { adjusted?: unknown }).adjusted === undefined ? ({ ...e, adjusted: true } as Effect) : e))
     // 任務點與結局寫好的獎勵照寫的給，不照區的等級夾錢（payout；使用者 2026-12-21，r47：蜂巢開場的 168 只拿到 120）
     const res = this.k.effects.resolve(list, effectCtx(this.k, this.work, { source: 'builtin', payout: true }))
     if (res.errors.length > 0) {
@@ -161,13 +192,19 @@ class Run {
     this.effects(list)
   }
 
-  /** extra：結算完之後，帶的標籤沒被關、requires 成立的每一筆再套一次。 */
-  extras(list: CompiledNode['extra'], source: string, at?: { quest: string; node: string }): void {
+  /**
+   * extra：結算完之後，帶的標籤沒被關、requires 成立的每一筆再套一次。回傳成立的第一筆寫的 complete（true 或結局的 id；都沒寫是 null）：
+   * 載入檢查（check.ts 的 canComplete）把 extra 的 complete 算成走得到結局，結算也照它結束線（v0.1.7；以前只套旗標與歷練，20 條線做完停在進行中）。
+   */
+  extras(list: CompiledNode['extra'], source: string, at?: { quest: string; node: string }): Outcome['complete'] {
+    let complete: Outcome['complete'] = null
     for (const e of list) {
       if (!tagsAllowed(this.work.rules, e.tags)) continue
       if (!requiresHold(this.k, this.work, e.requires)) continue
       this.outcome(e.outcome, source, at)
+      complete ??= e.outcome.complete
     }
+    return complete
   }
 }
 
@@ -176,11 +213,17 @@ const defaultEnding = (entry: QuestEntry): string => {
   return (list.find((e) => e.id === 'done') ?? list[0]!).id
 }
 
-/** 走完整條線：結局的 reward 結算 → 線轉成 done、日誌留一筆結局。 */
-function finishEnding(run: Run, entry: QuestEntry, endingId: string): void {
+/**
+ * 走完整條線：結局的 reward 結算 → 線轉成 done、日誌留一筆結局。
+ * 結局的字（v0.1.7）：reward.text，沒寫看結局的 summary。接在結局那一拍後面（結果小窗、紀錄看它），也放進寫正文的 <story>。
+ * 物品與效果的規格字不在 reward.text（匯入時搬進走到這個結局的任務點的 design_note；tools/import/ending_text.py）。
+ * reward: false：只記結局、不給結局寫的獎勵（補救停在進行中的舊存檔；tick）。
+ */
+function finishEnding(run: Run, entry: QuestEntry, endingId: string, o: { reward?: boolean } = {}): void {
   const e = endingsOf(entry).find((x) => x.id === endingId)
   const reward = e?.reward !== undefined ? convertOutcome(run.k, e.reward, { refs: false }).outcome : emptyOutcome()
-  run.outcome(reward, `${entry.id}.ending`)
+  const text = named(run.k, run.work, reward.text ?? (isText(e?.summary) ? e.summary : undefined))
+  if (o.reward !== false) run.outcome(reward, `${entry.id}.ending`)
   const rules = questRules(run.k)
   // 結局寫明失敗（failed: true）：線記成 closed、why 是 failed（日誌「任務失敗」，和錯過分開）；報酬照給
   const failed = e?.failed === true
@@ -193,10 +236,17 @@ function finishEnding(run: Run, entry: QuestEntry, endingId: string): void {
     if (s.window?.quest === entry.id) delete s.window
     pushLog(s, rules, failed ? { day: run.work.time.day, quest: entry.id, node: null, kind: 'closed', branch: 'failed' } : { day: run.work.time.day, quest: entry.id, node: null, kind: 'ending', branch: endingId })
   })
+  if (text !== undefined) run.story.push(endSentence(forStory(`結局${e?.title ? `「${e.title}」` : ''}：${text}`)))
   run.beats.push({
-    layer: 'meat', text: `「${titleOfEntry(entry)}」${failed ? '失敗了' : '走到了結局'}${e?.title ? `：${e.title}` : ''}。`, tag: END_TAG, data: { quest: entry.id, ending: endingId, ...(failed ? { failed: true } : {}) },
+    layer: 'meat', text: `「${titleOfEntry(entry)}」${failed ? '失敗了' : '走到了結局'}${e?.title ? `：${e.title}` : ''}。${text !== undefined ? endSentence(text) : ''}`, tag: END_TAG, data: { quest: entry.id, ending: endingId, ...(failed ? { failed: true } : {}) },
   })
 }
+
+/** 走到結局那一拍的字（結局的名字與結局的字）：接進摘要與結果的句子，紀錄才看得到；這一份沒有走到結局是空的。 */
+const endingLines = (run: Run): string[] => run.beats.filter((b) => b.tag === END_TAG).map((b) => b.text)
+
+/** 活動交回時接進結束報告結果的句子：任務的結果與提醒，走到結局再加結局那一句（不帶句尾的句號，由收的人補）。 */
+const returnLines = (run: Run): string[] => [...run.lines, ...run.notes, ...endingLines(run)].map((n) => n.replace(/。+$/, ''))
 
 /** 這一點做完的版本：進入時記的 picked；記的不在了（世界包改過）就照現在的計數器重選。 */
 function settledVariant(k: Kernel, state: GameState, l: Loaded): Variant | null {
@@ -229,36 +279,67 @@ function openableScene(k: Kernel, state: GameState, l: Loaded, opt: CompiledOpti
 const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): boolean => openableScene(k, state, l, opt)?.scene.when === 'always'
 
 /**
- * 這一點的對象（id）：任務點掛在人身上的那個人、場景設定列的人（不含主角）、開頭是找人談的那個人或出門找你的人（door 的 start.npc）；去重、保留順序。
- * 摘要的名字（targetNames）與寫正文的「在場的人」（掛點 relate.cast 的回答，questCast；0cn）都照它。還不是角色的固定 NPC 也在（id 就是 NPC 的 id）。
+ * 這一點的對象（id；去重、保留順序；v0.1.7 起，verify-v017-B 的 B14）：
+ *   1. 任務點掛在人身上的那個人；
+ *   2. 場景設定列的人（不含主角）：選了的選項的，沒有就看任務點的；還沒選（opt 是 null）的選擇點看每一個選項的；
+ *   3. 開頭的人（找人談的那個人、出門找你的人、敲門的那位流竄 AI）：這一步的字提到他才算（openerInStep）；
+ *   4. 這一步的字提到、而且人就在主角身邊（或在隊上）的 NPC。
+ * 這一步的字：任務點的名稱與 nodeOwnText、選了的選項的 label 與 optionText。寫正文的「在場的人」與算關係看的人（掛點 relate.cast 的回答，questCast；0cn）都照它，
+ * 所以不相干的開頭人物不會被寫成對象、也不會加減好感。還不是角色的固定 NPC 也在（id 就是 NPC 的 id）；流竄 AI 是 rogue_ai 的 id（算關係只留 NPC，不收牠）。
  */
-export function targetIds(state: GameState, l: { entry: QuestEntry; c: CompiledNode }, opt: CompiledOption | null): string[] {
+export function targetIds(k: Kernel, state: GameState, l: { entry: QuestEntry; c: CompiledNode }, opt: CompiledOption | null): string[] {
+  const ids = fixedTargets(state, l, opt)
+  const text = [titleNamed(k, state, l.c.title), nodeOwnText(k, state, l), ...(opt ? [causeOfOption(state, opt.label, k) ?? opt.label, optionText(k, state, opt)] : [])].filter(isText).join('\n')
+  const opener = openerInStep(k, state, l.entry, text)
+  // 流竄 AI 另有一筆同名的 NPC（場景用它）：已經在裡面就不重複列
+  if (opener !== null && opener !== state.pc && !ids.some((id) => whoName(k, state, id) === whoName(k, state, opener))) ids.push(opener)
+  for (const id of mentionedHere(k, state, text)) if (!ids.includes(id)) ids.push(id)
+  return ids
+}
+
+/** 資料寫明的人（targetIds 的 1、2）：任務點掛在人身上的那個人、場景設定列的人。 */
+function fixedTargets(state: GameState, l: { c: CompiledNode }, opt: CompiledOption | null): string[] {
   const ids: string[] = []
   // 代號（$pc、這一場的臨時對象 $a～$d）不是人：臨時對象生成之後才有 id，寫正文的對象由 questCast 從開出去的場景設定補（0is）
   const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && !v.startsWith('$') && v !== state.pc && !ids.includes(v)) ids.push(v) }
   const at = l.c.raw.at
   if (isRecord(at) && at.where === 'npc') add(at.npc)
-  const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
-  if (isRecord(scene)) {
+  const own = opt?.raw.adult_scene ?? l.c.raw.adult_scene
+  for (const scene of own === undefined && opt === null ? l.c.options.map((o) => o.raw.adult_scene) : [own]) {
+    if (!isRecord(scene)) continue
     if (Array.isArray(scene.with)) scene.with.forEach(add)
     if (Array.isArray(scene.circles)) for (const c of scene.circles) if (Array.isArray(c)) c.forEach(add)
   }
-  const start = l.entry.start
-  // 開頭的人：找人談的那個人、出門堵在門口找你的人（door 的 start.npc，選填；0cn）
-  if (isRecord(start) && (start.kind === 'npc' || start.kind === 'door')) add(start.npc)
   return ids
 }
 
-/** 這一點的對象的名字（給摘要用）：targetIds 裡查得到名字的，去重、保留順序。 */
+/**
+ * 這一點的對象的名字（給摘要用）：targetIds 裡查得到名字的，去重、保留順序。檢定不看對象，資料也沒寫這一次是對誰做的，
+ * 所以只列確定的：資料寫明的人（fixedTargets），以及選項的 label（不是選擇點的是任務點的名稱）寫出名字的人；
+ * 只在敘述裡提到的（橘靜來要人，千早在旁邊）不寫成對象（v0.1.7 F19）。
+ */
 function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string[] {
-  const ids = targetIds(state, l, opt)
   const out: string[] = []
-  for (const id of ids) {
-    const n = state.actors[id]?.name
-    const name = typeof n === 'string' && n.trim() !== '' ? n.trim() : k.content.hasKind('npc') ? nameOf(k, 'npc', id) : id
-    if (name !== id && !out.includes(name)) out.push(name)
+  const fixed = fixedTargets(state, l, opt)
+  const what = opt ? causeOfOption(state, opt.label, k) ?? opt.label : titleNamed(k, state, l.c.title)
+  for (const id of targetIds(k, state, l, opt)) {
+    const name = whoName(k, state, id)
+    if (name !== id && !out.includes(name) && (fixed.includes(id) || namedIn(k, state, id, what))) out.push(name)
   }
   return out
+}
+
+/**
+ * 現在開著的任務點（視窗還沒關）約在這裡的人（id；v0.1.7 決定 13，verify-v017-C 第 6 節甲案）：這一步的對象（targetIds；等場景、戰鬥時照選了的選項）。
+ * 不看作息、不擋任何事，只讓送給 AI 的請求把他寫成在場。沒有開著的任務點、或開出去的是委託（人已經離開去做那一趟）是空的。只讀。
+ */
+export function questHere(k: Kernel, state: GameState): string[] {
+  const w = windowOf(state)
+  if (!w || (w.step === 'wait' && w.launched === 'commission')) return []
+  try {
+    const l = load(k, state, w.quest, w.node)
+    return targetIds(k, state, l, w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null)
+  } catch (e) { if (e instanceof ActionBlocked) return []; throw e }
 }
 
 /** 這一步是什麼（給摘要用）：選了的選項的 label（$pc 換成主角的名字），非 choice 的任務點用任務點的名稱；後面接對象（有就接）。 */
@@ -271,6 +352,52 @@ function stepLabel(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption |
 /** 寫正文的 next 最多列幾個任務點（暫定；0e1）。 */
 export const NEXT_NODES_MAX = 3
 
+/** 同一條線上，before 還做不了、after 做得了的任務點（availability；不含 self；照資料的順序）。after 裡線不在進行中是空的；before 裡線還沒開頭時，after 開著的都算。 */
+function openedNodes(k: Kernel, before: GameState, after: GameState, entry: QuestEntry, self: string): CompiledNode[] {
+  const a1 = peekStore(after).active[entry.id]
+  if (!a1) return []
+  const a0 = peekStore(before).active[entry.id]
+  const blocked0 = blockedFlags(entry, before)
+  const blocked1 = blockedFlags(entry, after)
+  return nodeList(entry).filter((node) => String(node.id ?? '') !== self && availability(k, after, entry, a1, node, blocked1).open
+    && !(a0 && availability(k, before, entry, a0, node, blocked0).open)).map((node) => compiledNode(k, node))
+}
+
+/**
+ * 選了這個選項之後，新開的下一步是不是一定是成人場景（v0.1.7 決定 5；verify-v017-D 的 D18）：照成功的那一份結果立旗標、記這一點做完，
+ * 新開的任務點至少一個、而且每一個都只能走進場景（任務點自己帶，或看得到的選項全部帶）才算；同時開出別的步驟的不算。
+ * 只看旗標與任務點的進度（效果不試算）；會走完線的選項不算。只給畫面標記，不擋、不改任何規則。
+ */
+function leadsToScene(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption): boolean {
+  const out = opt.success
+  const extras = [...opt.extra, ...l.c.extra].filter((e) => tagsAllowed(state.rules, e.tags))
+  if (!out && extras.length === 0) return false
+  if (out?.complete) return false
+  const after: GameState = { ...state, flags: { ...state.flags }, ext: { ...state.ext } }
+  for (const f of out?.flags ?? []) after.flags[storyFlag(f)] = true
+  for (const e of extras) {
+    if (!requiresHold(k, after, e.requires)) continue
+    if (e.outcome.complete) return false
+    for (const f of e.outcome.flags) after.flags[storyFlag(f)] = true
+  }
+  const s = readStore(state)
+  const a = s.active[l.entry.id]
+  if (!a) return false
+  a.nodes[l.c.id] = 'done'
+  a.picks[l.c.id] = opt.label
+  delete s.window
+  after.ext[EXT] = s
+  const opened = openedNodes(k, state, after, l.entry, l.c.id)
+  if (opened.length === 0) return false
+  const blocked = blockedFlags(l.entry, after)
+  return opened.every((c) => {
+    const next: Loaded = { entry: l.entry, a, c }
+    if (c.kind !== 'choice') return openableScene(k, after, next, null) !== null
+    const seen = c.options.filter((o) => optionVisible(k, after, o, blocked))
+    return seen.length > 0 && seen.every((o) => openableScene(k, after, next, o) !== null)
+  })
+}
+
 /**
  * 這一步開出來的下一步（寫正文的 <report> 的 next；0e1）：同一條線上，結算之前還做不了、結算之後做得了的任務點（availability；不含這一點），
  * 照資料的順序、最多 NEXT_NODES_MAX 個；一行一點「任務「線」的下一個任務點「名」：本文」（本文照結算之後的狀態讀 nodeOwnText，和那一點的視窗同一句；
@@ -278,20 +405,10 @@ export const NEXT_NODES_MAX = 3
  * 例：第一週 ④ 選「下去打」只立旗標、開出 ④a（開戰那一點）——④ 的正文只寫決定下去，潛下去、在子網裡打是 ④a 的事。
  */
 export function nextStory(k: Kernel, before: GameState, after: GameState, entry: QuestEntry, self: string): string[] {
-  const a1 = peekStore(after).active[entry.id]
-  if (!a1) return []
-  const a0 = peekStore(before).active[entry.id]
-  const blocked0 = blockedFlags(entry, before)
-  const blocked1 = blockedFlags(entry, after)
   const out: string[] = []
-  for (const node of nodeList(entry)) {
-    if (out.length >= NEXT_NODES_MAX) break
-    const c = compiledNode(k, node)
-    if (c.id === self) continue
-    if (!availability(k, after, entry, a1, node, blocked1).open) continue
-    if (a0 && availability(k, before, entry, a0, node, blocked0).open) continue
+  for (const c of openedNodes(k, before, after, entry, self).slice(0, NEXT_NODES_MAX)) {
     const body = nodeOwnText(k, after, { c })
-    out.push(endSentence(`任務「${titleOfEntry(entry)}」的下一個任務點「${titleNamed(k, after, c.title)}」${body !== undefined ? `：${body}` : ''}`))
+    out.push(endSentence(forStory(`任務「${titleOfEntry(entry)}」的下一個任務點「${titleNamed(k, after, c.title)}」${body !== undefined ? `：${body}` : ''}`)))
   }
   return out
 }
@@ -344,7 +461,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   // 結果的一句話：text 之後接上 text_if 現在成立的段落（0by）；在結算之前讀狀態，這一步自己立的旗標不會讓它的分支成立
   const outText = out ? named(k, run.work, textWith(k, run.work, out.text, out.text_if)) : undefined
   if (out) run.outcome(out, source, at)
-  run.extras([...(opt?.extra ?? []), ...l.c.extra], source, at)
+  const extraEnd = run.extras([...(opt?.extra ?? []), ...l.c.extra], source, at)
   // 任務點自己的 feed、later 欄位（走完這一點之後出現／結算時排）
   const mine: Effect[] = []
   for (const kind of ['feed', 'later'] as const) {
@@ -357,6 +474,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     const a = s.active[qid]
     if (!a) return
     a.nodes[l.c.id] = 'done'
+    dropHeld(a, l.c.id)
     if (picked !== null) a.picks[l.c.id] = picked
     if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
@@ -371,8 +489,10 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
   })
   let ending: string | null = null
-  if (out?.complete) {
-    ending = out.complete === true ? defaultEnding(l.entry) : out.complete
+  // 結果自己寫的 complete 先，沒寫看成立的 extra
+  const complete = out?.complete || extraEnd
+  if (complete) {
+    ending = complete === true ? defaultEnding(l.entry) : complete
     finishEnding(run, l.entry, ending)
   }
   // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
@@ -440,7 +560,8 @@ function draft(state: GameState, action: string, result: string, summary: string
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: run ? run.beats : [], changes: run ? run.changes : [],
     // 摘要的每一句照 endSentence 收尾再接（0cn：資料的結果句常常沒有句號，「…貼到主角的身邊親密度（小麥）：+4」黏在一起）
-    outcome: { result, summary: joinSentences([summary, ...lines]) },
+    // 走到結局時結局那一句（名字與結局的字）也接上：紀錄沒有正文時只畫摘要（v0.1.7）
+    outcome: { result, summary: joinSentences([summary, ...(run ? endingLines(run) : []), ...lines]) },
     ...(Object.keys(narration).length > 0 ? { narration } : {}),
     ...(run && run.clamps.length > 0 ? { clamps: run.clamps } : {}),
     ...(run && run.launch.length > 0 ? { launch: run.launch, ...(run.launch.some((x) => x.kind === 'scene') ? { adult: true } : {}) } : {}),
@@ -471,6 +592,9 @@ const nodeText = (k: Kernel, state: GameState, l: Loaded): string => nodeOwnText
 const optionText = (k: Kernel, state: GameState, o: CompiledOption): string | undefined =>
   named(k, state, textWith(k, state, isText(o.raw.text) ? (o.raw.text as string) : undefined, o.text_if))
 
+/** 接著開的任務點給寫正文的 <story>（launchedNarration 的 story）。 */
+export const nodeStoryOf = (k: Kernel, state: GameState, quest: string, node: string): string[] => launchedNarration(k, state, quest, node).story
+
 /**
  * 玩家在任務視窗讀到的字（寫正文的 <story>；0cn；dev/adr/0091）：哪一條線的哪一個任務點與它的一段（nodeOwnText；沒寫字只有名字）、
  * 選了的選項（label 的 $pc 換成主角的名字，加上 optionText）。和視窗用同一組函式、同一刻的狀態（結算之前），所以和玩家讀到的一字不差。
@@ -489,9 +613,21 @@ function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, 
   return out.map((t) => endSentence(forStory(t)))
 }
 
-/** 一個任務點的 nodeStory（開頭接著開視窗時用，例：找人談的第一個任務點；quest 的 triggers.ts）。線不在進行中、找不到這一點是空的。 */
-export function nodeStoryOf(k: Kernel, state: GameState, quest: string, node: string): string[] {
-  try { return nodeStory(k, state, load(k, state, quest, node), null) } catch (e) { if (e instanceof ActionBlocked) return []; throw e }
+/**
+ * 接著開的任務點給寫正文的字（找人談的第一個任務點、談進行中的任務點；quest 的 triggers.ts）：story 是 nodeStory。線不在進行中、找不到這一點是空的。
+ * 沒有動作的故事點一開就當場結算、不會另外送寫正文：結果那一句、結局的字與開出來的下一步一起給（照 openNode 會算出來的，只讀；v0.1.7）。
+ */
+export function launchedNarration(k: Kernel, state: GameState, quest: string, node: string): { story: string[]; next: string[] } {
+  try {
+    const l = load(k, state, quest, node)
+    if (settlesOnOpen(l.c)) {
+      try {
+        const n = openNode(k, state, quest, node).narration
+        return { story: [...(n?.story ?? [])], next: [...(n?.next ?? [])] }
+      } catch (e) { if (!(e instanceof ActionBlocked)) throw e }
+    }
+    return { story: nodeStory(k, state, l, null), next: [] }
+  } catch (e) { if (e instanceof ActionBlocked) return { story: [], next: [] }; throw e }
 }
 
 /** 任務點在「這裡」列出來時的灰掉原因（allies 沒到齊、玩法沒裝、choice 沒有選得了的選項）；做得了是 null。 */
@@ -569,6 +705,21 @@ function openBlockOf(k: Kernel, state: GameState, l: Loaded): string | null {
   return actionReason(k, state, l, blocked)
 }
 
+/** 沒有動作的故事點：開了就當場結算，沒有視窗。 */
+const settlesOnOpen = (c: CompiledNode): boolean => nodeAction(c) === null && c.kind === 'story'
+
+/**
+ * 按下去會當場走到結局的任務點（故事點，沒有視窗）：回它的報告草稿（和 openNode 同一份），給畫面走「提交並寫正文」；
+ * 其餘的點（開視窗的、結算了線還沒走完的、現在開不了的）是 null，照舊用活動 quest 開（v0.1.7 結局文字）。
+ */
+export function endingDraft(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft | null {
+  try {
+    if (!settlesOnOpen(load(k, state, quest, nodeId).c)) return null
+    const d = openNode(k, state, quest, nodeId)
+    return d.timeline.some((b) => b.tag === END_TAG) ? d : null
+  } catch (e) { if (e instanceof ActionBlocked) return null; throw e }
+}
+
 /** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
 export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
   const l = load(k, state, quest, nodeId)
@@ -583,7 +734,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
     run.effects([{ ...clone(l.c.raw.dress), kind: 'dress', id, until: 'node' } as Effect])
     dressed = true
   }
-  const story = nodeAction(l.c) === null && l.c.kind === 'story'
+  const story = settlesOnOpen(l.c)
   run.store((s) => {
     const a = s.active[quest]
     if (!a) return
@@ -705,6 +856,26 @@ function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
   }
 }
 
+/** 任務點寫好的一個敵人；grade 是 foes 那一組自己寫的等級（v0.1.8 S4），沒寫就照這一場的等級夾在他的範圍裡。 */
+interface WrittenFoe { id: string; grade?: number }
+
+/**
+ * netfight 寫好的敵人照進場的人數縮減（v0.1.7 F17；ENEMIES 第 13 節）：和委託同一套點數與砍法（核心的 scaleEncounter），四個人以上原樣。
+ * 那一套從尾巴砍，委託的組合一律把最重的寫在最前面；任務點的不一定，所以先把位階高的、同位階裡具名的排到前面再砍，留下來的照原本的順序。
+ */
+function fewerFoes(k: Kernel, foes: readonly WrittenFoe[], squad: number): WrittenFoe[] {
+  const rows = foes.map(({ id }, i) => {
+    const e = k.content.hasKind('enemy') ? k.content.get<ContentEntry & { rank?: UnitRank; named?: boolean }>('enemy', id) : undefined
+    return { id, i, rank: e?.rank ?? ('minion' as UnitRank), named: e?.named === true }
+  })
+  const weight = (r: { rank: UnitRank; named: boolean }): number => encounterPoints([r.rank]) * 2 + (r.named ? 1 : 0)
+  rows.sort((a, b) => weight(b) - weight(a) || a.i - b.i)
+  return scaleEncounter(rows, encounterPoints(rows.map((r) => r.rank)), squad).foes.sort((a, b) => a.i - b.i).map((r) => foes[r.i]!)
+}
+
+/** 只給 id 的那一種（量平衡的程式與測試用）。 */
+export const fewerNetFoes = (k: Kernel, foes: readonly string[], squad: number): string[] => fewerFoes(k, foes.map((id) => ({ id })), squad).map((f) => f.id)
+
 /**
  * combat 與 netfight：戰鬥在人現在站的地方開（任務點要先到要地就先走 move 效果，開戰不傳送）。
  * combat 是現實戰（meat），netfight 直接開一場內海戰（net，不靠潛網；打完回到任務點，掉線照 jack_out 算脫離）。
@@ -712,8 +883,10 @@ function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
  * 現實沒有門檻，等於整隊。一個都上不了時 playBlock 早就擋下，這裡再擋一次（同一句）。
  * netfight 寫了 escort（0dn；dev/adr/0099）：沒有甲板的主角由帶的人帶潛照樣上場（escorted），借來的位置寫進開戰設定的 origin.ext.escort
  * （核心 BattleEscort；features/deck 在 unit.ready 裝到單位上，只在這一場）。主角本來就有甲板時不帶潛；甲板上沒裝武器構裝的，一樣寫進 escort.to，只借武器構裝（v0.1.6 S4）。
+ * foes 的一組可以自己寫 grade（v0.1.8 S4）：照寫的算，不夾在那個敵人的範圍裡（features/enemies 的 enemy 來源）。
+ * netfight 的敵人照進場的人數縮減（fewerFoes；被帶潛的也算一個），縮了就在開戰那一拍說一句（cut）；combat 照寫的放。
  */
-function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null } {
+function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null; cut: string } {
   const spec = kind === 'netfight' ? escortOf(k, state, raw) : null
   const entrants = battleEntrants(k, state, state.party, fightMode(kind)!, escortEntryOpts(state, spec))
   if (entrants.in.length === 0 && entrants.out.length > 0) throw new ActionBlocked(kind === 'netfight' ? netOutWhy(k, state, entrants.out) : entrants.out.map((x) => x.why).join(''))
@@ -722,11 +895,15 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
     ? { by: spec.by, to: lendTo, grade: spec.grade, firewall: spec.firewall, constructs: [...spec.constructs] }
     : null
   const c = isRecord(raw[kind]) ? raw[kind] as Raw : {}
-  const foes: Array<Record<string, unknown>> = []
+  const written: WrittenFoe[] = []
   for (const f of Array.isArray(c.foes) ? c.foes.filter(isRecord) : []) {
     const n = typeof f.n === 'number' && f.n >= 1 ? Math.floor(f.n) : 1
-    for (let i = 0; i < n; i++) foes.push({ from: 'enemy', id: f.en })
+    for (let i = 0; i < n; i++) written.push({ id: String(f.en), ...(typeof f.grade === 'number' ? { grade: f.grade } : {}) })
   }
+  const squad = entrants.in.length
+  const kept = kind === 'netfight' ? fewerFoes(k, written, squad) : written
+  const foes = kept.map((f) => ({ from: 'enemy', ...f }))
+  const cut = kept.length < written.length ? `進網的只有 ${squad} 人，對手照人數縮減：${written.length} 個減成 ${kept.length} 個。` : ''
   const grade = typeof c.grade === 'number' ? c.grade : typeof l.c.raw.grade === 'number' ? l.c.raw.grade : undefined
   const map = kind === 'combat' ? mapPart(k, c.map) : {}
   const { place, ...rest } = map
@@ -739,11 +916,17 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
     },
     origin: originOf(l, opt, { ...(isText(c.defeat) ? { defeat_event: c.defeat } : {}), ...(isText(c.map) ? { map: c.map } : {}) }),
   }
-  return { launch, out: entrants.out, escort }
+  return { launch, out: entrants.out, escort, cut }
 }
 
-/** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；不成立丟 ActionBlocked。 */
-export function actNode(k: Kernel, state: GameState, option?: string): ReportDraft {
+/** 開打輿論戰時選填的（和委託選路時的 desk、bring 同一種）：坐編輯台的人、帶進牌庫的料。沒給就照任務點的 setup；成不成立由輿論戰的開場檢查。 */
+export interface OpinionPick {
+  desk?: string[]
+  bring?: string[]
+}
+
+/** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；開輿論戰的可以帶 pick；不成立丟 ActionBlocked。 */
+export function actNode(k: Kernel, state: GameState, option?: string, pick: OpinionPick = {}): ReportDraft {
   const w = windowOf(state)
   if (!w) throw new ActionBlocked('現在沒有開著的任務點。')
   if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked(WAIT_BLOCK)
@@ -760,13 +943,15 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
   }
   const raw: Raw = opt ? opt.raw : l.c.raw
   const kind: ActionKind | null = opt ? opt.action : nodeAction(l.c)
-  const why = playBlock(k, state, kind, raw)
+  const held = heldFor(l, opt)
+  const why = opt ? heldBlock(l, opt) ?? (held ? null : playBlock(k, state, kind, opt)) : held ? null : playBlock(k, state, kind, l.c)
   if (why) throw new ActionBlocked(why)
   const team = (opt ? opt.allies : l.c.allies).length > 0 || l.c.allies.length > 0
 
+  if (held) return settleDraft(k, state, l, opt, held, [], [])
   if (kind === null) return settleDraft(k, state, l, opt, opt?.raw.goes === 'alt' && opt.alt ? 'alt' : 'success', [], [])
   if (kind === 'check') return checkDraft(k, state, l, opt, raw, team)
-  return launchDraft(k, state, l, opt, raw, kind)
+  return launchDraft(k, state, l, opt, raw, kind, pick)
 }
 
 function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, branch: Branch, pre: Change[], beats: TimelineBeat[], head = ''): ReportDraft {
@@ -870,17 +1055,18 @@ function commissionTerms(k: Kernel, state: GameState, id: unknown): { terms?: Re
   return { terms: { advance_pct: pct } }
 }
 
-function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission'): ReportDraft {
+function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission', pick: OpinionPick): ReportDraft {
   let launch: Launch
   let variant: Variant | null = null
   // 戰鬥時留在外面的人（內海進不去的；0dk）：開戰那一拍接一句「{誰}{缺的}，這一場留在外面。」
   // 帶潛（0dn）：先接一句「{帶的人}帶{誰}潛，借來的構裝槽只在這一場算數。」
   let stayOut: BattleEntryBlock[] = []
   let escort: BattleEscort | null = null
-  if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut, escort } = fightLaunch(k, l, state, opt, raw, kind))
+  let cut = ''
+  if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut, escort, cut } = fightLaunch(k, l, state, opt, raw, kind))
   else if (kind === 'opinion') {
     const o = isRecord(raw.opinion) ? raw.opinion : {}
-    launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
+    launch = { kind: 'opinion', setup: { ...clone(isRecord(o.setup) ? o.setup : {}), ...(pick.desk?.length ? { desk: [...pick.desk] } : {}), ...(pick.bring?.length ? { bring: [...pick.bring] } : {}) }, origin: originOf(l, opt) }
   } else if (l.c.variants) {
     // 傳奇終幕（M6-legend）：進入這一刻讀計數器選版，picked 與 launch 在同一份報告（W37）
     variant = pickVariant(k, state, l.c.variants)
@@ -896,7 +1082,7 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
   const outs = stayOut.map((x) => `${kind === 'netfight' ? lackText(k, state, x) : `${entryWho(state, x.id)}${x.lack}`}，這一場留在外面。`).join('')
   const carried = escort ? escort.to.map((id) => (battleEntryBlock(k, state, id, 'net') ? `${escort!.by}帶${entryWho(state, id)}潛，借來的構裝槽只在這一場算數。` : `${escort!.by}借${entryWho(state, id)}武器構裝，只在這一場算數。`)).join('') : ''
-  const text = `${opt ? endSentence(causeOfOption(state, opt.label, k) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}`
+  const text = `${opt ? endSentence(causeOfOption(state, opt.label, k) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}${cut}`
   run.story.push(...nodeStory(k, state, l, opt))
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
   run.launch.push(launch)
@@ -917,6 +1103,29 @@ export function leaveNode(k: Kernel, state: GameState): ReportDraft {
   const text = `你先放下了「${node ? compiledNode(k, node).title : w.node}」，之後再來。`
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: LEAVE_ACTION, data: { quest: w.quest, node: w.node } })
   return draft(state, LEAVE_ACTION, 'leave', text, run)
+}
+
+/**
+ * 走到成人場景前先不做（掛點 scene.cancel；v0.1.7，Q6）：視窗正等著這一場時，把這一點放回還沒選的樣子——有選項、有動作的點視窗退回來重選（可以「先放著」），
+ * 沒有的（按下去就進場景的故事點）關掉視窗、點還開著。擲過、打過才走到的記住那一次的結果（held）。這一步的結果本來就等場景結束才給，沒有東西要收回。
+ */
+function onSceneCancel(k: Kernel, p: { state: GameState; origin: { by: string; ext?: Record<string, unknown> } }): { changes: Change[]; beats: TimelineBeat[] } | undefined {
+  const { state, origin } = p
+  const w = windowOf(state)
+  if (origin.by !== OWNER || !w || w.step !== 'wait' || w.launched !== 'scene' || w.quest !== origin.ext?.quest || w.node !== origin.ext?.node) return undefined
+  let l: Loaded
+  try { l = load(k, state, w.quest, w.node) } catch (e) { if (e instanceof ActionBlocked) return undefined; throw e }
+  const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
+  const played = (opt ? opt.action : nodeAction(l.c)) !== null
+  const run = new Run(k, state, false)
+  run.store((s) => {
+    const a = s.active[w.quest]!
+    if (played) a.held = { ...a.held, [w.node]: { option: w.option ?? null, branch: w.branch ?? 'success' } }
+    if (settlesOnOpen(l.c)) delete s.window
+    else s.window = { quest: w.quest, node: w.node, step: 'open' }
+  })
+  const text = `你決定先不要，「${titleNamed(k, state, l.c.title)}」這一步還沒做。`
+  return { changes: run.changes, beats: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: LEAVE_ACTION, data: { quest: w.quest, node: w.node, scene: true } }] }
 }
 
 // ---- 日誌看過 ----
@@ -949,7 +1158,10 @@ export interface WindowOptionView {
   check?: CheckView
   /** 這個選項接下的是內嵌的委託時：報酬與預付的預覽 */
   pay?: QuestPayPreview
-  /** 選了這個選項會開成人場景（選項或任務點帶 adult_scene、標籤沒被關、臨時對象開得了；0iu-B）：畫面在選項前加 🔞。沒有就不寫 */
+  /**
+   * 選了這個選項會開成人場景：選項或任務點帶 adult_scene、標籤沒被關、臨時對象開得了（0iu-B），或選了之後新開的下一步一定是成人場景（leadsToScene；v0.1.7 決定 5）。
+   * 畫面在選項前加 🔞；只是標示，不擋。沒有就不寫
+   */
   adult?: true
 }
 
@@ -990,12 +1202,13 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const base = waiting ? WAIT_BLOCK : !av.open ? av.reason : miss.length > 0 ? alliesReason(k, miss) : null
   const team = l.c.allies.length > 0
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
-    const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
+    const action = heldFor(l, o) ? null : o.action
+    const check = action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
-    const pay = o.action === 'commission' ? payPreview(k, state, o.raw) : undefined
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}), ...(openableScene(k, state, l, o) ? { adult: true as const } : {}) }
+    const pay = action === 'commission' ? payPreview(k, state, o.raw) : undefined
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action, locked: base ?? heldBlock(l, o) ?? playBlock(k, state, action, o), ...(check ? { check } : {}), ...(pay ? { pay } : {}), ...(openableScene(k, state, l, o) || leadsToScene(k, state, l, o) ? { adult: true as const } : {}) }
   })
-  const kind = nodeAction(l.c)
+  const kind = heldFor(l, null) ? null : nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
   const pay = kind === 'commission' ? payPreview(k, state, l.c.raw) : undefined
   const again = kind === 'check' && (l.c.fail ? l.c.fail.retry === true : !failSettles(k, state, l, null)) ? retryHours(k, l.c.fail).hours : null
@@ -1003,7 +1216,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at, state), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
-    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
   }
 }
 
@@ -1060,8 +1273,20 @@ function installActivity(k: Kernel): void {
 
 // ---- 活動交回：戰鬥、戰敗、輿論戰、委託 ----
 
+/**
+ * 委託自己加的敵對值（activity.end 的 result.hostility_given，每個勢力實際的量）比這一份結算（changes）給同一個勢力的多、或一樣多的那幾個勢力。
+ * 同一件事對同一個勢力只算一份、取大的（v0.1.8 G2）：這幾個由委託給，任務點的那一份不給；其餘的（任務點給得比較多的）委託自己不給（commission/close.ts 的 applyHostility）。
+ */
+function hostilityLess(changes: readonly Change[], result: unknown): Set<string> {
+  const given = isRecord(result) && Array.isArray(result.hostility_given) ? result.hostility_given.filter(isRecord) : []
+  return new Set(given.flatMap((g) => {
+    const mine = changes.reduce((t, c) => (c.op === 'meter' && c.kind === 'hostility' && c.key === g.faction && typeof c.delta === 'number' ? t + c.delta : t), 0)
+    return typeof g.faction === 'string' && typeof g.amount === 'number' && mine > 0 && mine <= g.amount ? [g.faction] : []
+  }))
+}
+
 /** 打輸、輿論戰沒贏、委託失敗：寫了 fail 就結算 fail，沒寫就回到任務點（視窗關掉，任務點還開著）。 */
-function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: string; ext?: Record<string, unknown> }; outcome: string }): ActivityEndReturn | void {
+function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: string; ext?: Record<string, unknown> }; outcome: string; result?: unknown }): ActivityEndReturn | void {
   const { state, kind, origin, outcome } = p
   if (origin.by !== OWNER) return
   const w = windowOf(state)
@@ -1076,7 +1301,7 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
       const run = new Run(k, state, false)
       settleNode(run, l, opt, w.branch ?? 'success', true, false, true)
       return {
-        changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
+        changes: run.changes, lines: returnLines(run), beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
       }
     } catch (e) {
       if (e instanceof ActionBlocked) return
@@ -1091,7 +1316,7 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
   try {
     const l = load(k, state, w.quest, w.node)
     const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
-    const run = new Run(k, state, false)
+    let run = new Run(k, state, false)
     if (what === 'clear' || (what === 'fail' && !(opt ?? l.c).fail)) {
       run.store((s) => {
         delete s.window
@@ -1102,11 +1327,20 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
     }
     else {
       // 內嵌的委託做完：歷練點委託自己照規模給了（commission 的 xp），任務點寫的那一份不再給第二次（0ia）
-      if (kind === 'commission' && what === 'success') run.noXp = true
+      const noXp = kind === 'commission' && what === 'success'
+      run.noXp = noXp
       settleNode(run, l, opt, what)
+      // 委託自己加的敵對值比較多的勢力：這一份不給，整份重算一次（結局的獎勵也在裡面）
+      const less = kind === 'commission' ? hostilityLess(run.changes, p.result) : new Set<string>()
+      if (less.size > 0) {
+        run = new Run(k, state, false)
+        run.noXp = noXp
+        run.noHostility = less
+        settleNode(run, l, opt, what)
+      }
     }
     return {
-      changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
+      changes: run.changes, lines: returnLines(run), beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
     }
   } catch (e) {
     if (e instanceof ActionBlocked) return
@@ -1115,6 +1349,24 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
 }
 
 // ---- tick：每一份報告之後掃一次 ----
+
+/**
+ * 一條進行中的線，任務點全部做完了（沒有錯過的）卻沒有結束：做完的點（與選了的選項）現在成立、寫了 complete 的 extra 說的結局。
+ * 沒有這種 extra（例：檢定失敗沒有寫結局）、還有點沒做完是 null，照舊停著：不替玩家猜走到哪個結局。
+ */
+function stuckEnding(k: Kernel, state: GameState, entry: QuestEntry, a: ActiveQuest): string | null {
+  const nodes = nodeList(entry)
+  if (nodes.length === 0 || !nodes.every((n) => a.nodes[String(n.id)] === 'done')) return null
+  for (const raw of nodes) {
+    const c = compiledNode(k, raw)
+    const opt = c.options.find((o) => o.label === a.picks[c.id])
+    for (const e of [...(opt?.extra ?? []), ...c.extra]) {
+      if (!e.outcome.complete || !tagsAllowed(state.rules, e.tags) || !requiresHold(k, state, e.requires)) continue
+      return e.outcome.complete === true ? defaultEnding(entry) : e.outcome.complete
+    }
+  }
+  return null
+}
 
 interface Intent { qid: string; c: CompiledNode; d: Deadline }
 
@@ -1128,7 +1380,7 @@ const flagOn = (state: Pick<GameState, 'flags'>, name: string): boolean => {
  *   1. 期限的計時：days 的 from 旗標第一次立起來（不論誰立的）記 clocks；city_event 的大事開始記一筆。
  *   2. 互斥或可錯過把一個任務點關了 → closed、日誌一筆；一個任務點第一次開著 → nodes[id] = 'open'（「第一次被看到」）。
  *   3. 期限到了：on_expire 是 wait → 這一次作廢；是結果 → 結算它（close: true 才關掉那一點）。日誌一筆 deadline。
- *   4. 線上全部的點都做完或關了、而且沒有走到結局 → 線 closed（why：期限關的是 expired，其餘 missed）。
+ *   4. 線上全部的點都做完或關了、而且沒有走到結局 → 線 closed（why：期限關的是 expired，其餘 missed）；一個都沒關、全部做完的（舊存檔）補結局、不給獎勵（stuckEnding；v0.1.7）。
  *   5. 牆報貼文第一次成立的時間（每天 08:00 跨過時更新）。
  *   6. 路數線的地點提示（tips.ts）：做完出身任務之後一天提一條，記進 told。
  * 開著視窗的任務點不動（先做完那一步）。線的標籤被關掉（W35）整條不動。沒有任何變化就沒有草稿。
@@ -1167,7 +1419,12 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
       const c = compiledNode(k, node)
       if (s.window?.quest === qid && s.window.node === c.id) continue
       const d = c.deadline
-      if (d?.kind === 'days' && a.clocks[d.from] === undefined && flagOn(state, d.from)) { a.clocks[d.from] = now; changed = true; seen.nodes = true }
+      if (d?.kind === 'days' && a.clocks[d.from] === undefined && flagOn(state, d.from)) {
+        // 旗標本身就是這條線的開頭條件（第一週的 org_done）：一定早於開始，從開始那一刻算；讀進舊存檔才第一次看到的不從讀檔那天重算（v0.1.7 抽驗）
+        const needs = (entry.start as { requires?: { flags?: unknown } } | undefined)?.requires?.flags
+        a.clocks[d.from] = Array.isArray(needs) && needs.includes(d.from) ? Math.min(now, a.since) : now
+        changed = true; seen.nodes = true
+      }
       const st = a.nodes[c.id]
       if (st === 'done' || st === 'closed') continue
       if (nodeBlocked(entry, c, state, blocked)) {
@@ -1241,6 +1498,17 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
     seen.deadline = true
   }
 
+  // ---- 四之前：任務點全做完、線卻還在進行中（v0.1.7 以前的存檔：extra 的 complete 沒有結束線）：補結束，獎勵已經給過，不再給 ----
+  const s4 = readStore(made?.work ?? state)
+  for (const qid of Object.keys(s4.active)) {
+    const entry = questEntry(k, qid)
+    if (!entry || !tagsAllowed(state.rules, entry.tags) || s4.window?.quest === qid) continue
+    const end = stuckEnding(k, made?.work ?? state, entry, s4.active[qid]!)
+    if (end === null) continue
+    finishEnding(bench(), entry, end, { reward: false })
+    seen.nodes = true
+  }
+
   // ---- 四：整條線停住 ----
   const s3 = readStore(made?.work ?? state)
   let closedLine = false
@@ -1266,7 +1534,7 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
   const only = (seen.posted || seen.told) && !seen.nodes && !seen.closed && !seen.deadline
   const action = seen.deadline ? DEADLINE_ACTION : seen.closed ? CLOSED_ACTION : seen.nodes ? SEEN_ACTION : POSTED_ACTION
   const summary = only ? `${seen.posted ? '牆報上換了新的貼文。' : ''}${seen.told ? tipNote(k, state) : ''}` : seen.deadline ? '有任務點的期限到了。' : seen.closed ? '有任務點錯過了，不會再開。' : '任務日誌有了新的進度。'
-  const lines = [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))]
+  const lines = returnLines(run)
   return [{
     kind: 'system', action, location: clone(state.location), actor: pc, party: [], timeline: run.beats, changes: run.changes,
     outcome: { result: only ? 'posted' : action.slice('quest.'.length), summary: `${summary}${joinSentences(lines)}` },
@@ -1281,6 +1549,7 @@ export function installRun(k: Kernel): void {
   installActivity(k)
   k.grid.usesOf(OWNER, (ctx, marker) => questUses(ctx.k as Kernel, ctx.state, ctx.map.kind ?? '', marker.id))
   k.hooks.on('activity.end', OWNER, (p) => onEnd(k, p))
+  ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('scene.cancel', OWNER, ((p: Parameters<typeof onSceneCancel>[1]) => onSceneCancel(k, p)) as never)
   // 先於別的功能：同一份報告之後別人接的草稿若也整份換 ext.quest（start_quest），它們排在後面、以它們為準；我們掃的東西下一份報告會補回來
   k.hooks.on('report.after', OWNER, ({ state, report }) => {
     const out = tick(k, state, report)

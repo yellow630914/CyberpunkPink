@@ -9,7 +9,7 @@ vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
 describe('0kb 讀牆報的摘要', () => {
   it('info 線索帶記憶效果：摘要裡提示只出現一次，記憶照樣記下', () => {
-    const g = packGame(3)
+    const g = packGame(8)
     const leads = byId('lead')
     const isInfoMemo = (id: string): boolean => {
       const l = leads.get(id) as { kind?: string; hint?: string; effects?: { kind?: string; text?: string }[] } | undefined

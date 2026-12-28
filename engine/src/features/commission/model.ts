@@ -90,7 +90,10 @@ export type GoalDef =
   | { kind: 'reach' | 'take'; at: string }
   | { kind: 'check'; at: string; basic: string }
   /** at：場景要走到哪個標記才開（0ew-3，暫定）；沒寫是這張圖頁第一個 T */
-  | { kind: 'scene'; with: string; goal: string; nature?: string; at?: string }
+  | { kind: 'scene'; with: string; goal: string; nature?: string; at?: string; alt?: SceneAlt }
+
+/** 不走成人場景的那一條（v0.1.7 決定 7）：站在同一個 ★ 上擲 basic 對寫定的 dc，過了等於場景達成目的（結算一樣），沒過和動手的檢定一樣可以再試。name 是按鈕上的字，沒寫用基本功的名字。 */
+export interface SceneAlt { basic: string; dc: number; name?: string }
 
 export interface FaceDef {
   /** 現實面：地圖（內容種類 special_map）與其中的哪一張圖 */
@@ -99,6 +102,11 @@ export interface FaceDef {
   branches: BranchDef[]
   /** 遭遇：位階的組合 */
   encounter?: Rank[]
+  /**
+   * 遭遇裡指定的人（v0.1.8 G2；選填）：敵人的 id，照順序對 encounter 的前幾位（第一個 id 就是第一位）；後面沒寫到的、和整個沒寫的，照舊用位階抽。
+   * 縮減從尾巴砍，所以要保住的人排最前面。查不到、進不了那個戰場的照位階抽（guards.ts 的 namedRef）。現實與內海面都讀。
+   */
+  encounter_who?: string[]
   /** 遭遇放在哪個保全崗（G 標記的 id）；沒寫是版面上第一個 G */
   post?: string
   /** 現實面：這一組守衛的名字與一句交代（0ew，DATA 9.5 節；選填，沒寫用「<目標勢力的名字>的人」與「<名字>派來看守這裡的人。」） */
@@ -206,6 +214,8 @@ export interface CommissionEntry extends ContentEntry {
   stream_goals?: string[]
   /** 這件委託的目標（M7-engine-followups-5 X4）：類型的 scene 寫 with: "target" 時生成；演的時候不在就問 director.cast（targetCast） */
   target?: { id: string; faction?: string }
+  /** 這件委託裡的那個人（玩家看得到的字；v0.1.7 決定 14、15）：護送要送的是誰（貨也寫在這裡）、暗殺的目標是誰。目標句、守衛的名字、給 AI 的委託進度會寫它；沒寫照舊 */
+  who?: string
   /** 詞條在副本裡生效的部分（M7-engine-followups-5 GP10；生成時定好階段，沒寫 stage 是每個階段） */
   mod_fx?: ModFx[]
 }
@@ -589,6 +599,10 @@ function goalProblems(g: unknown, at: string, face: FaceDef): string[] {
     if (!isText(g.goal)) p.push(`${at}.goal 要是場景的目的（info、please、obey、stall、footage）`)
     if (g.nature !== undefined && !isText(g.nature)) p.push(`${at}.nature 要是場景的性質`)
     if (g.at !== undefined && !isText(g.at)) p.push(`${at}.at 要是版面上標記的 id（走到那裡才開場景）`)
+    if (g.alt !== undefined) {
+      const a = g.alt
+      if (!isRecord(a) || !isText(a.basic) || !(isSafeInt(a.dc) && a.dc >= 1) || (a.name !== undefined && !isText(a.name))) p.push(`${at}.alt 要是 { basic, dc, name? }（basic 是基本功的 id，dc 是 1 以上的整數）`)
+    }
   }
   return p
 }
@@ -665,6 +679,10 @@ function faceProblems(f: unknown, at: string, face: Face, links: Record<string, 
     for (const key of ['encounter_name', 'encounter_why'] as const) if (f[key] !== undefined && !isText(f[key])) p.push(`${at}.${key} 要是文字`)
   }
   if (f.encounter !== undefined && !(Array.isArray(f.encounter) && f.encounter.every(isRank))) p.push(`${at}.encounter 要是位階的陣列（${UNIT_RANKS.join('、')}）`)
+  if (f.encounter_who !== undefined) {
+    if (!(Array.isArray(f.encounter_who) && f.encounter_who.every(isText))) p.push(`${at}.encounter_who 要是敵人 id 的陣列`)
+    else if (f.encounter_who.length > (Array.isArray(f.encounter) ? f.encounter.length : 0)) p.push(`${at}.encounter_who 不能比 encounter 長（照順序對 encounter 的前幾位）`)
+  }
   if (meat && f.encounter === undefined) p.push(`${at}.encounter 要寫（位階的陣列；沒有守備就寫空陣列）`)
   if (f.gives !== undefined) {
     if (!isText(f.gives)) p.push(`${at}.gives 要是連動的 id`)
@@ -741,6 +759,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
   if (gradeOf(e.grade) === undefined) p.push('grade 要是 1～5 的整數，或 I～V')
   if (!isText(e.target_faction)) p.push('target_faction 要是勢力的 id')
   if (!isText(e.district)) p.push('district 要是區的 id')
+  if (e.who !== undefined && !isText(e.who)) p.push('who 要是文字（護送要送的人、暗殺的目標）')
   for (const key of ['employer', 'client', 'defeat_event'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是 id（字串）`)
   if (e.advance !== undefined && !(isRecord(e.advance) && Object.keys(e.advance).every((k) => k === 'pct' || k === 'flags') && intIn(e.advance.pct, 0, 100) && (e.advance.flags === undefined || (isRecord(e.advance.flags) && Object.values(e.advance.flags).every((v) => intIn(v, 0, 100)))))) p.push('advance 要是 { pct: 0～100 的整數, flags?: { 旗標: 0～100 的整數 } }（預付的比例）')
   for (const key of ['conditions', 'modifiers', 'stream_goals'] as const) if (e[key] !== undefined && !isTextList(e[key])) p.push(`${key} 要是字串的陣列`)

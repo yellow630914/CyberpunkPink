@@ -87,6 +87,7 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
         <b class="mono">×{{ r.qty }}</b><small>{{ partSource(r) }}</small><small v-if="partPriceText(r)" class="price" data-part-price>{{ partPriceText(r) }}</small>
       </li>
     </ul>
+    <p v-if="oh.buy_at.length" class="t-fine" data-overhaul-buy>缺的零件在這些地方有賣：{{ oh.buy_at.join('、') }}。</p>
     <div class="kv" data-oh-cost><span>修理費（修 {{ oh.shop.points }} 點）</span><b><MoneyTag kind="acc" :amount="oh.shop.repair" :size="12" /></b></div>
     <div v-if="oh.shop.weapons" class="kv"><span>壞掉的武器</span><b><MoneyTag kind="acc" :amount="oh.shop.weapons" :size="12" /></b></div>
     <div class="kv"><span>合計（送修）</span><b><MoneyTag kind="acc" :amount="oh.shop.money" :size="12" /></b></div>

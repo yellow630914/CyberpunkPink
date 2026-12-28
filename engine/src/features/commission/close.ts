@@ -44,7 +44,7 @@ export interface RatingParts {
   links: number
   /** 警戒最後在門檻以上（−1 或 0） */
   alert: number
-  /** 警戒到過上限（−1 或 0） */
+  /** 警戒或追蹤度到過上限（−1 或 0） */
   peak: number
   /** 事件讓雇主不滿（commission_mod 的 client_upset，M7-engine-I GH-11）：−1；沒有就沒有這個鍵 */
   client?: number
@@ -72,10 +72,10 @@ export function rate(run: Run, rules: CommissionRules, alert: number, peak: numb
 
 /** 評價每一項的名字（結算那一行與畫面共用的講法；順序就是列的順序） */
 const RATING_PART_NAME: ReadonlyArray<[key: Exclude<keyof RatingParts, 'score'>, name: string]> = [
-  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒或追蹤度最後偏高'], ['peak', '警戒或追蹤度到過上限'], ['client', '雇主不滿'],
 ]
 
-/** 評價每一項的加減，一句話（0if：結算只寫字母，玩家看不出加減）：「評價從 B 起算：潛行或交涉成功的階段 +1、警戒最後偏高 −1。」；一項都沒有就寫沒有加減。 */
+/** 評價每一項的加減，一句話（0if：結算只寫字母，玩家看不出加減）：「評價從 B 起算：潛行或交涉成功的階段 +1、警戒或追蹤度最後偏高 −1。」；一項都沒有就寫沒有加減。 */
 export function ratingPartsLine(parts: RatingParts): string {
   const rows = RATING_PART_NAME.flatMap(([key, name]) => {
     const n = parts[key]
@@ -102,13 +102,22 @@ export interface Fallout {
 }
 
 /**
+ * 這件委託會惹到的目標勢力：沒有目標勢力是 null；委託人就是目標勢力自己（employer；勢力線裡自己人的事，例：沃克請你對付星旗基地的軍需官）也是 null——
+ * 替它做事不加它的敵對值，做完、輸掉輿論戰、被定位都一樣（v0.1.7 重驗）。
+ */
+function hostileTarget(run: Run): string | null {
+  const t = run.def.target_faction
+  return t !== 'none' && t.trim() && t !== run.def.employer ? t : null
+}
+
+/**
  * 路線的後果（COMMISSIONS 第 8 節、FACTIONS 6.2 節）：有階段走了現實，目標勢力的敵對值 +5，每個強攻的階段再 +3，最多 +15；全部走潛行或交涉成功不加。
  * 有階段走了內海（N34）：每 20 點追蹤度（做完時整趟最後的值）目標勢力的敵對值 +1（進位、最多 5），不算被定位的那一次（不算失敗的戰敗而且是被定位：另外 +5）；
  * 管網路的勢力（規則表 net_watchers）各 +2。
  * 輿論面的敵對值不在這裡：輸掉的那一場的對手勢力 +op_enemy_hostility，在那一場交回時加（opinionEnd；B071）。
  */
 export function fallout(run: Run, rules: CommissionRules, netR: NetRules = DEFAULT_NET_RULES): Fallout {
-  const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
+  const faction = hostileTarget(run)
   const real = run.route.filter((r) => r.face === 'meat' && r.roll !== 'pass')
   const assault = real.filter((r) => r.kind === 'assault' || r.roll === 'fail').length
   const meat = faction !== null && real.length > 0 ? Math.min(rules.hostility_max, rules.hostility_base + rules.hostility_per_assault * assault) : 0
@@ -186,8 +195,54 @@ export function resultOf(run: Run, extra: Record<string, unknown> = {}): Record<
   }
 }
 
-/** 做完（finish）要套的：敵對值與歷練點的變更、給玩家看的句子、算出來的數字（放進 result）。沒有人註冊的效果種類不套（功能沒裝）。 */
-export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Change[]; lines: string[]; result: Record<string, unknown> } {
+/** 委託自己要加的敵對值：一個勢力一筆（amount 是乘區的倍率之前的） */
+type Hostile = ReadonlyMap<string, number>
+
+/** 這一筆敵對值實際會加多少（照主角所在的區乘過倍率）；套不上的是 null */
+function hostilityOf(k: Kernel, state: GameState, faction: string, amount: number): { changes: Change[]; lines: string[]; real: number } | null {
+  if (!k.effects.has(HOSTILITY_EFFECT)) return null
+  const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: faction, amount }], effectCtx(k, state, { source: 'builtin' }))
+  if (res.errors.length > 0) return null
+  return { changes: res.changes, lines: res.lines, real: (res.effects as Array<Record<string, unknown>>).reduce((t, e) => t + (e.kind === HOSTILITY_EFFECT && typeof e.amount === 'number' ? e.amount : 0), 0) }
+}
+
+/** 給 activity.end 的 result（hostility_given）：委託自己要加的敵對值，每個勢力實際的量。發起的人（任務點）寫了同一個勢力而且比較小的，就不給自己那一份（quest/run.ts 的 onEnd）；沒有要加的不寫。 */
+function givenOf(k: Kernel, state: GameState, hostile: Hostile): { hostility_given?: Array<{ faction: string; amount: number }> } {
+  const list = [...hostile].flatMap(([faction, amount]) => {
+    const real = hostilityOf(k, state, faction, amount)?.real ?? 0
+    return real > 0 ? [{ faction, amount: real }] : []
+  })
+  return list.length > 0 ? { hostility_given: list } : {}
+}
+
+/**
+ * 加委託自己的敵對值。同一件事對同一個勢力只算一份、取大的（v0.1.8 G2；和輿論戰的 v0.1.7 F23 同一個規則，見 opinion/after.ts）：
+ * handed 是發起的人（任務點、事件）在 activity.end 交回的變更，同一個勢力加了多少；給得夠多就不再加，不夠的補到委託的那個數字。
+ * 任務點看得到 hostility_given，比較小的那一份自己不給，所以紀錄只有一筆。
+ */
+function applyHostility(k: Kernel, state: GameState, hostile: Hostile, handed: readonly Change[]): { changes: Change[]; lines: string[] } {
+  const out: { changes: Change[]; lines: string[] } = { changes: [], lines: [] }
+  for (const [faction, amount] of hostile) {
+    let got = hostilityOf(k, state, faction, amount)
+    if (!got) continue
+    const given = handed.reduce((t, c) => (c.op === 'meter' && c.kind === HOSTILITY_EFFECT && c.key === faction && typeof c.delta === 'number' ? t + c.delta : t), 0)
+    if (given > 0) {
+      if (given >= got.real) continue
+      const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: faction, amount: got.real - given, adjusted: true } as Effect], effectCtx(k, state, { source: 'builtin' }))
+      if (res.errors.length > 0) continue
+      got = { ...got, changes: res.changes, lines: res.lines }
+    }
+    out.changes.push(...got.changes)
+    out.lines.push(...got.lines)
+  }
+  return out
+}
+
+/**
+ * 做完（finish）要套的：敵對值與歷練點的變更、給玩家看的句子、算出來的數字（放進 result）。沒有人註冊的效果種類不套（功能沒裝）。
+ * handed：activity.end 交回的變更（任務點、事件給的；敵對值不重複算，applyHostility）。finish 先拿 result 去發 activity.end，再帶著交回的變更算一次。
+ */
+export function settleDone(k: Kernel, state: GameState, run: Run, handed: readonly Change[] = []): { changes: Change[]; lines: string[]; result: Record<string, unknown> } {
   const rules = commissionRules(k)
   const nr = netRules(k)
   const { rating, parts } = rate(run, rules, run.alert, run.peak, nr)
@@ -202,15 +257,9 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const hostile = new Map<string, number>()
   if (fall.faction !== null && fall.delta > 0) hostile.set(fall.faction, fall.delta)
   for (const w of fall.watchers ?? []) if (w.delta > 0) hostile.set(w.faction, (hostile.get(w.faction) ?? 0) + w.delta)
-  if (k.effects.has(HOSTILITY_EFFECT)) {
-    for (const [faction, amount] of hostile) {
-      const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: faction, amount }], ctx)
-      if (res.errors.length === 0) {
-        changes.push(...res.changes)
-        lines.push(...res.lines)
-      }
-    }
-  }
+  const added = applyHostility(k, state, hostile, handed)
+  changes.push(...added.changes)
+  lines.push(...added.lines)
   if (xp > 0 && k.effects.has(XP_EFFECT)) {
     const res = k.effects.resolve([{ kind: XP_EFFECT, amount: baseXp(rules, run.def.scale) }], ctx)
     if (res.errors.length === 0) {
@@ -256,7 +305,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, ...(pay ? { quest_pay: pay.info } : {}), ...(repGiven !== undefined ? { quest_rep: repGiven } : {}), ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(pay ? { quest_pay: pay.info } : {}), ...(repGiven !== undefined ? { quest_rep: repGiven } : {}), ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) }, ...givenOf(k, state, hostile) },
   }
 }
 
@@ -394,7 +443,7 @@ export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: strin
     next.alert = clamp(before + rules.op_lost_alert, 0, 100)
     next.peak = Math.max(next.peak, next.alert)
     if (next.alert > before) lines.push(`委託的警戒 +${next.alert - before}。`)
-    const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
+    const faction = hostileTarget(run)
     // 目標勢力與輸給的對手勢力各加一次；兩個是同一個勢力時只加一次，取大的那一筆（使用者 2026-12-25；以前兩筆都加）
     const hostile = new Map<string, number>()
     if (faction !== null && rules.op_lost_hostility > 0) hostile.set(faction, rules.op_lost_hostility)
@@ -484,7 +533,7 @@ function ransomHeal(k: Kernel, state: GameState): { changes: Change[]; lines: st
 export function failReturn(k: Pick<Kernel, 'content'>, run: Run, defeat: Record<string, unknown>, located: boolean, foe: { faction: string; amount: number } | null = null): ActivityEndReturn {
   const name = run.def.name ?? run.def.id
   const rules = netRules(k)
-  const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
+  const faction = hostileTarget(run)
   const hostile = located && faction !== null && rules.net_located_hostility > 0 ? { faction, amount: rules.net_located_hostility } : null
   const mark: FailedMark = {
     commission: run.def.id, name, origin: clone(run.origin), pending: true,
@@ -530,28 +579,16 @@ export function keepFailed(current: GameState): Change[] | undefined {
 export function failedDraft(k: Kernel, state: GameState): ReportDraft | undefined {
   const mark = failedOf(state)
   if (!mark || !mark.pending) return undefined
-  const end = endActivity(k, { state, kind: ACTIVITY, id: mark.commission, origin: mark.origin, outcome: 'failed', result: mark.result })
+  // 被定位（目標勢力）與輸掉的最後一場輿論戰（對手勢力）：敵對值另外加（回去之後的狀態上結算；沒有人註冊敵對值就只留在結果裡）。任務點的失敗結果寫了同一個勢力時只算一份、取大的
+  const hostile = new Map<string, number>()
+  for (const h of [mark.located, mark.foe]) if (h) hostile.set(h.faction, Math.max(hostile.get(h.faction) ?? 0, h.amount))
+  const end = endActivity(k, { state, kind: ACTIVITY, id: mark.commission, origin: mark.origin, outcome: 'failed', result: { ...mark.result, ...givenOf(k, state, hostile) } })
+  const added = applyHostility(k, state, hostile, end.changes)
   // 這一份已經是回去之後的：不會再開新的活動、也不會再回退（處理函式要的 launch 與 rewind 丟掉）
-  const lines = [`「${mark.name}」失敗了。`, ...end.lines]
-  // 被定位：目標勢力的敵對值另外加（回去之後的狀態上結算；沒有人註冊敵對值就只留在結果裡）
-  const hostile: Change[] = []
-  if (mark.located && k.effects.has(HOSTILITY_EFFECT)) {
-    const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: mark.located.faction, amount: mark.located.amount }], effectCtx(k, state, { source: 'builtin' }))
-    if (res.errors.length === 0) {
-      hostile.push(...res.changes)
-      lines.push(...res.lines)
-    }
-  }
-  if (mark.foe && k.effects.has(HOSTILITY_EFFECT)) {
-    const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: mark.foe.faction, amount: mark.foe.amount }], effectCtx(k, state, { source: 'builtin' }))
-    if (res.errors.length === 0) {
-      hostile.push(...res.changes)
-      lines.push(...res.lines)
-    }
-  }
+  const lines = [`「${mark.name}」失敗了。`, ...end.lines, ...added.lines]
   return {
     kind: 'gig', action: 'commission.failed', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [],
-    changes: [failedChange({ ...mark, pending: false }), ...hostile, ...end.changes],
+    changes: [failedChange({ ...mark, pending: false }), ...added.changes, ...end.changes],
     outcome: { result: 'failed', summary: `「${mark.name}」失敗了。` },
     narration: { results: lines },
   }

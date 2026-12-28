@@ -134,7 +134,7 @@ describe('不變式 3495 甲：畢業小線進包——oth_graduation、line oth
   it('不變式 3495 甲：筆數——quest 202（0dp-5、0dp-4、0dp-5b、0ix、0dp6a 各加一條、0dp6b 加了白槌之夜、0dp6c 加了母帶）、lore_entry 328、event 830（之後 0cs、0js 等加了城市與系列事件）', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(860) // 0kq-XC：詞條的四件事件（cm_*）進包 +4
+    expect(FORMAL.content.event!.length).toBe(876) // v0.1.8 G3 加 14 件； v0.1.7 F8 加 hm_door_visit、F14 加 hm_door_assassin_awake；0kq-XC：詞條的四件事件（cm_*）進包 +4
   })
 
   it('不變式 3495 甲：玩家看得到的字裡沒有設計備註、工單、舊附錄與旗標名', () => {
@@ -218,7 +218,7 @@ describe('不變式 3498 丁：地點照規格——劇場、四號塔、帶子�
     expect(need('2')).toEqual({ flags: ['oth_graduation_ask'] })
     expect(need('3')).toEqual({ flags: ['oth_graduation_records'] })
     expect(need('4')).toEqual({ flags: ['oth_graduation_tape'] })
-    expect(need('5')).toEqual({ flags: ['oth_graduation_alumna'] })
+    expect(need('5')).toEqual({ flags: ['oth_graduation_alumna'], has_bridge: true })   // v0.1.7 F9：接上鏈路要有橋
     expect(need('6')).toEqual({ flags: ['oth_graduation_echo'] })
     expect(need('7')).toEqual({ flags: ['oth_graduation_toka'] })
     expect(need('8')).toEqual({ flags_any: [...BACKUP, 'oth_graduation_backup_burned'] })
@@ -277,12 +277,12 @@ describe('不變式 3500 己：結局恰好三個，各由大公演（⑧）的�
 })
 
 describe('不變式 3501 庚：墓園三選一——給、拿、燒；燒掉之後只剩「全城都看到」', () => {
-  it('不變式 3501 庚：⑦ 三個選項各立一個備份旗標；燒掉的緋櫻重工好感 +30（舊附錄原文）；另外兩個沒有別的效果、沒有檢定', () => {
+  it('不變式 3501 庚：⑦ 三個選項各立一個備份旗標；燒掉的緋櫻重工好感 +15（舊附錄原文 +30，v0.1.7 F16 查出偏大，減半）；另外兩個沒有別的效果、沒有檢定', () => {
     const opts = node('7').options as Rec[]
     expect(opts.map((o) => o.success.set_flags)).toEqual([['oth_graduation_backup_given'], ['oth_graduation_backup_taken'], ['oth_graduation_backup_burned']])
     expect(opts[0]!.success.effects).toBeUndefined()
     expect(opts[1]!.success.effects).toBeUndefined()
-    expect(opts[2]!.success.effects).toEqual([{ kind: 'favor', key: 'hizakura', amount: 30 }])
+    expect(opts[2]!.success.effects).toEqual([{ kind: 'favor', key: 'hizakura', amount: 15 }])
     for (const o of opts) {
       expect(o.check).toBeUndefined()
       expect(o.requires).toBeUndefined()

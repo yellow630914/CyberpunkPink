@@ -111,7 +111,7 @@ describe('不變式 3082：正式包的事件文字（0h7）', () => {
       const used = [...JSON.stringify(e).matchAll(/\{(?:([a-d])\.)?他\}/g)].map((m) => m[1] ?? 'a')
       if (e.cast && !e.chain_only) for (const role of used) expect(e.cast.some((r: Rec) => r.role === role), `${e.id} ${role}`).toBe(true)
       else expect(e.chain_only, e.id).toBe(true)
-      expect(e.scope, e.id).not.toBe('rogue_ai')
+      if (!e.id.startsWith('wa_kiss_')) expect(e.scope, e.id).not.toBe('rogue_ai')   // v0.1.7 F9：仙女之吻的登場角色是城裡的人
     }
     for (const e of pack.content.event) {
       expect(e.name ?? '', e.id).not.toMatch(/[{}]/)

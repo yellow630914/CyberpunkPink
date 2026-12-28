@@ -205,7 +205,7 @@ describe('5 rating_parts.client 與 client_upset：評價明細多一行「雇�
   it('ratingPartRows：只列不是 0 的項，client 是 −1 才有；正負號、順序固定', () => {
     expect(ratingPartRows({ stealth: 1, links: 0, alert: -1, peak: 0 }).map((r) => r.key)).toEqual(['stealth', 'alert'])
     const rows = ratingPartRows({ stealth: 2, links: 1, alert: -1, peak: -1, client: -1 })
-    expect(rows.map((r) => `${r.label}${r.text}`)).toEqual(['潛行或交涉成功的階段+2', '拿到的連動+1', '警戒最後偏高−1', '警戒到過上限−1', '雇主不滿−1'])
+    expect(rows.map((r) => `${r.label}${r.text}`)).toEqual(['潛行或交涉成功的階段+2', '拿到的連動+1', '警戒或追蹤度最後偏高−1', '警戒或追蹤度到過上限−1', '雇主不滿−1'])
     expect(ratingPartRows({ stealth: 0, links: 0, alert: 0, peak: 0 })).toEqual([])
   })
 })

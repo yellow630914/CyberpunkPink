@@ -14,7 +14,9 @@
 // - region（選填；fix-v014 L3）：這一場在哪一區（net_region 的 id；netrun 與事件戰填）。culture 就是這一區的照樣挑得到（深海的巡邏、深海事件的敵人）。
 // - mates（選填；fix-r52 E5；現實的事件戰與委託守衛見 fix-v014 L3）：同一場其他人的 UnitRef。這一個和他們抽完全部都不攻擊（打法 none、沒有武器或構裝可用，帶的附屬單位也不攻擊）時，
 //   換成同位階會攻擊的：先找同等級的（同勢力 → 沒有勢力的），都沒有再照最近的等級（同勢力 → 沒有勢力的）；還是沒有就照原本抽到的。
-// - 挑到之後的單位就是 enemy 來源做出來的（數值、站位、附屬單位 attached 都一樣）；等級夾在這個兵種的範圍裡（照最近的那一級算數值）。
+// - 挑到之後的單位就是 enemy 來源做出來的（數值、站位、附屬單位 attached 都一樣）；等級最多照要求的那一級算：借了高一級的兵種來，
+//   數值照要求的等級（fix-v017 F2：III 級委託的熔爐首領只有 IV～V 級的，照 III 級打）；要求的比兵種的範圍高時照範圍的上限。
+//   指名的（from: 'enemy'：任務線的具名敵人、固定遭遇）不走這裡，照自己的等級，不夾。
 // - 挑不到丟錯，訊息寫出勢力、等級、位階三個條件；pickProblems 讓生成委託的功能在生成時先問，免得開打才發現挑不到。
 // 內海（M3-lace）：戰場是內海時候選換成網內的兵種：那個勢力、位階對、kind 是 lace、program 或寫了 constructs 的（不含具名、機甲、掛在格上的一台）；
 //   color 有寫只挑那個顏色；那個勢力一個網內的兵種都沒有就退到 faction: 'none' 的；都沒有丟錯。等級的規則和現實一樣（含這一級，沒有就最近的）。
@@ -206,8 +208,8 @@ export function enemyPickUnit(k: Cx, state: GameState, ref: Record<string, unkno
     if (ids.length) id = deriveRng(stable ? { seed: state.rng.seed, cursor: 0 } : state.rng, `enemy_pick/${seed}/attacker`).pick(ids)
   }
   const e = resolveEnemy(k.content, id)
-  // 等級夾在這個兵種的範圍裡：範圍以外照最近的那一級算數值（D5）
-  const grade = Math.min(e.grades[1], Math.max(e.grades[0], spec.grade))
+  // 數值最多照要求的等級算（fix-v017 F2；決定 3 的第一項）：這一級沒有兵種、借了高一級的來，照這一級算；要求的比範圍高時照範圍的上限（D5）
+  const grade = Math.min(e.grades[1], spec.grade)
   const { faction: _f, rank: _r, seed: _s, from: _from, culture: _c, stable: _st, mates: _m, region: _rg, ...rest } = ref
   return enemyUnit(k, state, { ...rest, id, grade }, ctx)
 }

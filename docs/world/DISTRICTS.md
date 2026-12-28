@@ -69,7 +69,7 @@
 
 | 橋接區 | 限制 | 事件 |
 |---|---|---|
-| 冠冕門・南、櫻門 | 沒有憑證會被攔 | `ev_st_bridge_crown_gate`：`requires: not flag crown_pass`；選項：假身分（表演檢定）、掉頭（`move` 回來處）、硬闖（`hostility hizakura +10`）；坐地鐵的閘門照常掃橋 |
+| 冠冕門・南、櫻門 | 沒有憑證會被攔 | `ev_st_bridge_crown_gate`：`requires: not flag crown_pass`；選項：假身分（表演檢定，失敗被送回來處）、掉頭（`move` 回來處）、硬闖（`hostility hizakura +10`）；坐地鐵的閘門照常掃橋 |
 | 海岸公路、外環公路 | 車才順、車才走得了；走路的人被問 | `ev_st_bridge_road_walker`：`requires: not has_vehicle`，私人保全問話；走路要很久的部分交給版面（橋接區畫長） |
 | 東門 | 查貨不查人 | `ev_st_bridge_east_inspect`：`requires: has_item`（違禁標籤）；選項：交出（`gear_take`）、賄賂（`cash −`）、跑（反應檢定） |
 | 南門 | 無宿眾收過路費 | `ev_st_bridge_south_toll`：付錢（`cash −20`）或打（`fight`，無宿眾） |

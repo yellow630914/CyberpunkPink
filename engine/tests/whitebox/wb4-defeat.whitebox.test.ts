@@ -365,7 +365,7 @@ describe('不變式 4081 三選一與看不看的錯誤路徑（COMBAT_SYSTEM 8.
     expect(reason(() => stageDefeat(g.k, g.state))).toMatch(/走 Game\.retryBattle/)
   })
 
-  it('入口來的戰敗：沒寫 retry、指定的快照不在、沒有階段快照時各一句原因；有階段快照時回到 stage、有重來的快照時退而用它（骰子換一批）', () => {
+  it('入口來的戰敗：沒寫 retry、指定的快照不在、沒有階段快照時各一句原因；有階段快照時回到 stage、有重來的快照時退而用它（兩種都換一批骰子）', () => {
     const g = game()
     pending(g.state, { stage: 'played', entry: { reason: 'x', who: g.state.pc } })
     expect(reason(() => retryDefeat(g.k, g.state))).toBe('這一次沒有可以重來的那一場。')
@@ -378,7 +378,7 @@ describe('不變式 4081 三選一與看不看的錯誤路徑（COMBAT_SYSTEM 8.
     const s = stageDefeat(g.k, g.state)
     expect(s.rewind).toMatchObject({ kind: 'opinion', fresh: true })
     g.state.snapshots.push({ kind: 'stage' } as never)
-    expect(stageDefeat(g.k, g.state).rewind).toEqual({ kind: 'stage', summary: '你回到這個階段開始的時候。' })
+    expect(stageDefeat(g.k, g.state).rewind).toEqual({ kind: 'stage', summary: '你回到這個階段開始的時候。', fresh: true })
     const v = defeatView(g.k, g.state)!
     expect(v.choices.find((c) => c.id === 'retry')).toMatchObject({ name: '重來這一場', can: true })
     expect(v.entry).toEqual({ reason: 'x', who: g.state.pc, where: null })

@@ -52,6 +52,12 @@ async function set(row: BillRow, patch: { cash?: boolean; stopped?: boolean }) {
   const why = failText(r, '現在改不了。')
   if (why) ui.toast(why, 'warn')
 }
+/** 這一列是哪一筆債的利息（引擎的 debtRows）；不是債就沒有 */
+const debtOf = (r: BillRow) => e.bills.debts().find((d) => d.line === r.id)
+async function repay(id: string) {
+  const why = failText(await e.bills.repay(id), '現在還不了。')
+  if (why) ui.toast(why, 'warn')
+}
 const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_NAME[r.pool]}不夠`, after: '停在前面', skipped: '你停掉了', grace: '寬限中' })[r.state]
 </script>
 
@@ -79,7 +85,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
         <div v-if="!rows.dues.length" class="empty-note">第 {{ p.week }} 週沒有要付的項目。</div>
         <div v-for="(r, i) in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
           <span class="ord mono" :title="`帳單的優先順序 ${r.order}`">{{ i + 1 }}</span>
-          <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
+          <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span><span v-if="debtOf(r)" class="debt"><span class="tag warn" :data-principal="r.id">本金 {{ fmt(debtOf(r)!.principal) }}</span><ReasonButton sm :reason="debtOf(r)!.block" :data-repay="r.id" @go="repay(debtOf(r)!.id)">還清</ReasonButton></span></span>
           <span class="from">
             <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="billPayHint(r)" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast(`${billPayHint(r)}。`, 'warn')">
               <MoneyTag :kind="moneyKind(r.pool)" icon-only :size="14" />{{ POOL_NAME[r.pool] }}
@@ -149,6 +155,8 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 .st { font-size: var(--fs-sm); text-align: center; }
 .warn-t { color: var(--warn); }
 .grow { min-width: 0; }
+/* 債的本金與「還清」同一行，欄寬不夠時整組換到名字下面 */
+.debt { display: inline-flex; align-items: center; gap: var(--space-2); }
 .tagbtn { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--bg-term); border: 0; padding: var(--space-2) var(--space-3); color: var(--ink-2); font-size: var(--fs-fine); font-weight: 800; cursor: pointer; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; }
 .hintline { margin-top: var(--space-3); }

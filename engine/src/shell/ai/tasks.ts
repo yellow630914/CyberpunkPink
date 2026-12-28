@@ -9,6 +9,7 @@ import type { AiErrorKind, AiRequest, Limiter, PromptLayer, Provider, TokenUsage
 import { AiError } from './provider'
 import type { AiSettings, ProviderHub } from './settings'
 import { paramsFor, retriesFor } from './settings'
+import type { ReportLine } from './flow'
 import type { ComposeEnv, ComposedPrompt, TaskPromptSpec } from './compose'
 import { composePrompt, renderSections, requestLayers, requestMessages, userText } from './compose'
 import { DEFAULT_CLEAN_TAGS } from './promptset'
@@ -53,6 +54,10 @@ export interface TaskPrompt {
    * 沒寫就是沒有特定的人
    */
   who?: string[]
+  /** 這一場的對象（id，最重要的在前；流竄 AI 也算；v0.1.7 B1）：世界書先送他們。who 裡不是隊友的人接在後面，所以只有 who 看不出來的（是隊友、或不是角色）才需要寫 */
+  cast?: string[]
+  /** 這一份寫的任務線（flow.ts；v0.1.7 B9）：注入資料 continuity 照它看上一段是不是別條線 */
+  line?: ReportLine
   /** 玩家這一次打的原話（注入配方的共同記憶照它找話裡提到的人；不當成在場的人） */
   said?: string
   /** 這一份寫的是內海時，沒跟進去、留在外面的隊友（注入配方的 here 與 cast 照它寫；沒給就照狀態算） */
@@ -107,6 +112,8 @@ export interface TaskDef<I = unknown, O = unknown> {
   name?: string
   /** AI 工坊左邊樹的分組（TASK_GROUPS）。沒寫歸「其他」 */
   group?: TaskGroup
+  /** 還沒接畫面（SD-4）：AI 工坊的樹與設定的模型表先不列（studio/prompts 的 promptsCtx 跳過它）。接好就拿掉 */
+  unlisted?: true
   /** 模型大小：大＝寫長文、中＝判斷要看情境、小＝格式固定 */
   size: TaskSize
   output: 'json' | 'text'

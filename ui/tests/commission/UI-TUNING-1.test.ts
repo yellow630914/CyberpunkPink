@@ -48,7 +48,7 @@ describe('結算框的評價明細', () => {
     const h = await html(pinia, CommissionScreen, {}, '/commission?settled=of_ui_a')
     expect(h).toContain('data-settle-parts')
     expect(text(h)).toContain('潛行或交涉成功的階段 +2')
-    expect(text(h)).toContain('警戒最後偏高 −1')
+    expect(text(h)).toContain('警戒或追蹤度最後偏高 −1')
     expect(h).not.toContain('data-part="links"')
     expect(h).not.toContain('data-part="client"')
   })

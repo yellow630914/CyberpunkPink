@@ -1110,7 +1110,7 @@ const colonyRuleStub = (log: Rec[]): Feature => {
 }
 
 describe('海域的最後：往更深處（0ct）', () => {
-  it('沒有人登記活動 colony、或內容沒有無燈海：不列；有了但全隊沒到 100：還是不列（不灰掉）', async () => {
+  it('沒有人登記活動 colony、或內容沒有無燈海：不列；有了但主角沒到 100：還是不列（不灰掉）', async () => {
     const g = into({ content: [ABYSS] })
     await finishSea(g)
     addSink(g, 100)
@@ -1126,18 +1126,17 @@ describe('海域的最後：往更深處（0ct）', () => {
     const { game: x } = setup({ content: [ABYSS, rule(only('calm'))], features: [...FEATURES, colonyStub([])] })
     start(x)
     endSea(x)
-    addSink(x, 100)
-    addSink(x, 99, 'c1')
-    expect(optionsOf(x.k, x.state).map((o) => o.id)).not.toContain('deeper')   // 同伴 99
+    addSink(x, 99)
+    addSink(x, 100, 'c1')
+    expect(optionsOf(x.k, x.state).map((o) => o.id)).not.toContain('deeper')   // 主角 99；同伴到了不算
   })
 
-  it('全隊 ≥ 100：列「往更深處」；選了交給 colony（setup { deep: true, back: deep }），報告的 result 是 deeper，這一趟還在等著選', async () => {
+  it('主角 ≥ 100：列「往更深處」，同伴不看（v0.1.7 決定 8）；選了交給 colony（setup { deep: true, back: deep }），報告的 result 是 deeper，這一趟還在等著選', async () => {
     const log: Rec[] = []
     const { game: g } = setup({ content: [ABYSS, rule(only('calm'))], features: [...FEATURES, colonyStub(log)] })
     start(g)
     endSea(g)
     addSink(g, 100)
-    addSink(g, 120, 'c1')
     const o = optionsOf(g.k, g.state).find((x) => x.id === 'deeper')
     expect(o).toMatchObject({ use: DEEP_USES.deeper, name: '往更深處', block: null })
     g.commit(useDeep(g.k, g.state, DEEP_USES.deeper))

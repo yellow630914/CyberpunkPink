@@ -112,7 +112,7 @@ describe('fix-long 5、13：話裡提到的人的關係、人情與沒參與', (
     const { game: g } = setup()
     g.commit(draft({ changes: [add({ who: ['npc_lei'], text: '一起打贏', with: ['npc_lei', 'npc_pen'], at: { day: 2, hour: 9, minute: 0 } }), add({ who: ['npc_lei'], text: '單獨見面', at: { day: 2, hour: 10, minute: 0 } })] }))
     const got = rows(g, 'memories', { who: ['npc_pen'], said: '雷的事' })
-    expect(got).toContain('第 2 天（雷）：一起打贏')
+    expect(got).toContain('第 2 天（雷；潘妮也在場）：一起打贏')
     expect(got).toContain('第 2 天（雷；潘妮沒參與）：單獨見面')
     const pay = memoryChanges(g.k, g.state, draft({ kind: 'gig', action: 'fixer.payout', changes: [{ op: 'fixer.settle', npc: 'npc_lei' }] as never }))
     expect(pay[0]).toMatchObject({ who: ['npc_lei'], with: g.state.party })

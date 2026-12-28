@@ -1,5 +1,6 @@
 // 戰役的後果（OPINION 第 9 節；dev/adr/0020 第五節、V41）：結算時算出一串效果，一次交給 k.effects（來源算內建的），沒有人註冊的種類略過、不擋結算。
 //   結果的那一列（規則表 opinion_rule.after）：目標勢力的聲望（量表 standing；守方的議題加在被保護的那一方）與敵對值、訂閱（現有的百分之幾）、公信力。
+//   發起的人（任務點、事件）交回的結果已經寫了對手勢力的敵對值時，兩份只算一份、取大的，贏和輸一樣（v0.1.7 F23；和委託那一邊同一個規則，見 commission/close.ts）。
 //   佔著的格子另給（opinion_rule.cells）：主流三格各訂閱 +2%；同人圈與應援圈各人氣 +1、打賞（分數 × 50，進現金）；街頭三格合計公信力 +1。認輸、收買、被找上門不算「結算」，不給這一份。
 //   議題資料的 on_end（結果 → 效果）；戰役裡存著的 out（戰役外的效果）：'$foe_faction' 換成對手的勢力、'$pc' 換成主角。
 // 只有 solo（自己發起、事件開的）給結果那一列與格子的加成；委託副本裡（face）的後果由副本的結果表管（V38，M5-commission-opinion；M5-opinion-face 定案：這裡不給，敵對值才不會重複）；on_end 與 out 兩種都套。
@@ -59,8 +60,21 @@ export function mergeFlat(list: Fx[]): Fx[] {
   return out.filter((e) => !((e.kind === 'credibility' || e.kind === 'subs') && Object.keys(e).length === 2 && e.amount === 0))
 }
 
-/** 這一場結束時要給的後果：變更、給玩家看的句子、結算的效果。 */
-export function consequences(run: Run): AfterResult {
+/**
+ * 結果那一列的敵對值，扣掉發起的人已經給的（handed：activity.end 交回的變更，同一個勢力、同一個方向的合計）：給得夠多就不再給（null），不夠的補到這一列的數字。
+ * 這一列照主角所在的區乘倍率，任務寫的不乘，所以先算出實際的量再比。
+ */
+function hostilityLeft(run: Run, faction: string, amount: number, handed: readonly Change[]): Fx | null {
+  const whole: Fx = { kind: 'hostility', key: faction, amount }
+  const given = handed.reduce((t, c) => (c.op === 'meter' && c.kind === 'hostility' && c.key === faction && typeof c.delta === 'number' ? t + c.delta : t), 0)
+  if (given === 0 || Math.sign(given) !== Math.sign(amount) || !run.k.effects.has('hostility')) return whole
+  const res = run.k.effects.resolve([whole], effectCtx(run.k, run.state, { source: 'builtin' }))
+  const real = (res.effects as Fx[]).reduce((t, e) => t + (e.kind === 'hostility' && typeof e.amount === 'number' ? e.amount : 0), 0)
+  return Math.abs(real) > Math.abs(given) ? { ...whole, amount: real - given, adjusted: true } : null
+}
+
+/** 這一場結束時要給的後果：變更、給玩家看的句子、結算的效果。handed 是發起的人在 activity.end 交回的變更（已經會套的）。 */
+export function consequences(run: Run, handed: readonly Change[] = []): AfterResult {
   const { k, state, w } = run
   const r = w.result!
   const rules = run.rules
@@ -74,7 +88,8 @@ export function consequences(run: Run): AfterResult {
     const t = rules.after[r.outcome]
     const faction = standingFaction(w)
     if (t.standing && faction) list.push({ kind: 'standing', key: faction, amount: w.topic.side === 'defend' ? -t.standing : t.standing })
-    if (t.hostility && w.foe.faction) list.push({ kind: 'hostility', key: w.foe.faction, amount: t.hostility })
+    const hostility = t.hostility && w.foe.faction ? hostilityLeft(run, w.foe.faction, t.hostility, handed) : null
+    if (hostility) list.push(hostility)
     if (t.subs_pct && pct(t.subs_pct) !== 0) list.push({ kind: 'subs', amount: pct(t.subs_pct) })
     // 收下收買的公信力損失是 bribe.ts 的 −5（V36），不再加敗那一列的 −3
     if (t.cred && r.by !== 'bribe') list.push({ kind: 'credibility', amount: t.cred })

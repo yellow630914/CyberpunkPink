@@ -72,11 +72,12 @@ describe('要地與任務區域（SITES 11 節；M6-ui-sites）', () => {
     expect(f({ active: true, blocked: ['x'] }).map((x) => x.id)).toEqual(['light', 'sight', 'refresh', 'flood', 'pending'])
     for (const x of [f({}), f({ active: true }), f({ mode: 'sink' })]) expect(x[3]!.text).not.toMatch(/undefined|null|NaN/)
   })
-  it('任務圖示蓋過格子、霧裡不露；紀錄只留地點的、最新的在前；警報', () => {
+  it('任務圖示蓋過格子、霧裡不露；紀錄從最後一次進來開始、最新的在前（走路與記帳的不列）；警報', () => {
     const q = c({ icon: 'start', count: 2, urgent: false, items: [{ role: 'start', title: '甲' }, { role: 'report', title: '乙' }] })
     expect([S.withQuest(c({ kind: 'floor' }), q, 'hidden'), S.withQuest(c({ kind: 'floor' }), undefined, 'visible'), S.withQuest(c({ kind: 'floor', title: '門' }), q, 'visible').title, S.withQuest(c({ kind: 'floor' }), q, 'seen').title]).toEqual([{ kind: 'floor' }, { kind: 'floor' }, '開頭：甲\n接著：乙\n門', '開頭：甲\n接著：乙'])
     const rep = (id: string, action?: string, timeline?: object[]) => c({ id, action, outcome: { summary: id }, timeline })
-    expect(S.siteLog([rep('1', 'sites.go'), rep('2', 'x'), rep('3'), rep('4', 'sites.trap', [{ tag: 'grid.roll', roll: {}, text: '骰' }])])).toEqual([{ id: '4', summary: '4', roll: '骰' }, { id: '1', summary: '1', roll: null }])
+    expect(S.siteLog([rep('0', 'x'), rep('1', 'sites.go'), rep('2', 'sites.enter'), rep('3', 'event.choose'), rep('走了 3 格。', 'grid.move'), rep('記帳', 'text.fill'), rep('4', 'sites.trap', [{ tag: 'grid.roll', roll: {}, text: '骰' }])])).toEqual([
+      { id: '4', summary: '4', roll: '骰' }, { id: '3', summary: '3', roll: null }, { id: '2', summary: '2', roll: null }, { id: '1', summary: '1', roll: null }])
     expect([S.siteLog([rep('1', 'sites.go'), rep('2', 'sites.go')], 1).length, S.isSiteUse('sites.x'), S.isSiteUse('x'), S.alarmText(null), S.alarmText(0), S.alarmText(3)]).toEqual([1, true, false, null, '警報響了，增援到了。', '警報響了：增援還有 3 分鐘到。'])
   })
 })

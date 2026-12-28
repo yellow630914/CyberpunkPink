@@ -8,7 +8,7 @@
 //
 // 新的內容種類（這個功能定義）：
 //   commission_type      { id, name, main, decisive, stages: [{ name?, faces }]（小型的三個階段）, extra: [{ name?, faces }]（中型與大型插進去的階段）,
-//                          branches: { stealth?, talk? }（基本功的 id）, brief（一句帶空格的話：{faction}（目標）、{employer}（委託人）、{district}、{place}、{fixer}）, gives: { [面]: [連動的 id] } }
+//                          branches: { stealth?, talk? }（基本功的 id）, brief（一句帶空格的話：{faction}（目標）、{employer}（委託人）、{district}、{place}、{fixer}、{who}（那個人；who 欄的候選挑一位））, gives: { [面]: [連動的 id] } }
 //   commission_modifier  { id, name, text, effect: { lock_face?: { stage, face }, stage?, also?, attached?, foes_plus?, alert_start?, …（M7-engine-followups-5 GP10 的鍵見 ModParts） } }
 //   commission_link      { id, name, from: 面, to: 面, type: skip|ease|open, effect? }
 // 內海面（M3-fixer-net；dev/adr/0018 第九節）：模板多選填的 net: { facility?, objectives?, airgap?, lace? }（見 NetTemplate）；階段的面列了 net 就生成內海那一面：
@@ -36,7 +36,7 @@
 //   - 同一個 seed 的結果一模一樣；fixer.offers 的亂數把存檔亂數的游標固定在 0，這樣同一天之內不管中間擲了幾次骰，今天的委託都不變。
 
 import type { ContentEntry, GameState, Kernel, OpinionOpenRow, SheetDef } from '../../core'
-import { UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, opinionOpenProblems, repGrade, repTierOf, meterOf } from '../../core'
+import { TYPE_ID_PREFIX, UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, opinionOpenProblems, repGrade, repTierOf, meterOf, typeShortCode } from '../../core'
 import type { CommissionDef, FixerEntry, Offer, Reveal, UnknownItem } from './model'
 import { CATS, cleanExtra, factionName, fixerNetRules, gradeOf, offerProblems, rewardExtraProblems } from './model'
 import type { Cat } from './model'
@@ -73,7 +73,7 @@ const LINK_EFFECT_KEYS = ['stage', 'encounter_half', 'foes_minus', 'skip_explore
 const GOAL_KINDS = ['fight', 'reach', 'take', 'check', 'scene'] as const
 /** 目標寫「站上去的標記」時用的字母（SITES 12.1 節的標記加保險箱與人質） */
 const MARKS = ['E', 'T', 'D', 'C', 'G', 'K', 'X', '$', '&'] as const
-const PLACEHOLDERS = ['faction', 'employer', 'district', 'place', 'fixer'] as const
+const PLACEHOLDERS = ['faction', 'employer', 'district', 'place', 'fixer', 'who'] as const
 type Rank = (typeof UNIT_RANKS)[number]
 
 /** 每個中間人每天給幾件（工單：三件）。 */
@@ -140,6 +140,8 @@ export interface TypeEntry extends ContentEntry {
   extra: StageTemplate[]
   branches: { stealth?: string; talk?: string }
   brief: string
+  /** 這種委託裡的那個人的候選（護送要送的人、暗殺的目標；v0.1.7 決定 14、15）：生成時照種子挑一位，寫進副本的 who 與簡介的 {who} */
+  who?: string[]
   gives: Partial<Record<GenFace, string[]>>
   net?: NetTemplate
   /** 這種委託常見的委託人（勢力的 id）；沒寫就從那一區的勢力抽（M4-core-part-ai：生成委託時寫進 commission.employer） */
@@ -342,6 +344,7 @@ export function typeProblems(e: Record<string, unknown>): string[] {
   if (e.employers !== undefined && !(Array.isArray(e.employers) && e.employers.length > 0 && e.employers.every(isText))) p.push('employers 要是至少一個勢力 id 的陣列（這種委託常見的委託人）')
   if (e.opinion !== undefined) p.push(...opinionTemplateProblems(e.opinion))
   else if (e.main === 'opinion') p.push('主面是輿論的類型要寫 opinion（議題的類型 topic_kind、分數、開場表、結果連動；M5-fixer-opinion）')
+  if (e.who !== undefined && !(Array.isArray(e.who) && e.who.length > 0 && e.who.every(isText))) p.push('who 要是至少一個人的陣列（文字；護送要送的人、暗殺的目標）')
   if (e.stream_goals !== undefined) { const m = streamGoalsProblem(e.stream_goals); if (m) p.push(m) }
   if (!isText(e.brief)) p.push('brief 要是一句帶空格的話')
   else {
@@ -636,10 +639,8 @@ interface MapEntry extends ContentEntry {
   sheets: Array<{ id: string; name?: string; cells?: Array<{ id: string; mark: string; name?: string; at?: readonly [number, number] }> }>
 }
 
-/** 委託類型 id 的前綴；`special_map.fits` 可以寫去掉它的短碼（steal_data）或全 id（ct_type_steal_data）。 */
-export const TYPE_ID_PREFIX = 'ct_type_'
-/** 類型 id 的短碼：去掉 `ct_type_` 前綴（沒有這個前綴的 id 原樣）。 */
-export const typeShortCode = (id: string): string => (id.startsWith(TYPE_ID_PREFIX) ? id.slice(TYPE_ID_PREFIX.length) : id)
+// 委託類型 id 的前綴與短碼搬到核心（core/content/kinds.ts；事件的 where.kind 也要用），這裡照樣給 index.ts 出去。
+export { TYPE_ID_PREFIX, typeShortCode }
 /** 地圖的 `fits` 有沒有這個類型：每一項可以寫短碼或全 id（全 id 是示意世界與玩家的包的寫法）。所有拿 fits 比對類型的地方都用這一個。 */
 export const mapFitsType = (m: { fits?: unknown }, typeId: string): boolean => {
   if (!Array.isArray(m.fits)) return false
@@ -1345,6 +1346,9 @@ function build(c: Ctx): Offer | string {
   // 委託人的名字：滅火、洗白、造勢是替委託人出面，目標勢力是對手（長局第二輪 L12 ⑧）；那一區沒有別的勢力可以當委託人時寫「委託人」
   const employerText = employer !== undefined ? factionName(k, employer) : '委託人'
   const fill: Record<string, string> = { faction: factionText, employer: employerText, district: String(district?.name ?? fixer.district), place: String(place), fixer: String(fixer.name ?? fixer.id) }
+  // 那個人是誰（護送、暗殺；v0.1.7 決定 14、15）：自己一條亂數，不動別的抽數
+  const who = type.who && type.who.length > 0 ? deriveRng(state.rng, `commission_gen/${c.label}/who`).pick(type.who) : undefined
+  fill.who = who ?? '一個人'
   const brief = c.hint.brief ?? type.brief.replace(/\{([^{}]*)\}/g, (m, key: string) => fill[key] ?? m)
   // 標題的地點跟著簡報寫的那一個（0ll-C；r46：「護送・陸側閘門與堆場」的簡報講「送過櫻町」）：簡報模板用 {place} 的，標題寫副本地圖那一處；簡報只講 {district} 的（護送與輿論類），標題也寫區名
   const titlePlace = /\{place\}/.test(type.brief) ? place : String(district?.name ?? fixer.district)
@@ -1398,6 +1402,7 @@ function build(c: Ctx): Offer | string {
     id: commissionIdOf(c.seed), name: title, place: String(place), kind: type.id, main: type.main, scale, grade, target_faction: faction, district: fixer.district,
     ...(isText(fixer.block) ? { block: fixer.block } : {}),
     client: fixer.id,
+    ...(who !== undefined ? { who } : {}),
     ...(employer !== undefined ? { employer } : {}),
     ...(targetId ? { target: { id: targetId, faction } } : {}),
     ...(chosenMods.length > 0 ? { modifiers: chosenMods.map((m) => m.id) } : {}),

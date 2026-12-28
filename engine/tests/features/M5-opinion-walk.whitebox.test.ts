@@ -104,7 +104,9 @@ describe('白箱 M5 輿論戰：隨機走（OPINION 第 2～6 節）', () => {
   it.each([11, 12, 13, 14, 15, 16])('種子 %i（強度 3、會追擊收買找上門的對手）：同上；收買與找上門的路都走過', (seed) => {
     const r = walk(seed, true)
     expect(r.problems).toEqual([])
-    expect(r.done).toBeGreaterThan(2)
+    // 亂走的人可能第一回合什麼都沒佔就結束，被對手接連的兩次行動清空：結束回合、結算，共兩步
+    expect(r.done).toBeGreaterThanOrEqual(2)
+    expect(r.finished).toBe(true)
   })
 
   it('同一個種子、同一串動作：兩次的最後狀態一模一樣（invariants 第 4 條）', () => {

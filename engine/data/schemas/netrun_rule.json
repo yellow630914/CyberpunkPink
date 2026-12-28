@@ -154,11 +154,26 @@
           "x-cpp": {
             "label": "boss"
           }
+        },
+        "boss_1": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "enum": [
+              "boss",
+              "minion",
+              "elite"
+            ]
+          },
+          "x-cpp": {
+            "label": "boss_1"
+          }
         }
       },
       "x-cpp": {
         "label": "遭遇的組合",
-        "help": "遭遇的組合（位階；ENEMIES 第 13 節的點數：一般 4 點、層主 6 點、最後一場的首領戰 8 點）：plain 一般、guard 閘門前的層主、boss 最後一層的閘門守衛"
+        "help": "遭遇的組合（位階；ENEMIES 第 13 節的點數：一般 4 點、層主 6 點、最後一場的首領戰 8 點）：plain 一般、guard 閘門前的層主、boss 最後一層的閘門守衛、boss_1 自己去的 I 級那一趟最後一層（委託的階段照 boss）"
       }
     },
     "download_turns": {
@@ -487,6 +502,12 @@
         "boss": [
           "boss",
           "minion",
+          "minion",
+          "minion"
+        ],
+        "boss_1": [
+          "elite",
+          "elite",
           "minion",
           "minion"
         ]

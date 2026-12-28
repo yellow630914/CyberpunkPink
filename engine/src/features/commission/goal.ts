@@ -7,7 +7,7 @@ import type { GameState, Kernel, MarkerDef, SheetDef } from '../../core'
 import { Sheet, gridHere, mapDef, pickSpot, pointKey } from '../../core'
 import type { GoalDef, Run } from './model'
 import { FACE_NAME, faceOf, gradeOf } from './model'
-import { mainGuardText, pickPost, planGuards, standNear } from './guards'
+import { KIND_ASSASSINATE, KIND_ESCORT, mainGuardText, pickPost, planGuards, standNear } from './guards'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -28,6 +28,8 @@ export interface GoalView {
    * check 是動手用的基本功名字（例：「機械」，按鈕寫成「★ 機械」加一行小字；基本功是目標寫的 basic）；scene 是「進行場景」或失敗後的「再來一次」。
    */
   button?: string
+  /** scene 的目標寫了 alt（不走成人場景的檢定；v0.1.7 決定 7）時，那一顆按鈕的字（例：「套話（交涉）」）；沒寫 alt 沒有這個鍵 */
+  alt?: string
   done: boolean
   /** 人已經站在要動手的那一格、還沒做成（check、take 還沒拿到、scene）；有才有這個鍵（請求的委託進度用） */
   here?: true
@@ -157,7 +159,7 @@ export function skipStand(k: Kernel, run: Run, sheet: Sheet, plan: { guards: Rec
     // 不能站進死角（0lh-A；guards.ts 的 standNear）：守衛站的格子走不過去，要從站的地方走得到 ★（或出入口）
     const posts = Object.values(plan.guards).flatMap((g) => ((g as { members?: Array<{ post: string }> }).members ?? []).map((m) => sheet.marker(m.post)?.at).filter((a): a is [number, number] => !!a))
     const goals = star && star.sheet === sheet.def.id ? [star.at] : []
-    return { sheet: sheet.def.id, at: standNear(sheet, plan.post.at, { blocked: posts, goals }) ?? [plan.post.at[0], plan.post.at[1]], to: 'guard' }
+    return { sheet: sheet.def.id, at: standNear(sheet, plan.post.at, { blocked: posts, goals, avoid: goals }) ?? [plan.post.at[0], plan.post.at[1]], to: 'guard' }
   }
   const face = faceOf(run, run.stage, 'meat')
   const def = star && face && isText(face.map) ? mapDef(k, face.map).sheets.find((s) => s.id === star.sheet) : undefined
@@ -193,7 +195,26 @@ function placeName(k: Kernel, run: Run, star: GoalAt): string {
  * 這一段的目標一句話（給狀態列與日誌的第一則用；進這一段那份報告的摘要第一句也是它）：
  * hasGuards 是這一段有沒有守衛（打倒守衛的段才用得到）、taken 是東西拿到了沒有（take 用）。
  */
-export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean; /** 人已經站在目標那一格上（check、reach 才用；站著了就不寫「走到」、也不寫「你在」；0ih、0jf） */ here?: boolean }): string {
+export function goalText(k: Kernel, run: Run, o: Parameters<typeof baseGoalText>[2]): string {
+  const who = run.def.who
+  if (!isText(who) || run.def.kind !== KIND_ESCORT) return baseGoalText(k, run, o)
+  const goal = faceOf(run, run.stage, 'meat')?.goal
+  // 護送（v0.1.7 決定 14）：送到終點那一段寫把誰送到哪；路上的段前面寫護送的是誰；第一段是出發前的安排，照舊
+  if (goal?.kind === 'reach') return `把${who}送到${markerFor(k, run, goal.at)?.marker.name ?? goal.at}。`
+  return run.stage > 1 ? `護送${who}：${baseGoalText(k, run, o)}` : baseGoalText(k, run, o)
+}
+
+/** 暗殺做完時目標的下場（v0.1.7 決定 15）：打過是倒下，談妥是答應消失，潛行是沒有驚動人；不寫過程。別的類型、沒寫 who 是 undefined。 */
+export function targetFate(run: Run): string | undefined {
+  const who = run.def.who
+  if (run.def.kind !== KIND_ASSASSINATE || !isText(who)) return undefined
+  const last = run.route.at(-1)
+  if (run.won === true || last?.stealth !== true) return `${who}倒下了，從此不會再出現。`
+  return last.kind === 'talk' ? `${who}被說動了，答應換個名字離開，從此不再出現。` : `${who}從此不會再出現，沒有人發現你們來過。`
+}
+
+/** 不分類型的目標句。 */
+function baseGoalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean; /** 人已經站在目標那一格上（check、reach；fight 是在 ★ 上或相鄰而且還沒打贏。站著了就不寫「走到」、也不寫「你在」；0ih、0jf） */ here?: boolean }): string {
   const face = faceOf(run, run.stage, 'meat')
   const goal: GoalDef = face?.goal ?? { kind: 'fight' }
   const nameOf = (id: string): string => markerFor(k, run, id)?.marker.name ?? id
@@ -207,7 +228,8 @@ export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuard
       // 潛行、交涉過了：不必打，走到 ★ 就算（0hf：交涉的句子不再和潛行一樣：談妥了，光明正大走過去）
       const last = run.route.at(-1)
       if (last?.stealth === true) return last.kind === 'talk' ? `和${name}談妥了，大大方方走到${place}（要打也行）。` : `悄悄走到${place}，避開${name}（要打也行）。`
-      return `打倒${name}，走到${place}。`
+      // 一進場就在 ★ 那裡（崗位旁邊的遭遇點常在入口邊、★ 被自己的記號蓋住）：寫「走到」像已經到了卻不算完成，只寫還差什麼（v0.1.7 重驗 F25）
+      return o.here ? `已經到了${place}，打倒${name}就完成。` : `打倒${name}，走到${place}。`
     }
     case 'reach':
       return o.here ? `到了${nameOf(goal.at)}。` : `走到${nameOf(goal.at)}。`
@@ -219,7 +241,8 @@ export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuard
       return o.here ? `到了${nameOf(goal.at)}，動手（${k.stats.skillName(goal.basic)}），沒過可以再試。` : `走到${nameOf(goal.at)}，動手（${k.stats.skillName(goal.basic)}），沒過可以再試。`
     case 'scene': {
       const where = o.star?.marker ? nameOf(o.star.marker) : '目標的地方'
-      return run.scene === 'failed' ? `場景沒有達到目的，在${where}可以再來一次。` : `走到${where}，進行一場有目的的場景。`
+      const or = goal.alt ? `，或${goal.alt.name ?? '動手'}（${k.stats.skillName(goal.alt.basic)}）` : ''
+      return run.scene === 'failed' ? `場景沒有達到目的，在${where}可以再來一次${or}。` : `走到${where}，進行一場有目的的場景${or}。`
     }
   }
 }
@@ -250,9 +273,12 @@ export function goalView(k: Kernel, state: GameState, run: Run): GoalView {
   const here = (goal.kind === 'check' || goal.kind === 'reach') && live && !!mark && standingAt(state, map!, mark.sheet, mark.marker.at)
   // 站在要動手的那一格（take：東西還沒拿到；scene：★ 那一格）
   const spot = goal.kind === 'check' ? here : goal.kind === 'take' ? live && !taken && !!mark && standingAt(state, map!, mark.sheet, mark.marker.at) : goal.kind === 'scene' && live && !!star && standingAt(state, map!, star.sheet, star.at)
-  const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && hasGuards(k, state, run), taken, here })
+  // 打倒守衛的段：人已經在 ★ 那裡（站在上面或相鄰）、還沒打贏（v0.1.7 重驗 F25）；打贏了、人還沒到的只剩走過去，不再寫打倒誰
+  const reached = goal.kind === 'fight' && live && run.won !== true && !!star && (standingAt(state, map!, star.sheet, star.at) || nextTo(state, map!, star))
+  const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && run.won !== true && hasGuards(k, state, run), taken, here: here || reached })
   const button = goal.kind === 'check' ? k.stats.skillName(goal.basic) : goal.kind === 'scene' ? (run.scene === 'failed' ? '再來一次' : '進行場景') : undefined
-  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, ...(button !== undefined ? { button } : {}), done, ...(spot && !done ? { here: true as const } : {}), at: star })
+  const alt = goal.kind === 'scene' && goal.alt ? (goal.alt.name ? `${goal.alt.name}（${k.stats.skillName(goal.alt.basic)}）` : k.stats.skillName(goal.alt.basic)) : undefined
+  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, ...(button !== undefined ? { button } : {}), ...(alt !== undefined ? { alt } : {}), done, ...(spot && !done ? { here: true as const } : {}), at: star })
   switch (goal.kind) {
     case 'fight': {
       if (!live) return view(false)

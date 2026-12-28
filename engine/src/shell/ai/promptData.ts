@@ -5,26 +5,30 @@
 // 描述與數字分開（M7-context-core；dev/adr/0036；PROMPTS 3.1 節「三層與場景層」）：注入的資料只放數字與身分；外觀、性格這類描述在場景層（scene.ts）。
 // 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀與現在的穿著）與 faction（內容 faction 的描述欄位）。
 
-import type { ActorId, GameState, ReportLocation } from '../../core/types'
+import type { ActorId, GameState, Report, ReportLocation } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { DescribeDef } from '../../core/action/describe'
 import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
-import { segmentOf } from '../../core/util/time'
+import { segmentOf, toMinutes } from '../../core/util/time'
 import { LOG_CONTEXT_KEEP } from '../../core/state/archive'
 import { battlePlaceOf, runPlaceOf, runProgressOf } from '../../features/commission'
+import { cyberLive, viewPiece } from '../../features/cyberware'
 import type { Base } from '../../features/home'
 import { basesHere, furnDef, insideOf, readHome } from '../../features/home'
 import { CLASS_NAME as VEHICLE_CLASS_NAME, activeOf, modSlotsOf, readVehicles, vehicleEntry } from '../../features/vehicles'
 import { destination } from '../arrival'
+import { awayNote } from '../whereabouts'
+import { castOfReport, lastStepOf, lineOfReport } from './flow'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { formatAmount } from '../../core/util/money'
-import type { ShellDataDef } from './recipe'
+import type { ShellDataDef, ShellDataQuery } from './recipe'
 import { rewardStaples } from './rewardFormat'
 import { withoutCutNote } from './ruleNotes'
-import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, genderRows, genderWho, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, outsideWhy, peopleFor, profileFor, statusOf } from './people'
+import { questLog } from '../../features/quest'
+import { CALLED_NOTE, MSG_NOTE, calledOnly, arrangedHere, PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, genderRows, genderWho, hasGearRecord, leftOutside, nearbyRows, originFixerName, originFixerRole, outsideWhy, peopleFor, profileFor, statusOf } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
@@ -45,7 +49,16 @@ function leftPlace(k: Kernel, was: Partial<ReportLocation> | undefined, now: Par
   return was.facility && was.facility !== now.facility ? block?.facilities?.[was.facility]?.name : undefined
 }
 
-const TAIL_HEAD = '上一段的結尾'
+const PREV_HEAD = '上一段'
+const TAIL_HEAD = `${PREV_HEAD}的結尾`
+
+/** 不帶上一段的字時的那一行：上一段在哪、和誰（v0.1.7 B9）；兩樣都查不到沒有這一行。 */
+function apartRow(k: Kernel, prev: Report, names: readonly string[]): string | undefined {
+  const at = destination(prev) ?? prev.location
+  const place = at.label?.join('・') || placeNames(k, at as unknown as Record<string, unknown>)
+  const parts = [...(place ? [`在${place}`] : []), ...(names.length > 0 ? [`和${names.join('、')}`] : [])]
+  return parts.length > 0 ? `${PREV_HEAD}${prev.time?.end ? `（第 ${prev.time.end.day} 天）` : ''}：${parts.join('，')}` : undefined
+}
 
 /** 每週的結算（敵對值衰減、帳單、社群、頻道、偶像）：和這一刻的事無關的數字，不進「之後：」（L9 ⑤f）。 */
 export const SETTLEMENT_ACTIONS: readonly string[] = ['security.decay', 'bill.settle', 'bill.due', 'bill.notice', 'social.weekly', 'channel.weekly', 'idol.weekly']
@@ -80,6 +93,59 @@ export function proseTail(text: string, max: number): string {
     else if (c.trim() !== '' && !CLOSERS.includes(c)) ended = false
   }
   return chars.slice(cut).join('')
+}
+
+/** 這一份約在這裡的人：開著的任務點的，與這一份任務報告自己的對象（打開任務點的那一份，視窗還沒開）；用傳訊談的不算。 */
+const arrangedFor = (k: Kernel, s: GameState, q: ShellDataQuery): ActorId[] => [...arrangedHere(k, s), ...(q.line ? q.who : [])].filter((id) => id !== q.line?.msg)
+const MSG_HEAD = '傳訊：'
+/** 正在用傳訊談的人（v0.1.7）：「傳訊：玲（用傳訊談，人不在身邊；現在在……）」。 */
+function msgRow(k: Kernel, s: GameState, id: ActorId | undefined): string | undefined {
+  const name = id === undefined ? undefined : s.actors[id]?.name ?? peopleFor(k, s, [id])[0]?.name
+  if (id === undefined || !name) return undefined
+  const where = awayNote(k, s, id)
+  return `${MSG_HEAD}${name}（${[MSG_NOTE, ...(where ? [where] : [])].join('；')}）`
+}
+
+const STEP_HEAD = '上一步'
+/** 上一步沒寫結果時，帶那一步的字的開頭幾個字（暫定）。 */
+const STEP_BODY_MAX = 150
+const endDot = (t: string): string => (/[。！？]$/.test(t) ? t : `${t}。`)
+/** 一段字開頭的幾個完整句子（STEP_BODY_MAX 字以內；第一句就超過時截斷）。 */
+function bodyHead(text: string): string {
+  let out = ''
+  for (const s of text.match(/[^。！？]+[。！？]*[」』]*/g) ?? []) { if (Array.from(out + s).length > STEP_BODY_MAX) break; out += s }
+  return out.trim() || Array.from(text).slice(0, STEP_BODY_MAX).join('')
+}
+/** 這條任務線的上一步（v0.1.7）：哪一天、哪一個任務點、選了什麼、結果的一句。那一份報告封存了就照任務日誌（只剩選了什麼）。shown 是已經在請求裡的那幾份，是其中一份就不重複。 */
+function stepRow(k: Kernel, s: GameState, reports: readonly Report[], q: ShellDataQuery, shown: (index: number) => boolean): string | undefined {
+  if (!q.line || q.line.start || !k.features.includes('quest')) return undefined
+  const quest = q.line.quest
+  const row = (day: number, title: string, text: string): string => `${STEP_HEAD}（第 ${day} 天）「${title}」：${text}`
+  const step = lastStepOf(reports, quest)
+  const nodes = (k.content.get('quest', quest) as { nodes?: Array<{ id?: unknown; title?: unknown }> } | undefined)?.nodes
+  if (step) {
+    // 走到結局的那一份一律帶：上一段的結尾只有最後幾句，認不出交出去的東西是誰的
+    if (!q.line.end && shown(step.index)) return undefined
+    const title = nodes?.find((n) => n.id === step.node)?.title
+    // 沒寫結果的，那一拍是程式組的「任務點：選了「…」。」，任務點與選項不再寫一次
+    const own = typeof title === 'string' && step.text.startsWith(`${title}：`)
+    return row(reports[step.index]!.time.end.day, typeof title === 'string' && !title.includes('$') ? title : step.node, own ? (step.body ? `${bodyHead(step.body)}${step.choice ? endDot(step.choice) : ''}` : step.text.slice((title as string).length + 1)) : `${step.choice ? endDot(step.choice) : ''}${step.text}`)
+  }
+  // 重寫一份過去的報告時不看日誌：日誌是現在的
+  if (q.when) return undefined
+  const done = questLog(k, s).flatMap((g) => g.quests).find((e) => e.id === quest)?.done.at(-1)
+  return done ? row(done.day, done.title, done.branch ? `你選了「${done.branch}」。` : '做完了。') : undefined
+}
+
+const NEAR_HEAD = '身邊：'
+const CYBER_HEAD = '身上的義體：'
+/** 主角摘要的義體最多列幾件。 */
+const CYBER_MAX = 10
+/** 主角身上裝了什麼義體：請求的字談到義體時才有這一行（v0.1.7 B15）。 */
+function cyberRow(k: Kernel, s: GameState, scan: string | undefined): string[] {
+  if (!scan?.includes('義體') || !k.features.includes('cyberware')) return []
+  const names = [...new Set(cyberLive(s, s.pc!).flatMap((p) => viewPiece(k, s, s.pc!, p.uid)?.name ?? []))]
+  return [`${CYBER_HEAD}${names.length > 0 ? names.slice(0, CYBER_MAX).join('、') : '沒有'}`]
 }
 
 export function hereTimeRow(s: GameState): string | undefined {
@@ -123,12 +189,20 @@ export function hereHomeRows(k: Kernel, s: GameState, adult = false): string[] {
   return [`在家裡：人在${called}的室內，不在街上`, ...furniture(b)]
 }
 
-/** 主角現在開的車與它的種類（L11：請求只有車名，八段正文把機車寫成汽車）；沒有車是 undefined。 */
-export function hereVehicleRow(k: Kernel, s: GameState): string | undefined {
+/** 坐不下的隊友：照隊伍的順序坐，位子坐滿之後的那幾位（v0.1.7 決定 20：不限制，寫進請求）。留在外面的不算。 */
+function noSeatNote(s: GameState, seats: number | undefined, outside: readonly ActorId[] = []): string {
+  if (seats === undefined) return ''
+  const mates = (Array.isArray(s.party) ? s.party : []).filter((id) => id !== s.pc && !outside.includes(id) && s.actors[id])
+  const left = mates.slice(Math.max(0, seats - 1)).map((id) => s.actors[id]!.name)
+  return `；座位 ${seats}${left.length > 0 ? `，${left.join('、')}坐不下` : ''}`
+}
+
+/** 主角現在開的車與它的種類（L11：請求只有車名，八段正文把機車寫成汽車）、座位數與坐不下的隊友；沒有車是 undefined。 */
+export function hereVehicleRow(k: Kernel, s: GameState, outside?: readonly ActorId[]): string | undefined {
   if (!k.features.includes('vehicles')) return undefined
   const o = activeOf(k, readVehicles(s, modSlotsOf(k)))
   const v = o ? vehicleEntry(k, o.id) : undefined
-  return o && v ? `你的車：${v.name}（${VEHICLE_CLASS_NAME[v.class]}${o.wrecked ? '；打爛了，開不了' : ''}）` : undefined
+  return o && v ? `你的車：${v.name}（${VEHICLE_CLASS_NAME[v.class]}${o.wrecked ? '；打爛了，開不了' : noSeatNote(s, v.seats, outside)}）` : undefined
 }
 
 /**
@@ -151,12 +225,14 @@ export function herePriceRow(k: Kernel, s: GameState): string | undefined {
  * 沒有主角（預覽的範例狀態）時沒有這一行。
  */
 export const HERE_TEAM_NONE = '隊伍：沒有隊友，只有你一個人'
-export function hereTeamRow(s: GameState, k?: Kernel, left?: readonly ActorId[]): string | undefined {
+export function hereTeamRow(s: GameState, k?: Kernel, left?: readonly ActorId[], listed?: readonly ActorId[]): string | undefined {
   if (!s.pc || !Array.isArray(s.party)) return undefined
   // 主角在內海時，沒有橋的隊友不算跟著（fix-long 2）；潛入、離開那一步由任務給 left（r53 甲 6：狀態還沒潛入，寫成「跟著你一起行動」）
   const outside = left ?? (k ? leftOutside(k, s) : [])
   const nameOf = (id: ActorId): string[] => { const n = s.actors[id]?.name; return typeof n === 'string' && n.trim() !== '' ? [n] : [] }
-  const names = s.party.filter((id) => id !== s.pc && !outside.includes(id)).flatMap(nameOf)
+  // 隊友不列在「身邊」（v0.1.7 B4），現在的狀況寫在這裡；已經在 cast 那一段寫過的人（listed）不重複
+  const withStatus = (id: ActorId): string[] => { const st = k && listed && !listed.includes(id) ? statusOf(k, s, id, outside) : []; return nameOf(id).map((n) => (st.length > 0 ? `${n}（${st.join('；')}）` : n)) }
+  const names = s.party.filter((id) => id !== s.pc && !outside.includes(id)).flatMap(withStatus)
   const out = ['沒有橋', '沒有甲板'].flatMap((why) => {
     const who = outside.filter((id) => outsideWhy(s, id) === why).flatMap(nameOf)
     return who.length > 0 ? [`；${who.join('、')}${why}，留在內海外面`] : []
@@ -188,7 +264,7 @@ export function hereRunProgressRow(k: Kernel, s: GameState): string | undefined 
     const p = runProgressOf(k, s)
     if (!p) return undefined
     const names = (xs: string[]): string => xs.map((x) => `「${x}」`).join('、')
-    const head = `委託進度：「${p.commission}」共 ${p.total} 段（${names(p.names)}）`
+    const head = `委託進度：「${p.commission}」共 ${p.total} 段（${names(p.names)}）${p.who ? `，${p.who}` : ''}`
     if (p.step === 'done') return `${head}，${p.total} 段都做完了`
     const parts = [head]
     if (p.step === 'face') parts.push(`第 ${p.stage} 段「${p.stageName}」還沒開始`)
@@ -202,11 +278,11 @@ export function hereRunProgressRow(k: Kernel, s: GameState): string | undefined 
 }
 
 /** 一個人的一行：id：名字（關係；現在的狀況）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
-function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[]): string | null {
+function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[], how?: string): string | null {
   const a = state.actors[id]
   if (!a) return null
   const rel = peopleFor(k, state, [id])[0]?.rel
-  const notes = [...(rel ? [rel] : []), ...statusOf(k, state, id, outside)]
+  const notes = [...(rel ? [rel] : []), ...statusOf(k, state, id, outside), ...(how ? [how] : [])]
   return `${id}：${a.name}${notes.length > 0 ? `（${notes.join('；')}）` : ''}`
 }
 
@@ -229,7 +305,7 @@ export function registerBuiltinData(k: Kernel): void {
   const define = (def: ShellDataDef): void => { if (!d.has(def.id)) d.define(def) }
   define({
     id: 'actor', owner: 'shell', name: '主角摘要',
-    rows: (s) => {
+    rows: (s, q) => {
       const id = s.pc
       const a = id ? s.actors[id] : undefined
       if (!id || !a) return []
@@ -239,12 +315,17 @@ export function registerBuiltinData(k: Kernel): void {
       const fixer = originFixerName(k, s)
       const fixerRole = fixer ? originFixerRole(k, s) : undefined
       const status = statusOf(k, s, id)
-      return [`名字：${a.name}${status.length > 0 ? `（現在：${status.join('、')}）` : ''}`, ...(fixer ? [`出身的中間人：${fixer}${fixerRole && fixerRole !== fixer ? `（${fixerRole}）` : ''}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
+      return [`名字：${a.name}${status.length > 0 ? `（現在：${status.join('、')}）` : ''}`, ...(fixer ? [`出身的中間人：${fixer}${fixerRole && fixerRole !== fixer ? `（${fixerRole}）` : ''}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : []), ...cyberRow(k, s, q.scan)]
     },
+    // 義體那一行不佔上面那幾行的名額
+    free: (row) => row.startsWith(CYBER_HEAD),
   })
   define({
     id: 'cast', owner: 'shell', name: '出場的人',
-    rows: (s, q) => q.who.filter((id) => id !== s.pc).flatMap((id) => { const l = personLine(k, s, id, q.outside); return l ? [l] : [] }),
+    rows: (s, q: ShellDataQuery) => {
+      const called = calledOnly(k, s, arrangedFor(k, s, q))
+      return q.who.filter((id) => id !== s.pc).flatMap((id) => { const l = personLine(k, s, id, q.outside, id === q.line?.msg ? MSG_NOTE : called.includes(id) ? CALLED_NOTE : undefined); return l ? [l] : [] })
+    },
   })
   define({
     id: 'gender', owner: 'shell', name: '性別與代稱',
@@ -258,20 +339,22 @@ export function registerBuiltinData(k: Kernel): void {
       const l = loc(s)
       const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const names = where !== '' ? placeNames(k, l) : ''
-      const near = nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q) })
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
       // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
-      const team = hereTeamRow(s, k, q.outside)
+      const team = hereTeamRow(s, k, q.outside, q.who)
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
       const home = net.places.length > 0 || run ? [] : hereHomeRows(k, s, q.adult)
-      const car = net.places.length > 0 ? undefined : hereVehicleRow(k, s)
+      const car = net.places.length > 0 ? undefined : hereVehicleRow(k, s, q.outside)
       // 物價（0hn）：現實世界的位置才有（在網內時不列）；人在副本裡時不列副本外的店價
       const price = net.places.length > 0 || run ? undefined : herePriceRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)
-      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(car ? [car] : []), ...near.map((n) => `身邊：${n}`)]
+      const msg = msgRow(k, s, q.line?.msg)
+      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(car ? [car] : []), ...(msg ? [msg] : []), ...nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q), who: q.who, arranged: arrangedFor(k, s, q), ...(q.line?.msg ? { msg: q.line.msg } : {}) }).map((n) => `${NEAR_HEAD}${n}`)]
     },
+    // 身邊的人不佔上面那幾行的名額（v0.1.7 B4：固定的行一多，身邊就被截掉）；自己最多 BYSTANDERS_MAX 位，這一次涉及的人在前
+    free: (row) => row.startsWith(NEAR_HEAD) || row.startsWith(MSG_HEAD),
   })
   define({
     id: 'continuity', owner: 'shell', name: '上一段的結尾',
@@ -279,10 +362,19 @@ export function registerBuiltinData(k: Kernel): void {
       const reports = s.reports.filter((r) => !r.retracted && r.kind !== 'system')
       let at = -1
       for (let i = reports.length - 1; i >= 0; i--) if (reports[i]!.narration?.text) { at = i; break }
-      const tail = at >= 0 ? proseTail(reports[at]!.narration!.text!, 300) : ''
+      // 上一段帶不帶（v0.1.7 B9）：隔超過一天、這一份是任務的開頭、上一段是別條任務線的，不帶它的字，只寫一行在哪、和誰
+      const prev = at >= 0 ? reports[at]! : undefined
+      const now = q.when ?? s.time
+      const prevLine = prev ? lineOfReport(prev) : undefined
+      const apart = prev !== undefined && ((!!now && !!prev.time?.end && toMinutes(now) - toMinutes(prev.time.end) > 1440)
+        || q.line?.start === true || (q.line !== undefined && prevLine !== undefined && prevLine.quest !== q.line.quest))
+      const cast = prev ? castOfReport(k, s, prev).filter((id) => !s.party?.includes(id)) : []
+      const nameOf = (id: ActorId): string | undefined => s.actors[id]?.name ?? peopleFor(k, s, [id])[0]?.name
+      const names = cast.flatMap((id) => nameOf(id) ?? []).slice(0, 3)
+      const tail = prev && !apart ? proseTail(prev.narration!.text!, 300) : ''
+      const gist = prev && apart ? apartRow(k, prev, names) : undefined
       // 上一段是對另一個人做的（0hm；0he：先對 A 談欠錢，再對 B 聊天，正文把 A 的事接到 B 身上）：標出那一段的對象，這一次的人不是他時 AI 才分得出來
-      const prevTarget = at >= 0 ? reports[at]!.args?.target : undefined
-      const prevName = typeof prevTarget === 'string' && prevTarget !== s.pc && !q.who.includes(prevTarget) ? s.actors[prevTarget]?.name : undefined
+      const prevName = cast.some((id) => q.who.includes(id)) ? '' : names.join('、')
       // 上一段寫的是別的街區或別的店（4411；r49：到了四號塔，正文照著上一段寫成天井市場）：標出那一段在哪。走進新地方的那一份寫的是到了的地方（destination）
       const prevPlace = at >= 0 ? leftPlace(k, destination(reports[at]!) ?? reports[at]!.location, s.location) : undefined
       const notes = [...(prevName ? [`那一段寫的是${prevName}，不是這一次的人`] : []), ...(prevPlace ? [`那一段在${prevPlace}，現在已經離開那裡`] : [])]
@@ -290,10 +382,13 @@ export function registerBuiltinData(k: Kernel): void {
       // 戰鬥還在打時，這一場的每一步不列：每一回合與結算的那一份自己就寫著經過（r55 A1；打完之後每一步收成一份）
       const steps = new Set(s.battle?.steps ?? [])
       const after = foldSame(reports.slice(at + 1).filter((r) => r.outcome.summary !== '' && !steps.has(r.id)).slice(-LOG_CONTEXT_KEEP).filter((r) => !SETTLEMENT_ACTIONS.includes(r.action ?? '')).map((r) => withoutCutNote(r.outcome.summary))).reverse()
-      return [...(tail ? [`${TAIL_HEAD}${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
+      const last = stepRow(k, s, reports, q, (i) => i > at || (i === at && !apart))
+      return [...(gist ? [gist] : tail ? [`${TAIL_HEAD}${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${tail}`] : []), ...after.map((x) => `之後：${x}`), ...(last ? [last] : [])]
     },
+    // 這條線的上一步不佔上面的筆數與字數（一行）
+    free: (row) => row.startsWith(STEP_HEAD),
     // 「之後：」照發生的順序（r54 R1-2）；上一段的結尾照舊在最前面
-    arrange: (rows) => (rows[0]?.startsWith(TAIL_HEAD) ? [rows[0], ...rows.slice(1).reverse()] : [...rows].reverse()),
+    arrange: (rows) => (rows[0]?.startsWith(PREV_HEAD) ? [rows[0], ...rows.slice(1).reverse()] : [...rows].reverse()),
   })
 }
 

@@ -2,7 +2,7 @@
 // 每個出身：七張表（家人、那件事、朋友、仇人、舊情、想要的、性經歷）都列得出至少 4 條，說法照出身換；
 // 每一條單獨選一次都過第 5 步的檢查、組得出建角報告，而且沒有「沒有功能接得住／套不上去」的提醒；
 // 七張表各選一條走完 newGame，生成的人、旗標、性經歷記錄都落在狀態裡；性經歷的對象標籤關掉時那張表仍在。
-// 0ad（dev/adr/0085；不變式 2804）：出身專屬的選項（origin.lifepath_extra）只有認領的出身看得到；性經歷連到舊情那一位；線索經真的 director 的 rumor 進摘要與計數器。
+// 0ad（dev/adr/0085；不變式 2804）：出身專屬的選項（origin.lifepath_extra）只有認領的出身看得到；性經歷連到舊情那一位；線索進摘要；寫了 lead 的得知線索池那一條（0cs-2），沒寫的經真的 director 的 rumor 進計數器。
 // 用 engine/packs/base/pack.json（正式基本世界，疊在規則包上）；固定種子、AI 關閉。
 // 跑法：cd engine && npx vitest run --config vitest.long.config.ts formal-lifepath
 
@@ -124,10 +124,17 @@ describe('正式世界的生命軌跡（IMP-60）', () => {
         const plain = buildCreationReport(g.k, g.state, base)
         const r = e.result
         if (r.effects || r.npc || r.goal || r.clue) expect(report.changes.length, `${e.id} 沒有多出變更`).toBeGreaterThan(plain.changes.length)
-        // 線索經真的 director 的 rumor：計數器 +1、那一句接在摘要後面（0ad）
+        // 那一句接在摘要後面（0ad）；寫了 lead 的得知那一條、不另算傳聞（0cs-2，DATA 第 19 節「生命軌跡」），沒寫的是傳聞、計數器 +1
         if (r.clue) {
-          expect(report.changes, e.id).toContainEqual({ op: 'counter', key: 'rumor:heard', delta: 1 })
-          expect(report.outcome.summary, e.id).toContain(r.clue.text)
+          const lead = (r.clue as { lead?: string }).lead
+          const rumor = { op: 'counter', key: 'rumor:heard', delta: 1 }
+          if (lead) {
+            expect(report.changes, e.id).toContainEqual(expect.objectContaining({ op: 'lead.know', id: lead }))
+            expect(report.changes, e.id).not.toContainEqual(rumor)
+          } else expect(report.changes, e.id).toContainEqual(rumor)
+          // 寫進摘要的那一句：線索池那一條的 hint（effects.ts 的「得知線索：…」）；沒有 lead 的是 clue.text
+          const line = lead ? String(FORMAL.content.lead!.find((l) => l.id === lead)?.hint) : r.clue.text
+          expect(report.outcome.summary, e.id).toContain(line)
           expect(report.timeline.map((b) => b.tag), e.id).toEqual(['lifepath.clue'])
         }
       }
@@ -152,13 +159,14 @@ describe('正式世界的生命軌跡（IMP-60）', () => {
     })
   }
 
-  it('蜂巢選九號塔那一條走完開局：摘要有那句線索、計數器 rumor:heard 是 1；舊情跳過時性經歷不連人', () => {
+  it('蜂巢選九號塔那一條走完開局：摘要有那句線索、線索池得知那一條（0cs-2；不另算傳聞）；舊情跳過時性經歷不連人', () => {
     const g = newFormal()
     const draft = draftFor(g, 'hive', { incident: 'lp_hive_tower_nine', sex: 'lp_sex_few' })
     g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
     const created = g.state.reports.find((r) => r.action === 'creation.commit')!
     expect(created.outcome.summary).toContain('九號塔的門每隔幾週會在夜裡開一次')
-    expect(g.state.counters['rumor:heard']).toBe(1)
+    expect((g.state.ext.leads as { known: Record<string, unknown> }).known).toHaveProperty('l_hive_tower_nine')
+    expect(g.state.counters['rumor:heard']).toBeUndefined()
     expect(g.state.actors.pc!.ext.sex_record).toEqual({ times: 3, partners: 1, service_times: 0 })
   })
 

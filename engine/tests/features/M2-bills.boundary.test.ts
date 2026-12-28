@@ -94,9 +94,11 @@ describe('邊界 DOWNTIME 5.1、5.2：每週結算', () => {
         }
         const short = plan.lines.some((l) => l.unpaid > 0)
         expect(plan.short).toBe(short)
-        expect(plan.overdue).toBe(short ? o.overdue + 1 : 0)
+        // 本來就欠著、這一週有寬限沒收的：不加也不歸零（v0.1.7 F26）
+        const held = !short && o.overdue > 0 && plan.lines.some((l) => l.why === 'grace' && l.amount > 0)
+        expect(plan.overdue).toBe(short ? o.overdue + 1 : held ? o.overdue : 0)
         expect(plan.next.overdue).toBe(plan.overdue)
-        if (!short) expect(plan.next.arrears).toBe(0)
+        if (!short && !held) expect(plan.next.arrears).toBe(0)
         if (o.mult === 0) expect(plan.lines.filter((l) => l.kind === 'due').every((l) => l.amount === 0)).toBe(true)
         expect(plan.stopsAt === null).toBe(!short)
         // 收入不受倍率、停掉與寬限影響

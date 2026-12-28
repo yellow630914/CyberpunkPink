@@ -15,7 +15,7 @@ import type { QuestEntry } from './model'
 import { START_ACTION, questEntries, questEntry } from './model'
 import { tick } from './run'
 import { notYetLine, rogueNameOf, startBlock, startPending, startPlan } from './start'
-import { START_TAG, startStory } from './triggers'
+import { START_TAG, firstSteps, startStory } from './triggers'
 
 const OWNER = 'quest'
 /** 渡口搭話的觸發點（features/colony 的 TRIGGER_AI；只認名字） */
@@ -62,7 +62,9 @@ export function ferryTalkDraft(k: Kernel, state: GameState, rogue: string): Repo
     const plan = startPlan(k, state, open.id, 'rogue', undefined, HOW)!
     const text = `${rogueNameOf(k, open) ?? '牠'}開口了。「${plan.title}」開始了。`
     const beat: TimelineBeat = { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text, tag: START_TAG, data: { quest: open.id, via: 'rogue', how: HOW } }
-    return draftOf(state, START_ACTION, 'started', text, plan.changes, [beat], { narration: { story: startStory(questEntry(k, open.id)!) } })
+    const entry = questEntry(k, open.id)!
+    const next = firstSteps(k, state, entry, plan.changes)
+    return draftOf(state, START_ACTION, 'started', text, plan.changes, [beat], { narration: { story: startStory(entry), ...(next.length > 0 ? { next } : {}) } })
   }
   const line = notYetLine(k, state, lines[0]!.id, HOW)
   if (line === null) return null

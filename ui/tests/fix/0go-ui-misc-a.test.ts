@@ -102,6 +102,8 @@ describe('0fd K11 路線不露內部代號', () => {
     expect(trackChose(node('back_s1'), () => '')).toBe('你：現實')
     expect(trackChose(node('back_s1'), (id) => id)).toBe('你：現實')
     expect(trackChose(node(), () => 'x')).toBe('你：現實')
+    // 引擎給的名字優先（讀檔後畫面記的已經沒了）
+    expect(trackChose({ ...node('back_s1'), chose: { face: 'meat', branch: 'back_s1', name: '後門' } }, () => '')).toBe('你：現實・後門')
   })
   it('長局第二輪 B12：潛行、交涉沒過（照強攻走）寫明，過了的照舊', () => {
     const rolled = (roll: 'pass' | 'fail'): TrackNode => { const n = node('sneak'); return { ...n, chose: { ...n.chose!, roll } } }

@@ -41,12 +41,14 @@ class FactionsTest(unittest.TestCase):
         v = factions.validate(r)
         self.assertEqual(v['rejected'], {})
         got = {e['id']: e for e in r['entries']}
-        # 名單表每一列都轉了（簡稱不是（待補））；id、全名、簡稱都照表
+        # 名單表每一列都轉了（簡稱不是（待補））；id、全名照名單表，short 照 DATA 1.1 的短名（介面平常的叫法，不是矩陣標題的簡稱；v0.1.7 F19）
+        names = factions.short_names()
+        self.assertEqual([names[k] for k in ('kaleido', 'eden', 'angel', 'whisper', 'hizakura')], ['萬華鏡', '伊甸園', '天使急救', '牆語者', '緋櫻'])
         for row in rows:
             fid = row.by['id'].strip('`')
             if fid in got:
                 self.assertEqual(got[fid]['name'], md.strip_md(row.by['勢力']))
-                self.assertEqual(got[fid]['short'], md.strip_md(row.by['簡稱']))
+                self.assertEqual(got[fid]['short'], names[fid])
         self.assertEqual(len(got) + sum(1 for u in r['unresolved'] if u['class'] == 'design-pending'), len(rows))
         self.assertEqual(len(set(got)), len(got))
         self.assertTrue({e['class'] for e in got.values()} <= {'corp', 'street', 'public'})

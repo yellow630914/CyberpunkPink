@@ -86,10 +86,15 @@ function splitByHours(k: Pick<Kernel, 'content'>, h: Raw): { open: string[]; clo
   return closed.length === 0 ? null : { open, closed }
 }
 
-/** 跟著這個人走的提示：「平常：19:00～03:00 在半夢（中城段・北）；…」。沒有出沒表是 undefined。 */
-export function npcHint(k: Pick<Kernel, 'content' | 'timeRules'>, npc: string): string | undefined {
+/**
+ * 跟著這個人走的提示：「平常：19:00～03:00 在半夢（中城段・北）；…」。沒有出沒表是 undefined。
+ * 給了 only（街區 id）只寫他在那一塊的時段（開頭寫了地點的線：別的地方找到他也談不了）；他在那一塊只顧店的回 undefined（營業時間就是他的時段）。
+ */
+export function npcHint(k: Pick<Kernel, 'content' | 'timeRules'>, npc: string, only?: string): string | undefined {
   const e = k.content.hasKind('npc') ? (k.content.get('npc', npc) as { haunts?: unknown } | undefined) : undefined
-  const haunts = e && Array.isArray(e.haunts) ? e.haunts.filter(isRecord) : []
+  const all = e && Array.isArray(e.haunts) ? e.haunts.filter(isRecord) : []
+  const haunts = only === undefined ? all : all.filter((h) => h.block === only)
+  if (only !== undefined && haunts.every((h) => h.post === 'host')) return undefined
   const rows: string[] = []
   for (const h of haunts) {
     const day = weekdayText(h.weekday)

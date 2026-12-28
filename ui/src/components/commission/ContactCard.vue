@@ -11,7 +11,8 @@ import { useUi } from '../../stores/ui'
  */
 const e = useEngine()
 const ui = useUi()
-const c = computed(() => e.commission.contact())
+/** 事件（與選完的結果）、任務的結果開著時先讓：回應完再出現，不疊在一起蓋住「開戰」（v0.1.7 C9；設定、存讀檔也讓） */
+const c = computed(() => (ui.frontOpen || ui.systemOpen || e.event.view() !== null ? null : e.commission.contact()))
 async function pick(id: string) {
   const r = await e.commission.contactAct(id)
   if (r.status === 'refused') ui.toast(r.reason ?? '現在不能這樣選。', 'warn')

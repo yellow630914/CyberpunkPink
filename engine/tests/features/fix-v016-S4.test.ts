@@ -134,14 +134,14 @@ const HACK = 'cs_blind'
 
 describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
   const fight = nodeRaw('pth_pilot', '3')
-  const reason = (st: GameState): string | null => playBlock(g.k, st, 'netfight', fight)
+  const reason = (st: GameState): string | null => playBlock(g.k, st, 'netfight', { raw: fight })
 
   it('沒有甲板：原因寫進日誌的下一步', () => {
     const st = clone(g.state)
     withDeck(st, [])
     st.actors.pc!.ext.cyber = { pieces: [] }
     openAt(st, 'pth_pilot', '3')
-    expect(reason(st)).toBe('你沒有甲板，不能在內海戰鬥。')
+    expect(reason(st)).toBe('你沒有甲板，不能在內海戰鬥。甲板在櫻町電器街的二手甲板行買得到。')
     expect(logOpen(st, 'pth_pilot', '3').waiting).toContain('你沒有甲板，不能在內海戰鬥')
   })
 
@@ -158,7 +158,7 @@ describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
       const st = clone(g.state)
       withDeck(st, slots)
       openAt(st, 'pth_pilot', '3')
-      expect(reason(st)).toBe('你的甲板上沒有裝武器構裝，不能在內海戰鬥。')
+      expect(reason(st)).toMatch(/^你的甲板上沒有裝武器構裝，不能在內海戰鬥。(武器構裝在.+買得到。)?$/)
       expect(logOpen(st, 'pth_pilot', '3').waiting).toContain('沒有裝武器構裝')
     }
     const st = clone(g.state)
@@ -171,7 +171,7 @@ describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
   it('C 三 5：第一週的教學戰由中間人帶，沒裝武器構裝也打得了', () => {
     const st = clone(g.state)
     withDeck(st, [SHIELD])
-    expect(playBlock(g.k, st, 'netfight', nodeRaw('org_week1', '4a'))).toBeNull()
+    expect(playBlock(g.k, st, 'netfight', { raw: nodeRaw('org_week1', '4a') })).toBeNull()
   })
 })
 

@@ -14,7 +14,7 @@ import { capturable, scoreOf } from './board'
 import { actionCost, discardable, foePlanOf, openSet, prPoints, whenVars } from './foe'
 import type { FoePlan } from './foe'
 import type { Cell } from './model'
-import { CELL_NAME, EXT, OWNER, extValue, prActions, readWar } from './model'
+import { CELL_NAME, EXT, OWNER, extValue, firstOf, prActions, readWar } from './model'
 import { Run } from './run'
 import { whenHolds } from './when'
 
@@ -37,12 +37,12 @@ export interface FoePreview {
 }
 
 /**
- * 對手這一回合開始時合法的行動與可佔的格子（純函式；不是玩家的回合、等著回應、已經結束時是 null）。
+ * 對手這一回合開始時合法的行動與可佔的格子（純函式；不是玩家的回合、等著回應、已經結束、對手這一回合已經動過時是 null）。
  * 條件照「現在」的狀態算（結束回合只多記一句、預留的編輯點不影響對手），和對手回合一開始的狀態一樣；mimic 開放的招用同一顆固定的亂數算出來，和實際開放的是同一組。
  */
 export function foePreview(k: Kernel, state: GameState): FoePreview | null {
   const war = readWar(state)
-  if (!war || war.turn !== 'you' || war.pending !== undefined) return null
+  if (!war || war.turn !== 'you' || war.pending !== undefined || war.foe_done === true) return null
   const run = new Run(k, state, war, 'turn')
   const w = run.w
   const pts = prPoints(run)
@@ -70,7 +70,7 @@ export function foePreview(k: Kernel, state: GameState): FoePreview | null {
 export function foePlanText(k: Kernel, state: GameState): string {
   const w = readWar(state)
   if (!w || foePreview(k, state) === null) return ''
-  return `第 ${w.round}／${w.rounds} 回合結束，輪到對手「${w.foe.name}」（強度 ${w.foe.strength}）。議題：${w.topic.name}。比分：你 ${scoreOf(w, 'you')}、對手 ${scoreOf(w, 'foe')}；聲量：你 ${w.voice.you}、對手 ${w.voice.foe}；風向 ${w.wind}（正的偏你）。`
+  return `第 ${w.round}／${w.rounds} 回合結束，輪到對手「${w.foe.name}」（強度 ${w.foe.strength}）。議題：${w.topic.name}。比分：你 ${scoreOf(w, 'you')}、對手 ${scoreOf(w, 'foe')}；聲量：你 ${w.voice.you}、對手 ${w.voice.foe}；風向 ${w.wind}（正的偏你）。${w.round < w.rounds && firstOf(w.round + 1) === 'foe' ? '對手接連兩回合動：這一回合後手、下一回合先手。' : ''}`
 }
 
 /** 判讀的結果（picks）換成 endTurn 的 foe_plan。 */
@@ -105,7 +105,7 @@ export function installAi(k: Kernel): void {
       const faction = w.foe.faction && k.content.hasKind('faction') ? k.content.get('faction', w.foe.faction) : undefined
       const factionName = [faction?.short, faction?.name].find((n): n is string => typeof n === 'string' && n !== '')
       return {
-        context: { 對手: w.foe.name, ...(factionName ? { 對手的勢力: factionName } : {}), 議題: w.topic.name, 第幾回合: Number(ref.slice(at + 1)), 這一回合對手做了: [...(w.foe_state.last ?? [])] },
+        context: { 對手: w.foe.name, ...(factionName ? { 對手的勢力: factionName } : {}), 議題: w.topic.name, 第幾回合: Number(ref.slice(at + 1)), 對手剛做了: [...(w.foe_state.last ?? [])] },
         names: [...new Set([w.foe.name, ...(factionName ? [factionName] : []), ...(state.pc && state.actors[state.pc] ? [state.actors[state.pc]!.name] : [])])],
       }
     },

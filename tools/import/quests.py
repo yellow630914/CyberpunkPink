@@ -406,6 +406,11 @@ def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -
             return at, True
         probs.append(prob('dict-miss', where + '：at ' + s, f'地點種類 {kind}：名字不在 LAYOUTS 的{"要地" if kind == "site" else "任務區域"}（字典是 LAYOUTS 的 `st_`／`ar_` 標題；R7）'))
         return None, False
+    if kind == 'net':
+        # 群落（門町、湯屋街、標本館、後台、無燈海；v0.1.7 決定 10）：dict/quest_places.json 的 colony → net_site 的 id
+        cid = cx.places.d.get('colony', {}).get(re.split(r'[（(，,]', m.group(2))[0].strip())
+        if cid:
+            return {'where': 'net', 'net': cid}, True
     alts = cx.places.parse(s, cx.npc, cx.districts)
     if not alts:
         probs.append(prob('dict-miss', where + '：at ' + s, '地點對不到街區、設施、區或 npc（規則見 DATA 14.4「地點文字的對法」）'))
@@ -1142,6 +1147,10 @@ def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
         rew: dict = {}
         if effs:
             rew['effects'] = effs
+            # npc_desc 前面的那一句是走到結局時給玩家看的字（v0.1.7 F9；以前整句丟掉，結局只剩標題）
+            sents = [x.strip() for x in split_top(left, '。', keep_empty=False) if x.strip()]
+            if sents and not re.match(r'^\s*不立', sents[0]):
+                e['summary'] = sents[0]
         elif left:
             # 沒有 npc_desc 的結局（nb_ 線）：第一句是一句話（summary），其餘讀成報酬；「不立 `旗標`」是說明
             sents = [x for x in split_top(left, '。', keep_empty=False) if x.strip()]
@@ -1339,6 +1348,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     else:
         probs.append(prob('missing', qid, '沒有「**開頭**」'))
         e['start'] = {'kind': 'auto'}
+    cx.start_npc = e['start'].get('npc')   # 找你的那位（q_embed 判斷委託人是哪一邊；v0.1.7 D11）
     nodes: list = []
     prev_at = None
     for nd in sec.nodes:

@@ -154,7 +154,7 @@ export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?
   }
 }
 
-/** 攜帶格裡的武器：主武器、副武器、近戰的順序（背包裡已經不在的略過）。 */
+/** 攜帶格裡的武器：主武器、副武器、近戰的順序（背包裡已經不在的略過）。被別的功能佔掉的格也在裡面；要「這個人現在真的帶著的」用 heldWeapons。 */
 export function carriedWeapons(k: Kernel, state: GameState, gear: Gear): Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry; slot: string }> {
   const out: Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry; slot: string }> = []
   for (const slot of CARRY_SLOTS) {
@@ -166,10 +166,17 @@ export function carriedWeapons(k: Kernel, state: GameState, gear: Gear): Array<{
   return out
 }
 
-export function carriedBattleWeapons(k: Kernel, state: GameState, actor: string): BattleWeapon[] {
-  // 被別的功能佔掉的格（摺起來背著的機甲佔主武器格）：那一格的武器不帶進戰鬥
+/**
+ * 這個人現在真的帶著的武器：攜帶格裡的，扣掉被別的功能佔掉的格（摺起來背著的機甲佔主武器格：那一把留在背包，放下機甲就回來）。
+ * 戰鬥、給 AI 的隨身武器、被動效果、藏匿、掃描、別人看到的樣子、重量、角色頁都問這一份（fix-v017 F14：角色頁寫「露出來：霰彈槍」，戰鬥裡卻沒有）。
+ */
+export function heldWeapons(k: Kernel, state: GameState, actor: string): Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry; slot: string }> {
   const taken = new Set(slotsTaken(k, state, actor).map((t) => t.slot))
-  return carriedWeapons(k, state, gearOf(state, actor)).filter((w) => !taken.has(w.slot)).map((w) => buildWeapon(k, state, actor, w.stack, w.bp))
+  return carriedWeapons(k, state, gearOf(state, actor)).filter((w) => !taken.has(w.slot))
+}
+
+export function carriedBattleWeapons(k: Kernel, state: GameState, actor: string): BattleWeapon[] {
+  return heldWeapons(k, state, actor).map((w) => buildWeapon(k, state, actor, w.stack, w.bp))
 }
 
 // ---- 藏匿與掃描 ----
@@ -180,7 +187,7 @@ const byUid = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
  * 藏匿量（EQUIPMENT 6.1 節）＝ 基本量 ＋ 內藏槽 ＋ 戴著的每一個飾品的 conceal。
  * 基本量 ＝ 身上每一件設計圖的 conceal 裡最大的那個（佔外套格的那一件，外套敞開時先減半、無條件捨去、最少 1），一件都沒有就是 1。
  * 內藏槽 ＝ 身上每一件設計圖的 conceal_add 加起來（裝甲制服的 +2）：疊在上面，不取最大，外套敞開也不減半。
- * 要藏的是攜帶格裡的武器：照 size 由小到大（一樣大照 uid）一件一件放，加起來不超過藏匿量的藏好了（hidden），放不下的露在外面（shown）。
+ * 要藏的是攜帶格裡的武器（被機甲佔掉的格不算，heldWeapons）：照 size 由小到大（一樣大照 uid）一件一件放，加起來不超過藏匿量的藏好了（hidden），放不下的露在外面（shown）。
  * 大小 4 的藏不了（6.1 節的大小表，沒有例外）：藏匿量再大也一律露在外面，也不佔藏匿量。
  */
 export function concealment(k: Kernel, state: GameState, actor: string): { capacity: number; hidden: string[]; shown: string[] } {
@@ -199,7 +206,7 @@ export function concealment(k: Kernel, state: GameState, actor: string): { capac
   const hidden: string[] = []
   const shown: string[] = []
   let used = 0
-  for (const w of [...carriedWeapons(k, state, gear)].sort((a, b) => a.bp.size - b.bp.size || byUid(a.uid, b.uid))) {
+  for (const w of [...heldWeapons(k, state, actor)].sort((a, b) => a.bp.size - b.bp.size || byUid(a.uid, b.uid))) {
     if (w.bp.size < 4 && used + w.bp.size <= capacity) {
       hidden.push(w.uid)
       used += w.bp.size
@@ -217,7 +224,7 @@ export function concealment(k: Kernel, state: GameState, actor: string): { capac
 export function scanFinds(k: Kernel, state: GameState, actor: string, strength: number): string[] {
   if (!(strength >= 1)) return []
   const out: Array<{ uid: string; size: number }> = []
-  for (const w of carriedWeapons(k, state, gearOf(state, actor))) {
+  for (const w of heldWeapons(k, state, actor)) {
     if (strength < 2 && w.bp.size < 2) continue
     const parts = partsOf(k, w.stack)
     if (parts.length > 0 && parts.every((p) => partUnscannable(p.part))) continue

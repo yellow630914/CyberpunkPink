@@ -1,5 +1,6 @@
 // L6 功能 commission：載入警告（不擋載入；Feature.warnings）。一件一段一句。
 //   - 最後一段的目標是動手的檢定、資料卻寫了遭遇：那個遭遇不會放（COMMISSIONS 2.3 節）。
+//   - 遭遇指定的人（encounter_who）查不到：那一位照位階抽。
 //   - 委託自己寫的入口，進圖那一格在守衛的視線裡（COMMISSIONS 第 9 節；SITES 12.5 節「被看到」）：照站崗的距離。進圖那一步照樣先跳遭遇卡，只是不挑它。
 // 句子照 dev/adr/0111 第五節。
 
@@ -25,10 +26,21 @@ function holders(def: CommissionEntry, n: number, sheet: Sheet, post: string | u
   return out
 }
 
+/** 面的 encounter_who 寫了查不到的敵人（那一位會照位階抽；v0.1.8 G2）；沒有敵人功能的世界不查。 */
+function unknownWho(k: Kernel, def: CommissionEntry): string[] {
+  if (!k.content.hasKind('enemy') || !Array.isArray(def.stages)) return []
+  return def.stages.flatMap((st, i) => (['meat', 'net'] as const).flatMap((face) => {
+    const who = st?.faces?.[face]?.encounter_who
+    return (Array.isArray(who) ? who : []).filter((id) => typeof id === 'string' && !k.content.has('enemy', id))
+      .map((id) => `${KIND}/${def.id}：第 ${i + 1} 段的遭遇指定的 ${id} 查不到，那一位會照位階抽`)
+  }))
+}
+
 export function commissionWarnings(k: Kernel): string[] {
   const out: string[] = []
   for (const def of k.content.list<CommissionEntry>(KIND)) {
     const total = Array.isArray(def.stages) ? def.stages.length : 0
+    out.push(...unknownWho(k, def))
     def.stages?.forEach((st, i) => {
       const face = st?.faces?.meat
       if (!face || typeof face.map !== 'string') return

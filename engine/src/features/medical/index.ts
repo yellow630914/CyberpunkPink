@@ -55,12 +55,12 @@ export const medicalFeature: Feature = {
     // 被動效果：重的重創與手術後的休養
     k.passives.register(OWNER, 'wound', (state, actor) => woundPassives(k, state, actor), '傷勢')
 
-    // 效果 wound_heal：把重的重創拿掉（沒寫部位是全部）；身上沒有就落空
+    // 效果 wound_heal：把重的重創拿掉（沒寫部位是全部）；身上沒有就落空，沒寫部位的不提醒（全套照護順手處理，沒有重創不是少給；「重傷」是生命低於一半，不是重創；v0.1.7 F19）
     const presentParts = (e: WoundHealEffect, ctx: EffectStepCtx): WoundPart[] => (e.part ? [e.part] : [...WOUND_PARTS]).filter((p) => hasCond(ctx.state, ctx.actor, woundCondition(p)))
     k.effects.register<WoundHealEffect>({
       kind: 'wound_heal', owner: OWNER, ai: false,
       validate: (raw) => (raw.part === undefined || isWoundPart(raw.part) ? [] : [`part 要是 ${WOUND_PARTS.join('、')} 其中一個`]),
-      clamp: (e, ctx) => (presentParts(e, ctx).length > 0 ? { effect: e } : { effect: null, note: { from: e.part ?? 'all', to: null, limit: 'wound_heal', notice: '身上沒有那種重創，這一筆沒有算。' } }),
+      clamp: (e, ctx) => (presentParts(e, ctx).length > 0 ? { effect: e } : e.part === undefined ? { effect: null } : { effect: null, note: { from: e.part, to: null, limit: 'wound_heal', notice: '身上沒有那種重創，這一筆沒有算。' } }),
       toChanges: (e, ctx) => presentParts(e, ctx).map((p) => ({ op: 'actor.condition', id: ctx.actor, condition: woundCondition(p), remove: true })),
       describe: (e, ctx) => `重創處理好了：${presentParts(e, ctx).map((p) => WOUND_NAME[p]).join('、') || '沒有'}`,
     })

@@ -20,6 +20,8 @@ export const KIT_FLAG = 'kit_given:'
 export const KIT_WEAR_FLAG = 'kit_wear:'
 
 interface KitLine { id: string; qty: number }
+/** 讀檔補發的變更，與每個人一句「X帶著自己的Y。」 */
+interface KitFix { changes: Change[]; lines: string[] }
 
 /** 一位夥伴的 kit（格式不對的條目略過）。 */
 function kitOfNpc(k: Kernel, who: string): KitLine[] {
@@ -115,8 +117,11 @@ export function kitAfterJoin(k: Kernel, state: GameState, changes: readonly Chan
  * 把 kit 裡穿得上的衣物放進背包並穿上，立旗標 kit_wear。穿著格有任何一件、或被鎖著的人不動（玩家自己脫光的、立過旗標的，也不會再補）。
  * 不是報告，只回變更（和 world 的 repairStreetPosition 一樣）；沒有要補的是 undefined。
  */
-export function repairKitWear(k: Kernel, state: GameState): Change[] | undefined {
+export const repairKitWear = (k: Kernel, state: GameState): Change[] | undefined => wearFix(k, state)?.changes
+
+function wearFix(k: Kernel, state: GameState): KitFix | undefined {
   const out: Change[] = []
+  const lines: string[] = []
   for (const who of Object.keys(state.actors)) {
     if (who === state.pc || !state.flags[`${KIT_FLAG}${who}`] || state.flags[`${KIT_WEAR_FLAG}${who}`]) continue
     const g = gearOf(state, who)
@@ -124,16 +129,43 @@ export function repairKitWear(k: Kernel, state: GameState): Change[] | undefined
     const picks: WearPick[] = []
     const used = new Set<string>()
     const given: Change[] = []
+    const names: string[] = []
     for (const { id, qty } of kitOfNpc(k, who)) {
       if (gearBlueprint(k, id) || !k.content.has('item', id)) continue
       const w = wearOf(k, id, id)
       if (!w || !w.slots.every((s) => !(g[w.group] as Record<string, string | undefined>)[s] && !used.has(`${w.group}:${s}`))) continue
       given.push(...giveChanges(k, id, qty, `kit_${who}_`, 0))
       picks.push(w)
+      names.push(k.content.get<ItemEntry>('item', id)?.name ?? id)
       for (const s of w.slots) used.add(`${w.group}:${s}`)
     }
     if (picks.length === 0) continue
     out.push(...given, ...wearChanges(picks, who), { op: 'flag', key: `${KIT_WEAR_FLAG}${who}`, value: true })
+    lines.push(`${entryWho(state, who)}身上穿著${[...new Set(names)].join('、')}。`)
   }
-  return out.length > 0 ? out : undefined
+  return out.length > 0 ? { changes: out, lines } : undefined
+}
+
+/**
+ * 舊存檔的補發（v0.1.7 F26；掛 save.loaded）：在名冊上、卻從來沒給過起始裝備（沒有 kit_given）的夥伴，照進名冊那一次的規矩補一次。
+ * 沒有的話潛網者在現實戰裡兩手空空，每回合什麼都不做。格子已經有東西的不蓋掉，多的留在背包。不是報告，只回變更。
+ */
+export const repairKit = (k: Kernel, state: GameState): Change[] | undefined => kitFix(k, state)?.changes
+
+function kitFix(k: Kernel, state: GameState): KitFix | undefined {
+  if (!k.conditions.kinds().includes('in_roster')) return undefined
+  const joined = Object.keys(state.actors).filter((who) => who !== state.pc && !state.flags[`${KIT_FLAG}${who}`]
+    && k.conditions.test({ kind: 'in_roster', who } as never, { state, stats: k.stats, timeRules: k.timeRules }))
+  const out = kitAfterJoin(k, state, joined.map((who) => ({ op: 'roster.join', who }) as Change))
+  return out ? { changes: out.flatMap((r) => r.changes), lines: out.map((r) => r.outcome.summary) } : undefined
+}
+
+/**
+ * 讀檔修復的報告（save.repair）加寫補給了誰（掛 report.before；v0.1.8 G4）：不寫的話紀錄只有「得到 通用手槍框 初版 ×1」，看起來像主角拿到。
+ * 和 save.loaded 那一刻同一份狀態、同一個算法，所以寫的就是補的那幾樣。
+ */
+export function repairKitLines(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
+  if (draft.action !== 'save.repair') return undefined
+  const lines = [wearFix(k, state), kitFix(k, state)].flatMap((x) => x?.lines ?? [])
+  return lines.length > 0 ? { changes: [], lines } : undefined
 }

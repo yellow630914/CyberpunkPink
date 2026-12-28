@@ -540,7 +540,7 @@ describe('開戰（SITES 12.5 節「用哪個遭遇點」；COMMISSIONS 2.3 節�
       return { cover: game.battle!.cover.foe.map((c) => c.level), spot: (game.battle!.origin.ext as { spot?: string }).spot }
     }
     expect(run()).toEqual({ cover: [1, 1, 2, 2], spot: '!1' }) // G1 在開放座位：同一區的遭遇點 !1（密）
-    expect(run('!2')).toEqual({ cover: [2, 2, 1, 1], spot: '!2' }) // 指定 !2（一邊倒），不管保全站在哪一區
+    expect(run('!2')).toEqual({ cover: [0, 2, 1, 1], spot: '!2' }) // 指定 !2（一邊倒），不管保全站在哪一區
     expect(run('!9')).toEqual({ cover: [1, 1, 2, 2], spot: '!1' })
   })
 

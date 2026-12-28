@@ -12,9 +12,18 @@ import type { WorldProblem } from '../world/types'
 
 /** 整條檢查之後自動回送幾輪（之後交給玩家按「請 AI 再修一次」）。 */
 export const DESIGNER_FEEDBACK_MAX = 1
-/** 目錄裡敵人、候選物品最多幾筆（照 id 排序取前面的）。 */
+/** 目錄裡敵人、候選物品最多幾筆（敵人先放一般雜兵再截，物品各分類平均；catalog.ts 的 enemyRows、itemRows）。 */
 export const DESIGNER_ENEMIES_MAX = 30
 export const DESIGNER_ITEMS_MAX = 30
+/**
+ * 點名的人的介紹最多幾個字（SD-1；拿正式世界量過）：第一位 2,200（最長的內建條目 2,064 字，全文都放得下）；
+ * 其他人 900（內建的條目前兩段是外貌與穿著，900 字讓八成的人讀得到個性、想要什麼、怕什麼）。
+ */
+export const DESIGNER_INTRO_FIRST = 2200
+export const DESIGNER_INTRO_REST = 900
+/** 點名的人已經有的任務線最多列幾條（正式世界最多的人是 8 條），名稱與摘要各最多幾個字。 */
+export const DESIGNER_PERSON_QUESTS = 8
+export const DESIGNER_QUEST_LINE = 60
 /** 候選物品的分類（v1 不讓 AI 挑零件；dev/work/quest-designer-eval.md 第 2 節）。 */
 export const DESIGNER_ITEM_CATEGORIES: readonly string[] = ['consumable', 'misc', 'accessory']
 
@@ -41,8 +50,14 @@ export interface QuestDesign {
   settings: DesignerSettings
   /** 照玩家選的區切好的目錄（startDesign 切；之後每一階段都用同一份） */
   catalog: DesignerCatalog
+  /** 在系列裡的任務線：請求的 <series>（shell 的 seriesBrief；dev/adr/0141）。單獨起草沒有這一格；草稿不存它，系列那邊每次跑之前照最新的大綱放 */
+  series?: string
+  /** 在系列裡、有別件接在這條任務失敗之後：失敗的結局走不到算錯（沒有這一格只提醒）。和 series 一樣，跑之前才放、草稿不存 */
+  needsFail?: boolean
   outline: DesignerOutline | null
   nodes: DesignerNode[] | null
+  /** 任務點那一階段跑到一半（分批時前幾批寫好了、後面的還沒）：這一輪寫好的那幾點；接著跑時只送剩下的批。整階段跑完或大綱換了就沒有 */
+  partial?: DesignerNode[]
   /** 報酬那一階段列出的結果格（照大綱與任務點算） */
   slots: DesignerSlot[]
   rewards: DesignerSlotReward[] | null
@@ -70,6 +85,10 @@ export interface DesignerRunOpts {
   signal?: AbortSignal
   /** 用量紀錄的存檔 id（同 runPromptReview） */
   save?: string
+  /** runRest 只跑報酬（任務點一個字都不動） */
+  only?: 'rewards'
+  /** 每寫好一段（大綱、一批任務點、報酬）就交一份目前的稿：介面存草稿，關掉頁面也不會丟掉已經寫好的 */
+  onDraft?: (d: QuestDesign) => void
   /** 每一次送出前通知（介面顯示「正在寫任務點（第 2／3 批）」） */
   onProgress?: (p: { stage: DesignerStage; batch: number; batches: number; feedback: boolean }) => void
 }

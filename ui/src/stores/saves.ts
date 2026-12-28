@@ -21,7 +21,7 @@ import { autoId, migrateLegacy, saveStorage, slotId, type SaveOp, type SaveRow }
  * 讀不到不等於沒有：啟動時讀失敗（loadError），下一次寫入前先重讀一次，仍讀不到就不寫（不然會蓋掉看不見的舊存檔）。
  */
 /**
- * 「最近一局」（0f7）：正在玩的這一局，每做一件事就自動寫一份（節流），正文一寫好就立刻寫，重新整理或關分頁也寫（pagehide）。
+ * 「最近一局」（0f7）：正在玩的這一局，每做一件事就自動寫一份（節流），正文一寫好、存檔一讀進來就立刻寫，重新整理或關分頁也寫（pagehide）。
  * 只是走路的話停下來才寫，一直走最久 WALK_MAX_MS 寫一次（v0.1.5 Q6）；換頁、手動與快速存檔、匯出之前先把還沒寫的寫進去。
  * 標題的「繼續」讀這一格——接上次在玩的同一個角色，不是任何一格存檔時間最新的（對照 Elondia 的 resume／繼續）。
  * 自己一格，不進自動輪替、不佔手動格；存的是完整存檔，所以讀檔對話框也能讀它。
@@ -327,9 +327,16 @@ export const useSaves = defineStore('saves', () => {
   }
   let dirty = false
   // 剛寫回報告的正文（第一次寫好、重寫、續寫、背景的文字槽）不等節流：重開之後補不回來，寫完馬上關掉就沒了。串流的字不進引擎的狀態，不會每一段都存。
-  // 換了一局（讀檔、開新局）裡的正文不是剛寫的，照舊節流。
+  // 換了一局裡的正文不是剛寫的：開新局照舊節流（要先備份上一局），讀檔另外立刻寫（justLoaded）。
   const runKey = (): string => `${e.loadSeq}/${e.newGameSeq}`
   let run = runKey()
+  let loaded = e.loadSeq
+  /** 剛讀進一份存檔（v0.1.7 F19）：不等節流就寫。不然讀完馬上重新整理，「繼續」會回到讀檔之前的那一局 */
+  const justLoaded = (): boolean => {
+    if (e.loadSeq === loaded) return false
+    loaded = e.loadSeq
+    return true
+  }
   const newText = (now: GameState, was: GameState): boolean => {
     const same = runKey() === run
     run = runKey()
@@ -341,11 +348,12 @@ export const useSaves = defineStore('saves', () => {
   let others = e.beyondWalk
   watch(() => e.state, (now, was) => {
     const text = newText(now, was)
+    const load = justLoaded()
     const walked = others === e.beyondWalk
     others = e.beyondWalk
     if (!e.hasCharacter) return
     dirty = true
-    if (text) { void flushCurrent(); return }
+    if (text || load) { void flushCurrent(); return }
     if (!walked) { soon ??= later(CURRENT_THROTTLE_MS); return }
     // 前面還有走路以外的沒寫：照那一次的時間，這一步跟著寫進去
     if (soon !== undefined) return

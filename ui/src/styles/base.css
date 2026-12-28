@@ -182,3 +182,20 @@ kbd, .kbd { display: inline-grid; place-items: center; min-width: 1.6em; padding
   .hint::before, button.switch::before, button.sw::before, .snd-sw::before, .spot::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: 40px; transform: translate(-50%, -50%); }
   kbd, .kbd, .by-key { display: none !important; }
 }
+
+/* ---- 手機橫放的地圖（v0.1.7） ----
+   .mapfit 是放地圖的那一塊：左邊地圖、中間方向鍵、右邊說明（.mapinfo：地名、狀況、指路、任務；.mapmore：目標、直播列、擺設的工具）；窄的橫放說明排在方向鍵下面。說明再長也不會把地圖與方向鍵往下推。
+   其餘的（圖例）排在下面一整排。--map-side：地圖右邊除了方向鍵還要留的寬（px；GridMap 量）。 */
+@media (--bp-phone-low) {
+  .mapfit { --map-side: 12; display: grid; grid-template: "map keys" auto "map info" auto "map more" 1fr / auto minmax(0, 1fr); gap: 0 var(--space-4); align-items: start; }
+  .mapfit > * { grid-column: 1 / -1; min-width: 0; }
+  .mapfit > .mapinfo { grid-area: info; }
+  .mapfit > .mapinfo .tag { white-space: normal; }
+  .mapfit > .mapmore { grid-area: more; }
+  .mapfit:has(> .gm-wrap) > .mapinfo { margin-top: var(--space-3); }
+  .mapfit:not(:has(> .gm-wrap)) > :is(.mapinfo, .mapmore) { grid-area: auto; grid-column: 1 / -1; }
+}
+@media (--bp-phone-low) and (min-width: 780px) {
+  .mapfit { --map-side: 230; grid-template: "map keys info" auto "map keys more" 1fr / auto auto minmax(0, 1fr); }
+  .mapfit:has(> .gm-wrap) > .mapinfo { margin-top: 0; }
+}

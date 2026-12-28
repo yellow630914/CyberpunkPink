@@ -85,6 +85,7 @@ tools/import/
   world_trade.py        TRADE 2 → shop_type（含 `_cash` 變體）；街區的商店設施 → shop（IMP-30）
   world_life.py         DOWNTIME 4.1、4.1a、7.2；EVENTS_CITY 打工階段表 → job、residence（IMP-30）
   world_people.py       NPCS 1.5 → npc 骨架；DISTRICTS 12 → fixer（IMP-30）
+  npc_stats.py          NPCS 第 15 節 → npc 的 attrs、skills（每一位都要有一列，缺了就整支失敗；fix-v017 F1）
   build_slice_c.py      out/slice-c.pack.json（切片 C 十種）與 out/slice-abc-lore.pack.json（A＋世界書＋B＋C）（IMP-30）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）

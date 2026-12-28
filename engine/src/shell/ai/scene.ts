@@ -28,7 +28,7 @@ import type { RecipeItem, RecipeTune } from './recipe'
 import { charsOf, countOf, eachOf, fieldsOf } from './recipe'
 
 /** 黏著的場景層最多幾塊，超過就重排（暫定；Anthropic 往回找 20 塊）。 */
-export const SCENE_MAX_BLOCKS = 12
+export const SCENE_MAX_BLOCKS = 16
 /** 世界書開著時，場景層的字數上限另加這麼多（觸發的條目）。 */
 export const SCENE_LORE_CHARS = 4_000
 /** 寫正文的任務：場景層只放這一段涉及的人（who），不拿旁邊的路人補滿名額（L9 ⑤a；路人在 `here` 的「身邊」已經有名字與身分）。 */
@@ -102,7 +102,8 @@ export const sceneBodyChars = (text: string): number => Array.from(text.split('\
  * 排場景層（純函式；PROMPTS 3.5 節「排法與黏著」）：
  * 1. 不黏著：照挑到的順序，全部是 new。
  * 2. 黏著、沒有備忘或鍵不同：同 1，rebuilt。
- * 3. 黏著、鍵相同：備忘裡的每一筆照原本的順序留著（這一次沒挑到也留著，字用 o.read 重讀；讀不到了就整個重排），新挑到的照挑到的順序接在後面。
+ * 3. 黏著、鍵相同：備忘裡的每一筆照原本的順序留著（這一次沒挑到也留著，字用 o.read 重讀；讀不到了就整個重排；
+ *    世界書的例外：這一次沒有送的〔讓位給這場的對象、揭露條件變了〕只拿掉那一塊，前面的不動，v0.1.7），新挑到的照挑到的順序接在後面。
  * 4. 3 的結果合計超過 o.chars 或超過 o.blocks 塊：照 2 重排一次。
  */
 export function planScene(memo: SceneMemo | undefined, picked: { key: string; items: readonly SceneItem[] }, o: { sticky: boolean; chars: number; blocks: number; read(item: { kind: SceneBlockKind; ref: string }): string | null }): ScenePlan {
@@ -120,7 +121,7 @@ export function planScene(memo: SceneMemo | undefined, picked: { key: string; it
     if (seen.has(id(m))) continue
     seen.add(id(m))
     const text = now.get(id(m))?.text ?? o.read(m)
-    if (text === null || text === undefined) return fresh(true)
+    if (text === null || text === undefined) { if (m.kind === 'lore') continue; return fresh(true) }
     blocks.push({ kind: m.kind, ref: m.ref, text, status: 'kept' })
   }
   for (const i of picked.items) if (!seen.has(id(i))) { seen.add(id(i)); blocks.push({ ...i, status: 'new' }) }

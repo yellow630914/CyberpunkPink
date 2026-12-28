@@ -26,8 +26,6 @@ const alertOpen = ref(false)
 const confirmRetreat = ref(false)
 const typeName = computed(() => (v.value ? e.contentName('commission_type', v.value.kind) ?? v.value.kind : ''))
 const showTrace = computed(() => (v.value ? hasNetStage(v.value) : false))
-const seenBranch: Record<string, string> = {}
-const branchName = (id: string): string => { const b = v.value?.branches.find(x => x.id === id); if (b) seenBranch[id] = b.name; return b?.name ?? seenBranch[id] ?? '' }
 
 async function breathe() {
   const r = await e.commission.breathe()
@@ -50,7 +48,7 @@ async function retreat() {
       <span class="tag hot">主面 {{ FACE_LABEL[v.main] }}</span>
       <span v-for="c in conditionNames(v.conditions)" :key="c" class="tag warn-t">{{ c }}</span>
       <span class="grow" />
-      <div class="rail" data-run-rail><StageTrack :track="v.track" :branch-name="branchName" /></div>
+      <div class="rail" data-run-rail><StageTrack :track="v.track" /></div>
       <button type="button" class="stg" data-run-stage :aria-expanded="railOpen" @click="railOpen = !railOpen">第 {{ Math.min(v.stage, v.stages) }}／{{ v.stages }} 段</button>
     </div>
     <p v-if="railOpen" class="stagebox" data-run-stage-info><b>{{ v.stageName }}</b><template v-if="v.brief !== v.stageName">：{{ v.brief }}</template></p>
@@ -59,8 +57,8 @@ async function retreat() {
         <TrackBar :value="v.alert.value" :max="100" color="var(--warn)" label="警戒" :marks="[v.alert.reinforce, 100]" />
       </button>
       <div v-if="showTrace" class="trace" data-trace :data-value="v.trace.value">
-        <TrackBar :value="v.trace.value" :max="100" color="var(--net)" label="追蹤度" :marks="v.trace.marks" />
-        <small v-if="v.trace.peak > v.trace.value" class="t-fine">到過 {{ traceText(v.trace.peak) }}</small>
+        <TrackBar :value="v.trace.value" :max="100" color="var(--net)" label="追蹤度" :marks="v.trace.marks" :text="v.trace.value < 0 ? traceText(v.trace.value) : undefined" />
+        <small v-if="v.trace.peak > Math.max(0, v.trace.value)" class="t-fine">到過 {{ traceText(v.trace.peak) }}</small>
       </div>
       <span class="links" data-run-links>
         <span v-for="l in v.links" :key="l.id" class="kc" :class="[linkKind(l.type).tone, { used: l.used }]" :title="l.name">{{ l.name }}</span>
@@ -115,5 +113,11 @@ async function retreat() {
 /* 手機橫放：抬頭排成一列，高度留給地圖；展開的與確認排在下面 */
 @media (--bp-phone-low) {
   .alertbtn, .trace { flex: 1 1 90px; min-width: 90px; }
+}
+/* 窄的橫放（寬不到 780）：名字縮成「…」（地圖上面有全名）、主面收起來，才排得成一排 */
+@media (--bp-phone-low) and (max-width: 780px) {
+  .nm { flex: 1 1 64px; min-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row1 .tag { display: none; }
+  .alertbtn, .trace { flex-basis: 76px; min-width: 76px; }
 }
 </style>

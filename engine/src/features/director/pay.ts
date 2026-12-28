@@ -5,8 +5,9 @@ import type { Degree } from '../../core'
 import type { OptionDef } from './body'
 import { outcomeList } from './body'
 
-/** loss：沒有金額門檻、直接扣的（畫面寫「現金晶片 −30」）；沒有這個欄位的是要付得起才選得了的（「付 現金晶片 30」） */
-export interface OptionPay { wallet: 'cash' | 'cred'; amount: number; loss?: true }
+/** loss：沒有金額門檻、直接扣的（畫面寫「現金晶片 −30」）；沒有這個欄位的是要付得起才選得了的（「付 現金晶片 30」）。
+ *  up_to：每一種結果都扣、金額不一樣時最多會扣的（畫面寫「付 現金晶片 30～80」；v0.1.7 F19）；金額都一樣就沒有這個欄位 */
+export interface OptionPay { wallet: 'cash' | 'cred'; amount: number; up_to?: number; loss?: true }
 type PayOption = Pick<OptionDef, 'need' | 'check' | 'outcomes'>
 
 const WALLETS = ['cash', 'cred'] as const
@@ -18,10 +19,14 @@ const taken = (list: Array<Record<string, unknown>>, wallet: OptionPay['wallet']
 
 const gated = (o: PayOption): boolean => [o.need].flat().some((c) => isRecord(c) && c.kind === 'money')
 
-/** 選了這個選項、不論擲到哪一種成功程度都會扣的錢（各種成功程度裡最少的）；不是每一種結果都扣的，是空的 */
+/** 選了這個選項、不論擲到哪一種成功程度都會扣的錢（各種成功程度裡最少的；最多的另寫 up_to）；不是每一種結果都扣的，是空的 */
 function always(o: PayOption): OptionPay[] {
   const lists = (o.check !== undefined ? DEGREES : [null]).map((d) => outcomeList(o, d))
-  return WALLETS.map((wallet) => ({ wallet, amount: Math.min(...lists.map((l) => taken(l, wallet))) })).filter((p) => p.amount > 0)
+  return WALLETS.map((wallet) => {
+    const all = lists.map((l) => taken(l, wallet))
+    const [amount, most] = [Math.min(...all), Math.max(...all)]
+    return { wallet, amount, ...(most > amount ? { up_to: most } : {}) }
+  }).filter((p) => p.amount > 0)
 }
 
 /**

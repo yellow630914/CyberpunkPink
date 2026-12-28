@@ -126,7 +126,7 @@ class PackScan(unittest.TestCase):
         self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['xp'], 60)
         self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['effects'], [{'kind': 'favor', 'key': 'nectar', 'amount': 20}, {'kind': 'item', 'id': 'part_cultured_muscle_manifold_bloom_prototype', 'qty': 1}])   # 0mf：答應的零件真的給
         h = ends[('rg_headmaid', 'end_master')]['reward']
-        self.assertEqual(h['text'], '女僕長之後在你的港灣房間打理一切。')   # 0mf：給不了的原型調校不再宣稱
+        self.assertEqual(h['text'], '內海裡你自己的那間港灣房間，從今天起由女僕長打理。')   # 0mf：給不了的原型調校不再宣稱；v0.1.7 F6：改成當場看得到的一句
         self.assertEqual(h['xp'], 35)
 
 

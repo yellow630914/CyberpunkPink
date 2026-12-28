@@ -20,13 +20,14 @@
 
 import type { Change, Feature, GameState, Kernel } from '../../core'
 import { ContentError, clone } from '../../core'
-import { questCast } from './cast'
+import { questRelateCast } from './cast'
 import { allQuestProblems, questProblems, questWarnings } from './check'
 import { installFerryTalk } from './ferry'
 import { counterFixups, installCounters } from './counters'
 import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
 import type { Orphan } from './model'
 import { installLegend } from './legend'
+import { installLostWindow, lostWindow } from './lost'
 import { LEAVE_ACTION, SEEN_ACTION, installRun } from './run'
 import { installStart } from './start'
 import { installTips } from './tips'
@@ -37,7 +38,7 @@ export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry,
 export { allOf, convertEffect, convertEffects, convertFeed, convertOutcome, convertRequires, EFFECT_ARGS, EFFECT_DEFAULTS, emptyOutcome, requiresHold, requiresWhy } from './convert'
 export type { Outcome } from './convert'
 export { canComplete, compileQuest, questProblems, questWarnings } from './check'
-export { questCast } from './cast'
+export { questCast, questRelateCast } from './cast'
 export { counterChanges, counterFixups } from './counters'
 export { TAGLESS, checksTags, notYetLine, rogueNameOf, startBlock, startPending, startPlan } from './start'
 export type { StartHow, StartPlan } from './start'
@@ -52,9 +53,9 @@ export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMar
 export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, NextNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,
-  actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, seeQuest, tick, useId, waitingOn, windowOf, windowView,
+  actNode, currentMapKind, endingDraft, leaveNode, openNode, parseUseId, questHere, questUses, targetIds, seeQuest, tick, useId, waitingOn, windowOf, windowView,
 } from './run'
-export type { CheckView, WindowOptionView, WindowView } from './run'
+export type { CheckView, OpinionPick, WindowOptionView, WindowView } from './run'
 export { deadlineView, remainingDays } from './deadline'
 export type { DeadlineView } from './deadline'
 export { availability, hereMatches, NO_PLAY } from './nodes'
@@ -63,11 +64,14 @@ export type { Variant } from './legend'
 
 /**
  * 讀檔修復的孤兒：進度引用的線在現在的資料裡沒有 → 整筆搬到 orphans；線還在、進行中的任務點不在 → 只搬那一點的狀態與選擇。
- * 不崩、不進日誌（日誌只增不改）。回傳變更；沒有東西要搬是 []。
+ * 開著的視窗指到的線或任務點不在的，視窗一起收掉（lost.ts）：不然活動 quest 一直擋著，視窗又畫不出來。
+ * 不崩、不進日誌（日誌只增不改）。回傳變更；沒有東西要搬、要收是 []。
  */
 export function orphanChanges(k: Kernel, state: GameState): Change[] {
   const store = readStore(state)
   const moved: Orphan[] = []
+  const lost = lostWindow(k, store) !== null
+  if (lost) delete store.window
   for (const from of ['active', 'done', 'closed'] as const) {
     for (const id of Object.keys(store[from])) {
       const e = questEntry(k, id)
@@ -88,7 +92,7 @@ export function orphanChanges(k: Kernel, state: GameState): Change[] {
       }
     }
   }
-  if (moved.length === 0) return []
+  if (moved.length === 0 && !lost) return []
   store.orphans.push(...moved)
   return [storeChange(store)]
 }
@@ -107,6 +111,7 @@ export const questFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: COUNTER_KIND, owner: OWNER, overridable: true, validate: counterProblems })
     installCounters(k)
+    installLostWindow(k)
     installStart(k)
 
     k.hooks.on('game.new', OWNER, ({ state }) => {
@@ -136,7 +141,7 @@ export const questFeature: Feature = {
       k.hooks, 'world.enter_facility.allow', OWNER, ({ state, block, facility }) => questMarkers(k, state, { block, facility }).length > 0 || undefined)
     // 任務的報告這一次的對象（0cn；dev/adr/0091）：外殼寫正文的 people 與 <bystanders> 的排除、草稿鏈的算關係都問 relate.cast
     k.hooks.on('relate.cast', OWNER, (q) => {
-      const ids = questCast(k, q.state, q.draft)
+      const ids = questRelateCast(k, q)
       return ids.length > 0 ? ids : undefined
     })
     // 傳奇終幕的選版（M6-legend）：撤退與失敗回到入口時把快照裡的 picked 拿掉

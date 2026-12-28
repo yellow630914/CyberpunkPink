@@ -48,12 +48,13 @@ import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, commissionRules, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
-import { achieved, alertRiseChanges, enterDraft, finish, goalView, milestone, preMapAlertChanges, pressureDraft } from './run'
+import { achieved, alertRiseChanges, contactPending, enterDraft, finish, goalView, milestone, preMapAlertChanges, pressureDraft } from './run'
 import { questBonusOf, questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
 import { reportWhere } from './place'
+import { namedRef } from './guards'
 
 export {
   ACTIVITY, BRANCH_KINDS, BRANCH_KIND_NAME, branchName, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
@@ -189,6 +190,12 @@ export const commissionFeature: Feature = {
       return run && run.map && state.maps.at?.map === run.map && grade !== undefined ? { grade } : undefined
     }) as never)
 
+    // 內海面守閘門的那一場指定的人（face.net 的 encounter_who；v0.1.8 G2）：netrun 生成時每一位問一次；只認名字，不 import netrun
+    onHook('netrun.foe_ref', OWNER, (({ state, origin, setup, guard, last, index, ref }: { state: GameState; origin?: { by?: unknown }; setup: Record<string, unknown>; guard: boolean; last: boolean; index: number; ref: { grade?: unknown } }) => {
+      if (origin?.by !== OWNER || !guard || !last || !Array.isArray(setup.encounter_who)) return undefined
+      return namedRef(k, state, setup.encounter_who[index], typeof ref.grade === 'number' ? ref.grade : 1, 'net')
+    }) as never)
+
     // 任務線掛點 quest.pay_preview（0i8）：接下內嵌的委託之前，畫面要顯示報酬與預付；只認名字，不 import quest
     onHook('quest.pay_preview', OWNER, (({ commission, terms }: { commission: string; terms?: Record<string, unknown> }) => {
       const def = k.content.get<Run['def']>(KIND, commission)
@@ -223,7 +230,7 @@ export const commissionFeature: Feature = {
         if (out.length > 0) return out
         // 進圖那一刻目標就已經達成（0la-A：接著上一段走，這裡的守衛前面已經打倒了、人就在 ★ 旁邊；或人已經站在要走到的地方）：直接接里程碑，不必再動一步
         // （進圖那一步有事（被看到）時，那一份報告套用之後下面照舊會問）
-        if (!state.battle && achieved(k, state, run)) return [milestone(k, state)]
+        if (!state.battle && !contactPending(state, run) && achieved(k, state, run)) return [milestone(k, state)]
         return undefined
       }
       if (run.step === 'done') return report.action === 'commission.finish' ? undefined : [finish(k, state)]
@@ -234,7 +241,8 @@ export const commissionFeature: Feature = {
       // 一起回兩份的話，pressure 底下的那一輪已經接過 milestone，後面那一份會再結算一次同一個階段
       const pressure = pressureDraft(k, state, run)
       if (pressure) return [pressure]
-      if (achieved(k, state, run)) return [milestone(k, state)]
+      // 「要先動手嗎」還沒選：不先結算（人被指到守衛旁邊、那一格剛好就是目標時，仗還沒決定要不要打；v0.1.7 重驗）
+      if (!contactPending(state, run) && achieved(k, state, run)) return [milestone(k, state)]
     })
   },
 

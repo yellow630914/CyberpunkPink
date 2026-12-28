@@ -108,6 +108,8 @@ export interface FixerRules {
   /** 借人：價錢 = 等級² × borrow_base × borrow_mult（COMMISSIONS 6.5：出場費的 1.5 倍） */
   borrow_base: number
   borrow_mult: number
+  /** 出場費的總額上限：談好的報酬的幾成（隊伍與付錢請的輔助面加起來；借人不算；NPC_SYSTEM 10.5） */
+  fee_cap: number
   /** 分紅：主角（老闆）拿幾份（NPC_SYSTEM 10.5：多拿一份，總共兩份） */
   boss_shares: number
   /** 每一面最多請幾個人（COMMISSIONS 6.5） */
@@ -182,7 +184,7 @@ export function cleanExtra(x: unknown): RewardExtra | undefined {
 export const DEFAULT_FIXER_RULES: FixerRules = {
   pay_cred: 0.85, pay_favor: 0.7, hostility_cred: 2, haggle_dc_base: 13, haggle_success: 0.05, haggle_critical: 0.1,
   scout_minutes: 240, scout_dc_base: 10, scout_dc_per_grade: 2, scout_hard_from: 4, scout_hard_plus: 1, scout_alert: 15, intel_per_grade: 300,
-  rating_bonus: { S: 0.2, A: 0.1, B: 0, C: -0.1 }, rep_same: 2, rep_higher: 4, rep_lower: 0, rep_top: 1, rep_failed: -3, rep_abandon: -5, rep_abandon_early: -2, borrow_base: 200, borrow_mult: 1.5, boss_shares: 2, aux_max: 2,
+  rating_bonus: { S: 0.2, A: 0.1, B: 0, C: -0.1 }, rep_same: 2, rep_higher: 4, rep_lower: 0, rep_top: 1, rep_failed: -3, rep_abandon: -5, rep_abandon_early: -2, borrow_base: 200, borrow_mult: 1.5, fee_cap: 0.25, boss_shares: 2, aux_max: 2,
   bond_dc_base: 20, bond_affinity_step: 5, bond_loyalty: 70, trip_affinity: 2, trip_loyalty: 2, favor_done: 3, favor_top: 2, hostile_budget: 1, hostile_alert: 20,
 }
 
@@ -198,7 +200,7 @@ const RULE_FIELDS: Array<[RuleKey, number, number, boolean]> = [
   ['pay_cred', 0, 1, false], ['pay_favor', 0, 1, false], ['hostility_cred', 0, 100, true], ['haggle_dc_base', 0, 40, true], ['haggle_success', 0, 1, false], ['haggle_critical', 0, 1, false],
   ['scout_minutes', 0, 100000, true], ['scout_dc_base', 0, 40, true], ['scout_dc_per_grade', 0, 10, true], ['scout_hard_from', 1, 20, true], ['scout_hard_plus', 0, 10, true],
   ['scout_alert', 0, 100, true], ['intel_per_grade', 0, 100000, true],
-  ['rep_same', -100, 100, true], ['rep_higher', -100, 100, true], ['rep_lower', -100, 100, true], ['rep_top', -100, 100, true], ['rep_failed', -100, 100, true], ['rep_abandon', -100, 100, true], ['rep_abandon_early', -100, 100, true], ['borrow_base', 0, 100000, true], ['borrow_mult', 0, 10, false], ['boss_shares', 1, 10, true], ['aux_max', 1, 2, true],
+  ['rep_same', -100, 100, true], ['rep_higher', -100, 100, true], ['rep_lower', -100, 100, true], ['rep_top', -100, 100, true], ['rep_failed', -100, 100, true], ['rep_abandon', -100, 100, true], ['rep_abandon_early', -100, 100, true], ['borrow_base', 0, 100000, true], ['borrow_mult', 0, 10, false], ['fee_cap', 0, 10, false], ['boss_shares', 1, 10, true], ['aux_max', 1, 2, true],
   ['bond_dc_base', 0, 40, true], ['bond_affinity_step', 1, 100, true], ['bond_loyalty', 0, 100, true], ['trip_affinity', 0, 100, true], ['trip_loyalty', 0, 100, true],
   ['favor_done', 0, 100, true], ['favor_top', 0, 100, true], ['hostile_budget', 0, 4, true], ['hostile_alert', 0, 100, true],
 ]
@@ -645,30 +647,70 @@ function normJob(j: Job): Job {
   }
 }
 
+/** 做完、失敗的委託最近幾件留整份（v0.1.7 E-13；手上的委託沒有上限，一件整份約 4.5 KB，每次提交都要複製）。 */
+export const DONE_JOBS_FULL = 10
+/**
+ * 了結很久的委託瘦身：結束而且入帳過（payout 有了、不在等結算）的，最近 DONE_JOBS_FULL 件留整份，更舊的只留 id、第幾個接的、中間人、名字、狀態、哪一天接的。
+ * id 不能丟：板子靠它不再給做過的委託（board.ts）、系列與條件靠它看狀態。直接改 f；接下新的一件時做一次（舊存檔也是下一次接案時一起瘦）。
+ */
+export function slimJobs(f: FixerState): void {
+  const settled = f.jobs.filter((j) => j.status !== 'active' && j.payout !== null && !f.pending.some((p) => p.job === j.id)).sort((a, b) => b.seq - a.seq)
+  const old = new Set(settled.slice(DONE_JOBS_FULL))
+  if (old.size === 0) return
+  f.jobs = f.jobs.map((j) => (old.has(j)
+    ? normJob({ id: j.id, seq: j.seq, fixer: j.fixer, npc: j.npc, title: j.title, status: j.status, day: j.day, brief: '', commission: { id: j.commission.id }, unknowns: [], terms: {}, revealed: [], haggled: null, scouts: 0, alert_start: 0, trace_start: 0, log: [] } as unknown as Job)
+    : j))
+}
+
+/** 做完等入帳的（readFixer 的 pending；複製品） */
+export function endsOf(state: Pick<GameState, 'ext'>): PendingEnd[] {
+  const raw = state.ext[EXT]
+  return isRecord(raw) && Array.isArray(raw.pending) ? raw.pending.filter(isPending).map((x) => clone(x)) : []
+}
+
+/** 事件開給主角的指名委託（readFixer 的 pushed，沒有是空的；複製品） */
+export function pushedOf(state: Pick<GameState, 'ext'>): PushedOffer[] {
+  const raw = state.ext[EXT]
+  return isRecord(raw) && Array.isArray(raw.pushed) ? raw.pushed.filter(isPushed).map((x) => clone(x)) : []
+}
+
 /** 讀 state.ext.fixer：沒有、或壞掉的部分當成空的（回傳的是複製品，改它不會動到狀態）。 */
 export function readFixer(state: Pick<GameState, 'ext'>): FixerState {
   const raw = state.ext[EXT]
   const r = isRecord(raw) ? raw : {}
+  const pushed = pushedOf(state)
   const table: Record<string, TableDay> = {}
   if (isRecord(r.table)) {
     for (const [id, d] of Object.entries(r.table)) if (isRecord(d) && isSafeInt(d.day) && isRecord(d.offers)) table[id] = clone(d) as unknown as TableDay
   }
   return {
     seq: isSafeInt(r.seq) && r.seq >= 0 ? r.seq : 0, jobs: Array.isArray(r.jobs) ? r.jobs.filter(isJob).map((j) => normJob(clone(j))) : [], table,
-    pending: Array.isArray(r.pending) ? r.pending.filter(isPending).map((x) => clone(x)) : [],
-    ...(Array.isArray(r.pushed) && r.pushed.some(isPushed) ? { pushed: r.pushed.filter(isPushed).map((x) => clone(x)) } : {}),
+    pending: endsOf(state),
+    ...(pushed.length > 0 ? { pushed } : {}),
   }
 }
 
-export const jobsOf = (state: Pick<GameState, 'ext'>): Job[] => readFixer(state).jobs
-export const jobOf = (state: Pick<GameState, 'ext'>, id: string): Job | null => jobsOf(state).find((j) => j.id === id) ?? null
+/** 存著的委託（格式對的；還沒複製、沒補欄位，只給下面幾個挑出要的那幾件） */
+const rawJobs = (state: Pick<GameState, 'ext'>): Job[] => {
+  const raw = state.ext[EXT]
+  return isRecord(raw) && Array.isArray(raw.jobs) ? raw.jobs.filter(isJob) : []
+}
+/** 讀一件：和 readFixer 的那一件一樣（複製品，補上預設值） */
+const readJob = (j: Job): Job => normJob(clone(j))
+// 下面幾個只複製要的那幾件（結果和 readFixer(state).jobs 裡挑出來的一樣）：畫面每走一步問很多次，手上做完的委託越積越多，每次整份複製會越玩越慢（v0.1.7）
+export const jobsOf = (state: Pick<GameState, 'ext'>): Job[] => rawJobs(state).map(readJob)
+export const jobOf = (state: Pick<GameState, 'ext'>, id: string): Job | null => {
+  const j = rawJobs(state).find((x) => x.id === id)
+  return j ? readJob(j) : null
+}
 /** 用委託的 id 或它的副本的 id 找手上的一件（敵人的功能問話之後揭開未知，帶的是副本的 id）；先比委託的 id，再找進行中的。 */
 export function jobByRef(state: Pick<GameState, 'ext'>, ref: string): Job | null {
-  const all = jobsOf(state)
-  return all.find((j) => j.id === ref) ?? all.find((j) => j.status === 'active' && j.commission.id === ref) ?? null
+  const all = rawJobs(state)
+  const j = all.find((x) => x.id === ref) ?? all.find((x) => x.status === 'active' && x.commission.id === ref)
+  return j ? readJob(j) : null
 }
 /** 手上進行中的委託，最近接的排最前面。 */
-export const activeJobs = (state: Pick<GameState, 'ext'>): Job[] => jobsOf(state).filter((j) => j.status === 'active').sort((a, b) => b.seq - a.seq)
+export const activeJobs = (state: Pick<GameState, 'ext'>): Job[] => rawJobs(state).filter((j) => j.status === 'active').sort((a, b) => b.seq - a.seq).map(readJob)
 export const latestJob = (state: Pick<GameState, 'ext'>): Job | null => activeJobs(state)[0] ?? null
 
 /** 這件委託請了的人，一人一列（帶是哪一面）。 */

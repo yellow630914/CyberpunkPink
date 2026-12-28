@@ -65,6 +65,15 @@ const onCell = (p: Point) => go([p.x, p.y])
 const onStep = (d: Point) => go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
 
 async function doUse(id: string) {
+  // 任務線的項目（敲居民的門、任務點）交給任務，和街區、要地的畫面一樣；群落的 use 不認得它們
+  const qu = e.quest.useOf(id)
+  if (qu) {
+    if (qu.kind === 'board') { ui.openRoot('board'); return }
+    const q = qu.kind === 'open' ? await e.quest.open(qu.quest, qu.node) : await e.quest.knock(qu.quest)
+    if (q.status !== 'applied') ui.toast(q.reason ?? '現在做不了。', 'warn')
+    else if (qu.kind === 'knock' && q.reports[0]?.outcome.summary) ui.toast(q.reports[0].outcome.summary)
+    return
+  }
   const r = id.startsWith('evergleam.') ? await e.evergleam.use(id) : await e.colony.use(id)
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
   else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)

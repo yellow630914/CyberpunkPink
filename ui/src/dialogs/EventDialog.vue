@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import EventBody from '../components/EventBody.vue'
@@ -34,7 +34,11 @@ watch(() => ui.eventResult, (r) => { if (r && !result.value) result.value = r as
 const open = computed(() => e.eventInline === 0 && (view.value !== null || result.value !== null))
 // 選項開出成人場景時，場景與它的結算頁（等玩家按「繼續」）在最上面：結果小窗等它們關掉再出現（0jn；0jd 只管了開場）
 // 設定、存讀檔開著時也先讓出來（和場景一樣，事件還在引擎裡）：關掉再出現，不疊在上面（fix-v016 S7）
-const visible = computed(() => open.value && !ui.systemOpen && !e.scene.active() && e.scene.debrief() === null)
+// 戰鬥中只剩結果的時候先收起來（「另一隊人也在」選完就開戰），打完再出現；戰鬥中途問玩家的事件（view 還在）照舊開著（v0.1.7 C9b）
+const visible = computed(() => open.value && !ui.systemOpen && !(e.inBattle && view.value === null) && !e.scene.active() && e.scene.debrief() === null)
+// 事件（或它的結果）擋在最前面：任務視窗、遭遇卡、選面視窗讀它先讓（C9a）
+watch(visible, (on) => ui.setFront('event', on), { immediate: true, flush: 'sync' })
+onBeforeUnmount(() => ui.setFront('event', false))
 // 剛做完的一步（打工）的結果：事件開著時寫在最上面；事件收掉就清（0ht W13）
 watch(open, (on) => { if (!on) ui.recap = null })
 // 事件名留到結果關掉才清（0js-B：結果可能晚一拍才接回來，標題不能先退回「事件」）

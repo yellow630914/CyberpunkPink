@@ -261,7 +261,7 @@ describe('block：走進街區彈出開頭那一幕（W31）', () => {
     expect(introView(g.k, g.state)).toBeNull()
   })
 
-  it('答「現在不管」：記 skipped[線] ＝ 走進來那一刻；同一次停留不再問，出去再進來才再問', () => {
+  it('答「現在不管」：記 skipped[線] ＝ 走進來那一刻；當天不再問，隔天走進來才再問（v0.1.7 F16）', () => {
     const g = rig({ quests: [B] })
     walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
     const at = (g.state.ext.quest as { intro: { at: number } }).intro.at
@@ -274,8 +274,13 @@ describe('block：走進街區彈出開頭那一幕（W31）', () => {
     pass(g, 30)
     commit(g, 'event.flag', [{ op: 'location', to: { district: 'd_old', block: 'blk_pier', facility: 'board' } as never }])
     expect(store(g)!.intro).toBeUndefined()
-    // 出去再進來：再問
+    // 同一天出去再進來：不問
     walkTo(g, { district: 'd_old', block: 'blk_home' }, { district: 'd_old', block: 'blk_pier' })
+    walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
+    expect(store(g)!.intro).toBeUndefined()
+    // 隔天走進來：再問
+    walkTo(g, { district: 'd_old', block: 'blk_home' }, { district: 'd_old', block: 'blk_pier' })
+    pass(g, 24 * 60)
     expect(store(g)!.intro).toBeUndefined()
     const back = walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
     expect(quests(back, INTRO_ACTION)).toHaveLength(1)

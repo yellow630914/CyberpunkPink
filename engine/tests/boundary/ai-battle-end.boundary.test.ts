@@ -44,7 +44,7 @@ function fought(scenario: Scenario, seed: number, o: { ai?: Record<string, unkno
 
 /** 結算的結果：拿掉任務鏈的細節與正文（那是寫正文唯一可以改的東西）。 */
 function settled(s: GameState) {
-  const c = clone(s)
+  const c = structuredClone(s) // 紀錄裡的報告是凍結的，clone 放同一份；這裡要改它
   delete (c as unknown as Record<string, unknown>).chains
   for (const r of c.reports) {
     delete (r as { chain?: unknown }).chain

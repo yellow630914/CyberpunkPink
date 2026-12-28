@@ -907,6 +907,22 @@ describe('人在哪一間（roomOf）', () => {
 // ===================================================================================================================
 
 describe('上門與曝光', () => {
+  it('付著保護費和請了看門的一樣減 15，不疊加；付了就不再來收；停付就沒有（v0.1.7 決定 19；不變式 4802）', () => {
+    const g = inHome()
+    setHos(g, 'f_alpha', 70)
+    const paying = (): boolean => g.k.conditions.test({ kind: 'bill_item', name: '看門的保護費' } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules } as never)
+    expect(paying()).toBe(false)
+    g.commit(draft(g.k.effects.resolve([{ kind: 'bill', amount: 150, name: '看門的保護費', weeks: 520, pay: 'either' }] as never, effectCtx(g.k, g.state, { source: 'builtin' })).changes))
+    expect(paying()).toBe(true)
+    expect(visitChance(g.k, g.state)).toMatchObject({ guard: 15, chance: 9 })
+    g.commit(hire(g.k, g.state, 'guard'))
+    expect(visitChance(g.k, g.state)).toMatchObject({ guard: 15, chance: 9 })
+    g.commit(fire(g.k, g.state, 'guard'))
+    g.commit(setBill(g.k, g.state, (g.state.ext.bills as Rec).extras[0].id, { stopped: true } as never))
+    expect(paying()).toBe(false)
+    expect(visitChance(g.k, g.state)).toMatchObject({ guard: 0, chance: 24 })
+  })
+
   it('敵對值 70、隱蔽 2、沒有看門的 → 24%；有看門的 9%；曝光 ×2；敵對值 85 擲兩次', () => {
     const g = inHome()
     setHos(g, 'f_alpha', 70)
@@ -977,7 +993,7 @@ describe('上門與曝光', () => {
     expect(main(g).arrears).toBe(2)
     expect(debts()).toHaveLength(1)
     expect(debts()[0]!.triggers).toContainEqual({ point: 'weekly', where: { debt: true, base: 'r_two' } })
-    expect(debts()[0]!.outcome.summary).toContain('房租欠了 2 週，討債的人會上門')
+    expect(debts()[0]!.outcome.summary).toContain('欠繳 2 週：討債人上門。')
     // 之後每個週一照樣一件
     advanceTo(g, 21)
     expect(main(g).arrears).toBe(3)

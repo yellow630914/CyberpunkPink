@@ -1,0 +1,776 @@
+{
+  "task": "series_designer",
+  "samples": [
+    {
+      "id": "person_hive",
+      "name": "蜂巢的新鄰居：人物",
+      "input": {
+        "stage": "person",
+        "settings": {
+          "request": "想要一個在四號塔幫人修電器的年輕人，慢慢和主角熟起來。",
+          "districts": [
+            "hive"
+          ],
+          "person": "",
+          "quests": 1,
+          "events": 3,
+          "tags": []
+        },
+        "catalog": {
+          "districts": [
+            {
+              "id": "hive",
+              "name": "蜂巢",
+              "note": "大樓群的住宅區"
+            }
+          ],
+          "blocks": [
+            {
+              "id": "b_hive_atrium",
+              "name": "天井市場",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "阿蓮雜貨",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "桃子屋蜂巢店",
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "id": "b_hive_tower4",
+              "name": "四號塔",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "四號塔的單位",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "何伯的樓長室",
+                  "note": ""
+                },
+                {
+                  "id": "F3",
+                  "name": "壞掉的電梯",
+                  "note": ""
+                }
+              ]
+            }
+          ],
+          "sites": [
+            {
+              "id": "st_tower9",
+              "name": "九號塔",
+              "note": "",
+              "district": "hive",
+              "floors": 6
+            }
+          ],
+          "npcs": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "note": ""
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "note": ""
+            },
+            {
+              "id": "npc_fengfeng",
+              "name": "縫縫",
+              "note": ""
+            }
+          ],
+          "people": [],
+          "factions": [
+            {
+              "id": "nora",
+              "name": "野良",
+              "note": ""
+            },
+            {
+              "id": "lonestar",
+              "name": "孤星連",
+              "note": ""
+            }
+          ],
+          "attrs": [
+            {
+              "id": "body",
+              "name": "體格",
+              "note": ""
+            },
+            {
+              "id": "tech",
+              "name": "技術",
+              "note": ""
+            },
+            {
+              "id": "intellect",
+              "name": "智識",
+              "note": ""
+            },
+            {
+              "id": "charm",
+              "name": "魅力",
+              "note": ""
+            }
+          ],
+          "skills": [
+            {
+              "id": "mechanics",
+              "name": "機械",
+              "note": ""
+            },
+            {
+              "id": "investigate",
+              "name": "調查",
+              "note": ""
+            },
+            {
+              "id": "streetwise",
+              "name": "街頭直覺",
+              "note": ""
+            },
+            {
+              "id": "negotiate",
+              "name": "交涉",
+              "note": ""
+            }
+          ],
+          "enemies": [
+            {
+              "id": "en_hz_patrol",
+              "name": "警備局巡查",
+              "note": ""
+            },
+            {
+              "id": "en_sb_rifleman",
+              "name": "傭兵步兵",
+              "note": ""
+            }
+          ],
+          "defeats": [],
+          "items": [
+            {
+              "id": "it_medgel_1",
+              "name": "急救凝膠 I",
+              "note": ""
+            },
+            {
+              "id": "it_coolant_1",
+              "name": "冷卻劑 I",
+              "note": ""
+            },
+            {
+              "id": "it_stop_bleed",
+              "name": "M2 止血針",
+              "note": ""
+            }
+          ],
+          "boardTextMax": 40,
+          "paths": [
+            {
+              "id": "gunner",
+              "name": "槍手",
+              "note": ""
+            },
+            {
+              "id": "fixer",
+              "name": "掮客",
+              "note": ""
+            },
+            {
+              "id": "medic",
+              "name": "改造師",
+              "note": ""
+            },
+            {
+              "id": "netrunner",
+              "name": "潛網者",
+              "note": ""
+            }
+          ],
+          "kit": [
+            {
+              "id": "wear_alley_hoodie",
+              "name": "巷口連帽T",
+              "note": ""
+            },
+            {
+              "id": "wear_alley_canvas_high_tops",
+              "name": "巷口帆布高筒鞋",
+              "note": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plan_hebo",
+      "name": "樓長的信：系列大綱",
+      "input": {
+        "stage": "plan",
+        "settings": {
+          "request": "替何伯做一個小系列：他一直在等一封信，主角慢慢幫他弄清楚是誰寄的。",
+          "districts": [
+            "hive"
+          ],
+          "person": "npc_hebo",
+          "quests": 1,
+          "events": 3,
+          "tags": []
+        },
+        "catalog": {
+          "districts": [
+            {
+              "id": "hive",
+              "name": "蜂巢",
+              "note": "大樓群的住宅區"
+            }
+          ],
+          "blocks": [
+            {
+              "id": "b_hive_atrium",
+              "name": "天井市場",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "阿蓮雜貨",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "桃子屋蜂巢店",
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "id": "b_hive_tower4",
+              "name": "四號塔",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "四號塔的單位",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "何伯的樓長室",
+                  "note": ""
+                },
+                {
+                  "id": "F3",
+                  "name": "壞掉的電梯",
+                  "note": ""
+                }
+              ]
+            }
+          ],
+          "sites": [
+            {
+              "id": "st_tower9",
+              "name": "九號塔",
+              "note": "",
+              "district": "hive",
+              "floors": 6
+            }
+          ],
+          "npcs": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "note": ""
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "note": ""
+            },
+            {
+              "id": "npc_fengfeng",
+              "name": "縫縫",
+              "note": ""
+            }
+          ],
+          "people": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "text": "性格：嘮叨、守規矩\n想要：樓裡平安無事\n怕：電梯再出事\n本業：四號塔的樓長"
+            }
+          ],
+          "factions": [
+            {
+              "id": "nora",
+              "name": "野良",
+              "note": ""
+            },
+            {
+              "id": "lonestar",
+              "name": "孤星連",
+              "note": ""
+            }
+          ],
+          "attrs": [
+            {
+              "id": "body",
+              "name": "體格",
+              "note": ""
+            },
+            {
+              "id": "tech",
+              "name": "技術",
+              "note": ""
+            },
+            {
+              "id": "intellect",
+              "name": "智識",
+              "note": ""
+            },
+            {
+              "id": "charm",
+              "name": "魅力",
+              "note": ""
+            }
+          ],
+          "skills": [
+            {
+              "id": "mechanics",
+              "name": "機械",
+              "note": ""
+            },
+            {
+              "id": "investigate",
+              "name": "調查",
+              "note": ""
+            },
+            {
+              "id": "streetwise",
+              "name": "街頭直覺",
+              "note": ""
+            },
+            {
+              "id": "negotiate",
+              "name": "交涉",
+              "note": ""
+            }
+          ],
+          "enemies": [
+            {
+              "id": "en_hz_patrol",
+              "name": "警備局巡查",
+              "note": ""
+            },
+            {
+              "id": "en_sb_rifleman",
+              "name": "傭兵步兵",
+              "note": ""
+            }
+          ],
+          "defeats": [],
+          "items": [
+            {
+              "id": "it_medgel_1",
+              "name": "急救凝膠 I",
+              "note": ""
+            },
+            {
+              "id": "it_coolant_1",
+              "name": "冷卻劑 I",
+              "note": ""
+            },
+            {
+              "id": "it_stop_bleed",
+              "name": "M2 止血針",
+              "note": ""
+            }
+          ],
+          "boardTextMax": 40,
+          "paths": [
+            {
+              "id": "gunner",
+              "name": "槍手",
+              "note": ""
+            },
+            {
+              "id": "fixer",
+              "name": "掮客",
+              "note": ""
+            },
+            {
+              "id": "medic",
+              "name": "改造師",
+              "note": ""
+            },
+            {
+              "id": "netrunner",
+              "name": "潛網者",
+              "note": ""
+            }
+          ],
+          "kit": [
+            {
+              "id": "wear_alley_hoodie",
+              "name": "巷口連帽T",
+              "note": ""
+            },
+            {
+              "id": "wear_alley_canvas_high_tops",
+              "name": "巷口帆布高筒鞋",
+              "note": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "events_hebo",
+      "name": "同一個系列：事件",
+      "input": {
+        "stage": "events",
+        "settings": {
+          "request": "替何伯做一個小系列：他一直在等一封信，主角慢慢幫他弄清楚是誰寄的。",
+          "districts": [
+            "hive"
+          ],
+          "person": "npc_hebo",
+          "quests": 1,
+          "events": 3,
+          "tags": []
+        },
+        "catalog": {
+          "districts": [
+            {
+              "id": "hive",
+              "name": "蜂巢",
+              "note": "大樓群的住宅區"
+            }
+          ],
+          "blocks": [
+            {
+              "id": "b_hive_atrium",
+              "name": "天井市場",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "阿蓮雜貨",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "桃子屋蜂巢店",
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "id": "b_hive_tower4",
+              "name": "四號塔",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "四號塔的單位",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "何伯的樓長室",
+                  "note": ""
+                },
+                {
+                  "id": "F3",
+                  "name": "壞掉的電梯",
+                  "note": ""
+                }
+              ]
+            }
+          ],
+          "sites": [
+            {
+              "id": "st_tower9",
+              "name": "九號塔",
+              "note": "",
+              "district": "hive",
+              "floors": 6
+            }
+          ],
+          "npcs": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "note": ""
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "note": ""
+            },
+            {
+              "id": "npc_fengfeng",
+              "name": "縫縫",
+              "note": ""
+            }
+          ],
+          "people": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "text": "性格：嘮叨、守規矩\n想要：樓裡平安無事\n怕：電梯再出事\n本業：四號塔的樓長"
+            }
+          ],
+          "factions": [
+            {
+              "id": "nora",
+              "name": "野良",
+              "note": ""
+            },
+            {
+              "id": "lonestar",
+              "name": "孤星連",
+              "note": ""
+            }
+          ],
+          "attrs": [
+            {
+              "id": "body",
+              "name": "體格",
+              "note": ""
+            },
+            {
+              "id": "tech",
+              "name": "技術",
+              "note": ""
+            },
+            {
+              "id": "intellect",
+              "name": "智識",
+              "note": ""
+            },
+            {
+              "id": "charm",
+              "name": "魅力",
+              "note": ""
+            }
+          ],
+          "skills": [
+            {
+              "id": "mechanics",
+              "name": "機械",
+              "note": ""
+            },
+            {
+              "id": "investigate",
+              "name": "調查",
+              "note": ""
+            },
+            {
+              "id": "streetwise",
+              "name": "街頭直覺",
+              "note": ""
+            },
+            {
+              "id": "negotiate",
+              "name": "交涉",
+              "note": ""
+            }
+          ],
+          "enemies": [
+            {
+              "id": "en_hz_patrol",
+              "name": "警備局巡查",
+              "note": ""
+            },
+            {
+              "id": "en_sb_rifleman",
+              "name": "傭兵步兵",
+              "note": ""
+            }
+          ],
+          "defeats": [],
+          "items": [
+            {
+              "id": "it_medgel_1",
+              "name": "急救凝膠 I",
+              "note": ""
+            },
+            {
+              "id": "it_coolant_1",
+              "name": "冷卻劑 I",
+              "note": ""
+            },
+            {
+              "id": "it_stop_bleed",
+              "name": "M2 止血針",
+              "note": ""
+            }
+          ],
+          "boardTextMax": 40,
+          "paths": [
+            {
+              "id": "gunner",
+              "name": "槍手",
+              "note": ""
+            },
+            {
+              "id": "fixer",
+              "name": "掮客",
+              "note": ""
+            },
+            {
+              "id": "medic",
+              "name": "改造師",
+              "note": ""
+            },
+            {
+              "id": "netrunner",
+              "name": "潛網者",
+              "note": ""
+            }
+          ],
+          "kit": [
+            {
+              "id": "wear_alley_hoodie",
+              "name": "巷口連帽T",
+              "note": ""
+            },
+            {
+              "id": "wear_alley_canvas_high_tops",
+              "name": "巷口帆布高筒鞋",
+              "note": ""
+            }
+          ]
+        },
+        "plan": {
+          "title": "樓長的信",
+          "summary": "何伯每天都到信箱前站一會兒，他在等一封信。",
+          "slug": "hebo_letter",
+          "items": [
+            {
+              "key": "e1",
+              "kind": "event",
+              "title": "信箱前的人",
+              "gist": "何伯站在信箱前翻一疊廣告單，問主角有沒有看到一封手寫的信。",
+              "moment": "street",
+              "block": "b_hive_tower4",
+              "facility": "",
+              "after": [],
+              "on": "any",
+              "affinity": 0,
+              "who": [
+                "npc_hebo"
+              ]
+            },
+            {
+              "key": "q1",
+              "kind": "quest",
+              "title": "寄信的人",
+              "gist": "主角照舊信封上的地址，查出寄信的人現在在哪裡。",
+              "moment": "",
+              "block": "b_hive_atrium",
+              "facility": "",
+              "after": [
+                "e1"
+              ],
+              "on": "any",
+              "affinity": 20,
+              "who": [
+                "npc_hebo",
+                "npc_lian"
+              ]
+            },
+            {
+              "key": "e2",
+              "kind": "event",
+              "title": "那封信到了",
+              "gist": "何伯拿著信上樓來，請主角陪他拆。",
+              "moment": "home",
+              "block": "",
+              "facility": "",
+              "after": [
+                "q1"
+              ],
+              "on": "good",
+              "affinity": 0,
+              "who": [
+                "npc_hebo"
+              ]
+            },
+            {
+              "key": "e3",
+              "kind": "event",
+              "title": "退回的包裹",
+              "gist": "阿蓮說雜貨店收到一個退回來的包裹，寄件人寫著何伯。",
+              "moment": "lead",
+              "block": "b_hive_atrium",
+              "facility": "F1",
+              "after": [
+                "q1"
+              ],
+              "on": "bad",
+              "affinity": 0,
+              "who": [
+                "npc_hebo",
+                "npc_lian"
+              ]
+            }
+          ]
+        },
+        "keys": [
+          "e1",
+          "e2",
+          "e3"
+        ],
+        "quests": [
+          {
+            "key": "q1",
+            "title": "寄信的人",
+            "beats": [
+              {
+                "title": "舊信封",
+                "result": "信封背面印著一家郵局的章，早就關了。"
+              },
+              {
+                "title": "問阿蓮",
+                "result": "阿蓮記得有人來問過何伯住幾樓。"
+              }
+            ],
+            "endings": [
+              {
+                "title": "找到了",
+                "summary": "寄信的人答應再寫一封。",
+                "failed": false
+              },
+              {
+                "title": "沒找到",
+                "summary": "線索斷在那家關掉的郵局。",
+                "failed": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

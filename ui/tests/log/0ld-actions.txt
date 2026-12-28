@@ -27,6 +27,7 @@ battle.start
 battle.step
 bill.due
 bill.notice
+bill.repay
 bill.set
 bill.settle
 bodywork.course

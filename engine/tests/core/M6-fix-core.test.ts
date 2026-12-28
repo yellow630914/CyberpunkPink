@@ -409,7 +409,9 @@ describe('第 5 項：flag、counter 的 text；沒寫時的說明句不出現 k
 
 describe('第 6 項：endSentence、joinSentences（B083：戰鬥結算不重複句號）', () => {
   it('已經收尾的原樣（。！？!?…」』）；沒有的補「。」；頭尾空白去掉；空字串原樣', () => {
-    for (const s of ['野馬剩 18 點，重損。', '贏了！', '誰？', 'ok!', 'why?', '還有……', '她說「走吧」', '『完』']) expect(endSentence(s)).toBe(s)
+    for (const s of ['野馬剩 18 點，重損。', '贏了！', '誰？', 'ok!', 'why?', '還有……', '她說「走吧。」', '『完！』']) expect(endSentence(s)).toBe(s)
+    // 引號裡面沒有句末標點的補在引號外面（v0.1.7 重驗）
+    for (const s of ['她說「走吧」', '『完』']) expect(endSentence(s)).toBe(`${s}。`)
     expect(endSentence('打完了')).toBe('打完了。')
     expect(endSentence('  打完了  ')).toBe('打完了。')
     expect(endSentence('')).toBe('')

@@ -138,7 +138,9 @@ export const leadsFeature: Feature = {
       if (!isText(blockId) || !k.content.hasKind('block')) return
       const block = k.content.get<ContentEntry & { id: string; district?: string; map?: string }>('block', blockId)
       if (!block || block.map !== inst!.def) return
-      const hit = leadsOnBlock(k, ctx.state, blockId).find((x) => x.cell[0] === ctx.at.x && x.cell[1] === ctx.at.y)
+      // 沒得知的（池裡的）可能和已知的（地圖上有標記的）放在同一格：先開看得到的那一條，另一條留著，下次走到再開（v0.1.8 SD-9 重驗 D 組）
+      const here = leadsOnBlock(k, ctx.state, blockId).filter((x) => x.cell[0] === ctx.at.x && x.cell[1] === ctx.at.y)
+      const hit = here.find((x) => x.known) ?? here[0]
       return hit ? found(k, arrived(k, ctx.state, block, ctx.step), hit.lead, block) : undefined
     })
 

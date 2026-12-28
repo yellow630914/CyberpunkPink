@@ -33,7 +33,7 @@ function download(): void {
 <template>
   <div v-if="!info" class="empty-note" data-series-empty>選一個系列。</div>
   <div v-else class="sp" data-series-panel :data-series="info.id">
-    <p class="h" data-series-title>{{ info.name }}<small class="mono"> {{ info.id }}・{{ kindName(info.kind) }}</small></p>
+    <p class="h idh" data-series-title>{{ info.name }}<small class="mono"> {{ info.id }}・{{ kindName(info.kind) }}</small></p>
     <p v-if="info.derived" class="note" data-series-derived>這個系列是任務線推出來的。<Hint>資料裡沒有它的那一筆。要加分段與簡介，另外寫一筆 id 相同的系列。</Hint></p>
 
     <p class="h">成員（{{ info.members.length }}）</p>
@@ -68,6 +68,9 @@ function download(): void {
 
 <style scoped>
 .sp { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+/* 代號很長又斷不了行：不用 .h 的橫排，名字才不會被擠成一字一行 */
+.idh { display: block; overflow-wrap: anywhere; }
+.idh small { display: block; }
 .sp small.mono { color: var(--ink-3); font-weight: 600; }
 .note { font-size: var(--fs-fine); color: var(--ink-3); line-height: 1.6; margin: 0; }
 .gh { padding: var(--space-2) 0 0; }

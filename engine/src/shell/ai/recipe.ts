@@ -13,11 +13,12 @@
 // 場景層的三種（place_desc、person_desc、faction_desc；M7-context-core、PROMPTS 3.5 節）也寫在配方裡，但不進 <data>：由 scene.ts 查描述欄位（k.prompts.desc），
 // 一筆一塊放在 user 訊息的最前面。它們多兩欄：each（一筆的字數上限）與 fields（{ 描述的 kind: 欄位 id[] }：只送列到的描述與欄位）。
 
-import type { GameState } from '../../core/types'
+import type { GameState, GameTime } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { PromptDataDef, PromptDataQuery } from '../../core/action/promptData'
 import { readGuard } from '../../core/util/clone'
 import { isRecord } from '../../core/util/sanitize'
+import type { ReportLine } from './flow'
 import { isSceneKind } from '../../core/action/describe'
 
 /** 配方的一類：種類、筆數 [預設, 下限, 上限]、這一類合計的字數上限；場景層的種類另有一筆的上限（each）與欄位（fields）。 */
@@ -122,11 +123,22 @@ export function fieldsOf(item: RecipeItem, tune: RecipeTune | undefined): Record
   return { ...(item.fields ?? {}), ...(tune?.fields ?? {}) }
 }
 
+/** 外殼內建的資料種類收到的（比 PromptDataQuery 多的只有外殼自己的種類看）。 */
+export interface ShellDataQuery extends PromptDataQuery {
+  /** 這一份寫的任務線（flow.ts；v0.1.7 B9） */
+  line?: ReportLine
+  /** 這一份發生的時刻（重寫、續寫一份已經提交的報告時是那一份的；沒給照狀態） */
+  when?: GameTime
+}
+
 /**
  * 外殼內建的資料種類可以多給 arrange：照筆數與字數截完之後，留下的那幾筆寫進請求的順序（純函式）。
  * rows 是「最該留的在前」；寫出來要照別的順序時用（continuity：截的時候留最近的，寫出來照發生的順序）。
  */
-export interface ShellDataDef extends PromptDataDef {
+export interface ShellDataDef extends Omit<PromptDataDef, 'rows'> {
+  rows(state: GameState, q: ShellDataQuery): string[]
+  /** 哪幾行不佔配方的筆數與字數（v0.1.7 B4；`here` 的「身邊」）：全部留著、接在截完的那幾行後面，所以這幾行自己要有上限。這一類關掉（0 筆）時一樣不送 */
+  free?(row: string): boolean
   arrange?(rows: readonly string[]): string[]
 }
 
@@ -147,7 +159,7 @@ export function clipRows(rows: readonly string[], chars: number): string[] {
  * 照配方取資料（純讀）：每一類一個 [種類, 內容]，照配方的順序；沒有登記的種類、成人的類別在一般路由、0 筆、截完是空的，都不列。
  * rows 丟錯（功能寫壞）照樣丟給呼叫的人（組裝失敗，和世界書的掛鉤丟錯一樣）。嚴格模式替 rows 把關：改了狀態丟錯。
  */
-export function recipeData(k: Kernel, state: GameState, items: readonly RecipeItem[], tune: Record<string, RecipeTune>, q: PromptDataQuery): Array<[string, string]> {
+export function recipeData(k: Kernel, state: GameState, items: readonly RecipeItem[], tune: Record<string, RecipeTune>, q: ShellDataQuery): Array<[string, string]> {
   const out: Array<[string, string]> = []
   for (const item of items) {
     // 場景層的種類不進 <data>（scene.ts 查描述欄位）
@@ -160,9 +172,12 @@ export function recipeData(k: Kernel, state: GameState, items: readonly RecipeIt
     const rows = def.rows(state, q)
     const paths = changed?.() ?? []
     if (paths.length) throw new Error(`注入配方的資料 ${item.kind}（${def.owner}）直接改了狀態：${paths.join('、')}`)
-    const list = clipRows((Array.isArray(rows) ? rows : []).filter((r): r is string => typeof r === 'string' && r.trim() !== '').slice(0, n), charsOf(item, tune[item.kind]))
-    const arrange = (def as ShellDataDef).arrange
-    if (list.length > 0) out.push([item.kind, (arrange ? arrange(list) : list).join('\n')])
+    const { arrange, free } = def as ShellDataDef
+    const all = (Array.isArray(rows) ? rows : []).filter((r): r is string => typeof r === 'string' && r.trim() !== '')
+    const more = free ? all.filter((r) => free(r)) : []
+    const list = clipRows((free ? all.filter((r) => !free(r)) : all).slice(0, n), charsOf(item, tune[item.kind]))
+    const kept = [...(arrange ? arrange(list) : list), ...more]
+    if (kept.length > 0) out.push([item.kind, kept.join('\n')])
   }
   return out
 }

@@ -29,9 +29,9 @@
 // 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段（第 2 段「信任」的旗標除外：roster_rule.trust，見上面的 activity.end）、被挖走、牆報徵人、拿掉人時的親密度 −5。
 
 import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel, Report } from '../../core'
-import { ContentError, actionKindToDef, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
+import { ContentError, actionKindToDef, clone, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
 import { pendingAnswer } from './pending'
-import { arrestedDraft, joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
+import { arrestedDraft, joinBlock, joinChanges, meetStranger, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
   EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, tagalongOf, trustDue, trustRefProblems, weeklyPay, writeRoster,
@@ -281,9 +281,13 @@ export const rosterFeature: Feature = {
       toChanges(e, ctx): Change[] {
         const r = readRoster(ctx.state)
         if (own(r.members, e.who)) return []
-        if (e.direct === true && joinBlock(k, ctx.state, e.who) === null) return joinChanges(k, ctx.state, e.who, e.source !== undefined ? { source: e.source } : {})
-        if (r.candidates.some((x) => x.who === e.who)) return []
-        return [{ op: 'roster.candidate', who: e.who, at: { ...ctx.state.time }, ...(e.source !== undefined ? { source: e.source } : {}) }]
+        // 還沒見過面的固定 NPC：同一份就算認識，候選的招募鈕才按得了（v0.1.7）
+        const meet = meetStranger(k, ctx.state, e.who)
+        const now = meet.length > 0 ? clone(ctx.state) as GameState : ctx.state
+        if (meet.length > 0) k.changes.applyAll(now, meet)
+        if (e.direct === true && joinBlock(k, now, e.who) === null) return [...meet, ...joinChanges(k, now, e.who, e.source !== undefined ? { source: e.source } : {})]
+        if (r.candidates.some((x) => x.who === e.who)) return meet
+        return [...meet, { op: 'roster.candidate', who: e.who, at: { ...ctx.state.time }, ...(e.source !== undefined ? { source: e.source } : {}) }]
       },
       describe: (e, ctx) => (e.direct === true && joinBlock(k, ctx.state, e.who) === null ? `進了名冊：${nameOf(ctx.state, e.who)}` : `名冊候選：${candidateName(ctx.state, e.who)}`),
     })
@@ -336,6 +340,12 @@ export const rosterFeature: Feature = {
       if (report.action !== 'creation.commit') return
       const drafts = originRosterDrafts(k, state)
       return drafts.length > 0 ? drafts : undefined
+    })
+    // 舊存檔：列成候選卻還沒認識的人（v0.1.7 以前的 roster_add），讀檔時補上認識。
+    // 不能掛在 report.after：同一輪前面的草稿先提交時，它接著的報告已經補過一次，這一份再補就是重複的人，整份報告（讀檔）失敗
+    k.hooks.on('save.loaded', OWNER, ({ state }) => {
+      const changes = [...new Set(readRoster(state).candidates.map((c) => c.who))].flatMap((who) => meetStranger(k, state, who))
+      return changes.length > 0 ? changes : undefined
     })
     // 開場白（掛點 narrate.opening；0cw，dev/adr/0095）：開局合成的報告裡進了名冊的人（出身帶來的夥伴）列進 people。只讀
     k.hooks.on('narrate.opening', OWNER, ({ reports }) => {

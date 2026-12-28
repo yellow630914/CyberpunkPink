@@ -51,15 +51,19 @@ export function registerRansom(k: Kernel): void {
     const cost = r.cost
     const by = typeof r.by === 'string' ? r.by : '隊上的人'
     const cash = state.money.cash
+    // 委託算失敗時狀態回到進去之前，付了等於沒付：不記這一筆現金，畫面與紀錄也不說付了多少（fix-v017 F14：以前先寫「現金 −1,000」又寫退回來）。
+    // 付得起才叫得動人這一條不變。
+    const undone = inCommission(pending) && pending.fails_commission
     return [{
       id: 'ransom', name: '被贖回',
-      desc: `付現金 ${cost} C$，${by}叫來的人把你們贖回來，跳過戰敗事件的內容。${inCommission(pending) ? (pending.fails_commission ? '這一趟的委託照樣算失敗：回到進去之前，付的錢也退回來。' : '這一趟的委託還在，生命不到一半的人補到一半。') : ''}`,
+      desc: undone
+        ? `${by}叫來的人把你們贖回來，跳過戰敗事件的內容（身上要有現金 ${cost} C$ 才叫得動人）。這一趟的委託照樣算失敗，回到進去之前，這筆錢等於沒付。`
+        : `付現金 ${cost} C$，${by}叫來的人把你們贖回來，跳過戰敗事件的內容。${inCommission(pending) ? '這一趟的委託還在，生命不到一半的人補到一半。' : ''}`,
       blocks: cash >= cost ? [] : [`現金不夠（要 ${cost}，現在 ${cash}）。`],
-      changes: [...(cost > 0 ? [{ op: 'cash', delta: -cost } as Change] : []), { op: 'ext', key: EXT, value: null }],
-      lines: [`${by}叫來的人付了贖金，你們被贖回來了（付現金 ${cost} C$）。`],
-      // 委託算失敗時狀態回到進去之前，贖金跟著回去：寫清楚，不然紀錄寫了付錢、現金卻沒少
-      summary: inCommission(pending) && pending.fails_commission
-        ? `你們被贖回來了，沒有經歷戰敗事件。這一趟的委託算失敗，回到進去之前，付的現金 ${cost} C$ 也退回來。`
+      changes: [...(cost > 0 && !undone ? [{ op: 'cash', delta: -cost } as Change] : []), { op: 'ext', key: EXT, value: null }],
+      lines: [undone ? `${by}叫來的人把你們贖回來了。` : `${by}叫來的人付了贖金，你們被贖回來了（付現金 ${cost} C$）。`],
+      summary: undone
+        ? '你們被贖回來了，沒有經歷戰敗事件。這一趟的委託算失敗，回到進去之前，贖金等於沒付。'
         : `你們被贖回來了，付了現金 ${cost} C$，沒有經歷戰敗事件。${inCommission(pending) ? '這一趟的委託還在。' : ''}`,
     }]
   })

@@ -6,15 +6,15 @@
 // - 有低於 18 的年齡，整筆拒絕，不自動改成 18。
 // - 讀檔修復（ElondiaRPG 寫在狀態層的 load 裡）改成 save.loaded 掛鉤，由 Game.load 在讀完之後跑。
 
-import type { GameState, PackRef } from '../core/types'
+import type { GameState, LogArchive, PackRef } from '../core/types'
 import { STATE_VERSION } from '../core/types'
 import { genMapProblems } from '../core/grid/model'
 import { blankState } from '../core/state/blank'
 import { isRunId } from '../core/state/run'
 import { battleProblems, mapPlaceProblems, underageAt, validateActor } from '../core/state/coreChanges'
 import { sanitizeRules } from '../core/state/saveRules'
-import { clone } from '../core/util/clone'
-import { logArchiveProblems } from '../core/state/archive'
+import { clone, isShared, shareFrozen } from '../core/util/clone'
+import { holdArchive, logArchiveProblems, sealArchive } from '../core/state/archive'
 import { isRecord } from '../core/util/sanitize'
 import { formatTime, isValidTime } from '../core/util/time'
 import type { ImageVersionMeta } from './image/types'
@@ -156,16 +156,45 @@ export function saveMeta(state: GameState, kind: SaveMeta['kind'], savedAt: stri
 
 /** 存成文字。images 是要帶著的圖（0ek-E，M1；沒給或是空的就不帶）。 */
 export function packSave(state: GameState, meta: SaveMeta, images?: readonly SaveImage[]): string {
-  return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, meta, state, ...(images?.length ? { images: [...images] } : {}) } satisfies SaveFile)
+  const rest = images?.length ? `,"images":${JSON.stringify(images)}` : ''
+  return `{"format":${JSON.stringify(SAVE_FORMAT)},"version":${JSON.stringify(SAVE_VERSION)},"meta":${JSON.stringify(meta)},"state":${stateText(state)}${rest}}`
+}
+
+/** 封存的一筆、日誌的一份報告寫成的文字，照那一筆的物件記著（凍結的內容不會變；回退、整理、讀檔之後沿用的是同一筆）。 */
+const entryTexts = new WeakMap<object, string>()
+
+function entryText(e: object): string {
+  let text = entryTexts.get(e)
+  if (text === undefined) entryTexts.set(e, text = JSON.stringify(e))
+  return text
+}
+
+/** 封存寫成文字：和 JSON.stringify(archive) 逐字相同，每一筆用記著的。 */
+const archiveText = (archive: LogArchive): string =>
+  `{${Object.entries(archive).map(([k, v]) => `${JSON.stringify(k)}:${k === 'entries' ? `[${archive.entries.map(entryText).join(',')}]` : JSON.stringify(v)}`).join(',')}}`
+
+/**
+ * 狀態寫成文字：和 JSON.stringify(state) 逐字相同，只有日誌的封存與凍結的報告用記著的那幾筆
+ * （v0.1.7 E-13：每走一步都存檔，這兩塊佔長局存檔的八成以上）。
+ */
+function stateText(state: GameState): string {
+  const out: string[] = []
+  for (const [key, v] of Object.entries(state)) {
+    let text: string | undefined
+    if (key === 'logArchive' && isShared(v)) text = archiveText(state.logArchive)
+    else if (key === 'reports' && Array.isArray(v)) text = `[${state.reports.map((r) => (isShared(r) ? entryText(r) : JSON.stringify(r) ?? 'null')).join(',')}]`
+    else text = JSON.stringify(v)
+    if (text !== undefined) out.push(`${JSON.stringify(key)}:${text}`)
+  }
+  return `{${out.join(',')}}`
 }
 
 /**
  * 某一個狀態存成一份快照的文字（快照裡不再包快照：存的那一份 snapshots 是空的）。k.serialize 就是它（Game 建好時注入；dev/adr/0016 第二節），
- * 戰鬥開打前的快照也用它。不改傳進來的狀態。
+ * 戰鬥開打前的快照也用它。不改傳進來的狀態。日誌的封存只記到第幾筆，不整份抄進去（holdArchive）。
  */
 export function snapshotText(state: GameState): string {
-  const copy = clone(state)
-  copy.snapshots = []
+  const copy: GameState = { ...state, snapshots: [], logArchive: holdArchive(state) }
   return packSave(copy, saveMeta(copy, 'snapshot', ''))
 }
 
@@ -293,6 +322,10 @@ export function unpackSave(raw: string, opts: UnpackOpts = {}): Unpacked {
   if (problems.length) return { ok: false, error: `存檔壞了（${problems.slice(0, 3).join('；')}）。` }
   const young = underageAt(state)
   if (young.length) return { ok: false, error: `存檔裡有低於 18 的年齡（${young.slice(0, 3).join('、')}）：所有角色都是成年人，整筆不讀。` }
+  // 封存與日誌的每一份報告讀進來就收成唯讀的共用份：之後每一步複製狀態不再逐筆複製它們
+  const loaded = state as unknown as GameState
+  loaded.logArchive = sealArchive(loaded.logArchive)
+  for (const r of loaded.reports) shareFrozen(r)
   const meta = isRecord(d.meta) ? (d.meta as unknown as SaveMeta) : saveMeta(state as unknown as GameState, 'manual', '')
   // 帶著的圖（0ek-E，M2）：只看形狀，壞的筆丟掉、一筆都不剩就沒有這個欄位
   const images = sanitizeSaveImages(d.images)

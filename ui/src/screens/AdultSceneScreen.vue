@@ -67,8 +67,10 @@ const gate = computed(() => e.scene.gate())
 /** 進場景之前那一次互動的擲骰結果（0fr C13）：確認框最上面先交代 */
 const before = computed(() => resultBeforeScene(e.state.reports))
 const showGate = computed(() => !!v.value && !debrief.value && e.scene.skipBlock() === null && entered.value !== v.value.id && route.query.gate !== '0')
+/** 精簡版一次只展開一個對象：標題寫這一場所有的人（摘要的 with 與旁邊的圈），不只展開的那一個（v0.1.7 F26） */
 const gateTitle = computed(() => {
-  return solo.value ? '你想一個人待一會' : `${theirName.value}就在眼前`
+  const here = [...(gate.value?.with ?? []), ...(gate.value?.circles ?? []).flat()].filter((x) => x.id !== pc.value?.id).map((x) => x.name)
+  return solo.value ? '你想一個人待一會' : `${[...new Set(here)].join('、') || theirName.value}就在眼前`
 })
 
 // ---- 進行中 ----
@@ -130,6 +132,14 @@ async function skip(direction: string): Promise<void> {
   } finally {
     playing.value = false
   }
+}
+
+/** 進場前先不做（任務點開的）：這一場當作沒開過，回到來的畫面，任務點還沒做 */
+function cancelScene(): void {
+  if (playing.value) return
+  const why = e.judgeWhy ?? e.scene.cancel()
+  if (why) { ui.toast(why, 'warn'); return }
+  void router.push(from.value)
 }
 
 // ---- 選部位：技能、說話、道具要選部位與對象的部位時，照引擎宣告的選項點卡上的部位（完整版） ----
@@ -292,7 +302,7 @@ function onKey(ev: KeyboardEvent): void {
   <div class="scene-screen" :data-layer="v?.layer ?? 'meat'" :data-kind="v?.kind ?? ''">
     <StatusBar :back="!v" title="成人場景" />
 
-    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" :before="before" @enter="entered = v.id" @skip="skip" />
+    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" :before="before" @enter="entered = v.id" @skip="skip" :can-cancel="e.scene.cancelBlock() === null" @cancel="cancelScene" />
     <LiveLayer />
 
     <div v-if="v && opts && pc" class="sc" data-scene>

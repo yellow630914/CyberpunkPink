@@ -123,8 +123,8 @@ describe('M7-gaps-core 第 2 項：BattleHull.parts（部位的名稱與說明�
 // =================================================================================================================================
 
 describe('M7-gaps-core 第 3 項：SaveRules.prOffset（BALANCE 7.2、7.3）', () => {
-  it('預設的五個難度：故事 −1、簡單 −1、普通 0、困難 +1、傳奇 +2；寫了別的值也照難度', () => {
-    expect(DIFFICULTY_PR_OFFSET).toEqual({ story: -1, easy: -1, normal: 0, hard: 1, legend: 2 })
+  it('預設的五個難度：故事 −3、簡單 −2、普通 0、困難 +1、傳奇 +2；寫了別的值也照難度', () => {
+    expect(DIFFICULTY_PR_OFFSET).toEqual({ story: -3, easy: -2, normal: 0, hard: 1, legend: 2 })
     for (const [difficulty, v] of Object.entries(DIFFICULTY_PR_OFFSET)) {
       expect(sanitizeRules({ difficulty }).prOffset, difficulty).toBe(v)
       expect(sanitizeRules({ difficulty, prOffset: 3 }).prOffset, difficulty).toBe(v)

@@ -41,7 +41,7 @@ describe('2853：#28 睡覺與喘口氣的結果只寫真的退掉的東西', ()
     setLoad(game, 0, 0)
     const d = sleepDraft(game.k, game.state)
     const text = joined(d)
-    expect(text).toMatch(/睡了一覺/)
+    expect(text).toMatch(/睡了一覺|露宿了一晚/)
     expect(text).not.toMatch(/感載|餘韻|退了/)
     expect(d.outcome.summary).not.toMatch(/感載|餘韻|退了/)
     expect(d.changes.some((c) => c.op === 'actor.track' && (c.track === 'load' || c.track === 'afterglow'))).toBe(false)
@@ -98,7 +98,7 @@ describe('2853：#28 寫正文的輸入帶視角與天數；規則寫明主角�
     const report = requestReport<Rec>(req[0]!)
     expect(report).toMatchObject({ protagonist: pc.name, pov: 'second', day: 1 })
     const results = sectionOf(req[0]!, 'results') ?? ''
-    expect(results).toMatch(/睡了一覺/)
+    expect(results).toMatch(/睡了一覺|露宿了一晚/)
     expect(results).not.toMatch(/感載|餘韻|退了/)
     expect(userText(req[0]!)).not.toMatch(/前幾天|殘留/)
   })
@@ -124,7 +124,7 @@ describe('2853：#28 寫正文的輸入帶視角與天數；規則寫明主角�
   })
 
   it('預設資料（0.3.6 起）：narrate 的 system 有「第二人稱」「你」與「第 1 天沒有前幾天」；程式的退路文字也有', () => {
-    expect(['0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16', '0.3.17', '0.3.18', '0.3.19', '0.3.20', '0.3.21', '0.3.22', '0.3.23', '0.3.24', '0.3.25', '0.3.26', '0.3.27', '0.3.28', '0.3.29', '0.3.30', '0.3.31']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16', '0.3.17', '0.3.18', '0.3.19', '0.3.20', '0.3.21', '0.3.22', '0.3.23', '0.3.24', '0.3.25', '0.3.26', '0.3.27', '0.3.28', '0.3.29', '0.3.30', '0.3.31', '0.3.32', '0.3.33']).toContain(PROMPT_DEFAULTS.version)
     for (const defaults of [true, false]) {
       const { game: g } = makeGame(defaults ? { promptDefaults: PROMPT_DEFAULTS } : {})
       const sys = g.prompts.preview('narrate', { mode: 'new', report: { action: '睡一覺', protagonist: '露', pov: 'second', day: 1 }, results: ['你睡了一覺。'] } as never, {}).request.system

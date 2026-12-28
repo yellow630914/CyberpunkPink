@@ -236,10 +236,10 @@ function onCell(p: Point) {
 }
 function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
 function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p.x, p.y]) }
-/** 右欄「任務」或清單裡點一個標記：不自動走路（0jw），只說在哪；蓋在人身上的標記，人就在旁邊時直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9） */
+/** 右欄「任務」或清單裡點一個標記：不自動走路（0jw），只說在哪；蓋在人身上的標記，人就在旁邊、或在自己隊上時直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9。隊員不在「附近的人」名單裡；v0.1.7 C1c） */
 function pickMarker(m: QuestMarker) {
   popCell.value = null
-  if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
+  if (m.where.kind === 'npc' && (e.state.party.includes(m.where.id) || e.people.nearby().near.some(p => p.id === m.where.id))) { ui.openRoot('talk', { npcId: m.where.id }); return }
   ui.toast(markerToast(m, hintShown))
 }
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
@@ -553,9 +553,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <!-- 左欄 -->
       <div class="col left">
         <RidePanel v-if="ride" :ride="ride" />
-        <section v-else-if="runOn" class="panel cut map pad" data-run-board>
+        <section v-else-if="runOn" class="panel cut map pad mapfit" data-run-board>
           <span class="tick" />
-          <div class="maphd">
+          <div class="maphd mapinfo">
             <p class="h">{{ runView?.name }}<template v-if="runGrid">・{{ runGrid.name }}</template></p>
             <span class="grow" />
             <button v-if="runView && (runView.step === 'face' || runView.step === 'branch') && !stageOpen" type="button" class="btn sm pri" data-stage-reopen @click="stageOpen = true">打開階段選擇</button>
@@ -564,7 +564,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <GridMap v-if="runGrid" :w="runGrid.size[0]" :h="runGrid.size[1]" :cell="runCell" :fog="runFog" :tokens="runTokens" :layer="runLayers" :max-cell="MAP_MAX_CELL" :label="`${runGrid.name}的地圖`" fit-view :center="runMe" data-run-map @cell="onRunCell" @step="onRunStep" @enter="onRunEnter" />
           <div v-else class="empty-note" data-run-nomap><template v-if="runView?.step === 'play'">這一段的地圖已經離開了。<button type="button" class="btn sm" data-replay @click="e.commission.replay()">回到入口再來一次</button></template><template v-else>先在階段對話框選好面與路，出發之後這裡會打開這一段的地圖。</template></div>
           <p v-if="runGrid && runLegend.length" class="legend t-fine" data-run-legend><span v-for="l in runLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}</span></p>
-          <RunStatusBar @star="flash" />
+          <RunStatusBar class="mapmore" @star="flash" />
         </section>
         <section v-else-if="homeOn" class="panel cut map pad" data-home-board>
           <span class="tick" />
@@ -572,9 +572,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <WayLine v-if="homeWay" :way="homeWay" :shut="destShut" @cancel="e.world.setDestination(null)" />
           <HomeMapPane :b="hb" :way="homeWay ? wayAt : null" />
         </section>
-        <section v-else class="panel cut map pad" data-fx="map">
+        <section v-else class="panel cut map pad mapfit" data-fx="map">
           <span class="tick" />
-          <div class="maphd" :class="{ folded: tagCount > 1 && !tagsOpen }">
+          <div class="mapinfo">
+          <div class="maphd" :class="{ folded: tagCount > 1 && !tagsOpen, many: tagCount > 1 }">
             <p v-if="netPlace" class="h" data-net-place>{{ netPlace.district }}・{{ netPlace.block }}</p>
             <p v-else-if="w.room" class="h">{{ placeTitle(w).title }}</p>
             <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
@@ -592,6 +593,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <CustomsFold v-if="customs" :text="customs" />
           <div v-if="qLayout.unplaced.length" class="qstrip" :class="{ shown: stripOpen }" data-quest-strip><button type="button" class="qs-sum" :aria-expanded="stripOpen" data-quest-strip-toggle @click="stripOpen = !stripOpen">這一塊的任務（{{ qLayout.unplaced.length }}）<span aria-hidden="true">{{ stripOpen ? '▴' : '▾' }}</span></button><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />
+          </div>
           <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :way="wayAt" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" fit-view data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <!-- 人在牆外：街區圖是現實的（引擎記的所在是走進網內之前的接入點），不畫；說人在哪、怎麼回去（0il） -->
           <div v-else-if="netPlace" class="empty-note" data-in-net :data-net-page="netPlace.page">{{ netNote }}<button type="button" class="btn sm pri" data-to-net-place @click="toNet">{{ netBackLabel }}</button></div>
@@ -814,6 +816,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .screen[data-stage-bar] .main { padding-bottom: var(--space-4); margin-bottom: calc(var(--stage-bar-h, 44px) + var(--space-4)); }
   .screen[data-stage-bar]:has(.logstrip) .main { margin-bottom: 0; }
   .screen[data-stage-bar] .logstrip { margin-bottom: calc(var(--stage-bar-h, 44px) + var(--space-4)); }
+  /* 展開的標籤最多佔三排、其餘在裡面捲，不把方向鍵推到紀錄條底下（v0.1.7） */
+  .maphd.many :deep(.ce-tags) { max-height: 72px; overflow-y: auto; }
   .qstrip .h, .qstrip:not(.shown) :deep(.qlist) { display: none; }
   .qs-sum { display: flex; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 36px; align-items: center; padding: var(--space-2) var(--space-4); border: 0; border-radius: 10px; background: var(--bg-2); color: var(--ink); font: 800 var(--fs-sm) var(--font); cursor: pointer; }
   .qstrip.shown .qs-sum { margin-bottom: var(--space-3); }
@@ -825,7 +829,18 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 }
 /* 橫放的手機很矮：分頁列矮一點，高度留給內容 */
 @media (--bp-phone-low) {
-  .screen { --mtabs-h: 46px; }
+  .screen { --mtabs-h: 46px; position: relative; }
   .mtab { padding: var(--space-2) 0; }
+  /* 紀錄條和分頁列同一排：左邊是最新一則，右邊是四個分頁（每一頁都留著左邊，分頁的位置不跳） */
+  .mtabs { padding-left: 36%; }
+  .logstrip { position: absolute; left: 0; bottom: 0; width: 36%; height: var(--mtabs-h); align-items: center; z-index: calc(var(--z-sheet) + 1); }
+  .ls-meta { display: none; }
+  .screen:has(.logstrip) { --strip-h: 0px; }
+  .screen[data-stage-bar]:has(.logstrip) .main { margin-bottom: calc(var(--stage-bar-h, 44px) + var(--space-4)); }
+  .screen[data-stage-bar] .logstrip { margin-bottom: 0; }
+  .main { padding-block: var(--space-2); }
+  .panel.map { padding-block: var(--space-3); }
+  .maphd.many :deep(.ce-tags) { max-height: none; }
+  .runhd { margin-top: var(--space-2); }
 }
 </style>

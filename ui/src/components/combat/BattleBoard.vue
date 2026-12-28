@@ -19,8 +19,8 @@ import NetTrace from './NetTrace.vue'
 import NetAdmin from './NetAdmin.vue'
 import MechPanel from './MechPanel.vue'
 import { COMBAT_ICONS } from '../../data/combatIcons'
-import { FLAG_NAMES, disabledReason, type CellUnit, type StatusChip } from '../../lib/battleView'
-import { outLabel, unitMarks, type UnitMark } from '../../lib/netView'
+import { FLAG_NAMES, disabledReason, fallenText, outLabel, type CellUnit, type StatusChip } from '../../lib/battleView'
+import { unitMarks, type UnitMark } from '../../lib/netView'
 import { useBattle } from '../../lib/useBattle'
 import { useUi } from '../../stores/ui'
 import { hpBlur } from '../../lib/bodyView'
@@ -45,7 +45,7 @@ const {
   engine, hint, skillOpen, lines, proseOf, proseOn, settling, mobile, noKeys, layout, traceBump,
   battle, options, isNet, view, net, mech, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
-  selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
+  selId, selAction, flow, hit, unitHit, slotHit, fallenHit, tapFallen, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
   resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel, afterBattle,
 } = bt
 
@@ -168,7 +168,16 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
                   <div class="bt-row wpn">{{ cellOf(p)!.unit!.weapon }}<template v-if="cellOf(p)!.unit!.mag"><span v-if="cellOf(p)!.unit!.mag!.max <= 12" class="bt-pips m"><i v-for="n in cellOf(p)!.unit!.mag!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.mag!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.mag!.now }}/{{ cellOf(p)!.unit!.mag!.max }}</span></template></div>
                   <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="`${t.source}:${t.id}`" class="tk" :class="[`k-${t.kind}`, { dot: t.dot, flipped: t.flipped }]" :title="t.title || undefined" :data-status="t.id" :data-token-source="t.source" :data-kind="t.kind" :data-dot="t.dot ? '1' : undefined" :data-flipped="t.flipped ? '1' : undefined" :data-flip-to="t.flipTo ?? undefined" :data-stacks="t.stacks" :data-charges="t.charges ?? undefined" :data-flags="t.flags.length ? t.flags.join(' ') : undefined"><svg v-for="f in t.flags" :key="f" class="bt-i fg" viewBox="0 0 512 512" fill-rule="evenodd" role="img" :aria-label="FLAG_NAMES[f] ?? f" :data-flag="f"><path :d="COMBAT_ICONS[f]" /></svg>{{ t.text }}<small v-if="t.flipped && !t.name.startsWith('反')" class="flp" data-flip-mark>反</small><small v-if="t.sub" class="sub" data-token-sub>・{{ t.sub }}</small></span></div>
                 </div>
-                <div v-else class="bt-down">空格</div>
+                <div v-else-if="!cellOf(p)!.fallen.length" class="bt-down">空格</div>
+                <!-- 倒下的隊友：變暗的卡片留在原地，不佔格；有人站上來就縮成卡片底下的一條。點了不搶焦點，不然接著用 Tab 換目標、Enter 確定會變成點它 -->
+                <button v-for="f in cellOf(p)!.fallen" :key="`x:${f.id}`" type="button" class="bt-out" :class="[stateOf(fallenHit(f)), { slim: !!cellOf(p)!.unit, foc: isFocused(`u:${f.id}`) }]" :data-fallen="f.id" :data-out="f.out" :tabindex="fallenHit(f) ? 0 : -1"
+                  :title="fallenHit(f)?.reason || fallenText(f, blurHp(f.id))" :aria-label="fallenText(f, blurHp(f.id))" @mousedown.prevent @click.stop="tapFallen(cellOf(p)!, f)">
+                  <span class="bt-nm"><b>{{ f.name }}</b><small>{{ outLabel(f.out) }}</small></span>
+                  <template v-if="!cellOf(p)!.unit">
+                    <span v-if="f.hp && !blurHp(f.id)" class="bt-row" style="color: var(--hp)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS.hp" /></svg><span class="bt-bar"><i :style="{ width: pct(f.hp.now, f.hp.max), background: 'var(--hp)' }" /></span><span class="num">{{ f.hp.now }}</span></span>
+                    <span v-if="f.load" class="bt-row" style="color: var(--load)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS.load" /></svg><span class="bt-bar"><i :style="{ width: pct(f.load.now, f.load.max), background: 'var(--load)' }" /></span><span class="num">{{ f.load.now }}</span></span>
+                  </template>
+                </button>
                 <template v-for="o in cellOf(p)!.overlays" :key="o.id">
                   <component :is="hit(`o:${o.id}`) ? 'button' : 'div'" class="bt-drone" :class="[stateOf(hit(`o:${o.id}`)), { foc: isFocused(`o:${o.id}`) }]" :data-drone="o.kind" :title="hit(`o:${o.id}`)?.reason || (o.hidden ? `${o.name}：耐久只看得出大概；永遠暴露` : `${o.name}：耐久 ${o.hp.now}／${o.hp.max}；永遠暴露`)" :data-hidden="o.hidden ? '1' : undefined"
                     @click.stop="activate(hit(`o:${o.id}`))">
@@ -238,6 +247,14 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
 </template>
 
 <style scoped>
+/* 倒下的隊友（v0.1.8 G5）：變暗、去色的一張卡；能點的目標（拉回來）亮回來。slim 是那一格又站了人：只留名字與「倒下」一條 */
+.bt-out { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 0; background: var(--bg-2); color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; opacity: .55; filter: grayscale(1); box-shadow: inset 0 0 0 2px var(--line-2); }
+.bt-out .bt-nm small { color: var(--ink); font-weight: 800; }
+.bt-out.slim { flex: none; padding: var(--space-1) var(--space-3); }
+.bt-out.slim .bt-nm b { font-size: var(--fs-fine); }
+.bt-out.tg { opacity: 1; filter: none; box-shadow: inset 0 0 0 3px var(--ok); }
+.bt-out.tg-no { box-shadow: inset 0 0 0 2px var(--ink-3); cursor: help; }
+.bt-out.foc { box-shadow: inset 0 0 0 3px var(--ok), 0 0 0 3px var(--a); }
 .bt-blur { display: flex; gap: var(--space-2); flex: 1; min-width: 0; }
 .bt-blur i { flex: 1; height: 8px; background: var(--bg-3); border-radius: 3px; filter: blur(1.5px); }
 .bt-blur i.on { background: var(--hp); }
@@ -298,6 +315,9 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
   .bt-top { gap: var(--space-2) var(--space-3); }
   .bt-field.m .bt-row .num { display: inline; font-size: var(--fs-tiny); min-width: 0; }
   .bt-field.m .bt-nm b { font-size: var(--fs-xs); }
+  .bt-out { padding: var(--space-2); gap: 3px; }
+  .bt-out.slim { padding: var(--space-1) var(--space-2); }
+  .bt-out.slim .bt-nm { flex-flow: row wrap; gap: 0 var(--space-2); }
   .bt-lower .bt-btns .btn { min-height: 40px; }
 }
 </style>

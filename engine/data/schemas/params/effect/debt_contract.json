@@ -1,0 +1,15 @@
+{
+  "of": "effect",
+  "kind": "debt_contract",
+  "label": "簽下帳單的債",
+  "help": "把帳單現在欠的全部簽成一份債務契約，帳單這一邊銷掉。金額與債主照帳單，沒有欄位。",
+  "description": "出處：dev/work/fix-v017-waves.md F18；欄位照 engine/src/features/bills/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "examples": [
+    {
+      "kind": "debt_contract"
+    }
+  ]
+}

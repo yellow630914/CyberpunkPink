@@ -252,7 +252,9 @@ export function addTrace(run: BattleRun, amount: number, o: { by?: BattleUnit; t
   if (to === from) return 0
   b.field.trace = to
   const diff = to - from
-  const text = halved ? `追蹤度 +${diff}（${byLink ? '連動' : '構裝'}讓上升減半，現在 ${to}）。` : (o.text ?? `追蹤度 ${diff > 0 ? '+' : '−'}${Math.abs(diff)}（現在 ${to}）。`)
+  // 負的是比 0 還低的緩衝：寫 0 與還有多少緩衝，不寫負數（v0.1.7 重驗 F25）
+  const now = to < 0 ? `0，還有 ${-to} 點緩衝` : String(to)
+  const text = halved ? `追蹤度 +${diff}（${byLink ? '連動' : '構裝'}讓上升減半，現在 ${now}）。` : (o.text ?? `追蹤度 ${diff > 0 ? '+' : '−'}${Math.abs(diff)}（現在 ${now}）。`)
   run.say(text, 'trace', { value: to, amount: diff, ...(halved ? { halved: true } : {}), ...(o.by ? { by: o.by.id } : {}) }, o.by)
   crossings(run)
   return diff

@@ -78,6 +78,8 @@ export function sceneDraft(state: GameState, p: Play, action: string, timeline: 
 
 /** 這一場的 fold 鍵（FIX-scene-log）。 */
 const sceneFoldKey = (p: Play): string => foldKey('scene', p.s.id)
+/** 收掉這一場開場與每一步的報告的那一筆變更。 */
+export const sceneFold = (p: Play): Change => foldChange(sceneFoldKey(p))
 
 /** 開場那一份（scene.start）的拍子：結束時接在 scene.end 的最前面（整場紀錄 logBeats 沒有開場那一句；FIX-scene-log）。 */
 function openingBeats(state: GameState, p: Play): TimelineBeat[] {

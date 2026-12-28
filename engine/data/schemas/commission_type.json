@@ -285,12 +285,24 @@
         "help": "沒有就寫空物件。"
       }
     },
+    "who": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "那個人的候選",
+        "help": "護送要送的人、暗殺的目標；生成時挑一位，寫進副本與簡介的 {who}。"
+      }
+    },
     "brief": {
       "type": "string",
-      "pattern": "^(?=.*\\S)[^{}]*(\\{(faction|employer|district|place|fixer)\\}[^{}]*)*$",
+      "pattern": "^(?=.*\\S)[^{}]*(\\{(faction|employer|district|place|fixer|who)\\}[^{}]*)*$",
       "x-cpp": {
         "label": "簡介",
-        "help": "一句帶空格的話：可以用 {faction}（目標）、{employer}（委託人）、{district}、{place}、{fixer}。",
+        "help": "一句帶空格的話：可以用 {faction}（目標）、{employer}（委託人）、{district}、{place}、{fixer}、{who}（上面的候選挑一位）。",
         "widget": "longtext"
       }
     },
@@ -991,6 +1003,7 @@
         "stealth": "stealth",
         "talk": "streetwise"
       },
+      "who": ["某人", "另一個人"],
       "brief": "{fixer} 說 {faction} 在 {district} 的 {place} 藏了東西。",
       "gives": {
         "meat": [

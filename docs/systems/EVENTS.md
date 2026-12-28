@@ -32,7 +32,7 @@
 | `requires` | 條件（2.2 節），全部成立才進候選 |
 | `weight`、`weight_mods` | 基本權重；條件式的倍率（例：這一區豔名每 20 點 ×1.2） |
 | `category` | 類型：人情、麻煩、機會、傳聞、買賣、慾望（3.5 節） |
-| `cast` | 登場角色 0～4 位（代號慣例 `$a`～`$d`；M7-engine-A）：指定的固定 NPC、主角認識的人、或依當下的區新生成的人（[NPC_SYSTEM](NPC_SYSTEM.md) 第 4 節）。生成的人（`gen`）可以指定 `gender`（一個性別、性別的陣列，或照版本寫的 `{ default?, masc?, yuri? }`，沒寫那一格用 `default`）、`occupation`（職業文字）、`wealth_min`（財富至少 0～5）、`age`（18～75，或 `[最少, 最多]`）。**版本先定，再生人**：事件視窗沒拿到指定的版本時照主角的性別抽（[DATA](DATA.md) 第 1 節；登場角色的性別全被內容篩選關掉的版本不抽，見第 6 節），`gen.gender` 照抽到的那一版取；家園事件可寫 `home: resident｜lodger｜cohabit｜contract｜visitor｜staff`，從家裡這一類人挑一位（見 4.6 節，暫定）；**`{ trigger: 'with' }`**（M6 收尾）：讀這次觸發點帶來的人，目前只有 `work` 的 `where.with`（打工帶的夥伴；他要在 `state.actors` 裡，查不到沒人答，照臨時登場處理）。導演問掛點 `director.cast` 時 payload 多一欄 `tokens`（觸發點的代號），事件不是從帶代號的觸發點來的就沒有；不再用暫存變數傳；**`{ trigger: 'employer' }`**（M7-engine-H BO1；M7-small-6）：`work` 那份工作的雇主（打工功能回答）。工作寫 `employer` 的是那位固定 NPC（他要在 `state.actors` 裡，查不到照臨時登場處理）；寫 `employer_role`（生成的雇主）的是那份工作記著的那一位，還沒生過時這一次生一位、記下來，之後上班與事件都是他（不是臨時角色，事件結束不清；[DOWNTIME](DOWNTIME.md) 4.1a 節「生成的雇主」）；兩個都沒寫的照臨時登場。觸發點的 `where` 寫了 `npc` 的（契約範圍），那個人也是登場角色，`$a` 指他（M7-engine-H）。**`pick`**（M7-engine-I IM4／BQ16；dev/adr/0056 第二節）：挑人的規則，單獨寫（候選是主角認識的人）或和 `known` 一起寫：`roster: true` 名冊上的人、`gate_waiting: true` 停在要關係事件的門檻、`relation_step: true｜N` 停在關係線的下一步、`top_tag: <軸>` 主角在那條傾向軸上狀態最高（深 ＞ 有 ＞ 心底）的標籤對應的流竄 AI（不必認識）、`otherwise: <npc id>` 都挑不到時用這一位；寫好幾條要都成立；好幾位（含同分）照種子抽（同一件事、同一個代號、同一天是同一位）；挑不到又沒有 `otherwise` 照臨時登場。**`carry: false`**（M7-engine-I BP3）：chain 帶出來時這一位不沿用前一件同名的人（見第 5 節）。**版本可以寫自己的 `cast`**（M7-engine-I IM5）：照 role 蓋事件的 cast，見 [DATA](DATA.md) 第 5 節「版本物件怎麼繼承 default」 |
+| `cast` | 登場角色 0～4 位（代號慣例 `$a`～`$d`；M7-engine-A）：指定的固定 NPC、主角認識的人、或依當下的區新生成的人（[NPC_SYSTEM](NPC_SYSTEM.md) 第 4 節）。生成的人（`gen`）可以指定 `gender`（一個性別、性別的陣列，或照版本寫的 `{ default?, masc?, yuri? }`，沒寫那一格用 `default`）、`occupation`（職業文字）、`wealth_min`（財富至少 0～5）、`age`（18～75，或 `[最少, 最多]`）。**版本先定，再生人**：事件視窗沒拿到指定的版本時照主角的性別抽（[DATA](DATA.md) 第 1 節；登場角色的性別全被內容篩選關掉的版本不抽，見第 6 節），`gen.gender` 照抽到的那一版取；家園事件可寫 `home: resident｜lodger｜cohabit｜contract｜visitor｜staff`，從家裡這一類人挑一位（見 4.6 節，暫定）；**`{ trigger: 'with' }`**（M6 收尾）：讀這次觸發點帶來的人，目前只有 `work` 的 `where.with`（打工帶的夥伴；他要在 `state.actors` 裡，查不到沒人答，照臨時登場處理）。導演問掛點 `director.cast` 時 payload 多一欄 `tokens`（觸發點的代號），事件不是從帶代號的觸發點來的就沒有；不再用暫存變數傳；**`{ trigger: 'employer' }`**（M7-engine-H BO1；M7-small-6）：`work` 那份工作的雇主（打工功能回答）。工作寫 `employer` 的是那位固定 NPC（他要在 `state.actors` 裡，查不到照臨時登場處理）；寫 `employer_role`（生成的雇主）的是那份工作記著的那一位，還沒生過時這一次生一位、記下來，之後上班與事件都是他（不是臨時角色，事件結束不清；[DOWNTIME](DOWNTIME.md) 4.1a 節「生成的雇主」）；兩個都沒寫的照臨時登場。觸發點的 `where` 寫了 `npc` 的（契約範圍），那個人也是登場角色，`$a` 指他（M7-engine-H）。**`pick`**（M7-engine-I IM4／BQ16；dev/adr/0056 第二節）：挑人的規則，單獨寫（候選是主角認識的人）或和 `known` 一起寫：`roster: true` 名冊上的人、`gate_waiting: true` 停在要關係事件的門檻、`relation_step: true｜N` 停在關係線的下一步、`top_tag: <軸>` 主角在那條傾向軸上狀態最高（深 ＞ 有 ＞ 心底）的標籤對應的流竄 AI（不必認識）、`party: true｜false`（v0.1.7）true 只收同行的人（隊上或這一趟的同行）、false 只收人在別處來得了的人（不同行、沒住在主角家、沒有被抓、不在忙、沒在躲風頭）、`otherwise: <npc id>` 都挑不到時用這一位；寫好幾條要都成立；好幾位（含同分）照種子抽（同一件事、同一個代號、同一天是同一位）；挑不到又沒有 `otherwise` 照臨時登場。**`carry: false`**（M7-engine-I BP3）：chain 帶出來時這一位不沿用前一件同名的人（見第 5 節）。**版本可以寫自己的 `cast`**（M7-engine-I IM5）：照 role 蓋事件的 cast，見 [DATA](DATA.md) 第 5 節「版本物件怎麼繼承 default」 |
 | `blocking` | 要回應才能繼續（預設是）；不擋的叫**通知** |
 | `chain_only` | `true`：**只由別的事件帶出**（M7-engine-G；dev/adr/0052 第八節）。範圍的機率擲不到它，只有指示 `chain` 與效果 `event_seed`（長出來的那一件）開得了。`triggers` 照寫：`event_seed` 長出來之後等的是哪一個觸發點。不要再用 `requires: flag { key: never }` 擋（`event_seed` 照查 `requires`，那樣永遠開不了） |
 | `guarantee_once` | `true`：**條件第一次成立時保底送一次**（0it）。`requires`、`where`、`when`、`repeat_days` 與內容篩選第一次全部成立的那個觸發點（`triggers` 寫的，例：`daily`）一定放行，不擲範圍的機率、不看範圍的冷卻與每天上限，放行走的是和「長出來」的事件同一條路（不受每回合通知上限管）。只保這一次：放行過（保底，或之前被隨機抽到，都算）就記在存檔（`state.ext.director.guaranteed`），之後照原本的機率與 `repeat_days`。條件沒成立、被玩家的題材篩選關掉的那一次不送、也不記，等條件成立再送。不能和 `chain_only` 同寫。用在「條件很嚴、隨機抽到要等很久、而且是一條線的門」的事件（例：夜后的「牆薄一點」） |
@@ -73,7 +73,7 @@
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）、`home_staff { job?, effect?, firmware? }`（家有一個家務現在作用中；家用機娘設成看家寫 `home_staff { effect: watch }`，被駭的機娘不算；`firmware: maker` 是家用機娘付著原廠韌體的訂閱、`firmware: doujin` 是換成同人韌體了，M7-small-14）、`home_visitor { overnight? }`（家裡現在有訪客在；`overnight: true` 是有訪客留下來過夜，只看還在家的訪客，他隔天 08:00 走了就不成立；M7-small-15）。|
 | 出身（暫定，M7-small-15） | `origin { id?, corp?, fixer? }`（主角的出身；`corp: true` 是有前公司〔企業出身〕、寫勢力 id 是前公司就是那一家；`fixer: true` 是有出身的中間人、寫 fixer 的 id 是就是那一位；至少寫一個，見 [DATA](DATA.md) 的「出身的記號」）。效果裡的 `$pc.corp`、`$pc.fixer_npc` 見下面的勢力與親密度 |
 | 身體（暫定，M6-body） | `look_body { who?, field, eq?\|min?\|max? }`（見下）；`npcs` 的 `look` 條件認點號寫法 `body.<欄>`（`value` 一個或一串，有級數的另可 `min`／`max`；比 NPC 的身體用這個，`look_body` 只讀得到主角） |
-| 時間 | 時段、星期、正在發生的城市大事、離上次長休多久、帳單有沒有欠 |
+| 時間 | 時段、星期、正在發生的城市大事、離上次長休多久、帳單有沒有欠；`bill_item { name }`：有一筆叫這個名字的臨時帳單正在付（玩家停掉的不算；事件用它「已經有這筆就不再出」） |
 | 內容篩選（M7-engine-A） | `content_on { tag }`：玩家沒有關掉這個篩選標籤（第 6 節的標籤，或內容自己的篩選標籤）才成立。選項寫 `need` 加 `show_locked: false` 是「關掉時看不到」；「關掉時改成…」另寫一個選項，`need` 寫 `{ kind: not, of: { kind: content_on, tag } }`。任務的 `requires` 一樣能用 |
 | 劇情 | 旗標（包括 AI 的 `ai:` 旗標）、病歷外流（`record_leak { faction }`：那個勢力手上有你的病歷）、某條特殊任務的階段、某件委託正在進行。任務用條件 `quest { quest, status?, ending? }`：**沒寫 `status` 的意思是開過就算**（進行中、完成、錯過都算）；`ending` 要求完成且是那個結局（[DATA](DATA.md) 14.5 節；暫定，M6-quest） |
 
@@ -134,7 +134,7 @@
 事件只能產生下表的效果。**上限只管 AI 自己生成的事件**：Agent 模式提出的事件、AI 判定「我要做別的」的結果，超過的由程式夾住。玩家在「我要做別的」裡明說要的結果預設也照這張表夾；玩家把設定「玩家要求的結果也夾值」關掉時，附上玩家原話的那幾筆不夾（[AI_TASKS](../plan/AI_TASKS.md) 2.5 節）。內建的事件，以及之後用世界編輯器做的事件，不受這張表的上限限制，寫多少就是多少，錢也一樣（使用者 2026-12-23，0lz；之前內建事件的錢照區的等級夾）。任務點與任務結局寫好的獎金照寫的給、不夾（使用者 2026-12-21，0lm-B）。
 
 - **「每件」是一件事加起來**：同一件事件（或同一次行動的結算）裡同一種效果的所有筆數合計之後才比上限，拆成幾筆給也一樣。
-- **這張表以外的效果**：`perk`（給或拿掉一個特質）與 `scout_reveal`（替手上的一件委託揭開未知）**不給 AI**（家園的 `home_burgle`、`home_expose`、`home_visitor`、`home_seize`，事件開出委託的 `start_commission`，給一件組好的成品的 `gear_give`，算進每週上限的豔名 `fame_weekly`（成人場景與打工的結算用），同樣只有內建的來源能用，`ai: false`）：AI 生成的事件、AI 判定的結果與玩家在「我要做別的」裡明說要的結果都不收（整批驗證不過，夾值關著也一樣），只有內建的事件資料與程式的結算能給。`meet`（帶出新的人）與 `npc_known`（讓主角記下對一個人知道的事）保留給 AI，沒有數字的上限，但對象要存在、已經認識才有用，不合的整筆拿掉並提醒（[NPC_SYSTEM](NPC_SYSTEM.md)）。
+- **這張表以外的效果**：`perk`（給或拿掉一個特質）與 `scout_reveal`（替手上的一件委託揭開未知；沒指定時，人在副本裡是正在做的那一件，不是中間人的委託就不揭，不在副本裡是最近接的那一件）**不給 AI**（家園的 `home_burgle`、`home_expose`、`home_visitor`、`home_seize`，事件開出委託的 `start_commission`，給一件組好的成品的 `gear_give`，算進每週上限的豔名 `fame_weekly`（成人場景與打工的結算用），同樣只有內建的來源能用，`ai: false`）：AI 生成的事件、AI 判定的結果與玩家在「我要做別的」裡明說要的結果都不收（整批驗證不過，夾值關著也一樣），只有內建的事件資料與程式的結算能給。`meet`（帶出新的人）與 `npc_known`（讓主角記下對一個人知道的事）保留給 AI，沒有數字的上限，但對象要存在、已經認識才有用，不合的整筆拿掉並提醒（[NPC_SYSTEM](NPC_SYSTEM.md)）。
 - **時間**：一次行動總共花的時間（判定的時間加上結算裡的 `time`）合計後受行動種類的時間上限管（[AI_TASKS](../plan/AI_TASKS.md) 3.1 節）。結算的 `time` 只寫判定以外另外多花的；自由行動的結果把 `time` 的那幾行合成一行「時間：一共過了 <判定加上 `time`>」，和時鐘走的一樣（0fp，dev/adr/0112）。
 - **格式的底線，夾值關著也照擋**：數值要是正常範圍的整數（不能大到溢位、不能是無限或非數）；每一種物品一次最多 100 個（一件事拿到的物品總數不另外限制；這只是防呆的天花板，不是平衡用的上限：不擋玩家刻意作弊）；在戰鬥外 `hp` 最少剩 1，不會因為事件直接倒下。這三條只管 AI 交出的結果；內建與世界編輯器做的事件照寫的算。
 
@@ -168,7 +168,7 @@
 | `record_leak` | 一個勢力，`{ faction }` | 病歷或審訊紀錄流到那個勢力手上（旗標 `record_leak:<勢力>`，條件 `record_leak` 讀它）：之後它的事件與委託讀得到你的橋參數（讀的那一半還沒有人做）。AI 可用。M7-event-effects |
 | `condition` 的 `habit:<傾向>` | 一個，一週 | 暫時的習慣：一週內那個傾向標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1；一週後消退。寫成 `{ id: 'habit:<傾向標籤>' }`（狀態表 `habit` 那一列）。「視為有」：成人系統的條件 `tendency_tag`（本來就是深的照深）與蠱惑「牠可以來」；「權重 ×2」：導演的事件權重（事件的 `tags` 有那個傾向標籤）與蠱惑的候選權重。那個傾向被內容篩選關掉時，任何來源都整筆拿掉並提醒。M7-engine-B |
 | `start_quest` | 開一條特殊任務 | |
-| `roster_add` | 一位登場角色進名冊候選 | [NPC_SYSTEM](NPC_SYSTEM.md) 10.7 節 |
+| `roster_add` | 一位登場角色進名冊候選；還沒見過面的固定 NPC 同時算認識（v0.1.7） | [NPC_SYSTEM](NPC_SYSTEM.md) 10.7 節 |
 | `order` | 一條契約指令進佇列 | 4.5 節 |
 | `contract_term { op, rule?, npc? }` | 一條 | 改契約上的規矩（M7-engine-H BN15，dev/adr/0054 第四節）：`op: add` 加一條（沒寫 `rule` 是宵禁 22 點；已經有宵禁或同一條已經在就落空），`op: remove` 拿掉一條（`rule` 寫種類＋內容拿掉第一條對得上的；沒寫拿掉最後一條）。`rule` 是 `{ kind: curfew｜zone｜dress, value, wearing? }`，指定的服裝（`dress`）只能在簽約時給。寫 `npc` 是改主角持有的那個人那一份。做不成的落空並寫原因。**內建專用、不給 AI** |
 | `order_state { to, hours?, order?, order_kind?, npc? }` | 一條 | 改一條指令（M7-engine-H BN15）：`to: forced`（改成強制；「主角非自願」關著時不強制的那幾類照舊）、`delay`（期限寬限 `hours` 小時，預設 24、最多 720）、`cancel`（取消，那一條了結）、`now`（現在就要做：期限最多再 2 小時；**先找剛逾期的那一條**：逾期了結不到 24 小時、最晚了結的，拉回照做中、種類照原本的、期限是現在起 2 小時，逾期扣的不退；M7-engine-I BR3，dev/adr/0056 第十節）。沒寫 `order`、`order_kind` 是走到了的那一條，沒有就是最早送達的。寫 `npc`（主角持有的人）只收 `cancel`：清掉他的工作安排。**內建專用、不給 AI** |
@@ -177,7 +177,7 @@
 | `alert`、`trace` | 警戒只在委託副本裡；追蹤度只在委託的內海段與沉船帶（2026-12-03 裁決；自己去挖的子網與非委託的固定子網沒有）；±20。量表不收的鍵：玩家明說要的（有 `asked`）整筆拿掉並提醒；AI 自己多交的（沒有 `asked`），自由行動的算回報靜靜拿掉、不留提醒（0gm：「看看四周」多出一行「警戒這一筆沒有算」，玩家沒做任何和警戒有關的事；`freeAction.ts` 的 `withoutRefusedMeters`） | 4.4 節 |
 | `commission_link` | 只在委託副本裡（還沒做完）。**AI 與要夾的玩家只能寫種類**（`skip`、`ease`、`open`），一件事最多一筆；指定 id 與 `opinion` 只有內建的事件能給 | 給一個連動，或這一趟某一場輿論戰的開場加減（[COMMISSIONS](COMMISSIONS.md) 第 4、5 節；M7-engine-C、dev/adr/0044）。三種寫法：① `{ link: 'skip' \| 'ease' \| 'open', stage?: 'next' \| 'last', name? }`：先從這一件的連動挑一個這一種、還沒拿到、作用在後面最近的階段（`next`，預設）或最後一個階段（`last`）的（結果連動 `op_*` 不挑）；挑不到做一個 `ev_<種類>_s<階段>`，效果照程式的小表（代勞：不必探索；減壓：遭遇少 1、追蹤度上升減半；開路：閘門不用破解、警戒起始 −10。開路加不出分支，這是近似），名字是 `name` 或「事件給的代勞／減壓／開路」。② `{ link: <這件委託的連動 id> }`：指定一個（內建專用）。③ `{ opinion: { …輿論開場的一列 }, stage?, name? }`：做一個連動 `ev_op_<n>`，只在那一場輿論戰的開場算（`next` 是後面最近的一場，還沒開打的這一段也算；`last` 是最後一個階段那一場）；一列的鍵見 [DATA](DATA.md) 9.1 節（內建專用）。拿到的連動和輔助面給的一樣進「這一趟拿到的連動」。**拿不到的整筆拿掉並提醒**：不在副本裡、已經是最後一個階段（種類）、已經拿過、這件委託沒有那個 id、後面沒有輿論戰 |
 | `commission_mod { extra_elite?, extra_minion?, suppress_elites?, harder?, fit_start?, goal_start?, client_upset?, stage? }` | 只在委託副本裡（還沒做完）；遭遇類各 1～4 | 改後面一個階段（`stage: next`，或 `last` 最後一個，預設）的難度與場景的開場，或讓雇主不滿（M7-engine-I GH-11；dev/adr/0056 第八節；[COMMISSIONS](COMMISSIONS.md) 第 5 節）：`extra_elite`、`extra_minion` 主遭遇多幾個精英、雜兵，`suppress_elites` 多幾個鎮溺隊的精英，`harder: true` 變難一級（同警戒滿格，兩個都有只算一次），`fit_start`（−50～50）、`goal_start`（1～100）是那一段場景的開場契合加減與目的進度起始，`client_upset: true` 收尾的評價 −1。對不上的那一類（沒有那一段、沒有現實面、已經開打、不是場景）去掉並提醒，全部對不上落空。取代舊的 `cm:extra_elite` 這類旗標。**內建專用、不給 AI** |
-| `city_event` | 開始一件城市的大事：`{ id, delay_days? }`，先預告 `delay_days` 天（預設那件的 `announce_days`，預設 3；0～14）；已在預告、進行中或冷卻中什麼都不做；`{ id, end: true }` 提早結束（只給內建）。內建專用，AI 不能提 | [LIFE](../world/LIFE.md) 8.2 節、[DATA](DATA.md) 第 18 節 |
+| `city_event` | 開始一件城市的大事：`{ id, delay_days?, cooldown_days? }`，先預告 `delay_days` 天（預設那件的 `announce_days`，預設 3；0～14）；已在預告、進行中或冷卻中什麼都不做（`cooldown_days` 0～3650，換掉這一次看的冷卻天數，0 是不看；v0.1.7）；`{ id, end: true }` 提早結束（只給內建）。內建專用，AI 不能提 | [LIFE](../world/LIFE.md) 8.2 節、[DATA](DATA.md) 第 18 節 |
 | `insight` | 體悟，**AI 只能加不能扣**：一件 0～+5 點 | 夜課的經驗（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 10 節）。AI 生成的事件給負的，那一筆夾成 0；內建的事件與成人場景收尾的結算不受這個限制 |
 | `neighborhood` | 鄰里 ±3 | 蜂巢的鄰里（[DISTRICTS](../world/DISTRICTS.md) 第 3 節）：住處的量表，−20～20、起始 0；−5 以下算差、5 以上算好（暫定）。M7-event-effects |
 | `clue` | 一則 | 得知一則線索（0cs-2；[DATA](DATA.md) 第 19 節），`{ from?, district?, lead? }`：`lead` 寫了就揭那一條（查不到的 id 是載入錯誤）；沒寫就從 `district`（預設主角所在的區）這一批還沒得知的挑一條（固定亂數）；`from` 是得知的管道（`shop`、`away`、`ask`、`event`……；`from: 'ask'` 每天一次）。沒有可揭的退回一則傳聞（照 `rumor`），再沒有是「沒什麼新消息。」，不報錯。AI 可用 |
@@ -189,7 +189,7 @@
 | `home_burgle` | 闖空門，`{ n?: [最少, 最多] }`（暫定） | 從不在保險箱與暗格的箱子裡拿走整種的東西 1～3 種；有看家機娘或加固門先過一關（DOWNTIME 7.10 節）。**內建專用、不給 AI** |
 | `satisfaction` | 持約人的滿意 ±5 | [LEWD_SYSTEM](LEWD_SYSTEM.md) 7.4 節 |
 | `bill` | 這一週的帳單增減，不超過那一項金額的一半 | 罰單、減免、多出來的一筆費用（[DOWNTIME](DOWNTIME.md) 第 5 節） |
-| `grace` | 寬限：一項欠款延後，最多 7 天 | 欠繳的週數在寬限期間不往上加 |
+| `grace` | 寬限：一項欠款延後，最多 7 天；天數再短，也至少撐過下一次週一結帳（v0.1.8） | 欠繳的週數在寬限期間不往上加 |
 | `item`（負數） | 拿走一件物品、快取格的東西，或一件義體（醒來少了） | 戰敗、搜查、沒收；拿走義體只在戰敗事件 |
 | `credibility` | 公信力 ±5 | [MEDIA](MEDIA.md) 4.1 節 |
 | `highlight` | 只在直播中：亮點，熱度最多 +3 | [MEDIA](MEDIA.md)。戰鬥事件裡的 `media`（攝影臂收合、展開、夾上、收回）不是亮點，一拍 `media` 不算亮點、不改場熱 |
@@ -201,6 +201,7 @@
 | `dress` | 把指定的衣物換到主角、夥伴或契約人身上並鎖住那幾格，到期限自動換回（2.4.2 節；暫定，M6 實作） | **內建專用、不給 AI**（`ai: false`，定案）。理由見 2.4.2 節末 |
 | `evergleam_sediment` | 永晝園：站的這一格擲一份沉積，在歡迎回來廳那一層拿到的每一件記一筆帳（CYBERSPACE 8.9 節；M6-evergleam） | **內建專用、不給 AI**（`ai: false`），只有永晝園的檔案庫節點用，沒有別的欄位 |
 | `undress` | 解除一道 `dress` 的鎖（可指定是誰的），原本的換回來（2.4.2 節；暫定，M6 實作） | 同上，內建專用 |
+| `debt_contract {}` | 把帳單現在欠的全部簽成一份債務契約，帳單這一邊銷掉（[DOWNTIME](DOWNTIME.md) 5.2 節；v0.1.7 F18） | 金額與債主照帳單，沒有欄位；沒有欠、或身上已經有管理級的契約時整筆拿掉並提醒。**內建專用、不給 AI** |
 | `event_seed { id, p?, seq?, text?, tokens? }` | 讓資料裡的一件事件「長出來」。**`tokens`**（選填，0js-A）：`{ 代號: 值 }`（1～4 個，例 `{ a: $a }`，登場角色換成 id）記在那一筆上，放行時當觸發點的代號帶過去，cast 寫 `gen` 的那一位就是同一個人（他還在場、性別對得上）；用在歡場代班「那位編輯」每一班是同一位（那個選項要讓他升格，例 `meet { npc: $a }`，否則事件結束時臨時角色被清掉）。**`text`**（選填，0iw-A，使用者 2026-12-16）：給玩家看的一句話（不能是空白，200 字以內），這一筆成立時（擲中，或那件本來就已經排著）它就是這一筆的結果行，進報告的結果（`narration.results`）與摘要，介面照一般的結果行顯示；沒擲中不寫（事情不會發生）。用在失敗支把「之後會發生什麼」告訴玩家，例：歡場代班談不成「這一班沒談出結果，下一班那位編輯還會再來。」。`p` 沒寫是 1，照固定亂數擲（存檔種子＋事件 id＋`seq`，沒寫 `seq` 用報告的序號；同一份報告裡要對同一件擲好幾次的呼叫者請帶 `seq` 錯開，例如 `later` 那一筆的序號）；中了記進導演的 `seeded: [{ id, since }]`。**下一次那件事件的觸發點出現時直接放行一次**：略過範圍的機率、範圍冷卻與範圍每日上限；`requires`、`where`、`when`、內容篩選、城裡每日的擋住型上限照查；**`repeat_days` 不查**（0hi 實測：上一次放過的那一件被 `event_seed` 重新排上，7 天內會被 `repeat_days` 擋住、這一次等於白排；現在照「長出來就放行一次」略過，暫定）。擋住型的事件仍只開一個視窗，這一回合別的活動進行中或已經放過一件時，留在 `seeded` 等下一次；不擋的通知照放。放行一次就從 `seeded` 拿掉；`requires` 不成立時不出現、留著；一直沒有觸發的不過期（存檔裡留著）。已經在 `seeded` 的同一件不重複記；沒擲中的整筆拿掉，沒有提醒 | `ai: false`、沒寫 `text` 時沒有白話（看不見的機制），內建專用：AI 事件與「我要做別的」不能用（整批驗證不過）。`id` 要是資料裡查得到的事件（暫定，M6-director-seams；W42） |
 | `later { after_hours \| at, npc, life?, feed?, state?, flags?, event?, requires?, repeat_days?, effects?, tags? }` | 排一個延遲的世界結果：到時間才獨立生效（近況、貼文、狀況、旗標、長出事件）。格式、範圍與規則見 [DATA](DATA.md) 第 4 節 `later`；排的時間照 CORE_RULES 7.4 節的時段（暫定，M6-later） | `ai: false`、沒有白話，內建專用：AI 事件與「我要做別的」不能用（整批驗證不過） |
 | `feed { who, as, text, delay_hours?, audience?, adult?, tags? }` | 發一則動態牆的貼文，`delay_hours` 從現在算起；只有氛圍，不改任何狀態。格式見 [DATA](DATA.md) 第 4 節 `feed`，讀法見 [MEDIA](MEDIA.md) 13.2 節（暫定，M6-later） | `ai: false`、沒有白話，內建專用，同 `later` |
@@ -418,7 +419,7 @@
 | `evergleam_rest` | 在永晝園「留一會兒」（報告 `evergleam.stay`）；`where` 帶 `layer`，在某個區帶 `zone`（M6 收尾） |
 | `open` | 開鎖、開檔案庫、搜索 |
 | `cam_found_chance` | 走進一個夾著攝影臂或藏著針孔的地點（報告的 `location` 換到那裡）；`where` 帶 `district`、`block`、`facility` 與 `placed` 的 id。程式不自己擲被發現，交給範圍 `street` 的資料（[MEDIA](MEDIA.md) 2.2 節；暫定） |
-| `stage` | 委託副本的每個階段開始（選好面與路、這一段開起來之後才放，不在選面的那一刻；0ip-M）；壓力條跨過 60。`where` 帶 `kind`（委託的類型）、`face`、`faction`（目標勢力）、`stage`（第幾階段，1 起算）、`last`（是不是最後一個階段）、`tags`（詞條）、`district`（委託的區）、`map`（這一段這一面的地圖，special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）、`sheet`（現實面：人站的那一張圖頁的 id；內海、輿論面不帶）；`pressure` 觸發點與內海、輿論面的 `setup.where` 同一份。「第二階段以後」寫 `where: { stage: [2, 3, 4] }`，「最後一個階段」寫 `where: { last: true }`（M7-engine-C） |
+| `stage` | 委託副本的每個階段開始（選好面與路、這一段開起來之後才放，不在選面的那一刻；0ip-M）；壓力條跨過 60。`where` 帶 `kind`（委託的類型；事件寫短碼 `rescue` 或全 id `ct_type_rescue` 都對得上，v0.1.8 G2）、`face`、`faction`（目標勢力）、`stage`（第幾階段，1 起算）、`last`（是不是最後一個階段）、`tags`（詞條）、`district`（委託的區）、`map`（這一段這一面的地圖，special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）、`sheet`（現實面：人站的那一張圖頁的 id；內海、輿論面不帶）；`pressure` 觸發點與內海、輿論面的 `setup.where` 同一份。「第二階段以後」寫 `where: { stage: [2, 3, 4] }`，「最後一個階段」寫 `where: { last: true }`（M7-engine-C） |
 | `trace` | 內海有追蹤度的一趟（委託的內海段、沉船帶），追蹤度往上跨過 30、60、90 的那一刻各一次；`where` 照這一趟的 `where`（含 `faction`），多帶 `trace`（30／60／90）。同一趟同一道門檻只發一次（使用者 2026-12-03；M6-trace-trigger） |
 | `pressure` | 內海有追蹤度的一趟，追蹤度到 60、現實的保全進入警戒的那一刻（有人在追的區才發）；`where` 照這一趟的 `where`（含 `faction`）。M6-data-seams 補寫 |
 | `rest` | 短休、長休醒來 |
@@ -428,6 +429,7 @@
 | `colony_stall` | 在渡口看攤子（範圍 `rogue_ai`；`where` 是 `{ site }`）。範圍 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點 |
 | `work` | 打工每做完一班（在自己的店工作也帶，`where.own_shop` 是店的種類） |
 | `shop_trouble` | 店面營收大失敗的那一週，帳單結算之後（範圍是家園，4.6 節；M5-shop，暫定） |
+| `bill_recovery` | 欠繳滿 4 週的那一次結帳（掛在 `bill.settle` 上，`where` 是 `{ overdue }`；v0.1.7 F18）。範圍 `home` 的機率是 0：只有帳單用 `event_seed` 排上的回收員那一件放行 |
 | `sleep_out` | 露宿醒來（算街頭範圍，機率 25%） |
 | `home` | 回到據點；在據點待滿 3 小時 |
 | `daily` | 每天 08:00 一次（契約的排程、流竄 AI、NPC 自己的日子長出來的事） |
@@ -580,7 +582,7 @@
 | 內海的公開區（港灣、大街、樂園島） | `enter_floor`（走進與走動；M7-engine-G）；登入那一刻的事照舊 `login` | `` `where: { face: net, region: harbor｜avenue｜paradise }` ``（大街 `avenue`、港灣 `harbor`、樂園島 `paradise`） | 子網與內海 |
 | 迷宮館、沉船帶、暗礁、環礁、子網 | `enter_floor` | `` `where: { face: net, region: …, fixed? , faction? }` `` | 子網與內海 |
 | 深海 | `deep_sea` | `` `where: { face: net, region: deep, sea, state, depth }` `` | 子網與內海 |
-| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``；上門的勢力用 `$visit` 指 | 家園 |
+| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``（一定來一件：不看範圍的冷卻與每天上限，只抽寫了 `debt` 的，不在自己的住處或手上有事就排著，下一次週結前作廢，v0.1.7 F22；回收員來的那一週不來，v0.1.7 F18）；上門 `` `where: { visit: … }` ``（家擲中就一定來，等人在自己的住處的規則和討債一樣；討債、回收員或有人來搜的那一次不疊，v0.1.7 F20；[DOWNTIME](DOWNTIME.md) 7.10 節），勢力用 `$visit` 指 | 家園 |
 | 委託副本內 | `stage`、`pressure`、`trace` | `` `where: { face, kind, stage, last }` ``；那家企業用 `$faction` 指 | 委託副本內 |
 | 契約 | `order`、`holder_order`、`released`、`overdue`、`rule`、`ask_order`、`negotiate`、`daily`、`home` | `` `where: { order, holder, relation, faction, npc }` ``（`overdue` 多 `penalty`、`rule` 多 `rule`、`at`；4.5 節）；持約人或契約人用 `$a`、他的勢力用 `$faction` 指（M7-engine-H） | 契約指令 |
 | 打工 | `work` | 等切片 C（BL5）；那份工作的雇主寫登場角色 `{ trigger: employer }`（M7-engine-H BO1；生成的雇主 `employer_role` 也是同一位，M7-small-6） | 打工 |
@@ -610,7 +612,7 @@
 | 伺服器牆在叫你 | 聖堂，沉溺 40 以上 | 聽（沉溺 +2，得到一段牆的資料）；拒絕（定力 16）；拔掉一條線（介面 19） | 拔線成功：牆語者敵對值 +5、一個構裝；拒絕失敗：照聽 |
 
 - **掛點 `director.fight`**（M6 收尾，ADR 0022）：事件的 `fight` 指示開戰時，導演問一次，傳入 `{ state, event }`；人在內海時 netrun 回答 `{ setup }`，戰鬥改成網內戰（`mode: 'net'`），`origin.ext.net` 對回網內的位置（`node` 是 `event:<事件 id>`）。沒人回答就是原本的現實戰鬥。
-- **掛點 `director.pending`**（M7-media-gaps，暫定）：唯讀地問「某個範圍現在有哪些事件在等處理」，傳入 `{ state, scope }`，回答 `{ scope, events }`，每件 `{ id, name, state, trigger, since, until, minutes_left, text? }`：`state` 是 `open`（事件視窗開著；資料裡的事件看事件內容的 `scope`，內嵌的事件看那一筆自己寫的 `scope`；沒有觸發點與時刻，都是 null）、`deferred`（另一個活動佔著而延後的擋住型事件）、`notice`（排隊的通知，帶內文）；`open` 在最前，其餘照排進去的時刻、再照事件 id；已過期與內容查不到的略過。頻道的事件佇列用它（`channelEvents`，MEDIA 4.7 節）；channel 不 import 導演，沒人回答是空的。
+- **掛點 `director.pending`**（M7-media-gaps，暫定）：唯讀地問「某個範圍現在有哪些事件在等處理」，傳入 `{ state, scope }`，回答 `{ scope, events }`，每件 `{ id, name, state, trigger, since, until, minutes_left, text?, home? }`（`home`：找上家門的，主角回到自己的住處才放行；待處理清單寫「回到自己的住處才會來。」，v0.1.7 F22）：`state` 是 `open`（事件視窗開著；資料裡的事件看事件內容的 `scope`，內嵌的事件看那一筆自己寫的 `scope`；沒有觸發點與時刻，都是 null）、`deferred`（另一個活動佔著而延後的擋住型事件）、`notice`（排隊的通知，帶內文）；`open` 在最前，其餘照排進去的時刻、再照事件 id；已過期與內容查不到的略過。頻道的事件佇列用它（`channelEvents`，MEDIA 4.7 節）；channel 不 import 導演，沒人回答是空的。
 - **掛點 `director.preview`**（M6 收尾）：問「這一集（或這個觸發點）可能抽到哪些事件」，傳入 `{ state, scope, point, where }`，回答每件的機率（百分比）；直播的「這一集可能遇到什麼」預覽用它，channel 不 import 導演，沒人回答是空的。
 - **掛點 `netrun.event_sink`**（M6 收尾，netrun 宣告）：事件在內海沉溺區給的沉溺，先問這個掛點，海況可以讓每一筆正的增量多加 N 點（深海的漲潮；回答 `{ plus, label }`），合計夾在這一來源的上限 6（`hit_cap`）之內；戰敗結算不夾（[CYBERSPACE](CYBERSPACE.md) 8.1 節，使用者 2026-12-04 裁決）。
 
@@ -645,7 +647,7 @@
 |---|---|---|---|
 | 提早換班 | 現實面；詞條「正在換班」或未知清單的「作息」沒揭開 | 趁亂穿過（隱匿 13）；躲起來等（時鐘 +1 節） | 成功：下一個里程碑直接完成；失敗：警戒 +15 |
 | 另一隊人也在 | 任一面；詞條「另一隊人也在裡面」 | 談分贓（交涉 16）；嚇走（威嚇 16）；開打 | 談成：下一個階段的遭遇少一半，報酬 −30%；嚇走：沒事；開打：戰鬥 |
-| 目標不在預定的位置 | 現實面或內海面；未知「目標的位置」沒揭開 | 找（調查 16，或讀橋）；問人（交涉 13） | 成功：照常；失敗：警戒 +15、警戒或追蹤度 +10 |
+| 目標不在預定的位置 | 現實面；有一個人要找的委託（暗殺、挖角、救援、討債、獵溺、蜜罐） | 找（調查 16，或讀橋）；問人（交涉 13） | 成功：照常；失敗：警戒 +15、警戒或追蹤度 +10 |
 | 內應反悔 | 踩點時收買了內線 | 加錢（C$）；說服（交涉 16）；威脅（威嚇 13） | 失敗：那個入口關掉；威脅成功但之後那個人變成敵對值來源 |
 | 直播被發現 | 有人在直播這一趟；輿論面或現實面 | 切斷（素材少一段）；硬播（表演 16） | 硬播成功：直播的熱度 +3；失敗：對手公關多一張牌（[OPINION](OPINION.md) 第 5 節） |
 
@@ -706,7 +708,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 | 「把這個送到」 | 差事：一個封住的盒子，送到舊港某處，48 小時 | 照送；打開看（機械 16，不留痕跡）；送之前先拍下來 | 照送：滿意 +5；打開成功：知道裡面是什麼（一則情報）；失敗：滿意 −10 |
 | 「去靜室裝這個」 | 改造：裝一個指定的調校（常見是指向持約人的「忠犬」） | 照裝；在診所動手腳（義體學 19，裝了但不生效）；拖延 | 照裝：調校上身，鑰匙在持約人手上；動手腳失敗：滿意 −15、規矩 +1 條 |
 | 「過來」 | 侍奉：走到持約人那裡 | 照去；找理由晚到（表演 13） | 到了之後抽一件侍奉事件：依持約人的性格與主僕關係；要不要進成人場景由 `scene_gate` 判定 |
-| 「今晚去上班」 | 工作：到指定的場所做幾小時（人偶館、夜店、片場） | 照做；清醒模式（名媛的技能，收入少、能偷聽） | 收入歸持約人，你拿一成；清醒模式多一則情報 |
+| 「去上班」 | 工作：到指定的場所做幾小時（人偶館、夜店、片場） | 照做；清醒模式（名媛的技能，收入少、能偷聽） | 收入歸持約人，你拿一成；清醒模式多一則情報 |
 | 「借你一天」 | 出借：另一個人一天之內有持約人的權限 | 照做；抗拒（照上面的 DC） | 那個人照自己的性格下一兩條指令；主僕關係是戀人時不會發生 |
 
 - **篩選**：關掉「契約支配」時只剩差事、工作、回報與規矩；關掉「主角非自願」時，強制的指令只會是差事與工作，侍奉不會在抗拒失敗後發生（[LEWD_SYSTEM](LEWD_SYSTEM.md) 7.8 節）。
@@ -729,7 +731,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 | 事件 | 條件 | 選項與檢定 | 結果 |
 |---|---|---|---|
 | 鄰居送來一碗麵 | 蜂巢，回家時，鄰里不差 | 請他進來聊（交涉 10）；收下道謝 | 聊：鄰居的親密度 +3、一則傳聞 |
-| 討債的人上門 | 帳單欠了一週以上 | 付一部分；談延期（交涉 16）；嚇走（威嚇 16）；躲（隱匿 13） | 談成：寬限 3 天；嚇走：債權人那一方的敵對值 +5，下次來的人更兇；躲：他守在門口 6 小時 |
+| 討債的人上門 | 帳單欠了一週以上 | 付一部分；談延期（交涉 16）；嚇走（威嚇 16）；躲（隱匿 13） | 談成：寬限 3 天（至少下一個週一不收，2.4 節 `grace`）；嚇走：債權人那一方的敵對值 +5，下次來的人更兇；躲：他守在門口 6 小時 |
 | 有人來搜 | 某勢力敵對值 60 以上，據點被找到 | 藏東西（隱匿，依藏匿量）；開門應付（表演 16）；從後面走；開打 | 失敗：違禁品被沒收；開打：戰鬥在據點裡；之後要考慮搬家 |
 | 半夜的談話 | 同居的人，長休醒來前 | 陪他聊（交涉 10）；繼續睡 | 親密度 +3；可能推進他的關係線；可能進成人場景（`scene_gate`，兩情相悅） |
 | 帶傷來躲的人 | 名冊上的人受傷或被捕逃出來 | 收留並治療（醫療 13）；給錢讓他走；拒絕 | 收留：忠誠 +10，追他的勢力敵對值 +3；拒絕：忠誠 −15 |

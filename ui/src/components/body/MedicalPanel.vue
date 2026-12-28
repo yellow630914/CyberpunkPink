@@ -28,7 +28,11 @@ function done(why: string | null, ok: string) {
   if (why) ui.toast(why, 'warn')
   else ui.toast(ok)
 }
-function aid(m: { id: string; aid: { by: string } }) { done(eng.body.aid(m.aid.by, m.id), '急救做完了。') }
+/** 急救的結果直接寫引擎那一份的摘要：沒處理好時生命不會動，只寫「做完了」看不出為什麼沒變化（fix-v017 F14） */
+function aid(m: { id: string; aid: { by: string } }) {
+  const why = eng.body.aid(m.aid.by, m.id)
+  done(why, eng.state.reports.filter((r) => r.action === 'medical.aid').at(-1)?.outcome.summary ?? '急救做完了。')
+}
 function heal(id: string) { done(eng.body.heal(id), '治療做完了。') }
 function wound(target: string, part: 'limb' | 'head' | 'torso', via: 'clinic' | 'self', doer: string) { done(eng.body.woundSurgery({ target, part, via, ...(via === 'self' ? { by: doer } : {}) }), '手術做完了。') }
 function aidRows(q: NonNullable<NonNullable<typeof members.value[number]>['aid']['quote']>): QuoteRow[] {

@@ -15,7 +15,7 @@ import type { Change, Effect, EffectCtx, EffectStepCtx, GameState, Kernel } from
 import { clone, isRecord, isSafeInt, toMinutes } from '../../core'
 import { pushedOffer, TYPE_KIND } from './gen'
 import type { FixerEntry, Offer, OnDone, PushedOffer } from './model'
-import { KIND, OWNER, isOnDone, offerProblems, readFixer } from './model'
+import { KIND, OWNER, isOnDone, offerProblems, pushedOf, readFixer } from './model'
 import { EXT } from './model'
 
 export const PUSH_DAYS = 7
@@ -55,7 +55,7 @@ function fixerOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>,
 /** 這位中間人沒過期的指名委託（照加進來的順序；板子最前面）。 */
 export function pushedFor(state: GameState, fixer: string): Offer[] {
   const now = toMinutes(state.time)
-  return (readFixer(state).pushed ?? []).filter((p) => p.fixer === fixer && p.until > now).map((p) => clone(p.offer))
+  return pushedOf(state).filter((p) => p.fixer === fixer && p.until > now).map((p) => clone(p.offer))
 }
 
 /** 開出去的那一筆（生成不成是 null；時間與件數都從狀態來，同一份存檔同一刻一樣）。 */

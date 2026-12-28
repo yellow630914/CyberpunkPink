@@ -283,7 +283,10 @@ export class Play {
   name(id: ActorId): string { return this.isPc(id) ? '你' : this.actor(id).name }
   /** 一對一的舊名字（'pc' 或 'partner'）：報告的舊鍵與畫面資料用。 */
   who(id: ActorId): 'pc' | 'partner' { return this.isPc(id) ? 'pc' : 'partner' }
-  get pos(): PositionEntry { return this.k.content.require<PositionEntry>(POSITION_KIND, this.s.position) }
+  /** 現在的體位；這份內容裡沒有了（拿掉了世界包、這個人數也沒有別的可換；讀檔時先由 lost.ts 換）退到一份空的，場景照樣做得完。 */
+  get pos(): PositionEntry {
+    return this.k.content.get<PositionEntry>(POSITION_KIND, this.s.position) ?? { id: this.s.position, name: this.s.position, people: this.s.seats.length, roles: [], links: [], mult: {} }
+  }
   /**
    * 體位由誰決定（P34）：主角對這一圈每個人的主動權都在 50 以上時是主角；否則是主角對他主動權最低的那一個（一對一就是主動權在誰手上）。
    */

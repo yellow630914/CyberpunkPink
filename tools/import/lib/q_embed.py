@@ -53,6 +53,7 @@ class World:
         self.district = {d['id']: d for d in _jl('district')}
         self.goals = {g['id']: g for g in _jl('stream_goal')}
         self.factions = {f['id'] for f in _jl('faction')}
+        self.npc_faction = {n['id']: n.get('faction') for n in _jl('npc')}
         p = os.path.join(ROOT, 'engine', 'data', 'rules', 'opinion_cards.json')
         self.cards = {c['id'] for c in json.load(open(p, encoding='utf-8'))} if os.path.exists(p) else set()
         self.cards |= {c['id'] for c in _jl('opinion_card')}   # IMP-53：COMMISSION_TEMPLATES 的自訂牌（out/opinion_card.json）
@@ -117,6 +118,30 @@ PRESET_SCORES = {
 }
 CELL_ZH = {'萬華鏡': 'kaleido', '緋櫻映畫': 'sakura', '夜鶯直播': 'nightingale', '帶子街': 'tape', '同人圈': 'doujin', '應援圈': 'fanclub', '耳語': 'whisper', '牆報': 'wall', '地下轉播站': 'relay'}
 TOPIC_KIND_ZH = [('造勢', 'ignite'), ('爆料', 'ignite'), ('引爆', 'ignite'), ('抹黑', 'smear'), ('滅火', 'douse'), ('洗白', 'whitewash'), ('嫁禍', 'frame')]
+
+
+_OPENING = re.compile(r'輿論戰的開場[：:]([^。）]*)')
+
+
+def opening_note(text: str) -> Optional[dict]:
+    """這一場自己的開場（v0.1.8 T1）：「輿論戰的開場：佔「牆報」「地下轉播站」，聲量 4，風向 2。」→ { voice?, wind?, cells? }；沒寫是 None。
+    寫在設計備註裡。委託的寫進 opinion_setup.base（整份換掉類型的底子），任務點的寫進 setup.opens。讀不懂的格子丟 ValueError，不要安靜地漏掉。"""
+    m = _OPENING.search(text)
+    if not m:
+        return None
+    seg = m.group(1)
+    out: dict = {}
+    for key, zh in (('voice', '聲量'), ('wind', '風向')):
+        n = re.search(zh + r'\s*([−-]?\d+)', seg)
+        if n:
+            out[key] = int(n.group(1).replace('−', '-'))
+    names = re.findall(r'「([^」]+)」', seg)
+    bad = [z for z in names if z not in CELL_ZH]
+    if bad or not (out or names):
+        raise ValueError(f'輿論戰的開場讀不懂：{seg}')
+    if names:
+        out['cells'] = [CELL_ZH[z] for z in names]
+    return out
 
 
 def _clean(s: str) -> str:
@@ -212,15 +237,17 @@ def _plan_from_type(t: dict, scale: str) -> list:
 
 # ---------- 敵人位階 ----------
 
-def _ranks(text: str) -> Optional[list]:
-    """「遭遇：看貨人 ×2、冰桶司機 ×1」→ 位階的陣列；「沒有」→ []；讀不出回 None。"""
+def _foes(text: str) -> Optional[tuple[list, list]]:
+    """「遭遇：看貨人 ×2、冰桶司機 ×1」→ (位階的陣列, 指定的人)；「沒有」→ ([], [])；讀不出回 None。
+    指定的人（v0.1.8 G2；面的 encounter_who）：對到具名敵人（en_nm_…）、或在 ×n 後面寫了 id 的首領；他們排到最前面（照出場人數縮減時從尾巴砍，一定在）。"""
     m = re.search(r'遭遇[^：:。；\n]{0,10}[：:]\s*(?P<t>[^。\n]*)', text)
     if not m:
         return None
     t = m.group('t')
     if re.match(r'^\s*(沒有|無)', t):
-        return []
+        return [], []
     w = world()
+    named: list = []
     out: list = []
     for piece in re.split(r'[、；;]', t):
         mm = re.match(r'^\s*(?:(?:地下|簽約|這|那)[的之]?是)?\s*(?P<name>[^×（(`]+?)\s*×\s*(?P<n>\d+)', piece)
@@ -235,8 +262,19 @@ def _ranks(text: str) -> Optional[list]:
                     e = v
                     break
         rank = (e or {}).get('rank') or ('elite' if '具名' in piece else 'minion')
-        out += [rank] * min(int(mm.group('n')), 4)
-    return out[:6] if out else None
+        n = min(int(mm.group('n')), 4)
+        if e and (e['id'].startswith('en_nm_') or (eid and rank == 'boss')):
+            named.append((rank, e['id']))
+            n -= 1
+        out += [rank] * n
+    ranks = ([r for r, _ in named] + out)[:6]
+    return (ranks, [i for _, i in named][:6]) if ranks else None
+
+
+def _stage_foes(T: str, n: int, zh: str) -> Optional[tuple[list, list]]:
+    """沒有逐面說明的委託（一行寫完的那種）：全文裡的「第 2 階段現實遭遇：柊 ×1（`en_…`）、…」（v0.1.8 G2）；沒寫回 None。"""
+    m = re.search(rf'第\s*{n}\s*階段{zh}遭遇\s*[：:]\s*(?P<t>[^。\n]*)', T)
+    return _foes('遭遇：' + m.group('t')) if m else None
 
 
 # ---------- 守衛的交代、入口、目標（0ew-4） ----------
@@ -386,6 +424,18 @@ def _hand_basic(text: str) -> Optional[str]:
     return ids.get(m.group('n'))
 
 
+def _scene_alt(text: str) -> Optional[dict]:
+    """「不走場景：套話的對峙（交涉 DC 19）」→ goal.alt { basic, dc, name }（v0.1.7 決定 7）：最後一段是成人場景時，不走場景的那一次檢定；過了等於場景達成目的，結算一樣。
+    基本功的名字要在 engine/data/rules/skills.json 裡；沒寫或對不上就沒有。"""
+    m = re.search(r'不走場景\s*[：:]\s*(?P<n>[^（(。；;]+?)\s*[（(]\s*(?P<sk>[^\s（(）)0-9]+?)\s*DC\s*(?P<dc>\d{1,2})\s*[）)]', text)
+    if not m:
+        return None
+    with open(os.path.join(ROOT, 'engine', 'data', 'rules', 'skills.json'), encoding='utf-8') as f:
+        ids = {x['name']: x['id'] for x in json.load(f)}
+    sid = ids.get(m.group('sk'))
+    return {'basic': sid, 'dc': int(m.group('dc')), 'name': m.group('n').strip()} if sid else None
+
+
 def _reach_goal(text: str, cells: list) -> Optional[dict]:
     """「目標：走到「<標記的名字>」」→ { kind: reach, at: <標記 id> }（0ew-4；COMMISSIONS 2.3 節：每一段一個 ★）。標記的名字對不上就沒有。"""
     m = re.search(r'目標\s*[：:]\s*走到\s*「?(?P<n>[^」。；，,]+?)」?\s*(?:[。；，,]|$)', text)
@@ -519,6 +569,21 @@ def variant_lines(lines: list, keep: str, drop: str) -> list:
     return out
 
 
+def _own_side(qid: str, node: dict, cx, w) -> set:
+    """這件委託是替誰做的（勢力 id）：勢力線自己的勢力、這條線開頭找你的那位 NPC 的勢力、做完會加好感的勢力（v0.1.7 D11）。"""
+    out: set = set()
+    fm = re.match(r'^fc_([a-z0-9]+)$', qid)
+    if fm and fm.group(1) in w.factions:
+        out.add(fm.group(1))
+    npc = getattr(cx, 'start_npc', None)
+    if npc and w.npc_faction.get(npc):
+        out.add(w.npc_faction[npc])
+    for e in (node.get('success') or {}).get('effects') or []:
+        if e.get('kind') == 'favor' and (e.get('amount') or 0) > 0 and e.get('key'):
+            out.add(e['key'])
+    return out
+
+
 def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_district: Optional[str], line_at: Optional[dict], num: str, variant: Optional[dict] = None) -> tuple[Optional[dict], list, list]:
     """(commission 內容 or None, notes, problems)。lines 是這個任務點的原文行（標頭＋本文）。
     variant（IMP-50）：{ keep, drop, name_suffix, target_faction, defeat_kind, defeat_faction }：兩種寫法並列的委託只取 keep 那一邊。"""
@@ -624,7 +689,11 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     cands = [d for d in w.defeat if dm and d.get('kind') == dm.group(1)]
     if tf is None and cands:
         fs = {f for d in cands for f in (d.get('factions') or [])}
-        if len(fs) == 1:
+        mine = _own_side(qid, node, cx, w)
+        if len(fs) == 1 and fs & mine:
+            # v0.1.7 D11：戰敗事件的勢力就是委託人那一邊（被丟在路上、欠債做工）：不是對手，不猜
+            notes.append(f'目標勢力文件沒寫，戰敗事件「{dm.group(1)}」的勢力 {next(iter(fs))} 是委託人那一邊：不猜，請在文件補「目標勢力：…」')
+        elif len(fs) == 1:
             tf = next(iter(fs))
             notes.append(f'目標勢力文件沒寫：照戰敗事件「{dm.group(1)}」的勢力 {tf}（暫定）')
     if tf is None:
@@ -655,6 +724,16 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
     if df_id:
         ent['defeat_event'] = df_id
+    # 「委託人：」寫的就是目標勢力那一邊的人（自己人裡面的事：沃克請你對付星旗基地的軍需官）→ employer：引擎不加它的敵對值（v0.1.7 重驗）
+    em = re.search(r'｜\s*委託人[：:]\s*([^｜\n]+)', T)
+    if em and tf != 'none' and any(fid == tf and nm2 in em.group(1) for nm2, fid in cx.names.factions.items()):
+        ent['employer'] = tf
+    # 「護送的人：葵」→ who（v0.1.7 決定 14）：目標句與給 AI 的委託進度寫要護送的是誰；護送沒寫就記一筆
+    wm = re.search(r'護送的人[：:]\s*([^。；｜，,（\n]+)', T)
+    if wm:
+        ent['who'] = wm.group(1).strip()
+    elif type_id == 'ct_type_escort':
+        notes.append('護送沒寫「護送的人：…」：目標句不會寫是誰')
     # 預付（0ia）：「預付與報酬：預付 30%；`旗標` 成立時預付 40%。」→ advance { pct, flags }（只給任務線內嵌的委託；沒寫就不給，引擎用預設三成）
     am = re.search(r'預付與報酬\*{0,2}\s*[：:]([^\n]*)', T)
     if am:
@@ -771,7 +850,7 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     sheet_of[si] = alt['id']
                     es = [c['id'] for c in cells if c.get('mark') == 'E']
                     gs = [c['id'] for c in cells if c.get('mark') == 'G']
-                enc = _ranks(txt)
+                enc, who = _foes(txt) or _stage_foes(T, si + 1, '現實') or (None, [])
                 if enc is None:
                     enc = (['boss', 'minion'] if (final and dec.get('kind') == 'fight') else ['minion', 'minion'])
                     if txt:
@@ -798,6 +877,10 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     if g and g.get('with') == 'target':
                         ent['target'] = {'id': cid + '_target', 'faction': tf}
                         g['with'] = cid + '_target'
+                    if g and g.get('kind') == 'scene':
+                        alt = _scene_alt(txt) or _scene_alt(T)
+                        if alt:
+                            g['alt'] = alt
                     if g and g.get('kind') == 'fight' and not enc:
                         g = None
                     if g and g.get('kind') == 'check':
@@ -830,6 +913,8 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 fo: dict = {'map': mid, 'branches': branches, 'encounter': enc}
                 if mid and sh is not w.maps[mid]['sheets'][0] or sheet_of.get(si):
                     fo['sheet'] = sh['id']
+                if who and enc:   # 遭遇留空的段（沒有保全崗、動手的檢定）不寫
+                    fo['encounter_who'] = who
                 gname, gwhy = _guard_words(txt) if enc else (None, None)
                 if gname:
                     fo['encounter_name'] = gname
@@ -841,10 +926,12 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
             elif f == 'net':
                 k = net_stage_idx.index(si)
                 fo = {'layer': layers[k] if k < len(layers) else 'core', 'branches': [{'id': 'assault', 'kind': 'assault'}]}
-                enc = _ranks(txt)
+                enc, who = _foes(txt) or _stage_foes(T, si + 1, '內海') or (None, [])
                 if enc is None:
                     enc = ['elite'] if (final and main == 'net') else ['minion']
                 fo['encounter'] = enc
+                if who:
+                    fo['encounter_who'] = who
                 obj = (t.get('net') or {}).get('objectives') or []
                 if final and main == 'net' and obj:
                     fo['objective'] = {'kind': obj[-1]}
@@ -907,6 +994,9 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 setup['base'] = ob['base']
             if ob.get('from_links'):
                 setup['from_links'] = [dict(x) for x in ob['from_links']]
+            own = opening_note(T)
+            if own:
+                setup['base'] = own
         # from_links 指到的連動要在 links 或三個結果連動；沒有的補進 links（文件的連動一覽）；add_card 對不到的牌：去掉那個鍵並記
         for row in setup.get('from_links') or []:
             lk = row.get('link')
@@ -981,6 +1071,8 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
     w = world()
     notes: list = []
     T = '\n'.join(_clean(l) for l in lines)
+    own = opening_note(T)
+    T = _OPENING.sub('', T)   # 開場那一句先拿掉，不要被當成「輿論戰」說明的開頭
     # 這一點的「輿論戰」說明那一段：從「輿論戰」「腳本化」起，到「成功：」之前
     seg = T
     for pat in (r'腳本化[^\n]*', r'輿論戰[^\n]*'):
@@ -1036,8 +1128,8 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
     ym = re.search(r'從(?:下排)?「([^」]+)」開場', seg)
     if ym and ym.group(1) in CELL_ZH:
         your = CELL_ZH[ym.group(1)]
-    elif re.search(r'從夜鶯直播那一格開場', seg):
-        your = 'nightingale'
+    elif re.search(r'從地下轉播站那一格開場', seg):   # 點火只能從街頭那一排開場（OPINION 4.2）；以前寫夜鶯直播，開不起來
+        your = 'relay'
     tid = f'tp_{qid}_{re.sub(r"[^a-z0-9]", "", num.lower())}'
     topic: dict = {'id': tid, 'name': tn.group(1) if tn else (node.get('title') or tid), 'kind': kind, 'scores': scores,
                    'involves': {'factions': [foe[3:]] if foe[3:] in w.factions else [], 'people': [], 'types': []}}
@@ -1048,6 +1140,9 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
     setup: dict = {'topic': topic, 'foe': foe}
     if sm:
         setup['strength'] = int(sm.group(1))
+    if own:
+        parts = ([f'聲量 +{own["voice"]}'] if own.get('voice') else []) + ([f'風向 +{own["wind"]}'] if own.get('wind') else []) + (['開場就佔著' + '、'.join(f'「{z}」' for z in CELL_ZH if CELL_ZH[z] in own['cells'])] if own.get('cells') else [])
+        setup['opens'] = [{'owner': 'base', 'line': '開場的底子：' + '，'.join(parts), **own}]
     if re.search(r'有\s*`|時(?:開場|牌庫|對手)|多一張|多佔一格|開場多', seg):
         notes.append('內文有依旗標加減開場的句子（開場聲量、牌、佔格）：照原文留在任務點 text，沒有逐條轉成開場表（opinion setup 沒有依旗標的列；暫定）')
     return setup, notes, []

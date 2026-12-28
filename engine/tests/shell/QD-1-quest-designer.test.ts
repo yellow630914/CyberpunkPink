@@ -245,7 +245,7 @@ describe('不變式 3763：一個提示詞鍵三段規則，這一次的階段�
       expect(p.composed.target).toBe(TASK)
       const ids = p.composed.blocks.map((b) => b.id)
       for (const s of ['outline', 'nodes', 'rewards']) expect(ids.includes(`rules.${s}`), `${stage} 的請求 rules.${s}`).toBe(s === stage)
-      expect(p.composed.hard).toEqual(expect.arrayContaining(['H2', 'H4', 'H6', 'H7', 'H8', 'H9', 'H11', 'H13', 'H15', 'H16', 'H17', 'H5']))
+      expect(p.composed.hard).toEqual(expect.arrayContaining(['H2', 'H4', 'H6', 'H7', 'H8', 'H9', 'H11', 'H13', 'H16', 'H17', 'H5']))
     }
   })
 
@@ -256,9 +256,9 @@ describe('不變式 3763：一個提示詞鍵三段規則，這一次的階段�
     expect(a).toBe(b)
   })
 
-  it('退路文字：八段都有字，execution 的最後一條是語言規則', () => {
+  it('退路文字：九段都有字，execution 的最後一條是語言規則', () => {
     const r = RULES()
-    expect(Object.keys(r).sort()).toEqual(['adult', 'execution', 'framework', 'negative', 'nodes', 'outline', 'rewards', 'role'].sort())
+    expect(Object.keys(r).sort()).toEqual(['adult', 'execution', 'framework', 'negative', 'nodes', 'outline', 'rewards', 'role', 'series'].sort())
     for (const [k, v] of Object.entries(r)) expect(linesOf(v).join('').trim(), k).not.toBe('')
     expect(linesOf(r.execution!).at(-1)).toContain('{{language}}')
   })

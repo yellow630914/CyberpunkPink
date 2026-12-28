@@ -7,9 +7,8 @@ import { FACE_CLASS, FACE_ICON, stageTitle, trackChose } from '../lib/commission
  * 節點下面是可選的面（面的色塊）與當時選了什麼；走過的那段連線是發光的粉色。點做完的節點發出 pick（看那一段的紀錄）。
  * 全部資料是引擎的 commissionView().track：這裡只畫。
  */
-const props = defineProps<{ track: TrackNode[]; branchName?: (id: string) => string }>()
+const props = defineProps<{ track: TrackNode[] }>()
 const emit = defineEmits<{ (e: 'pick', index: number): void }>()
-const nameOf = (id: string): string => props.branchName?.(id) ?? ''
 </script>
 
 <template>
@@ -21,7 +20,7 @@ const nameOf = (id: string): string => props.branchName?.(id) ?? ''
       <small v-if="n.decisive" class="key-t">決定性的一步</small>
       <small v-else-if="!n.known" class="muted">沒踩到點</small>
       <span v-if="n.known && n.faces" class="faces"><em v-for="f in n.faces" :key="f" :class="FACE_CLASS[f]" :title="f">{{ FACE_ICON[f] }}</em></span>
-      <small v-if="n.chose" class="chose">{{ trackChose(n, nameOf) }}</small>
+      <small v-if="n.chose" class="chose">{{ trackChose(n) }}</small>
     </li>
   </ol>
 </template>

@@ -84,7 +84,7 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
         isLast(run)
           ? { id: 'pass', name: '通過出口', block: gateBlock(state, run, net, sheetId) }
           : { id: 'descend', name: '往下一層', block: gateBlock(state, run, net, sheetId) ?? descendBlock(k, state, run) },
-        ...gateExtras(k, state, run, net, gateOpen(run, net, sheetId)),
+        ...gateExtras(k, state, run, net, sheetId, gateOpen(run, net, sheetId), gateDc(k, net)),
       ]
     case 'r':
       // 訊號死角（M6-trace-scope）：版面上是休息點那一種格子，ext.net.blind 記哪幾個是

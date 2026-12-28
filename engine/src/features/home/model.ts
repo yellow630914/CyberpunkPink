@@ -639,6 +639,9 @@ export function staffJobs(k: Cx): StaffJobEntry[] {
   return k.content.hasKind(STAFF_KIND) ? k.content.list<StaffJobEntry>(STAFF_KIND) : []
 }
 
+/** 付保護費的帳單叫什麼（事件 hm_nb_protection* 的 bill 效果寫的 name）：付著時上門的機率照看門的減。 */
+export const GUARD_BILL = '看門的保護費'
+
 export const staffJob = (k: Cx, id: string): StaffJobEntry | undefined => staffJobs(k).find((j) => j.id === id)
 
 // ---- 狀態 ----

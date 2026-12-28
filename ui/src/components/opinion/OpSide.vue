@@ -9,7 +9,7 @@ import type { ActiveView } from '../../lib/opinionView'
 import type { MoveView } from '@engine/src/features/opinion'
 
 /**
- * 右欄（UI 6.1）：雙方的分數、你的聲量、風向的滑標、對手的聲量、每個坐著的人的編輯點、對手與它上一步、技能（先選誰出）、佔領與結束回合（可以勾「留幾點給反應」）。
+ * 右欄（UI 6.1）：雙方的分數與這回合誰先手、你的聲量、風向的滑標、對手的聲量、每個坐著的人的編輯點、對手與它上一步、技能（先選誰出）、佔領與結束回合（可以勾「留幾點給反應」）。
  * 數字、花費、剩幾次、灰掉的原因都是引擎給的（opinionView 與 movesView）；花錢與人情的招在結算才扣，這裡寫「待扣」。
  */
 const props = defineProps<{ v: ActiveView; live: boolean; reserve: string[]; capturing: boolean; mode: string | null; pending: string[]; actor: string | null }>()
@@ -32,20 +32,21 @@ const sheet = ref(!isPhone())
 
 <template>
   <section class="side panel cut pad" data-side>
-    <div class="score" data-score><span class="a" data-score-you>{{ v.score.you }}</span><small>你　對</small><span class="b" data-score-foe>{{ v.score.foe }}</span><small>對手</small></div>
+    <div class="score" data-score><span class="a" data-score-you>{{ v.score.you }}</span><small>你　對</small><span class="b" data-score-foe>{{ v.score.foe }}</span><small>對手</small><span class="tag" :class="{ warn: v.first === 'foe' }" :data-first="v.first">{{ v.first === 'you' ? '這回合你先手' : '這回合對手先手' }}</span></div>
     <div class="m"><span>你的聲量</span><div class="pp"><i v-for="n in pips(rules.voice_max)" :key="n" :class="{ f: n < v.voice.you }" /></div><b data-voice-you>{{ v.voice.you }}</b></div>
     <div class="m"><span>風向<Hint title="風向">風向雙方共用一條，正值偏向你：你的格子難被搶、對手的格子好搶；偏向你那一邊的一半，是你的顏色。</Hint></span><div class="wind" data-wind-bar><i :style="{ left: `${windPos(v.wind, rules.wind_max)}%` }" /></div><b data-wind>{{ signed(v.wind) }}</b></div>
     <div class="m"><span>對手聲量</span><div class="pp foe"><i v-for="n in pips(rules.voice_max)" :key="n" :class="{ f: n < v.voice.foe }" /></div><b data-voice-foe>{{ v.voice.foe }}</b></div>
     <div v-for="s in v.seats" :key="s.actor" class="m seat" :data-seat="s.actor"><span>{{ nameOf(s.actor) }}<Hint title="編輯點">這個人這回合還能花的編輯點，已包含義體與藥給的加成。</Hint></span><div class="pp ep"><i v-for="n in pips(s.ep_max)" :key="n" :class="{ f: n < s.ep }" /></div><b data-ep>{{ s.ep }}／{{ s.ep_max }}</b></div>
-    <p v-if="v.ep_penalty" class="t-fine warn-t">這一回合編輯點 −{{ v.ep_penalty }}（對手的律師函）。</p>
+    <p v-if="v.ep_penalty" class="t-fine warn-t">下一回合編輯點 −{{ v.ep_penalty }}（對手的律師函）。</p>
     <p v-if="v.stunned" class="t-fine warn-t" data-stunned>編輯台被牽制：這一回合編輯點 0、不能佔領。</p>
+    <p v-if="v.stun_next" class="t-fine warn-t" data-stun-next>編輯台被牽制：下一回合編輯點 0、不能佔領。</p>
     <p v-if="pending.length" class="pend" data-pending><b>待扣</b>（結算時才扣）：<span v-for="(l, i) in pending" :key="i" class="tag warn" data-pending-line>{{ l }}</span></p>
 
     <div class="foe" data-foe>
       <b data-foe-name>{{ v.foe.name }}</b><span class="tag warn" data-foe-strength>強度 {{ v.foe.strength }}</span><span class="tag" data-foe-pr>公關點 {{ v.foe.pr }}</span>
       <span v-if="v.foe.signature" class="tag hot" data-sig>招牌：{{ v.foe.signature.text }}</span>
       <span class="grow" />
-      <Hint title="對手">對手每回合有一些公關點，照它的行動表發稿、否認、追擊、寄律師函、下架……；落後時會開價收買、找上門。強度越高，公關點越多。</Hint>
+      <Hint title="對手">單數回合你先手，雙數回合對手先手。對手每回合有一些公關點，照它的行動表發稿、否認、追擊、寄律師函、下架……；落後時會開價收買、找上門。強度越高，公關點越多。</Hint>
     </div>
     <p v-if="v.foe.line" class="line" data-foe-line>「{{ v.foe.line }}」<small class="t-fine">——{{ v.foe.name }}</small></p>
     <p v-if="v.foe.steps.length" class="t-fine" data-foe-steps>對手會做：<span v-for="(st, i) in v.foe.steps" :key="st.id" :data-foe-step="st.id">{{ i > 0 ? '、' : '' }}{{ st.label }}</span></p>
@@ -88,6 +89,7 @@ const sheet = ref(!isPhone())
 .side { display: grid; gap: var(--space-3); align-content: start; }
 .score { display: flex; gap: var(--space-3); font: 900 var(--fs-num) var(--mono); align-items: baseline; flex-wrap: wrap; }
 .score small { font: 700 var(--fs-xs) var(--font); color: var(--ink-3); }
+.score .tag { align-self: center; margin-left: auto; font-family: var(--font); }
 .score .a { color: var(--a); } .score .b { color: var(--warn); }
 .m { display: grid; grid-template-columns: 96px minmax(0, 1fr) 56px; gap: var(--space-3); align-items: center; font-size: var(--fs-xs); color: var(--ink-2); }
 .m b { font-family: var(--mono); text-align: right; }

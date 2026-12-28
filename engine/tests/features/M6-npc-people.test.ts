@@ -108,13 +108,13 @@ describe('1329：在格子圖上，npcs 的每一種互動與指定 NPC 為對�
     expect(npcs.interactBlock(g.k, g.state, 'npc_steal', M6_HEBO, null)).toBeNull()
   })
 
-  it('原因句：看不到的人「在這一塊裡，只是你現在看不到」；不在這張圖上「不在這裡」；不認識但相鄰可以聊（互動讓人認識他）', async () => {
+  it('原因句：任務要找的人看不到也寫在幾格外（v0.1.7；其他看不到的人的句子在 fix-v017-f4-quest-entry）；不在這張圖上「不在這裡」；不認識但相鄰可以聊（互動讓人認識他）', async () => {
     const g = lane()
     // 站到街的另一頭：何伯在 (1,1)，視野半徑不到這麼遠的話看不到
     standOn(g, 12, 3)
     const hebo = personOf(g, M6_HEBO)!
     const why = npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)
-    expect(why).toBe(hebo.seen ? `何伯在 ${hebo.dist} 格外：要站到對方旁邊才行。` : '何伯在這一塊裡，只是你現在看不到：走近一點找找。')
+    expect(why).toBe(`何伯在 ${hebo.dist} 格外：要站到對方旁邊才行。`)
     standAt(g, M6_BLOCKS.alley, 'E1')
     expect(npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)).toBe('何伯不在這裡。')
     standAt(g, M6_BLOCKS.lane, 'F1')
@@ -167,13 +167,13 @@ describe('1330：附近的人的 near 都相鄰而且至少有一件做得到的
   type Nearby = { id: string; near: boolean; dist: number; why?: string; npc: boolean }
   const nearby = (g: Game): { near: Nearby[]; folded: Nearby[] } => npcs.nearbyPeople(g.k, g.state)
 
-  it('站遍巷子每一格：near 全部相鄰、folded 全部有 why、看不到的人不在兩邊、兩邊加起來等於看得到的人', () => {
+  it('站遍巷子每一格：near 全部相鄰、folded 全部有 why、看不到的人不在兩邊、兩邊加起來等於看得到的人（加上任務要找的何伯：視野外也列，v0.1.7）', () => {
     const g = lane()
     for (const [x, y] of standCells(gridHere(g.k, g.state)!.sheet)) {
       standOn(g, x, y)
       const view = nearby(g)
       // 無名路人不列（待修 0w、不變式 2782）
-      const seen = peopleOf(g).filter((p) => p.seen && p.role !== 'passerby').map((p) => p.id).sort()
+      const seen = peopleOf(g).filter((p) => (p.seen || p.id === M6_HEBO) && p.role !== 'passerby').map((p) => p.id).sort()
       expect([...view.near, ...view.folded].map((p) => p.id).sort()).toEqual(seen)
       for (const p of view.near) {
         expect(p.near).toBe(true)

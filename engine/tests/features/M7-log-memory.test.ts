@@ -381,7 +381,7 @@ describe('不變式 2058：這一則用掉的 token（narration.usage）', () =>
     expect(bad('x')).not.toEqual([])
     expect(bad({ input: 3 })).toEqual([])
     const a = clone(game.state), b = clone(game.state)
-    b.reports.at(-1)!.narration = { ...b.reports.at(-1)!.narration, usage: { ...USAGE } }
+    b.reports[b.reports.length - 1] = { ...b.reports.at(-1)!, narration: { ...b.reports.at(-1)!.narration, usage: { ...USAGE } } }
     expect(numericDiff(a, b, a.reports.length)).toEqual([])
     b.reports.at(-1)!.timeline = [{ layer: 'meat', text: 'x', roll: { d20: 3 } as never }]
     expect(numericDiff(a, b, a.reports.length)).not.toEqual([])

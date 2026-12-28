@@ -82,10 +82,10 @@ export function auxLine(r: AuxResult, nameOf: (id: string) => string, linkName: 
 // ---- 階段軌 ----
 
 /** 節點下面寫「你：現實・潛行」：選了什麼（做完的與現在的） */
-export function trackChose(n: TrackNode, branchName: (id: string) => string): string {
+export function trackChose(n: TrackNode, branchName: (id: string) => string = () => ''): string {
   if (!n.chose) return ''
-  // 分支名查不到（過去階段的分支不在現在的清單裡）就只寫面，不露內部代號（0fd K11：「你：現實・back_s1」）
-  const b = n.chose.branch ? branchName(n.chose.branch) : ''
+  // 名字由引擎給（chose.name，讀檔後也在）；查不到就只寫面，不露內部代號（0fd K11：「你：現實・back_s1」）
+  const b = n.chose.name ?? (n.chose.branch ? branchName(n.chose.branch) : '')
   // 潛行、交涉沒過就是照強攻走，不要只寫「潛進去」（長局第二輪 B12）
   return `你：${FACE_LABEL[n.chose.face]}${b && b !== n.chose.branch ? `・${b}${n.chose.roll === 'fail' ? '（沒成，改強攻）' : ''}` : ''}`
 }
@@ -210,8 +210,8 @@ export function hasNetStage(v: Pick<CommissionView, 'main' | 'track'>): boolean 
   return v.main === 'net' || v.track.some(n => n.faces?.includes('net'))
 }
 
-/** 追蹤度的數字：整數，負數照寫（引擎夾在 −30～100） */
-export const traceText = (value: number): string => String(Math.round(value))
+/** 追蹤度的數字：整數。引擎夾在 −30～100：負的是比 0 還低的緩衝，寫成 0 與還有多少緩衝，不寫負數（v0.1.7 重驗 F25；數值規則不變） */
+export const traceText = (value: number): string => (Math.round(value) < 0 ? `0（還有 ${-Math.round(value)} 點緩衝）` : String(Math.round(value)))
 
 /** 離開內海那一段之後的一行：離開時的追蹤度（引擎的 trace.value）與拿到的東西（子網裡看到的 loot）；沒有東西就只寫追蹤度 */
 export function netStageLine(stage: number, trace: number, loot: ReadonlyArray<{ name: string; qty: number }> | null): string {
@@ -230,7 +230,7 @@ export function netFalloutLine(f: CommissionView['close']['fallout'], factionNam
 // ---- 評價的明細（UI-ENGINE-I-1） ----
 
 const RATING_PART_LABEL: Array<[key: 'stealth' | 'links' | 'alert' | 'peak' | 'client', label: string]> = [
-  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒或追蹤度最後偏高'], ['peak', '警戒或追蹤度到過上限'], ['client', '雇主不滿'],
 ]
 /**
  * 預估評價的每一項加減（引擎的 CloseForecast.parts，即 rate 的 rating_parts）：只列不是 0 的項；client（事件讓雇主不滿，−1）引擎保證 client_upset 為真時有。

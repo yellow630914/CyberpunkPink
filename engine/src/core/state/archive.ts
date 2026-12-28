@@ -9,11 +9,14 @@
 // - 整份換狀態（回退、重試最新一樓、回到快照）時，現在的封存跟著走（carryArchive）：快照與回退那一份裡已經封存的報告拿掉，
 //   這之後才發生、又已經封存的：回退是撤銷了（拿掉那一筆封存），回到快照是被收回的經歷（標 retracted）。
 // - 快照（state.snapshots 的 raw）裡的報告不重寫：回去時照上面一條拿掉。
+// - 寫好的封存不再改（v0.1.7 E-13）：每一次都是整份換新的，裡面沿用的筆是同一個物件；整份凍結、登記成共用（sealArchive → util/clone 的 shareFrozen），
+//   複製整份狀態（提交、回退、畫面快照）時放同一份，不逐筆複製。想原地改會丟 TypeError。
+// - 快照存成文字時封存只留「那一刻封存到第幾筆」（LogArchive.held；holdArchive）：封存只會往後加，前 held 筆就是那一刻的封存，回去時從現在的封存認回來。
 // 純函式（archiveReports、carryArchive 直接改傳進來的狀態）；不用亂數、不看時鐘。
 
 import type { GameState, LogArchive, LogArchiveEntry, Report, TokenTally } from '../types'
 import { REPORT_KINDS } from '../types'
-import { clone } from '../util/clone'
+import { clone, isShared, shareFrozen } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import { isValidTime } from '../util/time'
 import type { StateKernel } from './kernel'
@@ -75,10 +78,22 @@ function entryProblems(e: unknown): string | null {
   return null
 }
 
-/** state.logArchive 的唯讀版：壞掉、沒有的當空的；不合格的筆略過。回傳的是新物件（裡面的筆是複製的）。 */
+/** 封存寫進狀態之前收成唯讀的共用份（見檔頭）。 */
+export function sealArchive(a: LogArchive): LogArchive {
+  return shareFrozen(a)
+}
+
+/**
+ * state.logArchive 的唯讀版：壞掉、沒有的當空的；不合格的筆略過。回傳的物件與陣列是新的，裡面的筆不可以改
+ * （凍結過的封存直接用同一筆，不再逐筆驗、逐筆複製；還沒凍結的照舊驗過、複製）。
+ */
 export function logArchiveOf(state: Pick<GameState, 'logArchive'>): LogArchive {
   const raw = (state as { logArchive?: unknown }).logArchive
   if (!isRecord(raw)) return { entries: [], usage: zeroTokens() }
+  if (isShared(raw)) {
+    const a = raw as unknown as LogArchive
+    return { entries: [...a.entries], usage: { ...a.usage } }
+  }
   const entries = Array.isArray(raw.entries) ? raw.entries.filter((e) => entryProblems(e) === null) as LogArchiveEntry[] : []
   return { entries: clone(entries), usage: readTally(raw.usage) ?? zeroTokens() }
 }
@@ -187,7 +202,7 @@ export function archiveReports(state: GameState, opts: ArchiveOpts): number {
     if (e.usage) usage = addTokens(usage, e.usage)
   }
   state.reports = state.reports.filter((r) => !gone.has(r.id))
-  state.logArchive = { entries: archive.entries, usage }
+  state.logArchive = sealArchive({ entries: archive.entries, usage })
   return list.length
 }
 
@@ -201,7 +216,9 @@ export function archiveReports(state: GameState, opts: ArchiveOpts): number {
 export function carryArchive(current: Pick<GameState, 'logArchive'>, next: GameState, mode: 'undo' | 'rewind'): void {
   const cur = logArchiveOf(current)
   const was = logArchiveOf(next)
-  const wasIds = new Set(was.entries.map((e) => e.id))
+  // 快照只記「那一刻封存到第幾筆」的（holdArchive）：封存只往後加，前 held 筆就是它那一刻的封存
+  const held = heldOf(next)
+  const wasIds = new Set((held === null ? was.entries : cur.entries.slice(0, held)).map((e) => e.id))
   const inNext = new Set(next.reports.map((r) => r.id))
   const archived = new Set(cur.entries.map((e) => e.id))
   const entries: LogArchiveEntry[] = []
@@ -213,7 +230,22 @@ export function carryArchive(current: Pick<GameState, 'logArchive'>, next: GameS
     if (!wasIds.has(e.id) && kept.usage) usage = addTokens(usage, kept.usage)
   }
   if (next.reports.some((r) => archived.has(r.id))) next.reports = next.reports.filter((r) => !archived.has(r.id))
-  next.logArchive = { entries, usage }
+  next.logArchive = sealArchive({ entries, usage })
+}
+
+/** 快照的封存記的筆數（LogArchive.held）；整份帶著的（舊存檔裡的快照、回退那一份）是 null。 */
+function heldOf(state: Pick<GameState, 'logArchive'>): number | null {
+  const held = (state.logArchive as { held?: unknown } | undefined)?.held
+  return typeof held === 'number' && Number.isSafeInteger(held) && held > 0 ? held : null
+}
+
+/**
+ * 快照存成文字時用的封存：不帶每一筆，只記那一刻封存到第幾筆與合計（carryArchive 回去時認回來）。沒有封存過的原樣。
+ * 委託中同時留著入口、階段、開打前幾份快照，每份都抄一次整份封存會讓存檔大好幾倍。
+ */
+export function holdArchive(state: Pick<GameState, 'logArchive'>): LogArchive {
+  const { entries, usage } = logArchiveOf(state)
+  return entries.length > 0 ? { entries: [], usage, held: entries.length } : { entries, usage }
 }
 
 /** logUsage 的結果：日誌裡（還是完整的報告）的、封存的、兩個加起來。 */
@@ -227,6 +259,7 @@ export interface LogUsage {
 export function logUsage(state: Pick<GameState, 'reports' | 'logArchive'>): LogUsage {
   let reports = zeroTokens()
   for (const r of state.reports) if (r.narration?.usage) reports = addTokens(reports, r.narration.usage)
-  const archived = logArchiveOf(state).usage
+  const raw = (state as { logArchive?: unknown }).logArchive
+  const archived = (isRecord(raw) ? readTally(raw.usage) : null) ?? zeroTokens()
   return { reports, archived, total: addTokens(reports, archived) }
 }

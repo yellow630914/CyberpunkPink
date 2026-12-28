@@ -1,7 +1,7 @@
 // L7 外殼：一局遊戲的門面。ui 的 store 包住的就是這個：呼叫它的動作、拿回報告、把狀態交給畫面。
 // 這裡不寫規則，只把核心、功能、AI 任務鏈、存檔與回退接在一起。
 
-import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, LogArchive, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, TokenTally, Weekday } from '../core/types'
+import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, LogArchive, Origin, Report, ReportDraft, ReportNarration, ReportRewind, ReportText, SegmentId, SnapshotSlot, TokenTally, Weekday } from '../core/types'
 import type { Feature, Kernel } from '../core/kernel'
 import { contentWarnings } from '../core/kernel'
 import type { ContentPack } from '../core/content/registry'
@@ -42,7 +42,7 @@ import { commitAtomic, commitReport, commitReportAll } from '../core/state/commi
 import { foldedInto } from '../core/state/fold'
 import { sanitizeRules } from '../core/state/saveRules'
 import { tagsAllowed } from '../core/rules/versions'
-import { clone, readGuard, replaceInPlace } from '../core/util/clone'
+import { clone, readGuard, replaceInPlace, shareFrozen } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import type { TextFold } from '../core/util/script'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
@@ -53,6 +53,7 @@ import type { JudgingView, LiveText } from './live'
 import { judgingOf, shownText } from './live'
 import type { FillTrack } from './filler'
 import type { SceneInput, SceneSetup } from '../features/scene'
+import { questPlaceUses } from '../features/quest/triggers'
 import { sceneAct, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip } from '../features/scene'
 import type { BattleEndInput } from './battle'
 import { BATTLE_ROUND_SLOT, battleEndChain, battleRoundProse, clipBeats } from './battle'
@@ -60,6 +61,7 @@ import { RENAMED_CHAINS, draftChains } from './draftChains'
 import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
+import { castOfReport, lineOfReport } from './ai/flow'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { dealChain, freeActionChain, nextPart, registerFreeActionTasks, storyPart } from './ai/freeAction'
 import { OPENING_MODE, openingCovered, openingInputOf, openingReports } from './opening'
@@ -73,6 +75,7 @@ import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
 import { registerTextTask } from './ai/textTask'
 import { registerPromptReviewTask } from './ai/promptReview'
 import { registerQuestDesignerTask } from './ai/questDesigner'
+import { registerSeriesDesignerTask } from './ai/seriesDesigner'
 import { TextFiller } from './texts'
 import { FormFiller } from './forms'
 import { registerFormTasks, formTaskInput } from './ai/formTask'
@@ -646,6 +649,8 @@ export class Game {
     registerPromptReviewTask(tasks)
     // 任務設計師（dev/adr/0125；世界編輯器「任務」類的「請 AI 起草一條」；studio/designer 用 Game.prompts.run 跑，chain 是 designer）
     registerQuestDesignerTask(tasks)
+    // 系列設計師（dev/adr/0141；還沒接畫面，unlisted）
+    registerSeriesDesignerTask(tasks)
     return tasks
   }
 
@@ -821,6 +826,7 @@ export class Game {
     this.runs = []
     this.dropFills()
     this.stopAllText()
+    this.freshMark = 0
     // 換一局：之後才回來的用量都不記（spendUsage；dev/adr/0088）
     this.gen++
     this.textHeld = []
@@ -902,8 +908,16 @@ export class Game {
     this.last = null
   }
 
+  /**
+   * 換一批骰子的回去（fresh）這一局用過的最高游標，只在記憶體、不進存檔（v0.1.8 G5；dev/adr/0142）：
+   * 讀回重來之前的存檔再重來一次，現在的狀態和上一次一模一樣，光看狀態又會推到同一格；記著用過哪裡，就接著往後推。
+   * 推完的游標寫在狀態裡，所以重來之後存的檔讀回來結果不變。開新局歸零（固定種子照樣可以重現）；重新整理也歸零。
+   */
+  private freshMark = 0
+
   /** 這一步裡有一份報告帶 rewind、而且做了：回到快照之後不能回退到這之前（和 rewind 一樣），最新的鏈也不能再重試。 */
   private afterRewind(): void {
+    this.freshMark = Math.max(this.freshMark, this.state.rng.cursor)
     this.last?.run.cancel()
     // 背景補的字只取消「報告被這次 rewind 收回」的；入口之前的報告（例：中間人的開場）照常寫完寫回，不白花請求
     this.textFiller.dropRetracted()
@@ -935,7 +949,8 @@ export class Game {
     const o: CommitOptions = typeof opts === 'string' ? { label: opts } : opts
     // 鏈還在跑的時候不能插進別的提交：那條鏈的每一步都是照開始時的狀態算的
     if (this.last?.run.status === 'running') throw new Error('上一條任務鏈還在跑。')
-    const before = o.attach ? null : clone(this.state)
+    // 淺複本就夠（v0.1.7 E-13）：提交（commitAtomic）在複製的那一份上做，成功才整份換進來，現在這幾塊從此沒有人再改
+    const before: GameState | null = o.attach ? null : { ...this.state }
     const reports = this.commitWithLaunch(draft, o.turn !== false)
     this.abandonPaused()
     if (reports.some((r) => r.rewind)) this.afterRewind()
@@ -1035,7 +1050,8 @@ export class Game {
     const block = this.blockOf(`${kind}.start`, undefined, { kind, setup, ...(origin ? { origin } : {}) })
     if (block) throw new ActionBlocked(block)
     if (this.last?.run.status === 'running') throw new Error('上一條任務鏈還在跑。')
-    const before = clone(this.state)
+    // 淺複本就夠，同 commitNow
+    const before: GameState = { ...this.state }
     const reports = commitAtomic(this.k, this.state, (tx) => {
       const made = this.launchIn(tx, { kind, setup, ...(origin ? { origin } : {}) })
       if (made.length > 0) made.push(...this.launchTurn(tx, made[0]!, made, made))
@@ -1724,7 +1740,9 @@ export class Game {
   private reportInput(report: Report, mode: string): NarrateInput {
     const covered = openingCovered(this.state, report)
     if (covered) return openingInputOf(this.k, this.state, covered, mode === 'new' ? OPENING_MODE : mode)
-    return reportNarrateInput(report, mode)
+    // 對象與任務線（v0.1.7 B1、B9）：重寫、續寫和第一次寫一樣帶得到對象的設定
+    const cast = castOfReport(this.k, this.state, report), line = lineOfReport(report)
+    return { ...reportNarrateInput(report, mode), ...(cast.length > 0 ? { cast } : {}), ...(line ? { line } : {}) }
   }
 
   /**
@@ -2230,7 +2248,7 @@ export class Game {
 
   /**
    * 重來這場戰鬥（COMBAT_SYSTEM 8.4 節：任何難度、任何存檔規則下都可以）：回到開打之前，照同一份設定再開打一次。
-   * 紀錄、性經歷留著；骰子不保證和上一次一樣。
+   * 紀錄、性經歷留著；骰子換一組（rewindTo 的 fresh）：同一場重來幾次、讀回重來前的存檔再重來，先攻與之後每一顆都重擲。其餘的狀態就是開打前那一刻。
    * 只在兩個時候成立：這一場還在打（打到一半重新開始），或這一場打輸了、還在等玩家三選一。
    * 打贏、脫離、戰敗已經接受之後，開打前的快照已經丟掉，不能再重來（不然就是一個沒有步數限制的回退；不變式第 4 條）。
    * 打到一半重來的，先把這一場到現在的每一步收成一份報告（留在紀錄裡、標成被收回），不然重來幾次紀錄裡就多幾百筆。
@@ -2246,7 +2264,7 @@ export class Game {
     // 回不去的話（快照壞了）整件事不成立：連「把這一場收成一份」也收回去
     const before = fighting ? clone(this.state) : null
     if (fighting) this.commitNow(abortBattle(this.k, this.state), { attach: true, turn: false })
-    const err = this.rewindTo(slot.id, { summary })
+    const err = this.rewindTo(slot.id, { summary, fresh: true })
     if (err) {
       if (before) {
         replaceInPlace(this.state, before)
@@ -2260,7 +2278,7 @@ export class Game {
 
   /**
    * 回到這個階段開始時（戰敗三選一的第三個；COMBAT_SYSTEM 8.4 節）：回到開打前那份快照之前最近的一份 `stage` 快照
-   * （rewindTo：比它晚的快照一起丟掉）。沒有（副本以外的戰鬥）就等於重來這場戰鬥（retryBattle）。
+   * （rewindTo：比它晚的快照一起丟掉），骰子換一組，和重來、撤退一樣。沒有（副本以外的戰鬥）就等於重來這場戰鬥（retryBattle）。
    * 只在等玩家三選一時成立；不成立或回不去回傳原因（狀態不變），成功回傳 null。
    */
   rewindToStage(): string | null {
@@ -2269,7 +2287,7 @@ export class Game {
     const at = this.state.snapshots.findIndex((x) => x.id === waiting.snapshot)
     const stage = this.state.snapshots.slice(0, Math.max(0, at)).reverse().find((x) => x.kind === 'stage')
     if (!stage) return this.retryBattle()
-    return this.rewindTo(stage.id, { summary: '你回到這個階段開始的時候。' })
+    return this.rewindTo(stage.id, { summary: '你回到這個階段開始的時候。', fresh: true })
   }
 
   // ---- 成人場景（dev/work/M4-core-scene-ai.md；AI_TASKS 3.5～3.8 節；dev/adr/0019 第十三節）：sceneBegin、sceneStep、sceneFinish ----
@@ -2403,9 +2421,9 @@ export class Game {
 
   // ---- 格子地圖（MIGRATION E 的 grid、specialMaps；dev/adr/0012） ----
 
-  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事、四個方向能不能走。不在格子地圖上是 null。o.people 見核心的 PeopleOpt（0cc）。 */
+  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事（沒有標記的格子是這一塊、這一間的任務點）、四個方向能不能走。不在格子地圖上是 null。o.people 見核心的 PeopleOpt（0cc）。 */
   gridView(o: PeopleOpt = {}): GridView | null {
-    return gridView(this.k, this.state, o)
+    return gridView(this.k, this.state, { ...o, placeUses: () => questPlaceUses(this.k, this.state) })
   }
 
   /** 開一份地圖的實例並站進去（留一步回退）。回傳實例的 id。 */
@@ -2621,6 +2639,7 @@ export class Game {
     this.runs = []
     this.dropFills()
     replaceInPlace(this.state, res.next)
+    this.freshMark = Math.max(this.freshMark, this.state.rng.cursor)
     this.undo.clear()
     this.last = null
     this.notify(res.reports)
@@ -2632,7 +2651,7 @@ export class Game {
    * reports 的第一份是交代回到快照的那一份，之後是掛鉤（report.after）接著提交的報告（例：委託失敗的 commission.failed）：
    * 它們已經在 next.reports 裡，這裡一併回傳，呼叫的人放進回傳與通知的報告。
    * current 是現在的狀態（讀它，不改它）。失敗回傳錯誤訊息。規矩見 rewind。
-   * fresh：亂數的游標接在「現在」之後再往前推一格（比快照的、比現在的都大），回去之後的骰子換一批；沒給就照快照的亂數（固定骰值）。
+   * fresh：亂數的游標接在「現在」之後再往前推一格（比快照的、比現在的、比這一局換過的〔freshMark〕都大），回去之後的骰子換一批；沒給就照快照的亂數（固定骰值）。
    */
   private restoreFrom(current: GameState, raw: string, summary: string, keepSnapshots?: SnapshotSlot[], fresh = false, reason?: ReportRewind['reason']): { next: GameState; reports: Report[] } | string {
     const r = unpackSave(raw)
@@ -2647,7 +2666,7 @@ export class Game {
       const changes = [...this.k.hooks.run('rewind.keep', { current, restored: next, ...(reason ? { reason } : {}) }).flatMap((x) => x.result), ...guideCarryChanges(current, next)]
       // 快照之前的報告：之後才寫好的正文跟著現在的走（M7-live-text；正文不是遊戲的狀態）
       carryNarration(current, next, kept)
-      next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => ({ ...clone(x), retracted: true }))]
+      next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => shareFrozen({ ...clone(x), retracted: true }))]
       next.chains = clone(current.chains)
       next.seq = { ...current.seq }
       // 這一局記的世界包跟著現在的走（0jh）：回到快照不換 kernel，記錄也不退回快照那一刻（快照之後換過包時才會不同）
@@ -2655,7 +2674,7 @@ export class Game {
       else delete next.packs
       // 存檔規則是玩家的設定，不是這一局的經歷：回到快照不把後來改的難度、倍率、內容篩選改回去
       next.rules = clone(current.rules)
-      if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor) + 1 }
+      if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor, this.freshMark) + 1 }
       // 快照跟著現在的走：沒有指定就留著現在的每一份（rewindTo 會只留比那一份早的），
       // 但「戰鬥開打前」的那一種不留：回到更早的時間點之後，那一場已經不存在，留著只會變成一個隨時能用的回退
       next.snapshots = clone(keepSnapshots ?? current.snapshots.filter((x) => x.kind !== 'battle'))
@@ -2966,10 +2985,10 @@ function moreUnchecked(mode: MoreTextMode, before: string[] | undefined, now: st
 function carryNarration(current: GameState, next: GameState, upto: number): void {
   for (let i = 0; i < upto && i < current.reports.length && i < next.reports.length; i++) {
     const a = current.reports[i]!, b = next.reports[i]!
-    if (a.id !== b.id || a.chain !== b.chain || !a.narration) continue
+    if (a === b || a.id !== b.id || a.chain !== b.chain || !a.narration) continue
     const t = a.narration
     if (t.text === undefined && t.thinking === undefined && t.usage === undefined) continue
-    b.narration = {
+    const narration: ReportNarration = {
       ...b.narration, ...(t.text !== undefined ? { text: t.text } : {}), ...(t.uncovered ? { uncovered: [...t.uncovered] } : {}),
       ...(t.thinking !== undefined ? { thinking: clone(t.thinking) } : {}),
       // 用掉的 token 跟著正文（dev/adr/0034 第四節）：之後才寫的、續寫的那幾次也算這一則的
@@ -2979,8 +2998,10 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
     }
     // 沒過格式檢查的記號跟著正文（EP (c)）
     if (t.text !== undefined) {
-      if (t.unchecked?.length) b.narration.unchecked = [...t.unchecked]
-      else delete b.narration.unchecked
+      if (t.unchecked?.length) narration.unchecked = [...t.unchecked]
+      else delete narration.unchecked
     }
+    // 紀錄裡的報告是凍結的（v0.1.7 E-13）：換一份新的，不原地改
+    next.reports[i] = shareFrozen({ ...b, narration })
   }
 }

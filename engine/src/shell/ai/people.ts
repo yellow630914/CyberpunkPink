@@ -22,7 +22,7 @@
 // 主角在網內時不帶（網內看到的是化身；開場交代也只在現實那一層帶穿著）；什麼都沒穿或沒有人回答時沒有這一欄。
 
 import type { ActorId, GameState, Kernel } from '../../core'
-import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, gridHere, gridPeople, isRecord, liveConditions, seenWear } from '../../core'
+import { BYSTANDERS_MAX, CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, gridHere, gridPeople, isRecord, liveConditions, seenWear } from '../../core'
 import { CONDITION_HABIT_ROW, conditionEntries, conditionName } from '../../features/condition'
 import type { LookGender } from '../../features/creation'
 import { SUBJECT_SEX, adultLookText, bodyText, lookGenderOf } from '../../features/creation'
@@ -31,6 +31,8 @@ import { PRONOUN_OF_GENDER } from '../../features/director'
 import { bareOf, gearFeature, gearOf, heldOf } from '../../features/gear'
 import { bridgeless, callNamesOf, mentionedIn, npcDescOf, npcOf, npcSame, npcView } from '../../features/npcs'
 import { battlePlaceOf, readRun } from '../../features/commission'
+import { STATE_NAME, frameOf, isMech, mechStateOf, mechsOf } from '../../features/mech'
+import { questHere } from '../../features/quest'
 import { readRun as readNetrun } from '../../features/netrun'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
@@ -82,13 +84,28 @@ export function offGridInRun(k: Kernel, state: GameState): boolean {
   return !(run?.step === 'play' && run.map !== undefined && state.maps.at?.map === run.map)
 }
 
+/** 開著的任務點約在這裡的人（v0.1.7 決定 13）：不看作息、不看格子，請求裡一律當成在場。沒有開著的任務點是空的。 */
+export const arrangedHere = (k: Kernel, state: GameState): ActorId[] => (k.features.includes('quest') ? questHere(k, state).filter((id) => id !== state.pc) : [])
+
+/** 對象不在身邊時，請求寫明是哪一種（v0.1.7；<cast> 與 here 同一句）。 */
+export const MSG_NOTE = '用傳訊談，人不在身邊'
+export const CALLED_NOTE = '約在這裡'
+
+/** 約在這裡、但不在格子上的人（arranged 是約的人；隊友不算）：<cast> 與「身邊」都標 CALLED_NOTE。 */
+export function calledOnly(k: Kernel, state: GameState, arranged: readonly ActorId[]): ActorId[] {
+  if (arranged.length === 0) return []
+  const on = new Set(gridPeople(k, state).map((p) => p.id))
+  return [...new Set(arranged)].filter((id) => id !== state.pc && !state.party?.includes(id) && !on.has(id))
+}
+
 /**
  * 話裡提到、人就在這裡的認識的人（exclude 是已經算進來的人；照話裡提到的順序）：問的是他時，他就是在場的人。
- * 隊友跟著主角，提到就算在場（留在艙外的不算）；不在隊上的人要看得到（不因為提到名字就變成在場）。
+ * 隊友跟著主角，提到就算在場（留在艙外的不算）；開著的任務點約在這裡的人（arrangedHere）也算；其餘不在隊上的人要看得到（不因為提到名字就變成在場）。
  */
 export function saidHere(k: Kernel, state: GameState, text: string | undefined, exclude: ReadonlyArray<string | undefined> = []): ActorId[] {
   if (!text || !state?.location || !k.features.includes('npcs')) return []
-  const mate = (id: ActorId): boolean => state.party.includes(id)
+  const called = arrangedHere(k, state)
+  const mate = (id: ActorId): boolean => state.party.includes(id) || called.includes(id)
   const outside = leftOutside(k, state)
   const ids = mentionedIn(k, state, text).filter((id) => !exclude.includes(id) && !outside.includes(id) && (mate(id) ? state.actors[id] !== undefined : state.actors[id]?.role === 'npc'))
   if (ids.every(mate)) return ids
@@ -226,27 +243,39 @@ export function wearFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: b
   return out && note ? `${out}；${note}` : out || note
 }
 
+/** 這個人背著摺起來的機甲（「背上背著摺起來的野馬 III，損毀」；完好的不寫狀態）。沒背、這一場正開著它是空字串。 */
+function backMech(k: Kernel, state: GameState, id: ActorId): string {
+  if (!k.features.includes('mech') || Object.values(state.battle?.units ?? {}).some((u) => u.actor === id && isMech(u))) return ''
+  const m = mechsOf(state).find((x) => x.pilot === id && x.core !== undefined && x.where === 'carried')
+  if (!m) return ''
+  const how = mechStateOf(k, state, m)
+  return `背上背著摺起來的${frameOf(k, m.frame)?.name ?? m.frame}${how === 'intact' ? '' : `，${STATE_NAME[how]}`}`
+}
+
 /**
  * 主角、夥伴身上帶的武器給 AI 的一段（待修 0hm；0fw K21、0gc P10：主角空手，正文寫「槍還在掌心裡」「槍還在腰側」；雷沒有盾，正文寫「雷把盾往前壓」）：
  * 攜帶格（主武器、副武器、近戰）裡的武器，一把一個「名字（攜帶格）」，用「、」接，最多 PERSON_HOLD_MAX 字（整把整把地放）；一把都沒有寫 HOLD_NONE
  * （戰鬥裡沒帶武器的人就是空手，核心的 unarmed；沒有裝備紀錄的夥伴也一樣，戰鬥照這個算）。主角在網內時是空字串（網內拿的是構裝，不是這些武器）。
- * 沒裝裝備功能（讀不到攜帶格）是空字串（沒有資料不等於空手）。純讀。
+ * 沒裝裝備功能（讀不到攜帶格）是空字串（沒有資料不等於空手）。背著摺起來的機甲時後面接一句（backMech；v0.1.7 F14）。純讀。
  */
 export function holdFor(k: Kernel, state: GameState, id: ActorId): string {
   if (!Object.hasOwn(state.actors, id) || !k.features.includes(GEAR_FEATURE)) return ''
   if (netFrameOf(k, state).places.length > 0) return ''
   const list = heldOf(k, state, id).map((w) => `${w.name}（${w.slotName}）`)
-  if (list.length === 0) return HOLD_NONE
+  const back = backMech(k, state, id)
+  const tail = back === '' ? '' : `；${back}`
+  if (list.length === 0) return `${HOLD_NONE}${tail}`
+  const max = PERSON_HOLD_MAX - Array.from(tail).length
   let out = ''
   for (const p of list) {
     const next = out === '' ? p : `${out}、${p}`
-    if (Array.from(next).length > PERSON_HOLD_MAX) {
-      if (out === '') out = clip(p, PERSON_HOLD_MAX)
+    if (Array.from(next).length > max) {
+      if (out === '') out = clip(p, max)
       break
     }
     out = next
   }
-  return out
+  return `${out}${tail}`
 }
 
 /** 場景層一欄一行「欄名：內容」的字數（scene.ts 的 lineOf 與 clipLines 照這樣算）。 */
@@ -485,19 +514,27 @@ export function countRows(rows: readonly string[]): string[] {
   return [...n].map(([r, c]) => (c > 1 ? `${r} ×${c}` : r))
 }
 
-/** `here` 的「身邊」那幾行（主角以外看得到的人）：名字（身分；性別與代稱；現在的狀況）。一模一樣的併成一行（countRows）。listed 是已經在 gender 那一段列過的人，性別不重複寫。 */
-export function nearbyRows(k: Kernel, state: GameState, o: { adult?: boolean; listed?: readonly ActorId[] } = {}): string[] {
-  const list = bystandersFor(k, state, state.pc ? [state.pc] : [])
-  if (list.length === 0) return []
-  const seen = gridPeople(k, state).filter((p) => p.seen && p.id !== state.pc)
-  // 同名的幾個人各對到自己那一個（性別、狀況不同的不會被併成同一行）
-  const used = new Set<ActorId>()
-  return countRows(list.map((b) => {
-    const same = seen.filter((p) => clip(p.name, PERSON_NAME_MAX) === b.name)
-    const id = (same.find((p) => !used.has(p.id)) ?? same[0])?.id
-    if (id !== undefined) used.add(id)
-    const gender = id !== undefined && !o.listed?.includes(id) ? genderTextFor(k, state, id, o) : ''
-    const notes = [...(b.role ? [b.role] : []), ...(gender ? [gender] : []), ...(id !== undefined ? statusOf(k, state, id) : [])]
-    return notes.length > 0 ? `${b.name}（${notes.join('；')}）` : b.name
+/**
+ * `here` 的「身邊」那幾行（主角以外的人）：名字（身分；性別與代稱；現在的狀況）。一模一樣的併成一行（countRows）。listed 是已經在 gender 那一段列過的人，性別不重複寫。
+ * arranged 是約在這裡的人（任務點開著時的對象；決定 13）：不看作息，不在格子上也列，標「約在這裡」。msg 是正在用傳訊談的人：另有「傳訊：」一行，不列。
+ * v0.1.7 B4：這一次涉及的人（who，照給的順序）排最前面、不被上限擠掉（人在這裡就列，站得遠或隔著牆也算），其餘看得到的依距離補到 BYSTANDERS_MAX 位；隊友不列（隊伍那一行已經有）。
+ */
+export function nearbyRows(k: Kernel, state: GameState, o: { adult?: boolean; listed?: readonly ActorId[]; who?: readonly ActorId[]; arranged?: readonly ActorId[]; msg?: ActorId } = {}): string[] {
+  if (offGridInRun(k, state)) return []
+  const mates = Array.isArray(state.party) ? state.party : []
+  const around = gridPeople(k, state).map((p, i) => ({ p, i })).filter(({ p }) => p.id !== state.pc && p.id !== o.msg && !mates.includes(p.id))
+  const called = [...new Set((o.arranged ?? []).filter((id) => id !== state.pc && id !== o.msg && !mates.includes(id)))]
+  const absent = calledOnly(k, state, called)
+  const first = [...new Set([...(o.who ?? []), ...called])].flatMap((id): Array<{ p: { id: ActorId; name: string; role?: string } }> => {
+    const on = around.find(({ p }) => p.id === id)
+    const name = on || !called.includes(id) ? undefined : peopleFor(k, state, [id])[0]?.name
+    return on ? [on] : name ? [{ p: { id, name } }] : []
+  })
+  const rest = around.filter((x) => x.p.seen && !first.some((f) => f.p.id === x.p.id)).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
+  return countRows([...first, ...rest.slice(0, Math.max(0, BYSTANDERS_MAX - first.length))].map(({ p }) => {
+    const name = clip(p.name, PERSON_NAME_MAX)
+    const gender = o.listed?.includes(p.id) ? '' : genderTextFor(k, state, p.id, o)
+    const notes = [...(p.role ? [clip(p.role, PERSON_ROLE_MAX)] : []), ...(gender ? [gender] : []), ...statusOf(k, state, p.id), ...(absent.includes(p.id) ? [CALLED_NOTE] : [])]
+    return notes.length > 0 ? `${name}（${notes.join('；')}）` : name
   }))
 }

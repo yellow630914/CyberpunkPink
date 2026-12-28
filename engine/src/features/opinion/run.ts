@@ -6,10 +6,10 @@ import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../..
 import { clamp, clone, deriveRng, foldBeats, foldChange, foldKey, meterOf, type Rng } from '../../core'
 import { scoreOf, cellsOwnedBy } from './board'
 import type { CityEffect, Outcome, OpinionRules, EndBy, War, WarResult } from './model'
-import { CELLS, CELL_NAME, WAR_OP, cardCatalog, cityCatalog, opinionRules, slotNameAt } from './model'
+import { CELLS, CELL_NAME, WAR_OP, cardCatalog, cityCatalog, firstIn, firstOf, opinionRules, slotNameAt } from './model'
 import type { Who } from './model'
 import type { Env } from './mods'
-import { modSum } from './mods'
+import { isYourCounter, modSum } from './mods'
 import { EP_MAX, firstEditBonus } from './desk'
 
 declare module '../../core' {
@@ -41,6 +41,8 @@ export class Run {
   /** 給 AI 寫正文用的句子：不帶機制的數字（0017 第 12 項） */
   readonly plain: string[] = []
   readonly rng: Rng
+  /** 這份報告裡對手最後動的是第幾回合（沒動是 null）：替它那一句說法排文字槽用 */
+  foeActed: number | null = null
   /** 現在的公信力（沒有量表是 50）：這份報告裡被拆穿扣了就跟著少，修正的 when 看它 */
   cred: number
 
@@ -153,16 +155,22 @@ export class Run {
 
   // ---- 回合開始 ----
 
-  /** 翻一張城市事件（只影響這一回合；偶像的畢業公演是整場）。 */
+  /**
+   * 翻一張城市事件（只影響這一回合；偶像的畢業公演是整場）。城市的大事固定翻它的卡，但鎖格子的（停電、換演算法）第一回合不翻、也不連續翻兩回合（v0.1.7 F23）：
+   * 淹水時六回合都停電，從耳語開場的人（地下層的爆料）唯一的出路整場不能佔，一步都走不出去。輪空的回合從其他的卡抽。
+   */
   flipCity(): void {
+    const last = this.w.city
     delete this.w.city
     delete this.w.city_fx
-    const list = cityCatalog(this.k)
-    if (list.length === 0) return
+    const all = cityCatalog(this.k)
+    if (all.length === 0) return
     // 先問掛點 opinion.city（城市的大事進行中固定翻它的卡；0cs-1）：回答的卡在目錄裡就用它，沒有亂數；否則照舊抽
     const asked = this.k.hooks.run('opinion.city', { state: this.state }).map((a) => (a.result as { card?: unknown }).card)
-    const fixed = list.find((c) => asked.includes(c.id))
-    const card = fixed ?? this.rng.pick(list)
+    const fixed = all.find((c) => asked.includes(c.id))
+    const others = all.filter((c) => c.id !== fixed?.id)
+    const rest = fixed?.effect.kind === 'lock' && (this.w.round === 1 || last === fixed.id) && others.length > 0
+    const card = fixed && !rest ? fixed : this.rng.pick(fixed ? others : all)
     const fx = clone(card.effect) as CityEffect
     this.w.city = card.id
     this.w.city_fx = fx
@@ -174,16 +182,20 @@ export class Run {
     this.note(`城市事件：${card.name}。${text}`, { tag: 'opinion.city', data: { id: card.id, effect: fx }, plain: `城市裡出了一件事：${card.name}。` })
   }
 
-  /** 新的一回合：城市事件、編輯點補滿（律師函扣掉）、抽牌、這回合的佔領次數。 */
+  /** 新的一回合：誰先手（輪流）、城市事件、編輯點補滿（律師函扣掉）、抽牌、這回合的佔領次數。 */
   startRound(): void {
     const w = this.w
+    // 上一回合對手後手、這一回合又是你先手（舊存檔接上輪流的那一次）：沒用掉的預留照舊清掉。其餘的由 foeTurn 清
+    const foeLast = firstIn(w) === 'you'
+    w.first = firstOf(w.round)
+    delete w.foe_done
+    if (foeLast && w.first === 'you') w.reserved = []
     w.captured = 0
     w.captures = 1
     for (const key of Object.keys(w.used)) if (key.startsWith('turn:')) delete w.used[key]
-    for (const key of Object.keys(w.moves_used)) if (key.startsWith('turn:')) delete w.moves_used[key]
+    for (const key of Object.keys(w.moves_used)) if (key.startsWith('turn:') && !(w.first === 'foe' && isYourCounter(key))) delete w.moves_used[key]
     w.xcap = []
     w.zero_def = []
-    w.reserved = []
     delete w.stun
     w.defmods = w.defmods.filter((m) => m.scope === 'war')
     w.cardmods = w.cardmods.filter((m) => m.scope === 'war')
@@ -210,7 +222,7 @@ export class Run {
     }
     // 時段名照這一刻的遊戲時間（0iu-C：以前照回合編號排，第 1 回合叫「清晨」，右上的時間卻是 09:12）；時間不走的時候只寫第幾回合
     const slot = this.slotName()
-    this.note(`—— 第 ${w.round} 回合${slot ? `・${slot}` : ''} ——`, { tag: 'opinion.round', data: { round: w.round, rounds: w.rounds }, plain: slot ? `${slot}的時段開始了。` : `第 ${w.round} 回合開始了。` })
+    this.note(`—— 第 ${w.round} 回合${slot ? `・${slot}` : ''}・${w.first === 'you' ? '你先手' : '對手先手'} ——`, { tag: 'opinion.round', data: { round: w.round, rounds: w.rounds, first: w.first }, plain: slot ? `${slot}的時段開始了。` : `第 ${w.round} 回合開始了。` })
     this.flipCity()
     const got = this.draw(this.rules.draw)
     if (got.length > 0) this.note(`你抽了 ${got.length} 張牌：${got.map((id) => `「${this.cardName(id)}」`).join('、')}。`, { tag: 'opinion.draw', data: { cards: got } })

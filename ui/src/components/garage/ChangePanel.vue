@@ -10,7 +10,7 @@ import type { GarageView } from '@engine/src/features/mech'
 import { SERVICE_LABEL, chanceText, gradeName, minutesText } from '../../lib/garageView'
 
 /**
- * 升級、換骨架、放哪（領走、放進車庫、帶出來、放上車、卸下）、重啟核心、每週的帳。
+ * 升級、換骨架、放哪（領走、放回整備坑、放進車庫、帶出來、放上車、卸下）、重啟核心、每週的帳。
  * 價錢、時間、DC、成功率、能不能做與原因全是引擎的（garageView.upgrade、reframeQuote、各個 block）。
  */
 const props = defineProps<{ view: GarageView }>()
@@ -34,7 +34,7 @@ const rebootWhy = computed(() => e.garage.rebootBlock(id.value))
 
 <template>
   <section class="panel cut pad stack" data-change-panel>
-    <p class="h">存放<Hint>背在身上的機甲摺起來，會佔機師的主武器格。整備坑的領走，以及車庫與載具的放進與帶出，都在這裡操作；變灰的按鈕會寫出原因。</Hint></p>
+    <p class="h">存放<Hint>背在身上的機甲摺起來，會佔機師的主武器格。整備坑的領走與放回，以及車庫與載具的放進與帶出，都在這裡操作；停在整備坑不收錢，沒大修的也能停；變灰的按鈕會寫出原因。</Hint></p>
     <div class="go left">
       <ReasonButton v-for="m in view.moves" :key="m.to" sm :reason="m.block" :data-move="m.to" @go="say(e.garage.move(id, m.to))">{{ m.name }}</ReasonButton>
       <ReasonButton sm :reason="takeWhy" data-take @go="say(e.garage.take(id))">在整備坑領走</ReasonButton>

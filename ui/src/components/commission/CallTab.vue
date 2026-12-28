@@ -48,6 +48,8 @@ const removeFromParty = (id: string) => setCrew(others.value.filter(x => x !== i
 const addTagalong = (id: string) => setCrew(others.value.filter(x => x !== id), [...tagalong.value, id])
 const removeTagalong = (id: string) => setCrew(others.value, tagalong.value.filter(x => x !== id))
 const members = computed(() => roster.value.members)
+/** 這一件要付他多少出場費（引擎照報酬的上限算過；和分帳、入帳同一個數字） */
+const feeOf = (id: string): number => e.fixer.hireOptions(props.jobId, 'meat', id).find(o => o.way === 'pay')?.price.cash ?? 0
 const free = computed(() => members.value.filter(m => !party.value.includes(m.id) && !tagalong.value.includes(m.id)))
 const crew = computed(() => e.fixer.crewRules())
 const slots = computed(() => Math.max(0, crew.value.party - party.value.length))
@@ -108,7 +110,7 @@ async function go() {
       <p class="h">名冊（{{ roster.size }}／{{ roster.cap }}）</p>
       <div v-if="!free.length" class="empty-note">名冊上沒有別的人可以加了。</div>
       <div v-for="m in free" :key="m.id" class="crew row" :data-roster="m.id">
-        <span class="grow"><b>{{ m.name }}</b><small>主職 {{ m.main_tier }} 階・忠誠 {{ m.loyalty }}・{{ m.pay === 'fee' ? `出場費 ${m.fee}` : '分紅' }}</small><small v-if="m.busy.length" class="warn-t">{{ m.busy.join('') }}</small></span>
+        <span class="grow"><b>{{ m.name }}</b><small>主職 {{ m.main_tier }} 階・忠誠 {{ m.loyalty }}・{{ m.pay === 'fee' ? `出場費 ${feeOf(m.id)}` : '分紅' }}</small><small v-if="m.busy.length" class="warn-t">{{ m.busy.join('') }}</small></span>
         <ReasonButton sm :reason="m.busy.length ? m.busy.join('') : addReason(m.id, 'party')" data-add-party @go="addToParty(m.id)">進隊伍</ReasonButton>
         <ReasonButton sm :reason="addReason(m.id, 'tagalong')" @go="addTagalong(m.id)">同行</ReasonButton>
       </div>

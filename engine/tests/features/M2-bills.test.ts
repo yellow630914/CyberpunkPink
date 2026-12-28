@@ -377,7 +377,7 @@ describe('連三週沒付清：第三週併成債、債主敵對值 +10；之後
     const g = setup()
     goTo(g, 22)
     expect(overdueWeeks(g.state)).toBe(3)
-    expect(readBills(g.state).debts).toEqual([{ id: 'd1', to: 'f_alpha', principal: 900, rate: 0.1, pay: 'cred' }])
+    expect(readBills(g.state).debts).toEqual([{ id: 'd1', to: 'f_alpha', principal: 900, rate: 0.1, pay: 'cred', merged: true }])
     expect(readBills(g.state).arrears).toBe(0)
     expect(meterOf(g.k, g.state, 'hostility', 'f_alpha')).toBe(10)
     expect(g.state.flags.bill_step).toBe('debt')
@@ -436,7 +436,7 @@ describe('連三週沒付清：第三週併成債、債主敵對值 +10；之後
       lines: [line('a', 100)],
     })
     goTo(g, 15)
-    expect(readBills(g.state).debts).toEqual([{ id: 'd1', to: 'f_beta', principal: 200, rate: 0.2, pay: 'cash' }])
+    expect(readBills(g.state).debts).toEqual([{ id: 'd1', to: 'f_beta', principal: 200, rate: 0.2, pay: 'cash', merged: true }])
     expect(meterOf(g.k, g.state, 'hostility', 'f_beta')).toBe(7)
     goTo(g, 22)
     expect(g.box.settled[2]!.lines.find((l) => l.id === 'debt:d1')).toMatchObject({ pay: 'cash', amount: 40 })

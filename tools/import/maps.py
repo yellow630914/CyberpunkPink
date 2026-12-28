@@ -171,6 +171,20 @@ def parse_need(cell: str):
                   '設計書待補：這個入口的條件現有的鍵寫不出（照原文標待補），need 不寫' if pending.has_pending(t) else 'need 是散文，不寫')
 
 
+_BLOCKING = set('#%')
+
+
+def stuck_links(sh: dict) -> list[tuple[int, int]]:
+    """連接格的四個鄰格裡沒有一格是「走得上去、又不是連接格」的（v0.1.7 F6）：落在那裡的人每走一步都換圖。上鎖的門不算走得上去。"""
+    rows = sh.get('layout') or []
+    ats = {tuple(p) for l in sh.get('links') or [] for p in l['at']}
+
+    def free(x: int, y: int) -> bool:
+        return 0 <= y < len(rows) and 0 <= x < len(rows[y]) and rows[y][x] not in _BLOCKING and (x, y) not in ats
+
+    return [(x, y) for x, y in sorted(ats) if not any(free(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+
+
 def parse_sheet(doc: md.Doc, hs: list, a: int, b: int, width: int, unresolved: list, map_id: str, sheet_hint: str) -> dict | None:
     """a～b 是這一張圖的範圍（標題之後到下一個標題之前）。回 sheet 的欄位（沒有 id、name）或 None（版面讀不出來）。"""
     def bad(cls, line, text, reason, hold=True):
@@ -357,6 +371,8 @@ def parse_sheet(doc: md.Doc, hs: list, a: int, b: int, width: int, unresolved: l
         links.append({'at': pts, 'to': m.group(2)})
     if links:
         sh['links'] = links
+        for x, y in stuck_links(sh):
+            bad('stair-stuck', a, f'({x},{y})', '樓梯（或電梯、相通的門）的鄰格全是別的連接格：站在上面只能換圖，走不進這一張', hold=False)
     # 踩點
     scout = []
     for ln, t in blocks.get('踩點揭開的東西在圖上的位置', []):

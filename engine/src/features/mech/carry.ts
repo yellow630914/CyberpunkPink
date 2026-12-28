@@ -2,6 +2,7 @@
 // ITEMS 14.1「平常怎麼帶」「合法性」、14.6 節「拿到之後放在哪」；COMBAT_SYSTEM 9.4「戰鬥之外」；dev/adr/0021 第三節、W16、W17；工單 M6-mech-own。
 //
 //   領走  mech.take：站在整備坑（設施種類的欄位 mech_service: 'yard'，W17）上，yard → carried（摺起來背著，佔機師自己的主武器格）。格子上的選項（站上去才列）。
+//         放回去是車庫那個入口（garage.ts 的 mech.garage { to: 'yard' }；fix-v017 F14）。
 //   放上車與卸下  mech.stow（carried → vehicle）、mech.unstow（vehicle → carried）：放上車要有載具（條件 has_vehicle，有人註冊才有；沒有人註冊就沒有放上車這一項）。
 //         卸下不看載具有沒有：載具沒了機甲不能卡在「在車上」出不來。
 //   掛點  gear.slots_taken（gear 宣告）：背著（carried）的那一具佔主武器格（slot 'main'，大小 4）；scan.carried（security 宣告）：背著的那一具是違禁（掛著武器；拆光了是許可），item 是 mech_<id>；

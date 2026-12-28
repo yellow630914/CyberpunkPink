@@ -34,9 +34,11 @@ onMounted(() => {
   seen.observe(root.value)
 })
 onBeforeUnmount(() => seen?.disconnect())
-/** 橫放的手機：圖高不過畫面的 62%，方向鈕在右邊（GridMap 的樣式） */
+/** 橫放的手機：方向鈕與模式列在地圖右邊（.mapfit），圖高由 GridMap 照剩下的地方量，這裡先抓畫面的 62% */
 const PAD_W = 212
-const viewport = computed(() => (width.value > 0 && (phone.value || isTouch()) ? (low.value ? homeViewport(width.value - PAD_W, window.innerHeight * 0.62) : homeViewport(width.value, width.value * 0.75)) : undefined))
+/** 平板：左欄很高，圖可以佔到畫面高的四成五，一般的住處上下整間畫得完，床不會被切一半（v0.1.7） */
+const TABLET_H = 0.45
+const viewport = computed(() => (width.value > 0 && (phone.value || isTouch()) ? (low.value ? homeViewport(width.value - PAD_W, window.innerHeight * 0.62) : homeViewport(width.value, phone.value ? width.value * 0.75 : window.innerHeight * TABLET_H)) : undefined))
 const cam = ref<Point | null>(null)
 /** 要看得到的那一格：走路是自己，擺設是拿著的家具的預覽或選取的家具 */
 const focus = computed<Point | null>(() => (props.b.mode === 'walk' ? props.b.mePos : props.b.placing ? props.b.hover : props.b.selFurn ? { x: props.b.selFurn.x, y: props.b.selFurn.y } : null))
@@ -55,8 +57,8 @@ function step(d: Point) { props.b.onStep(d); if (props.b.mode === 'build') cam.v
 </script>
 
 <template>
-  <div ref="root" class="homepane" data-home-map>
-    <div class="mh">
+  <div ref="root" class="homepane mapfit" data-home-map>
+    <div class="mh mapinfo">
       <Tabs :model-value="b.mode" :tabs="[{ id: 'walk', label: '走路', disabled: !b.inside }, { id: 'build', label: '擺設' }]" @update:model-value="b.switchMode" @blocked="ui.toast('你不在家裡面，先回家才能走動。', 'warn')" />
       <span v-if="b.sizeText" class="k" data-map-size>{{ b.sizeText }}</span>
       <button v-if="!b.inside" type="button" class="btn sm" data-home-close @click="b.closeBrowse">回街上</button>
@@ -69,14 +71,14 @@ function step(d: Point) { props.b.onStep(d); if (props.b.mode === 'build') cam.v
         <button type="button" class="btn sm" data-nomap-tidy @click="b.tidy">整理家具</button>
       </div>
     </template>
-    <GridMap v-else :w="b.sheet.w" :h="b.sheet.h" :cell="b.cellView" :objects="b.objects" :tokens="b.tokens" :areas="b.areas" :way="way" :max-cell="62" :viewport="viewport" :center="cam" :slack="0" label="家園的格子地圖"
+    <GridMap v-else :w="b.sheet.w" :h="b.sheet.h" :cell="b.cellView" :objects="b.objects" :tokens="b.tokens" :areas="b.areas" :way="way" :max-cell="62" :viewport="viewport" :center="cam" :slack="0" :fit-view="low" label="家園的格子地圖"
       @cell="b.onCell" @object="b.onObject" @hover="b.onHover" @step="step" @enter="b.onEnter" />
     <p v-if="b.inside && neverWent" class="t-fine out-hint" data-out-hint>想出門的時候：走到大門那一格，點「這裡」的「出門」。</p>
     <div v-if="!b.inside && b.layout" class="outside" data-outside>
       <span>你不在家裡面，只能擺設。走到住處的設施上，「這裡」會列出「回家」。</span>
       <ReasonButton sm :reason="e.home.enterBlock()" data-enter @go="b.enterHome">回家</ReasonButton>
     </div>
-    <div v-if="b.mode === 'build'" class="buildbar" data-buildbar>
+    <div v-if="b.mode === 'build'" class="buildbar mapmore" data-buildbar>
       <template v-if="b.placing">
         <span class="tag hot">擺放：{{ b.placing.name }}</span>
         <button type="button" class="btn sm" data-rotate @click="b.rotate">{{ withKey('轉向', 'R') }}</button>
@@ -102,4 +104,8 @@ function step(d: Point) { props.b.onStep(d); if (props.b.mode === 'build') cam.v
 .out-hint { margin: var(--space-3) 0 0; color: var(--ink-2); }
 .outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-fine); color: var(--ink-3); }
 .nomap { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
+/* 橫放：模式列與擺設的工具列都排在方向鍵下面，地圖留在旁邊 */
+@media (--bp-phone-low) {
+  .homepane { --map-side: 12; grid-template: "map keys" auto "map info" auto "map more" 1fr / auto minmax(0, 1fr); }
+}
 </style>

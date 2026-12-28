@@ -173,16 +173,17 @@ describe('任務標記與日誌（UI 3.1 節；0hi、0ih）', () => {
   })
   it('點標記說的那一句：每一種組合都讀得通', () => {
     const t = (role: string, where: object) => Q.markerToast(c({ role, where }))
+    expect(t('step', { kind: 'npc', name: '跟著 小麥' })).toBe('找小麥。')  // 日誌的地名帶「跟著」，這一句不帶（v0.1.7 抽驗）
     expect([t('start', {}), t('start', { hint: '晚上' }), t('report', { name: ' ', hint: '晚上' }), t('start', { kind: 'npc', name: '小麥' }), t('report', { kind: 'npc', name: '小麥', hint: '平常在店裡' }), t('start', { kind: 'block', name: '巷' }), t('report', { kind: 'block', name: '巷' })])
       .toEqual(['這一步還沒有固定的地方。', '可以開始：晚上。', '晚上。', '找小麥可以開始。', '找小麥。（平常在店裡）', '在巷可以開始。', '在巷。'])
     expect([Q.markerText(m('a', { role: 'start' }), (x) => `<${x}>`), Q.markerText(m('a'))]).toEqual(['開頭：<a>', '接著：a'])
   })
-  it('日誌分段沒有的不列；下一步最多幾列、已列的不重複、等的東西寫出來', () => {
+  it('日誌分段沒有的不列；下一步每條線先各一步、最多幾列、已列的不重複、等的東西寫出來', () => {
     expect(Q.journalSections(c({ quests: [{ status: 'closed' }, { status: 'active' }] })).map((s) => s.name)).toEqual(['進行中', '已停住']); expect(Q.journalSections(c({ quests: [] }))).toEqual([])
     const w = { kind: 'block', id: 'b', name: '巷' }
     expect([markerOfOpen({ id: 'q', title: 'Q' }, c({ node: 'n', title: 'N' })), markerOfOpen({ id: 'q', title: 'Q' }, c({ node: 'n', title: 'N', where: w, waiting: '鑰匙', deadline: { urgent: true } }))]).toEqual([expect.objectContaining({ title: 'Q：N', where: expect.objectContaining({ name: '' }) }), expect.objectContaining({ title: 'Q：N（還缺：鑰匙）', status: 'urgent' })])
     const g = c([{ quests: [{ id: 'x', status: 'done', open: [{ node: '1', where: w }] }, { id: 'a', title: 'A', status: 'active', open: [{ node: '1', title: '1', where: w }, { node: '2', title: '2' }, { node: '3', title: '3', where: w }] }, { id: 'b', title: 'B', status: 'active', open: [], next: [{ node: '1', title: '1', where: w, why: '晚上' }, { node: '2' }] }, { id: 'c', title: 'C', status: 'active', open: [] }] }])
-    expect([nextStepMarkers(g).map((x) => `${x.quest}/${x.node}`), nextStepMarkers(g, 1).length, nextStepMarkers(g, 4, new Set(['a/1', 'b/1'])).map((x) => x.node), nextStepMarkers([])]).toEqual([['a/1', 'a/2', 'a/3', 'b/1'], 1, ['2', '3', '2'], []])
+    expect([nextStepMarkers(g).map((x) => `${x.quest}/${x.node}`), nextStepMarkers(g, 1).length, nextStepMarkers(g, 4, new Set(['a/1', 'b/1'])).map((x) => x.node), nextStepMarkers([])]).toEqual([['a/1', 'b/1', 'a/2', 'b/2'], 1, ['2', '2', '3'], []])
     expect(nextStepMarkers(g, 3).length).toBe(3)
   })
 })

@@ -93,7 +93,7 @@ export function hireBlock(k: Kernel, state: GameState, input: HireInput): string
   if (!ch.open) return '還沒有頻道。'
   if (!(ROLES as readonly unknown[]).includes(input.role)) return '要選製作、線人或公關其中一個位子。'
   if (!isText(input.who)) return '要先指定是誰。'
-  if (!Object.hasOwn(state.actors, input.who)) return `查不到 ${input.who} 這個人：要先認識對方。`
+  if (!Object.hasOwn(state.actors, input.who)) return '還不認識這個人：要先認識對方。'
   const name = actorName(state, input.who)
   if (input.who === state.pc) return '你自己不用坐編制的位子。'
   const taken = ch.staff[input.role]

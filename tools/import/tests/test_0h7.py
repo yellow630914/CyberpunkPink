@@ -102,7 +102,8 @@ class FormalPack(unittest.TestCase):
             roles = {x['role'] for x in e.get('cast') or []}
             if not (e.get('chain_only') and not roles):
                 self.assertLessEqual(used, roles, eid)
-            self.assertNotEqual(e.get('scope'), 'rogue_ai', eid)
+            if not eid.startswith('wa_kiss_'):   # v0.1.7 F9：仙女之吻的 $a、$b 是城裡的人，不是流竄 AI
+                self.assertNotEqual(e.get('scope'), 'rogue_ai', eid)
         self.assertGreaterEqual(n, 130)
 
     def test_no_literal_pronoun_left_on_converted_events(self):

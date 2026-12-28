@@ -1,6 +1,6 @@
 {
   "kind": "explore_rule",
-  "description": "規則表（features/explore 的 validate；數字欄唯讀，DATA 9.5 節與 1.2.1 節）。現實面探索：守衛看多遠。",
+  "description": "規則表（features/explore 的 validate；數字欄唯讀，DATA 9.5 節與 1.2.1 節）。現實面探索：守衛看多遠、委託地圖的保險箱裡有什麼。",
   "x-cpp": {
     "category": "rules",
     "group": "規則表",
@@ -23,7 +23,34 @@
       "name": "探索規則",
       "sight_post": 3,
       "sight_patrol": 2,
-      "sight_dark": 1
+      "sight_dark": 1,
+      "safe_loot": {
+        "1": [
+          "it_medgel_1",
+          "it_coolant_1",
+          "ammo_ap_round"
+        ],
+        "2": [
+          "it_medgel_2",
+          "it_coolant_2",
+          "it_flashbang_2"
+        ],
+        "3": [
+          "it_medgel_3",
+          "it_coolant_3",
+          "it_flashbang_3"
+        ],
+        "4": [
+          "it_medgel_4",
+          "it_coolant_4",
+          "it_flashbang_4"
+        ],
+        "5": [
+          "part_light_alloy_400",
+          "part_standard_battery_400",
+          "part_milspec_fiber_m4"
+        ]
+      }
     }
   ],
   "properties": {
@@ -70,6 +97,96 @@
       "x-cpp": {
         "label": "黑暗裡視線再減幾格",
         "readonly": true
+      }
+    },
+    "safe_loot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "1": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": [
+                "item",
+                "part"
+              ]
+            }
+          },
+          "x-cpp": {
+            "label": "I 級委託"
+          }
+        },
+        "2": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": [
+                "item",
+                "part"
+              ]
+            }
+          },
+          "x-cpp": {
+            "label": "II 級委託"
+          }
+        },
+        "3": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": [
+                "item",
+                "part"
+              ]
+            }
+          },
+          "x-cpp": {
+            "label": "III 級委託"
+          }
+        },
+        "4": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": [
+                "item",
+                "part"
+              ]
+            }
+          },
+          "x-cpp": {
+            "label": "IV 級委託"
+          }
+        },
+        "5": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": [
+                "item",
+                "part"
+              ]
+            }
+          },
+          "x-cpp": {
+            "label": "V 級委託"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "保險箱裡的東西",
+        "help": "委託地圖的保險箱打開時，照委託的等級從清單裡抽一件。"
       }
     }
   }

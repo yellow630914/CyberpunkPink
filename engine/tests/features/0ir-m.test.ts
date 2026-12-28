@@ -9,6 +9,7 @@ import type { ContentPack } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { endTurn, concede, opinionFeature, opinionRules, readWar } from '../../src/features/opinion'
+import type { War } from '../../src/features/opinion'
 import { notYetLine } from '../../src/features/quest'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
@@ -98,6 +99,8 @@ describe('0ir-M 輿論戰每回合花時間', () => {
   it('結束一個回合，時鐘走 120 分鐘；一場六回合半天', () => {
     const o = opGame()
     o.launch('opinion', { topic: 'tp_ignite', foe: 'pr_1' })
+    // 一格搶不走的：不會被清空而提早結束
+    ;(o.state.ext.opinion as { war: War }).war.cells.wall = { owner: 'you', guard: 99 }
     const t0 = toMinutes(o.state.time)
     o.commit(endTurn(o.k, o.state))
     expect(toMinutes(o.state.time) - t0).toBe(120)

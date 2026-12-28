@@ -5,7 +5,8 @@
 
 - id、name、class：FACTIONS 1 的名單表（`id`、`勢力`、`類`）。類：企業→corp、街頭→street、公家→public
   （dict/factions.json 的 class_note：對照是 IMP-7 定的，要抽看）。
-- short：名單表的「簡稱」欄（DOC-L-fields L1；29 列都有）。簡稱是（待補）或空的，整筆不進包、unresolved 標「設計書待補」，不用全名湊。
+- short：DATA 1.1 節勢力表的「短名」（介面平常的叫法：萬華鏡、伊甸園、天使急救；v0.1.7 F19）。那張表沒有的勢力用名單表的「簡稱」欄（關係矩陣的欄列標題）。
+  簡稱是（待補）或空的，整筆不進包、unresolved 標「設計書待補」，不用全名湊。
 - FACTIONS 第 9 節樣本的 kind、major、patron、branch、turf、favor_*、hostility_*、relations……欄位表沒有，不轉（D3：先當世界書）；
   計進 unresolved 的 `unmapped_design_fields`（每一個欄位名一行，不逐筆列）。
 
@@ -27,6 +28,7 @@ from lib import md, pack, pending, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/world/FACTIONS.md'
+SHORT_DOC = 'docs/systems/DATA.md'
 TOOL = 'tools/import/factions.py'
 BATCH = 3   # import-plan 第 3 步（切片 A）
 CLASS = {'企業': 'corp', '街頭': 'street', '公家': 'public'}
@@ -34,6 +36,19 @@ CLASS = {'企業': 'corp', '街頭': 'street', '公家': 'public'}
 
 def _strip_id(s: str) -> str:
     return s.strip().strip('`')
+
+
+def short_names() -> dict:
+    """DATA 的勢力表（id、全名、短名、類）→ { 勢力 id: 短名 }。"""
+    doc = md.load(os.path.join(ROOT, SHORT_DOC))
+    hs = md.headings(doc)
+    out = {}
+    for t in md.tables(doc, 1, len(doc.lines), hs):
+        if t.header[:3] == ['id', '全名', '短名']:
+            out.update({_strip_id(r.by['id']): md.strip_md(r.by['短名']).strip() for r in t.rows if r.ok})
+    if not out:
+        raise SystemExit('DATA 找不到勢力表（id、全名、短名、類）')
+    return out
 
 
 def _json_after(text: str, lead: str):
@@ -99,6 +114,7 @@ def convert(doc_path: str | None = None) -> dict:
     rows = [r for r in tb[0].rows if r.ok]
     entries: list[dict] = []
     src: dict = {}
+    names = short_names()
     for r in rows:
         fid = _strip_id(r.by['id'])
         cls_word = r.by['類'].strip()
@@ -112,7 +128,7 @@ def convert(doc_path: str | None = None) -> dict:
             unresolved.append({'kind': 'faction', 'id': fid, 'class': 'design-pending', 'hold': True, 'line': r.line, 'text': name,
                                'reason': '設計書待補：FACTIONS 1 名單的「簡稱」欄是空的或（待補）；short 必填，這一筆不進包'})
             continue
-        entries.append({'id': fid, 'name': name, 'short': short, 'class': CLASS[cls_word]})
+        entries.append({'id': fid, 'name': name, 'short': names.get(fid) or short, 'class': CLASS[cls_word]})
         src[fid] = {'doc': DOC, 'section': '1. 名單', 'line': r.line}
     # IMP-18：hostility_mult（M7-engine-followups-5 GP7；FACTIONS 第 9 節樣本與「區的倍率分勢力」那一條）。
     # 引擎多讀 faction.hostility_mult（欄位表沒有，和 faction.bribe 一樣）；區的在 district_hostility（沒有區的轉換器，另寫一個檔）。

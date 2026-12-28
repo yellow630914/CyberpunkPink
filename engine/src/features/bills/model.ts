@@ -32,6 +32,13 @@ export interface BillLine {
   pay: PayWith
   /** 這一項的式子或說明（給畫面「?」旁邊的提示用，例：店面營收的基礎 × 區倍率 × 經營結果；M5 收尾修正批）；沒有就不寫 */
   detail?: string
+  /** 這一項已經欠幾週（交項目的功能自己記的，例：住處的房租）；沒欠不寫。讀檔時對齊欠繳週數用（v0.1.7 F26） */
+  behind?: number
+  /**
+   * 這一項沒付成的錢，交項目的功能自己也記著、要到它那邊補繳的有多少（例：義體的授權費，補繳才解鎖）；沒有不寫。
+   * 補繳時由它發 bills.writeoff 銷帳；還沒補繳之前，併進來的債不能先還（同一筆錢不付兩次）。不算週數，和 behind 分開：付清一週之後這一筆還在（v0.1.8 G4）
+   */
+  owed?: number
 }
 
 /** 掛點 bill.settled 收到的一項：金額是乘過倍率之後的；paid 付了多少、unpaid 欠多少、skipped 是玩家停掉的（或寬限中的）。 */
@@ -48,6 +55,8 @@ export interface Debt {
   rate: number
   /** 利息付哪一種錢 */
   pay: Pool
+  /** 由累積的欠款併來的（補繳時從這裡扣；事件給的債不寫；以前的存檔沒有記） */
+  merged?: true
 }
 
 /** 事件加的臨時項目：照週數出現幾週就沒了。 */
@@ -60,8 +69,12 @@ export interface ExtraItem {
   pay: PayWith
 }
 
+/** 效果 bill 的 weeks 最多幾週；寫滿就是「一直收，直到玩家停付」（保護費），給玩家看的句子不寫週數。 */
+export const WEEKS_MAX = 520
+export const weeksText = (weeks: number): string => (weeks >= WEEKS_MAX ? '每週付，直到你停付' : `${weeks} 週`)
+
 export interface BillsState {
-  /** 欠繳週數：有沒付的項目就 +1，付清歸零 */
+  /** 欠繳週數：有沒付的項目就 +1，付清歸零；寬限中的那一週不加也不歸零（還是欠著；v0.1.7 F26）。畫面、事件、討債、回收員都看這一個 */
   overdue: number
   /** 還沒併成債的欠款（沒付成的金額累計，第 3 週併成一筆債） */
   arrears: number
@@ -104,7 +117,7 @@ export function readBills(state: Pick<GameState, 'ext'>): BillsState {
     : []
   const debts: Debt[] = Array.isArray(r.debts)
     ? r.debts.filter((x): x is Record<string, unknown> => isRecord(x) && isText(x.id) && isText(x.to) && isSafeInt(x.principal) && x.principal > 0 && typeof x.rate === 'number' && Number.isFinite(x.rate) && x.rate >= 0 && isPool(x.pay))
-      .map((x) => ({ id: x.id as string, to: x.to as string, principal: x.principal as number, rate: x.rate as number, pay: x.pay as Pool }))
+      .map((x) => ({ id: x.id as string, to: x.to as string, principal: x.principal as number, rate: x.rate as number, pay: x.pay as Pool, ...(x.merged === true ? { merged: true as const } : {}) }))
     : []
   const due = Array.isArray(r.due) ? r.due.filter((n): n is number => isSafeInt(n) && n >= 0).sort((a, b) => a - b) : []
   return {
@@ -221,10 +234,12 @@ function checkLine(raw: unknown, owner: string, index: number): BillLine {
   if (!(isSafeInt(raw.order) && raw.order >= 1 && raw.order <= 10)) problems.push('order 要是 1～10 的整數')
   if (!(PAY_WITH as readonly unknown[]).includes(raw.pay)) problems.push('pay 只能是 cred、cash 或 either')
   if (raw.detail !== undefined && !isText(raw.detail)) problems.push('detail 要是文字（這一項的式子或說明）')
+  if (raw.behind !== undefined && !(isSafeInt(raw.behind) && raw.behind >= 0)) problems.push('behind 要是 0 以上的整數（已經欠幾週）')
+  if (raw.owed !== undefined && !(isSafeInt(raw.owed) && raw.owed >= 0)) problems.push('owed 要是 0 以上的整數（還沒補繳的錢）')
   if (problems.length > 0) throw new Error(`${where}格式不對：${problems.join('；')}`)
   return {
     id: raw.id as string, owner, name: raw.name as string, kind: raw.kind as BillLine['kind'], amount: raw.amount as number, order: raw.order as number, pay: raw.pay as PayWith,
-    ...(isText(raw.detail) ? { detail: raw.detail } : {}),
+    ...(isText(raw.detail) ? { detail: raw.detail } : {}), ...(raw.behind ? { behind: raw.behind as number } : {}), ...(raw.owed ? { owed: raw.owed as number } : {}),
   }
 }
 
@@ -305,7 +320,7 @@ function amountOf(line: BillLine, bills: BillsState, mult: number): { base: numb
 
 /** 把還沒併成債的欠款併成一筆（照規則的債主與利率）：加進 next.debts、欠款歸零。 */
 function mergeArrears(next: BillsState, rules: BillRules): Debt {
-  const debt: Debt = { id: `d${next.seq + 1}`, to: rules.debt_faction, principal: next.arrears, rate: rateOf(rules, rules.debt_faction), pay: debtPayOf(rules, rules.debt_faction) }
+  const debt: Debt = { id: `d${next.seq + 1}`, to: rules.debt_faction, principal: next.arrears, rate: rateOf(rules, rules.debt_faction), pay: debtPayOf(rules, rules.debt_faction), merged: true }
   next.seq += 1
   next.debts.push(debt)
   next.arrears = 0
@@ -385,6 +400,8 @@ export function planWeek(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeR
     next.overdue = bills.overdue + 1
     next.arrears = safe(bills.arrears + unpaid.cred + unpaid.cash)
     if (next.overdue === rules.debt_week && next.arrears > 0) merged = mergeArrears(next, rules)
+  } else if (bills.overdue > 0 && lines.some((l) => l.skipped && l.why === 'grace' && l.amount > 0)) {
+    // 本來就欠著、這一週有一項是寬限沒收：不是付清，欠繳週數與欠款都留著（不加也不歸零、不併債；v0.1.7 F26）
   } else {
     // 這一週付清了，可是之前累積的欠款沒補：不一筆勾銷，轉成債（B039；使用者 2026-11-26），欠繳歸零、鎖住的東西解開
     if (bills.arrears > 0) merged = mergeArrears(next, rules)
@@ -411,8 +428,39 @@ export function planWeek(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeR
 /** 欠繳週數對到下坡路的哪一格（FIXER 第 4 節的四步）：1 鎖義體、2 討債人上門、3 債權賣給伊甸園、4 以後要求簽契約。 */
 export const STEPS = ['lock', 'collector', 'debt', 'contract'] as const
 export const STEP_TEXT: Record<(typeof STEPS)[number], string> = {
-  lock: '鎖義體：帶授權鎖的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '被要求簽契約',
+  lock: '鎖義體：帶授權鎖的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '債主的人上門，要你簽契約',
 }
+
+// ---- 回收員（DOWNTIME 5.2 節第 4 週起；v0.1.7 F18，使用者 2026-12-26）----
+
+/** 來要簽契約的那一件事件（資料裡沒有就不排）。 */
+export const RECOVERY_EVENT = 'hm_door_eden_recovery'
+/** 它的觸發點：帶在 bill.settle 那份報告上。範圍 home 的機率是 0（event_scopes.json；和線索的 lead 同一個辦法），只有 event_seed 排上的那一件放行。 */
+export const RECOVERY_POINT = 'bill_recovery'
+/** 別的功能自己也記著、要到它那邊補繳的欠款裡，這一次簽進契約的部分：weeks 是幾週（BillLine.behind）、amount 是多少錢（BillLine.owed）。 */
+export interface SignedPart { id: string; owner: string; name: string; weeks: number; amount: number }
+
+/**
+ * 契約裡帳單自己記的欠款有 total 這麼多，裡面含哪幾項、各含多少（v0.1.8 G4）：照帳單的順序一項一項扣，扣到 total 用完為止，
+ * 所以帳單沒有收進去的欠款（以前簽過約、住處還留著的欠租）不會跟著一筆勾銷。一週的錢照那一項現在的倍率算。
+ */
+export function signedParts(lines: readonly PlanLine[], mult: number, total: number): SignedPart[] {
+  let left = total
+  const out: SignedPart[] = []
+  for (const l of lines) {
+    if (l.kind !== 'due') continue
+    const week = Math.round(l.raw * mult) || l.raw
+    const weeks = week > 0 ? Math.min(l.behind ?? 0, Math.floor(left / week)) : 0
+    left -= weeks * week
+    const amount = Math.min(l.owed ?? 0, left)
+    left -= amount
+    if (weeks > 0 || amount > 0) out.push({ id: l.id, owner: l.owner, name: l.name, weeks, amount })
+  }
+  return out
+}
+
+/** 帳單一共欠多少：還沒併成債的欠款 ＋ 所有債的本金。 */
+export const owedTotal = (b: Pick<BillsState, 'arrears' | 'debts'>): number => b.arrears + b.debts.reduce((n, d) => n + d.principal, 0)
 
 // ---- 預覽 ----
 

@@ -674,6 +674,14 @@
         "ref": "stream_goal"
       }
     },
+    "who": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "那個人",
+        "help": "護送要送的是誰（貨也寫在這裡）、暗殺的目標是誰；目標句、守衛的名字與給 AI 的委託進度會寫它。"
+      }
+    },
     "target": {
       "type": "object",
       "properties": {
@@ -1384,6 +1392,44 @@
             "label": "場景的性質",
             "help": "mutual、trade、work、contract、forced。"
           }
+        },
+        "alt": {
+          "type": "object",
+          "properties": {
+            "basic": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "基本功",
+                "help": "不走成人場景時擲哪一種基本功。",
+                "ref": "skill"
+              }
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "DC",
+                "help": "寫定的難度，不照等級算。"
+              }
+            },
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "按鈕的字",
+                "help": "例：套話。沒寫用基本功的名字。"
+              }
+            }
+          },
+          "required": [
+            "basic",
+            "dc"
+          ],
+          "x-cpp": {
+            "label": "不走場景的檢定",
+            "help": "只給場景目標：站在同一個 ★ 上擲這一次，過了等於場景達成目的。"
+          }
         }
       },
       "required": [
@@ -1569,6 +1615,21 @@
           "x-cpp": {
             "label": "遭遇",
             "help": "位階的陣列；沒有守備就寫空陣列。（現實面一定要有）"
+          }
+        },
+        "encounter_who": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "敵人",
+              "ref": "enemy"
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇裡指定的人",
+            "help": "敵人的 id，照順序對遭遇的前幾位；沒寫到的照位階抽。人少時從尾巴減，一定要在的人排最前面。"
           }
         },
         "post": {
@@ -1833,6 +1894,21 @@
             "help": "位階的陣列；沒有守備就寫空陣列。"
           }
         },
+        "encounter_who": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "敵人",
+              "ref": "enemy"
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇裡指定的人",
+            "help": "敵人的 id，照順序對遭遇的前幾位；沒寫到的照位階抽。人少時從尾巴減，一定要在的人排最前面。"
+          }
+        },
         "goal": {
           "$ref": "#/$defs/goal",
           "x-cpp": {
@@ -2085,6 +2161,7 @@
       "district": "hive",
       "place": "二樓的辦公室",
       "employer": "kunlun",
+      "who": "某人",
       "client": "fixer_bookshop",
       "conditions": [
         "no_kill"
@@ -2130,6 +2207,9 @@
               "encounter": [
                 "minion",
                 "minion"
+              ],
+              "encounter_who": [
+                "en_demo"
               ],
               "sheet": "office",
               "post": "G1",
@@ -2183,6 +2263,9 @@
               "encounter": [
                 "minion",
                 "elite"
+              ],
+              "encounter_who": [
+                "en_demo"
               ],
               "goal": {
                 "kind": "fight"
@@ -2268,6 +2351,11 @@
               ],
               "goal": {
                 "kind": "scene",
+                "alt": {
+                  "basic": "negotiate",
+                  "dc": 13,
+                  "name": "套話"
+                },
                 "with": "npc_lian",
                 "goal": "info",
                 "nature": "work"

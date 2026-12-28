@@ -35,6 +35,9 @@ beforeAll(() => {
     features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as unknown as ContentPack[], seed: 7,
     patch: { location: { district: 'hive', block: 'b_hive_atrium' }, money: { cred: 100_000, cash: 100_000 }, time: { day: 3, hour: 10, minute: 0 }, rules: { defeatView: 'skippable' } as never },
   }).game
+  // 標 bridge 的戰敗事件只挑給有橋的主角（v0.1.7 F9）：這裡要每一件都抽得到，主角裝著橋
+  const pc = game.state.actors[game.state.pc!]! as unknown as Rec
+  pc.ext = { ...pc.ext, bridge: { sensitivity: 30, tolerance: 30, craving: 30, docility: 30 } }
   base = structuredClone(game.state)
 })
 

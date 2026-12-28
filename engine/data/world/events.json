@@ -966,7 +966,7 @@
   },
   {
     "id": "ev_shop_doll_return",
-    "name": "退貨的客人",
+    "name": "來退錢的客人",
     "scope": "home",
     "triggers": [
       "shop_trouble"
@@ -977,11 +977,11 @@
     "category": "trouble",
     "weight": 3,
     "repeat_days": 3,
-    "text": "客人把盒子放在櫃台上，說偶的接縫有一條線不對。你記得出貨前量過兩次，但客人眼睛沒有離開那條線，語氣客氣，態度很硬。",
+    "text": "客人說昨晚那位人偶的橋接口有雜訊，要退一半的錢。你記得開店前檢查過兩次，但客人站在櫃台前沒有要走，語氣客氣，態度很硬。",
     "options": [
       {
         "id": "check",
-        "text": "當面把盒子打開，一起看。",
+        "text": "請人偶出來，當面檢查接口。",
         "outcomes": {
           "success": [
             {
@@ -1004,7 +1004,7 @@
       },
       {
         "id": "swap",
-        "text": "二話不說換一個新的。",
+        "text": "二話不說把錢退給對方。",
         "need": {
           "kind": "money",
           "wallet": "cash",
@@ -1021,12 +1021,12 @@
       },
       {
         "id": "refuse",
-        "text": "請客人收好，說明保固條款。",
+        "text": "請客人回去，說明店裡的規矩。",
         "outcomes": {
           "success": [],
           "fail": [
             {
-              "kind": "cred",
+              "kind": "rep",
               "amount": -1
             }
           ]

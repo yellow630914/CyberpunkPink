@@ -67,6 +67,13 @@ function fill(v: unknown, who: string): unknown {
 
 const usable = (k: Kernel, state: GameState, fx: Effect, actor: string): boolean => k.effects.has(fx.kind) && k.effects.validate([fx], effectCtx(k, state, { source: 'builtin', actor })).length === 0
 
+/** 給得出東西的：合格，而且真的有變更或一句結果（例：手上沒有中間人的委託時 scout_reveal 什麼都不做，不列進去挑）。 */
+function gives(k: Kernel, state: GameState, fx: Effect, actor: string): boolean {
+  if (!usable(k, state, fx, actor)) return false
+  const res = k.effects.resolve([fx], effectCtx(k, state, { source: 'builtin', actor }))
+  return res.errors.length === 0 && (res.changes.length > 0 || res.lines.length > 0)
+}
+
 function resolveOne(k: Kernel, state: GameState, fx: Effect, actor: string): { changes: Change[]; line: string } | null {
   const res = k.effects.resolve([fx], effectCtx(k, state, { source: 'builtin', actor }))
   return res.errors.length > 0 ? null : { changes: res.changes, line: res.lines[0] ?? fx.kind }
@@ -74,7 +81,7 @@ function resolveOne(k: Kernel, state: GameState, fx: Effect, actor: string): { c
 
 /** 超過 5 以上帶回來的東西：那件事的 brings 裡有人註冊、格式合格的，照固定亂數挑一筆。 */
 function bring(k: Kernel, state: GameState, week: number, s: Settled): { changes: Change[]; text: string } | null {
-  const pool = (s.entry.brings ?? []).map((e) => fill(e, s.who) as Effect).filter((fx) => usable(k, state, fx, s.who))
+  const pool = (s.entry.brings ?? []).map((e) => fill(e, s.who) as Effect).filter((fx) => gives(k, state, fx, s.who))
   if (pool.length === 0) return null
   const fx = rngOf(state, 'away.brings', week, s.who).pick(pool)
   const r = resolveOne(k, state, fx, s.who)

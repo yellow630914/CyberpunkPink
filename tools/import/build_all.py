@@ -83,6 +83,7 @@ STEPS = [
     ('commission_link_effects.py', []),   # 0lg：寫好的委託的連動逐一填效果（tools/import/commission_link_effects.json；要在 commission_maps 之後，commission.json 都寫好了才補）
     ('leads.py', []),   # 0cs-3C：series.py 之後再跑一次，讓指到系列自己的事件的線索（kind: event）查得到事件、進包（第一次在 events 之後，那時系列的事件還沒補進 event.json；輸出同一份 lead.json，重跑沒有副作用）
     ('world_haunts_late.py', []),   # IMP-58：任務轉換補進 npc.json 的人（小雛）的出沒表（NPCS 14.2；要在 quests.py 之後）
+    ('npc_stats.py', []),   # fix-v017 F1：固定人物的屬性與基本功（NPCS 第 15 節）→ npc.attrs、skills（npc.json 的人都進來之後；要在 world_people、npc_shells、quests 之後）
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）
     ('enemy_lowhp.py', []),   # 0kq-L：敵人的低血大招轉成 enemy: true 的技能，signature 改成引用（要在 enemies、named_enemies、legacy_copy 之後；ability.json 由 legacy_copy 整份重寫，所以在它之後加）
@@ -185,6 +186,16 @@ def write_formal(out: str, path: str = FORMAL_PATH) -> int:
     return len(text.encode('utf-8'))
 
 
+def held_quests(out: str) -> list[str]:
+    """被扣住沒進包的任務線：以前只印一行數字，整條線不見了也照樣寫正式包（v0.1.7 的 oth_ward）。"""
+    path = os.path.join(out, 'quest.partial.json')
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        held = json.load(f)['held']
+    return [f'任務線 {h["id"]} 沒進包（{h["doc"]}:{h["line"]}），原因看 quest.unresolved.json' for h in held]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='全量重轉並合成總包')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -196,6 +207,7 @@ def main(argv=None) -> int:
     print('all.pack.json：' + '、'.join(f'{k} {n}' for k, n in counts.items()))
     print(f'（共 {len(counts)} 種、{sum(counts.values())} 筆）')
     bad = pack_checks.problems(pack.read_pack(os.path.join(a.out, 'all.pack.json'))['content'])   # fix-long T2：不過就不寫正式包
+    bad += held_quests(a.out)
     if bad:
         print('\n'.join(['總包檢查不過：', *bad]), file=sys.stderr)
         return 1

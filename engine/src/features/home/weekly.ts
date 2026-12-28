@@ -19,7 +19,7 @@ import type { Drop } from './crew'
 import { GUEST_ACTION, endChanges, endVisits } from './guests'
 import { askCondition, nameOf, tagShift } from './lodge'
 import type { Base } from './model'
-import { EXT, concealOf, homeRules, readHome, rentCreditor, writeHome } from './model'
+import { EXT, GUARD_BILL, concealOf, homeRules, readHome, rentCreditor, staffJob, writeHome } from './model'
 import { draftOf } from './draft'
 import { jobValue, nightRoom, peopleWhere, weekOf } from './people'
 import { roomsInfo } from './rooms'
@@ -53,6 +53,17 @@ export interface VisitOdds {
   rolls: 1 | 2
 }
 
+/**
+ * 付著保護費（事件開的帳單「看門的保護費」；條件 bill_item，bills 登記，沒裝就沒有）：和請了看門的一樣減幾（staff_job guard 的效果值，15）。
+ * 停付、帳單沒了就不減。家裡同時請了看門的不疊加（取大的）。使用者 2026-12-26 決定 19。
+ */
+function paidGuard(k: Kernel, state: GameState): number {
+  if (!k.conditions.kinds().includes('bill_item')) return 0
+  if (!k.conditions.test({ kind: 'bill_item', name: GUARD_BILL }, { state, stats: k.stats, timeRules: k.timeRules })) return 0
+  const e = staffJob(k, 'guard')?.effect
+  return e?.key === 'guard' ? e.value ?? 0 : 0
+}
+
 /** 這一處（家）這一週上門的機率與式子的每一項；不是家、沒有勢力或敵對值的量表是 null。 */
 export function visitOddsFor(k: Kernel, state: GameState, b: Base): VisitOdds | null {
   if (!b.home || !k.meters.has('hostility') || !k.content.hasKind('faction')) return null
@@ -65,7 +76,7 @@ export function visitOddsFor(k: Kernel, state: GameState, b: Base): VisitOdds | 
   }
   if (!best) return null
   const conceal = concealOf(k, b)
-  const guard = jobValue(k, state, b, 'guard')
+  const guard = Math.max(jobValue(k, state, b, 'guard'), paidGuard(k, state))
   const eff = best.v + best.bonus
   const raw = eff - r.visit_base - conceal * r.visit_conceal - guard
   const exposed = b.exposed_to.includes(best.id)
@@ -95,6 +106,8 @@ export interface Plan {
   /** 這一段裡熟人主動上門的結果與被駭的家用機娘（M7-npc-gaps；rolls 才有，之後 report.before 照它套） */
   drops: Drop[]
   hacks: Array<{ at: number; row: string }>
+  /** 擲中的勢力上門要說的那一句（觸發點在 triggers；討債或回收員來的那一週兩個都不上報告，visitBefore） */
+  visits: string[]
   /** 給 B3 與事件的拍子（主動上門） */
   beats: Array<{ text: string; tag: string; data: Record<string, unknown> }>
 }
@@ -111,10 +124,10 @@ const sum = (m: Map<string, number>, key: string, d: number): void => void m.set
 export function planGuests(k: Kernel, state: GameState, to: GameTime): Plan {
   const h = readHome(state)
   const ends = endVisits(k, state, h, toMinutes(to))
-  if (ends.length === 0) return { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [] }
+  if (ends.length === 0) return { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [], visits: [] }
   const hasAff = k.meters.has('affinity')
   const lines = ends.map((e) => `${nameOf(state, e.npc)}回去了${hasAff && e.gain > 0 ? `，你們相處得不錯（親密度 +${e.gain}）` : ''}。`)
-  return { changes: [writeHome(h), ...endChanges(k, ends)], lines, triggers: [], rolled: false, emit: true, drops: [], hacks: [], beats: [] }
+  return { changes: [writeHome(h), ...endChanges(k, ends)], lines, triggers: [], rolled: false, emit: true, drops: [], hacks: [], beats: [], visits: [] }
 }
 
 /** 同居的人親密度低於 40 搬走。 */
@@ -141,7 +154,7 @@ interface Ev {
  * 一次跨好幾天、好幾週就一個一個照時間順序算（親密度與忠誠的門檻用「加上前面累計的量」比）。
  */
 export function planPeople(k: Kernel, state: GameState, from: GameTime, to: GameTime, rolls: boolean, pre?: Rolled): Plan {
-  const none: Plan = { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [] }
+  const none: Plan = { changes: [], lines: [], triggers: [], rolled: false, emit: false, drops: [], hacks: [], beats: [], visits: [] }
   const h = readHome(state)
   const b = h.main ? h.bases[h.main] : undefined
   if (!b || toMinutes(to) <= toMinutes(from)) return none
@@ -159,6 +172,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   const drops: Drop[] = []
   const hacks: Array<{ at: number; row: string }> = []
   const beats: Plan['beats'] = []
+  const visits: string[] = []
   const affOf = (npc: string): number => meterOf(k, state, 'affinity', npc) + (dAff.get(npc) ?? 0)
   const loyOf = (npc: string): number => meterOf(k, state, 'loyalty', npc) + (dLoy.get(npc) ?? 0)
   let touched = false
@@ -251,7 +265,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
         if (hit) {
           const spied = leakFactions(k, state, b).includes(odds.faction)
           triggers.push({ point: 'weekly', where: { visit: odds.faction, base: b.id, ...(atShop ? { at_shop: true } : {}), ...(spied ? { spied: true } : {}) } })
-          lines.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
+          visits.push(`${factionName(k, odds.faction)}的人找上門來了。`)
         }
       }
     }
@@ -275,31 +289,35 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   for (const [npc, d] of dAff) if (d !== 0 && hasAff) changes.push({ op: 'meter', kind: 'affinity', key: npc, delta: d })
   for (const [npc, d] of dLoy) if (d !== 0 && hasLoy) changes.push({ op: 'meter', kind: 'loyalty', key: npc, delta: d })
   for (const npc of left) changes.push(...tagShift(k, state, npc, 'partner', 'ex'))
-  return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0, drops, hacks, beats }
+  return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0, drops, hacks, beats, visits }
 }
 
 // ---- 討債：欠繳滿 2 週起，每個週一一件（DOWNTIME 7.10 表「第 2 週」；使用者 2026-12-02、2026-12-03） ----
 
 /**
  * report.before：帳單結算那一份（bill.settle）接上討債的觸發點。看的是這個週一結完「之後」的欠繳週數（帳單變更裡最後一份家園狀態，沒有就看現在的）：
- * 家的欠繳週數 ≥ debt_arrears（預設 2）就帶 { point: 'weekly', where: { debt: true, base } }，報告補一句；補齊（欠繳歸零）就停。
+ * 欠繳週數 ≥ debt_arrears（預設 2）就帶 { point: 'weekly', where: { debt: true, base } }，報告補一句；補齊（欠繳歸零）就停。
+ * 週數用帳單的那一個（觸發點 weekly 的 where.overdue；帳單那一句已經寫了幾週，這裡不再寫一次；v0.1.7 F26），房租自己欠得比較久時看房租的。
  * 欠 1 週再欠 1 週、結完剛好 2 週的那個週一就來，不用等到下一個週一。一次跨好幾個週一時每週的帳單各是一份報告，各自看自己那一週。
  */
 export function debtBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; triggers: ReportTrigger[]; lines: string[] } | undefined {
   if (draft.action !== 'bill.settle') return undefined
+  // 這一週來的是要你簽契約的回收員（帳單排的）：一般的討債不再來一件（v0.1.7 F18）
+  if ((draft.triggers ?? []).some((t) => t.point === 'bill_recovery')) return undefined
   const h = readHome(state)
   const home = h.main ? h.bases[h.main] : undefined
   if (!home) return undefined
+  const overdue = (draft.triggers ?? []).find((t) => t.point === 'weekly')?.where?.overdue
   let arrears = home.arrears
   for (const c of draft.changes) {
     if (c.op !== 'ext' || c.key !== EXT || !isRecord(c.value)) continue
     arrears = readHome({ ext: { [EXT]: c.value } }).bases[home.id]?.arrears ?? arrears
   }
-  if (arrears < homeRules(k).people.debt_arrears) return undefined
+  if (Math.max(arrears, typeof overdue === 'number' ? overdue : 0) < homeRules(k).people.debt_arrears) return undefined
   const atShop = ownShopHere(k, state) !== null
   // 債權人（M7-engine-G BM9）：房租的債權人（home_rule 的 rent_creditor，沒寫是緋櫻銀行）；勢力查得到才帶，事件用 $creditor 指那一方
   const creditor = rentCreditor(k)
-  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}), ...(creditor ? { creditor } : {}) } }], lines: [`房租欠了 ${arrears} 週，討債的人會上門。`] }
+  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}), ...(creditor ? { creditor } : {}) } }], lines: draft.outcome.summary.includes('討債人上門') ? [] : ['討債的人會上門。'] }
 }
 
 // ---- 在家待滿 3 小時 ----
@@ -324,7 +342,11 @@ interface Mark {
   /** time.passed 擲好的主動上門與被駭（M7-npc-gaps） */
   drops?: Drop[]
   hacks?: Array<{ at: number; row: string }>
+  /** 擲中的勢力上門（v0.1.7 F20）：觸發點與句子，提交當下才決定上不上報告 */
+  visits?: { triggers: ReportTrigger[]; lines: string[] }
 }
+
+const isVisit = (t: ReportTrigger): boolean => t.point === 'weekly' && t.where?.visit !== undefined
 
 function marked(part: Mark['part'], from: GameTime, to: GameTime, rolled: boolean, rolls?: Rolled): Record<string, unknown> {
   return { [MARK]: { part, from, to, rolled, ...(rolls && rolls.drops.length > 0 ? { drops: rolls.drops } : {}), ...(rolls && rolls.hacks.length > 0 ? { hacks: rolls.hacks } : {}) } as Mark }
@@ -343,10 +365,12 @@ export function peopleDrafts(k: Kernel, state: GameState, from: GameTime, to: Ga
     const main = planPeople(k, state, from, to, true)
     if (main.emit) {
       const weekly = weeklyCrossings(from, to, k.timeRules).length > 0
-      const summary = main.lines.length > 0 ? main.lines.join('') : weekly ? '這一週家裡沒有什麼事。' : '家裡的人過了一天。'
+      const triggers = main.triggers.filter((t) => !isVisit(t))
+      const summary = main.lines.length > 0 ? main.lines.join('') : main.visits.length > 0 ? '家裡又過了一週。' : weekly ? '這一週家裡沒有什麼事。' : '家裡的人過了一天。'
       const data = marked('main', from, to, main.rolled, main)
+      if (main.visits.length > 0) (data[MARK] as Mark).visits = { triggers: main.triggers.filter(isVisit), lines: main.visits }
       const d = draftOf(state, weekly ? WEEKLY_ACTION : DAILY_ACTION, [], weekly ? 'weekly' : 'daily', summary, {
-        kind: weekly ? 'downtime' : 'social', ...(main.triggers.length > 0 ? { triggers: main.triggers } : {}), data,
+        kind: weekly ? 'downtime' : 'social', ...(triggers.length > 0 ? { triggers } : {}), data,
       })
       // 主動上門的拍子（給 B3 與事件；tag home.dropin）接在總結那一拍後面
       for (const beat of main.beats) d.timeline.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: beat.text, tag: beat.tag, data: beat.data })
@@ -365,6 +389,18 @@ export function peopleDrafts(k: Kernel, state: GameState, from: GameTime, to: Ga
     }
   }
   return out
+}
+
+/**
+ * report.before：擲中的勢力上門寫進家的週報告（觸發點與一句話；v0.1.7 F20）。帳單那一份（同一次提交、先於這一份）帶了討債或回收員的觸發點，
+ * 這一週就不擲上門：什麼都不補（使用者 2026-12-26）。
+ */
+export function visitBefore(state: GameState, draft: ReportDraft): { changes: Change[]; triggers: ReportTrigger[]; lines: string[] } | undefined {
+  const mark = draft.timeline[0]?.data?.[MARK] as Mark | undefined
+  if (!mark?.visits) return undefined
+  const at = toMinutes(mark.to)
+  const collected = state.reports.some((r) => r.action === 'bill.settle' && toMinutes(r.time.end) === at && (r.triggers ?? []).some((t) => t.point === 'bill_recovery' || t.where?.debt === true))
+  return collected ? undefined : { changes: [], ...mark.visits }
 }
 
 /** report.before：帶記號的草稿，用提交當下的狀態重算變更（和草稿的文字、觸發點是同一批事，只是不讀舊的狀態）。 */

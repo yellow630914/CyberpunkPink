@@ -16,6 +16,7 @@ import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
 import { npcOf, npcsHere, readNpcs, whereNow } from '../../src/features/npcs'
 import { introOf, skipIntro } from '../../src/features/quest'
+import { sceneAct, sceneRawOf } from '../../src/features/scene'
 import { arrive } from '../../src/features/world/arrive'
 
 vi.setConfig({ testTimeout: 280_000 })
@@ -51,9 +52,11 @@ function draftFor(g: Game, origin: string): CreationDraft {
   return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
 }
 
+/** 把眼前的事走完：事件選第一個選得了的；選項接到成人場景時按「停下」（場景進行中引擎不放行別的行動，含測試的推時間；和 testkit 的 untilIdle 一樣）。 */
 function clear(g: Game): void {
-  for (let n = 0; n < 20 && eventView(g.k, g.state); n++) {
-    const o = eventView(g.k, g.state)!.options.find((x) => !x.locked)
+  for (let n = 0; n < 20; n++) {
+    if (sceneRawOf(g.state)) { g.commit(sceneAct(g.k, g.state, { kind: 'stop' })); continue }
+    const o = eventView(g.k, g.state)?.options.find((x) => !x.locked)
     if (!o) break
     g.commit(chooseOption(g.k, g.state, o.id))
   }
@@ -157,13 +160,17 @@ describe('正式世界的人：出沒表與生成', () => {
     expect(wrong).toEqual([])
   })
 
-  it('不在他寫的時段、地點就不出現（小麥以外的對照：阿蓮深夜不在碼頭、網內的蕾諾拉與澪哪裡都不在街上）', () => {
+  it('不在他寫的時段、地點就不出現（小麥以外的對照：阿蓮深夜不在碼頭；網內的蕾諾拉與澪只有黃金時段與深夜接得到，白天哪裡都不在街上）', () => {
     const g = start()
     for (const [district, block] of MAIN) placeAt(g, district, block)
     for (const seg of ['dawn', 'morning', 'noon', 'afternoon', 'prime', 'late']) {
       goTo(g, seg)
-      expect(whereNow(g.k, g.state, 'npc_lenora'), `蕾諾拉 ${seg}`).toBeNull()
-      expect(whereNow(g.k, g.state, 'npc_mio'), `澪 ${seg}`).toBeNull()
+      // v0.1.7 F16：蕾諾拉黃金時段、深夜在機房大廳門口接客人（NPCS 14.2），其餘時段只在網內
+      if (seg === 'prime' || seg === 'late') expect(whereNow(g.k, g.state, 'npc_lenora'), `蕾諾拉 ${seg}`).toMatchObject({ block: 'b_crown_service', facility: 'F8' })
+      else expect(whereNow(g.k, g.state, 'npc_lenora'), `蕾諾拉 ${seg}`).toBeNull()
+      // v0.1.7 F9：澪晚上出現在大街的巨型螢幕上，白天仍只在內海
+      if (seg === 'prime' || seg === 'late') expect(whereNow(g.k, g.state, 'npc_mio')?.block, `澪 ${seg}`).toBe('b_sakuramachi_theater')
+      else expect(whereNow(g.k, g.state, 'npc_mio'), `澪 ${seg}`).toBeNull()
     }
     goTo(g, 'late')
     const lian = whereNow(g.k, g.state, 'npc_lian')

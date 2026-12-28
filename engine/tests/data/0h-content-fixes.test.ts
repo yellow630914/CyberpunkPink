@@ -73,10 +73,10 @@ describe('0h1：任務的玩家文字', () => {
     expect(bad).toEqual([])
   })
 
-  it('org_week1 的「教：」換成「這一步會學到：」', () => {
+  it('org_week1 的本文沒有「教：」「這一步會學到：」（v0.1.7 F9：教學說明不寫在玩家讀的字裡）', () => {
     const t = quest('org_week1').nodes.map((n: Rec) => n.text ?? '').join('')
     expect(t).not.toMatch(/教：/)
-    expect(t).toContain('這一步會學到：潛入與登出')
+    expect(t).not.toContain('這一步會學到')
   })
 
   it('bq_* 的「沒有成人場景」搬進 design_note，隊友反應的其他欄位照舊', () => {

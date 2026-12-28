@@ -26,8 +26,10 @@ const v = computed(() => e.commission.view())
 const guides = useGuides()
 watch(() => (v.value?.faces ?? []).filter(f => f.open).length, (n) => { if (n >= 2) guides.triggerUi('link') }, { immediate: true })
 const open = defineModel<boolean>('open', { default: true })
+/** 事件（與選完的結果）、任務的結果開著時先讓：回應完再出現，不疊在一起（v0.1.7 C9）。選到一半的東西留著 */
+const behind = computed(() => ui.frontOpen || e.event.view() !== null)
 // Esc＝「縮小」。掛成一層才輪得到（不然 Esc 會開系統選單）。遮罩不吃點擊，玩家能用滑鼠開別的對話框、選單或跳出事件：那時讓它們先接 Esc
-const onTop = computed(() => !!v.value && (v.value.step === 'face' || v.value.step === 'branch') && open.value && ui.stack.length === 0 && !ui.menuOpen && e.event.view() === null)
+const onTop = computed(() => !!v.value && (v.value.step === 'face' || v.value.step === 'branch') && open.value && ui.stack.length === 0 && !ui.menuOpen && !behind.value)
 let dropLayer: (() => void) | null = null
 onMounted(() => {
   watch(onTop, (on) => {
@@ -56,11 +58,9 @@ const nowLabel = computed(() => (steps.value.find(s => s.state === 'now')?.label
 const hours = computed(() => (v.value ? `${v.value.stageMinutes / 60} 小時` : ''))
 
 // ---- 上一段做完了 ----
-const seenBranch = reactive<Record<string, string>>({})
-watch(() => v.value?.branches, (bs) => { for (const b of bs ?? []) seenBranch[`${v.value?.id}:${b.id}`] = b.name }, { immediate: true })
 const prev = computed(() => (v.value ? prevStage(v.value) : null))
 const prevName = computed(() => (prev.value && v.value ? v.value.track[prev.value.stage - 1]?.name ?? `第 ${prev.value.stage} 階段` : ''))
-const prevHow = computed(() => (prev.value && v.value ? prevRouteText(prev.value, seenBranch[`${v.value.id}:${prev.value.branch}`] ?? '') : ''))
+const prevHow = computed(() => (prev.value && v.value ? prevRouteText(prev.value, v.value.track[prev.value.stage - 1]?.chose?.name ?? '') : ''))
 const prevLinks = computed(() => (prev.value ? prev.value.links.map(linkName) : []))
 /** 上一段走的是內海：離開時的追蹤度與拿到的東西（追蹤度是引擎的；東西是子網裡抄下來的那份帳） */
 const prevNet = computed(() => (prev.value && v.value && prev.value.face === 'net' ? netStageLine(prev.value.stage, v.value.trace.value, e.commission.netStage(prev.value.stage)?.loot ?? null) : null))
@@ -135,7 +135,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 </script>
 
 <template>
-  <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="stageTitle(v.stage, v.stageName)">
+  <div v-if="v && (v.step === 'face' || v.step === 'branch') && open && !behind" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="stageTitle(v.stage, v.stageName)">
     <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
       <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="min(62dvh, var(--pv-fit, 62dvh))" />
       <p v-if="pvLegend.length" class="t-fine pvnote" data-pv-legend><span v-for="l in pvLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}　</span></p>
@@ -157,7 +157,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
         <p class="h">上一段做完了：{{ stageTitle(prev.stage, prevName) }}</p>
         <p data-prev-how>你在{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `走「${prevHow}」` : '' }}。城裡過了 {{ hours }}。</p>
         <p v-if="prevLog" class="t-fine" data-prev-delta>這一段：{{ stageLogText(prevLog, showTrace) }}</p>
-        <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ v.trace.value }}<template v-if="v.trace.peak > v.trace.value">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>
+        <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ traceText(v.trace.value) }}<template v-if="v.trace.peak > Math.max(0, v.trace.value)">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>
         <p v-if="prevNet" class="t-fine" data-net-last>{{ prevNet }}</p>
         <p v-if="prevLinks.length" class="t-fine" data-prev-links>拿到的連動：<span v-for="n in prevLinks" :key="n" class="tag mint">{{ n }}</span></p>
         <p v-else class="t-fine">這一段沒有拿到連動。</p>
@@ -178,6 +178,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
             <small v-else-if="f.block" data-face-block>{{ f.block }}</small>
             <small v-else-if="v.aux.find(a => a.face === f.face)?.people.length">輔助：{{ v.aux.find(a => a.face === f.face)!.people.map(p => p.name).join('、') }}</small>
             <small v-else>可以選這一面。</small>
+            <small v-for="n in f.notes ?? []" :key="n" class="warn-t" data-face-note>{{ n }}</small>
           </button>
         </div>
         <div class="go"><ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton></div>
@@ -220,7 +221,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
     </section>
   </div>
   <!-- 縮小：畫面底下一條，點開繼續（還能看日誌與地圖；走路由引擎擋） -->
-  <button v-else-if="v && (v.step === 'face' || v.step === 'branch')" type="button" class="bar" data-stage-bar @click="open = true">第 {{ Math.min(v.stage, v.stages) }} 階段：{{ nowLabel }} ▸ 點開繼續</button>
+  <button v-else-if="v && (v.step === 'face' || v.step === 'branch') && !behind" type="button" class="bar" data-stage-bar @click="open = true">第 {{ Math.min(v.stage, v.stages) }} 階段：{{ nowLabel }} ▸ 點開繼續</button>
 </template>
 
 <style scoped>

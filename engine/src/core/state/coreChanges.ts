@@ -41,12 +41,12 @@
 // | snapshot.drop | id 或 kind | 丟掉一份（或一種）快照 |
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
-import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportCovers, ReportThinking, SaveRules, SnapshotSlot, TokenTally } from '../types'
+import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportCovers, ReportNarration, ReportThinking, SaveRules, SnapshotSlot, TokenTally } from '../types'
 import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, GENDER_IDS, GENDER_LABELS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
 import type { GenderId } from '../types'
 import type { ContentRegistry } from '../content/registry'
 import { MIN_AGE } from '../util/age'
-import { clone, deepEqual } from '../util/clone'
+import { clone, deepEqual, shareFrozen } from '../util/clone'
 import { formatAmount } from '../util/money'
 import { clamp, isId, isRecord, isSafeInt } from '../util/sanitize'
 import { addMinutes, isValidTime, toMinutes } from '../util/time'
@@ -452,8 +452,9 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
       ...(c.unchecked === undefined || c.text !== undefined ? [] : ['unchecked 跟著 text 寫（換正文時一起給）']),
     ],
     apply: (s, c) => {
-      const r = s.reports.find((x) => x.id === c.report)!
-      r.narration = {
+      // 紀錄裡的報告是凍結的（v0.1.7 E-13）：不原地改，整份換一份新的；陣列也換新的（照陣列快取的索引才不會拿到舊的那一份）
+      const at = s.reports.findIndex((x) => x.id === c.report), r = s.reports[at]!
+      const narration: ReportNarration = {
         ...r.narration, ...(c.text !== undefined ? { text: c.text } : {}), ...(c.results ? { results: [...c.results] } : {}), ...(c.uncovered ? { uncovered: [...c.uncovered] } : {}),
         // 思考（M7-live-text）：照段落併進去（寫正文的那一段不蓋掉判定的那一段）
         ...(c.thinking ? { thinking: { ...r.narration?.thinking, ...c.thinking } } : {}),
@@ -462,9 +463,11 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
       }
       // 沒過格式檢查（M7-engine-followups-3 第 6 項）跟著正文：換了正文就換成這一次給的，沒給（或空的）就拿掉
       if (c.text !== undefined) {
-        if (c.unchecked?.length) r.narration.unchecked = [...c.unchecked]
-        else delete r.narration.unchecked
+        if (c.unchecked?.length) narration.unchecked = [...c.unchecked]
+        else delete narration.unchecked
       }
+      const next = shareFrozen(clone({ ...r, narration }))
+      s.reports = s.reports.map((x, i) => (i === at ? next : x))
     },
   })
 

@@ -8,10 +8,18 @@
       "block": "文字裡有街區名（LAYOUTS 標題，去掉「・」比對）就是那個街區；只有區名時對到那一區的預設街區（district_default）。",
       "district_default": "那一區在 LAYOUTS 排的第一個街區（b_ 開頭，不含橋接區）。蜂巢＝天井市場（SITES：「白天的街頭事件中心」）。",
       "facility": "在選定的街區裡，括號或「facility：」後的詞和該街區 facilities 的名字（去括號、去引號後）互相包含（至少 2 字）就是那個 F；沒有再對下面的 facility_words；都沒有就不寫 facility（私人房間、樓上、客廳這類，街區上沒有列）。",
+      "colony": "`net` 後面寫群落的名字（CYBERSPACE 8.6 節「群落的資料」；net_site 的 id）：那一處群落（at { where: net, net: <id> }；v0.1.7 決定 10）。要恰好是名字（後面的括號是說明）；沒有對到才走上面 net 的規則。",
       "facility_type_only": "只寫設施種類（例：酒吧）：在那一條線「開頭」提到的區（依序）裡，找第一個有那種設施的街區與第一個那種設施。",
       "net": "`net` 地點（內海）：還沒有網內街區、固定子網的內容（SITES 13 的 net_blocks 沒進包），改成 `npc`（跟著她：DATA 14.4 的 npc 地點，她此刻在哪就是哪）。",
       "possessive": "「她的新場子」「他的診所」「主角的據點」這類沒有街區的說法：`npc`（跟著她）。"
     }
+  },
+  "colony": {
+    "門町": "ns_colony_relation",
+    "湯屋街": "ns_colony_sense",
+    "標本館": "ns_colony_body",
+    "後台": "ns_colony_look",
+    "無燈海": "ns_colony_abyss"
   },
   "facility_alias": {
     "街機店": "b_sakuramachi_senbon/F2",

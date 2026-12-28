@@ -22,6 +22,15 @@ function conds(x: unknown, out: unknown[] = [], key = ''): unknown[] {
   return out
 }
 
+/**
+ * 用具的 scene.needs 可以寫 { kind: 'target', of: 條件 }（「對方……」）：這是場景自己讀的包裝，不是登記的條件種類（features/scene/index.ts 的格式檢查、play.ts 的 needs），
+ * 真正拿去問的是裡面的 of。只在這個位置拆，別的地方寫 target 照樣算錯。
+ */
+function sceneNeeds(kind: string, row: Rec): Set<unknown> {
+  const needs = kind === 'item' ? (row.scene as Rec | undefined)?.needs : undefined
+  return new Set(Array.isArray(needs) ? needs : [])
+}
+
 describe('真的總包冒煙', () => {
   it('載入、所有條件 test／explain 不丟例外、存讀', () => {
     const { game: g } = makeGame({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: base }] } as never)
@@ -32,8 +41,10 @@ describe('真的總包冒煙', () => {
     let n = 0
     for (const [kind, rows] of Object.entries(all.content)) {
       for (const row of rows) {
-        for (const c of conds(row)) {
+        const needs = sceneNeeds(kind, row)
+        for (const raw of conds(row)) {
           n++
+          const c = needs.has(raw) && (raw as Rec).kind === 'target' ? (raw as Rec).of : raw
           try { g.k.conditions.test(c as never, ctx); g.k.conditions.explain(c as never, ctx) } catch (e) { bad.push(`${kind}/${String(row.id)}：${JSON.stringify(c).slice(0, 120)} → ${(e as Error).message}`) }
         }
       }

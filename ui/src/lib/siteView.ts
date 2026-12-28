@@ -2,6 +2,9 @@ import type { GridView } from '@engine/src'
 import type { AreaView, SiteView } from '@engine/src/features/sites'
 import type { CellView, FogState } from '../components/GridMap.vue'
 import { BLOCKED_CELL } from './worldView'
+import { withoutAdultMark } from './adultMark'
+import { logHidden } from './engineView'
+import { tidySummary } from './logWindow'
 import { markerLayout, type MarkerGroup, type MarkerLayout } from './questView'
 
 /**
@@ -138,15 +141,22 @@ export function withQuest(base: CellView, group: MarkerGroup | undefined, fog: F
 
 // ---- 紀錄 ----
 
-/** 地點裡的報告：進出、換層、陷阱、藏貨、短休、被丟出來，加上走格子時踩到的事（陷阱的檢定那一拍） */
-const SITE_ACTIONS = new Set(['sites.go', 'sites.gate', 'sites.enter', 'sites.floor', 'sites.leave', 'sites.thrown', 'sites.trap', 'sites.loot', 'sites.rest'])
+/** 走進地點的那幾份（走向入口、過閘門、進去）：紀錄從最後一次進來的那幾份開始 */
+const SITE_ENTERS = new Set(['sites.go', 'sites.gate', 'sites.enter'])
 
 export interface SiteLogLine { id: string; summary: string; roll: string | null }
 
-/** 引擎的報告整理成紀錄的行：一行摘要；陷阱的檢定那一拍（`grid.roll`，文字就是「察覺…：成功（骰 …，合計 …，對 DC …）」）接在後面 */
-export function siteLog(reports: Array<{ id: string; action?: string; outcome: { summary: string }; timeline?: Array<{ tag?: string; text?: string; roll?: unknown }> }>, limit = 8): SiteLogLine[] {
-  return reports.filter((r) => SITE_ACTIONS.has(r.action ?? '')).slice(-limit).reverse().map((r) => ({
-    id: r.id, summary: r.outcome.summary, roll: r.timeline?.find((b) => b.tag === 'grid.roll' && b.roll)?.text ?? null,
+/**
+ * 地點畫面的紀錄（v0.1.7 重驗 F25）：這一趟進來之後的每一份報告，新的在前；要不要畫和主畫面的紀錄同一個判斷（logHidden：只是走路、記帳的不畫）。
+ * 以前只認幾種地點自己的報告，換樓層、這一層的壓力、事件、檢定、任務都不見，紀錄停在「進了…」那一行。
+ * 一行摘要；踩到東西時的檢定那一拍（`grid.roll`，文字就是「察覺…：成功（骰 …，合計 …，對 DC …）」）接在後面。
+ */
+export function siteLog(reports: Array<{ id: string; action?: string; outcome: { summary: string }; timeline?: Array<{ tag?: string; text?: string; roll?: unknown }> }>, limit = 12): SiteLogLine[] {
+  let from = reports.length - 1
+  while (from > 0 && reports[from]!.action !== 'sites.enter') from -= 1
+  while (from > 0 && SITE_ENTERS.has(reports[from - 1]!.action ?? '')) from -= 1
+  return reports.slice(Math.max(0, from)).filter((r) => r.outcome.summary.trim() !== '' && !logHidden(r)).slice(-limit).reverse().map((r) => ({
+    id: r.id, summary: withoutAdultMark(tidySummary(r.outcome.summary)), roll: r.timeline?.find((b) => b.tag === 'grid.roll' && b.roll)?.text ?? null,
   }))
 }
 

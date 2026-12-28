@@ -277,7 +277,7 @@ describe('長局第二輪 B12：階段軌帶選路時那一擲的結果', () => 
       face(game)
       pick(game, 'duct')
       const roll = runOf(game).route[0]!.roll!
-      expect(view(game).track[0]!.chose).toEqual({ face: 'meat', branch: 'duct', roll })
+      expect(view(game).track[0]!.chose).toEqual({ face: 'meat', branch: 'duct', name: '潛進去', roll })
       seen.add(roll)
     }
     expect([...seen].sort()).toEqual(['fail', 'pass'])

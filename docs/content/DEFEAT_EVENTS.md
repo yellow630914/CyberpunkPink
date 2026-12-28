@@ -48,7 +48,7 @@
 
 ##### default
 
-**開場**：你被帶到櫻町警備局分駐所的地下室，手腕被束帶綁在椅背後面，粉紅色的感官彈殼還卡在你的衣領裡。桌子對面坐著剛才那位巡查，他把你的橋 ID 投在牆上，一行一行念你的紀錄。
+**開場**：你被帶到櫻町警備局分駐所的地下室，手腕被束帶綁在椅背後面，粉紅色的感官彈殼還卡在你的衣領裡。桌子對面坐著剛才那位巡查，他把你的檔案投在牆上，一行一行念你的紀錄。
 
 **第一段：審訊**。巡查問你替誰做事、隊上還有誰；鎮壓班的隊員站在你身後，電擊鞭垂在地上，偶爾閃一下粉色的光。
 
@@ -85,6 +85,7 @@
 ### 崑崙的問心室（`df_arrest_kunlun`）
 
 - **kind**：`arrest`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`kunlun`（外門弟子、劍靈使、執劍護法、師姐；智慧砲塔贏了由劍靈使來收）。
 - **在哪**：冠冕區、資料中心；等級 II～IV。醒在資料中心底層的「問心室」。
 - **登場**：default：`$a` 劍靈使（女）、`$b` 執劍護法（男）；masc：`$a` 劍靈使、`$b` 外門弟子（女）；yuri：`$a` 師姐（女）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：外門弟子（女）；yuri：覆蓋 `$a`：師姐（女）；`$b` 不用。
@@ -99,13 +100,13 @@
 **第一段：問心**。劍靈每問一題就讀一次你的橋，答錯一題，椅子就往你的橋送一點感載；劍靈使坐在旁邊記錄，護法守在門口。問心的規矩是被問的人不准到頂，到頂一次就從第一題重來。
 
 - 「照實答。」`id: truth` 無檢定：`hostility kunlun −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`（第二段的「簽測試員的契約」因此不出現，見該項的 `need`）。
-- 「餵槍靈一段假的記憶。」`id: false_memory` 介面 DC 19｜大成功：槍靈記下假的答案，`flag kunlun_fed_false`（之後那個委託人的委託警戒起始 −10）；成功：問心結束，照常處置；失敗：槍靈發現了，問題從頭來，一題一題加碼；大失敗：同失敗，另 `bridge { param: sensitivity, amount: 1 }`。
+- 「餵劍靈一段假的記憶。」`id: false_memory` 介面 DC 19｜大成功：劍靈記下假的答案，`flag kunlun_fed_false`（之後那個委託人的委託警戒起始 −10）；成功：問心結束，照常處置；失敗：劍靈發現了，問題從頭來，一題一題加碼；大失敗：同失敗，另 `bridge { param: sensitivity, amount: 1 }`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「撐住不到頂，讓問心問不下去。」`id: hold` 定力 DC 16｜成功：劍靈使在紀錄上寫「心定」，`rep +2`、`hostility kunlun +2`；失敗：你撐不住，從第一題重來。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 - 「跟劍靈使談條件。」`id: bargain` `ends: [critical, success]` 交涉 DC 16｜成功：她關掉椅子，改成普通的筆錄，罰金減半付清就放人，`cred −650`、`hostility kunlun +2`；失敗：她說條件要問完才能談。
 
-**第二段：處置**。問心結束後，劍靈使把一枚玉牌放在你的胸口，玉牌上浮著三行字：一件「槍靈的禮物」、一份測試員的刑事契約、一張罰單。
+**第二段：處置**。問心結束後，劍靈使把一枚玉牌放在你的胸口，玉牌上浮著三行字：一件「劍靈的禮物」、一份測試員的刑事契約、一張罰單。
 
 - 「收下禮物。」`id: gift` `malware { id: mw_bug_flower }`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽測試員的契約。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
@@ -204,7 +205,7 @@
 
 ##### masc
 
-**開場**：你被帶到拘留所的鐵椅上，雙手被銬在桌腳上，督察把你的橋 ID 唸了兩遍，說你跟巡警動手，罰金要加倍。值夜班的巡警站在門口，一直看著你被撕破的上衣。
+**開場**：你被帶到拘留所的鐵椅上，雙手被銬在桌腳上，督察把你的名字唸了兩遍，說你跟巡警動手，罰金要加倍。值夜班的巡警站在門口，一直看著你被撕破的上衣。
 
 - **第一段**：`inherit default.stages.0`；patch：`{ fine: { need: money { wallet: cred, min: 2000 }, outcomes: { any: [cred −2000, hostility police −3, time 4, flag df:detained] } }, seduce: { adult_scene: { circles: [[$pc, $a, $b]] } } }`
   - 註：付罰金那一項罰金加倍（`cred −2000`），其他照 default。
@@ -409,6 +410,7 @@
 ### 奉公課的安裝室（`df_tuning_hokouka`）
 
 - **kind**：`tuning`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`hizakura`（家政課女僕、家政課執事）。
 - **在哪**：櫻町，奉公課分館 2F 的安裝室；等級 III～V。
 - **登場**：default：`$a` 家政課女僕（女）、`$b` 家政課執事（男）；masc：`$a`、`$b` 兩位家政課女僕，執事在旁邊看；yuri：`$a` 家政課女僕。忠犬的對象預設是 `$a`。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：家政課女僕（第二位）（女）；執事在旁邊看，不進 cast；yuri：`$b` 不用。
@@ -623,7 +625,7 @@
 **第二段：出院**。第三天早上，櫃台把一張出院單和一份帳單放在你面前，說費用由「臨床試驗」支付，你只要簽同意書。同意書的最後一頁寫著，你的病歷將用於研究。
 
 - 「在同意書上簽名。」`id: sign` `flag nectar_trial_signed`（委託裡會被「回診」的事件找上）、`favor nectar +5`、`time 6`、`move { block: b_glass_shore_villas }`。
-- 「不簽，自己付錢。」`id: pay` `bill { amount: 1300, name: '療養院的療程費', weeks: 1, pay: either }`、`time 6`、`move { block: b_glass_shore_villas }`。
+- 「不簽，自己付 1300。」`id: pay` `bill { amount: 1300, name: '療養院的療程費', weeks: 1, pay: either }`、`time 6`、`move { block: b_glass_shore_villas }`。
 - 「從護理站偷回你的病歷。」`id: steal` 隱匿 DC 16（原本「或介面 DC 16」：選項只有一組檢定，近似成只留隱匿、DC 不變；暫定）｜成功：病歷沒入庫，`flag record_leak:nectar false`，`hostility nectar +3`、`time 6`；失敗：被警衛抓到，帶回病房多住一晚，`time 6`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $b]]
 - 「帶走隔壁病房的人。」`id: take` `need: flag nectar_suppressant_hint`、運動 DC 16（原本還有「或認識那個人」：那個人是生成的，沒有 id，寫不成條件，近似成只看第一段的旗標；暫定）｜成功：`roster_add $c`（一位逃出的實驗體）、`hostility nectar +8`、`time 6`；失敗：你自己出得去，那個人被留下，`memory 沒能帶走隔壁病房的人`、`time 6`。
@@ -694,6 +696,7 @@
 ### 白金隊長的順便（`df_triage_platinum`）
 
 - **kind**：`triage`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`angel`（急救隊員、黃金班長、白金隊長；救護浮空車與小天使贏了由急救隊員來收）。
 - **在哪**：任何區；天使急救來搶會員時，你擋了路。等級 II～IV。醒在冠冕區總站的恢復室。
 - **登場**：default：`$a` 黃金班長（女）、`$b` 總站的值班醫師（男，生成）；masc：`$a` 黃金班長、`$b` 急救隊員（女）；yuri：`$a` 白金隊長（女）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：急救隊員（女）；yuri：覆蓋 `$a`：白金隊長（女）；`$b` 不用。
@@ -708,8 +711,8 @@
 
 **第一段：帳單**。班長說會員的服務是包月的，你不是會員，所以每一項都要算；她把帳單一行一行念給你聽，念到「橋的穩定處置」那一行時停下來，說這一項其實可以不收。
 
-- 「照付。」`id: pay` `ends: true` 共通的結果；`time 6`、`move { block: b_crown_plaza }`。
-- 「分期。」`id: split` 無檢定：`bill { amount: 600, name: '手術費的分期', weeks: 4, pay: either }`、`grace { item: '手術費的分期', days: 7 }`（原本「帳單改成四週，每週 +500，另加利息 20%」：每週 500 加 20% 利息 = 600；暫定）。
+- 「照付 1600。」`id: pay` `ends: true` 共通的結果；`time 6`、`move { block: b_crown_plaza }`。
+- 「分期，每週 600，付四週。」`id: split` 無檢定：`bill { amount: 600, name: '手術費的分期', weeks: 4, pay: either }`、`grace { item: '手術費的分期', days: 7 }`（原本「帳單改成四週，每週 +500，另加利息 20%」：每週 500 加 20% 利息 = 600；暫定）。
 - 「問她那一項要怎麼才不收。」`id: ask` 誘惑 DC 13｜成功：她說今晚的觀察由她親自做，那一項就免了，`bill { amount: 1120, name: '手術費（免一項）', weeks: 1, pay: either }`（共通的 1600 減三成；暫定）；失敗：她說你想太多，照收。
   - `adult_scene`：when success、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
 - 「說你要投訴她們綁架。」`id: complain` 交涉 DC 19｜成功：`bill { amount: 800, name: '手術費（減半）', weeks: 1, pay: either }`、`hostility angel +2`（帳單減半）；失敗：她把投訴表給你，手術費照收，`bill { amount: 1600, name: '手術費', weeks: 1, pay: either }`、`bill { amount: 200, name: '投訴手續費', weeks: 1, pay: either }`。
@@ -754,17 +757,16 @@
 
 **開場**：你被帶到診所的病床上，窗簾拉著，床頭櫃上放著一杯溫水和一張會員卡大小的帳單。替你換藥的急救隊員說你很幸運，她們比那些人早到了四十秒。
 
-**第一段：換藥**。她換完藥沒有走，坐在床邊替你削一顆合成蘋果，說會員的方案裡包含「放鬆療程」，你要不要。
+**第一段：換藥**。她換完藥沒有走，坐在床邊替你削一顆合成蘋果，說急救費 500 已經記在這一週的帳單上，出事的地方越亂收得越多；會員的方案裡包含「放鬆療程」，問你要不要。
 
 - 「答應她，接受放鬆療程。」`id: relax` 無檢定：`load −999`（歸零）、`afterglow −1`。
   - `adult_scene`：when always、gate ai、nature trade、role guest、goal none、circles [[$pc, $a]]
 - 「只要她陪你坐一會兒。」`id: sit` 無檢定：`load −10`、`affinity $a +2`。
 - 「問她剛才搶你出來時看到了什麼。」`id: ask` 調查 DC 13｜成功：`flag angel_saw`（你知道是誰打倒你、他們接下來要去哪），`commission_link { link: ease }`（原本「之後同一個委託重來時第一個階段的遭遇少一個敵人」：近似成給連動 ease，只在委託副本裡有效；暫定）；失敗：她說她只看到你。
 
-**第二段：出院**。她送你到門口，問你要不要升級會員。
+**第二段：出院**。她送你到門口，說下次早一點按通報鈕。
 
-- 「升級會員。」`id: upgrade` `need: money { wallet: cred, min: 500 }`；`cred −500`（新等級和舊等級週費的差額：設計書沒寫數字，近似成一週黃金會費 500，暫定）、`flag angel_upgrade`。
-- 「不升級，離開診所。」`id: home` 不寫 move（你自己決定接下來去哪：據點因人而異，沒有街區 id 可指）。
+- 「離開診所。」`id: home` 不寫 move（你自己決定接下來去哪：據點因人而異，沒有街區 id 可指）。
 - 「留下她的聯絡方式。」`id: contact` 交涉 DC 13｜成功：`roster_add $a`；失敗：她說規定不行，但把名字告訴你了（`memory 隊員把她的名字告訴了你`）。
 
 ##### masc
@@ -960,6 +962,7 @@
 ### 外海平台的夜班（`df_farm_platform`）
 
 - **kind**：`farm`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`blackspring`（騎士長、莊園管事、禮拜衛隊）。
 - **在哪**：玻璃岸外海的黑泉平台；等級 III～IV。
 - **登場**：default：`$a` 莊園管事（男）；masc：`$a` 莊園管事（女）、`$b` 騎士長（女）；yuri：`$a` 莊園管事（女）。管事是那個「藏著的橋」的人（[ENEMY_ROSTER](ENEMY_ROSTER.md) 黑泉的莊園管事）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：莊園管事（女）、新增 `$b`：騎士長（女）；yuri：覆蓋 `$a`：莊園管事（女）。
@@ -1101,6 +1104,7 @@
 ### 隔離所的冷卻療程（`df_quarantine_center`）
 
 - **kind**：`quarantine`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`suppress`（鎮溺隊全部）。
 - **在哪**：鎮溺隊的隔離所（玻璃岸，蜜腺代管）；等級 II～IV。
 - **登場**：default：`$a` 隔離班長（女）、`$b` 蜜腺派駐的技師（男，生成）；masc：`$a` 隔離班長、`$b` 抑制射手（女）；yuri：`$a` 首席淨化官（女）。她們都裝著冰后調校。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：抑制射手（女）；yuri：覆蓋 `$a`：首席淨化官（女）；`$b` 不用。
@@ -1125,8 +1129,8 @@
 
 **第二段：出所**。療程第七天，班長把一張帳單和一張通報單放在你面前，通報單上寫著：沉溺再過 60，鎮溺隊會直接來找你。
 
-- 「付錢，走。」`id: pay` `bill { amount: 1300, name: '療程費', weeks: 1, pay: either }`、`sink −3`、`flag hostility_floor:suppress:+10`、`move { block: b_glass_shore_villas }`。
-- 「答應當她們的線人。」`id: informant` 無檢定：`favor suppress +5`、`bill { amount: 650, name: '療程費（減半）', weeks: 1, pay: either }`（共通的 1300 減半；暫定）、`flag suppress_informant`（之後有獵溺的委託與通報的事件）。
+- 「付 1300 療程費，走。」`id: pay` `bill { amount: 1300, name: '療程費', weeks: 1, pay: either }`、`sink −3`、`flag hostility_floor:suppress:+10`、`move { block: b_glass_shore_villas }`。
+- 「答應當她們的線人，療程費減成 650。」`id: informant` 無檢定：`favor suppress +5`、`bill { amount: 650, name: '療程費（減半）', weeks: 1, pay: either }`（共通的 1300 減半；暫定）、`flag suppress_informant`（之後有獵溺的委託與通報的事件）。
 - 「從隔離所的後門走，不付錢。」`id: escape` 隱匿 DC 19｜成功：`hostility suppress +8`（帳單不付：這一項不寫 bill）；失敗：前衛的泡沫槍把你黏在門口，療程從頭再來（`time +72`）。
 
 ##### masc
@@ -1147,6 +1151,7 @@
 ### 現場的隔離帳篷（`df_quarantine_field`）
 
 - **kind**：`quarantine`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`suppress`（隔離前衛、抑制射手；成對出勤）。
 - **在哪**：出事的地方（任何區），溺感者出現之後；等級 II～III。
 - **登場**：default：`$a` 隔離前衛（女）、`$b` 隨隊的醫護（男，生成）；masc：`$a` 隔離前衛、`$b` 抑制射手（女）；yuri：同 masc。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：抑制射手（女）；yuri：同 masc。
@@ -1415,7 +1420,7 @@
   - 「打電話叫人來贖。」`id: call` `ends: true` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、`need: money { wallet: cash, min: 1200 }`；`cash −1200`、`owed $d 中`、`time +10`、`move { block: b_rustbelt_east_gate }`。
   - 「替她們修車抵一部分。」`id: repair` `ends: [critical, success]` 機械 DC 16。大成功：（價錢降到 800）`cash −800`、`move { block: b_rustbelt_east_gate }`、`time +6`、`favor rose +2`，車隊長說下次可以搭她們的車。成功：（價錢降到 1400）`cash −1400`、`move { block: b_rustbelt_east_gate }`、`time +6`、`favor rose +1`。失敗：修了一整天，價錢沒降，`time +8`，進第二段。大失敗：把技工的車修壞了，`hostility rose +2`，進第二段。
   - 「說你不付。」`id: refuse` 效果：`chain df_stranded_rose_dustroad`。
-- **第二段：篝火**。入夜後驛站點起篝火，車族的人圍著火喝酒，驛站的老闆走過來，說差的那一筆他可以先墊，只要你今晚睡他的駕駛座。
+- **第二段：篝火**。入夜後驛站點起篝火，車族的人圍著火喝酒，驛站的老闆走過來，說差的那一筆他可以先墊，只要你今晚睡他店後面的房間。
   - 「答應他。」`id: accept` 效果：`cash −600`、`move { block: b_rustbelt_east_gate }`（天亮後搭他的卡車進城）。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`
   - 「趁大家喝醉，解開手銬。」`id: escape` 機械 DC 16。大成功：`move { block: b_rustbelt_east_gate }`、`time +8`，還順走一壺燃料，`item 標準電池-100`。成功：`move { block: b_rustbelt_east_gate }`、`time +12`、`hostility rose +2`。失敗：被車族槍手抓回火邊，大家都笑了。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`；`hostility rose +1`。大失敗：同失敗，另 `condition 受驚（一天）`。
   - 「把話說到車隊長心裡。」`id: talk` 交涉 DC 19。成功：她說你像她剛進城那年的樣子，價錢一筆勾銷，`favor rose +3`、`memory $a 篝火邊的話`。失敗：她聽完，說故事不能當油錢，進「答應他」或「趁大家喝醉」二選一。
@@ -1590,7 +1595,7 @@
   - 「讓他裝。」`id: install` 效果：`item 拆體客的二手義體一箱`、`sink +2`、`time +4`，進第三段。
   - 「說你身上的義體有授權鎖，裝不上。」`id: lock` 交涉 DC 16。成功：改裝師信了（換成一枚接在橋上的熱驅動晶片），`item 熱線 改`、`sink +1`。失敗：他說鎖他拆得掉，效果同「讓他裝」。
   - 「搶他的焊槍。」`id: torch` 格鬥 DC 16。成功：`hostility chrome +2`，你拿著焊槍退到馬後面，獵手說有意思，進第三段，不裝義體。失敗：被騎手按住，效果同「讓他裝」，另 `afterglow +1`。
-- **第三段：火邊**。熱驅動的熱一點一點上來，獵手把你拉到火邊，騎手已經解下披風，說新裝的東西要試甲。
+- **第三段：火邊**。熱驅動的熱一點一點上來，獵手把你拉到火邊，騎手已經解下披風，說等一下要試甲。
   - 「跟著熱走，到火邊被獵手與其他人輪流抱起來做愛。」`id: follow` 效果：`favor chrome +1`、天亮後 `move 南門`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`
   - 「要她們先問你，你同意了才做愛。」`id: ask` 誘惑 DC 16。成功：獵手停下來問了，你答應了，`affinity $a +3`；`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：她說公路上沒有問這件事，`adult_scene`：`{ when: fail, gate: fixed, nature: forced, circles: [[$pc, $a, $c]] }`。
   - 「等她們睡了再走。」`id: wait` 隱匿 DC 16。成功：`move { block: b_rustbelt_east_gate }`、`time +6`，裝上的義體還在身上。失敗：獵手根本沒睡，效果同「跟著熱走」。
@@ -1612,7 +1617,7 @@
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`
   - 註：改裝師換成熔接手（女性）：版本 cast 覆蓋 `$c`。
-- **第三段**：`inherit default.stages.2`；patch：`{ follow: { adult_scene: { circles: [[$pc, $a]] } }, ask: { adult_scene: { circles: [[$pc, $a]] } } }`；開場改成：獵手把其他人趕去守路，自己把你拉到馬的另一側，背對著火；她說她想先看看裝在你身上好不好看。
+- **第三段**：`inherit default.stages.2`；patch：`{ follow: { adult_scene: { circles: [[$pc, $a]] } }, ask: { adult_scene: { circles: [[$pc, $a]] } } }`；開場改成：獵手把其他人趕去守路，自己把你拉到馬的另一側，背對著火；她說她想先看看你在火光底下的樣子。
   - 註：ask 同上：只寫成功的場景，失敗的沿用 default（近似；總指揮審定 Q2）。
 
 ---
@@ -1629,21 +1634,21 @@
 
 ##### default
 
-**開場**：你被帶上一輛廂型車的後廂，身下墊著一張防水布，旁邊擺著三個貼滿貼紙的醫療冰桶，其中一個貼著你的名字。你的左手抬不起來，那個位置貼著一塊乾淨的醫療膠帶，原本裝在那裡的東西不見了。
+**開場**：你被帶上一輛廂型車的後廂，身下墊著一張防水布，旁邊擺著三個貼滿貼紙的醫療冰桶，其中一個貼著你的名字。你的半邊身體使不上力，腰側貼著一塊乾淨的醫療膠帶。
 
 - **第一段：攤主**。攤主坐在車門邊，戴著頭燈翻一本手寫的帳，說貨已經收了，你這個人她們不要，天亮前會把你放在路邊。拆件師傅蹲在你旁邊，用放大鏡片看你身上剩下的接口，看得很久。
   - 「問她多少錢能買回來。」`id: price` 交涉 DC 13。成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、開價是那件義體二手價的一半，進第二段，帶著價錢。失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、開價是全價，進第二段。
   - 「趁她們不注意，把冰桶搶回來。」`id: grab` `ends: true` 格鬥 DC 19。大成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、冰桶和車鑰匙都在你手上，`item { id: cargo_stripper_used_cyber_crate, qty: 2 }`（拆走的義體，要改造師裝回去；ITEMS 沒有被拆走的那一件，近似成拆體客的二手義體一箱，暫定）、`hostility strippers +3`，事件結束。成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、搶到一個冰桶，`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的其中一件；近似，同上）、`hostility strippers +2`，被丟下車。失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、被麻醉槍打中，`time +4`，醒在路邊，事件結束。大失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、被麻醉槍打中，`time +4`，醒在路邊，另 `cyber_take { slot: leg_l, to: gone }`（再少一件），事件結束。
   - 「拆件師傅一直在看你。」`id: watch` 效果：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、進第二段的「讓他看」。
 - **第二段：買回來**。攤主把帳本闔上，說錢可以談，她也收身體。拆件師傅說他想看看你的接口在動的時候是什麼樣子，看得夠了，零件就還你。
-  - 「付錢。」`id: pay` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照義體的價格，近似取 1200）、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的義體；近似同上）、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
+  - 「付錢買回一箱，裝回費每週 600，付兩週。」`id: pay` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照義體的價格，近似取 1200）、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的義體；近似同上）、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
   - 「讓他看，讓他看著你自慰到接口運作。」`id: show` 效果：`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的其中一件；近似同上）、`tendency 戀物`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $b]] }`
   - 「讓他們兩個都看，換兩件。」`id: both` 效果：`item { id: cargo_stripper_used_cyber_crate, qty: 2 }`（拆走的義體；原本「需要拆走了兩件」沒有對應的條件，近似成一律出現，暫定）、`fame 舊港 +2`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
   - 「算了，走人。」`id: leave` 效果：`time +2`、`move { block: b_oldport_pier }`；拿走的東西在三天內會出現在鏽梯的二手攤（`df_stripped_rustladder` 的第二段可以直接開）。
 
 ##### masc
 
-**開場**：你被帶上一輛廂型車的後廂，左手抬不起來，那個位置貼著一塊醫療膠帶。攤主和冰桶司機兩個女人坐在車門邊數錢，冰桶司機把一個冰桶往你的方向踢了踢，說你的零件不錯，人也不錯。
+**開場**：你被帶上一輛廂型車的後廂，半邊身體使不上力，腰側貼著一塊醫療膠帶。攤主和冰桶司機兩個女人坐在車門邊數錢，冰桶司機把一個冰桶往你的方向踢了踢，說你的零件不錯，人也不錯。
 
 - **第一段**：`inherit default.stages.0`；patch：`{ watch: { text: 冰桶司機一直在看你 } }`；開場改成：攤主坐在車門邊，戴著頭燈翻一本手寫的帳，說貨已經收了，你這個人她們不要，天亮前會把你放在路邊。冰桶司機蹲在你旁邊，看你身上剩下的接口，看得很久。
 - **第二段**：`inherit default.stages.1`；patch：`{ show: { text: 讓她看，讓她看著你自慰到接口運作, adult_scene: { circles: [[$pc, $c]] } }, both: { text: 讓她們兩個都看，換兩件, adult_scene: { circles: [[$pc, $a, $c]] } } }`；開場改成：攤主把帳本闔上，說錢可以談，她也收身體；冰桶司機已經爬進後廂，跨坐在你身上，說先驗貨。
@@ -1669,21 +1674,21 @@
 
 ##### default
 
-**開場**：你被丟在鏽梯一段沒有燈的樓梯間，背靠著牆，右腳的感覺接不上，那裡貼著一塊醫療膠帶。你的口袋裡塞了一張手寫的卡片，上面是一個攤位的編號和「明晚開市」四個字。
+**開場**：你被丟在鏽梯一段沒有燈的樓梯間，背靠著牆，半邊身體使不上力，腰側貼著一塊醫療膠帶。你的口袋裡塞了一張手寫的卡片，上面是一個攤位的編號和「明晚開市」四個字。
 
 - **第一段：樓梯間**。卡片背面還有一行字：零件不會等太久。樓梯上面傳來腳步聲，看貨人沒有走遠，他拿著一個夾鏈袋下來，說剛才忘了拍你的接口。
   - 「讓他拍，讓他一邊拍一邊用手摸你的接口。」`id: photo` 效果：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`flag stripped_discount`（明晚的價錢打七折）、`flag stripped_photos`（你的接口照會在拆體客的群組裡流傳）、`time 18`。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`
   - 「把他嚇走。」`id: scare` 威嚇 DC 16。成功：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、他把夾鏈袋丟下就跑，袋子裡是你的其中一件，`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（ITEMS 沒有被拆走的那一件，近似成拆體客的二手義體一箱，暫定）、`time 18`。失敗：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、他說你現在這個樣子沒什麼好怕的，`time 18`。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
-  - 「拖著腳先回家。」`id: home` 運動 DC 13。成功：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`time +20`，回到據點。失敗：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`time +22`、`hp −4`。
-- **第二段：開市**。第二天夜晚，鏽梯的二手攤點著一排小燈，攤主坐在一堆冰桶後面，你的義體擺在最前面，標籤上寫著二手、無殘響、原主健在。
-  - 「付錢買回來。」`id: buy` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照價；有 stripped_discount 旗標時原本七折，沒有寫成條件，暫定）、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
+  - 「扶著牆先回家。」`id: home` 運動 DC 13。成功：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`time +20`，回到據點。失敗：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`time +22`、`hp −4`。
+- **第二段：開市**。第二天夜晚，鏽梯的二手攤點著一排小燈，攤主坐在一堆冰桶後面，最前面那一箱貼著你的名字，標籤上寫著二手、無殘響、原主健在。
+  - 「付錢買回那一箱，裝回費每週 600，付兩週。」`id: buy` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照價；有 stripped_discount 旗標時原本七折，沒有寫成條件，暫定）、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
   - 「趁人多偷回來。」`id: steal` 隱匿 DC 16。大成功：兩件都拿回來，沒人發現，`item { id: cargo_stripper_used_cyber_crate, qty: 2 }`。成功：拿回一件，`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`、`hostility strippers +2`。失敗：被攤主抓住手腕，進「跟攤主談」。大失敗：`hostility strippers +3`，看貨人叫人。
   - 「跟攤主談。」`id: talk` 交涉 DC 16。成功：她說原主健在的貨不好賣，算你一半，`cash −600`、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`。失敗：她說錢不夠可以用身體補，看貨人在旁邊點頭；`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`。`adult_scene`：`{ when: fail, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
-  - 「不要了，去找改造師換新的。」`id: new` 效果：`bill { amount: 1500, name: '改造師的新件費用', weeks: 4, pay: either }`（金額暫定），`flag stripped_parts` 留著（之後在別人身上遇到那件義體）。
+  - 「不要了，離開。」`id: new` 效果：`flag stripped_parts` 留著（之後在別人身上遇到那件義體；v0.1.7 校對：原本另記 1500 四週的新件費，卻沒有給新件，拿掉）。
 
 ##### masc
 
-**開場**：你被丟在鏽梯的樓梯間，右腳的感覺接不上，口袋裡塞著一張攤位的卡片。樓梯口站著攤主，她沒有走，正用頭燈照著你的臉，說你比她想的有精神。
+**開場**：你被丟在鏽梯的樓梯間，半邊身體使不上力，口袋裡塞著一張攤位的卡片。樓梯口站著攤主，她沒有走，正用頭燈照著你的臉，說你比她想的有精神。
 
 - **第一段**：`inherit default.stages.0`；swap：`{ a: b }`；patch：`{ photo: { text: 讓她拍，讓她一邊拍一邊用手摸你的接口 }, scare: { text: 把她嚇走 } }`；開場改成：卡片背面還有一行字：零件不會等太久。攤主沒有走遠，她拿著一個夾鏈袋走下來，說剛才忘了拍你的接口。
   - 註：看貨人換成攤主 `$b`：swap 把 `$a` 換成 `$b`，兩個成人分支的 `circles` 因此變成 [[$pc, $b]]。
@@ -1704,6 +1709,7 @@
 ### 傳教所的祓禊（`df_unbridged_mission`）
 
 - **kind**：`unbridged`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`bare`（大祓巫女帶隊，或在鏽帶傳教所附近打輸時）
 - **tags**：`pc_unwilling`、`female_partner`、`male_partner`、`tendency:禁慾`、`tendency:聲音`
 - **fails_commission**：true
@@ -1719,7 +1725,7 @@
   - 「照她說的做，被巫女與信徒一邊用水澆身一邊用手與口弄到高潮。」`id: obey` 效果：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、`load −10`（橋被封住，感載慢慢退）。巫女們念祓詞，信徒用水一瓢一瓢澆在你身上，他們不准你自己碰自己，也不准你閉上眼睛。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`（這一場以禁慾的動作為主：碰、停、等，不給結束）。
   - 「念出自己的名字，拒絕。」`id: name` 定力 DC 16。成功：大祓巫女點頭，說記得自己名字的人才洗得乾淨，她只讓你自己進桶；`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、`time +4`，進第二段。失敗：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、鈴聲變急，`load +8`，效果同「照她說的做」。
   - 「趁換水時跑。」`id: run` `ends: [critical, success]` 隱匿 DC 16。成功：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、`move { block: b_rustbelt_factory_town }`、`time +2`，事件結束（拔橋照樣在）。失敗：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、在走廊被持鈴巫女攔住，鈴聲直接打進你的腦子裡，`load +10`，進第二段（AUDIT-quests Q18；同 E23：段落只往前走）。
-- **第二段：最後一段祓詞**。天快亮時，大祓巫女坐到你面前，說最後一段要你自己跟著念；念完了，你可以走。
+- **第二段：最後一段祓詞**。天快亮時，大祓巫女坐到你面前，把一張改造師的名片放在你手邊，背面寫著重裝的行情：每週 800，付兩週。她說最後一段要你自己跟著念；念完了，你可以走。
   - 「跟著念。」`id: recite` 定力 DC 19。大成功：念到最後一個字，你發現那股一直在的癢不見了，`flag unbridged_saved`、`memory $a 最後一段祓詞`。成功：`sink −2`、`favor bare +1`。失敗：（念到一半就想起橋接上去的感覺）`sink +1`。大失敗：同失敗，持鈴巫女多搖了一輪鈴，`load +10`。
   - 「不念，等天亮。」`id: wait` 效果：`time +2`、`move { block: b_rustbelt_factory_town }`。
   - 「問她為什麼要拔別人的橋。」`id: ask` 調查 DC 13。成功：她說了一段大潮崩那年的事，`flag bare_history`、`memory $a 大潮崩那年的事`、`time +2`、`move { block: b_rustbelt_factory_town }`。失敗：她只說你以後會懂，`time +2`、`move { block: b_rustbelt_factory_town }`。
@@ -1745,6 +1751,7 @@
 ### 白木盒（`df_unbridged_roadside`）
 
 - **kind**：`unbridged`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：`bare`（拔橋手在場時；鏽帶的路上、鏽帶與蜂巢的交界）
 - **tags**：`pc_unwilling`★、`female_partner`、`male_partner`、`tendency:禁慾`、`tendency:束縛`
 - **fails_commission**：true
@@ -1756,8 +1763,8 @@
 
 **開場**：你被放在一輛手推車上，手腳用麻繩綁著，車輪在碎石路上一顛一顛，兩個灰袍信徒在前面推。拔橋手走在旁邊，手上捧著一個白木盒，盒子裡是剛剛從你後頸拿出來的東西。
 
-- **第一段：路上**。拔橋手說她們沒有要害你，只要你在沒有橋的身體裡待一晚，看看那是什麼感覺。
-  - 「求她把盒子還你。」`id: beg` 交涉 DC 16。成功：`condition { id: cd_unbridged }`、`bill { amount: 400, name: '改造師的重裝費用', weeks: 2, pay: either }`、她說天亮就還，`flag bare_box_returned`（重裝的帳單減半）。失敗：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、她把盒子抱得更緊。
+- **第一段：路上**。拔橋手說她們沒有要害你，重裝找改造師就好，每週 800，付兩週；她只要你在沒有橋的身體裡待一晚，看看那是什麼感覺。
+  - 「求她把盒子還你，重裝能省一半。」`id: beg` 交涉 DC 16。成功：`condition { id: cd_unbridged }`、`bill { amount: 400, name: '改造師的重裝費用', weeks: 2, pay: either }`、她說天亮就還，`flag bare_box_returned`（重裝的帳單減半）。失敗：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、她把盒子抱得更緊。
   - 「掙開麻繩。」`id: loosen` `ends: [critical, success]` 運動 DC 16。成功：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、滾下手推車，`move { block: b_rustbelt_east_gate }`、`time +2`，盒子沒拿到，事件結束。失敗：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、信徒把你綁得更緊，說束縛是為了你好，進第二段。
   - 「安靜下來，聽她說。」`id: listen` 效果：`condition { id: cd_unbridged }`、`bill { amount: 800, name: '改造師的重裝費用', weeks: 2, pay: either }`、`load −6`，進第二段。
 - **第二段：守夜**。手推車停在一間路邊的小祠堂，拔橋手說有橋的人一個晚上會想要很多東西，信徒會守著你，讓你一樣也拿不到。兩個信徒跪在你的兩側，按住你的手。
@@ -2134,7 +2141,7 @@
 
 ##### default
 
-**開場**：你被按在祭典的攤子後面坐下，頭頂的燈籠一盞一盞地晃，太鼓的聲音從地面傳上來，震得你的橋發麻。太鼓手把鼓棒插在腰帶上蹲下來，酒客們拿著噴霧壺圍過來，說輸的人要罰三杯。
+**開場**：你被按在祭典的攤子後面坐下，頭頂的燈籠一盞一盞地晃，太鼓的聲音從地面傳上來，震得你的後頸發麻。太鼓手把鼓棒插在腰帶上蹲下來，酒客們拿著噴霧壺圍過來，說輸的人要罰三杯。
 
 - **第一段：罰酒**。噴霧壺裡是摻了感官藥的酒，香得發甜。
   - 「喝三杯。」`id: drink` 效果：`condition 酒意（醉：四小時，定力 −2，感載上升加快）`、`load +12`，進第二段。
@@ -2231,7 +2238,7 @@
 - **第二段：留下來的人**。發情的貓從紙箱後面走出來，項圈上的發散器一閃一閃，甜的味道一下子濃起來；她說她沒打算還東西，她是被你身上的味道勾回來的。犬耳的男人也從鐵架上跳下來。
   - 「讓他們留下來。」`id: stay` 效果：`item 二手晶片一袋`（貓把她拿走的那一件放回你的口袋）、`tendency 獸 +1`、`condition 蜜（兩小時）`。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $a, $b]] }`
   - 「只要東西，不要人。」`id: threaten` 威嚇 DC 16。成功：貓嘖了一聲，把東西丟回來，`item 二手晶片一袋`。失敗：她們笑著跳走了，帶著東西。
-  - 「用一件東西換回終端機。」`id: swap` 效果：`gear_take { group: carry }`、`item 板子`（你的終端機；ITEMS 沒有終端機，近似成板子，暫定）、`affinity $a +2`（原本「需要身上還有可以換的東西」沒有對應的條件，近似成一律出現，暫定）。
+  - 「用一件東西換回一塊板子。」`id: swap` 效果：`gear_take { group: carry }`、`item 板子`（你的終端機；ITEMS 沒有終端機，近似成板子，暫定）、`affinity $a +2`（原本「需要身上還有可以換的東西」沒有對應的條件，近似成一律出現，暫定）。
 
 ##### masc
 
@@ -2576,10 +2583,10 @@
   - 「咬緊牙。」`id: clench` 定力 DC 19。成功：料理長說不乖的客人她見多了（她有的是時間），`time +24`，第三段的成人場景改成 `gate: ai`。失敗：效果同「張嘴」。
   - 「趁送餐的推車進來時跑。」`id: run` `ends: [critical, success]` 運動 DC 16。成功：`move { block: b_hive_atrium }`、`hostility sweetheart +3`，`time 24`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`（她們會寄帳單來；bill 沒寫金額；原本是「這一週固定開銷的一半」，暫定 450），事件結束。失敗：倉儲保全把你抱回床上，`load +8`，效果同「張嘴」。
   - 之後 `time +24`，進第三段。
-- **第三段：第三天，結帳**。店員拿著一張打好的帳單站在床邊，說照顧期滿了，料理長想要最後一次服務當作結帳的收尾。
+- **第三段：第三天，結帳**。店員拿著一張 450 的帳單站在床邊，說照顧期滿了，料理長想要最後一次服務當作結帳的收尾。
   - 「做完最後一次再走，用嘴服侍料理長，吞下去才算結帳。」`id: last` 效果：`time 24`、`condition { id: cd_full }`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`affinity $a +2`（吞下去之後，她們灌你一碗粥，說這是離店的招待）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
   - 「付帳就走。」`id: pay` 效果：`time 24`、`condition { id: cd_full }`（前兩天的餘韻與離店那碗粥）、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`move { block: b_hive_atrium }`。
-  - 「把帳單撕了。」`id: tear` 威嚇 DC 16。成功：店員說我們很遺憾，`time 24`、`hostility sweetheart +2`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`condition { id: cd_full }`。失敗：同成功，另 `flag sweetheart_debt_collector`（損失防治專員會上門）。
+  - 「把帳單撕了。」`id: tear` 威嚇 DC 16。成功：店員說我們很遺憾，`time 24`、`hostility sweetheart +2`、`condition { id: cd_full }`（帳單撕了，這一份不記）。失敗：她又印了一張，`time 24`、`hostility sweetheart +2`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`condition { id: cd_full }`、`flag sweetheart_debt_collector`（損失防治專員會上門）。
 
 ##### masc
 
@@ -2727,6 +2734,7 @@
 ### 沒關係（`df_spread_lost`）
 
 - **kind**：`spread`
+- **bridge**：true（內容寫的是主角的橋：主角沒有橋時不挑這一件；v0.1.7 校對）
 - **factions**：溺感者（不屬於任何勢力；溺感的人、溺感的聖者）
 - **tags**：`pc_unwilling`★、`female_partner`、`male_partner`、`tendency:群與融合`、`tendency:溺愛`
 - **fails_commission**：true
@@ -2861,7 +2869,7 @@
 - **第一段：牽著走**。
   - 「把領結扯掉。」`id: untie` `ends: [critical]` 格鬥 DC 22。大成功：領結斷了，熊停下來，歪著頭看你很久，然後自己走掉了；`time +12`，事件結束，`flag mascot_bow_tie`（原本是一截紅領結的物品，ITEMS 沒有，近似成旗標）。成功：領結鬆了一點，你能控制自己的腳了；`time +120`（原本擲三天到一週，近似成五天；暫定）。失敗：領結扯不動，`time +120`。大失敗：同失敗。
   - 「跟它說話。」`id: talk` 交涉 DC 22（吉祥物不能交涉，這一擲只看它有沒有反應）。成功：它停下來，舉起手，對你揮了一下，`memory 熊揮手`、`time +120`。失敗：它沒有反應，`time +120`。
-  - 「打開錄影義體。」`id: record` `need: any [ wearing { item: [tool_camera_arm, tool_camera_arm_2, tool_camera_arm_3] }, cyber { bp: cyb_kaleido_spotlight_take_3 }, cyber { bp: cyb_kaleido_spotlight_final_take } ]`。效果：`time +120`、`flag mascot_record`（你回來後在紀錄裡找到這一段：畫面全黑，聲音是很多人在遠處拍手）。
+  - 「把這一路錄下來。」`id: record` `need: any [ wearing { item: [tool_camera_arm, tool_camera_arm_2, tool_camera_arm_3] }, cyber { bp: cyb_kaleido_spotlight_take_3 }, cyber { bp: cyb_kaleido_spotlight_final_take } ]`。效果：`time +120`、`flag mascot_record`（你回來後在紀錄裡找到這一段：畫面全黑，聲音是很多人在遠處拍手）。
 - **第二段：回來**。你醒在出事的地方，委託的現場已經被清空，熊站過的地方留著一顆紅色的氣球，你的手腕上有一圈很淡的印子，形狀是一個蝴蝶結。
   - 「聽那一段錄音。」`id: listen` `need: flag mascot_record` 調查 DC 16。成功：你聽出拍手的聲音裡有一個人在念店名，`flag mascot_shopname`。失敗：你聽了三遍，只聽見拍手。
   - 「刪掉那一段。」`id: delete` `need: flag mascot_record` 效果：`flag mascot_record false`（刪掉了）；`condition 分神（恍神：一天）`。

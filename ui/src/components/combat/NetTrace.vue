@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import TrackBar from '../TrackBar.vue'
 import Hint from '../Hint.vue'
+import { traceText } from '../../lib/commissionView'
 import type { TraceBar } from '../../lib/netView'
 
 /**
@@ -22,7 +23,7 @@ watch(() => props.bump?.n, () => {
 
 <template>
   <div class="trace" :class="[`z${bar.zone}`, pulse && `pulse-${pulse}`]" data-trace :data-value="bar.value">
-    <span class="k">追蹤度</span><b class="mono" data-trace-value>{{ bar.value }}</b>
+    <span class="k">追蹤度</span><b class="mono" data-trace-value>{{ traceText(bar.value) }}</b>
     <span v-if="bump?.delta && pulse" class="mono delta" :class="bump.delta > 0 ? 'up' : 'down'" data-trace-delta>{{ bump.delta > 0 ? '+' : '−' }}{{ Math.abs(bump.delta) }}</span>
     <div class="bar"><TrackBar :value="Math.min(100, bar.value)" :max="100" :color="color" :marks="bar.marks" /></div>
     <span v-if="bar.located !== null" class="tag warn" data-located>{{ bar.located > 0 ? `定位倒數 ${bar.located} 輪` : '已經被定位' }}</span>

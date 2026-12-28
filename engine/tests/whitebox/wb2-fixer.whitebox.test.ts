@@ -86,9 +86,9 @@ describe('W2-F2 效果 scout_reveal 的格式與退路（FIXER 第 2 節；EVENT
     expect(errs).toMatch(/cat 只能是/)
     expect(errs).toMatch(/count 要是 1～20/)
   })
-  it('手上沒有委託：「沒有東西可以揭開」；指名的那件不在手上：「手上沒有進行中的…」', () => {
+  it('手上沒有委託：什麼都不做、不擋整個選項（v0.1.7 F8）；指名的那件不在手上：「手上沒有進行中的…」', () => {
     const g = world()
-    expect(g.k.effects.resolve([{ kind: 'scout_reveal' }] as never, ctx(g)).errors.join('')).toMatch(/手上沒有進行中的委託/)
+    expect(g.k.effects.resolve([{ kind: 'scout_reveal' }] as never, ctx(g))).toMatchObject({ errors: [], changes: [], lines: [] })
     expect(g.k.effects.resolve([{ kind: 'scout_reveal', job: 'nope' }] as never, ctx(g)).errors.join('')).toMatch(/手上沒有進行中的 nope/)
   })
   it('手上有一件：揭開一項，句子寫揭開了哪一項；全揭完了寫「沒有可以揭開的東西了」', () => {

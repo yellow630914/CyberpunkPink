@@ -40,7 +40,7 @@ describe('站位、距離與遮蔽（COMBAT_SYSTEM 第 2 節）', () => {
     expect(a.battle.order).not.toContain('f5')
     // 「中」：我方 4→1 是掩、半、半、暴；敵方 1→4 是暴、半、半、掩（SITES 12.2 節）
     expect(a.battle.cover.ally.map((c) => [c.level, c.hp])).toEqual([[0, 0], [1, 15], [1, 15], [2, 30]])
-    expect(COVER_LAYOUTS.one_sided).toEqual({ ally: [0, 0, 0, 1], foe: [2, 2, 1, 1] })
+    expect(COVER_LAYOUTS.one_sided).toEqual({ ally: [0, 0, 0, 1], foe: [0, 2, 1, 1] })
     expect(COVER_LAYOUTS.dense).toEqual({ ally: [1, 1, 2, 2], foe: [1, 1, 2, 2] })
     expect(COVER_LAYOUTS.sparse).toEqual({ ally: [0, 0, 0, 1], foe: [0, 0, 0, 1] })
     // V 級：掩體 60、半掩體 30；III 級 40、20

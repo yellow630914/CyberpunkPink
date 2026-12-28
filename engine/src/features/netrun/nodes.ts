@@ -8,12 +8,14 @@
 //   人            交涉（對地圖的 DC；成功給一張憑證）；有主控的人可以快駭（一次介面的檢定，成功同樣給憑證，不論成敗追蹤度 +1）；憑證過閘門不必打守著它的遭遇。
 //   閘門          破解（主控的檢定對閘門的 DC；成功閘門開了，守著它的遭遇還在）、憑證、後門鑰匙。
 //   擦痕跡        主控；每一層最多主控階數次；追蹤度 −5，每次 +1，失敗 +5。
+// 擲骰的管理行動（接管、破解閘門、擦痕跡）按鈕上寫成功率與追蹤度實際的加減（和現實的門一樣；fix-v017 F2）。
 //   安全點        登出（自己的那一趟：東西全部帶走；委託的階段仍是撤退，N13）；帶出來拿到之後從這裡離開算完成。
 // 管理行動不花 RAM（脫離戰鬥立刻回滿，N23）；探索回合只有下載、放東西、休息算（N5）。
 
-import type { Change, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, Presence, ReportDraft, Sheet } from '../../core'
-import { ActionBlocked, deriveRng, effectCtx, isRecord, itemUseFor, pointKey } from '../../core'
+import type { Change, CheckRoll, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, Presence, ReportDraft, Sheet } from '../../core'
+import { ActionBlocked, checkPassChance, deriveRng, effectCtx, isRecord, itemUseFor, pointKey } from '../../core'
 import { bestTier, checkBeat, gatePassIn, keysIn, mastersOf, passed, pickAdmin, pickOf, rollPicked, spendKey } from './checks'
+import type { Picked } from './checks'
 import { closeDraft, logoutBlock } from './close'
 import { draft, runRegion, traceRise } from './common'
 import type { LootEntry, NetExt, NetRun } from './model'
@@ -160,6 +162,27 @@ function lootDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetI
   return report(state, w, out, 'loot', summary, changes)
 }
 
+/** 帶正負號的數字（−4、+6）。 */
+const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`)
+
+/** 管理行動真的擲的那一次（seizeDraft、gateDraft、wipeDraft 擲它，按鈕的成功率也由它算：DC、加值是同一個來源）。隊上沒有人有主控是 null。 */
+function adminRoll(k: Kernel, state: GameState, dc: number, purpose: string, tag: string[]): { pick: Picked; roll: CheckRoll } | null {
+  const pick = pickAdmin(k, state)
+  return pick ? { pick, roll: rollPicked(k, state, pick, dc, purpose, ['netrun', 'admin', ...tag]) } : null
+}
+
+const seizeRoll = (k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: Pick<MarkerDef, 'id'>) => adminRoll(k, state, net.dc, `netrun/${run.id}/seize/${sheetId}/${marker.id}`, ['seize'])
+const crackRoll = (k: Kernel, state: GameState, run: NetRun, sheetId: string, dc: number) => adminRoll(k, state, dc, `netrun/${run.id}/crack/${sheetId}`, ['crack', 'unlock'])
+const wipeRoll = (k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string) => adminRoll(k, state, net.dc, `netrun/${run.id}/wipe/${sheetId}/${net.wiped[sheetId] ?? 0}`, ['wipe'])
+
+/** 按鈕上的「（成功率 65%・追蹤度 +1，失敗 +6）」：win、lose 是這一次追蹤度淨加減多少（算過 traceRise）；沒有追蹤度的一趟只寫成功率。 */
+function oddsText(k: Kernel, state: GameState, run: NetRun, r: { roll: CheckRoll } | null, win: number, lose: number): string {
+  if (!r) return ''
+  const pct = Math.round(checkPassChance(r.roll.total - r.roll.natural, r.roll.dc) * 100)
+  const trace = runRegion(k, run).pressure === 'trace' && k.meters.has(TRACE)
+  return `（成功率 ${pct}%${trace ? `・追蹤度 ${signed(traceRise(k, state, run, win))}，失敗 ${signed(traceRise(k, state, run, lose))}` : ''}）`
+}
+
 // ---- 控制節點 ----
 
 function controlUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): GridUse[] {
@@ -167,7 +190,11 @@ function controlUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, shee
   const taken = net.controls[sheetId]?.[marker.id]?.taken === true
   const takenWhy = '這個控制節點已經接管了。'
   const out: GridUse[] = []
-  if (mastersOf(k, state).length) out.push({ id: 'seize', name: '接管', block: busy ?? (taken ? takenWhy : null) })
+  if (mastersOf(k, state).length) {
+    const block = busy ?? (taken ? takenWhy : null)
+    const { admin_trace: up, fail_trace: fail } = netrunRules(k)
+    out.push({ id: 'seize', name: `接管${block ? '' : oddsText(k, state, run, seizeRoll(k, state, run, net, sheetId, marker), up, up + fail)}`, block })
+  }
   if (keysIn(k, state, run.grade).length) out.push({ id: 'seize_key', name: '用後門鑰匙接管', block: busy ?? (taken ? takenWhy : null) })
   return out
 }
@@ -186,9 +213,9 @@ function seizeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
     ok = true
     out.lines.push('用掉了一把後門鑰匙，不必檢定。')
   } else {
-    const pick = pickAdmin(k, state)
-    if (!pick) throw new ActionBlocked('隊上沒有人有主控，接管不了：要有主控，或用後門鑰匙。')
-    const roll = rollPicked(k, state, pick, w.net.dc, `netrun/${w.run.id}/seize/${sheetId}/${marker.id}`, ['netrun', 'admin', 'seize'])
+    const rolled = seizeRoll(k, state, w.run, w.net, sheetId, marker)
+    if (!rolled) throw new ActionBlocked('隊上沒有人有主控，接管不了：要有主控，或用後門鑰匙。')
+    const { pick, roll } = rolled
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '接管'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
@@ -254,12 +281,15 @@ function personDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, shee
 
 // ---- 閘門的破解、憑證、後門鑰匙 ----
 
-/** 閘門前多出來的事（閘門已經開了就沒有）。 */
-export function gateExtras(k: Kernel, state: GameState, run: NetRun, net: NetExt, opened: boolean): GridUse[] {
+/** 閘門前多出來的事（閘門已經開了就沒有）。dc 是這張地圖的閘門 DC（gateDc）。 */
+export function gateExtras(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, opened: boolean, dc: number): GridUse[] {
   if (opened) return []
   const busy = state.battle ? BUSY : null
   const out: GridUse[] = []
-  if (mastersOf(k, state).length) out.push({ id: 'crack', name: '破解閘門', block: busy })
+  if (mastersOf(k, state).length) {
+    const { admin_trace: up, fail_trace: fail } = netrunRules(k)
+    out.push({ id: 'crack', name: `破解閘門${busy ? '' : oddsText(k, state, run, crackRoll(k, state, run, sheetId, dc), up, up + fail)}`, block: busy })
+  }
   if (net.keys.length) out.push({ id: 'cred', name: '用憑證過閘門', block: busy })
   if (gatePassIn(k, state, run.grade).length) out.push({ id: 'crack_key', name: '用後門鑰匙開閘門', block: busy })
   return out
@@ -274,9 +304,9 @@ export function gateDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt,
   let ok = true
   let summary: string
   if (how === 'crack') {
-    const pick = pickAdmin(k, state)
-    if (!pick) throw new ActionBlocked('隊上沒有人有主控，破解不了閘門：要有主控、憑證或後門鑰匙。')
-    const roll = rollPicked(k, state, pick, dc, `netrun/${w.run.id}/crack/${sheetId}`, ['netrun', 'admin', 'crack', 'unlock'])
+    const rolled = crackRoll(k, state, w.run, sheetId, dc)
+    if (!rolled) throw new ActionBlocked('隊上沒有人有主控，破解不了閘門：要有主控、憑證或後門鑰匙。')
+    const { pick, roll } = rolled
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '破解閘門'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
@@ -313,7 +343,8 @@ export function wipeUse(k: Kernel, state: GameState, run: NetRun, net: NetExt): 
     : runRegion(k, run).pressure !== 'trace' ? '這一區沒有追蹤度，沒有痕跡可以擦。'
     : done >= tier ? `這一層已經擦了 ${done} 次：主控 ${tier} 階，一層最多擦 ${tier} 次。`
     : null
-  return { id: 'wipe', name: `擦痕跡（−${rules.wipe}）`, block }
+  const { admin_trace: up, fail_trace: fail } = rules
+  return { id: 'wipe', name: `擦痕跡${block ? '' : oddsText(k, state, run, wipeRoll(k, state, run, net, sheetId), up - rules.wipe, up + fail)}`, block }
 }
 
 export function wipeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt): ReportDraft {
@@ -324,8 +355,7 @@ export function wipeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt)
   const sheetId = run.layers[run.layer]!
   const w = workOf(run, net)
   const out = newOut()
-  const pick = pickAdmin(k, state)!
-  const roll = rollPicked(k, state, pick, w.net.dc, `netrun/${w.run.id}/wipe/${sheetId}/${w.net.wiped[sheetId] ?? 0}`, ['netrun', 'admin', 'wipe'])
+  const { pick, roll } = wipeRoll(k, state, w.run, w.net, sheetId)!
   const ok = passed(roll)
   out.beats.push(checkBeat(k, state, pick, roll, '擦痕跡'))
   w.net.wiped[sheetId] = (w.net.wiped[sheetId] ?? 0) + 1
