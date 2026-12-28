@@ -250,7 +250,8 @@ export function upload(k: Kernel, state: GameState, o: UploadOpts): ReportDraft 
   const clip = m.kind === 'clip'
   const titled = clip && readMedia(state).clips[m.ref]?.titled === true
   return draftOf(state, UPLOAD_ACTION, [...sp.changes, ...res.changes, ...(p.tips > 0 ? [{ op: 'cred', delta: p.tips } as const] : []), { op: 'rng', advance: 1 }], hit ? (m.forged ? 'exposed' : 'caught') : 'posted', lines.join(''), {
-    timeline: [beat], narration: { results: lines }, ...(res.clamps.length > 0 ? { clamps: res.clamps } : {}),
+    // 玩家自己寫過標題或簡介的走 input；沒寫過的把剪片時的簡介交給正文，不然 AI 只看得到片名
+    timeline: [beat], narration: { results: lines, ...(clip && !titled && m.intro ? { story: [`「${m.title}」這支片的內容：${m.intro}`] } : {}) }, ...(res.clamps.length > 0 ? { clamps: res.clamps } : {}),
     ...(titled ? { input: `${m.title}\n${m.intro ?? ''}` } : {}),
   })
 }

@@ -26,6 +26,8 @@ interface ClipRow {
   title: string
   draw: number
   uses: number
+  /** 片的簡介：寫正文時要知道這首歌唱的是什麼 */
+  intro?: string
 }
 type SpendAnswer = { changes: Change[]; material: ClipRow } | { block: string }
 
@@ -121,7 +123,7 @@ export function singOut(k: Kernel, state: GameState, input: SingInput = {}): Rep
   const summary = `「${spend.material.title}」被唱成了歌：訂閱 +${nums.subs}，人氣 +${nums.pop}。`
   return {
     kind: 'broadcast', action: SING_ACTION, location: clone(state.location), actor: who, party: [], timeline: [beat], changes,
-    outcome: { result: 'sung', summary }, narration: { results: lines.slice(1) },
+    outcome: { result: 'sung', summary }, narration: { results: lines.slice(1), ...(spend.material.intro ? { story: [`「${spend.material.title}」這支片的內容：${spend.material.intro}`] } : {}) },
     ...(res && res.clamps.length > 0 ? { clamps: res.clamps } : {}),
   }
 }
