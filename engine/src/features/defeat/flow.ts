@@ -480,11 +480,11 @@ function entryStageWhy(state: GameState, pending: PendingDefeat): string | null 
   return kind !== undefined && hasSnapshot(state, kind) ? null : '這個階段開始時沒有留快照，不能回去。'
 }
 
-function rewindReport(state: GameState, action: string, kind: string, summary: string, fresh: boolean): ReportDraft {
+function rewindReport(state: GameState, action: string, kind: string, summary: string): ReportDraft {
   return {
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', text: summary, tag: action, data: { kind } }], changes: [],
-    outcome: { result: 'rewound', summary }, rewind: { kind, summary, ...(fresh ? { fresh: true } : {}) },
+    outcome: { result: 'rewound', summary }, rewind: { kind, summary, fresh: true },
     narration: { results: [summary] },
   }
 }
@@ -504,16 +504,16 @@ export function retryDefeat(_k: Kernel, state: GameState): ReportDraft {
   const pending = entryPending(state)
   const why = entryRetryWhy(state, pending)
   if (why) throw new ActionBlocked(why)
-  return rewindReport(state, 'defeat.retry', pending.entry!.retry!, '你回到這一場開打之前。剛才那一切像一段太真的預演。', true)
+  return rewindReport(state, 'defeat.retry', pending.entry!.retry!, '你回到這一場開打之前。剛才那一切像一段太真的預演。')
 }
 
-/** 入口來的戰敗，選「回到這個階段開始時」：回到階段開始的快照；沒有就退而用重來的那一種（骰子換一批）。 */
+/** 入口來的戰敗，選「回到這個階段開始時」：回到階段開始的快照；沒有就退而用重來的那一種。兩種都換一批骰子（和 Game.rewindToStage 一樣）。 */
 export function stageDefeat(_k: Kernel, state: GameState): ReportDraft {
   const pending = entryPending(state)
   const why = entryStageWhy(state, pending)
   if (why) throw new ActionBlocked(why)
   const stage = hasSnapshot(state, 'stage')
-  return rewindReport(state, 'defeat.stage', stage ? 'stage' : pending.entry!.retry!, '你回到這個階段開始的時候。', !stage)
+  return rewindReport(state, 'defeat.stage', stage ? 'stage' : pending.entry!.retry!, '你回到這個階段開始的時候。')
 }
 
 // ---- 給畫面的檢視 ----

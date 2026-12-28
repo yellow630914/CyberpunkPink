@@ -826,6 +826,7 @@ export class Game {
     this.runs = []
     this.dropFills()
     this.stopAllText()
+    this.freshMark = 0
     // 換一局：之後才回來的用量都不記（spendUsage；dev/adr/0088）
     this.gen++
     this.textHeld = []
@@ -907,8 +908,16 @@ export class Game {
     this.last = null
   }
 
+  /**
+   * 換一批骰子的回去（fresh）這一局用過的最高游標，只在記憶體、不進存檔（v0.1.8 G5；dev/adr/0142）：
+   * 讀回重來之前的存檔再重來一次，現在的狀態和上一次一模一樣，光看狀態又會推到同一格；記著用過哪裡，就接著往後推。
+   * 推完的游標寫在狀態裡，所以重來之後存的檔讀回來結果不變。開新局歸零（固定種子照樣可以重現）；重新整理也歸零。
+   */
+  private freshMark = 0
+
   /** 這一步裡有一份報告帶 rewind、而且做了：回到快照之後不能回退到這之前（和 rewind 一樣），最新的鏈也不能再重試。 */
   private afterRewind(): void {
+    this.freshMark = Math.max(this.freshMark, this.state.rng.cursor)
     this.last?.run.cancel()
     // 背景補的字只取消「報告被這次 rewind 收回」的；入口之前的報告（例：中間人的開場）照常寫完寫回，不白花請求
     this.textFiller.dropRetracted()
@@ -2239,7 +2248,7 @@ export class Game {
 
   /**
    * 重來這場戰鬥（COMBAT_SYSTEM 8.4 節：任何難度、任何存檔規則下都可以）：回到開打之前，照同一份設定再開打一次。
-   * 紀錄、性經歷留著；骰子不保證和上一次一樣。
+   * 紀錄、性經歷留著；骰子換一組（rewindTo 的 fresh）：同一場重來幾次、讀回重來前的存檔再重來，先攻與之後每一顆都重擲。其餘的狀態就是開打前那一刻。
    * 只在兩個時候成立：這一場還在打（打到一半重新開始），或這一場打輸了、還在等玩家三選一。
    * 打贏、脫離、戰敗已經接受之後，開打前的快照已經丟掉，不能再重來（不然就是一個沒有步數限制的回退；不變式第 4 條）。
    * 打到一半重來的，先把這一場到現在的每一步收成一份報告（留在紀錄裡、標成被收回），不然重來幾次紀錄裡就多幾百筆。
@@ -2255,7 +2264,7 @@ export class Game {
     // 回不去的話（快照壞了）整件事不成立：連「把這一場收成一份」也收回去
     const before = fighting ? clone(this.state) : null
     if (fighting) this.commitNow(abortBattle(this.k, this.state), { attach: true, turn: false })
-    const err = this.rewindTo(slot.id, { summary })
+    const err = this.rewindTo(slot.id, { summary, fresh: true })
     if (err) {
       if (before) {
         replaceInPlace(this.state, before)
@@ -2269,7 +2278,7 @@ export class Game {
 
   /**
    * 回到這個階段開始時（戰敗三選一的第三個；COMBAT_SYSTEM 8.4 節）：回到開打前那份快照之前最近的一份 `stage` 快照
-   * （rewindTo：比它晚的快照一起丟掉）。沒有（副本以外的戰鬥）就等於重來這場戰鬥（retryBattle）。
+   * （rewindTo：比它晚的快照一起丟掉），骰子換一組，和重來、撤退一樣。沒有（副本以外的戰鬥）就等於重來這場戰鬥（retryBattle）。
    * 只在等玩家三選一時成立；不成立或回不去回傳原因（狀態不變），成功回傳 null。
    */
   rewindToStage(): string | null {
@@ -2278,7 +2287,7 @@ export class Game {
     const at = this.state.snapshots.findIndex((x) => x.id === waiting.snapshot)
     const stage = this.state.snapshots.slice(0, Math.max(0, at)).reverse().find((x) => x.kind === 'stage')
     if (!stage) return this.retryBattle()
-    return this.rewindTo(stage.id, { summary: '你回到這個階段開始的時候。' })
+    return this.rewindTo(stage.id, { summary: '你回到這個階段開始的時候。', fresh: true })
   }
 
   // ---- 成人場景（dev/work/M4-core-scene-ai.md；AI_TASKS 3.5～3.8 節；dev/adr/0019 第十三節）：sceneBegin、sceneStep、sceneFinish ----
@@ -2630,6 +2639,7 @@ export class Game {
     this.runs = []
     this.dropFills()
     replaceInPlace(this.state, res.next)
+    this.freshMark = Math.max(this.freshMark, this.state.rng.cursor)
     this.undo.clear()
     this.last = null
     this.notify(res.reports)
@@ -2641,7 +2651,7 @@ export class Game {
    * reports 的第一份是交代回到快照的那一份，之後是掛鉤（report.after）接著提交的報告（例：委託失敗的 commission.failed）：
    * 它們已經在 next.reports 裡，這裡一併回傳，呼叫的人放進回傳與通知的報告。
    * current 是現在的狀態（讀它，不改它）。失敗回傳錯誤訊息。規矩見 rewind。
-   * fresh：亂數的游標接在「現在」之後再往前推一格（比快照的、比現在的都大），回去之後的骰子換一批；沒給就照快照的亂數（固定骰值）。
+   * fresh：亂數的游標接在「現在」之後再往前推一格（比快照的、比現在的、比這一局換過的〔freshMark〕都大），回去之後的骰子換一批；沒給就照快照的亂數（固定骰值）。
    */
   private restoreFrom(current: GameState, raw: string, summary: string, keepSnapshots?: SnapshotSlot[], fresh = false, reason?: ReportRewind['reason']): { next: GameState; reports: Report[] } | string {
     const r = unpackSave(raw)
@@ -2664,7 +2674,7 @@ export class Game {
       else delete next.packs
       // 存檔規則是玩家的設定，不是這一局的經歷：回到快照不把後來改的難度、倍率、內容篩選改回去
       next.rules = clone(current.rules)
-      if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor) + 1 }
+      if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor, this.freshMark) + 1 }
       // 快照跟著現在的走：沒有指定就留著現在的每一份（rewindTo 會只留比那一份早的），
       // 但「戰鬥開打前」的那一種不留：回到更早的時間點之後，那一場已經不存在，留著只會變成一個隨時能用的回退
       next.snapshots = clone(keepSnapshots ?? current.snapshots.filter((x) => x.kind !== 'battle'))

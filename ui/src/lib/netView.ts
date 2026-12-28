@@ -6,6 +6,9 @@ import type { Row } from './afterBattleView'
 import { pickFlow } from './battlePicks'
 import { disabledReason, type CellUnit } from './battleView'
 
+/** 退出戰鬥的人（倒下、被釘住、拔線）怎麼叫：和格子上留的卡片同一份（battleView） */
+export { outLabel } from './battleView'
+
 /**
  * 內海戰鬥多出來的三塊（同步檔位、追蹤度條、管理行動）與卡片上的標記：把引擎給的整理成畫面要的樣子（純函式，不寫規則）。
  * 數字、能不能換、為什麼不能、還能做幾次，一律是引擎的 netBattleView 與 battleOptions；這裡只排版與接線。
@@ -179,7 +182,7 @@ const JAM_FALLBACK: Record<string, string> = { jam_weapon: '武器構裝停用',
 /**
  * 一張卡片上的標記：閃斷（到那個狀態結束）、被停用的構裝、破損的槽、少的傷害骰、標記、重創、我方的檔位。
  * 破損與少的傷害骰：我方讀 netBattle（net）；敵方不在 netBattle 裡，讀他身上的 ext.net（nameOf 把構裝 id 換成名字）——藏起來的不寫（fix-v016 S7）。
- * 被釘住的人退出了戰鬥、沒有卡片，標在先攻條上（outLabel）。
+ * 被釘住的人退出了戰鬥：先攻條上寫（outLabel），格子上留一張變暗的卡片（battleView 的 fallen）。
  */
 export function unitMarks(cell: CellUnit, raw: BattleUnit | undefined, net: NetUnitView | undefined, nameOf: (id: string) => string | null | undefined = () => null): UnitMark[] {
   const out: UnitMark[] = []
@@ -200,14 +203,6 @@ export function unitMarks(cell: CellUnit, raw: BattleUnit | undefined, net: NetU
   const mark = raw ? markOf(raw) : undefined
   if (mark) out.push({ key: 'mark', text: `標記 +${mark.bonus}`, tone: 'info', title: '被標記：打他命中加值，直到他過載。' })
   return out
-}
-
-/** 退出戰鬥的人（被釘住、拔線）：先攻條上寫的字；一般的倒下、投降、逃走沒有特別的標 */
-export function outLabel(out: string | undefined): string | undefined {
-  if (!out) return undefined
-  if (out === 'pinned') return '被釘住'
-  if (out === 'jacked_out') return '已拔線'
-  return '已經退出'
 }
 
 /** 場上被釘住的人的名字（先攻條旁的提示用）；引擎的 battle 裡 out === 'pinned' */

@@ -505,7 +505,7 @@ describe('重來與回到這個階段開始時（沒有戰鬥的快照，回到�
   it('回到階段：回到 stage 快照；沒有 stage 快照就退而用 retry 那一種（等於重來）；兩個都沒有選不了', () => {
     const g = make({ host: true, snaps: ['stage', 'opinion'] })
     enter(g, { faction: 'hizakura', retry: 'opinion' })
-    expect(stageDefeat(g.k, g.state)).toMatchObject({ action: 'defeat.stage', rewind: { kind: 'stage' } })
+    expect(stageDefeat(g.k, g.state)).toMatchObject({ action: 'defeat.stage', rewind: { kind: 'stage', fresh: true } })
     g.commit(stageDefeat(g.k, g.state))
     expect(g.state.snapshots.map((s) => s.kind)).toEqual(['entry'])
     expect(defeatOf(g.state)).toBeNull()

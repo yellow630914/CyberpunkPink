@@ -5,7 +5,7 @@ import type { BattleActionOption, BattleInput, BattleStepResult, BattleTarget, B
 import type { RingItem } from '../components/combat/ActionRing.vue'
 import { COMBAT_ICONS } from '../data/combatIcons'
 import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
-import { RING_KEYS, battleView, cooldownOf, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
+import { RING_KEYS, battleView, cooldownOf, cooldownTag, disabledReason, fallenText, ringOf, slotLayout, type BattleCell, type CellUnit, type SlotPos } from './battleView'
 import { combatKey, isTyping } from './keys'
 import { isTouch, mediaOf } from './breakpoints'
 import { showEl } from './revealDetail'
@@ -224,6 +224,12 @@ export function useBattle(opts: BattleOpts) {
   }
   const unitHit = (c: BattleCell): Hit | undefined => (c.unit ? hit(`u:${c.unit.id}`, `s:${c.side}:${c.slot}`) : undefined)
   const slotHit = (c: BattleCell): Hit | undefined => hit(`s:${c.side}:${c.slot}`)
+  /** 留在格子上的倒下的隊友：他自己是目標（拉回來）才算；其餘照這一格原本點得到的（站著的人、格子），不擋選格與選人 */
+  const fallenHit = (u: CellUnit): Hit | undefined => hit(`u:${u.id}`)
+  const tapFallen = (c: BattleCell, u: CellUnit): void => {
+    if (selAction.value) activate(fallenHit(u) ?? unitHit(c) ?? slotHit(c))
+    else ui.toast(fallenText(u, engine.body.painBlind(u.id)))
+  }
   const stateOf = (h: Hit | undefined): string => (!h ? '' : h.reason ? 'tg-no' : 'tg')
 
   // ---- 手機版面的捲動：戰場、圓環、結算不在同一個畫面裡，下一步要點哪裡就帶到哪裡；桌機不捲 ----
@@ -439,7 +445,7 @@ export function useBattle(opts: BattleOpts) {
     route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, proseOn, restoreLines, settling, mobile, noKeys, wrap, layout, traceBump, bindDanmaku,
     battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
-    selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,
+    selId, selAction, flow, hit, unitHit, slotHit, fallenHit, tapFallen, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,
     resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel,
   }
 }
