@@ -352,7 +352,7 @@ function priceText(cost: Record<string, number>, own: Pick<AbilityUse, 'ap' | 'r
 }
 
 /**
- * 幾種用法挑一種：選項的條件（when）灰掉自己的原因；目標的條件（needs）只讓適用的目標看到這一項；
+ * 幾種用法挑一種：選項的條件（when）灰掉自己的原因；目標的條件（needs）照選的那個人判斷，不符合的人各有原因（off：選了他這一項灰掉、寫原因）；
  * 目標是任何一方的一格（any_slot）時，寫了 side 的只對那一方的格子適用（for）。
  * 有自己的價錢的（choose[].use；給了 ab 才算）：名字後面接算好的價錢，付不起的灰掉並寫缺多少（M7-skill-keys K2）。
  */
@@ -373,9 +373,10 @@ function chooseOptions(view: BattleView, u: BattleUnit, m: MeatDef, ab?: Ability
       }
       if (c.use.ap !== undefined && cost.ap > u.ap.now) blocks.push(`行動點不夠（要 ${cost.ap} 點，現在 ${u.ap.now} 點）。`)
     }
+    const whys = c.needs ? units.map((t) => ({ target: { unit: t.id } as BattleTarget, blocks: needsBlocks(view, t, c.needs) })) : []
     return {
       value: c.key, label, blocks,
-      ...(c.needs ? { for: units.filter((t) => needsBlocks(view, t, c.needs).length === 0).map((t): BattleTarget => ({ unit: t.id })) } : {}),
+      ...(c.needs ? { for: whys.filter((x) => x.blocks.length === 0).map((x) => x.target), off: whys.filter((x) => x.blocks.length > 0) } : {}),
       ...(m.target === 'any_slot' && c.side ? { for: slotsOf(c.side) } : {}),
     }
   })

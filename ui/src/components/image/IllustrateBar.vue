@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vRevealAsk } from '../../lib/revealDetail'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import ReasonButton from '../ReasonButton.vue'
@@ -19,6 +19,8 @@ const ui = useUi()
 const open = ref(false)
 const first = ref(false)
 const confirmReplace = ref(false)
+// 換了一則、回退、讀檔就收起來（和 MoreTextBar 同一條）
+watch(() => [props.reportId, eng.undoSeq, eng.loadSeq], () => { open.value = false; confirmReplace.value = false })
 const made = computed(() => eng.images.scenesOf(props.reportId).length)
 const block = computed(() => eng.images.illustrateBlock(props.reportId))
 const why = computed(() => block.value?.reason ?? null)

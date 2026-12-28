@@ -56,14 +56,14 @@ import type { SceneInput, SceneSetup } from '../features/scene'
 import { questPlaceUses } from '../features/quest/triggers'
 import { sceneAct, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip } from '../features/scene'
 import type { BattleEndInput } from './battle'
-import { BATTLE_ROUND_SLOT, battleEndChain, battleRoundProse, clipBeats } from './battle'
+import { BATTLE_ROUND_SLOT, battleEndChain, battleRoundProse } from './battle'
 import { RENAMED_CHAINS, draftChains } from './draftChains'
 import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
-import { castOfReport, lineOfReport } from './ai/flow'
+import { narrateInputOfReport } from './pastNarrate'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { dealChain, freeActionChain, nextPart, registerFreeActionTasks, storyPart } from './ai/freeAction'
+import { dealChain, freeActionChain, registerFreeActionTasks } from './ai/freeAction'
 import { OPENING_MODE, openingCovered, openingInputOf, openingReports } from './opening'
 import type { AdultActionInput, SceneRoundInput, SceneRoundMode } from './ai/sceneChains'
 import { ADULT_ACTION_CHAIN, DIRECTION_MAX, SCENE_ROUND_CHAIN, adultActionChain, aiTurnNeeded, sceneRoundChain } from './ai/sceneChains'
@@ -1735,14 +1735,12 @@ export class Game {
 
   /**
    * 照一份報告重組寫正文的輸入（續寫、重寫用）：開場白的錨（narration.covers 是 opening）照合成的那幾份重組（openingInputOf；new 換成 opening 模式），
-   * 其餘照那一份報告（reportNarrateInput）。
+   * 其餘照那一份報告（narrateInputOfReport）。
    */
   private reportInput(report: Report, mode: string): NarrateInput {
     const covered = openingCovered(this.state, report)
     if (covered) return openingInputOf(this.k, this.state, covered, mode === 'new' ? OPENING_MODE : mode)
-    // 對象與任務線（v0.1.7 B1、B9）：重寫、續寫和第一次寫一樣帶得到對象的設定
-    const cast = castOfReport(this.k, this.state, report), line = lineOfReport(report)
-    return { ...reportNarrateInput(report, mode), ...(cast.length > 0 ? { cast } : {}), ...(line ? { line } : {}) }
+    return narrateInputOfReport(this.k, this.state, report, mode)
   }
 
   /**
@@ -2948,30 +2946,6 @@ function parseSlotKey(key: string): { slot: string; ref: string } | null {
   return m ? { slot: m[1]!, ref: m[2]! } : null
 }
 
-/**
- * 照一份已經提交的報告寫正文的輸入（moreText 與從報告重寫共用）：<report> 是那一份的摘要與經過，<results> 是那一份原本的。
- * 報告有 input（玩家的原話；成人場景結束是整場說過的話）就原樣帶 report.input，和第一次寫正文一樣（FIX-scene-said；dev/adr/0079）。
- * 報告有 narration.story（玩家在畫面上剛讀到的那段內容文字）就原樣帶 story（<story>），和第一次寫正文一樣（0cn；dev/adr/0091）。
- * 報告有 narration.next（這一步之後才會發生的事）就原樣帶 report.next，和第一次寫正文一樣（0e1；dev/adr/0101）。
- * 報告記了 narration.outside（寫的當時留在內海外面的隊友）就照它，不照現在的狀態算（v0.1.8 R1；dev/adr/0148）；沒記的（舊存檔）照現在的狀態。
- */
-function reportNarrateInput(report: Report, mode: string): NarrateInput {
-  const adult = report.adult === true
-  return {
-    mode,
-    report: {
-      kind: report.kind, ...(report.action ? { action: report.action } : {}), ...(report.input ? { input: report.input } : {}), outcome: report.outcome.result, summary: report.outcome.summary,
-      party: clone(report.party), timeline: clipBeats(report.timeline.map((b) => b.text)), ...(adult ? { adult: true } : {}),
-      ...nextPart(report.narration?.next),
-    },
-    results: [...(report.narration?.results ?? [])],
-    // 前文只到這一份之前：它自己的舊正文與之後發生的事不進「上一段」與「之後」（r54 R1-3）
-    at: report.id,
-    ...storyPart(report.narration?.story),
-    ...(report.narration?.outside ? { outside: [...report.narration.outside] } : {}),
-  }
-}
-
 /** 續寫、重寫寫回去的「沒過格式檢查」（EP (c)）：重寫照這一次的；續寫是前一段的加上這一段的（去重）。都沒有是空物件。 */
 function moreUnchecked(mode: MoreTextMode, before: string[] | undefined, now: string[] | undefined): { unchecked?: string[] } {
   // 續寫就是在補斷在半路的那一段：舊的「可能沒寫完」不留
@@ -2998,6 +2972,8 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
       ...(t.covers !== undefined ? { covers: clone(t.covers) } : {}),
       // 寫的當時留在內海外面的隊友跟著正文（v0.1.8 R1）
       ...(t.outside !== undefined ? { outside: [...t.outside] } : {}),
+      // 那時網內的地點與跨界也是（v0.1.8 F3）
+      ...(t.net !== undefined ? { net: clone(t.net) } : {}),
     }
     // 沒過格式檢查的記號跟著正文（EP (c)）
     if (t.text !== undefined) {

@@ -6563,3 +6563,28 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5086 | 簽約的旗標和正式內容立的是同一個（`pth_idol_signed`）；簽了的主角唱不了「唱出來」，隊友照唱 | v0.1.8 G12 | `engine/tests/features/fix-v018-g12.test.ts` |
 | 5087 | 隊上有人會、選的是片，素材庫才有「唱出來」；預估的數字和唱完的一致；沒有人會時右欄不變 | v0.1.8 G12 | `ui/tests/media/fix-v018-g12-sing.test.ts` |
 | 5088 | 先看哪一位中間人問引擎的 `firstFixer`，結果和以前一樣 | v0.1.8 G12 | `ui/tests/media/fix-v018-g12-sing.test.ts` |
+| 5089 | 保底事件還沒答過，隔一天條件成立時再保證遇到 | v0.1.8 F1 | `engine/tests/features/fix-v018-f1-again.test.ts` |
+| 5090 | 內建的保底事件都不走這一條 | v0.1.8 F1 | `engine/tests/features/fix-v018-f1-again.test.ts` |
+| 5091 | 「任一」的任務點，做完一條其餘的收起來 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5092 | 失敗的句子與失敗之後能不能再試分開寫 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5093 | 寫事件的請求講後面哪幾件看它的成功或失敗 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5094 | 整組檢查提醒接不下去的與好感不夠的，不擋也不回送 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5095 | 任務設計師的請求講人與主角在哪；一段目錄只有一個結尾 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
+| 5096 | 失敗之後「可以再試」「算做完」「結局」選得到，和失敗的句子分開 | v0.1.8 F1 | `ui/tests/editor/fix-v018-f1-retry-ui.test.ts` |
+| 5097 | 學費畫的是真的會扣的那一種錢，付過之後不再列付法 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5098 | 隊上有人會手術，擋下的原因是地點，不是「還沒有學會」 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5099 | 迷宮館不借構裝給沒有甲板的人 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5100 | 內海修構裝的用法照選的對象判斷 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5101 | 引擎隨機抽的技能，說明寫隨機 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5102 | 請教畫的是真的會扣的那一種錢；付過之後不列付法 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5103 | 車裡不能超過架上剩的與背包裡有的 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5104 | 自動跳出的視窗等戰鬥、戰敗、場景結束 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5105 | 世界包點整列等於按開關 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5106 | 選了對象之後用不上的用法灰掉、寫原因 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5107 | 紀錄上展開的小選單，回退之後收起來 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5108 | 內建委託寫了首領的那一場，一個人去首領也在 | v0.1.8 | `engine/tests/features/fix-v018-boss-order.test.ts` |
+| 5109 | 重寫、續寫的請求和第一次寫的一樣齊 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5110 | 網內的地點與跨界記在報告上 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5111 | 留在內海外面的隊友，場景層不帶他的人物設定 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5112 | 地點概況同一句只送一次 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5113 | 人就在這一塊時說得出他在哪 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |

@@ -7,14 +7,14 @@
 // 要 judge 的（NPC 互動、事件的「我要做別的」）不走這條，走自己的鏈（free_action）。
 
 import type { Kernel } from '../core/kernel'
-import type { ActorId, GameState, ReportDraft } from '../core/types'
+import type { ActorId, GameState, ReportDraft, ReportNarration } from '../core/types'
 import { clone } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import { fromMinutes, toMinutes } from '../core/util/time'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { bystandersPart, nextPart, outsideField, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
+import { bystandersPart, nextPart, proseFields, recordFields, relateCastAnswers, storyPart } from './ai/freeAction'
 import { afterStateOf, draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, inNetNow, leftOutside, narrateFrame, peopleFor, staysOut } from './ai/people'
 import { lineOfReport, msgOpener } from './ai/flow'
@@ -68,7 +68,7 @@ export interface NarratedInput {
  * 睡一覺的報告多一個鍵 wake（0ht；中午睡也寫「醒來天亮了」）：醒來的時刻與時段「第 3 天 15:00，下午」（睡之前的時間加上草稿的 time 變更；
  * 請求的 here 是睡之前的時刻）。定案的結果（睡覺那一句）也帶「醒來時是下午」。只有睡一覺的報告有；別的報告請求不變。
  */
-function wakePart(state: GameState, draft: ReportDraft): { wake?: string } {
+export function wakePart(state: GameState, draft: Pick<ReportDraft, 'action' | 'changes'>): { wake?: string } {
   if (draft.action !== 'rest.sleep' || !state.time) return {}
   const slept = draft.changes.reduce((sum, c) => (c.op === 'time' && typeof c.minutes === 'number' ? sum + c.minutes : sum), 0)
   const row = hereTimeRow({ ...state, time: fromMinutes(toMinutes(state.time) + slept) })
@@ -87,6 +87,10 @@ export function outsideOf(k: Kernel, state: GameState, draft: ReportDraft): Acto
   const into = draft.launch?.find((l) => (NET_ACTIVITIES as readonly string[]).includes(l.kind))
   return into ? staysOut(at, isRecord(into.setup) ? into.setup.party : undefined) : []
 }
+
+/** 一份草稿的 recordFields：名單與地點和它的寫正文請求同一份（outsideOf、draftNetOf）。 */
+export const recordDraft = (ctx: Pick<ChainCtx, 'k' | 'state' | 'settings'>, draft: ReportDraft): Pick<ReportNarration, 'outside' | 'net'> =>
+  recordFields(ctx, draft, { outside: () => outsideOf(ctx.k, ctx.state, draft), net: () => draftNetOf(ctx.k, ctx.state, draft, null) })
 
 /** 對象可能在別處的報告（action 的開頭）：委託結束（出過場的人）、輿論戰（對手）。 */
 const AWAY_ACTIONS: readonly string[] = ['commission.', 'opinion.']
@@ -206,7 +210,7 @@ export function narratedChain(withGate = false): ChainDef {
         if (gated.launch.length > 0) out.launch = clone(gated.launch)
         else delete out.launch
       }
-      const wrote = { ...proseFields(text), ...outsideField(ctx, draft, () => outsideOf(ctx.k, ctx.state, draft)) }
+      const wrote = { ...proseFields(text), ...recordDraft(ctx, draft) }
       if (Object.keys(wrote).length > 0) out.narration = { ...out.narration, ...wrote }
       return out
     },

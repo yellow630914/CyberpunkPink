@@ -34,11 +34,12 @@ describe('不變式 5084、5085：singers', () => {
   it('夥伴唱：人氣記在她身上，主角的不動，訂閱是頻道共用的那一個', () => {
     const g = world()
     const f = Object.keys((g.state.ext.media as { footage: Record<string, unknown> }).footage)[0]!
-    give(g, [{ op: 'media.clip', clip: { title: '片', angle: 'documentary', from: [f], intro: '', quality: 3, types: ['battle'], involves: { factions: [], people: [] }, celebrity: false, self: false, adult: false, forged: false, exclusive: true, draw: 4, trust: 3, risk: 2, uses: 2, made_at: toMinutes(g.state.time) } }])
+    give(g, [{ op: 'media.clip', clip: { title: '片', angle: 'documentary', from: [f], intro: '雨夜的碼頭，兩個人對峙。', quality: 3, types: ['battle'], involves: { factions: [], people: [] }, celebrity: false, self: false, adult: false, forged: false, exclusive: true, draw: 4, trust: 3, risk: 2, uses: 2, made_at: toMinutes(g.state.time) } }])
     const ref = Object.keys((g.state.ext.media as { clips: Record<string, unknown> }).clips)[0]!
     const subs = meterOf(g.k, g.state, 'subs')
     const r = g.commit(singOut(g.k, g.state, { ref, who: 'star' }))[0]!
     expect(r.actor).toBe('star')
+    expect(r.narration!.story).toEqual(['「片」這支片的內容：雨夜的碼頭，兩個人對峙。'])
     expect([meterOf(g.k, g.state, 'popularity', 'star'), meterOf(g.k, g.state, 'popularity', g.state.pc!)]).toEqual([2, 0])
     expect(meterOf(g.k, g.state, 'subs')).toBe(subs + 8)
   })

@@ -132,7 +132,7 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
       ...effects.map(effectOf), { kind: 'flag', key: flagOf(x.key), value: true }, { kind: 'flag', key: flagOf(x.key, side), value: true }, ...cluesOf(x.key, side),
     ]
     const optionOf = (o: SeriesOption, i: number): Rec => {
-      // 先不要：不立旗標、不揭線索。事件還開著，過了那一組的 repeat_days 再從隨機池遇到（和「做別的」同一條路）
+      // 先不要：不立旗標、不揭線索。事件還開著，隔一天條件成立時再保證遇到（導演的 answerFlags；和「做別的」同一條路）
       if (o.later === true && !once) return { id: `o${i + 1}`, text: o.text, outcomes: { any: [] } }
       const checked = o.check.skill !== '', cost = optionCost(o)
       return {

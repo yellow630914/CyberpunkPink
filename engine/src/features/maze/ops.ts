@@ -85,6 +85,12 @@ function rentalOf(state: GameState, actor: ActorId): string | undefined {
   return isRecord(r) && isText(r.deck) ? r.deck : undefined
 }
 
+/**
+ * 這個人在這一組有沒有甲板可用：館方發甲板的組別人人都有；自己帶的組別看衍生數值 deck_grade（拆掉了、休養中、壞了是 0，構裝槽也是 0：
+ * 槽裡的東西——自己的、借的——都不算，deck/state.ts 的 deckOf）。沒有人定義 deck_grade 就不查。
+ */
+const deckReady = (k: Kernel, state: GameState, b: Pick<BracketDef, 'deck'>, id: ActorId): boolean => !!b.deck || !k.stats.hasStat('deck_grade') || k.stats.stat(state, id, 'deck_grade') > 0
+
 /** 館方借得出的比賽版（這一組 lend、kit 每一件內容都查得到、效果 deck_kit 有人登記）；借不出是空的。 */
 function lendKit(k: Kernel, b: BracketDef): string[] {
   if (!b.lend || !b.kit.length || !k.effects.has('deck_kit') || !k.content.hasKind('construct')) return []
@@ -93,13 +99,14 @@ function lendKit(k: Kernel, b: BracketDef): string[] {
 
 /**
  * 報名時要借比賽版的人（0ct 併入的 0i1 ①）：own 是 false 的組別是每一個人；其餘的組別是自己裝的構裝有不合這一組的（等級太高），或沒有一件能用的武器構裝的人。
- * 借不出（lendKit 是空的）時誰都不借。
+ * 借不出（lendKit 是空的）時誰都不借；沒有甲板可用的人不借（沒有槽，借了也用不了）。
  */
 export function lendTo(k: Kernel, state: GameState, b: BracketDef, party: readonly ActorId[]): ActorId[] {
   if (!lendKit(k, b).length) return []
-  if (!b.own) return [...party]
+  if (!b.own) return party.filter((id) => deckReady(k, state, b, id))
   const kit = new Set(b.kit)
   return party.filter((id) => {
+    if (!deckReady(k, state, b, id)) return false
     const mine = constructsOf(k, state, id)
     const bad = mine.some((c) => !kit.has(c.id) && c.grade > b.max_grade)
     const weapon = mine.some((c) => c.weapon && (kit.has(c.id) || c.grade <= b.max_grade))
@@ -124,15 +131,17 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   if (!state.party.some((id) => !!state.actors[id])) p.push('隊上沒有人，沒有人可以報名。')
   // 館方借比賽版的人（0ct）：他們用借的那一套，自己裝的不查
   const lent = new Set(lendTo(k, state, b, party))
+  // 沒有甲板可用的人：身上記著的構裝都沒有槽可以裝，不算能用、也不算帶進去
+  const decked = party.filter((id) => deckReady(k, state, b, id))
   const kitWeapon = lent.size > 0 && b.kit.some((id) => k.content.get('construct', id)?.class === 'weapon')
   // 迷宮館在網內（CYBERSPACE 8.2、2.3）：要先潛入，而且主角要有橋（沒有橋的隊友留在艙外）。沒有登記 dive 的世界（單獨測迷宮館）照舊不查
   if (k.activity.get(ACT_DIVE)) {
     if (!k.activity.active(state).some((a) => a.kind === ACT_DIVE)) p.push('迷宮館在網內：要先從接入點潛入，才報得了名。')
     if (state.pc && !isRecord(state.actors[state.pc]?.ext.bridge)) p.push(`${entryWho(state, state.pc)}沒有橋：沒有橋的人進不了內海。`)
     // 潛入中不能換構裝：這一組能用的武器構裝一件都沒有，報得進去也一場打不贏（M3 審查應修 4 的一併查）
-    if (party.length && k.activity.active(state).some((a) => a.kind === ACT_DIVE) && k.content.hasKind('construct')) {
+    if (decked.length && k.activity.active(state).some((a) => a.kind === ACT_DIVE) && k.content.hasKind('construct')) {
       const usable = (c: { id: string; grade: number; weapon: boolean }): boolean => c.weapon && (b.kit.includes(c.id) || (b.own && c.grade <= b.max_grade))
-      if (!party.some((id) => (lent.has(id) ? kitWeapon : constructsOf(k, state, id).some(usable)))) {
+      if (!decked.some((id) => (lent.has(id) ? kitWeapon : constructsOf(k, state, id).some(usable)))) {
         p.push(`${b.name}要有能用的武器構裝（${b.own ? `比賽版，或 ${roman(b.max_grade)} 級以下` : '比賽版'}）：隊上沒有人裝著。構裝是裝在甲板槽裡的武器、防護與工具，潛入中不能換，要先登出、把它裝好再來。`)
       }
     }
@@ -144,7 +153,7 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   if (burned.length) p.push(`${burned.map((id) => entryWho(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
   // 構裝：新手組只能用館方發的比賽版；公開組比賽版或自己的 I～II 級；無差別組不限
   const kit = new Set(b.kit)
-  for (const id of party) {
+  for (const id of decked) {
     if (lent.has(id)) continue
     const bad = constructsOf(k, state, id).filter((c) => !kit.has(c.id) && (!b.own || c.grade > b.max_grade))
     if (!bad.length) continue
@@ -153,7 +162,7 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
       : `${b.name}只能用比賽版構裝：${entryWho(state, id)}裝著${bad.map((c) => constructLabel(c.name)).join('、')}，不行。`)
   }
   // 甲板：沒有館方發的甲板（這一組一律租）就要自己有
-  if (!b.deck && party.length && k.stats.hasStat('deck_grade') && party.every((id) => k.stats.stat(state, id, 'deck_grade') <= 0)) p.push('隊上沒有人有甲板：這一組要用自己的甲板。')
+  if (party.length && !decked.length) p.push('隊上沒有人有甲板：這一組要用自己的甲板。')
   if (b.deck && !k.effects.has('deck_rental')) p.push('館方的比賽甲板還沒準備好（租甲板的功能沒有裝）。')
   return p
 }
@@ -164,7 +173,7 @@ export function brackets(k: Kernel, state: GameState): BracketRow[] {
   const rows: BracketRow[] = []
   for (const id of bracketIds(rules)) {
     const b = rules.brackets[id]!
-    const noDeck = !b.deck && k.stats.hasStat('deck_grade') ? partyOf(state).filter((a) => k.stats.stat(state, a, 'deck_grade') <= 0).map((a) => state.actors[a]!.name) : []
+    const noDeck = partyOf(state).filter((a) => !deckReady(k, state, b, a)).map((a) => state.actors[a]!.name)
     for (const g of b.grades) {
       const blocks = enterBlocks(k, state, id, g.grade)
       rows.push({ id, name: b.name, grade: g.grade, deposit: g.deposit, prize: g.prize, own: b.own, maxGrade: b.max_grade, ...(b.deck ? { deck: b.deck } : {}), ...(noDeck.length ? { noDeck } : {}), blocks, block: blocks.length ? blocks.join('') : null })

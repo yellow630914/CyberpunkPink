@@ -251,7 +251,7 @@ const PLAN_RULES = [
   `3. kind 二選一。quest 是任務：要走好幾步，最後有成功或失敗的結局。${DEFEAT_FACT}event 是事件：遇到一件事，做一次選擇。`,
   '4. moment 是事件什麼時候遇到。street：在街上走動時，填 block。facility：走進一間店時，填 block 與 facility。home：主角在家時，block 與 facility 寫空字串。lead：照前一件給的線索找過去，填 block。任務的 moment 寫空字串；block 與 facility 可以填主要的地點，沒有就寫空字串。time 列事件只在哪些時段遇到，空陣列是不限；在店裡的要和營業時間有重疊，lead 與任務寫空陣列。',
   '5. after 列要先做完哪幾件（寫 key，全部做完才開）；空陣列是一開始就能遇到，至少要有一件。on 是前一件的哪一種結果之後：any 成功失敗都可以，good 成功之後，bad 失敗之後；after 是空的就寫 any。',
-  '6. 分成功失敗的優先接在任務後面。事件裡玩家可能跑去做別的，要等很久才會再遇到，後面分成功失敗的就一直不開。',
+  '6. 分成功失敗的優先接在任務後面。事件裡玩家可能先跑去做別的，隔天才會再遇到，後面分成功失敗的就等到那時候。',
   '7. lead 的那一件剛好接在一件後面，affinity 寫 0，後面不接別的。',
   '8. affinity 是主角和主要人物的好感到多少才開，0 是不看。參考：20 剛熟，40 信得過，60～70 很親近。',
   '9. who 列登場的人，最多 4 位；沒有就寫空陣列。',
@@ -424,15 +424,39 @@ function questsText(quests: unknown): string {
   ].join('\n')).join('\n\n')
 }
 
-/** 這一批（<batch>）：一行「key：第幾件「標題」」，要寫 hint 的、後面有一件接在失敗之後的另外講。 */
+/**
+ * 這一件成功（或失敗）了，後面的每一件都走不到：回那幾件的 key；後面沒有別件、或還有走得到的是空的。
+ * 只看先後與成敗（別件的成敗兩種都可能），不看好感；全部的前置都走得到才算走得到。
+ */
+export function deadAfter(items: readonly SeriesPlanItem[], key: string, result: 'good' | 'bad'): string[] {
+  const before = (x: SeriesPlanItem): string[] => (Array.isArray(x.after) ? x.after : [])
+  const later = new Set<string>()
+  for (let n = -1; n !== later.size;) {
+    n = later.size
+    for (const x of items) if (x.key !== key && before(x).some((k) => k === key || later.has(k))) later.add(x.key)
+  }
+  const shut = new Set<string>()
+  for (let n = -1; n !== shut.size;) {
+    n = shut.size
+    for (const x of items) if (later.has(x.key) && before(x).some((k) => shut.has(k) || (k === key && x.on !== 'any' && x.on !== result))) shut.add(x.key)
+  }
+  return shut.size === later.size ? [...shut] : []
+}
+
+/** 這一批（<batch>）：一行「key：第幾件「標題」」，要寫 hint 的、後面哪幾件看它的成功或失敗的另外講。 */
 function batchText(plan: SeriesPlan, keys: readonly string[]): string {
   const items = itemsOf(plan)
   return keys.map((key) => {
     const i = items.findIndex((x) => x.key === key)
     if (i < 0) return key
+    const waits = (on: SeriesOn): string => items.flatMap((x, j) => (x.on === on && Array.isArray(x.after) && x.after.includes(key) ? [String(j + 1)] : [])).join('、')
+    const good = waits('good'), bad = waits('bad')
     const notes = [
       ...(items[i]!.moment === 'lead' ? ['要寫 hint'] : []),
-      ...(items.some((x) => x.on === 'bad' && Array.isArray(x.after) && x.after.includes(key)) ? ['後面有一件接在失敗之後，要有帶檢定的選項'] : []),
+      ...(good ? [`成功才開第 ${good} 件`] : []),
+      ...(bad ? [`失敗才開第 ${bad} 件，要有帶檢定的選項`] : []),
+      ...(good && deadAfter(items, key, 'bad').length > 0 ? ['失敗了後面全都走不到'] : []),
+      ...(bad && deadAfter(items, key, 'good').length > 0 ? ['成功了後面全都走不到'] : []),
     ]
     return `${key}：第 ${i + 1} 件「${items[i]!.title}」${notes.length > 0 ? `（${notes.join('；')}）` : ''}`
   }).join('\n')

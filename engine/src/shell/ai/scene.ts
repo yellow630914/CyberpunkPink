@@ -193,7 +193,9 @@ export interface SceneHere {
  * 那時現實的區與街區是身體躺著的地方，不是這一段發生的地方。ref 的描述沒有登記、或不是地點的略過。場景鍵跟著變（進出網內會重排）。
  */
 export function sceneHere(k: Kernel, state: GameState): SceneHere[] {
-  const net = netFrameOf(k, state).refs
+  const { refs: net, bare } = netFrameOf(k, state)
+  // 只知道在網內（舊存檔重寫）：身體躺著的地方不是這一段的地點
+  if (bare) return []
   if (net.length > 0) {
     const out: SceneHere[] = []
     for (const r of net) {
@@ -411,7 +413,8 @@ export function pickScene(inp: ScenePickInput): ScenePicked {
 
   // 同名的地點那一塊已經有的行（「樣子：…」）世界書不再寫一次（r53 丁）：整行逐字相同才拿掉，其餘原樣；整筆都重複就不放
   const lore = inp.lore.flatMap((h) => {
-    const has = new Set(places.filter((p) => p.name === h.name).flatMap((p) => p.lines))
+    // 世界書那一條的第一句寫「名字：內容」，地點那一塊寫「概況：內容」（v0.1.8 F3）：內容一字不差也算重複
+    const has = new Set(places.filter((p) => p.name === h.name).flatMap((p) => p.lines.flatMap((l) => [l, `${p.name}：${l.slice(l.indexOf('：') + 1)}`])))
     const text = has.size > 0 ? h.text.trim().split('\n').filter((l) => !has.has(l.trim())).join('\n') : h.text
     return text.trim() !== '' ? [{ ref: h.id, text: loreBlock({ name: h.name, text }) }] : []
   })

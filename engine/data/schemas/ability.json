@@ -1578,6 +1578,7 @@
           "persona": true,
           "cache_tag": "medkit",
           "implant_off": true,
+          "net_broken": true,
           "hp_max_pct": 60,
           "hp_min_pct": 10,
           "load_max_pct": 90,
@@ -3094,6 +3095,13 @@
               "round": "這一輪",
               "battle": "這一場"
             }
+          }
+        },
+        "net_broken": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "有破損的構裝",
+            "help": "只能是 true（內海）：net.fix 有東西可修。"
           }
         },
         "any": {

@@ -289,11 +289,11 @@ function fakeQuestDesign(req: AiRequest): Record<string, unknown> {
     const kinds = new Map((outline.beats ?? []).map((b) => [b.key, b.kind]))
     const nodes = ((input.keys ?? []) as string[]).map((key) => {
       const kind = kinds.get(key) ?? 'story'
-      const base = { key, text: '（假的服務商）你到了這裡。', check: noCheck(), fight: noFight(), options: [] as unknown[], success: '（假的服務商）事情辦完了。', fail: '', ends: '', fail_ends: '', ...scene() }
-      if (kind === 'check') return { ...base, check: { attr: firstId(req, '屬性'), skill: firstId(req, '基本功'), dc: 13 } }
-      if (kind === 'combat') return { ...base, fight: { foes: [{ en: firstId(req, '敵人'), n: 1 }], defeat: '' } }
+      const base = { key, text: '（假的服務商）你到了這裡。', check: noCheck(), fight: noFight(), options: [] as unknown[], success: '（假的服務商）事情辦完了。', fail: '', retry: false, ends: '', fail_ends: '', ...scene() }
+      if (kind === 'check') return { ...base, retry: true, check: { attr: firstId(req, '屬性'), skill: firstId(req, '基本功'), dc: 13 } }
+      if (kind === 'combat') return { ...base, retry: true, fight: { foes: [{ en: firstId(req, '敵人'), n: 1 }], defeat: '' } }
       if (kind === 'choice') {
-        const options = [1, 2].map((n) => ({ label: `（假的服務商）選項${kanji(n)}`, text: '', check: noCheck(), fight: noFight(), success: `（假的服務商）選了第${kanji(n)}個。`, fail: '', ends: '', fail_ends: '', ...scene() }))
+        const options = [1, 2].map((n) => ({ label: `（假的服務商）選項${kanji(n)}`, text: '', check: noCheck(), fight: noFight(), success: `（假的服務商）選了第${kanji(n)}個。`, fail: '', retry: false, ends: '', fail_ends: '', ...scene() }))
         return { ...base, success: '', options }
       }
       return base

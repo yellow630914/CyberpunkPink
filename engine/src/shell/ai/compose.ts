@@ -45,6 +45,7 @@ import { DEFAULT_LANGUAGE, fillVars } from './vars'
 import type { StComposed } from './stchat'
 import { ST_PREFILL_LEAD, composeSt, stActive } from './stchat'
 import { IMAGE_H5_RULE } from '../image/prompts'
+import { pastState } from '../past'
 import type { RecipeItem } from './recipe'
 import { dataBody, recipeData, sanitizeRecipeTune } from './recipe'
 import type { SceneBlock, SceneMemo, SceneMemoReader } from './scene'
@@ -344,8 +345,9 @@ export function composePrompt(
 
   const defaults = env?.defaults ?? EMPTY_PROMPT_DEFAULTS
   const set = env?.promptset ?? null
-  const state = beforeReport(env?.state, prompt.at)
-  const when = prompt.at !== undefined ? env?.state?.reports?.find((r) => r.id === prompt.at)?.time?.start : undefined
+  const written = prompt.at !== undefined ? env?.state?.reports?.find((r) => r.id === prompt.at) : undefined
+  const state = prompt.past && written && env?.k && env.state ? pastState(env.k, env.state, written) : beforeReport(env?.state, prompt.at)
+  const when = written?.time?.start
   const keys = target === def.id ? [def.id] : [target, def.id]
   const on = new Set(prompt.on ?? [])
   const pick = <T>(f: (key: string) => T | undefined): T | undefined => {
@@ -447,6 +449,12 @@ export function composePrompt(
     if (m && m.key === key) memo = m
   }
 
+  // 留在內海外面的隊友（v0.1.8 F3）：這一段沒有他們，場景層不帶他們的那一塊與世界書的條目（here、cast、gender 照寫）；是這一份的對象時照帶。
+  // 場景備忘裡還有他們的那一塊時不沿用備忘（整個重排）
+  const absent = (prompt.outside ?? []).filter((id) => !prompt.cast?.includes(id))
+  const absentNames = absent.flatMap((id) => state?.actors?.[id]?.name ?? [])
+  if (memo?.items.some((i) => i.kind === 'person' && absent.includes(i.ref))) memo = undefined
+
   // ---- 世界書（M7-context-core：開關 提示詞組 → 預設資料 → 關；長短 提示詞組 → 預設資料 → 寫正文 full、其他 brief）
   const scan = prompt.scan ?? prompt.sections.map(([, b]) => b).join('\n')
   const setLore = pick((k) => set?.tasks[k]?.lore)
@@ -478,7 +486,7 @@ export function composePrompt(
   const loreText = (list: LoreHit[]): string => list.map((h) => h.text.trim()).filter((t) => t !== '').join('\n\n')
   const loreConst = loreText(lore.filter((h) => h.status === 'constant' && !h.adult))
   const loreAdult = o.adult ? loreText(lore.filter((h) => h.status === 'constant' && h.adult)) : ''
-  const loreTrig = lore.filter((h) => h.status === 'triggered' && (!h.adult || o.adult) && h.text.trim() !== '')
+  const loreTrig = lore.filter((h) => h.status === 'triggered' && !absentNames.includes(h.name.trim()) && (!h.adult || o.adult) && h.text.trim() !== '')
 
   // ---- 注入配方的 <data>（場景層的三種不進來）
   let dataText = ''
@@ -490,7 +498,7 @@ export function composePrompt(
   let scene: ComposedPrompt['scene']
   if (env?.k && state && (sceneKinds || loreTrig.length > 0)) {
     const picked = pickScene({
-      k: env.k, state, task: def.id, target, adult: o.adult, recipe: recipe ?? [], tune, who: prompt.who ?? [],
+      k: env.k, state, task: def.id, target, adult: o.adult, recipe: recipe ?? [], tune, who: (prompt.who ?? []).filter((id) => !absent.includes(id)),
       ...(prompt.where ? { where: prompt.where } : {}), ...(prompt.factions ? { factions: prompt.factions } : {}),
       lore: loreTrig, sticky, ...(here ? { here } : {}),
     })

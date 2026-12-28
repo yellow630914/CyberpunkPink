@@ -97,6 +97,7 @@ export function tagsLine(tags: readonly string[]): string {
 
 export const STR = { type: 'string' } as const
 export const INT = { type: 'integer' } as const
+export const BOOL = { type: 'boolean' } as const
 export const enumOf = (values: readonly string[]): Record<string, unknown> => ({ type: 'string', enum: [...values] })
 export const timeSchema = (): Record<string, unknown> => ({ type: 'array', items: enumOf(SEGMENT_IDS) })
 const SCENE_KEYS = ['when', 'nature', 'role', 'partner', 'partner_gender'] as const
@@ -178,6 +179,8 @@ export function peopleText(catalog: DesignerCatalog, used: readonly unknown[] = 
 
 /** 打輸之後真的會發生什麼：寫失敗的結果與結局的階段都要知道（任務設計師的共用規則、系列的大綱）。 */
 export const DEFEAT_FACT = '任務裡打輸會先接敵方自己的戰敗事件，失敗的結果與結局只寫事情沒辦成。'
+/** 任務點上誰在場、主角在哪（引擎不搬人，也不移動主角）：任務設計師的共用規則。 */
+export const PRESENT_FACT = '任務點不會把人帶來：at 是他、或他在隊上才在場；做完任務點，主角留在原地。'
 
 // ---- 對目錄的檢查（只擋格式與引用，不夾值、不掃字）----
 

@@ -19,6 +19,7 @@ import type { Base } from '../../features/home'
 import { basesHere, furnDef, insideOf, readHome } from '../../features/home'
 import { CLASS_NAME as VEHICLE_CLASS_NAME, activeOf, modSlotsOf, readVehicles, vehicleEntry } from '../../features/vehicles'
 import { destination } from '../arrival'
+import { pastInfoOf } from '../past'
 import { awayNote } from '../whereabouts'
 import { castOfReport, lastStepOf, lineOfReport } from './flow'
 import { netFrameOf } from './net'
@@ -337,21 +338,23 @@ export function registerBuiltinData(k: Kernel): void {
       // 主角在網內（掛點 ai.net 回了地點；0cv）：先寫網內的地點（外到內）；有地點帶 ref（網內的區、深海、群落）時不寫區與街區（那是身體躺著、或潛入時走進來的地方，和場景層同一個規矩）
       const net = netFrameOf(k, s)
       const l = loc(s)
-      const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
+      // 重寫一份過去的報告時，換過地方、過了一陣子的照不準的幾行不寫（shell/past.ts）
+      const past = pastInfoOf(s)
+      const where = net.refs.length > 0 || net.bare ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const names = where !== '' ? placeNames(k, l) : ''
       // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
       const time = hereTimeRow(s)
       // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
       const team = hereTeamRow(s, k, q.outside, q.who)
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
-      const home = net.places.length > 0 || run ? [] : hereHomeRows(k, s, q.adult)
+      const home = net.places.length > 0 || run || past?.home === false ? [] : hereHomeRows(k, s, q.adult)
       const car = net.places.length > 0 ? undefined : hereVehicleRow(k, s, q.outside)
       // 物價（0hn）：現實世界的位置才有（在網內時不列）；人在副本裡時不列副本外的店價
       const price = net.places.length > 0 || run ? undefined : herePriceRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)
       const msg = msgRow(k, s, q.line?.msg)
-      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(car ? [car] : []), ...(msg ? [msg] : []), ...nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q), who: q.who, arranged: arrangedFor(k, s, q), ...(q.line?.msg ? { msg: q.line.msg } : {}) }).map((n) => `${NEAR_HEAD}${n}`)]
+      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(car ? [car] : []), ...(msg ? [msg] : []), ...(past?.crowd === false ? [] : nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q), who: q.who, arranged: arrangedFor(k, s, q), ...(q.line?.msg ? { msg: q.line.msg } : {}) })).map((n) => `${NEAR_HEAD}${n}`)]
     },
     // 身邊的人不佔上面那幾行的名額（v0.1.7 B4：固定的行一多，身邊就被截掉）；自己最多 BYSTANDERS_MAX 位，這一次涉及的人在前
     free: (row) => row.startsWith(NEAR_HEAD) || row.startsWith(MSG_HEAD),

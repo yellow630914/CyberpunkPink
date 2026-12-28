@@ -200,6 +200,8 @@ export interface NeedsDef {
   status_kind?: string | string[]
   /** 目標這一輪（round）／這一場（battle）過載過（M7-skill-mech-a K10，核心的 overloadedIn；牽著走、灌頂） */
   overloaded?: 'round' | 'battle'
+  /** true：目標有破損的構裝（內海；netcombat 寫在單位上的 ext.net：破損的槽，或少掉的傷害骰）——net.fix 有東西可修 */
+  net_broken?: true
   /** 幾組條件成立任何一組就算（「重傷，或疊著餘韻」）；每一組裡不能再寫 any */
   any?: Array<Omit<NeedsDef, 'any'>>
 }

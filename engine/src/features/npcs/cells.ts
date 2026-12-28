@@ -8,7 +8,7 @@
 
 import type { ContentEntry, GameState, GridCtx, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
 import { facilityRoomDef, gridHere, gridPeople, hash32, inFacilityRoom, isBlockMapHere, isFacilityMapKind, standCells, segmentDayOf, segmentOf } from '../../core'
-import { cityIds, hauntHere, meetsHere, npcOf, placeOf, resolveHaunt, whereIs } from './model'
+import { cityIds, hauntHere, meetsHere, npcOf, placeOf, resolveHaunt, whereIs, whereNow } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
 import { closedHoursNow } from './hours'
@@ -110,6 +110,32 @@ export function npcNear(k: Cx, state: GameState, id: string): boolean {
   return hauntHere(k, state).some((n) => n.id === id)
 }
 
+const rec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+/** 出沒的一筆寫的設施（標記或種類）是這一塊街區的哪一間：那一筆與名字。 */
+function facilityAt(k: Pick<Kernel, 'content'>, block: string, facility: string): { f?: Record<string, unknown>; name: string } {
+  const fac = k.content.get<ContentEntry & { facilities?: unknown }>('block', block)?.facilities
+  const all = rec(fac) ? fac : {}
+  const key = rec(all[facility]) ? facility : Object.keys(all).find((m) => rec(all[m]) && all[m].type === facility)
+  const f = key !== undefined ? all[key] : undefined
+  return { ...(rec(f) ? { f } : {}), name: rec(f) && typeof f.name === 'string' && f.name.trim() !== '' ? f.name : (key ?? facility) }
+}
+
+/** 他現在在哪的一句（v0.1.8 F3；注入資料 relations 的人不在場時）：「現在在<設施>（<區>・<街區>）」或「現在在<區>・<街區>的街上」；不在任何地方是 undefined。 */
+export function nowAtText(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): string | undefined {
+  const at = whereNow(k, state, id)
+  if (!at) return undefined
+  const nameIn = (kind: string, x: string): string => (k.content.hasKind(kind) ? k.content.get<ContentEntry & { name?: string }>(kind, x)?.name : undefined) ?? x
+  const place = `${nameIn('district', at.district)}・${nameIn('block', at.block)}`
+  return at.facility !== undefined ? `現在在${facilityAt(k, at.block, at.facility).name}（${place}）` : `現在在${place}的街上`
+}
+
+/** 主角在室內（店裡、宿舍棟……）、他在同一塊街區的街上（室內的圖看不到外面）：人脈寫他在這一塊，這裡說他在外面（v0.1.8 F3）；不是這個情形是 null。 */
+function outsideHere(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>): string | null {
+  if (!inFacilityRoom(k, state)) return null
+  const at = whereNow(k, state, n.id)
+  return at && at.facility === undefined && at.block === state.location.block ? `${n.name}在外面的街上：走出去找找。` : null
+}
+
 /**
  * 他在這一塊街區的某一間設施裡（街上的格子圖看不到室內的人）：回「<名>在<設施名>裡：走進去找找。」；店現在沒開寫「<名>在<設施名>裡，店現在沒開（營業時間：…）。」（0jj；營業時間和門口同一份）；不是這個情形是 null（0je：名冊寫「現在在這一塊（半夢…）」，說話面板不能寫不在這裡）。
  * 設施名照街區內容的設施（標記或種類）：和名冊的 whereNowView 同一個寫法。
@@ -117,26 +143,21 @@ export function npcNear(k: Cx, state: GameState, id: string): boolean {
 function inFacilityHere(k: Cx, state: GameState, id: string): string | null {
   const at = placeOf(k, state, id)
   if (!at || at.facility === undefined || at.block !== state.location.block) return null
-  const fac = k.content.get<ContentEntry & { facilities?: unknown }>('block', at.block)?.facilities
-  const rec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
-  const all = rec(fac) ? fac : {}
-  const key = rec(all[at.facility]) ? at.facility : Object.keys(all).find((m) => rec(all[m]) && all[m].type === at.facility)
-  const f = key !== undefined ? all[key] : undefined
-  const name = rec(f) && typeof f.name === 'string' && f.name.trim() !== '' ? f.name : (key ?? at.facility)
+  const { f, name } = facilityAt(k, at.block, at.facility)
   const who = npcOf(k, state, id)?.name ?? id
-  const closed = rec(f) ? closedHoursNow(k, state, f) : null
+  const closed = f ? closedHoursNow(k, state, f) : null
   return closed !== null ? `${who}在${name}裡，店現在沒開（營業時間：${closed}）。` : `${who}在${name}裡：走進去找找。`
 }
 
 /**
  * 現在不能當面對這個人做事的原因（給玩家看的完整句子）；可以是 null（互動、行動指定對象都問這一個）。
- * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「在這一塊裡，只是你現在看不到」（名冊寫他在這一塊，不能說不在；0iu-C）、不相鄰「在 N 格外：要站到對方旁邊才行」。
+ * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」（主角在室內、他在同一塊的街上寫「在外面的街上」）、看不到「在這一塊裡，只是你現在看不到」（名冊寫他在這一塊，不能說不在；0iu-C）、不相鄰「在 N 格外：要站到對方旁邊才行」。
  */
 export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>): string | null {
   if (state.party.includes(n.id)) return null
   if (gridHere(k, state) === null) return hauntHere(k, state).some((x) => x.id === n.id) ? null : `${n.name}不在這裡。`
   const p = gridPeople(k, state).find((x) => x.id === n.id)
-  if (!p) return inFacilityHere(k, state, n.id) ?? `${n.name}不在這裡。`
+  if (!p) return inFacilityHere(k, state, n.id) ?? outsideHere(k, state, n) ?? `${n.name}不在這裡。`
   // 約好在這一塊見面的人、任務要找的人：看不到也算在這裡，只是還沒走到旁邊（和附近的人同一份）
   if (!p.seen && !meetsHere(k, state, n.id) && !soughtIds(k, state).has(n.id)) return `${n.name}在這一塊裡，只是你現在看不到：走近一點找找。`
   if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到對方旁邊才行。`

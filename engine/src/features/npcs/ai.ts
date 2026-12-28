@@ -16,7 +16,7 @@ import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
 import { MEMORY_MERGE_QUEUE, MERGE_FORM, mateOutside, mentionedIn, plainMemory, recallForAi } from './memory'
-import { npcSame } from './cells'
+import { nowAtText, npcSame } from './cells'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, placeWhereMet, readNpcs } from './model'
 import type { Memory, Npc } from './model'
 import { relTags } from './rel'
@@ -293,7 +293,7 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   // ---- 注入配方的資料種類 ----
   k.prompts.data.define({
     id: 'relations', owner: OWNER, name: '和主角的關係',
-    // 這一次涉及的人，再接話裡提到的認識的人；提到的人不在這裡（或留在內海外面）時寫明不在場
+    // 這一次涉及的人，再接話裡提到的認識的人；提到的人不在這裡（或留在內海外面）時寫明不在場；不是隊友的先寫他現在在哪（v0.1.8 F3：只寫不在場，AI 替他編了不在這裡的理由）
     rows: (state, q) => {
       const out: string[] = []
       const said = mentionedIn(k, state, q.said).filter((id) => !q.who.includes(id))
@@ -303,7 +303,9 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
         if (!knows(state, id) || !npcOf(k, state, id)) continue
         const r = readNpcs(state).rel[id]!
         const tag = typeof r.rel === 'string' ? relTags(k).find((t) => t.id === r.rel)?.name ?? r.rel : ''
-        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}${said.includes(id) && away(id) ? '；不在場' : ''}`)
+        const gone = said.includes(id) && away(id)
+        const at = gone && !state.party.includes(id) ? nowAtText(k, state, id) : undefined
+        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}${at ? `；${at}` : ''}${gone ? '；不在場' : ''}`)
       }
       return out
     },

@@ -110,6 +110,8 @@ export interface BattlePickOption {
    * 兩個方向都用它：先選了目標，這一項只剩適用的選項（指揮無人機：攻擊型才要選敵人）；先選了選項，目標只剩 for 裡的（煙霧彈只能放在格子上）
    */
   for?: BattleTarget[]
+  /** 不在 for 裡的目標為什麼用不上這一項（一個目標一份原因）：選了那個目標時照樣列出來、灰掉寫原因；沒寫的目標就是不列 */
+  off?: Array<{ target: BattleTarget; blocks: string[] }>
   /** 給畫面的提示（花幾點、命中率……） */
   hint?: Record<string, unknown>
 }
@@ -138,6 +140,11 @@ export function pickApplies(option: BattlePickOption, target: BattleTarget | nul
   return !option.for || !target || option.for.some((t) => sameTarget(t, target))
 }
 
+/** 這個目標用不上這個選項的原因（off）；沒有寫原因、或還沒選目標是空的。 */
+export function pickOff(option: BattlePickOption, target: BattleTarget | null | undefined): string[] {
+  return (target && option.off?.find((x) => sameTarget(x.target, target))?.blocks) || []
+}
+
 /**
  * 照宣告看這一步選的東西齊不齊：回傳每一個問題（一條一句）；空的就是照宣告看沒有問題。
  * 畫面在送出之前用它提示玩家還缺什麼；核心不照它擋（行動的 run 才是依據）。
@@ -154,7 +161,8 @@ export function pickProblems(picks: readonly BattlePick[], target: BattleTarget 
       continue
     }
     const found = options.find((o) => o.value === value)
-    if (!found) out.push(`${p.label}：沒有這個選項。`)
+    const off = found ? [] : p.options.filter((o) => o.value === value).flatMap((o) => pickOff(o, target))
+    if (!found) out.push(...(off.length ? off : [`${p.label}：沒有這個選項。`]))
     else out.push(...found.blocks)
   }
   return out

@@ -108,6 +108,18 @@ export function surgeonBlock(k: Kernel, state: GameState, via: SurgeonKind, acto
   return selfPlaceProblem(k, state, rules, inv)
 }
 
+/**
+ * 現在有沒有人可以替這個人動刀（義體手術的入口）：站在診所就行；不在診所時，本人或隊上任何一個過得了 self_requires 的人來動，剩下的就是地點的原因。
+ * 一個會的人都沒有才是「還沒有學會」那一句。
+ */
+export function surgeryGate(k: Kernel, state: GameState, actor: ActorId): string | null {
+  if (clinicHere(k, state)) return null
+  const rules = cyberRules(k)
+  if (!selfListed(k, rules)) return '這裡沒有診所。'
+  const able = [actor, ...state.party].find((id) => !!state.actors[id] && selfConditionProblems(k, state, id, rules).length === 0)
+  return surgeonBlock(k, state, 'self', actor, able ?? actor, rules)
+}
+
 /** surgeons 的一項：一種動刀的人。block 是現在選不了的原因（能選是 null）。 */
 export interface SurgeonOption {
   id: SurgeonKind

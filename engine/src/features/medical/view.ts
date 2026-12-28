@@ -6,7 +6,7 @@ import { aidBlock, aidQuote } from './aid'
 import type { AidQuote } from './aid'
 import { clinicBlock, clinicQuote } from './clinic'
 import type { ClinicQuote } from './clinic'
-import { clinicHere, selfListed } from './common'
+import { clinicHere, selfConditionProblem, selfListed } from './common'
 import type { ClinicGrade } from './model'
 import { AIDED, TREATED, WOUND_RECOVERING, WOUND_NAME, hasCond, maxHpOf, medicalRules, woundsOf } from './model'
 import type { WoundPart } from './model'
@@ -15,6 +15,8 @@ import type { WoundSurgeryQuote, WoundVia } from './surgery'
 
 export interface ViewSurgeryOption {
   via: WoundVia
+  /** 自己動手術時是誰動刀（選的人會就他，不會就隊上會的人） */
+  by?: ActorId
   quote: WoundSurgeryQuote | null
   block: string | null
 }
@@ -53,13 +55,16 @@ export function medicalView(k: Kernel, state: GameState, opts: { by?: ActorId } 
   const rules = medicalRules(k)
   const by = opts.by ?? state.pc ?? state.party[0] ?? ''
   const selfOk = selfListed(k, rules)
+  // 自己動手術：選的人會就他，不會就隊上第一個會的人；都不會還是選的人（原因寫得出來）
+  const cutter = (selfOk ? [by, ...state.party] : []).find((id) => !!state.actors[id] && selfConditionProblem(k, state, id, rules) === null) ?? by
   const members: ViewMember[] = state.party.filter((id) => !!state.actors[id]).map((id) => {
     const a = state.actors[id]!
     const until = a.conditions.find((c) => c.id === WOUND_RECOVERING)?.until
     const wounds: ViewWound[] = woundsOf(state, id).map((part) => ({
       part, name: WOUND_NAME[part],
       options: (['clinic', ...(selfOk ? ['self'] : [])] as WoundVia[]).map((via) => ({
-        via, quote: woundSurgeryQuote(k, state, { target: id, part, via, by: via === 'self' ? by : undefined }), block: woundSurgeryBlock(k, state, { target: id, part, via, by: via === 'self' ? by : undefined }),
+        via, ...(via === 'self' ? { by: cutter } : {}),
+        quote: woundSurgeryQuote(k, state, { target: id, part, via, by: via === 'self' ? cutter : undefined }), block: woundSurgeryBlock(k, state, { target: id, part, via, by: via === 'self' ? cutter : undefined }),
       })),
     }))
     const doer = state.actors[by] ? by : id

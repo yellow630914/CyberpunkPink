@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 
@@ -13,6 +13,8 @@ const e = useEngine()
 const ui = useUi()
 const text = computed(() => e.textOf(props.reportId))
 const open = ref(false)
+// 開關跟著這一則的 id；回退之後一律收起來（剩下的那一則先前展開過的，不會變成最後一則時還開著）
+watch(() => [props.reportId, e.undoSeq, e.loadSeq], () => { open.value = false })
 const direction = ref('')
 const working = ref(false)
 const prev = ref<string | null>(null)
