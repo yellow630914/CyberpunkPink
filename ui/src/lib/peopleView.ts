@@ -241,11 +241,13 @@ export interface MemberRow {
   fixed: boolean
   inParty: boolean
 }
-export function memberRows(rows: RosterRow[], npcOf: (id: string) => Npc | null, look: PeopleLook): MemberRow[] {
+export function memberRows(rows: RosterRow[], npcOf: (id: string) => Npc | null, look: PeopleLook, pathsOf?: (id: string) => Parameters<typeof pathLabels>[0]): MemberRow[] {
   return rows.map((r) => {
-    const n = npcOf(r.id)
+    // 路數與階數照那個人身上的（花歷練點升上去的也算）；身上沒有才看人物資料
+    const own = pathsOf?.(r.id) ?? []
+    const paths = own.length ? own : npcOf(r.id)?.paths
     return {
-      id: r.id, name: r.name, paths: n ? pathLabels(n.paths, look) : [`主職 ${r.main_tier} 階`], busy: r.busy, status: r.busy.length ? '沒空' : '有空',
+      id: r.id, name: r.name, paths: paths ? pathLabels(paths, look) : [`主職 ${r.main_tier} 階`], busy: r.busy, status: r.busy.length ? '沒空' : '有空',
       payText: r.pay === 'fee' ? '出場費' : '分紅', payAmount: r.pay === 'fee' ? r.fee : null, weekly: r.weekly, loyalty: r.loyalty, reliability: r.reliability, fixed: r.fixed, inParty: r.in_party,
     }
   })

@@ -315,7 +315,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
   .bt-top { gap: var(--space-2) var(--space-3); }
   .bt-field.m .bt-row .num { display: inline; font-size: var(--fs-tiny); min-width: 0; }
   .bt-field.m .bt-nm b { font-size: var(--fs-xs); }
-  .bt-out { padding: var(--space-2); gap: 3px; }
+  .bt-out { padding: var(--space-2); gap: var(--space-1); }
   .bt-out.slim { padding: var(--space-1) var(--space-2); }
   .bt-out.slim .bt-nm { flex-flow: row wrap; gap: 0 var(--space-2); }
   .bt-lower .bt-btns .btn { min-height: 40px; }

@@ -359,8 +359,7 @@ const hereOpts = computed<HereOption[]>(() => {
   // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
   // 人在牆外時引擎的格子是網內的地圖（閘門、節點、入口），那些動作在子網頁與牆外的頁面上做；主畫面不列，免得按了沒接上（0il ①）
   if (netPlace.value) return []
-  // 修理構裝：格子上的那一項只看主角，隊友身上有修得了的也能打開（v0.1.8 G9 甲 8）
-  const items = hereItems(grid.value).map(x => (x.id === 'netcombat.repair' ? { ...x, reason: e.repair.entryBlock() } : x))
+  const items = hereItems(grid.value)
   const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
   const mine0: HereOption[] = items.map(i => ({ id: i.id, name: useLabel(i.name, !!w.value.room), reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設的排第一）：直接睡，睡在哪與能不能睡是引擎的
@@ -380,8 +379,8 @@ const hereOpts = computed<HereOption[]>(() => {
   const craftHere = e.craft.here()
   // 進行中的活動（拍賣……）擋住的別的入口：灰掉、原因是引擎的那一句（blockOf）
   if (craftHere) extra.push({ id: 'craft', name: `組裝（${craftHere.name}）`, sub: '設計圖、零件、換零件、拆解', reason: e.blockOf('commit:craft.assemble'), run: () => ui.openRoot('craft') })
-  // 機構的課（引擎的 teachOptions：腳下的設施教的基本功）：有課才多一項「上課」
-  if (e.training.options().length) extra.push({ id: 'lesson', name: '上課', sub: `基本功 ${e.training.limits().facilityMax} 級以內`, reason: e.blockOf('commit:ability.lesson'), run: () => ui.openRoot('lesson') })
+  // 機構的課（引擎的 teachOptions：腳下的設施教的基本功）：主角或隊友有課可上才多一項「上課」
+  if (e.training.students().some(s => e.training.options({ actor: s.id }).length)) extra.push({ id: 'lesson', name: '上課', sub: `基本功 ${e.training.limits().facilityMax} 級以內`, reason: e.blockOf('commit:ability.lesson'), run: () => ui.openRoot('lesson') })
   // 同人社團的委託台（設施種類帶 unreg_desk）：訂做與取貨
   const desk = e.unreg.desk()
   if (desk) extra.push(deskOption(desk, () => ui.openRoot('partorder'), e.blockOf('commit:unreg.order')))

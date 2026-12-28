@@ -9,7 +9,7 @@ import { BATTLE_SLOTS, BURST_TAG, BattleBlocked, WOUND_PARTS, coverAt, gradeDice
 import { aiDefsOf, registerAiStance } from './ai'
 import type { Layer } from './column'
 import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column'
-import { companionAbilities, hasOwnRecord, pathRows } from './companion'
+import { companionAbilities, pathRows } from './companion'
 import { endChanges, favorLines } from './end'
 import { needsBlocks, rangeBlock, whenBlocks, heldGun } from './conditions'
 import { applySet, withStop } from './format'
@@ -965,8 +965,8 @@ export function registerBattle(k: Kernel): void {
   // 單位剛組好：照開打那一刻填上裝著的技能與每棵樹的階；已經有資料的單位不動
   k.battle.on('unit.ready', OWNER, ({ run, unit }) => {
     if (!isRec(unit.ext.abilities) && unit.actor) {
-      // 夥伴（有 ext.paths、沒有自己的學習紀錄）：路數那棵樹、階數以內的全部算裝著（G4）；其他人照自己學的與裝的
-      const mate = hasOwnRecord(run.state, unit.actor) ? undefined : companionAbilities(run.k, run.state, unit.actor)
+      // 夥伴（有 ext.paths）：路數那棵樹、階數以內的加上自己學的，全部算裝著（G4；ADR 0147）；其他人照自己學的與裝的
+      const mate = companionAbilities(k, run.state, unit.actor)
       if (mate) unit.ext.abilities = mate
       else {
         const mine = run.state.actors[unit.actor]?.ext.abilities

@@ -4,6 +4,7 @@
 import type { ActorId, GameState, Kernel, ReportDraft } from '../../core'
 import { clone } from '../../core'
 import { abilityEntry, bridgeClosedFor, isNightId } from './outside'
+import { companionAbilities, givenTier, slotOf, spentTier, treeSpent } from './companion'
 import type { AbilityEntry, AbilityState, Category, Lesson, LessonFrom, PathEntry, PreparedEntry } from './types'
 import { CATEGORIES, CATEGORY_NAME, TREE_XP } from './types'
 
@@ -57,18 +58,22 @@ export function treeTierOf(spent: number): number {
 }
 
 export function treeTier(_k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, path: string): number {
-  return treeTierOf(abilitiesOf(state, actor).spent[path] ?? 0)
+  return spentTier(state, actor, path)
 }
 
 /**
  * 這棵樹的第 tier 階共鳴現在生效嗎：樹開到那一階、而且橋裡裝著這棵樹的招牌（和戰鬥裡 mods.ts 的算法同一條：沒裝招牌不生效）。
  * 介面標「生效中」問它，不自己拿樹階比。
  */
-export function resonanceOn(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, path: string, tier: number): boolean {
+export function resonanceOn(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, path: string, tier: number): boolean {
   const p = k.content.get<PathEntry>('path', path)
   if (!p) return false
-  return abilitiesOf(state, actor).equipped.includes(p.signature) && tier <= treeTier(k, state, actor, path)
+  return heldOf(k, state, actor, 'equipped').includes(p.signature) && tier <= treeTier(k, state, actor, path)
 }
+
+/** 學會的或裝著的：夥伴加上路數階數以內的（companion.ts），主角是自己的紀錄。 */
+const heldOf = (k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, key: 'learned' | 'equipped'): string[] =>
+  (actor === state.pc ? undefined : companionAbilities(k, state, actor)?.equipped) ?? abilitiesOf(state, actor)[key]
 
 /** 夥伴與名冊上的人每一種職能學得到幾階（CORE_RULES 6.3 節、SKILLS 1.3 節）；沒寫、寫壞的職能照最低的。 */
 export const SLOT_TIER_MAX: Readonly<Record<string, number>> = { main: 5, sub: 3, third: 2 }
@@ -82,33 +87,48 @@ function slotBlock(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId,
   if (actor === state.pc) return null
   const me = state.actors[actor]
   const tree = k.content.get<PathEntry>('path', ab.path)?.name ?? ab.path
-  const rows = (Array.isArray(me?.ext.paths) ? (me!.ext.paths as unknown[]) : []).filter((r): r is { path: string; slot?: unknown } => isRec(r) && r.path === ab.path)
-  if (rows.length === 0) return `${me?.name ?? actor}的職能裡沒有${tree}，學不了這棵樹的技能。`
-  const slots = rows.map((r) => (typeof r.slot === 'string' && Object.hasOwn(SLOT_TIER_MAX, r.slot) ? r.slot : 'third'))
-  const slot = slots.sort((a, b) => SLOT_TIER_MAX[b]! - SLOT_TIER_MAX[a]!)[0]!
-  return ab.tier > SLOT_TIER_MAX[slot]! ? `${tree}是${me!.name}的${SLOT_NAME[slot]}，最多學到 ${SLOT_TIER_MAX[slot]} 階。` : null
+  const row = slotOf(state, actor, ab.path)
+  if (!row) return `${me?.name ?? actor}的職能裡沒有${tree}，學不了這棵樹的技能。`
+  return ab.tier > row.max ? `${tree}是${me!.name}的${SLOT_NAME[row.slot]}，最多學到 ${row.max} 階。` : null
 }
 
 /** 敵人的招牌行動（標了 enemy）不能學、也不能裝進橋。 */
 const NOT_LEARNABLE = '這不是學得到的技能。'
 
+/**
+ * 夥伴的樹還停在本來那一階時，下一階開的門檻差幾點（那一階以內的都已經會了，沒有別的可以花）：學下一階的第一個技能時一起補上。
+ * 不是這個情況（主角、已經開過下一階、別的階）是 0。
+ */
+function openingGap(state: GameState, actor: ActorId, ab: Pick<AbilityEntry, 'path' | 'tier'>): number {
+  const given = givenTier(state, actor, ab.path)
+  if (given === undefined || ab.tier !== given + 1 || spentTier(state, actor, ab.path) !== given) return 0
+  return TREE_XP[given]! - treeSpent(state, actor, ab.path)
+}
+
+/** 這個人學這個技能要花幾點歷練點：技能寫的；夥伴學本來那一階的下一階，第一個最少花到那一階的門檻。 */
+export function learnCost(state: GameState, actor: ActorId, ab: Pick<AbilityEntry, 'path' | 'tier' | 'xp'>): number {
+  return Math.max(ab.xp, openingGap(state, actor, ab))
+}
+
 /** 現在學不學得到這個技能；學不到就回傳第一個原因（給玩家看的完整句子），學得到是 null。 */
-export function learnBlock(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, id: string): string | null {
+export function learnBlock(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, id: string): string | null {
   if (isNightId(id)) return abilityEntry(k, id) ? '夜課的技能要在夜課學，這裡只能裝上。' : '沒有這個技能。'
   const ab = abilityEntry(k, id)
   if (!ab) return '沒有這個技能。'
   if (ab.enemy) return NOT_LEARNABLE
   const mine = abilitiesOf(state, actor)
-  if (mine.learned.includes(id)) return '已經學會了。'
+  const learned = heldOf(k, state, actor, 'learned')
+  if (learned.includes(id)) return '已經學會了。'
   const out = slotBlock(k, state, actor, ab)
   if (out) return out
-  const spent = mine.spent[ab.path] ?? 0
-  if (treeTierOf(spent) < ab.tier) {
+  const spent = treeSpent(state, actor, ab.path)
+  if (spentTier(state, actor, ab.path) < ab.tier && openingGap(state, actor, ab) === 0) {
     const name = k.content.get<PathEntry>('path', ab.path)?.name ?? ab.path
     return `${name}這棵樹還沒開到 ${ab.tier} 階（要在這棵樹累計花 ${TREE_XP[ab.tier - 1]} 點，現在 ${spent} 點）。`
   }
-  if (ab.after && !mine.learned.includes(ab.after)) return `要先學會${abilityEntry(k, ab.after)?.name ?? ab.after}。`
-  if (mine.xp < ab.xp) return `歷練點不夠（要 ${ab.xp} 點，現在 ${mine.xp} 點）。`
+  if (ab.after && !learned.includes(ab.after)) return `要先學會${abilityEntry(k, ab.after)?.name ?? ab.after}。`
+  const cost = learnCost(state, actor, ab)
+  if (mine.xp < cost) return `歷練點不夠（要 ${cost} 點，現在 ${mine.xp} 點）。`
   return null
 }
 
@@ -119,13 +139,14 @@ export const reportOf = (state: GameState, actor: ActorId, action: string, value
 })
 
 /** 學一個技能：花歷練點、記進這棵樹的累計。不花遊戲時間。不能學就丟錯（訊息是那個原因）。 */
-export function learn(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, id: string): ReportDraft {
+export function learn(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, id: string): ReportDraft {
   const why = learnBlock(k, state, actor, id)
   if (why) throw new Error(why)
   const ab = k.content.require<AbilityEntry>('ability', id)
   const mine = abilitiesOf(state, actor)
-  const next: AbilityState = { ...mine, xp: mine.xp - ab.xp, learned: [...mine.learned, id], spent: { ...mine.spent, [ab.path]: (mine.spent[ab.path] ?? 0) + ab.xp } }
-  return reportOf(state, actor, 'ability.learn', next, `學會了${ab.name}（花 ${ab.xp} 點歷練點）。`, 'learned')
+  const cost = learnCost(state, actor, ab)
+  const next: AbilityState = { ...mine, xp: mine.xp - cost, learned: [...mine.learned, id], spent: { ...mine.spent, [ab.path]: (mine.spent[ab.path] ?? 0) + cost } }
+  return reportOf(state, actor, 'ability.learn', next, `${actor === state.pc ? '' : state.actors[actor]!.name}學會了${ab.name}（花 ${cost} 點歷練點）。`, 'learned')
 }
 
 /** 每一類容量的下限（CORE_RULES 6.4 節、CYBERWARE 7.1 節：任何一座橋的每一類最低 8）。 */

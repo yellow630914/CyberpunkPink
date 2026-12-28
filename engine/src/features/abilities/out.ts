@@ -9,6 +9,7 @@
 import type { ActorId, BattleRun, BattleUnit, CheckCtx, GameState, Kernel, ReportDraft, RollPart } from '../../core'
 import { clone } from '../../core'
 import { abilitiesOf, reportOf } from './learn'
+import { holdingOf } from './stats'
 import type { OutMod } from './types'
 import { OWNER } from './types'
 import { dataOf, isRec, tierIn, unitAbilities } from './unitdata'
@@ -19,14 +20,15 @@ const matches = (m: OutMod, ctx: Pick<CheckCtx, 'tags' | 'skill'>): boolean =>
   (!m.tags || m.tags.every((t) => ctx.tags.includes(t))) && (m.skill === undefined || ctx.skill === m.skill)
 
 /** 戰鬥外的檢定修正：開著的戰鬥外姿態、裝著的被動、預備好的（選了人的只對他）。 */
-export function outParts(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, ctx: CheckCtx): RollPart[] {
+export function outParts(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, ctx: CheckCtx): RollPart[] {
   if (state.battle || !state.actors[actor]) return []
   const mine = abilitiesOf(state, actor)
   const out: RollPart[] = []
   const push = (label: string, m: OutMod): void => {
     if (matches(m, ctx)) out.push({ label, value: m.value, source: 'skill' })
   }
-  for (const id of mine.equipped) {
+  // 夥伴路數階數以內的與自己學的都算裝著
+  for (const id of actor === state.pc ? mine.equipped : holdingOf(k, state, actor).equipped) {
     const ab = abilityEntry(k, id)
     const m = ab?.meat
     if (!ab || !m || m.pending) continue

@@ -6,6 +6,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { CAT_COLOR, CATEGORY_NAME, DOMAIN_NAME, KIND_NAME, LAYER_NAME, cardOf, gridOf, lanesOf, learnedGroups, listTrees, richText, useLine } from '../lib/skillView'
 import type { AbilitySource } from '../lib/skillView'
+import type { AbilityEntry } from '@engine/src/features/abilities'
 import NightClassPanel from './scene/NightClassPanel.vue'
 import { NIGHT_TREE } from '../lib/nightView'
 import { revealDetail } from '../lib/revealDetail'
@@ -18,10 +19,10 @@ import { revealDetail } from '../lib/revealDetail'
 const props = defineProps<{ tree?: string; skill?: string; source?: AbilitySource }>()
 const eng = useEngine()
 const ui = useUi()
-/** 讀哪裡：遊戲中是引擎的主角；建角時是建角草稿（NewGameScreen 的第 8 步給的，同一個版面） */
+/** 讀哪裡：遊戲中是引擎的主角；名冊上是那位夥伴（skills.sourceOf）；建角時是建角草稿（NewGameScreen 的第 8 步給的，同一個版面） */
 const src: AbilitySource = props.source ?? eng.skills
 
-const trees = computed(() => listTrees(src.paths(), src.abilities(), src.mine(), src.tierOf, src.treeXp))
+const trees = computed(() => listTrees(src.paths(), src.abilities(), src.mine(), src.tierOf, src.treeXp, src.tierMax))
 /** 左欄最上面的「已學會」總表（0lj-B）：treeId 是 LEARNED 時右邊列所有已學會的技能 */
 const LEARNED = '__learned__'
 const treeId = ref<string | null>(props.tree ?? null)
@@ -47,6 +48,7 @@ const after = computed(() => (sel.value?.after ? src.abilities().find((a) => a.i
 const xpMax = computed(() => src.treeXp[src.treeXp.length - 1] ?? 1)
 const progress = computed(() => ({ pct: `${Math.min(100, ((tree.value?.spent ?? 0) / xpMax.value) * 100)}%`, marks: src.treeXp.slice(1).map((x) => ({ x, left: `${(x / xpMax.value) * 100}%` })) }))
 const resonance = computed(() => (path.value?.resonance ?? []).map((r) => ({ ...r, on: src.resonanceOn(path.value!.id, r.tier) })))
+const costOf = (ab: AbilityEntry): number => src.costOf?.(ab) ?? ab.xp
 const catColor = (c: keyof typeof CAT_COLOR) => CAT_COLOR[c]
 
 function pickLearned() {
@@ -72,7 +74,7 @@ function learn() {
   const name = sel.value.name
   const why = src.learn(sel.value.id)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(src.forget ? `選了「${name}」。` : `學會了「${name}」。裝進橋在角色的「橋」分頁。`)
+  else ui.toast(src.forget ? `選了「${name}」。` : props.source ? `學會了「${name}」。` : `學會了「${name}」。裝進橋在角色的「橋」分頁。`)
 }
 function forget() {
   if (sel.value && src.forget) src.forget(sel.value.id)
@@ -129,7 +131,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
               <div v-for="(cell, ci) in r.cells" :key="ci" class="cell">
                 <button v-for="ab in cell" :key="ab.id" type="button" class="card" :class="cardFor(ab).state" :data-skill="ab.id" :data-state="cardFor(ab).state" :aria-pressed="sel?.id === ab.id" @click="pick(ab.id)">
                   <span class="ks">{{ cardFor(ab).kindShort }}</span><b>{{ ab.name }}</b><small>{{ cardFor(ab).kind }}・容量 {{ ab.cap }}</small>
-                  <em v-if="cardFor(ab).state === 'can'" class="cost mono">{{ ab.xp }}</em>
+                  <em v-if="cardFor(ab).state === 'can'" class="cost mono">{{ costOf(ab) }}</em>
                   <em v-if="cardFor(ab).state === 'learned'" class="cost mark-ok" data-learned-mark aria-label="已學會">✓</em>
                 </button>
               </div>
@@ -153,7 +155,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       <p class="txt"><template v-for="(s, i) in richText(sel.text)" :key="i"><b v-if="s.bold">{{ s.text }}</b><template v-else>{{ s.text }}</template></template></p>
       <div class="kv"><span>消耗</span><b data-use>{{ useLine(sel) }}</b></div>
       <div class="kv"><span>前置</span><b data-after>{{ after ? `${after.name}${mine.learned.includes(after.id) ? ' ✓' : ''}` : '沒有' }}</b></div>
-      <div class="kv"><span>花費</span><b class="mono" style="color: var(--ap)">{{ sel.xp }} 歷練點</b></div>
+      <div class="kv"><span>花費</span><b class="mono" style="color: var(--ap)">{{ costOf(sel) }} 歷練點</b></div>
       <ul class="lanes">
         <li v-for="l in lanes" :key="l.key" :class="{ dim: l.dim }" :data-lane="l.key" :data-dim="l.dim ? 'true' : 'false'"><b>{{ l.label }}</b><span class="lv">{{ l.level }}</span><span class="lt">{{ l.line }}</span><span v-for="(c, ci) in l.conds" :key="ci" class="lc" data-cond>{{ c }}</span></li>
       </ul>

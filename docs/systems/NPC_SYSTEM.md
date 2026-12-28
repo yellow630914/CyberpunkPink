@@ -699,7 +699,7 @@ AI 要用的時候走查詢工具 `get_relationship`（`memories ≤ 6`）或 `s
 | 拿什麼 | 一份分紅 | 出場費（每件委託）或一份分紅 |
 | 會不會死 | 只會在劇情裡死 | 預設不會；開了硬派選項才會（[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 8.2 節） |
 
-職能固定、不能換，升階由玩家用他們自己的歷練點決定（[CORE_RULES](CORE_RULES.md) 6.3 節、第 7 節）；技能配置不用玩家管。召集時顯示他在三個戰場各是強、中、弱、無；召集的規則在 [COMMISSIONS](COMMISSIONS.md) 6.1 節。
+職能固定、不能換，升階由玩家用他們自己的歷練點決定（[CORE_RULES](CORE_RULES.md) 6.3 節、第 7 節）；會的技能全部都帶著，配置不用玩家管。召集時顯示他在三個戰場各是強、中、弱、無；召集的規則在 [COMMISSIONS](COMMISSIONS.md) 6.1 節。
 
 ### 10.2 招募
 

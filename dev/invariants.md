@@ -6524,3 +6524,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5047 | S5 之前存的草稿照樣讀得進來 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
 | 5048 | 每一個重寫都有「想怎麼改」，寫的字原樣送出，附上一版 | v0.1.8 S5 | `ui/tests/editor/fix-v018-S5-design-ui.test.ts` |
 | 5049 | 時段、先不要、全部或任一都可以改 | v0.1.8 S5 | `ui/tests/editor/fix-v018-S5-design-ui.test.ts` |
+| 5050 | 夥伴學技能只會變多：路數階數以內的照樣算，加上自己學的 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5051 | 夥伴的樹從本來那一階的門檻起算：學下一階不必補回前面的 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5052 | 請教：隊上有人學得了，選單就有這一項；指定了別人就只看他 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5053 | 格子上的「修理構裝」看整隊：價錢是全隊的合計，有一個人修得了就能按 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5054 | 名冊上替夥伴學技能：扣那個人的歷練點、原本會的都還在；只列他的職能，價錢與擋下的原因是引擎的 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
+| 5055 | 隊上有別人（老師自己不算）才有選人那一列，預設主角 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
+| 5056 | 任務的戰鬥打輸，戰敗畫面的後果寫那條任務 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |

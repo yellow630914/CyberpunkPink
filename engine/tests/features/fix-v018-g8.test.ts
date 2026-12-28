@@ -206,11 +206,11 @@ describe('不變式 5027：主角以外的人學技能：只能在職能裡、�
 
   it('主職到 5 階、副職到 3 階、第三職到 2 階；職能以外的樹一個都不行', () => {
     expect(SLOT_TIER_MAX).toEqual({ main: 5, sub: 3, third: 2 })
-    expect([1, 2, 3, 4, 5].map((t) => why(state(), 'mei', main, t))).toEqual([null, null, null, null, null])
+    expect([1, 2, 3, 4, 5].map((t) => why(state(), 'mei', main, t))).toEqual(['已經學會了。', '已經學會了。', null, null, null])
     const s = `${treeName(sub)}是梅的副職，最多學到 3 階。`
-    expect([1, 2, 3, 4, 5].map((t) => why(state(), 'mei', sub, t))).toEqual([null, null, null, s, s])
+    expect([1, 2, 3, 4, 5].map((t) => why(state(), 'mei', sub, t))).toEqual(['已經學會了。', null, null, s, s])
     const t3 = `${treeName(third)}是梅的第三職，最多學到 2 階。`
-    expect([1, 2, 3].map((t) => why(state(), 'mei', third, t))).toEqual([null, null, t3])
+    expect([1, 2, 3].map((t) => why(state(), 'mei', third, t))).toEqual(['已經學會了。', null, t3])
     expect(why(state(), 'mei', none, 1)).toBe(`梅的職能裡沒有${treeName(none)}，學不了這棵樹的技能。`)
     expect(() => learn(g.k, state(), 'mei', byTier(none, 1).id as string)).toThrow(/的職能裡沒有/)
   })

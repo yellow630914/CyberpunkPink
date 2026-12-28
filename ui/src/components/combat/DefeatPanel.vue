@@ -32,7 +32,7 @@ const storyLive = computed(() => !!storyId.value && !!engine.liveOf(storyId.valu
 const glossary = computed(() => (cons.value ? glossaryFor(cons.value.now.lines, engine.contract.conditionText) : []))
 /** 這一件委託失敗會扣多少街頭信譽（引擎的規則值）；任務線的委託不是中間人的工作，不扣，沒有這一行 */
 const repLoss = computed(() => (engine.fixer.jobs().some((j) => j.commission.id === engine.defeatFlow.commission()?.id) ? engine.fixer.repFailed() : 0))
-const cons = computed(() => (v.value ? consequences(v.value, engine.defeatFlow.commission(), repLoss.value) : null))
+const cons = computed(() => (v.value ? consequences(v.value, engine.defeatFlow.commission(), repLoss.value, engine.defeatFlow.quest()) : null))
 const keptNote = computed(() => (v.value ? commissionKept(v.value, engine.defeatFlow.commission()) : null))
 const place = computed(() => engine.battlePlace())
 /** 內海的戰敗多顯示被定位、被扣線（引擎的 defeatView；現實是空的） */

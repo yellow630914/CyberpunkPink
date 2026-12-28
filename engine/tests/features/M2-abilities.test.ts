@@ -332,7 +332,7 @@ describe('增援：call_in 叫 pick[bench] 選的候補；沒有空格改做 fal
 // 2. 夥伴的技能（G4）
 // ===================================================================================================================
 
-describe('夥伴的技能（G4）：有 ext.paths、沒有自己的學習紀錄的角色，每條路數那棵樹、階數以內、不是 pending 的技能都算裝著', () => {
+describe('夥伴的技能（G4）：主角以外、有 ext.paths 的角色，每條路數那棵樹、階數以內、不是 pending 的技能都算裝著', () => {
   const paths = [{ path: 'tree', slot: 'main', tier: 2 }, { path: 'other', slot: 'sub', tier: 1 }]
   const mate = (ext: Rec) => makeActor({ id: 'mate', name: '夥伴', role: 'companion', ext })
   const withMate = (ext: Rec) => fight({ actors: [mate(ext)], allies: [me(), one({ actor: 'mate', weapon: 'pistol' }, 2)] })
@@ -348,7 +348,7 @@ describe('夥伴的技能（G4）：有 ext.paths、沒有自己的學習紀錄�
     expect(a.state.actors.mate!.ext.bridge).toBeUndefined()
   })
 
-  it('直接問：companionAbilities 給的清單與上面一樣；沒有 ext.paths、或有自己的學習紀錄的人不是夥伴（回傳 undefined）', () => {
+  it('直接問：companionAbilities 給的清單與上面一樣；沒有 ext.paths 的人不是夥伴（回傳 undefined）；自己學過的不會讓本來就會的不見', () => {
     const a = withMate({ paths })
     expect(companionAbilities(a.k, a.state, 'mate')!.equipped).toEqual(expect.arrayContaining(['sk_root', 'sk_c1', 'sk_c2', 'sk_other_root', 'sk_o1']))
     expect(companionAbilities(a.k, a.state, 'pc')).toBeUndefined()
@@ -356,8 +356,8 @@ describe('夥伴的技能（G4）：有 ext.paths、沒有自己的學習紀錄�
     expect(companionAbilities(b.k, b.state, 'mate')).toBeUndefined()
     expect((b.ally(2).ext.abilities as { equipped: string[] }).equipped).toEqual([])
     const own = withMate({ paths, abilities: { xp: 0, learned: ['sk_c1'], equipped: ['sk_c1'], spent: { tree: 0 } } })
-    expect(companionAbilities(own.k, own.state, 'mate')).toBeUndefined()
-    expect((own.ally(2).ext.abilities as { equipped: string[] }).equipped).toEqual(['sk_c1'])
+    expect(companionAbilities(own.k, own.state, 'mate')!.equipped).toEqual(companionAbilities(a.k, a.state, 'mate')!.equipped)
+    expect((own.ally(2).ext.abilities as { equipped: string[] }).equipped).toEqual((a.ally(2).ext.abilities as { equipped: string[] }).equipped)
   })
 
   it('壞掉的列略過、同一條路數取最高的階、階數夾在 1～5', () => {

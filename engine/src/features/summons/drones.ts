@@ -8,7 +8,7 @@
 
 import type { AttackResult, BattleOverlay, ContentEntry, BattleRun, BattleUnit, BattleView, BattleWeapon, DamageType } from '../../core'
 import type { DRONE_KINDS } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, attrMod, compareText, gradeDice, overlayAt, unitAt } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, attrMod, compareText, gradeDice, overlayAt, pathTierOf, unitAt } from '../../core'
 
 export const OWNER = 'summons'
 
@@ -104,16 +104,12 @@ const pilotPathId = (view: BattleView): string => {
   return typeof e?.pilot_path === 'string' && e.pilot_path ? e.pilot_path : 'pilot'
 }
 /**
- * 這個人的同步（連結量查表用）：主角與沒有角色的單位看基本功 sync；夥伴與名冊成員看機師路數的階（主或副取高；沒有這條路數是 0，同機甲的 pilotSync）。
+ * 這個人的同步（連結量查表用）：主角與沒有角色的單位看基本功 sync；夥伴與名冊成員看機師路數的階（主或副取高、花歷練點升上去的也算；沒有這條路數是 0，同機甲的 pilotSync）。
  */
 export const syncOf = (u: BattleUnit, view?: BattleView): number => {
   const a = view && u.actor && u.actor !== view.state.pc ? view.state.actors[u.actor] : undefined
   if (!view || !a) return Math.min(6, Math.max(0, Math.floor(u.skills.sync ?? 0)))
-  const raw = a.ext.paths
-  const path = pilotPathId(view)
-  let best = 0
-  if (Array.isArray(raw)) for (const r of raw) if (r && typeof r === 'object' && (r as { path?: unknown }).path === path && Number.isFinite(Number((r as { tier?: unknown }).tier))) best = Math.max(best, Math.floor(Number((r as { tier?: unknown }).tier)))
-  return Math.min(6, Math.max(0, best))
+  return Math.min(6, Math.max(0, pathTierOf(view.k, view.state, u.actor!, pilotPathId(view))))
 }
 
 /** 放出的種類帶的標籤：[種類]，支援型再加 support。 */

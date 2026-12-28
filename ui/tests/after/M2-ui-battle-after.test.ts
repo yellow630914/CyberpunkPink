@@ -311,14 +311,15 @@ describe('戰敗：接受之後面板關掉、不再擋；在副本裡算失敗�
 })
 
 describe('後果兩格：全是引擎 defeatView 的欄位', () => {
-  it('第一格：委託失敗或繼續、錢最多被拿多少、裝備；不演版的結果列在裡面；沒有在副本裡時寫「不在委託裡」', async () => {
+  it('第一格：委託失敗或繼續、錢最多被拿多少、裝備；不演版的結果列在裡面；不在副本裡時沒有委託那一列', async () => {
     const { e, pinia } = setup({ rules: { defeatView: 'skippable' } })
     await lose(e)
     e.defeatFlow.skip()
     const v = view(e)
     const c = consequences(v, e.defeatFlow.commission())
     expect(e.defeatFlow.commission()).toBeNull()
-    expect(c.now.rows[0]).toEqual({ k: '委託', v: '不在委託裡（事件算失敗）' })
+    expect(e.defeatFlow.quest()).toBeNull()
+    expect(c.now.rows.map((r) => r.k)).not.toContain('委託')
     expect(c.now.rows.find((r) => r.k === '現金')!.v).toContain(String(v.accept.money_max).replace(/(\d)(?=(\d{3})+$)/g, '$1,'))
     expect(c.now.rows.find((r) => r.k === '裝備與義體')!.v).toBe(v.accept.gear_taken ? '可能被拿走' : '不會被拿走')
     expect(c.now.lines).toEqual(v.accept.lines)

@@ -116,14 +116,18 @@ export function repairDraft(k: Kernel, state: GameState, actor: string, id?: str
   }
 }
 
-/** 站在有修理服務的設施上：列「修理構裝」（做不到的原因照 repairBlock）。 */
+/** 主角與隊上的隊友（主角在前）：在這裡修的是這些人身上的構裝。 */
+export const repairTeam = (state: GameState): string[] => [...new Set([...(state.pc ? [state.pc] : []), ...state.party])].filter((id) => !!state.actors[id])
+
+/** 站在有修理服務的設施上：列「修理構裝」，價錢是全隊要修的合計；有一個人修得了就能做，都不行時是第一個要修的人的原因（沒有人要修時是主角的）。 */
 export function installRepair(k: Kernel): void {
   k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {
     const st = ctx.state
     if (isNetMapKind(ctx.map.kind) || st.location.facility !== marker.id || !st.pc || !repairHere(k, st)) return []
-    const rows = repairRows(k, st, st.pc)
-    const cost = rows.reduce((n, r) => n + r.price, 0)
-    return [{ id: ACTION, name: cost > 0 ? `修理構裝（${formatAmount(cost)}）` : '修理構裝', block: repairBlock(k, st, st.pc) }]
+    const hurt = repairTeam(st).map((id) => ({ id, rows: repairRows(k, st, id) })).filter((x) => x.rows.length > 0)
+    const cost = hurt.flatMap((x) => x.rows).reduce((n, r) => n + r.price, 0)
+    const blocks = (hurt.length > 0 ? hurt.map((x) => x.id) : [st.pc]).map((id) => repairBlock(k, st, id))
+    return [{ id: ACTION, name: cost > 0 ? `修理構裝（${formatAmount(cost)}）` : '修理構裝', block: blocks.includes(null) ? null : blocks[0]! }]
   })
 }
 

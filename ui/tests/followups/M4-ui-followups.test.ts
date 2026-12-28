@@ -235,10 +235,12 @@ describe('修理構裝（netcombat 的 repairRows／repairDraft）', () => {
 
   it('不變式 5022：在隊上的隊友身上有破損也列出來、修得了；主角自己沒有要修的，格子那一項也打得開', async () => {
     const { e, pinia } = await setup({ at: 'F2' })
-    expect(e.repair.entryBlock()).toBe('身上沒有需要修的構裝。')
+    const use = () => e.world.grid()?.here.uses.find((u) => u.id === 'netcombat.repair')
+    expect(use()?.block).toBe('身上沒有需要修的構裝。')
     expect(e.commit({ summary: '隊友', changes: [{ op: 'actor.add', actor: makeActor({ id: 'm1', name: '小白' }) }, { op: 'party', id: 'm1' }, { op: 'actor.condition', id: 'm1', condition: 'net_broken' }] as Change[] })).toBeNull()
-    expect(e.world.grid()?.here.uses.find((u) => u.id === 'netcombat.repair')?.block).toBe('身上沒有需要修的構裝。') // 引擎那一項只看主角
-    expect(e.repair.entryBlock()).toBeNull()
+    // 引擎的那一項看整隊，按鈕上的價錢也是（v0.1.8 G10）
+    expect(use()?.block).toBeNull()
+    expect(use()?.name).toMatch(/^修理構裝（.+）$/)
     expect(e.repair.crew().map((c) => [c.id, c.me, c.rows.length])).toEqual([['m1', false, 1]])
     const dom = strip(await html(pinia, RepairDialog))
     expect(dom).toContain('小白')

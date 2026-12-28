@@ -24,7 +24,7 @@ export const LANES = [
   { key: 'opinion', domain: 'opinion', label: '輿論' },
 ] as const
 /**
- * 技能樹畫面讀的來源：遊戲中是主角（stores/engine.ts 的 skills），建角時是第 8 步的草稿（forget 才有「退掉」）。
+ * 技能樹畫面讀的來源：遊戲中是主角（stores/engine.ts 的 skills），名冊上是那位夥伴（skills.sourceOf），建角時是第 8 步的草稿（forget 才有「退掉」）。
  * 能不能學、原因、每棵樹開到幾階都是引擎的答案；畫面只編排。
  */
 export interface AbilitySource {
@@ -32,6 +32,10 @@ export interface AbilitySource {
   abilities: () => AbilityEntry[]
   mine: () => AbilityState
   tierOf: (path: string) => number
+  /** 這棵樹最多開到幾階（夥伴的職能有上限）；沒給是全部 */
+  tierMax?: (path: string) => number
+  /** 學這個技能要花幾點歷練點；沒給是技能寫的 */
+  costOf?: (ab: AbilityEntry) => number
   treeXp: readonly number[]
   resonanceOn: (path: string, tier: number) => boolean
   lock: () => string | null
@@ -170,19 +174,19 @@ export interface TreeView {
   tier: number
   /** 離下一階還差多少（滿階是 null） */
   toNext: number | null
-  /** 一點都沒花：變淡 */
+  /** 一點都沒花、也沒有會的：變淡 */
   dim: boolean
   abilities: AbilityEntry[]
 }
 
 /** 內容裡有的樹：沒有任何技能資料的路數不列。 */
-export function listTrees(paths: readonly PathEntry[], abilities: readonly AbilityEntry[], mine: AbilityState, tierOf: (path: string) => number, treeXp: readonly number[]): TreeView[] {
+export function listTrees(paths: readonly PathEntry[], abilities: readonly AbilityEntry[], mine: AbilityState, tierOf: (path: string) => number, treeXp: readonly number[], tierMax?: (path: string) => number): TreeView[] {
   return paths
     .map((p) => {
       const list = abilities.filter((a) => a.path === p.id)
       const spent = mine.spent[p.id] ?? 0
       const tier = tierOf(p.id)
-      return { id: p.id, name: p.name, tree: p.tree, category: p.category, signature: p.signature, spent, tier, toNext: treeXp[tier] === undefined ? null : treeXp[tier]! - spent, dim: spent === 0, abilities: list }
+      return { id: p.id, name: p.name, tree: p.tree, category: p.category, signature: p.signature, spent, tier, toNext: treeXp[tier] === undefined || tier >= (tierMax?.(p.id) ?? treeXp.length) ? null : treeXp[tier]! - spent, dim: spent === 0 && !list.some((a) => mine.learned.includes(a.id)), abilities: list }
     })
     .filter((t) => t.abilities.length > 0)
 }
@@ -190,7 +194,7 @@ export function listTrees(paths: readonly PathEntry[], abilities: readonly Abili
 /** 技能卡的狀態：學會了、可以學、條件不夠（引擎的原因）、那一階還沒開。tier 與 open 都是引擎給的數字。 */
 export function cardOf(ab: AbilityEntry, mine: AbilityState, openTier: number, why: string | null): CardView {
   const learned = mine.learned.includes(ab.id)
-  const locked = !learned && ab.tier > openTier
+  const locked = !learned && ab.tier > openTier && why !== null
   const state: CardView['state'] = learned ? 'learned' : locked ? 'locked' : why === null ? 'can' : 'blocked'
   return { id: ab.id, name: ab.name, kind: KIND_NAME[ab.kind] ?? ab.kind, kindShort: KIND_SHORT[ab.kind] ?? '', cap: ab.cap, xp: ab.xp, tier: ab.tier, layer: ab.layer, state, why: learned ? null : why, after: ab.after ?? null }
 }

@@ -33,13 +33,14 @@ import * as guidesFx from '@engine/src/features/guides'
 import { cityEventsView } from '@engine/src/features/cityevent'
 import { dressView as gearDressView } from '@engine/src/features/gear'
 import type { QuestMarkerSet } from '../lib/questView'
+import type { AbilitySource } from '../lib/skillView'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
 import { itemInfoOf, type InfoNames, type ItemInfo } from '../lib/itemInfo'
 import { brandName as infoBrandName } from '../lib/displayName'
 import { STEP_BROKEN, playerReason } from '../lib/refusal'
-import { abilitiesOf, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
+import { abilitiesOf, abilityView, learnCost, pathRows, pathSlot, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
@@ -78,7 +79,7 @@ import { AVATAR_GENDERS, AVATAR_PARTS, AVATAR_SAVES_MAX, AVATAR_TEXT_MAX, avatar
 import type { Avatar, AvatarOpts } from '@engine/src/features/deck'
 import type { SceneResult } from '@engine/src'
 import { setupFromEncounter } from '@engine/src/features/enemies'
-import { netBattleView, repairBlock as netRepairBlock, repairDraft as netRepairDraft, repairHere as netRepairHere, repairRows as netRepairRows } from '@engine/src/features/netcombat'
+import { netBattleView, repairBlock as netRepairBlock, repairDraft as netRepairDraft, repairHere as netRepairHere, repairRows as netRepairRows, repairTeam } from '@engine/src/features/netcombat'
 import type { RepairRow as NetRepairRow } from '@engine/src/features/netcombat'
 import { deckOf, deckView, equipDraft as deckEquipDraft, installBlock as deckInstallBlock, installDraft as deckInstallDraft, removeDraft as deckRemoveDraft, scriptsBlock as deckScriptsBlock, scriptsDraft as deckScriptsDraft, skinDraft as deckSkinDraft, deckExtOf } from '@engine/src/features/deck'
 import type { ConstructEntry, DeckView, ScriptEntry } from '@engine/src/features/deck'
@@ -1356,6 +1357,8 @@ export const useEngine = defineStore('engine', () => {
       const v = commissionView(game.k, game.state)
       return v ? { id: v.id, name: v.name, stage: v.stage, stages: v.stages } : null
     },
+    /** 這一場是哪一條任務線的任務點開的（引擎的 windowView：任務視窗還在等它做完）；不是是 null */
+    quest: (): string | null => { void state.value; const w = questFx.windowView(game.k, game.state); return w?.step === 'wait' ? w.quest_title : null },
   }
   // ---- 成人場景（M2-ui-scene、M4-ui-scene）：全部轉接 Game.sceneBegin／sceneStep／sceneFinish 與 features/scene、nightclass，畫面不算感載、契合、主動權、預覽，也不判斷能不能做 ----
   /** 這一場結束之後的那一份報告（scene.end）：戰報卡用；按「回去」之後清掉 */
@@ -1870,24 +1873,40 @@ export const useEngine = defineStore('engine', () => {
     /** 內容裡的路數與技能（照內容登錄表的順序） */
     paths: (): PathEntry[] => game.k.content.list<PathEntry>('path'),
     abilities: (): AbilityEntry[] => game.k.content.list<AbilityEntry>('ability'),
-    /** 歷練點、學會的、裝著的、每棵樹累計花的（沒有主角是空的）；who 是名冊上的夥伴，沒給是主角 */
-    mine: (who?: string) => { void state.value; return abilitiesOf(game.state, who ?? game.state.pc ?? '') },
+    /** 歷練點、學會的、裝著的、每棵樹累計花的（沒有主角是空的）；who 是名冊上的夥伴（引擎的 abilityView：路數本來就會的也算學會），沒給是主角 */
+    mine: (who?: string) => { void state.value; return abilityView(game.k, game.state, who ?? game.state.pc ?? '') },
     /** 這棵樹開到第幾階（引擎算） */
-    tierOf: (path: string): number => { void state.value; return treeTier(game.k, game.state, game.state.pc ?? '', path) },
+    tierOf: (path: string, who?: string): number => { void state.value; return treeTier(game.k, game.state, who ?? game.state.pc ?? '', path) },
+    /** 夥伴身上的每一條路數、職能、現在到幾階（花歷練點升上去的也算） */
+    pathsOf: (who: string): Array<{ path: string; slot: string; tier: number }> => { void state.value; return pathRows(game.state, who).map((p) => ({ path: p.path, slot: pathSlot(game.state, who, p.path)?.slot ?? '', tier: treeTier(game.k, game.state, who, p.path) })) },
+    /** 名冊上的夥伴的技能樹（AbilityTreeView 的來源）：只列他的職能，花他自己的歷練點；每棵樹最多到幾階、學一個要花幾點、擋下的原因都是引擎的 */
+    sourceOf: (who: string): AbilitySource => ({
+      paths: () => { void state.value; return skills.paths().filter((p) => pathSlot(game.state, who, p.id) !== undefined) },
+      abilities: () => skills.abilities(),
+      mine: () => skills.mine(who),
+      tierOf: (path) => skills.tierOf(path, who),
+      tierMax: (path) => pathSlot(game.state, who, path)?.max ?? TREE_XP.length,
+      treeXp: TREE_XP,
+      resonanceOn: (path, tier) => skills.resonanceOn(path, tier, who),
+      lock: () => null,
+      costOf: (ab) => { void state.value; return learnCost(game.state, who, ab) },
+      learnBlock: (id) => skills.learnBlock(id, who),
+      learn: (id) => skills.learn(id, who),
+    }),
     treeXp: TREE_XP,
     /** 這棵樹第 tier 階的共鳴現在生效嗎（引擎算：樹階到了、而且裝著這棵樹的招牌） */
-    resonanceOn: (path: string, tier: number): boolean => { void state.value; return resonanceOn(game.k, game.state, game.state.pc ?? '', path, tier) },
+    resonanceOn: (path: string, tier: number, who?: string): boolean => { void state.value; return resonanceOn(game.k, game.state, who ?? game.state.pc ?? '', path, tier) },
     /** 「要帶著……」的受詞（引擎的 statusSelectorPhrase：種類寫「任何一種控制類的狀態」，記號 tag:<字> 列出帶著它的狀態名） */
     statusPhrase: (sels: readonly string[]): string => statusSelectorPhrase(game.k.content, sels),
     /** 戰鬥中或等著選戰敗時整頁唯讀：引擎給的原因；可以動回傳 null */
     lock: (): string | null => { void state.value; return game.blockOf('commit:ability.equip') },
-    /** 現在學不學得到：先看整頁的鎖，再問引擎；可以學是 null */
-    learnBlock: (id: string): string | null => {
+    /** 現在學不學得到：先看整頁的鎖，再問引擎；可以學是 null。who 是名冊上的夥伴，沒給是主角 */
+    learnBlock: (id: string, who?: string): string | null => {
       void state.value
       if (game.state.pc === null) return NO_PC
-      return game.blockOf('commit:ability.learn') ?? abilityLearnBlock(game.k, game.state, game.state.pc, id)
+      return game.blockOf('commit:ability.learn') ?? abilityLearnBlock(game.k, game.state, who ?? game.state.pc, id)
     },
-    learn: (id: string): string | null => commitGear((pc) => abilityLearn(game.k, game.state, pc, id)),
+    learn: (id: string, who?: string): string | null => commitGear((pc) => abilityLearn(game.k, game.state, who ?? pc, id)),
     // ---- 基本功升級與洗點（CORE_RULES 7.2 節；features/abilities 的 train）：歷練點、花多少、能不能、原因都是引擎的；基本功的 who 是名冊上的夥伴（花他自己的歷練點），沒給是主角 ----
     /** 這項基本功現在幾級 */
     basicLevel: (skill: string, who?: string): number => { void state.value; return game.state.actors[who ?? game.state.pc ?? '']?.skills[skill] ?? 0 },
@@ -3651,11 +3670,13 @@ export const useEngine = defineStore('engine', () => {
 
   /** 請教與上課（引擎的 teachOptions、lessonDraft）：npc 是向人請教，facility 是去機構上課（不給是腳下的設施種類） */
   const training = {
-    options: (o: { npc?: string; facility?: string } = {}): TeachOption[] => ask(() => trainOptions(game.k, game.state, o), []),
+    /** 誰能來上課：主角與隊上的隊友（主角在前） */
+    students: (): Array<{ id: string; name: string }> => { void state.value; return repairTeam(game.state).map((id) => ({ id, name: personName(id) })) },
+    options: (o: { npc?: string; facility?: string; actor?: string } = {}): TeachOption[] => ask(() => trainOptions(game.k, game.state, o), []),
     block: (o: TrainOpts): string | null => ask(() => trainBlock(game.k, game.state, o), '現在上不了課。'),
     lesson: (o: TrainOpts): string | null => commitMade(() => trainDraft(game.k, game.state, o)),
     /** 向 NPC 學工藝（M4-craft-teach；基本功 0～2 級）：互動選單「請教」的 handoff 帶 also 時兩邊都列。學費、時段、擋住的原因全是引擎的 */
-    tutorOptions: (npc: string): TutorOption[] => ask(() => tutorOptionsFx(game.k, game.state, { npc }), []),
+    tutorOptions: (npc: string, who?: string): TutorOption[] => ask(() => tutorOptionsFx(game.k, game.state, { npc, ...(who !== undefined ? { who } : {}) }), []),
     tutorBlock: (o: TutorOpts): string | null => ask(() => tutorBlockFx(game.k, game.state, o), '現在上不了課。'),
     tutorLesson: (o: TutorOpts): string | null => commitMade(() => tutorDraftFx(game.k, game.state, o)),
     skillName: (id: string): string => game.k.content.get<{ id: string; name?: string }>('skill', id)?.name ?? id,
@@ -3760,21 +3781,13 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 修理構裝（M4-ui-followups；features/netcombat 的 repairRows／repairBlock／repairDraft）：站在有 repair_construct 的設施上才列；價錢與原因全是引擎的 ----
-  const repairCrew = (): string[] => [...(game.state.pc === null ? [] : [game.state.pc]), ...game.state.party.filter((id) => id !== game.state.pc)].filter((id) => !!game.state.actors[id])
   const repair = {
     /** 現在站的設施提供修理構裝嗎（設施種類的名字；不是 null） */
     here: (): string | null => ask(() => netRepairHere(game.k, game.state), null),
     /** 要修的人，一人一列：主角在前，加上隊上的隊友（和 craft.crew 同一批人）；身上沒有破損的不列 */
-    crew: (): Array<{ id: string; name: string; me: boolean; rows: NetRepairRow[] }> => ask(() => repairCrew().map((id) => ({ id, name: personName(id), me: id === game.state.pc, rows: netRepairRows(game.k, game.state, id) })).filter((c) => c.rows.length > 0), []),
+    crew: (): Array<{ id: string; name: string; me: boolean; rows: NetRepairRow[] }> => ask(() => repairTeam(game.state).map((id) => ({ id, name: personName(id), me: id === game.state.pc, rows: netRepairRows(game.k, game.state, id) })).filter((c) => c.rows.length > 0), []),
     /** 修某一件（id 沒給是全修；who 沒給是主角）現在行不行：不行是引擎的原因 */
     block: (id?: string, who = game.state.pc): string | null => ask(() => (who === null ? NO_BODY : netRepairBlock(game.k, game.state, who, id)), NO_BODY),
-    /** 「這裡」的「修理構裝」現在行不行：引擎的格子項目只看主角，隊上有人修得了就能打開；都不行時是主角的原因 */
-    entryBlock: (): string | null => ask(() => {
-      const ids = repairCrew()
-      const hurt = ids.filter((id) => netRepairRows(game.k, game.state, id).length > 0)
-      const blocks = (hurt.length > 0 ? hurt : ids).map((id) => netRepairBlock(game.k, game.state, id))
-      return blocks.length === 0 ? NO_BODY : blocks.includes(null) ? null : blocks[0]!
-    }, NO_BODY),
     /** 付錢修；被擋下回傳引擎的原因，修好是 null */
     fix: (id?: string, who = game.state.pc): string | null => commitMade(() => netRepairDraft(game.k, game.state, who ?? '', id)),
     /** 修內海的構裝體（M6-construct；格子上「送修」「自己修」的項目，deck.body_repair）：付錢、過一夜；被擋下回傳引擎的原因，做完（自己修失敗也算做完，錢照扣）是 null */

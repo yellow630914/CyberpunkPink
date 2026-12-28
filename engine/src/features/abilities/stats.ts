@@ -6,12 +6,12 @@
 //   進行中的委託看核心活動登錄表裡 kind 是 commission 的那一段（id 是委託的 id，和預備的綁定同一個鍵），不讀別的功能的 state.ext。
 // - flow_tier（這個功能定義）：主播的導流階，媒體的功能（M5）加 provider 之前是 0。
 // - master_tier（這個功能定義；M3-skill-net-a）：這個角色主控（潛網者那一棵樹，路數 id 是 MASTER_PATH）的樹階，0 是沒有主控。主角（有自己的學習紀錄）：橋裡裝著那棵樹的招牌才算，
-//   階數是那棵樹累計花的歷練點對到的階；夥伴（沒有自己的學習紀錄、有 actor.ext.paths）：路數那一列的階數。features/netrun 的管理行動檢定與次數讀它（它不 import 技能）。
+//   階數是那棵樹累計花的歷練點對到的階；夥伴（有 actor.ext.paths）：那棵樹的階（companion.ts 的 spentTier）。features/netrun 的管理行動檢定與次數讀它（它不 import 技能）。
 // 欄的 slots 與 sync_cap：內海欄優先、沒寫才看現實欄（兩欄都可以寫、同一個技能不會算兩次）；unique 兩欄任何一欄有就算一個。
 
 import type { ActorId, BattleUnit, BattleView, GameState, Kernel, RollPart } from '../../core'
 import { PATH_TIER_FAMILY } from '../../core'
-import { companionAbilities, hasOwnRecord, pathRows } from './companion'
+import { companionAbilities, givenTier, hasOwnRecord, pathRows, spentTier } from './companion'
 import { CAP_FLEX_STAT, abilitiesOf, capDiscountStat, ramDiscountStat, treeTierOf } from './learn'
 import { abilityEntry, allAbilities, liveEquipped } from './outside'
 import type { AbilityEntry, MeatDef, PathEntry, StatMod } from './types'
@@ -26,27 +26,26 @@ const SYNC_CAP_STAT = 'sync_cap_bonus'
 
 /** 角色裝著的技能（找不到內容的略過；夜課延伸的技能要還算數：標籤被篩選關掉的、不再學會的不在裡面）。 */
 function equippedAbilities(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId): AbilityEntry[] {
-  return liveEquipped(k, state, actor, abilitiesOf(state, actor).equipped).map((id) => abilityEntry(k, id)).filter((a): a is AbilityEntry => !!a)
+  const ids = actor === state.pc ? liveEquipped(k, state, actor, abilitiesOf(state, actor).equipped) : holdingOf(k, state, actor).equipped
+  return ids.map((id) => abilityEntry(k, id)).filter((a): a is AbilityEntry => !!a)
 }
 
 /**
- * 這個人現在算數的技能 id（條件 ability 與技能給的衍生數值用）：有自己學習紀錄的（主角）看自己裝著的；沒有紀錄、有 ext.paths 的夥伴，
- * 路數那棵樹階數以內的全部算裝著（和戰鬥裡的算法一樣）。
+ * 這個人現在算數的技能 id（條件 ability 與技能給的衍生數值用）：有 ext.paths 的夥伴，路數那棵樹階數以內的加上自己學的，全部算裝著
+ * （和戰鬥裡的算法一樣）；其他人（主角）看自己裝著的。
  */
 export function holdingOf(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId): { learned: string[]; equipped: string[] } {
   if (!state.actors[actor]) return { learned: [], equipped: [] }
-  if (hasOwnRecord(state, actor)) {
-    const mine = abilitiesOf(state, actor)
-    const equipped = liveEquipped(k, state, actor, mine.equipped)
-    return { learned: [...mine.learned, ...equipped.filter((id) => !mine.learned.includes(id))], equipped }
-  }
   const mate = companionAbilities(k, state, actor)
-  return mate ? { learned: [...mate.equipped], equipped: [...mate.equipped] } : { learned: [], equipped: [] }
+  if (mate) return { learned: [...mate.equipped], equipped: [...mate.equipped] }
+  const mine = abilitiesOf(state, actor)
+  const equipped = liveEquipped(k, state, actor, mine.equipped)
+  return { learned: [...mine.learned, ...equipped.filter((id) => !mine.learned.includes(id))], equipped }
 }
 
-/** 這棵樹現在的階：有自己學習紀錄的看累計花費，夥伴看 ext.paths 那一列，都沒有是 1。 */
+/** 這棵樹現在的階：看累計花費（夥伴從 ext.paths 那一階起算）；沒有學習紀錄的主角有 ext.paths 時看那一列，都沒有是 1。 */
 export function treeTierFor(state: GameState, actor: ActorId, path: string): number {
-  if (hasOwnRecord(state, actor)) return treeTierOf(abilitiesOf(state, actor).spent[path] ?? 0)
+  if (actor !== state.pc || hasOwnRecord(state, actor)) return spentTier(state, actor, path)
   return pathRows(state, actor).find((r) => r.path === path)?.tier ?? 1
 }
 
@@ -71,16 +70,17 @@ export function traceStartOf(k: Pick<Kernel, 'content' | 'activity'>, state: Gam
   return sum
 }
 
-/** 這個角色主控的樹階（0 是沒有）：主角裝著那棵樹的招牌才算，階數看累計花的歷練點；夥伴看 ext.paths 那一列。 */
+/** 這個角色主控的樹階（0 是沒有）：主角裝著那棵樹的招牌才算，階數看累計花的歷練點；夥伴看他那棵樹的階。 */
 export function masterTierOf(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId): number {
   if (!state.actors[actor]) return 0
-  if (!hasOwnRecord(state, actor)) return pathRows(state, actor).find((r) => r.path === MASTER_PATH)?.tier ?? 0
+  if (actor === state.pc && !hasOwnRecord(state, actor)) return pathRows(state, actor).find((r) => r.path === MASTER_PATH)?.tier ?? 0
   return ownPathTier(k, state, actor, MASTER_PATH)
 }
 
-/** 照自己的學習紀錄，這條路數的階：裝著那棵樹的招牌才算，階數看累計花的歷練點；沒有裝著（或沒有紀錄）是 0。 */
+/** 這條路數的階：主角照自己的學習紀錄，裝著那棵樹的招牌才算，階數看累計花的歷練點；沒有裝著（或沒有紀錄）是 0。夥伴的職能是那棵樹的階。 */
 export function ownPathTier(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, path: string): number {
   if (!state.actors[actor]) return 0
+  if (givenTier(state, actor, path) !== undefined) return spentTier(state, actor, path)
   const sig = k.content.get<PathEntry>('path', path)?.signature
   const mine = abilitiesOf(state, actor)
   return sig !== undefined && mine.equipped.includes(sig) ? treeTierOf(mine.spent[path] ?? 0) : 0
@@ -95,7 +95,7 @@ export function flowTierOf(view: Pick<BattleView, 'k' | 'state'>, u: Pick<Battle
 
 export function registerStats(k: Kernel): void {
   k.stats.defineStat({ id: MASTER_TIER_STAT, owner: OWNER, name: '主控的樹階', base: (state, actor) => masterTierOf(k, state, actor), min: 0, max: 5 })
-  // 每一條路數的階（core/rules/pathTier.ts 讀）：主角學的路數，頻道、偶像、名冊、派人外出、輿論戰都認得（使用者 2026-12-23）。夥伴的在 ext.paths，讀的那邊自己看
+  // 每一條路數的階（core/rules/pathTier.ts 讀）：主角學的路數，頻道、偶像、名冊、派人外出、輿論戰都認得（使用者 2026-12-23）。夥伴本來的階在 ext.paths（讀的那邊自己看），花歷練點升上去的在這裡
   k.stats.defineFamily({ prefix: PATH_TIER_FAMILY, owner: OWNER, name: '路數的階', base: 0, min: 0, max: 5 })
   k.stats.addStatProvider('*', OWNER, (state, actor, stat) => {
     if (!stat.startsWith(PATH_TIER_FAMILY)) return []
