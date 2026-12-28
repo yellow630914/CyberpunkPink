@@ -21,13 +21,6 @@ export const gradeRoman = (g: number): string => ROMAN[Math.max(0, Math.min(5, M
 const SCALE_NAME: Record<string, string> = { small: '小型', medium: '中型', large: '大型' }
 export const scaleName = (s: string | null | undefined): string => (s ? SCALE_NAME[s] ?? s : '？')
 
-/** 附帶條件的名字（委託內容寫的是代號；名稱照 docs/content/COMMISSION_TEMPLATES.md 的「附帶條件」表）。自己寫字的條件原樣；認不得的代號不露出來 */
-const CONDITION_NAME: Record<string, string> = {
-  no_kill: '不准動實彈', no_trace: '不准留痕跡', no_exposure: '不准曝光', alive: '要活的、要完好', intact: '東西要完整', no_collateral: '不准傷到旁人',
-  make_it_public: '要做給人看', no_copy: '不准留副本', on_record: '全程錄下來', client_rules: '照客人的規矩', imprint_untouched: '不准傷到那片印記', bs_unaltered: '不在黑泉的人面前顯露改造',
-}
-export const conditionNames = (list: readonly string[]): string[] => list.map((c) => CONDITION_NAME[c] ?? (/^[a-z0-9_]+$/.test(c) ? '' : c)).filter((c) => c !== '')
-
 // ---- 這一段的五步 ----
 
 export interface StepPip { label: string; state: 'done' | 'now' | 'todo' }

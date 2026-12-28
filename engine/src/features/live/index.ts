@@ -55,6 +55,7 @@ export type { SlotDirection, SlotKind, SlotKindRule, SlotResult, SlotRules, Slot
 export { camerasOf, cameraPlan, isAdultSession } from './camera'
 export type { CameraChoice, CameraPlan } from './camera'
 export { liveView } from './view'
+export { retryBlock as liveRetryBlock } from './rewind'
 export type { LiveGoalView, LiveSessionView, LiveView } from './view'
 export { eventHits, eventsOf, hostilityExtra, peakHits } from './events'
 export type { EventHit as LiveEventHit } from './events'

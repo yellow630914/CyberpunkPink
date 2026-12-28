@@ -6,6 +6,7 @@ import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
+import { useEscCancel } from '../../lib/useEscCancel'
 import { useUi } from '../../stores/ui'
 import { lookBadge, payKind, raiseLabel, roundLines } from '../../lib/auctionView'
 import { fmt } from '../../lib/price'
@@ -29,6 +30,7 @@ const round = computed(() => e.auction.lastRound())
 const lines = computed(() => roundLines(round.value))
 const look = computed(() => lookBadge(v.value.lot))
 const confirming = ref(false)
+useEscCancel(() => confirming.value, () => { confirming.value = false })
 /** 自動跟價的上限（玩家輸入；空的時候用引擎給的最低值當預設）：不含佣金的價錢 */
 const autoMax = ref<number | null>(null)
 const autoValue = computed(() => autoMax.value ?? options.value?.auto.min ?? 0)

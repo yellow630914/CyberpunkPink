@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { WithdrawPreview } from '@engine/src/features/channel'
 import { useEngine } from '../stores/engine'
+import { useEscCancel } from './useEscCancel'
 import { useUi } from '../stores/ui'
 
 /**
@@ -18,6 +19,7 @@ export function useBudgetDraft() {
   const purse = ref<'cred' | 'cash'>('cred')
   /** 確認中的預覽（按下「拿出來」之後才有；取消或確認後清掉） */
   const confirming = ref<WithdrawPreview | null>(null)
+  useEscCancel(() => confirming.value !== null, () => { confirming.value = null })
 
   const fundReason = computed(() => e.channel.fundBlock({ purse: fundPurse.value, amount: fundAmount.value }))
   const input = computed(() => ({ pool: pool.value, amount: amount.value, ...(pool.value === 'own' ? { purse: purse.value } : {}) }))

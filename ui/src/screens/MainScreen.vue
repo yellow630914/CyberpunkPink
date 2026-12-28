@@ -17,7 +17,7 @@ import CityEventTags from '../components/CityEventTags.vue'
 import Icon from '../components/Icon.vue'
 import ToolRow from '../components/ToolRow.vue'
 import { useGame } from '../stores/game'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
 import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
@@ -239,6 +239,9 @@ function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p
 /** 右欄「任務」或清單裡點一個標記：不自動走路（0jw），只說在哪；蓋在人身上的標記，人就在旁邊、或在自己隊上時直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9。隊員不在「附近的人」名單裡；v0.1.7 C1c） */
 function pickMarker(m: QuestMarker) {
   popCell.value = null
+  // 在家裡：這一步引擎就列在站的這一格（只在住處做得了的），點一列等於點「這裡」的那一項
+  const doHere = homeOn.value ? hb.hereOpts.find(o => { const q = e.quest.useOf(o.id); return q?.kind === 'open' && q.quest === m.quest && q.node === m.node }) : undefined
+  if (doHere && !doHere.reason) { doHere.run(); return }
   if (m.where.kind === 'npc' && (e.state.party.includes(m.where.id) || e.people.nearby().near.some(p => p.id === m.where.id))) { ui.openRoot('talk', { npcId: m.where.id }); return }
   ui.toast(markerToast(m, hintShown))
 }
@@ -262,7 +265,7 @@ async function runUse(id: string) {
   const qu = e.quest.useOf(id)
   const quick = quickRestOf(id)
   // 睡一覺、喘口氣：直接做（睡在哪、能不能睡、回復多少都是引擎的）；要選睡處或租房才開「休息」視窗（0ap U18）
-  if (quick) await runQuickRest(quick, e.rest, (t, k) => ui.toast(t, k), r => (restReportOf(r.reports) ?? lastReport(r))?.outcome.summary)
+  if (quick) await runQuickRest(quick, e.rest, (t, k) => ui.toast(t, k), r => (restReportOf(r.reports) ?? ownReport(r))?.outcome.summary)
   else if (qu) {
     // 任務線的項目（任務：…、看牆報、敲門）：開視窗或牆報、敲門都是引擎的入口；擋下顯示引擎的原因
     if (qu.kind === 'board') { ui.openRoot('board'); return }
@@ -294,7 +297,7 @@ async function runUse(id: string) {
     // 向中間人或酒吧買一條消息（引擎的 lead.buy；價錢、買不買得到與原因都是引擎的）
     const r = await e.leads.buy()
     if (r.status === 'refused') ui.toast(r.reason ?? '現在買不了。', 'warn')
-    else ui.toast(lastReport(r)?.outcome.summary ?? '買到了。')
+    else ui.toast(ownReport(r)?.outcome.summary ?? '買到了。')
   } else if (id === 'world.go') {
     // 站在出口上「前往」：引擎的 arrive(出口的 to, 出口的 arrive)；被擋下顯示引擎的原因
     const r = await e.world.go()
@@ -304,7 +307,7 @@ async function runUse(id: string) {
     const [kind, how] = id.split(':') as ['world.pay' | 'world.force', string]
     const r = kind === 'world.pay' ? await e.world.pay(how as 'cash' | 'cred') : await e.world.force(how as 'intimidate' | 'negotiate')
     if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
-    else ui.toast(lastReport(r)?.outcome.summary ?? '做完了。')
+    else ui.toast(ownReport(r)?.outcome.summary ?? '做完了。')
   } else if (id.startsWith('mech.take:')) {
     // 站在整備坑上「領走」（引擎的 mech.take；拿不拿得走與原因都是引擎的；fix-v014 M7）
     const r = e.garage.take(id.slice('mech.take:'.length))
@@ -322,7 +325,7 @@ const districtRows = computed(() => (netPlace.value ? [] : e.world.districtState
 const customs = computed(() => (w.value.district && !netPlace.value ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
 async function rentHere(id: string) {
   const r = await e.home.rent(id)
-  ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
+  ui.toast(r.status === 'applied' ? (ownReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
 }
 /** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；中間人的店是引擎的 fixersHere、機甲整備是引擎的 servicesHere。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
 const SERVICE_UI = {
@@ -356,12 +359,13 @@ const hereOpts = computed<HereOption[]>(() => {
   // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
   // 人在牆外時引擎的格子是網內的地圖（閘門、節點、入口），那些動作在子網頁與牆外的頁面上做；主畫面不列，免得按了沒接上（0il ①）
   if (netPlace.value) return []
-  const items = hereItems(grid.value)
+  // 修理構裝：格子上的那一項只看主角，隊友身上有修得了的也能打開（v0.1.8 G9 甲 8）
+  const items = hereItems(grid.value).map(x => (x.id === 'netcombat.repair' ? { ...x, reason: e.repair.entryBlock() } : x))
   const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
   const mine0: HereOption[] = items.map(i => ({ id: i.id, name: useLabel(i.name, !!w.value.room), reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設的排第一）：直接睡，睡在哪與能不能睡是引擎的
   const mine: HereOption[] = mine0.flatMap(o => o.id === 'rest.sleep'
-    ? sleepChoices(o, e.rest.lengths(), (h) => { void runQuickRest('sleep', { sleep: () => e.rest.sleep(undefined, undefined, h), breath: () => e.rest.breath() }, (t, k) => ui.toast(t, k), r => (restReportOf(r.reports) ?? lastReport(r))?.outcome.summary) })
+    ? sleepChoices(o, e.rest.lengths(), (h) => { void runQuickRest('sleep', { sleep: () => e.rest.sleep(undefined, undefined, h), breath: () => e.rest.breath() }, (t, k) => ui.toast(t, k), r => (restReportOf(r.reports) ?? ownReport(r))?.outcome.summary) })
     : [o])
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
@@ -647,11 +651,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <RunHere v-if="runOn" />
         <template v-else>
         <NearbyPeople v-if="!homeBuild" />
-        <section v-if="placedRows.length && !homeOn" class="panel cut pad" data-quest-here>
+        <section v-if="placedRows.length && !homeBuild" class="panel cut pad" data-quest-here>
           <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，依序排列：開頭在前、回報在後，新的在上面。被圖示蓋住的設施與人，在這裡也點得到；點一列會說它在哪。</Hint></p>
           <QuestMarkerList :items="placedRows" @pick="pickMarker" />
         </section>
-        <section v-if="nextRows.length && !homeOn" class="panel cut pad" data-quest-next>
+        <section v-if="nextRows.length && !homeBuild" class="panel cut pad" data-quest-next>
           <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的，不重複列出）。點一列會說目標在哪。</Hint></p>
           <QuestMarkerList :items="nextRows" @pick="pickMarker" />
         </section>

@@ -5,7 +5,7 @@ import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import ShiftBox from './ShiftBox.vue'
-import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { fmt } from '../../lib/price'
@@ -30,7 +30,7 @@ async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '好了。')
   return why === null
 }
 async function open(kind: string) {

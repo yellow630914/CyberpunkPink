@@ -135,31 +135,31 @@ describe('丁 6：直播目標小窗', () => {
 })
 
 // ---- 丁 8：ActOutcome 帶回報告 ----
-import { lastReport } from '../../src/stores/engine'
+import { ownReport } from '../../src/stores/engine'
 
 describe('丁 8：剛做完那一份讀 ActOutcome.reports，不讀 state.reports 的最後一份', () => {
-  it('行動回傳這一步提交的報告；lastReport 取的是行動本身那一份', async () => {
+  it('行動回傳這一步提交的報告；ownReport 取的是行動本身那一份', async () => {
     const { e } = freshGame()
     const r = await e.rest.sleep('wild')
     expect(r.reports.length).toBeGreaterThan(0)
-    expect(lastReport(r)).toBe(r.reports.filter((x) => x.action !== 'text.fill').at(-1))
-    expect(lastReport(r)?.outcome.summary).toBeTruthy()
+    expect(ownReport(r)).toBe(r.reports.find((x) => x.action !== 'text.fill'))
+    expect(ownReport(r)?.outcome.summary).toBeTruthy()
   })
-  it('行動之後、畫面讀之前，背景填字提交了一份 text.fill：state 的最後一份變了，lastReport 還是行動本身那一份的句子', async () => {
+  it('行動之後、畫面讀之前，背景填字提交了一份 text.fill：state 的最後一份變了，ownReport 還是行動本身那一份的句子', async () => {
     const { e } = freshGame()
     const r = await e.rest.sleep('wild')
     expect(r.status).toBe('applied')
-    const summary = lastReport(r)!.outcome.summary
+    const summary = ownReport(r)!.outcome.summary
     expect(e.commit({ summary: '背景填的字', action: 'text.fill' })).toBeNull()
     expect(e.state.reports.at(-1)?.action).toBe('text.fill')
-    expect(lastReport(r)?.outcome.summary).toBe(summary)
+    expect(ownReport(r)?.outcome.summary).toBe(summary)
     expect(summary).not.toBe('背景填的字')
   })
   it('被擋下的行動沒有報告', async () => {
     const { e } = freshGame()
     const r = await e.rest.sleep('home')
     if (r.status === 'refused') expect(r.reports).toEqual([])
-    expect(lastReport({ reports: [] })).toBeUndefined()
+    expect(ownReport({ reports: [] })).toBeUndefined()
   })
 })
 

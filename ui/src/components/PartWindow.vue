@@ -5,7 +5,8 @@ import { computed, ref } from 'vue'
 import type { WindowInput, WindowOption } from '@engine/src/features/unreg'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
+import { useEscCancel } from '../lib/useEscCancel'
 import { useUi } from '../stores/ui'
 import { toggleWant } from '../lib/partsView'
 
@@ -22,6 +23,7 @@ const type = ref('')
 const material = ref<'mech' | 'bio'>('mech')
 const want = ref<string[]>([])
 const confirming = ref(false)
+useEscCancel(() => confirming.value, () => { confirming.value = false })
 
 const row = computed<WindowOption | null>(() => rows.value.find((r) => r.faction === open.value) ?? null)
 const typeRow = computed(() => row.value?.types.find((t) => t.id === type.value) ?? null)
@@ -42,7 +44,7 @@ const reason = computed(() => (open.value ? e.unreg.windowBlock(input.value) : n
 async function go() {
   const r = await e.unreg.window(input.value)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在換不了。', 'warn'); confirming.value = false; return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '換到了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '換到了。')
   open.value = null
   confirming.value = false
 }

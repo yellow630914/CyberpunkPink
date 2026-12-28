@@ -50,7 +50,7 @@ import type { SeriesRow } from '@engine/src/features/series'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { battlePlaceOf } from '@engine/src/features/commission'
-import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, sceneBlock as commissionSceneBlock, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
+import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, conditionNames, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, sceneBlock as commissionSceneBlock, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
@@ -194,11 +194,11 @@ export interface ActOutcome {
   reason?: string
   /** 提醒（玩家寫的寫法指令被截到 200 字、AI 關著指令用不到） */
   notices?: string[]
-  /** 這一步提交的報告（沒有成立是空的）。要讀「剛做完那一份」用 lastReport，不要讀 state.reports 的最後一份：背景填字（text.fill）可能在 await 之前先提交了一份 */
+  /** 這一步提交的報告（沒有成立是空的）。要讀「剛做完那一份」用 ownReport，不要讀 state.reports 的最後一份：背景填字（text.fill）可能在 await 之前先提交了一份 */
   reports: Report[]
 }
-/** 剛做完那一步的報告：這一步提交的報告裡最後一份不是背景填字（text.fill）的；沒有就是 undefined */
-export const lastReport = (r: Pick<ActOutcome, 'reports'>): Report | undefined => r.reports.filter((x) => x.action !== 'text.fill').at(-1)
+/** 剛做完那一步的報告：這一步提交的報告裡第一份不是背景填字（text.fill）的；引擎把行動本身放第一份，指南、城市大事、帳單、週結都接在後面（v0.1.8 G9 甲 5）。沒有就是 undefined */
+export const ownReport = (r: Pick<ActOutcome, 'reports'>): Report | undefined => r.reports.find((x) => x.action !== 'text.fill')
 /** 自己潛進去的一趟離開時的帳（見 store 的 lastEnd）：報告的句子、拿到的東西、迷宮館的結算 */
 /** 直播進行中抄下來的一份（收播之後結算卡要用的字；數字不在這裡，數字是引擎記的那一筆） */
 export interface LiveSessionMemo { id: string; mode: string; name: string; goals: Array<{ text: string; heat: number; tip: number; met: boolean }>; firstPerson: boolean; secret: boolean; hours: number | null }
@@ -1313,9 +1313,12 @@ export const useEngine = defineStore('engine', () => {
   }
   // ---- 戰敗之後（M2-ui-battle-after）：全部轉接 features/defeat 與 commission，畫面不自己判斷 ----
   /** 把引擎做好的一份報告草稿提交（Game.commit：帶 launch、rewind 的也在同一次提交裡）；被擋下回傳引擎的原因，成功回傳 null */
+  let madeReport: Report | undefined
+  /** 上一次 commitMade 提交的那一份報告的結果句（行動本身那一份，不是接在後面的）；做完馬上讀 */
+  const madeSummary = (): string | null => madeReport?.outcome.summary ?? null
   function commitMade(make: () => ReportDraft): string | null {
     try {
-      game.commit(make())
+      madeReport = ownReport({ reports: game.commit(make()) })
       refresh()
       return null
     } catch (e) {
@@ -2515,6 +2518,8 @@ export const useEngine = defineStore('engine', () => {
   }
 
   const commission = {
+    /** 附帶條件給玩家看的名字（引擎的 conditionNames） */
+    conditionNames: (list: readonly string[]): string[] => conditionNames(game.k, list),
     /** 現在這件副本的樣子（階段軌、面、分支與原因、連動、警戒、喘口氣與撤退、評價預估）；不在副本裡是 null */
     view: (): CommissionView | null => { void state.value; return commissionView(game.k, game.state) },
     /** 剛做完的內海階段留下的帳（離開時拿到的東西）；這件委託與這個階段對得上才給 */
@@ -3755,15 +3760,23 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 修理構裝（M4-ui-followups；features/netcombat 的 repairRows／repairBlock／repairDraft）：站在有 repair_construct 的設施上才列；價錢與原因全是引擎的 ----
+  const repairCrew = (): string[] => [...(game.state.pc === null ? [] : [game.state.pc]), ...game.state.party.filter((id) => id !== game.state.pc)].filter((id) => !!game.state.actors[id])
   const repair = {
     /** 現在站的設施提供修理構裝嗎（設施種類的名字；不是 null） */
     here: (): string | null => ask(() => netRepairHere(game.k, game.state), null),
-    /** 身上要修的構裝，一件一列（id、名字、價錢）；沒有帶重創的是空的 */
-    rows: (): NetRepairRow[] => ask(() => (game.state.pc === null ? [] : netRepairRows(game.k, game.state, game.state.pc)), []),
-    /** 修某一件（沒給是全修）現在行不行：不行是引擎的原因 */
-    block: (id?: string): string | null => ask(() => (game.state.pc === null ? NO_BODY : netRepairBlock(game.k, game.state, game.state.pc, id)), NO_BODY),
+    /** 要修的人，一人一列：主角在前，加上隊上的隊友（和 craft.crew 同一批人）；身上沒有破損的不列 */
+    crew: (): Array<{ id: string; name: string; me: boolean; rows: NetRepairRow[] }> => ask(() => repairCrew().map((id) => ({ id, name: personName(id), me: id === game.state.pc, rows: netRepairRows(game.k, game.state, id) })).filter((c) => c.rows.length > 0), []),
+    /** 修某一件（id 沒給是全修；who 沒給是主角）現在行不行：不行是引擎的原因 */
+    block: (id?: string, who = game.state.pc): string | null => ask(() => (who === null ? NO_BODY : netRepairBlock(game.k, game.state, who, id)), NO_BODY),
+    /** 「這裡」的「修理構裝」現在行不行：引擎的格子項目只看主角，隊上有人修得了就能打開；都不行時是主角的原因 */
+    entryBlock: (): string | null => ask(() => {
+      const ids = repairCrew()
+      const hurt = ids.filter((id) => netRepairRows(game.k, game.state, id).length > 0)
+      const blocks = (hurt.length > 0 ? hurt : ids).map((id) => netRepairBlock(game.k, game.state, id))
+      return blocks.length === 0 ? NO_BODY : blocks.includes(null) ? null : blocks[0]!
+    }, NO_BODY),
     /** 付錢修；被擋下回傳引擎的原因，修好是 null */
-    fix: (id?: string): string | null => commitMade(() => netRepairDraft(game.k, game.state, game.state.pc ?? '', id)),
+    fix: (id?: string, who = game.state.pc): string | null => commitMade(() => netRepairDraft(game.k, game.state, who ?? '', id)),
     /** 修內海的構裝體（M6-construct；格子上「送修」「自己修」的項目，deck.body_repair）：付錢、過一夜；被擋下回傳引擎的原因，做完（自己修失敗也算做完，錢照扣）是 null */
     body: (how: RepairHow, id: string): string | null => commitMade(() => bodyRepairDraft(game.k, game.state, game.state.pc ?? '', how, id)),
     /** 打爛的構裝體，一件一列（送修價、自修價、原廠價〔站在它的原廠才有〕、DC、時間；引擎的 bodyRepairRows） */
@@ -4271,6 +4284,8 @@ export const useEngine = defineStore('engine', () => {
     idle: (): Promise<void> => game.textsIdle(),
   }
   const live = {
+    /** 直播中不能重新開始戰鬥：引擎的原因；沒在直播是 null */
+    retryBlock: (): string | null => { void state.value; return liveFx.liveRetryBlock(game.state) },
     /** 這一場還沒補彈幕的亮點批次（引擎的 liveChatRefs）：畫面在每份報告之後交給 ai.fill('stream_chat', …)；戰鬥中也照送，被擋與否是引擎的 */
     chatRefs: (): string[] => ask(() => liveFx.liveChatRefs(game.state), []),
     /** 這一場的樣子（引擎的 liveView）：沒在直播是 { on: false }；log 是最近幾場收播的結果 */
@@ -4797,5 +4812,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, beyondWalk, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, saveRules, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, beyondWalk, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, madeSummary, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, saveRules, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

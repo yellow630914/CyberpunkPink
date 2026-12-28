@@ -42,8 +42,8 @@ small { font-size: var(--fs-fine); color: var(--ink-3); overflow-wrap: anywhere;
 .key-t { color: var(--ap); font-weight: 800; }
 .chose { color: var(--ink-2); }
 .faces { display: flex; gap: var(--space-2); justify-content: center; }
-.faces em { font-style: normal; font: 900 var(--fs-micro) var(--mono); min-width: 18px; padding: var(--space-1) var(--space-2); border-radius: 3px; color: var(--bg); }
-.faces em.m { background: var(--ink-2); } .faces em.n { background: var(--net); } .faces em.o { background: var(--ep); }
+.faces em { font-style: normal; font: 900 var(--fs-micro) var(--mono); min-width: 18px; padding: var(--space-1) var(--space-2); border-radius: 3px; color: var(--on-chip); }
+.faces em.m { background: var(--ink-2); color: var(--bg); } .faces em.n { background: var(--net); } .faces em.o { background: var(--ep); }
 @media (max-width: 720px) {
   .dia { width: 26px; height: 26px; }
   .line { top: 13px; }

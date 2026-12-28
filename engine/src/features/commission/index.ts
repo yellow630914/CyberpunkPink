@@ -58,7 +58,7 @@ import { namedRef } from './guards'
 
 export {
   ACTIVITY, BRANCH_KINDS, BRANCH_KIND_NAME, branchName, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
-  commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
+  commissionMapProblems, commissionProblems, commissionRules, conditionNames, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
   AuxOutcome, AuxResult, AuxState, BranchDef, DoorMemo, GuardMemo, LastPos, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,

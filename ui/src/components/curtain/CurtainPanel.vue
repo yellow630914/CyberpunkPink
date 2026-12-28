@@ -6,7 +6,7 @@ import CurtainRoom from './CurtainRoom.vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { ORDER_STATE, actLine, turnsLine, turnsWidth } from '../../lib/curtainView'
 
@@ -29,7 +29,7 @@ async function decide(id: 'order:accept' | 'order:refuse') {
   if (!o) return
   const r = await e.curtain.use(id, o.offer.node, partner.value ? { with: partner.value } : {})
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
-  else if (lastReport(r)?.outcome.summary) ui.toast(lastReport(r)!.outcome.summary)
+  else if (ownReport(r)?.outcome.summary) ui.toast(ownReport(r)!.outcome.summary)
 }
 
 // 化妝室：剛進一幕、還沒走動時開著；關掉之後這一幕不再自己跳出來

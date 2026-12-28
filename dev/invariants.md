@@ -6490,3 +6490,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5013 | 調低的具名敵人只蓋掉寫到的那幾項，base 其他的 mods 留著；招牌行動一條都沒有拿掉 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
 | 5014 | 師姐那一張委託是 II 級，報酬與檢定跟著等級走；內海下載的最後一段守門的是雜兵 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
 | 5015 | 名單「係數與點數」寫的倍率照寫的進資料（不只認 ×2）；沒調的傳奇人物照舊 ×2 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
+| 5016 | 做完一件事的提示寫的是那件事，不是接在它後面的指南、城市大事、帳單 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5017 | 視窗裡的確認開著時，Esc 等於取消，不關整個視窗 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5018 | 亮底色塊上的字兩套皮都是深字 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5019 | 附帶條件的名字與「直播中不能重新開始」讀引擎與資料；內容包用到的條件都有名字 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5020 | 在家裡也看得到任務面板，引擎列在這一格的任務可以直接做 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5021 | 只在自己的住處做得了、沒寫 at 的任務點，進了家裡也列在「這裡」、開得了；街上照舊；開委託副本的步驟不補 | v0.1.8 G9 | `ui/tests/quest/fix-v018-G9-home-node.test.ts` |
+| 5022 | 修理構裝：在隊上的隊友有破損也列出來、修得了；主角沒有要修的，格子那一項也打得開 | v0.1.8 G9 | `ui/tests/followups/M4-ui-followups.test.ts` |

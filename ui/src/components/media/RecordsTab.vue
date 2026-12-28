@@ -67,6 +67,6 @@ void props
 .dot.on { color: var(--hp); }
 .grow { display: grid; gap: var(--space-2); }
 .grow small { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.tc { font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); }
+.tc { font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--on-chip); }
 .q { color: var(--ink-2); }
 </style>

@@ -753,6 +753,17 @@
         "readonly": true
       }
     },
+    "condition_names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "x-cpp": {
+        "label": "附帶條件的名字",
+        "help": "鍵是委託 conditions 寫的代號，值是給玩家看的名字（COMMISSION_TEMPLATES 的「附帶條件」表）；沒列的代號不顯示"
+      }
+    },
     "quest_pay": {
       "type": "object",
       "properties": {
@@ -1111,6 +1122,9 @@
           "days": 3
         }
       ],
+      "condition_names": {
+        "no_kill": "不准動實彈"
+      },
       "quest_pay": {
         "base": {
           "1": 400,

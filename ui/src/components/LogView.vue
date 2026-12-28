@@ -360,7 +360,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .check { display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--bg-2); max-width: 520px; margin: var(--space-4) 0; }
 .check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: var(--space-3) var(--space-5); display: grid; place-items: center; }
 .check .info { padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
-.grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: var(--space-2); }
+.grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--on-chip); font-weight: 800; margin-left: var(--space-2); }
 .grade.fail { background: var(--hp); color: #fff; }
 .twist { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
 .margin { color: var(--ink-3); margin-left: var(--space-2); font-size: var(--fs-xs); }

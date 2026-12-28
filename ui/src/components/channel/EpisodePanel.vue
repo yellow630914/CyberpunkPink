@@ -100,7 +100,7 @@ const whereText = computed(() => {
         <div v-if="d.picking.value >= 0 && d.library.value" class="lib" data-library>
           <p v-if="!d.library.value.length" class="empty-note">素材庫是空的。</p>
           <button v-for="m in d.library.value" :key="m.ref" type="button" class="mrow" :class="{ 'is-unavailable': !!d.fit(m) || d.materials.value.includes(m.ref), picked: d.materials.value.includes(m.ref) }" :data-lib="m.ref" :aria-disabled="d.fit(m) ? 'true' : undefined" @click="onPick(m)">
-            <span class="kc"><i v-for="t in m.types" :key="t" class="tc" :style="{ '--c': TYPE_COLOR[t as MediaType] ?? 'var(--ink-3)' }">{{ typeName(t) }}</i></span>
+            <span class="tcs"><i v-for="t in m.types" :key="t" class="tc" :style="{ '--c': TYPE_COLOR[t as MediaType] ?? 'var(--ink-3)' }">{{ typeName(t) }}</i></span>
             <span class="grow"><b>{{ m.title }}</b><small>品質 {{ m.quality }}・看點 {{ m.draw }}・可信 {{ m.trust }}・還能用 {{ m.uses }} 次<template v-if="m.forged">・偽造</template></small></span>
             <small v-if="d.fit(m)" class="why" data-lib-why>{{ d.fit(m) }}</small>
           </button>
@@ -161,8 +161,8 @@ const whereText = computed(() => {
 .mrow .grow { flex: 1; min-width: 0; display: grid; }
 .mrow small { color: var(--ink-3); font-size: var(--fs-fine); }
 .mrow .why { flex-basis: 100%; }
-.kc { display: flex; gap: var(--space-1); flex: none; }
-.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); white-space: nowrap; }
+.tcs { display: flex; gap: var(--space-1); flex: none; }
+.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--on-chip); white-space: nowrap; }
 .gears { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .gears .dim { opacity: .4; }
 </style>

@@ -9,7 +9,7 @@ import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import PendingParts from '../components/PendingParts.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { moveWant, toggleWant } from '../lib/partsView'
 
@@ -56,7 +56,7 @@ const dirName = (id: string): string => typeRow.value?.directions.find((d) => d.
 async function order() {
   const r = await e.unreg.order(input.value)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在訂不了。', 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '下單了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '下單了。')
   want.value = []
   request.value = ''
 }

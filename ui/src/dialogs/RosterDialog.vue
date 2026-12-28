@@ -13,7 +13,7 @@ import PartnerDress from './character/PartnerDress.vue'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
 import { avatarSubject } from '../lib/avatarView'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { awayStatusText } from '../lib/awayView'
@@ -59,7 +59,7 @@ async function recall(id: string) {
   const why = failText(r, '現在叫不回來。')
   recalling.value = null
   if (why) ui.toast(why, 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '叫回來了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '叫回來了。')
 }
 const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known(), members.value.map((m) => m.id), e.people.isRunner)
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))

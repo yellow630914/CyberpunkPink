@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { ShopView } from '@engine/src/features/trade'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 
@@ -20,7 +20,7 @@ async function run(p: ReturnType<typeof e.trade.escort>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '好了。')
 }
 </script>
 

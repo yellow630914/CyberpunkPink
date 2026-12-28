@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { pctText, weekHoursText } from '../../lib/shopView'
@@ -26,7 +26,7 @@ async function shift(hours: number) {
   const r = await e.shop.shift(hours, props.base, partner.value || undefined)
   const why = failText(r, '現在做不了這一班。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '這一班做完了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '這一班做完了。')
 }
 </script>
 

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { POOL_NAME, failText, moneyKind, rentPoolOf } from '../../lib/lifeView'
 import { fmt } from '../../lib/price'
@@ -30,7 +30,7 @@ async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '好了。')
 }
 function goThere(b: { name: string; districtName: string; blockName: string; facility?: string }) {
   ui.toast(`${b.name}在${b.districtName}・${b.blockName}：走到那裡的住處設施上，「這裡」會列出「進${b.name}」。`)

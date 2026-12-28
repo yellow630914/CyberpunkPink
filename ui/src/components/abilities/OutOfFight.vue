@@ -26,12 +26,12 @@ const textOf = (ab: { text: string; prep?: { text?: string } | null }): string =
 function doPrep(id: string, name: string): void {
   const r = e.abilities.prep.do(id, who[id])
   if (r.why) { ui.toast(r.why, 'warn'); return }
-  ui.toast(r.lines[0] ?? e.state.reports.at(-1)?.outcome.summary ?? `預備了${name}。`)
+  ui.toast(r.lines[0] ?? e.madeSummary() ?? `預備了${name}。`)
 }
 function toggleStance(id: string): void {
   const why = e.abilities.stance.set(id)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+  else ui.toast(e.madeSummary() ?? '好了。')
 }
 </script>
 

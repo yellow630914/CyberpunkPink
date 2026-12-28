@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import type { CurtainView } from '@engine/src/features/curtain'
 import ReasonButton from '../ReasonButton.vue'
 import Dialog from '../Dialog.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
 /**
@@ -19,7 +19,7 @@ const book = computed(() => props.view.free.find((u) => u.id === 'book') ?? null
 async function doBook() {
   const r = await e.curtain.rest({ book: true })
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
-  else { ui.toast(lastReport(r)?.outcome.summary ?? '包場了。'); emit('close') }
+  else { ui.toast(ownReport(r)?.outcome.summary ?? '包場了。'); emit('close') }
 }
 // SSR（測試）時在原地畫；瀏覽器裡搬到 body：不然手機上右欄那一頁沒開著時整個看不見，Esc 卻認它在最上面
 const mounted = ref(false)

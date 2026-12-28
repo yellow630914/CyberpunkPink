@@ -6,7 +6,7 @@ import type { SlotInput } from '@engine/src/features/live'
 import GradeBadge from '../GradeBadge.vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { textCount } from '../../lib/mediaView'
 import { signed } from '../../lib/liveView'
@@ -79,7 +79,7 @@ async function start(): Promise<void> {
   try { r = await e.live.slotStart(input.value) } finally { busy.value = false }
   for (const n of r.notices ?? []) ui.toast(n)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在開不了時段直播。', 'warn'); return }
-  const clamp = lastReport(r)?.clamps ?? []
+  const clamp = ownReport(r)?.clamps ?? []
   for (const c of clamp) ui.toast(c.notice)
   emit('started')
 }

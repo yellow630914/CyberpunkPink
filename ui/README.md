@@ -145,7 +145,7 @@ npm run preview   # 在本機看建置結果
 
 - **人物詳情**（`TalkDialog`）：認識之後左欄多「你怎麼叫他／他怎麼叫你」兩格（引擎的 `callNamesDraft`，上限 `CALL_MAX`）；送禮多「附一句話」（`note`，上限 `GIFT_NOTE_MAX`）；化身分頁（`scene/AvatarEditor`）多外觀描述（`avatar.text`，上限 `AVATAR_TEXT_MAX`）。玩家寫的字原樣送出，不篩選、不提示。
 - **請教**：拿掉 `peopleView.UNOPENED_ACTIONS` 灰掉的「請教」，`npc_consult` 的 handoff 打開 `TeachPanel`；handoff 帶 `also: ['abilities.tutorOptions']` 時同一頁多列向 NPC 學工藝的課（`training.tutorOptions`／`tutorLesson`）。
-- **診所與修理構裝**：主畫面與家園開診所之前先問 `body.clinicGate()`（開不了就灰掉並寫原因）；站在有 `repair_construct` 的設施上，引擎在格子上列「修理構裝」，打開新的 `RepairDialog`（`repair.rows`／`block`／`fix`，只收現金）。
+- **診所與修理構裝**：主畫面與家園開診所之前先問 `body.clinicGate()`（開不了就灰掉並寫原因）；站在有 `repair_construct` 的設施上，引擎在格子上列「修理構裝」，打開新的 `RepairDialog`（主角與隊上的隊友一人一段：`repair.crew`／`block`／`fix`；格子那一項能不能按問 `repair.entryBlock`；現實收現金、網內付帳戶）。
 - **背包**：藥的詳情多「使用」（`drugView.usable`、`useDraft`）。
 - **成人場景**：行動列列出 `once`、`dress`（`once` 的選項 id 由 `lib/scene/sceneView.ts` 的 `onceInput` 拆成輸入），並列出 `SceneOptions.inserted`（視窗插進來的選項）。
 - **組裝的動手人**：組裝、換零件、拆解、解剖多「動手的人」（`craft/CrewPicker`，主角與隊友，送引擎的 `by`）。

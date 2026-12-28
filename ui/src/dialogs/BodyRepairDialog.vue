@@ -21,7 +21,7 @@ const rows = computed(() => e.repair.bodyRows())
 function fix(how: 'shop' | 'self' | 'factory', id: string) {
   const why = e.repair.body(how, id)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '做完了。')
+  else ui.toast(e.madeSummary() ?? '做完了。')
 }
 </script>
 

@@ -247,15 +247,15 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 .facec.closed { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 8%, transparent) 6px 8px); }
 .facec small { color: var(--ink-2); font-size: var(--fs-xs); }
 .fc { width: 30px; height: 30px; display: grid; place-items: center; font-weight: 900; border-radius: 6px; background: var(--bg-3); }
-.fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--bg); } .fc.o { background: var(--ep); color: var(--bg); }
+.fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--on-chip); } .fc.o { background: var(--ep); color: var(--on-chip); }
 .aux { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .aux .h, .aux p { margin: 0; }
 .br .bt { width: 26px; height: 26px; display: grid; place-items: center; font-weight: 900; background: var(--bg-3); flex: none; }
 [data-prev-links] .tag { margin-left: var(--space-2); } /* 0ll-a：兩個連動名字不黏在一起（r44） */
-.br .bt.link { background: var(--ram); color: var(--bg); } .br .bt.scouted { background: var(--ap); color: var(--bg); }
+.br .bt.link { background: var(--ram); color: var(--on-chip); } .br .bt.scouted { background: var(--ap); color: var(--on-chip); }
 .lrow .grow { display: grid; gap: var(--space-1); }
 .lrow .in { margin-left: var(--space-3); color: var(--ink-3); font-weight: 800; }
-.tag.mint { background: var(--ram); color: var(--bg); } .tag.gold { background: var(--ap); color: var(--bg); }
+.tag.mint { background: var(--ram); color: var(--on-chip); } .tag.gold { background: var(--ap); color: var(--on-chip); }
 .skip { margin: 0; padding: var(--space-2) var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
 .bar { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--mtabs-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-dialog); box-sizing: border-box; min-height: var(--stage-bar-h, 44px); line-height: 1.4; padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--space-2)); border: 0; background: var(--a); color: var(--on-a); font: 800 var(--fs-ui, var(--fs-sm)) var(--font); cursor: pointer; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }

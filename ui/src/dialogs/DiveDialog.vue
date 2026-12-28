@@ -4,7 +4,8 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../stores/engine'
+import { useEscCancel } from '../lib/useEscCancel'
 import { useUi } from '../stores/ui'
 import { OVER_NAME, bracketKey, bracketRule, costParts, deckLine, DECK_NAME, keptLine, roman, splitSites } from '../lib/diveView'
 import { failText } from '../lib/lifeView'
@@ -39,14 +40,15 @@ function report(r: ActOutcome, fallback: string): boolean {
 }
 async function enter() {
   const r = await e.dive.enter()
-  if (report(r, '現在潛不進去。')) ui.toast(lastReport(r)?.outcome.summary ?? '潛入了。')
+  if (report(r, '現在潛不進去。')) ui.toast(ownReport(r)?.outcome.summary ?? '潛入了。')
 }
 async function go(id: string) { report(await e.dive.go(id), '現在去不了。') }
 async function exit() {
   const r = await e.dive.exit()
-  if (report(r, '現在登不出。')) { ui.toast(lastReport(r)?.outcome.summary ?? '登出了。'); ui.close() }
+  if (report(r, '現在登不出。')) { ui.toast(ownReport(r)?.outcome.summary ?? '登出了。'); ui.close() }
 }
 const confirmOut = ref(false)
+useEscCancel(() => confirmOut.value, () => { confirmOut.value = false })
 // 簾後館（M4-ui-curtain）：入口只在這裡（會員與面談、口味單、報名在簾後館的對話框）；能不能報名的原因是引擎的 doorBlock 與 enterBlocks
 const curtainMember = computed(() => e.curtain.member())
 const curtainDoor = computed(() => e.curtain.door())

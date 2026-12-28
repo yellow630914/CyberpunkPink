@@ -191,6 +191,20 @@
         ]
       }
     ],
+    "condition_names": {
+      "no_kill": "不准動實彈",
+      "no_trace": "不准留痕跡",
+      "no_exposure": "不准曝光",
+      "alive": "要活的、要完好",
+      "intact": "東西要完整",
+      "no_collateral": "不准傷到旁人",
+      "make_it_public": "要做給人看",
+      "no_copy": "不准留副本",
+      "on_record": "全程錄下來",
+      "client_rules": "照客人的規矩",
+      "imprint_untouched": "不准傷到那片印記",
+      "bs_unaltered": "不在黑泉的人面前顯露改造"
+    },
     "quest_pay": {
       "base": {
         "1": 400,

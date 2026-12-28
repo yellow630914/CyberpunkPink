@@ -156,7 +156,7 @@ function cancel(): void {
 .check { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; background: var(--bg); max-width: 520px; }
 .check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: var(--space-3) var(--space-5); display: grid; place-items: center; }
 .check .info { padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
-.grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: var(--space-2); }
+.grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--on-chip); font-weight: 800; margin-left: var(--space-2); }
 .grade.tmp { background: var(--bg-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .rr { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
 .outs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-2); }

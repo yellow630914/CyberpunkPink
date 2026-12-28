@@ -5,7 +5,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { chartLine } from '../lib/outsideView'
 import { failText } from '../lib/lifeView'
@@ -27,7 +27,7 @@ function report(r: ActOutcome, fallback: string): boolean {
 }
 async function buy() {
   const r = await e.reef.buy()
-  if (report(r, '現在買不了水道圖。')) ui.toast(lastReport(r)?.outcome.summary ?? '買了一張水道圖。')
+  if (report(r, '現在買不了水道圖。')) ui.toast(ownReport(r)?.outcome.summary ?? '買了一張水道圖。')
 }
 function start() {
   const why = e.reef.start()
