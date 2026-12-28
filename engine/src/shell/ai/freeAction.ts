@@ -9,7 +9,7 @@
 // 規則的文字由組裝照段落 id 取（提示詞組 → engine/data/prompts 的預設 → 這裡的退路文字；compose.ts、M7-core-prompts）；
 // build 只給變動後段：每一段一個標籤，其中 <input> 是機器讀的 JSON（假的服務商與測試靠它）。
 
-import type { ActorId, Change, ClampNote, GameState, ReportDraft, ReportForm } from '../../core/types'
+import type { ActorId, Change, ClampNote, GameState, ReportDraft, ReportForm, ReportNarration } from '../../core/types'
 import type { NewPersonAnswer, RelateCastQuery } from '../../core/state/hooks'
 import { clone, readGuard } from '../../core/util/clone'
 import { defaultMeterKey } from '../../core/state/meters'
@@ -22,7 +22,8 @@ import type { Effect, EffectCtx, ResolvedEffects } from '../../core/rules/effect
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
-import { narrateNetOf, netReportPart, netWrapOf } from './net'
+import type { NetFrame } from './net'
+import { narrateNetOf, netRecordOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
 import { arrangedHere, avatarTextFor, bystandersFor, countRows, inMeatRun, inNetNow, leftOutside, narrateFrame, peopleFor, personFor, pronounOf, relateFrame, saidHere } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
@@ -339,6 +340,8 @@ export interface NarrateInput {
   outside?: string[]
   /** 寫的是哪一份已經提交的報告（id；散文槽、開場白、重寫、續寫）：前文只到它之前（TaskPrompt.at），不進 <input>。有才有這個鍵 */
   at?: string
+  /** 重寫、續寫（shell/pastNarrate.ts）：組提示詞讀 at 那一份的時候的狀態（TaskPrompt.past），不進 <input>。有才有這個鍵 */
+  past?: true
   /** 這一份的對象（id，最重要的在前；v0.1.7 B1）：people 混著主角與隊伍，光看它分不出誰是對象。給世界書，不進請求的字。有才有這個鍵 */
   cast?: string[]
   /** 這一份寫的任務線（flow.ts；v0.1.7 B9）：上一段是別條線、或這一份是開頭時不帶上一段的正文。不進請求的字。有才有這個鍵 */
@@ -494,14 +497,21 @@ export function proseFields(t: Pick<NarrateOutput, 'text' | 'uncovered' | 'unche
 }
 
 /**
- * 要寫正文的報告記下那時留在內海外面的隊友（ReportNarration.outside；v0.1.8 R1）：寫正文在套用之後才寫，所以每一條鏈套用時就記，重寫照它。
- * who 是這一份請求用的那份名單。沒有隊友、AI 或寫正文關著、記憶被抹掉（不寫正文）時沒有這個鍵。
+ * 要寫正文的報告記下之後算不回來的兩樣（寫正文在套用之後才寫，所以每一條鏈套用時就記，重寫、續寫照它）：
+ *   outside  留在內海外面的隊友（ReportNarration.outside；v0.1.8 R1、dev/adr/0148）：沒有隊友時沒有這個鍵
+ *   net      網內的地點與跨界（ReportNarration.net；v0.1.8 F3、dev/adr/0149）：沒有網內的地點時沒有這個鍵
+ * at 是這一份請求用的那兩樣。AI 或寫正文關著、記憶被抹掉（不寫正文）時兩個都沒有。
  */
-export function outsideField(ctx: Pick<ChainCtx, 'state' | 'settings'>, draft: Pick<ReportDraft, 'outcome'>, who: () => readonly ActorId[]): { outside?: ActorId[] } {
+export function recordFields(ctx: Pick<ChainCtx, 'state' | 'settings'>, draft: Pick<ReportDraft, 'outcome'>, at: { outside: () => readonly ActorId[]; net: () => NetFrame }): Pick<ReportNarration, 'outside' | 'net'> {
   const { state, settings } = ctx
-  if (!settings.ai || !settings.narrate || draft.outcome.amnesia === true || !(state.party ?? []).some((id) => id !== state.pc)) return {}
-  return { outside: [...who()] }
+  if (!settings.ai || !settings.narrate || draft.outcome.amnesia === true) return {}
+  const net = netRecordOf(at.net())
+  return { ...((state.party ?? []).some((id) => id !== state.pc) ? { outside: [...at.outside()] } : {}), ...(net ? { net } : {}) }
 }
+
+/** 自由行動、戰鬥的那兩樣：都照開始時的狀態（請求也是）。 */
+export const recordNow = (ctx: Pick<ChainCtx, 'k' | 'state' | 'settings'>, draft: Pick<ReportDraft, 'outcome'>): Pick<ReportNarration, 'outside' | 'net'> =>
+  recordFields(ctx, draft, { outside: () => leftOutside(ctx.k, ctx.state), net: () => narrateNetOf(ctx.k, ctx.state, { ids: null }) })
 
 const json = (v: unknown) => JSON.stringify(v, null, 1)
 /** <report> 的內容：摘要不帶守備縮減那一句（ruleNotes.ts）；party 是空的就不帶這個鍵（隊伍在 people）。 */
@@ -797,6 +807,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       ...saidPart(input.report?.input, giftNoteOf(input.report)),
       ...(input.outside ? { outside: input.outside } : {}),
       ...(input.at !== undefined ? { at: input.at } : {}),
+      ...(input.past ? { past: true as const } : {}),
       ...castPart(input),
       ...(input.line ? { line: input.line } : {}),
     }),
@@ -815,7 +826,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     build: (input) => {
       // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
-      const { bystanders: _drop, outside: _out, at: _at, line: _line, ...rest } = input
+      const { bystanders: _drop, outside, at: _at, past: _past, line: _line, ...rest } = input
       return {
         // 報告、前情、已經寫好的那一段（以前包在 <input> 裡）各自一段，和寫正文同一個寫法；原文與結果不再重複
         sections: [
@@ -825,6 +836,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ],
         who: narrateWho(rest),
         ...castPart(rest),
+        ...(outside ? { outside } : {}),
         chat: stChatOf(k, rest),
       }
     },
@@ -907,11 +919,16 @@ const saidPart = (...texts: unknown[]): { said?: string } => {
 const noteOf = (input: unknown): string | undefined => (isRecord(input) && typeof input.note === 'string' && input.note.trim() !== '' ? input.note : undefined)
 const giftNoteOf = (report: unknown): string | undefined => (isRecord(report) && isRecord(report.gift) ? noteOf(report.gift) : undefined)
 /** 送出去的東西與附言（gift）：判定、算關係、寫正文三份請求都帶；玩家的字原樣放。不是送禮就沒有這個鍵。 */
-function giftPart(k: Kernel, input: ActionInput): { gift?: { item: string; note?: string } } {
+export function giftPart(k: Kernel, input: ActionInput): { gift?: { item: string; note?: string } } {
   const id = (input as { item?: unknown }).item
   if (input.kind !== 'npc_gift' || typeof id !== 'string') return {}
   const note = noteOf(input)
   return { gift: { item: k.content.stackName(id), ...(note !== undefined ? { note } : {}) } }
+}
+/** 照現在的狀態，留在內海外面的隊友（NarrateInput.outside；自由行動與戰鬥）：有人才有這個鍵。 */
+export function outsidePart(k: Kernel, state: GameState): { outside?: string[] } {
+  const ids = leftOutside(k, state)
+  return ids.length > 0 ? { outside: ids } : {}
 }
 /** 跟在主角身邊的隊伍（含主角）：主角在內海時不含留在艙外的隊友。預覽的範例輸入缺欄位時是空的。 */
 function partyHere(k: Kernel, state: GameState | undefined): string[] {
@@ -1256,6 +1273,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
     results: [...reward.lines, ...extraOf(ctx).lines],
     // 上面那兩種人給世界書當對象（隊友也是）
     ...(said.length > 0 ? { cast: said } : {}),
+    ...outsidePart(ctx.k, ctx.state),
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉
     ...bystandersPart(bystandersFor(ctx.k, who, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...said])),
   }
@@ -1322,7 +1340,7 @@ export function freeActionChain(): ChainDef {
         ...(text?.text ? { text: text.text, uncovered: text.uncovered, ...(text.unchecked?.length ? { unchecked: text.unchecked } : {}) } : {}),
         ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })
-      draft.narration = { ...draft.narration, ...outsideField(ctx, draft, () => leftOutside(ctx.k, ctx.state)) }
+      draft.narration = { ...draft.narration, ...recordNow(ctx, draft) }
       return extra.forms.length ? { ...draft, forms: [...(draft.forms ?? []), ...extra.forms] } : draft
     },
   }

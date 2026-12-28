@@ -12,10 +12,10 @@ import { ActionBlocked } from '../../core/action/action'
 import { clone } from '../../core/util/clone'
 import type { FrameView, UnregText } from '../../features/unreg'
 import { deliverBlock, deliverDraft, frameView } from '../../features/unreg'
-import { narrateInputOf, outsideOf } from '../narrated'
+import { narrateInputOf, recordDraft } from '../narrated'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import type { NarrateOutput } from './freeAction'
-import { outsideField, proseFields } from './freeAction'
+import { proseFields } from './freeAction'
 import type { PartInput } from './partTask'
 import { PART_TASK } from './partTask'
 import { partAiOf } from './settings'
@@ -83,7 +83,7 @@ export function partChain(): ChainDef {
       const draft = ctx.draft.deliver as ReportDraft
       const out = clone(draft)
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      const wrote = { ...proseFields(text), ...outsideField(ctx, draft, () => outsideOf(ctx.k, ctx.state, draft)) }
+      const wrote = { ...proseFields(text), ...recordDraft(ctx, draft) }
       if (Object.keys(wrote).length > 0) out.narration = { ...out.narration, ...wrote }
       return out
     },

@@ -20,7 +20,7 @@ export function destination(draft: Pick<ReportDraft, 'changes'>): ReportLocation
  * 走進新的地方（AI_TASKS 3.2 節第 3 步「只在走進新的街區或設施時寫」）：草稿把人帶到另一區、另一個街區或另一個設施。
  * 從設施走回同一個街區、在同一個街區裡走動、搭車還沒到站，都不算。
  */
-export function entersNewPlace(state: GameState, draft: ReportDraft): boolean {
+export function entersNewPlace(state: { location: ReportLocation }, draft: Pick<ReportDraft, 'changes'>): boolean {
   const to = destination(draft)
   if (!to) return false
   const from = state.location

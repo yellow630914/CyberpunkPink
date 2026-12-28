@@ -203,6 +203,11 @@ export interface ReportNarration {
    * 有隊友而且要寫正文時才有這個鍵；空陣列是「那時沒有人留在外面」。沒有這個鍵（舊存檔、沒有隊友、AI 關著）就照現在的狀態算
    */
   outside?: ActorId[]
+  /**
+   * 這一段寫的是內海時的地點與跨界（v0.1.8 F3；dev/adr/0149）：那一趟結束之後從狀態算不回來，重寫、續寫照這一份。
+   * 要寫正文、而且寫的時候有網內的地點才有這個鍵（沒有隊友也記）；不在網內、AI 關著、舊存檔沒有
+   */
+  net?: ReportNet
   /** 正文漏寫的那幾行（對照） */
   uncovered?: number[]
   /**
@@ -222,6 +227,14 @@ export interface ReportNarration {
    * AI 關著、服務商沒回用量就沒有這個鍵。只經由 narration 變更的 usage（往上加）改；跟著報告進封存（LogArchiveEntry.usage）
    */
   usage?: TokenTally
+}
+
+/** 一段正文寫的網內地點（ReportNarration.net）。網內的存在不存：照這一份的對象重算。 */
+export interface ReportNet {
+  /** 網內的地點，外到內；ref 是場景層的地點描述（有才有） */
+  where: Array<{ name: string; what?: string; ref?: { kind: string; id: string } }>
+  /** 這一份跨過網內與現實：enter 接進去、leave 回到現實；沒有就是整段在網內 */
+  edge?: 'enter' | 'leave'
 }
 
 /** 一段正文也代表的報告（ReportNarration.covers；0cw）。 */

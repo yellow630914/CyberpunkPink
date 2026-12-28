@@ -10,7 +10,7 @@
 // 內海的戰鬥正在打、沒有人回答地點時（任務直接開的內海戰，不經潛入），補一個地點「內海」（NET_BATTLE_PLACE），衣服、武器、物價才不會照現實給。
 // 沒有功能回答（最小資料、不在網內）時什麼都不加，請求和以前逐位元組相同。字原樣照抄（內容與玩家寫的字不篩選、不改寫；只截長度）。
 
-import type { GameState, ReportDraft } from '../../core/types'
+import type { GameState, ReportDraft, ReportNet } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { DescRef } from '../../core/action/describe'
 import { gridPeople } from '../../core/grid/people'
@@ -52,6 +52,8 @@ export interface NetFrame {
   refs: DescRef[]
   beings: NetBeing[]
   edge?: NetEdge
+  /** 只知道在網內、不知道是哪裡（舊存檔的報告）：身體躺著的區與街區也不能當成這一段發生的地方 */
+  bare?: true
 }
 
 /** 內海的戰鬥正在打，沒有功能回答人在哪時的地點（任務的內海戰鬥直接開打，沒有潛入、也沒有一趟行程）。 */
@@ -59,6 +61,18 @@ export const NET_BATTLE_PLACE: Readonly<NetPlace> = { rank: 10, name: '內海', 
 const inNetBattle = (state: GameState): boolean => state.battle?.mode === 'net'
 /** 沒有人會回答 ai.net、也不在內海的戰鬥裡：不用問。 */
 const noNet = (k: Kernel, state: GameState): boolean => k.hooks.owners('ai.net').length === 0 && !inNetBattle(state)
+
+/** 重寫一份過去的報告時的地點（shell/past.ts）：釘在組提示詞用的那一份狀態上，不問現在人在哪。places 空的就是在現實。 */
+export interface PinnedNet {
+  places: readonly NetPlace[]
+  bare?: true
+}
+const pinned = new WeakMap<GameState, PinnedNet>()
+/** 把網內的地點釘在一份狀態上：之後問這一份狀態的 netFrameOf，地點一律回釘住的，網內的存在照舊問掛點。 */
+export function pinNet(state: GameState, net: PinnedNet): GameState {
+  pinned.set(state, net)
+  return state
+}
 
 /** 沒有人回答時的結果（每次一份新的）。 */
 const emptyNet = (): NetFrame => ({ places: [], refs: [], beings: [] })
@@ -90,27 +104,37 @@ function beingsOf(owner: string, v: unknown): NetBeing[] {
  * 地點照 rank 排（穩定排序：同 rank 照功能安裝的順序）；ref 去重；存在照 who 的順序排、同一個 id 只留第一個、最多 NET_BEINGS_MAX 位。
  */
 export function netFrameOf(k: Kernel, state: GameState, q: { draft?: ReportDraft; who?: readonly string[] } = {}): NetFrame {
-  if (noNet(k, state)) return emptyNet()
+  const pin = pinned.get(state)
+  if (!pin && noNet(k, state)) return emptyNet()
   const who = [...new Set((q.who ?? []).filter(isText))]
   const changed = k.strict ? readGuard(state) : null
   const answers = k.hooks.run('ai.net', { state, ...(q.draft ? { draft: q.draft } : {}), who })
   const paths = changed?.() ?? []
   if (paths.length) throw new Error(`ai.net 的掛鉤直接改了狀態：${paths.join('、')}`)
-  const places: NetPlace[] = []
+  const places: NetPlace[] = pin ? pin.places.map((p) => clone(p)) : []
   const found = new Map<string, NetBeing>()
   for (const { owner, result } of answers) {
     if (result === undefined || result === null) continue
     if (!isRecord(result)) throw new Error(`ai.net（${owner}）回的格式不對：要是 { place?, beings? }`)
     const r = result as NetAnswer
-    if (r.place !== undefined) places.push(placeOf(owner, r.place))
+    if (!pin && r.place !== undefined) places.push(placeOf(owner, r.place))
     if (r.beings !== undefined) for (const b of beingsOf(owner, r.beings)) if (!found.has(b.id)) found.set(b.id, b)
   }
-  if (places.length === 0 && inNetBattle(state)) places.push({ ...NET_BATTLE_PLACE })
+  if (!pin && places.length === 0 && inNetBattle(state)) places.push({ ...NET_BATTLE_PLACE })
   const sorted = places.map((p, i) => ({ p, i })).sort((a, b) => a.p.rank - b.p.rank || a.i - b.i).map((x) => x.p)
   const refs: DescRef[] = []
   for (const p of sorted) if (p.ref && !refs.some((r) => r.kind === p.ref!.kind && r.id === p.ref!.id)) refs.push({ ...p.ref })
   const beings = who.flatMap((id) => (found.has(id) ? [found.get(id)!] : [])).slice(0, NET_BEINGS_MAX)
-  return { places: sorted, refs, beings }
+  return { places: sorted, refs, beings, ...(pin?.bare ? { bare: true as const } : {}) }
+}
+
+/** 記在報告上的網內地點與跨界（ReportNarration.net）；沒有網內的地點是 undefined。 */
+export function netRecordOf(f: NetFrame): ReportNet | undefined {
+  if (f.places.length === 0) return undefined
+  return {
+    where: f.places.map((p) => ({ name: p.name, ...(p.what ? { what: p.what } : {}), ...(p.ref ? { ref: { ...p.ref } } : {}) })),
+    ...(f.edge ? { edge: f.edge } : {}),
+  }
 }
 
 /** 一個地點給 AI 看的一行：「名字：是什麼」（沒有 what 只寫名字）。 */
@@ -163,10 +187,10 @@ export function netWhoOf(k: Kernel, state: GameState, ids: readonly string[]): s
   return out
 }
 
-/** 寫正文用的 netFrameOf：who 是 ids 接著身邊看得到的人（netWhoOf）。沒有人回答 ai.net 時不算 who（不排全圖的人）。 */
-export function narrateNetOf(k: Kernel, state: GameState, o: { draft?: ReportDraft; ids: readonly string[] }): NetFrame {
-  if (noNet(k, state)) return emptyNet()
-  return netFrameOf(k, state, { ...(o.draft ? { draft: o.draft } : {}), who: netWhoOf(k, state, o.ids) })
+/** 寫正文用的 netFrameOf：who 是 ids 接著身邊看得到的人（netWhoOf）；ids 是 null 時只問地點。沒有人回答 ai.net 時不算 who（不排全圖的人）。 */
+export function narrateNetOf(k: Kernel, state: GameState, o: { draft?: ReportDraft; ids: readonly string[] | null }): NetFrame {
+  if (!pinned.has(state) && noNet(k, state)) return emptyNet()
+  return netFrameOf(k, state, { ...(o.draft ? { draft: o.draft } : {}), who: o.ids ? netWhoOf(k, state, o.ids) : [] })
 }
 
 /** 套過草稿變更的一份狀態（同一份草稿與狀態只算一次）；套不起來退回原本的狀態。 */
@@ -193,7 +217,7 @@ export function afterStateOf(k: Kernel, state: GameState, draft: ReportDraft): G
  * 但草稿帶 launch 時不標 leave（接著開的活動要提交之後才開，套過變更的狀態看不到它；例 從渡口潛進深海）。
  * 沒有人回答 ai.net 時不複製狀態、不排人。草稿沒有變更時只問一次。
  */
-export function draftNetOf(k: Kernel, state: GameState, draft: ReportDraft, ids: readonly string[]): NetFrame {
+export function draftNetOf(k: Kernel, state: GameState, draft: ReportDraft, ids: readonly string[] | null): NetFrame {
   if (noNet(k, state)) return emptyNet()
   const after = afterStateOf(k, state, draft)
   const end = narrateNetOf(k, after, { draft: clone(draft), ids })

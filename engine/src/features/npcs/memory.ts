@@ -14,7 +14,7 @@ import { ActionBlocked, NET_TAG, PLAIN_NAMES, clone, isRecord, isSafeInt, isVali
 import type { MemoryRules } from './lifeRules'
 import { lifeRules } from './lifeRules'
 import type { Memory, MemoryMerge, MemoryWhere } from './model'
-import { AFFINITY, OWNER, affinityStage, ensureNpcs, isTemp, knows, npcOf, readNpcs } from './model'
+import { AFFINITY, EXT, OWNER, affinityStage, ensureNpcs, isTemp, knows, npcOf, readNpcs } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const WEIGHTS = [1, 2, 3] as const
@@ -167,6 +167,19 @@ function literalHits(list: readonly Memory[], said: string | undefined, names: r
 
 /** 有正在談的人時，和他無關的記憶最多給幾筆。 */
 export const OTHERS_WITH_FOCUS = 2
+
+/**
+ * 只留到某一份報告開始之前的共同記憶的一份 ext（重寫過去的報告時用）：until 是它開始的時刻，after 是它與排在它後面的報告（記的那一筆在報告的變更裡：
+ * 同一分鐘的靠它分前後）。沒有要拿掉的就是原本那一份。不改傳進來的。
+ */
+export function memoriesUntil(ext: GameState['ext'], until: GameTime, after: readonly Pick<ReportDraft, 'changes'>[]): GameState['ext'] {
+  const raw = ext[EXT]
+  if (!isRecord(raw) || !Array.isArray(raw.memories)) return ext
+  const from = toMinutes(until)
+  const added = new Set(after.flatMap((r) => r.changes.flatMap((c) => (c.op === 'npcs.memory.add' && typeof c.text === 'string' ? [c.text.trim()] : []))))
+  const kept = (raw.memories as Memory[]).filter((m) => toMinutes(m.at) < from || (toMinutes(m.at) === from && !added.has(m.text)))
+  return kept.length === raw.memories.length ? ext : ({ ...ext, [EXT]: { ...raw, memories: kept } } as GameState['ext'])
+}
 
 /**
  * 給 AI 的共同記憶，最該給的在前（取前幾筆由配方決定，所以任何長度的前段都要平均）：

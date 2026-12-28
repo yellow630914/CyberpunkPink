@@ -6582,3 +6582,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5105 | 世界包點整列等於按開關 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
 | 5106 | 選了對象之後用不上的用法灰掉、寫原因 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
 | 5107 | 紀錄上展開的小選單，回退之後收起來 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5108 | 內建委託寫了首領的那一場，一個人去首領也在 | v0.1.8 | `engine/tests/features/fix-v018-boss-order.test.ts` |
+| 5109 | 重寫、續寫的請求和第一次寫的一樣齊 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5110 | 網內的地點與跨界記在報告上 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5111 | 留在內海外面的隊友，場景層不帶他的人物設定 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5112 | 地點概況同一句只送一次 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5113 | 人就在這一塊時說得出他在哪 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |

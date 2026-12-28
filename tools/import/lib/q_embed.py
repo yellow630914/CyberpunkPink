@@ -267,6 +267,7 @@ def _foes(text: str) -> Optional[tuple[list, list]]:
             named.append((rank, e['id']))
             n -= 1
         out += [rank] * n
+    out.sort(key=lambda r: r != 'boss')   # 首領排在沒指名的人前面：人少時從尾巴砍，寫在雜兵後面的首領會被砍掉（v0.1.8）
     ranks = ([r for r, _ in named] + out)[:6]
     return (ranks, [i for _, i in named][:6]) if ranks else None
 

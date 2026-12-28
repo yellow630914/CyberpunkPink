@@ -67,6 +67,8 @@ export interface TaskPrompt {
    * （前文只到它之前為止）。沒給、或日誌裡沒有這一份就照狀態
    */
   at?: string
+  /** 和 at 一起給（重寫、續寫；v0.1.8 F3）：整份狀態換成寫那一份時的（時間、地點、網內的地點、隊伍、共同記憶；shell/past.ts），不只是日誌 */
+  past?: true
   /** 這一次講的地方（M7-context-core；例：委託所在的區）：場景層的地點照它挑，不問 here。DescRef 是 { 描述的 kind, id } */
   where?: DescRef[]
   /** 這一次講的勢力（M7-context-core；例：對手）：場景層的勢力排在最前面（只給 id，照 rank 找第一個讀得到的 faction 描述） */

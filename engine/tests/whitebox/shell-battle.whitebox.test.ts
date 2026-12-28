@@ -85,14 +85,14 @@ describe('白箱 戰鬥結束的鏈（AI_TASKS 3.9 節；dev/adr/0011）', () =>
 
   it('apply：潤色過的優先，沒有就用寫正文的；正文是空的就不帶；漏寫的行才帶 uncovered', () => {
     const draft = { kind: 'combat', action: 'battle.end', party: [], timeline: [], changes: [], outcome: { result: 'win', summary: 's' }, narration: { results: ['拿到：A'] } } as unknown as ReportDraft
-    const apply = (d: Record<string, unknown>) => chain.apply!(ctxOf({ k: noNet, state: {}, draft: { settle: draft, ...d } }))
+    const apply = (d: Record<string, unknown>) => chain.apply!(ctxOf({ k: noNet, state: {}, settings: { ai: false, narrate: false }, draft: { settle: draft, ...d } }))
     expect(apply({}).narration).toEqual({ results: ['拿到：A'] })
     expect(apply({ text: { text: '正文', uncovered: [] } }).narration).toEqual({ results: ['拿到：A'], text: '正文' })
     expect(apply({ text: { text: '正文', uncovered: [1] }, polish: { text: '潤色', uncovered: [] } }).narration).toEqual({ results: ['拿到：A'], text: '潤色' })
     expect(apply({ text: { text: '正文', uncovered: [1] } }).narration).toEqual({ results: ['拿到：A'], text: '正文', uncovered: [1] })
     expect(apply({ text: { text: '', uncovered: [] } }).narration).toEqual({ results: ['拿到：A'] })
     expect(apply({ text: { uncovered: [1] } }).narration).toEqual({ results: ['拿到：A'] })
-    const noNarration = chain.apply!(ctxOf({ k: noNet, state: {}, draft: { settle: { ...draft, narration: undefined }, text: { text: 't', uncovered: [] } } }))
+    const noNarration = chain.apply!(ctxOf({ k: noNet, state: {}, settings: { ai: false, narrate: false }, draft: { settle: { ...draft, narration: undefined }, text: { text: 't', uncovered: [] } } }))
     expect(noNarration.narration).toEqual({ text: 't' })
   })
 })

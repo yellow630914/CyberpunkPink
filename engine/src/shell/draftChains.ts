@@ -18,14 +18,14 @@ import { joinSentences } from '../core/util/text'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './ai/chain'
 import type { NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
-import { outsideField, proseFields, relateCast, relateCastAnswers, relateEnabled } from './ai/freeAction'
+import { proseFields, relateCast, relateCastAnswers, relateEnabled } from './ai/freeAction'
 import type { GateOutput } from './ai/sceneTasks'
 import type { AiSettings } from './ai/settings'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
 import { applyGate, castStateOf, eventGateInput, hasAiGate, newcomerState } from './ai/eventGate'
 import type { NarratedInput } from './narrated'
-import { narrateInputOf, outsideOf } from './narrated'
+import { narrateInputOf, recordDraft } from './narrated'
 import { leftOutside, relateFrame } from './ai/people'
 import { entersNewPlace, proseState } from './arrival'
 
@@ -189,7 +189,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
         else delete out.launch
       }
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      const wrote = { ...proseFields(text), ...(spec.text && writes(ctx) && textOn(ctx.settings, ctx) ? outsideField(ctx, inputOf(ctx).draft, () => outsideOf(ctx.k, ctx.state, inputOf(ctx).draft)) : {}) }
+      const wrote = { ...proseFields(text), ...(spec.text && writes(ctx) && textOn(ctx.settings, ctx) ? recordDraft(ctx, inputOf(ctx).draft) : {}) }
       if (Object.keys(wrote).length > 0) out.narration = { ...out.narration, ...wrote }
       return out
     },
