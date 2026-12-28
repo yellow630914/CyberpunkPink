@@ -805,7 +805,7 @@ export type Who = 'you' | 'foe'
 
 export interface WarCell {
   owner: Who | null
-  /** 設防到第幾回合（那一回合對手搶不了） */
+  /** 設防到第幾回合（對手在那一回合動的時候搶不了） */
   guard?: number
 }
 
@@ -894,6 +894,10 @@ export interface War {
   round: number
   rounds: number
   turn: 'you' | 'ended'
+  /** 這一回合誰先手（輪流先手，firstOf；v0.1.8 G1）。舊的存檔沒有：當你先手，打完那一回合再輪流 */
+  first?: Who
+  /** 對手這一回合動過了沒有（它先手的回合，輪到你的時候是 true；回合開始清掉） */
+  foe_done?: boolean
   cells: Record<Cell, WarCell>
   voice: { you: number; foe: number }
   wind: number
@@ -944,7 +948,7 @@ export interface War {
   zero_def: Cell[]
   /** 抵銷對手的律師函、下架、降流：each 是一個共用的次數 */
   shield: Array<{ what: string[]; left: number }>
-  /** 結束回合時預留的編輯點（有 cost 的反應）：key 是 <被動 id>:<第幾個反應> */
+  /** 結束回合時預留的編輯點（有 cost 的反應）：key 是 <被動 id>:<第幾個反應>；留到用掉，或對手動完、輪到你的時候清掉 */
   reserved: Array<{ key: string; seat: string; cost: number }>
   /** 等著回應：bribe 等玩家答、visit 等結算（沒有選擇）、lost 是委託副本決定性的一場沒贏、等玩家三選一 */
   pending?: 'bribe' | 'visit' | 'lost'
@@ -960,6 +964,17 @@ export interface War {
   origin: Origin
   result?: WarResult
 }
+
+/** 輪流先手（使用者 2026-12-26；OPINION 4.2 節）：單數回合你先手、雙數回合對手先手，所以回合數是雙數的場次最後動的是你。 */
+export const firstOf = (round: number): Who => (round % 2 === 1 ? 'you' : 'foe')
+/** 這一回合誰先手：舊的存檔沒記，那時每回合都是你先手 */
+export const firstIn = (war: Pick<War, 'first'>): Who => war.first ?? 'you'
+/** 對手下一次動是第幾回合：這一回合它動過了就是下一回合。設防、旗標、預留這些管「對手那一次動作」的東西都照它算。 */
+export const foeRound = (war: Pick<War, 'round' | 'foe_done'>): number => (war.foe_done === true ? war.round + 1 : war.round)
+/** 對手還會不會再動：最後一回合它已經動過了就不會。設防與預留這時候沒有用，不給用。 */
+export const foeLeft = (war: Pick<War, 'round' | 'rounds' | 'foe_done'>): boolean => foeRound(war) <= war.rounds
+/** 你下一次動是第幾回合（對手的回合裡問）：它先手的回合是這一回合，不然是下一回合。 */
+export const yourRound = (war: Pick<War, 'round' | 'first'>): number => (firstIn(war) === 'foe' ? war.round : war.round + 1)
 
 const finiteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
@@ -1035,7 +1050,8 @@ export function warProblems(w: unknown): string[] {
   for (const f of ['moves_used', 'marks', 'stances']) if (w[f] !== undefined && !isRecord(w[f])) p.push(`${f} 要是物件`)
   if (w.fame !== undefined && !isSafeInt(w.fame)) p.push('fame 要是整數')
   if (w.bust_shield !== undefined && !(Number.isInteger(w.bust_shield) && (w.bust_shield as number) >= 0)) p.push('bust_shield 要是 0 以上的整數')
-  for (const f of ['self', 'free_adj', 'stun']) if (w[f] !== undefined && typeof w[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
+  if (w.first !== undefined && w.first !== 'you' && w.first !== 'foe') p.push('first 要是 you 或 foe')
+  for (const f of ['self', 'free_adj', 'stun', 'foe_done']) if (w[f] !== undefined && typeof w[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
   if (w.face !== undefined && !(isRecord(w.face) && typeof w.face.commission === 'string' && isSafeInt(w.face.stage) && typeof w.face.decisive === 'boolean' && (w.face.bribe_favor === undefined || (isSafeInt(w.face.bribe_favor) && w.face.bribe_favor >= 0)))) p.push('face 要是 { commission, stage, decisive }（bribe_favor 要是 0 以上的整數）')
   if (w.visit !== undefined && !(isRecord(w.visit) && isSafeInt(w.visit.roll) && isSafeInt(w.visit.dc) && typeof w.visit.held === 'boolean')) p.push('visit 要是 { roll, total, dc, held, stay }')
   if (isRecord(w.topic) && !(isRecord(w.topic.scores) && CELLS.every((c) => finiteNum((w.topic as Record<string, Record<string, unknown>>).scores![c])))) p.push('topic.scores 要有九個格子的分數')

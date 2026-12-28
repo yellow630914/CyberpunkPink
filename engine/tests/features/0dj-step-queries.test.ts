@@ -431,6 +431,7 @@ const GUARDS: Record<string, string> = {
   'features/quest/start.ts:STARTS': CACHE,
   'features/quest/start.ts:TAGLESS_STARTS': CACHE,
   'features/quest/nodes.ts:cache': CACHE,
+  'features/quest/views.ts:MIDDLE': CACHE + '（鍵是那一張圖的定義，只看版面）',
   'features/gear/model.ts:clothingBps': CACHE,
   'features/fixer/reach.ts:planCache': CACHE,
   'features/perks/index.ts:grantLines': CACHE,

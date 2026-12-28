@@ -4,7 +4,7 @@
 import type { GameState, Kernel } from '../../core'
 import { effectCtx } from '../../core'
 import { passiveText } from './describe'
-import { cellScore, defenseOf, lockedCells, planCapture, scoreOf } from './board'
+import { cellScore, defenseOf, guarded, lockedCells, planCapture, scoreOf } from './board'
 import { LOST_CHOICE_TEXT, cardBlock, cardOf, cardText, costOf, guardable, warBlock } from './cards'
 import { lostChoices } from './lost'
 import { stayOf, visitBlock } from './visit'
@@ -15,7 +15,7 @@ import type { MoveView } from './moves'
 import { movesView } from './moves'
 import { livePassives } from './mods'
 import type { Cell, Outcome, Row, WarResult } from './model'
-import { CELLS, CELL_NAME, ROW_NAME, cityCatalog, opinionRules, readWar, rowOf, slotNameAt, topicKinds } from './model'
+import { CELLS, CELL_NAME, ROW_NAME, cityCatalog, firstIn, opinionRules, readWar, rowOf, slotNameAt, topicKinds } from './model'
 import { Run, cityText, outcomeName } from './run'
 
 /** 對手的一個步驟：id（行動的 id，或 capture、bribe、visit）與名字 */
@@ -31,7 +31,7 @@ export interface CellView {
   row_name: string
   score: number
   owner: 'you' | 'foe' | null
-  /** 設了防（對手這一回合搶不了） */
+  /** 設了防（對手下一次動的時候搶不了） */
   guarded: boolean
   /** 城市事件讓它這回合不能被佔 */
   locked: boolean
@@ -73,6 +73,9 @@ export type OpinionView =
     /** 每一回合的時段名（照遊戲時間推：第 N 回合開始時是哪個時段；時間不走的是 null；0iu-C） */
     slots: Array<string | null>
     turn: 'you' | 'ended'
+    /** 這一回合誰先手（輪流先手）；對手這一回合動過了沒有 */
+    first: 'you' | 'foe'
+    foe_done: boolean
     cells: CellView[]
     score: { you: number; foe: number }
     voice: { you: number; foe: number }
@@ -87,12 +90,13 @@ export type OpinionView =
     discard: number
     foe: {
       id: string; name: string; faction: string | null; strength: number; pr: number; signature: { id: string; text: string } | null
-      /** 上一回合它做了什麼（新的一回合開始前留著給畫面看） */
+      /** 你上一次動完之後它做了什麼（它接連動兩回合時兩回合都在） */
       last: string[]
       /** 對手會做的步驟的名字（id 對到報告那一拍的標籤 opinion.foe.<id>；佔領、收買、找上門也在）：畫面不必自己對照 */
       steps: FoeStepView[]
       /** AI 寫的對手的一句說法（沒有是 null；M5-ai-media） */ line: string | null; open: string[] | null; bribes: number
     }
+    /** 對手的律師函：你下一回合少幾點編輯點 */
     ep_penalty: number
     city: { id: string; name: string; text: string } | null
     pending: 'bribe' | 'visit' | 'lost' | null
@@ -124,6 +128,8 @@ export type OpinionView =
     pending_out: string[]
     /** 這一回合被找上門牽制住：編輯點 0、不能佔領 */
     stunned: boolean
+    /** 找上門沒擋住、下一回合會被牽制（對手先手的回合裡停下來的那一種，這一回合還能動） */
+    stun_next: boolean
     /** 決定性的一步沒贏、等三選一時：重來、回到階段開始、接受結果各自能不能選（原因是 null 就是可以）；其餘是 null */
     choice: { retry: string | null; back: string | null; accept: string | null } | null
   }
@@ -148,7 +154,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     const why = owner === 'you' ? `「${CELL_NAME[c]}」已經是你的了。` : (phase ?? (capped ? '這一回合已經佔領過了。' : plan && 'why' in plan ? plan.why : null))
     return {
       id: c, name: CELL_NAME[c], row: rowOf(c), row_name: ROW_NAME[rowOf(c)], score: cellScore(w, c), owner,
-      guarded: owner === 'you' && (w.cells[c].guard ?? 0) >= w.round, locked: lock.includes(c), target: w.topic.target_cell === c,
+      guarded: guarded(w, c), locked: lock.includes(c), target: w.topic.target_cell === c,
       need: owner === 'you' ? null : defenseOf(w, c, 'you', rules, run.env), can: why === null, reason: why,
     }
   })
@@ -169,7 +175,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
   return {
     active: true, id: w.id, mode: w.mode,
     topic: { id: w.topic.id, name: w.topic.name, kind: w.topic.kind, kind_name: kind?.name ?? w.topic.kind, side: w.topic.side, target_cell: w.topic.target_cell ?? null, category: w.topic.category ?? null },
-    grade: w.grade, round: w.round, rounds: w.rounds, slot: slotsOf(k, state, w)[w.round - 1] ?? `第 ${w.round} 回合`, slots: slotsOf(k, state, w), turn: w.turn, cells,
+    grade: w.grade, round: w.round, rounds: w.rounds, slot: slotsOf(k, state, w)[w.round - 1] ?? `第 ${w.round} 回合`, slots: slotsOf(k, state, w), turn: w.turn, first: firstIn(w), foe_done: w.foe_done === true, cells,
     score: { you: scoreOf(w, 'you'), foe: scoreOf(w, 'foe') }, voice: { ...w.voice }, wind: w.wind, seats: w.desk.map((s) => ({ ...s })), ep,
     captured: w.captured, captures: w.captures, can_capture: cells.some((c) => c.can), hand, deck: w.deck.length, discard: w.discard.length,
     foe: {
@@ -187,7 +193,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     face: w.face ? { commission: w.face.commission, stage: w.face.stage, decisive: w.face.decisive } : null,
     visit: w.visit ? { ...w.visit, stay: [...w.visit.stay] } : null, visit_block: w.pending === 'visit' ? visitBlock(k, state) : '現在沒有人找上門。',
     stay: stayOf(state, w), pending_out: pendingOut(k, state, w.out),
-    stunned: w.stun === true, choice: w.pending === 'lost' ? lostChoices(k, state) : null,
+    stunned: w.stun === true, stun_next: w.foe_state.visit_stun === true && w.round < w.rounds, choice: w.pending === 'lost' ? lostChoices(k, state) : null,
   }
 }
 

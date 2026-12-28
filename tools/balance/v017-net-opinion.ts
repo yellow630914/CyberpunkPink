@@ -23,19 +23,22 @@ export function seat(game: any, path: string, g: number): void {
   if (path === 'idol') s.meters.popularity = { ...(s.meters.popularity ?? {}), pc: [10, 30, 45, 65, 80][g - 1] }
 }
 
-export function playWar(game: any, setup: any, style: string): { outcome: string; you: number; foeS: number; ep: number; rounds: number } {
+/** led：最後一回合你按「結束回合」的那一刻分數領先（沒打到最後一回合的是 false）；領先卻沒贏＝被對手的最後一動翻盤 */
+export function playWar(game: any, setup: any, style: string): { outcome: string; you: number; foeS: number; ep: number; rounds: number; led: boolean; wiped?: boolean } {
   const { k } = game
   game.commit(startWar(k, game.state, setup))
   let ep = 0
+  let led = false
+  const end = (v: any): void => { if (v.round === v.rounds) led = v.score.you > v.score.foe; game.commit(endTurn(k, game.state)) }
   const seen = new Set<string>()
   for (let i = 0; i < 500; i++) {
     const v = opinionView(k, game.state) as any
-    if (!v.active) return { outcome: 'none', you: 0, foeS: 0, ep, rounds: 0 }
+    if (!v.active) return { outcome: 'none', you: 0, foeS: 0, ep, rounds: 0, led }
     if (i === 0) ep = v.seats.reduce((x: number, q: any) => x + q.ep_max, 0)
     if (v.pending === 'bribe') { game.commit(answerBribe(k, game.state, { accept: false })); continue }
     if (v.pending === 'visit') { game.commit(resolveVisit(k, game.state)); continue }
     if (v.turn === 'ended' || v.pending === 'lost') {
-      const out = { outcome: v.result?.outcome ?? 'lost', you: v.score.you, foeS: v.score.foe, ep, rounds: v.round }
+      const out = { outcome: v.result?.outcome ?? 'lost', you: v.score.you, foeS: v.score.foe, ep, rounds: v.round, led, wiped: v.result?.by === 'wipe' }
       delete game.state.ext.opinion.war
       return out
     }
@@ -45,7 +48,7 @@ export function playWar(game: any, setup: any, style: string): { outcome: string
       if (cards[0]) { game.commit(playCard(k, game.state, { index: cards[0].index, ...(cards[0].pick?.length ? { cell: cards[0].pick[0] } : {}) })); continue }
       const c = caps.sort((a: any, b: any) => b.score - a.score)[0]
       if (c) { game.commit(capture(k, game.state, { cell: c.id })); continue }
-      game.commit(endTurn(k, game.state)); continue
+      end(v); continue
     }
     // 會玩：先推風向（它同時讓對手的格便宜、自己的格難搶），聲量夠就佔最值得的格，不夠才出聲量；多佔一格的招只在還有第二個目標時用；聲量不溢出 10
     const room = 10 - v.voice.you
@@ -95,9 +98,9 @@ export function playWar(game: any, setup: any, style: string): { outcome: string
     if (target?.x.can) { game.commit(capture(k, game.state, { cell: target.x.id })); continue }
     if (opts[0] && opts[0].w > 0.2) { opts[0].go(); continue }
     if (caps.length && left > 0) { const c = free.find((f: any) => f.x.can); if (c) { game.commit(capture(k, game.state, { cell: c.x.id })); continue } }
-    game.commit(endTurn(k, game.state))
+    end(v)
   }
-  return { outcome: 'stuck', you: 0, foeS: 0, ep, rounds: 0 }
+  return { outcome: 'stuck', you: 0, foeS: 0, ep, rounds: 0, led }
 }
 const best = (v: any, ids: string[]): string => [...ids].sort((a, b) => (v.cells.find((c: any) => c.id === b)?.score ?? 0) - (v.cells.find((c: any) => c.id === a)?.score ?? 0))[0]!
 

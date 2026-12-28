@@ -8,8 +8,8 @@ import { fireReactions } from './fx'
 import type { OpTrigger } from './hooks'
 import type { Kernel } from '../../core'
 import type { ActionId, Cell, OnceRule, PrActionEntry, War } from './model'
-import { CELL_NAME, prActions } from './model'
-import { boardVars, modsOf } from './mods'
+import { CELL_NAME, firstIn, prActions, yourRound } from './model'
+import { boardVars, clearYourCounters, modsOf } from './mods'
 import type { Run } from './run'
 import { bothVoiceText, voiceText, windAwayText, windBackText } from './run'
 import type { WhenVars } from './when'
@@ -135,10 +135,14 @@ function foeTakes(run: Run, cell: Cell, forced: boolean): boolean {
   return false
 }
 
-/** 對手的一整個回合（不含一開始的 once）。war 可能在中途分出勝負（你的格子被清空）。 */
+/**
+ * 對手的一整個回合（不含一開始的 once）。war 可能在中途分出勝負（你的格子被清空）。
+ * 它先手的回合（firstIn 是 foe）緊接在上一回合的後手之後：做的事接在「上一步」後面；做完輪到你，沒用掉的預留與你上一回合的計數在這裡清掉。
+ */
 export function foeTurn(run: Run, plan: FoePlan | null = null): void {
   const w = run.w
   const start = run.beats.length
+  run.foeActed = w.round
   const defs = new Map(prActions(run.k).map((d) => [d.id, d]))
   let pts = prPoints(run)
   delete w.foe_state.pr_mod
@@ -205,7 +209,13 @@ export function foeTurn(run: Run, plan: FoePlan | null = null): void {
     const cell = wanted ?? (top.length === 1 ? top[0]! : run.rng.pick(top))
     if (foeTakes(run, cell, false)) break
   }
-  w.foe_state.last = run.beats.slice(start).filter((b) => b.tag?.startsWith('opinion.foe.') && b.tag !== 'opinion.foe.start' && b.tag !== 'opinion.foe.open').map((b) => b.text)
+  const again = firstIn(w) === 'foe'
+  w.foe_done = true
+  if (again) {
+    w.reserved = []
+    clearYourCounters(w)
+  }
+  w.foe_state.last = [...(again ? (w.foe_state.last ?? []) : []), ...run.beats.slice(start).filter((b) => b.tag?.startsWith('opinion.foe.') && b.tag !== 'opinion.foe.start' && b.tag !== 'opinion.foe.open').map((b) => b.text)]
 }
 
 /** 抵銷：被動 shield 還有次數的，這一次對手的律師函、下架、降流無效（它花的公關點照扣）。 */
@@ -313,8 +323,10 @@ function perform(run: Run, id: ActionId, def: PrActionEntry, cost: number): bool
       return true
     }
     case 'guard':
-      w.foe_state.guard = w.round + 1
-      run.note(`對手設防：你下一回合搶它的格子，防守 +${n}。`, { tag: 'opinion.foe.guard', data: { ...data, def: n }, plain: '對手替自己的格子設了防。' })
+      // 管你下一次動的那一回合；接連動兩回合時第二次不必再設
+      if (w.foe_state.guard === yourRound(w)) return false
+      w.foe_state.guard = yourRound(w)
+      run.note(`對手設防：你${firstIn(w) === 'foe' ? '這一回合' : '下一回合'}搶它的格子，防守 +${n}。`, { tag: 'opinion.foe.guard', data: { ...data, def: n }, plain: '對手替自己的格子設了防。' })
       return true
     case 'shift': {
       const you = run.addVoice('you', -n)

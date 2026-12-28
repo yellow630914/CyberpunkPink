@@ -16,6 +16,7 @@ import {
 } from '../../src/features/opinion'
 import type { Cell, War, WhenVars } from '../../src/features/opinion'
 import { makeActor, makeGame, meterFeature, METER_CONTENT, testMeter } from '../../src/testkit'
+import { solo } from '../helpers/opinion-solo'
 
 // ===================================================================================================================
 // 假資料與小工具
@@ -93,6 +94,8 @@ const begin = (g: G, setup: Record<string, unknown> = {}) => g.launch('opinion',
 const play = (g: G, index: number, extra: Record<string, unknown> = {}) => g.commit(playCard(g.k, g.state, { index, ...extra }))
 const cap = (g: G, cell: string) => g.commit(capture(g.k, g.state, { cell }))
 const turn = (g: G) => g.commit(endTurn(g.k, g.state))
+/** 對手只動一次的那種回合（看對手的一次行動做了什麼；接連兩回合在 fix-v018-g1-turn-order） */
+const turn1 = (g: G) => { solo(W(g)); return turn(g) }
 const tags = (r: Report | ReportDraft): string[] => r.timeline.map((b) => b.tag ?? '')
 const countTag = (r: Report | ReportDraft, tag: string): number => tags(r).filter((t) => t === tag).length
 const reason = (fn: () => unknown): string => {
@@ -499,6 +502,7 @@ describe('設防（OPINION 4.3）', () => {
   it('設防的格子對手那一回合搶不了，下一回合可以', () => {
     const g = make()
     begin(g)
+    solo(W(g))
     // 你在耳語與萬華鏡，對手在帶子街；對手最想搶的是萬華鏡（分數 3）
     setCells(g, ['whisper', 'kaleido'], ['tape'])
     W(g).hand = ['card_guard']
@@ -506,8 +510,8 @@ describe('設防（OPINION 4.3）', () => {
     const r1 = turn(g)[0]!
     expect(W(g).cells.kaleido.owner).toBe('you')
     expect(r1.timeline.map((b) => b.text).join('')).not.toContain('「萬華鏡」')
-    expect(W(g).round).toBe(2)
-    // 第二回合沒再設防：對手搶得走
+    expect(W(g).round).toBe(3)
+    // 下一回合沒再設防：對手搶得走
     turn(g)
     expect(W(g).cells.kaleido.owner).toBe('foe')
   })
@@ -535,7 +539,7 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
       // 七個「發稿 always」每個花 1 點：真的花了幾點就發了幾次稿
       const g2 = make()
       begin(g2, { foe: foeWith(releaseTimes(7)), strength: s })
-      const r = turn(g2)[0]!
+      const r = turn1(g2)[0]!
       expect(countTag(r, 'opinion.foe.release'), `強度 ${s}`).toBe(pts)
     }
   })
@@ -557,7 +561,7 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
   it('一回合最多掃三輪：只有一個行動時最多做三次', () => {
     const g = make()
     begin(g, { foe: foeWith([{ do: 'release', when: 'always' }]), strength: 3 })
-    const r = turn(g)[0]!
+    const r = turn1(g)[0]!
     expect(countTag(r, 'opinion.foe.release')).toBe(3)
   })
 
@@ -666,12 +670,12 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
     const actions = [{ do: 'chase', when: 'always' }, ...releaseTimes(3)]
     const s2 = make()
     begin(s2, { foe: foeWith(actions), strength: 2 })
-    const a = turn(s2)[0]!
+    const a = turn1(s2)[0]!
     expect(countTag(a, 'opinion.foe.chase')).toBe(0)
     expect(a.timeline.filter((b) => b.tag === 'opinion.foe.capture' && (b.data as { cell: unknown }).cell !== null)).toHaveLength(1)
     const s3 = make()
     begin(s3, { foe: 'pr_3' })
-    const b = turn(s3)[0]!
+    const b = turn1(s3)[0]!
     expect(countTag(b, 'opinion.foe.chase')).toBe(1)
     expect(b.timeline.filter((x) => x.tag === 'opinion.foe.capture' && (x.data as { cell: unknown }).cell !== null)).toHaveLength(2)
   })
@@ -679,11 +683,11 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
   it('律師函：你下一回合的編輯點 −1（只一回合）；最後一回合寄了沒用，不寄', () => {
     const g = make()
     begin(g, { foe: foeWith([{ do: 'lawyer', when: 'always' }]) })
-    turn(g)
+    turn1(g)
     expect(W(g).desk[0]!.ep).toBe(1)
     expect(W(g).foe_state.ep_penalty).toBeUndefined()
     // 一回合只寄一封：同一回合不會扣 2
-    turn(g)
+    turn1(g)
     expect(W(g).desk[0]!.ep).toBe(1)
     const last = make()
     begin(last, { foe: foeWith([{ do: 'lawyer', when: 'always' }]), rounds: 1 })
@@ -696,12 +700,12 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
       const g = make()
       begin(g, { foe: foeWith([{ do: doing, when: 'always' }]), strength: 3 })
       W(g).voice.you = 6
-      expect(countTag(turn(g)[0]!, `opinion.foe.${doing}`), doing).toBe(1)
+      expect(countTag(turn1(g)[0]!, `opinion.foe.${doing}`), doing).toBe(1)
     }
     // 發稿、否認、反爆料沒有這個限制（只受點數與掃的輪數限制）
     const g = make()
     begin(g, { foe: foeWith([{ do: 'deny', when: 'always' }]), strength: 3 })
-    expect(countTag(turn(g)[0]!, 'opinion.foe.deny')).toBe(3)
+    expect(countTag(turn1(g)[0]!, 'opinion.foe.deny')).toBe(3)
   })
 
   it('律師函也先扣第一個座位；兩個人坐編輯台時不夠扣的往下一個扣', () => {
@@ -715,7 +719,7 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
     const g = make()
     begin(g, { foe: foeWith([{ do: 'takedown', when: 'always' }]) })
     const before = W(g).hand.length
-    const r = turn(g)[0]!
+    const r = turn1(g)[0]!
     expect(countTag(r, 'opinion.foe.takedown')).toBe(1)
     expect(W(g).discard).toHaveLength(1)
     expect(W(g).hand.length).toBeLessThanOrEqual(before)
@@ -723,7 +727,7 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
     begin(g2, { foe: foeWith([{ do: 'takedown', when: 'always' }]) })
     W(g2).hand = ['card_inside_scoop']
     W(g2).deck = []
-    const r2 = turn(g2)[0]!
+    const r2 = turn1(g2)[0]!
     expect(countTag(r2, 'opinion.foe.takedown')).toBe(0)
     expect(W(g2).hand).toContain('card_inside_scoop')
   })
@@ -733,7 +737,7 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
     const counters = (sig: unknown): number => {
       const g = make()
       begin(g, { foe: foeWith([{ do: 'counter', when: 'always' }], sig ? { signature: sig } : {}) })
-      return countTag(turn(g)[0]!, 'opinion.foe.counter')
+      return countTag(turn1(g)[0]!, 'opinion.foe.counter')
     }
     expect(counters(undefined)).toBe(1)
     expect(counters({ id: 'prepared', text: '反爆料只花 1 點。', effect: { cost: { counter: 1 } } })).toBe(2)
@@ -742,7 +746,7 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
       const g = make()
       begin(g, { foe: foeWith([{ do: 'release', when: 'round > 99' }], sig ? { signature: sig, cell_priority: { doujin: 9 } } : { cell_priority: { doujin: 9 } }) })
       W(g).voice.foe = 2
-      turn(g)
+      turn1(g)
       return W(g).voice.foe
     }
     expect(sigCap(undefined)).toBe(0)
@@ -763,11 +767,11 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
   it('mimic：每回合照固定亂數從行動表開放三到四種', () => {
     const six = ['release', 'deny', 'mute', 'counter', 'lawyer', 'takedown'].map((d) => ({ do: d, when: 'always' }))
     const g = make()
-    begin(g, { foe: foeWith(six, { mimic: { open: [3, 4] } }), strength: 3 })
+    begin(g, { foe: foeWith(six, { mimic: { open: [3, 4] } }), strength: 3, rounds: 12 })
     const opens: string[][] = []
     for (let i = 0; i < 4; i++) {
       setCells(g, ['whisper', 'wall', 'relay', 'kaleido', 'sakura', 'nightingale', 'doujin', 'fanclub'], ['tape'])
-      turn(g)
+      turn1(g)
       opens.push(W(g).foe_state.open!)
     }
     for (const o of opens) {
@@ -779,13 +783,13 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
     // 沒開放的行動這回合用不了
     const g2 = make()
     begin(g2, { foe: foeWith(six, { mimic: { open: [3, 3] } }), strength: 3 })
-    const r = turn(g2)[0]!
+    const r = turn1(g2)[0]!
     const used = new Set(r.timeline.filter((b) => /^opinion\.foe\.(release|deny|mute|counter|lawyer|takedown)$/.test(b.tag ?? '')).map((b) => b.tag!.replace('opinion.foe.', '')))
     for (const d of used) expect(W(g2).foe_state.open).toContain(d)
     // 一樣的種子一樣的結果
     const g3 = make()
     begin(g3, { foe: foeWith(six, { mimic: { open: [3, 3] } }), strength: 3 })
-    turn(g3)
+    turn1(g3)
     expect(W(g3).foe_state.open).toEqual(W(g2).foe_state.open)
   })
 
@@ -863,14 +867,14 @@ describe('收買與找上門（這一張只做到停下來；V35、V36）', () =
     const foe = { id: 'pr_eden', name: '伊甸園', strength: 1, start: 'opposite', cell_priority: {}, actions: [{ do: 'release', when: 'round > 99' }], once: [{ do: 'bribe', when: 'always', offer_per_grade: 1000 }], signature: { id: 'twice', text: '收買可以用兩次。', effect: { bribe_times: 2 } } }
     const g = make()
     begin(g, { foe })
-    turn(g)
+    turn1(g)
     expect(W(g).offer).toBe(1000)
     g.commit(answerBribe(g.k, g.state, { accept: false }))
-    turn(g)
+    turn1(g)
     expect(W(g).pending).toBe('bribe')
     expect(W(g).offer).toBe(1500)
     g.commit(answerBribe(g.k, g.state, { accept: false }))
-    const [r] = turn(g)
+    const [r] = turn1(g)
     expect(r!.outcome.result).not.toBe('bribe_offer')
   })
 
@@ -1382,7 +1386,8 @@ describe('重播與存檔', () => {
 
     const resumed = make({ seed: 99 })
     expect(resumed.load(raw)).toBeNull()
-    expect(W(resumed).round).toBe(3)
+    // 讀回來是中斷的那一回合（結束單數回合會一路做完對手接連的兩次）
+    expect(W(resumed).round).toBe((JSON.parse(raw) as { state: { ext: { opinion: { war: War } } } }).state.ext.opinion.war.round)
     bot(resumed, 6)
     expect(trace(resumed)).toBe(trace(whole))
     expect(JSON.stringify(readWar(resumed.state))).toBe(JSON.stringify(readWar(whole.state)))

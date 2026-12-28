@@ -25,8 +25,13 @@ export function modVars(w: War, env: Env): WhenVars {
   return { ...boardVars(w), round: w.round, wind: w.wind, voice: w.voice.foe, your_voice: w.voice.you, score_gap: foe - you, can_capture: 0, hand: w.hand.length, cred: env.cred }
 }
 
-/** 你這一回合出的牌與佔的格子（turn: 計數）：對手的回合在你結束回合之後、新的一回合清掉之前，所以就是「你剛結束的這一回合」 */
+/** 你這一回合出的牌與佔的格子（turn: 計數）：對手的回合裡看的是「你剛結束的那一回合」，所以對手先手的回合留到它動完才清（run.ts 的 startRound、foe.ts 的 foeTurn） */
 const TURN_COUNTERS = ['you_line', 'you_fuel', 'you_fake', 'you_army', 'you_mute', 'you_shift', 'you_apology', 'you_captured', 'you_took'] as const
+
+export const isYourCounter = (key: string): boolean => (TURN_COUNTERS as readonly string[]).includes(key.replace(/^turn:/, ''))
+export function clearYourCounters(w: War): void {
+  for (const key of TURN_COUNTERS) delete w.moves_used[`turn:${key}`]
+}
 
 /**
  * when 多的變數（M7-engine-followups-5 AC5 (a)）：格子、排、強度、起始格、你出的牌與佔的格子、整場的假料與水軍、拒絕收買幾次、是不是被雇來的。
@@ -92,5 +97,5 @@ export const modsOf = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): OpMod[]
 export const modSum = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): number => modsOf(w, kind, env).reduce((s, m) => s + (m.amount ?? 0), 0)
 export const modHas = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): boolean => modsOf(w, kind, env).length > 0
 
-/** 效果 mark 的旗標現在有沒有立著：記在這一回合的，或記到整場結束的（scope: war）。 */
-export const markOn = (w: Pick<War, 'marks' | 'round'>, key: string): boolean => w.marks[key] === w.round || w.marks[key] === MARK_WAR
+/** 效果 mark 的旗標現在有沒有立著：記到這一回合或更後面的（對手動過之後記的管到它下一次動），或記到整場結束的（scope: war）。 */
+export const markOn = (w: Pick<War, 'marks' | 'round'>, key: string): boolean => (w.marks[key] ?? 0) >= w.round || w.marks[key] === MARK_WAR

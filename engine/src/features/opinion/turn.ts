@@ -1,6 +1,7 @@
-// 玩家的動作與回合的流程：佔領（opinion.capture）、結束回合（opinion.turn：對手的整個回合與下一回合的城市事件、抽牌都在這一份）、
+// 玩家的動作與回合的流程：佔領（opinion.capture）、結束回合（opinion.turn：對手的回合與下一回合的城市事件、抽牌都在這一份）、
+// 輪流先手（使用者 2026-12-26；v0.1.8 G1）：單數回合你先手、雙數回合對手先手。所以結束單數回合時，對手接連做這一回合的後手與下一回合的先手；結束雙數回合時對手已經動過，直接換回合。
 // 回應收買（opinion.bribe）、認輸（opinion.concede）、結算（opinion.end；發 activity.end）。
-// 一方的格子被清空、或最後一回合對手動完，戰役標成結束（turn: 'ended'，result 算好），要玩家按「結算」（opinion.end）才交回活動；
+// 一方的格子被清空、或最後一回合雙方都動完，戰役標成結束（turn: 'ended'，result 算好），要玩家按「結算」（opinion.end）才交回活動；
 // 認輸與收下收買是玩家自己的決定，直接結算。
 
 import type { ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
@@ -14,7 +15,7 @@ import { checkOnce, foePlanOf, foeTurn } from './foe'
 import type { FoePlan } from './foe'
 import { LINE_SLOT } from './ai'
 import type { Cell, Outcome } from './model'
-import { ACTIVITY, FACE_ACTIVITY, BRIBE_ACTION, CAPTURE_ACTION, CELLS, CELL_NAME, CONCEDE_ACTION, END_ACTION, TURN_ACTION, isCell, opinionRules, readWar } from './model'
+import { ACTIVITY, FACE_ACTIVITY, BRIBE_ACTION, CAPTURE_ACTION, CELLS, CELL_NAME, CONCEDE_ACTION, END_ACTION, TURN_ACTION, firstIn, isCell, opinionRules, readWar } from './model'
 import { modsOf } from './mods'
 import { Run, credOf, resultPlain, resultText } from './run'
 
@@ -115,23 +116,72 @@ export function roundMinutes(run: Run): number {
   return run.rules.round_minutes
 }
 
-/** 對手的回合做完之後：最後一回合就結算，不然開下一回合。這一回合過的時間在這裡一起算（對手做完、這一回合才算結束；中途結束也算打過這一回合）。 */
-export function advance(run: Run, plan: FoePlan | null = null): void {
-  const w = run.w
+/** 對手的回合一開始停下來等你回應的：開價收買、找上門（回 null 是沒有停） */
+type Stop = 'bribe_offer' | 'visit' | null
+
+/**
+ * 輪到對手：先看每場一次的（條件成立就停下來等回應，回應完由 foeActs 接著做），沒有就做完整個回合往下走。
+ */
+function foePhase(run: Run, plan: FoePlan | null): Stop {
+  const { k, w } = run
+  const once = checkOnce(run)
+  if (once && once.rule.do === 'bribe') {
+    w.pending = 'bribe'
+    w.offer = once.price!
+    w.foe_state.bribes++
+    run.note(`對手開價收買：C$${w.offer.toLocaleString('en-US')}，條件是你撤稿。收下，戰役就算你敗；回絕，照常打下去。`, {
+      tag: 'opinion.foe.bribe', data: { price: w.offer, times: w.foe_state.bribes }, plain: '對手開出了價碼，要你收手。',
+    })
+    return 'bribe_offer'
+  }
+  if (once && once.rule.do === 'visit') {
+    w.pending = 'visit'
+    w.foe_state.visited = true
+    run.note(`對手找上門了：${foeName(k, w.foe.faction)}往編輯台去。`, { tag: 'opinion.foe.visit', data: { squad: once.rule.squad ?? null }, plain: '對手的人找上門來了。' })
+    return 'visit'
+  }
+  return foeActs(run, plan)
+}
+
+/**
+ * 對手把這一回合做完，往下走到輪到你、停下來等回應、或分出勝負：
+ * 它先手的回合做完就輪到你；它後手的回合做完，這一回合結束，下一回合換它先手就接著動（同一份計畫）。
+ */
+export function foeActs(run: Run, plan: FoePlan | null = null): Stop {
   foeTurn(run, plan)
+  if (run.w.turn === 'ended') {
+    passTime(run)
+    return null
+  }
+  return firstIn(run.w) === 'foe' ? null : nextRound(run, plan)
+}
+
+/** 雙方都動過了：這一回合結束。最後一回合就結算，不然開下一回合；對手先手的接著動。 */
+function nextRound(run: Run, plan: FoePlan | null): Stop {
+  const w = run.w
+  passTime(run)
+  if (w.round >= w.rounds) {
+    run.finish('rounds')
+    return null
+  }
+  w.round++
+  beginTurn(run)
+  return w.first === 'foe' ? foePhase(run, plan) : null
+}
+
+/** 這一回合過的時間（一回合一次，在它結束的時候算；中途分出勝負也算打過這一回合）。 */
+function passTime(run: Run): void {
+  const w = run.w
   const minutes = roundMinutes(run)
   if (minutes > 0) {
     const slot = run.slotName()   // 時間推進之前的這一刻（這一回合開始的時段）
     run.changes.push({ op: 'time', minutes })
     run.note(`第 ${w.round} 回合${slot ? `・${slot}` : ''}結束，過了 ${minutes} 分鐘。`, { tag: 'opinion.time', data: { round: w.round, minutes }, plain: `${minutes} 分鐘過去了。` })
   }
-  if (w.turn === 'ended') return
-  if (w.round >= w.rounds) run.finish('rounds')
-  else {
-    w.round++
-    beginTurn(run)
-  }
 }
+
+/** 對手這一份報告裡動過的話，請 AI 寫它的一句說法（文字槽 pr_line；寫進 foe_state.line，AI 關著就沒有這一句）。 */
+const lineOf = (run: Run): Pick<ReportDraft, 'texts'> => (run.foeActed === null ? {} : { texts: [{ slot: LINE_SLOT, ref: `${run.w.id}#${run.foeActed}` }] })
 
 export function endTurnDraft(k: Kernel, state: GameState, input: EndTurnInput = {}): ReportDraft {
   const block = endTurnBlock(k, state, input)
@@ -147,26 +197,10 @@ export function endTurnDraft(k: Kernel, state: GameState, input: EndTurnInput = 
     w.reserved.push({ key, seat: seat.actor, cost: r.cost })
     run.note(`你替「${r.name}」預留了 ${r.cost} 點編輯點。`, { tag: 'opinion.reserve', data: { key, cost: r.cost, seat: seat.actor }, plain: `你替「${r.name}」留了一手。` })
   }
-  const once = checkOnce(run)
-  if (once && once.rule.do === 'bribe') {
-    w.pending = 'bribe'
-    w.offer = once.price!
-    w.foe_state.bribes++
-    run.note(`對手開價收買：C$${w.offer.toLocaleString('en-US')}，條件是你撤稿。收下，戰役就算你敗；回絕，照常打下去。`, {
-      tag: 'opinion.foe.bribe', data: { price: w.offer, times: w.foe_state.bribes }, plain: '對手開出了價碼，要你收手。',
-    })
-    return run.draft(TURN_ACTION, 'bribe_offer', run.beats.map((b) => b.text).join(''))
-  }
-  if (once && once.rule.do === 'visit') {
-    w.pending = 'visit'
-    w.foe_state.visited = true
-    run.note(`對手找上門了：${foeName(k, w.foe.faction)}往編輯台去。`, { tag: 'opinion.foe.visit', data: { squad: once.rule.squad ?? null }, plain: '對手的人找上門來了。' })
-    return run.draft(TURN_ACTION, 'visit', run.beats.map((b) => b.text).join(''))
-  }
-  const played = w.round
-  advance(run, foePlanOf(input.foe_plan))
-  // 對手那一回合的一句說法請 AI 寫（文字槽 pr_line）：寫進戰役的 foe_state.line，AI 關著就沒有這一句
-  return { ...run.draft(TURN_ACTION, w.turn === 'ended' ? 'ended' : 'turn', run.beats.map((b) => b.text).join('')), texts: [{ slot: LINE_SLOT, ref: `${w.id}#${played}` }] }
+  const plan = foePlanOf(input.foe_plan)
+  // 對手這一回合動過了（它先手）：直接換下一回合；還沒動就輪到它
+  const stop = w.foe_done ? nextRound(run, plan) : foePhase(run, plan)
+  return { ...run.draft(TURN_ACTION, stop ?? (w.turn === 'ended' ? 'ended' : 'turn'), run.beats.map((b) => b.text).join('')), ...lineOf(run) }
 }
 
 /** 找上門的是誰：對手勢力的人（squad 是資料的代號，沒有名字，只留在 data 裡）。 */
@@ -210,9 +244,8 @@ export function bribeDraft(k: Kernel, state: GameState, input: BribeInput): Repo
   // 拒絕過幾次（對手的 when 的 bribe_refused；M7-engine-followups-5 AC5 (a)）
   w.foe_state.refused = (w.foe_state.refused ?? 0) + 1
   run.note(`你回絕了 C$${price.toLocaleString('en-US')}。`, { tag: 'opinion.bribe', data: { accept: false, price }, plain: '你回絕了對手的價碼。' })
-  const played = w.round
-  advance(run)
-  return { ...run.draft(BRIBE_ACTION, w.turn === 'ended' ? 'ended' : 'declined', run.beats.map((b) => b.text).join('')), texts: [{ slot: LINE_SLOT, ref: `${w.id}#${played}` }] }
+  const stop = foeActs(run)
+  return { ...run.draft(BRIBE_ACTION, stop ?? (w.turn === 'ended' ? 'ended' : 'declined'), run.beats.map((b) => b.text).join('')), ...lineOf(run) }
 }
 
 // ---- 認輸、結算 ----

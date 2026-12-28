@@ -510,6 +510,24 @@ describe('決定性的一步沒贏：三選一（V37、COMBAT_SYSTEM 8.4）', ()
     expect(ends).toEqual([])
   })
 
+  // 不變式（待編號）：回到這個階段也換一組骰子（v0.1.8；dev/adr/0142）——游標往前推、種子不動；讀回同一份存檔再回去一次，推到的不是同一格
+  it('backToStage：回去之後骰子換一批；讀回同一份存檔再回去，又是另一批', () => {
+    const g = make()
+    enter(g, decisive())
+    finishWith(g, ...SETS.draw!)
+    const { seed, cursor } = g.state.rng
+    const raw = g.save()
+    const [r] = g.commit(backToStage(g.k, g.state))
+    expect(r!.rewind).toMatchObject({ kind: 'stage', fresh: true })
+    const once = g.state.rng.cursor
+    expect(g.state.rng.seed).toBe(seed)
+    expect(once).toBeGreaterThan(cursor)
+    expect(g.load(raw)).toBeNull()
+    g.commit(backToStage(g.k, g.state))
+    expect(g.state.rng.seed).toBe(seed)
+    expect(g.state.rng.cursor).toBeGreaterThan(once)
+  })
+
   it('backToStage：副本沒有存階段的快照就等於重來這一場', () => {
     const g = make()
     g.launch('commission', {}, { by: 'test' })

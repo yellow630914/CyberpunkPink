@@ -3,9 +3,9 @@
 
 import type { GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked } from '../../core'
-import { cellsOwnedBy } from './board'
+import { cellsOwnedBy, guarded } from './board'
 import type { Cell, OpinionRules, Seat, War, WarCard } from './model'
-import { CELL_NAME, CELLS, PLAY_ACTION, cardCatalog, isCell, opinionRules as opinionRulesOf, readWar } from './model'
+import { CELL_NAME, CELLS, PLAY_ACTION, cardCatalog, foeLeft, foeRound, isCell, opinionRules as opinionRulesOf, readWar } from './model'
 import type { Env } from './mods'
 import { DEFAULT_ENV, modHas, modSum, modsOf } from './mods'
 import { Run, bothVoiceText, credOf, voiceText, windText } from './run'
@@ -94,7 +94,7 @@ export function cardText(k: Kernel, state: GameState, war: War, c: ResolvedCard)
   if (c.kind === 'fuel') return `聲量 ${sign(faceOf(rules, war, c, env)!.n)}${c.inside ? '（不能被下架）' : ''}${c.fake ? `。擲 d20，${fakeRisk} 以下被拆穿` : ''}`
   if (c.kind === 'line') return `風向 ${sign(faceOf(rules, war, c, env)!.n)}${c.fake ? `。擲 d20，${fakeRisk} 以下被拆穿` : ''}`
   switch (c.means) {
-    case 'guard': return '你的一格到對手那一回合不能被搶'
+    case 'guard': return '你的一格，對手下一次動的時候不能被搶'
     case 'mute': return `對手聲量 −${rules.mute}`
     case 'army': return `聲量 +${rules.army.voice}。擲 d20，${Math.max(0, rules.army.risk - narrow)} 以下被拆穿：風向 −${rules.army.wind}`
     default: return `雙方聲量各 −${rules.shift}`
@@ -135,9 +135,9 @@ export function payer(war: War, cost: number, actor?: string): Seat | null {
   return war.desk.find((x) => x.ep >= cost) ?? null
 }
 
-/** 設防選得了的格子：自己的、還沒設防的。 */
+/** 設防選得了的格子：自己的、還沒設防的；對手不會再動的時候沒有。 */
 export function guardable(war: War): Cell[] {
-  return cellsOwnedBy(war, 'you').filter((c) => !((war.cells[c].guard ?? 0) >= war.round))
+  return !foeLeft(war) ? [] : cellsOwnedBy(war, 'you').filter((c) => !guarded(war, c))
 }
 
 /** 一張手牌現在能不能出（不看要選的格子）：回傳原因，可以回 null。 */
@@ -152,7 +152,7 @@ export function cardBlock(k: Kernel, war: War, index: number, actor?: string, en
     const have = actor === undefined ? Math.max(0, ...war.desk.map((s) => s.ep)) : (war.desk.find((s) => s.actor === actor)?.ep ?? 0)
     return `編輯點不夠：「${c.name}」要 ${cost} 點，${actor === undefined && war.desk.length > 1 ? '每個人' : '你'}最多只有 ${have} 點（一張牌由一個人付）。`
   }
-  if (c.kind === 'means' && c.means === 'guard' && guardable(war).length === 0) return '沒有可以設防的格子。'
+  if (c.kind === 'means' && c.means === 'guard' && guardable(war).length === 0) return foeLeft(war) ? '沒有可以設防的格子。' : '最後一回合對手已經動過了，不用再設防。'
   return null
 }
 
@@ -167,7 +167,7 @@ export function playBlock(k: Kernel, state: GameState, input: PlayInput): string
   if (c.kind === 'means' && c.means === 'guard') {
     if (input.cell === undefined) return '要選一格來設防。'
     if (!isCell(input.cell)) return `「${input.cell}」不是格子的 id（${CELLS.join('、')}）。`
-    if (!guardable(w).includes(input.cell)) return `「${CELL_NAME[input.cell]}」不是你的格子，或這回合已經設了防。`
+    if (!guardable(w).includes(input.cell)) return `「${CELL_NAME[input.cell]}」不是你的格子，或已經設了防。`
   }
   return k.activity.blockOf(state, `commit:${PLAY_ACTION}`)
 }
@@ -221,8 +221,8 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
     run.note(`${head}：${windText(want, got)}（風向現在 ${w.wind >= 0 ? '+' : ''}${w.wind}）。`, { tag: 'opinion.play', data: { ...data, wind: got }, plain: `你打出「${c.name}」，風向偏了過來。`, ...(who ? { actor: who } : {}) })
   } else if (c.means === 'guard') {
     const cell = input.cell as Cell
-    w.cells[cell].guard = w.round
-    run.note(`${head}：替「${CELL_NAME[cell]}」設防，這一回合對手搶不了。`, { tag: 'opinion.play', data: { ...data, cell }, plain: `你替一格設了防。`, ...(who ? { actor: who } : {}) })
+    w.cells[cell].guard = foeRound(w)
+    run.note(`${head}：替「${CELL_NAME[cell]}」設防，對手${w.foe_done ? '下一回合' : '這一回合'}搶不了。`, { tag: 'opinion.play', data: { ...data, cell }, plain: `你替一格設了防。`, ...(who ? { actor: who } : {}) })
   } else if (c.means === 'mute') {
     const got = run.addVoice('foe', -rules.mute)
     run.note(`${head}：對手的${voiceText(-rules.mute, got)}（對手現在 ${w.voice.foe}）。`, { tag: 'opinion.play', data: { ...data, foe_voice: got }, plain: `你壓住了對手的流量。`, ...(who ? { actor: who } : {}) })

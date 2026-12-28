@@ -24,6 +24,7 @@ import { auctionFeature, auctionView, bidDraft, bidOptions, catalogView, certRef
 import type { BidInput } from '../../src/features/auction'
 import { worldFeature } from '../../src/features/world'
 import { METER_CONTENT, TEST_COMBAT, makeActor, makeBattleGame, makeGame, meterFeature, testMeter } from '../../src/testkit'
+import { solo } from '../helpers/opinion-solo'
 
 type Rec = Record<string, any>
 type G = ReturnType<typeof makeGame>['game']
@@ -906,6 +907,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
   it('預先問：清單是 foePreview 算好的；AI 回清單裡的 → 當 endTurn 的 foe_plan，對手照它排的順序做', async () => {
     const { g, fake } = makeOpinion({ fake: intentReplies({ picks: { actions: ['counter', 'deny'], capture: ['none'] } }) })
     begin(g, 'pr_mix')
+    solo(W(g))
     const r = await g.readIntent('pr_move', foePlanText(g.k, g.state))
     expect(r).toEqual({ picks: { actions: ['counter', 'deny'], capture: ['none'] }, source: 'ai' })
     const input = JSON.parse(sectionOf(fake!.requestsFor('intent')[0]!, 'input')!)
@@ -919,6 +921,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     // 沒給計畫（性格表）：降流、發稿、否認
     const base = makeOpinion()
     begin(base.g, 'pr_mix')
+    solo(W(base.g))
     const [t0] = base.g.commit(endTurn(base.g.k, base.g.state))
     expect(foeDoes(t0!)).toEqual(['mute', 'release', 'deny'])
   })
@@ -928,6 +931,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     const run = (actions: string[]) => {
       const { g } = makeOpinion()
       begin(g, 'pr_1')
+      solo(W(g))
       expect(foePreview(g.k, g.state)!.pts).toBe(2)
       return foeDoes(endTurn(g.k, g.state, { foe_plan: { actions, capture: ['none'] } }))
     }
@@ -944,6 +948,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     const draftsOf = (foe_plan?: unknown) => {
       const { g } = makeOpinion({ seed: 21 })
       begin(g, 'pr_mix')
+      solo(W(g))
       return unText(endTurn(g.k, g.state, foe_plan === undefined ? {} : { foe_plan: foe_plan as never }))
     }
     const base = draftsOf()
@@ -952,6 +957,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     }
     const off = makeOpinion({ off: true, seed: 21 })
     begin(off.g, 'pr_mix')
+    solo(W(off.g))
     const r = await off.g.readIntent('pr_move', foePlanText(off.g.k, off.g.state))
     expect(r).toEqual({ picks: { actions: [], capture: ['none'] }, source: 'fallback' })
     expect(JSON.stringify(unText(endTurn(off.g.k, off.g.state, { foe_plan: foePlanFromPicks(r.picks)! })))).toBe(JSON.stringify(base))
@@ -961,11 +967,13 @@ describe('pr_move：對手的計畫（預先問）', () => {
     const turnWith = (capture: string[]) => {
       const { g } = makeOpinion({ seed: 3 })
       begin(g, 'pr_1')
+      solo(W(g))
       W(g).voice.foe = 8
       return foeCaptures(endTurn(g.k, g.state, { foe_plan: { actions: [], capture } }))
     }
     const { g } = makeOpinion({ seed: 3 })
     begin(g, 'pr_1')
+    solo(W(g))
     W(g).voice.foe = 8
     const can = foePreview(g.k, g.state)!.capture
     expect(can.length).toBeGreaterThan(1)
@@ -979,6 +987,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
   it('mimic：清單就是程式這一回合開放的那幾種（和對手回合裡開的是同一組）', () => {
     const { g } = makeOpinion({ seed: 9 })
     begin(g, 'pr_mimic')
+    solo(W(g))
     const preview = foePreview(g.k, g.state)!.actions.map((a) => a.id)
     expect(preview.length).toBeLessThanOrEqual(3)
     const [turn] = g.commit(endTurn(g.k, g.state))
@@ -988,6 +997,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     // 計畫只能用開放的：清單外的（沒開放的招）那一步改照性格表
     const t = makeOpinion({ seed: 9 })
     begin(t.g, 'pr_mimic')
+    solo(W(t.g))
     const closed = ['release', 'deny', 'fuel', 'line', 'guard', 'shift', 'army'].find((id) => !open.includes(id))!
     const done = foeDoes(endTurn(t.g.k, t.g.state, { foe_plan: { actions: [closed], capture: ['none'] } }))
     expect(done).not.toContain(closed)
@@ -1003,6 +1013,8 @@ describe('pr_move：對手的計畫（預先問）', () => {
       const { g } = makeOpinion({ seed: 30 + round, fake: { byTask: { intent: Array.from({ length: 40 }, () => ({ json: junk() })) } } })
       begin(g, round % 2 === 0 ? 'pr_3' : 'pr_mix')
       for (let i = 0; i < 12 && W(g).turn === 'you'; i++) {
+        // 對手這一回合已經動過（它先手的回合）：不必問計畫
+        if (W(g).foe_done) { expect(foePreview(g.k, g.state)).toBeNull(); g.commit(endTurn(g.k, g.state)); continue }
         const legal = foePreview(g.k, g.state)!
         const r = await g.readIntent('pr_move', foePlanText(g.k, g.state))
         for (const id of r.picks.actions ?? []) expect(legal.actions.map((a) => a.id)).toContain(id)
@@ -1018,12 +1030,13 @@ describe('pr_line：對手的一句說法', () => {
     const { g } = makeOpinion({ fake: textReplies({ line: '我們尊重事實，也請各位冷靜。' }) })
     begin(g, 'pr_mix')
     expect((opinionView(g.k, g.state) as Rec).foe.line).toBeNull()
+    // 結束第一回合：對手接連動第一回合的後手與第二回合的先手，只寫一句（記在它最後動的那一回合）
     const [turn] = g.commit(endTurn(g.k, g.state))
-    expect(turn!.texts).toEqual([{ slot: 'pr_line', ref: `${W(g).id}#1` }])
+    expect(turn!.texts).toEqual([{ slot: 'pr_line', ref: `${W(g).id}#2` }])
     await g.textsIdle()
     expect((opinionView(g.k, g.state) as Rec).foe.line).toBe('我們尊重事實，也請各位冷靜。')
     expect(W(g).foe_state.line).toBe('我們尊重事實，也請各位冷靜。')
-    expect(W(g).foe_state.line_ref).toBe(`${W(g).id}#1`)
+    expect(W(g).foe_state.line_ref).toBe(`${W(g).id}#2`)
     await sameNumbers(
       (ai) => makeOpinion(ai ? {} : { off: true }).g,
       (g2) => { begin(g2, 'pr_mix'); g2.commit(endTurn(g2.k, g2.state)) },

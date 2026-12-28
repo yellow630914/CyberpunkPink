@@ -49,6 +49,7 @@ import { OPINION_CELLS, bringOptions, capture, concede, defenseOf, deskOptions, 
 import type { Cell, War } from '../../src/features/opinion'
 import { summonsFeature } from '../../src/features/summons'
 import { makeActor, makeGame, METER_CONTENT } from '../../src/testkit'
+import { solo } from '../helpers/opinion-solo'
 import { IDOL, OPINION_TREES_A, STREAMER } from '../fixtures/skills'
 import type { Tree } from '../fixtures/skills'
 import { TEST_STATUSES } from '../helpers/battle'
@@ -179,6 +180,8 @@ const use = (g: G, name: string, input: Rec = {}) => first(g.commit(useMove(g.k,
 const play = (g: G, index: number, extra: Rec = {}) => first(g.commit(playCard(g.k, g.state, { index, ...extra })))
 const cap = (g: G, cell: string) => first(g.commit(capture(g.k, g.state, { cell })))
 const turn = (g: G, input: Rec = {}) => first(g.commit(endTurn(g.k, g.state, input)))
+/** 對手只動一次的那種回合（看對手的一次行動做了什麼；接連兩回合在 fix-v018-g1-turn-order） */
+const turn1 = (g: G, input: Rec = {}) => { solo(W(g)); return turn(g, input) }
 const reason = (fn: () => unknown): string => {
   try { fn() } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e }
   return ''
@@ -458,17 +461,17 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
   it('留一手：對手第一次降流或下架時，那個手段無效，而且風向 +1；每場 1，第二次照常', () => {
     const g = war({ equip: [ST('hold_back')], foe: 'pr_mute' })
     tune(g, { you: 5 })
-    const d1 = turn(g)
+    const d1 = turn1(g)
     expect(beats(d1, 'opinion.foe.mute')[0]!.data.blocked).toBe(true)
     expect(W(g).voice.you).toBe(5)
     expect(W(g).wind).toBe(1)
     tune(g, { wind: 0 })
-    const d2 = turn(g)
+    const d2 = turn1(g)
     expect(beats(d2, 'opinion.foe.mute')[0]!.data.voice).toBe(-2)
     expect(W(g).voice.you).toBe(3)
     // 下架也算同一個「第一次」
     const h = war({ equip: [ST('hold_back')], foe: 'pr_down', hand: ['card_interview', 'card_wind'] })
-    const d3 = turn(h)
+    const d3 = turn1(h)
     expect(beats(d3, 'opinion.foe.takedown')[0]!.data.blocked).toBe(true)
     expect(W(h).wind).toBe(1)
     expect(W(h).discard).not.toContain('card_interview')
@@ -551,7 +554,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     expect(opened({ equip: [ST('old_fans')] }).voice.you - opened({ equip: [] }).voice.you).toBe(1)
     const g = war({ equip: [ST('old_fans')], foe: 'pr_chase', cells: [['whisper', 'wall', 'relay'], ['doujin', 'tape', 'fanclub', 'sakura', 'kaleido', 'nightingale']] })
     tune(g, { foe: 10 })
-    const d = turn(g)
+    const d = turn1(g)
     expect(beats(d, 'opinion.foe.capture').filter((b) => b.data.from === 'you')).toHaveLength(2)
     expect(beats(d, 'opinion.react')).toHaveLength(1)
     expect(W(g).voice.you).toBe(1)
@@ -569,7 +572,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
   it('帶節奏：姿態——第一張說法風向多 +1；對手的發稿每次只讓它的聲量 +1', () => {
     const rel = (stanceId?: string) => {
       const g = war({ equip: [ST('lead_rhythm')], foe: 'pr_rel', ...(stanceId ? { stance: stanceId } : {}), hand: ['card_wind'] })
-      const d = turn(g)
+      const d = turn1(g)
       return beats(d, 'opinion.foe.release').map((b) => b.data.voice as number)
     }
     expect(rel()).toEqual([2, 2])
@@ -631,30 +634,30 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     const key = `${ST('rebound')}:0`
     const g = war({ equip: [ST('rebound')], foe: 'pr_deny', setup: { strength: 2 } })
     expect(movesView(g.k, g.state).moves).toEqual([])
-    const d = turn(g, { reserve: [key] })
+    const d = turn1(g, { reserve: [key] })
     // 對手一回合兩次否認（強度 2 是 4 點公關點、否認花 2）：第一次被反過來（+1），第二次這回合的次數用完，照常（−1）
     expect(beats(d, 'opinion.foe.deny').map((b) => b.data.wind)).toEqual([1, -1])
     expect(W(g).wind).toBe(0)
     const plain = war({ equip: [ST('rebound')], foe: 'pr_deny', setup: { strength: 2 } })
-    turn(plain)
+    turn1(plain)
     expect(W(plain).wind).toBe(-2)
     const c = war({ equip: [ST('rebound')], foe: 'pr_counter' })
-    turn(c, { reserve: [key] })
+    turn1(c, { reserve: [key] })
     expect(W(c).wind).toBe(2)
     // 預留的編輯點是從沒用完的編輯點扣的：編輯點用光就預留不了
     const empty = war({ equip: [ST('rebound')], foe: 'pr_deny', ep: 0 })
-    expect(reason(() => turn(empty, { reserve: [key] }))).toContain('編輯點不夠')
+    expect(reason(() => turn1(empty, { reserve: [key] }))).toContain('編輯點不夠')
   })
 
   it('插播：對手下一回合的公關點 −3，你的聲量 +2，並抽 2 張牌；每場 1', () => {
     const g = war({ equip: [ST('cut_in')], foe: 'pr_rel' })
     use(g, ST('cut_in'))
     expect([W(g).voice.you, W(g).hand.length, W(g).foe_state.pr_mod]).toEqual([2, 2, -3])
-    const d = turn(g)
+    const d = turn1(g)
     expect(beats(d, 'opinion.foe.start')[0]!.data.pts).toBe(0)
     expect(beats(d, 'opinion.foe.release')).toHaveLength(0)
     // 只管下一回合
-    const d2 = turn(g)
+    const d2 = turn1(g)
     expect(beats(d2, 'opinion.foe.start')[0]!.data.pts).toBe(2)
     expect(moveBlock(g.k, g.state, { id: ST('cut_in') })).toContain('這一場的次數用完了')
   })
@@ -696,7 +699,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
   })
 
   it('定調：風向 +3、你所有的格子這回合設防、對手這回合的否認與反爆料無效（下一回合照常）', () => {
-    const mk = (foeId: string) => war({ equip: [ST('fix_tone')], foe: foeId, tier: 5, cells: [['whisper', 'wall'], ['tape']] })
+    const mk = (foeId: string) => { const x = war({ equip: [ST('fix_tone')], foe: foeId, tier: 5, cells: [['whisper', 'wall'], ['tape']] }); solo(W(x)); return x }
     const g = mk('pr_deny')
     use(g, ST('fix_tone'))
     expect(W(g).wind).toBe(3)
@@ -739,13 +742,13 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     const g = war({ equip: [ST('cant_stop')], foe: 'pr_idle', cells: [['whisper'], ['tape', 'doujin', 'fanclub', 'sakura', 'kaleido', 'nightingale', 'wall', 'relay']] })
     // 讓對手搶得了：換成會佔領的對手（發稿不會，但每回合固定佔領）
     tune(g, { foe: 10 })
-    const d = turn(g)
+    const d = turn1(g)
     expect(beats(d, 'opinion.foe.capture')[0]!.data.blocked).toBe(true)
     expect(W(g).cells.whisper.owner).toBe('you')
     expect(W(g).voice.foe).toBe(10)
     expect(W(g).wind).toBe(2)
     // 第二次：這一場的次數用完了，格子被搶走，戰役結束（你被清空）
-    const d2 = turn(g)
+    const d2 = turn1(g)
     expect(beats(d2, 'opinion.foe.capture')[0]!.data.from).toBe('you')
     expect(W(g).turn).toBe('ended')
   })
@@ -807,19 +810,19 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     use(g, ID('stance'))
     expect(W(g).wind).toBe(2)
     expect(W(g).marks.speak_out).toBe(-1)
-    const d = turn(g)
+    const d = turn1(g)
     expect(beats(d, 'opinion.foe.counter')[0]!.data.wind).toBe(-2)
     expect(beats(d, 'opinion.react')).toHaveLength(1)
     expect(W(g).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -1 }])
     // 下一回合沒有再用表態：旗標記到整場結束，對手的反爆料照樣再扣一次
-    turn(g)
+    turn1(g)
     expect(W(g).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -1 }, { kind: 'popularity', key: 'pc', amount: -1 }])
     // 結算時扣：認輸結算之後人氣 10 → 8
     g.commit(concede(g.k, g.state))
     expect(meterOf(g.k, g.state, 'popularity', 'pc')).toBe(8)
     // 沒用表態：對手反爆料不扣
     const h = I({ equip: [ID('stance')], foe: 'pr_counter' })
-    turn(h)
+    turn1(h)
     expect(W(h).out).toEqual([])
   })
 
@@ -880,7 +883,7 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     // 表態的人氣損失 1，減半 0.5 → 無條件捨去是 0：沒有記，紀錄寫明
     const h = I({ equip: [ID('one_line'), ID('stance')], foe: 'pr_counter', pop: 10 })
     use(h, ID('stance'))
-    const d = turn(h)
+    const d = turn1(h)
     expect(W(h).out).toEqual([])
     expect(beats(d, 'opinion.out')[0]!.data).toMatchObject({ kind: 'popularity', halved: true, amount: 0 })
     // 損失 3 的版本（改過的資料）：減半是 1
@@ -889,12 +892,12 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     st.opinion.reacts[0].effects[0].effect.amount = -3
     const k = I({ equip: [ID('one_line'), ID('stance')], foe: 'pr_counter', pop: 10, trees: heavy })
     use(k, ID('stance'))
-    turn(k)
+    turn1(k)
     expect(W(k).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -1 }])
     // 沒有一句話：照扣 −3
     const m = I({ equip: [ID('stance')], foe: 'pr_counter', pop: 10, trees: heavy })
     use(m, ID('stance'))
-    turn(m)
+    turn1(m)
     expect(W(m).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -3 }])
   })
 
@@ -927,12 +930,12 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     const mk = () => I({ equip: [ID('ill_take_it')], tier: 4, cells: [['whisper'], ['doujin', 'tape', 'fanclub', 'sakura', 'kaleido', 'nightingale', 'wall', 'relay']] })
     const g = mk()
     tune(g, { foe: 10 })
-    const d = turn(g, { reserve: [key] })
+    const d = turn1(g, { reserve: [key] })
     expect(beats(d, 'opinion.foe.capture')[0]!.data.blocked).toBe(true)
     expect([W(g).voice.foe, W(g).wind, W(g).cells.whisper.owner]).toEqual([10, 1, 'you'])
     const h = mk()
     tune(h, { foe: 10 })
-    turn(h)
+    turn1(h)
     expect(W(h).cells.whisper.owner).toBe('foe')
   })
 
@@ -976,13 +979,15 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
 
   it('為你而唱：你所有的格子這回合與下一回合都設防；風向 +2；每場 1', () => {
     const g = I({ equip: [ID('for_you')], cells: [['whisper', 'wall'], ['doujin', 'tape', 'fanclub', 'sakura', 'kaleido', 'nightingale', 'relay']] })
+    solo(W(g))
     tune(g, { foe: 10 })
     use(g, ID('for_you'))
     expect(W(g).wind).toBe(2)
     const caps = (d: ReturnType<typeof turn>): Array<string | null> => beats(d, 'opinion.foe.capture').map((b) => b.data.cell)
-    expect(caps(turn(g))).toEqual([null]) // 這回合：搶不到
-    expect(caps(turn(g))).toEqual([null]) // 下一回合：還是搶不到
-    expect(caps(turn(g))[0]).not.toBeNull() // 再下一回合：設防結束
+    expect(caps(turn(g))).toEqual([null]) // 這回合（第 2 回合）：搶不到
+    const two = caps(turn(g)) // 對手接連兩回合：第 3 回合還是搶不到，第 4 回合設防結束
+    expect(two[0]).toBeNull()
+    expect(two[1]).not.toBeNull()
   })
 
   it('傳說：編輯點的上限 +1、開場手牌 +1', () => {
@@ -996,12 +1001,12 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
   it('大家不要走：你的格子被搶走的那一刻親衛隊立刻搶回來；每場 1（第二次照常被搶）', () => {
     const g = I({ equip: [ID('dont_go')], cells: [['whisper', 'wall', 'relay'], ['doujin', 'tape', 'fanclub', 'sakura', 'kaleido', 'nightingale']] })
     tune(g, { foe: 10 })
-    const d = turn(g)
+    const d = turn1(g)
     expect(beats(d, 'opinion.foe.capture')[0]!.data.from).toBe('you')
     expect(beats(d, 'opinion.react')).toHaveLength(1)
     expect(OPINION_CELLS.filter((c) => W(g).cells[c].owner === 'you').sort()).toEqual(['relay', 'wall', 'whisper'])
     tune(g, { foe: 10 })
-    turn(g)
+    turn1(g)
     expect(OPINION_CELLS.filter((c) => W(g).cells[c].owner === 'you')).toHaveLength(2)
   })
 
@@ -1085,13 +1090,13 @@ describe('這一張補的介面：效果 stance 與 War.stances、反應的 need
     // 兩個姿態都回了被動，各標自己是哪個姿態；開著的標 open
     expect(W(g).passives.filter((p) => p.stance !== undefined).map((p) => [p.stance, p.open === true])).toEqual([[ST('host'), true], [ST('lead_rhythm'), false]])
     // 帶節奏沒開：它的 foe_release 不算
-    const rel = (stanceId: string) => beats(turn(war({ equip: [ST('host'), ST('lead_rhythm')], stance: stanceId, foe: 'pr_rel' })), 'opinion.foe.release').map((b) => b.data.voice)
+    const rel = (stanceId: string) => beats(turn1(war({ equip: [ST('host'), ST('lead_rhythm')], stance: stanceId, foe: 'pr_rel' })), 'opinion.foe.release').map((b) => b.data.voice)
     expect(rel(ST('host'))).toEqual([2, 2])
     expect(rel(ST('lead_rhythm'))).toEqual([1, 1])
     use(g, `stance:${ST('lead_rhythm')}`)
     expect(W(g).stances).toEqual({ pc: ST('lead_rhythm') })
     expect(blocked(g, `stance:${ST('host')}`)).toContain('已經換過姿態')
-    turn(g)
+    turn1(g)
     expect(blocked(g, `stance:${ST('host')}`)).toBeNull()
     // 檢視：換姿態的招列在招裡，不花編輯點
     expect(movesView(g.k, g.state).moves.map((m) => [m.id, m.cost])).toEqual([[`stance:${ST('host')}`, 0], [`stance:${ST('lead_rhythm')}`, 0]])
@@ -1111,11 +1116,11 @@ describe('這一張補的介面：效果 stance 與 War.stances、反應的 need
     const trees = patched({ [ST('hold_back')]: { use: { opinion: { per_war: 1, cash: 200 } } } })
     const poor = war({ equip: [ST('hold_back')], trees, foe: 'pr_mute', cash: 100 })
     tune(poor, { you: 5 })
-    turn(poor)
+    turn1(poor)
     expect([W(poor).voice.you, W(poor).out]).toEqual([3, []])
     const rich = war({ equip: [ST('hold_back')], trees, foe: 'pr_mute', cash: 500 })
     tune(rich, { you: 5 })
-    turn(rich)
+    turn1(rich)
     expect([W(rich).voice.you, W(rich).wind, W(rich).out]).toEqual([5, 1, [{ kind: 'cash', amount: -200 }]])
     expect(W(rich).passives.find((p) => p.id === ST('hold_back'))!.reacts![0]).toMatchObject({ need: { kind: 'money', wallet: 'cash', min: 200 }, out: [{ kind: 'cash', amount: -200 }], limit: { per: 'war', n: 1 } })
     // favors 還沒有：條件 has_favor 有人答（替身），但效果 favor_spend 沒有人註冊

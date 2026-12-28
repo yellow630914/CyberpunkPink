@@ -10,7 +10,7 @@ import type { OpEffect, OpReact, OpTrigger } from './hooks'
 import { limitsOf } from './hooks'
 import { effectsText, reactNeed } from './describe'
 import type { Cell, Seat } from './model'
-import { CELL_NAME, FREE_ADJ_TURN, MARK_WAR, isCell, linkName } from './model'
+import { CELL_NAME, FREE_ADJ_TURN, MARK_WAR, foeLeft, foeRound, isCell, linkName } from './model'
 import type { Run } from './run'
 import { voiceText, windText } from './run'
 import { livePassives, markOn, modVars, modsOf } from './mods'
@@ -175,9 +175,10 @@ export function applyEffects(run: Run, effects: OpEffect[], cx: FxCtx, flags: Fx
       }
       case 'guard': {
         const cells = guardCells(run, e, cx.input)
-        const until = w.round + ((e.rounds as number | undefined) ?? 1) - 1
+        // 一回合擋對手一次動作：它這一回合動過了，就從下一回合算起
+        const until = foeRound(w) + ((e.rounds as number | undefined) ?? 1) - 1
         for (const c of cells) w.cells[c] = { ...w.cells[c], guard: Math.max(w.cells[c].guard ?? 0, until) }
-        lines.push(cells.length > 0 ? `替${names(cells)}設防${until > w.round ? `（到第 ${until} 回合）` : ''}` : '沒有格子可以設防')
+        lines.push(!foeLeft(w) ? '對手不會再動了，設防用不到' : cells.length > 0 ? `替${names(cells)}設防${until > w.round ? `（到第 ${until} 回合）` : ''}` : '沒有格子可以設防')
         break
       }
       case 'capture_extra': {
@@ -276,7 +277,8 @@ export function applyEffects(run: Run, effects: OpEffect[], cx: FxCtx, flags: Fx
         break
       }
       case 'mark':
-        w.marks[e.key as string] = e.scope === 'war' ? MARK_WAR : w.round
+        // 旗標給反應看（對手的回合）：它這一回合動過了，就記在它下一次動的那一回合
+        w.marks[e.key as string] = e.scope === 'war' ? MARK_WAR : foeRound(w)
         break
       case 'bust_shield': {
         // first：這一場只給一次（而且保護還沒用掉過）；regain：只補回用掉的次數；沒寫就是照給
@@ -373,7 +375,7 @@ export function fireReactions(run: Run, on: OpTrigger, cx: { cell?: Cell; amount
   return flags
 }
 
-/** 有 cost 的反應：key、名字、花費、它屬於哪個座位（給畫面列「預留」的選項）。 */
+/** 有 cost 的反應：key、名字、花費、它屬於哪個座位（給畫面列「預留」的選項）。預留管到對手下一次動（單數回合結束時它接連動兩回合，兩回合都管），用掉就沒有。 */
 export interface Reservable {
   key: string
   name: string
@@ -390,6 +392,7 @@ export interface Reservable {
 }
 
 export function reservables(run: Run): Reservable[] {
+  if (!foeLeft(run.w)) return []
   const w = run.w
   const out: Reservable[] = []
   for (const p of livePassives(w)) {
@@ -399,7 +402,9 @@ export function reservables(run: Run): Reservable[] {
       const seat = w.desk.find((s) => s.actor === p.actor && s.ep >= r.cost!) ?? w.desk.find((s) => s.ep >= r.cost!)
       const have = Math.max(0, ...w.desk.map((s) => s.ep))
       const ck = countKey(p.id, key, r)
-      const reason = !usable(run, ck, r) ? `「${p.name}」這${spentLimit(run, ck, r) === 'war' ? '一場' : '一回合'}的次數用完了。` : !seat ? `編輯點不夠：「${p.name}」要預留 ${r.cost} 點，你剩下最多 ${have} 點。` : null
+      // 對手這一回合動過了：預留的是它下一回合，這一回合的次數到時候已經歸零，只看整場的
+      const spent = spentLimit(run, ck, r)
+      const reason = w.reserved.some((x) => x.key === key) ? `「${p.name}」已經預留了。` : spent !== null && !(spent === 'turn' && w.foe_done === true) ? `「${p.name}」這${spent === 'war' ? '一場' : '一回合'}的次數用完了。` : !seat ? `編輯點不夠：「${p.name}」要預留 ${r.cost} 點，你剩下最多 ${have} 點。` : null
       const doing = [effectsText(run.k, run.state, r.effects), ...(r.out ?? []).map((o) => effectsText(run.k, run.state, [{ kind: 'out', effect: o }]))].filter((x) => x !== '').join('，')
       out.push({
         key, name: p.name, cost: r.cost, on: onList(r), seat: (seat ?? w.desk[0]!).actor, can: reason === null, reason,

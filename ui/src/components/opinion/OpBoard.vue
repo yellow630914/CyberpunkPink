@@ -32,7 +32,7 @@ const lit = (id: Cell, can: boolean): boolean => props.live && (props.pick ? pro
         <span class="ow" data-owner-text>{{ ownerText(c.owner) }}<template v-if="c.target">・指定的一格</template><template v-if="c.locked">・這回合不能佔</template></span>
         <span v-if="c.need !== null" class="df" data-need>要 {{ c.need }} 聲量</span>
         <span v-else class="df">你的格子<template v-if="c.guarded">・設防中</template></span>
-        <span v-if="c.guarded" class="shield" data-shield title="設防：對手這一回合搶不了">🛡</span>
+        <span v-if="c.guarded" class="shield" data-shield title="設防：對手下一次動的時候搶不了">🛡</span>
         <span v-if="c.reason && c.owner !== 'you'" class="why" @click.stop><Hint title="不能佔的原因">{{ c.reason }}</Hint></span>
       </button>
     </template>

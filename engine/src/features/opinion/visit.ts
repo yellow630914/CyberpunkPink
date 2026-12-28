@@ -12,7 +12,7 @@ import { OPINION_SNAPSHOT } from './faceopen'
 import { DEFEAT_ENTRY, VISIT_ACTION, readWar } from './model'
 import type { War, WarCard } from './model'
 import { Run } from './run'
-import { advance, closeDraft } from './turn'
+import { closeDraft, foeActs } from './turn'
 
 /** 戰鬥基本功：槍械與格鬥（COMBAT_SYSTEM 的命中用哪一組）。 */
 export const VISIT_SKILLS = ['firearms', 'brawl'] as const
@@ -93,8 +93,8 @@ export function resolveVisit(k: Kernel, state: GameState): ReportDraft {
       w.deck = run.shuffle([...w.deck, card.id])
       run.note(`這一場正在直播，整個過程都播了出去：牌庫多一張「${card.name}」（聲量 +${rule.live_voice}）。`, { tag: 'opinion.visit.live', data: { card: card.id, voice: rule.live_voice }, plain: '找上門的過程被直播了出去，成了一張好料。' })
     }
-    advance(run)
-    return run.draft(VISIT_ACTION, w.turn === 'ended' ? 'ended' : 'held', run.beats.map((b) => b.text).join(''))
+    const stop = foeActs(run)
+    return run.draft(VISIT_ACTION, stop ?? (w.turn === 'ended' ? 'ended' : 'held'), run.beats.map((b) => b.text).join(''))
   }
   if (w.foe.capture === true) {
     run.note('對手的人闖進編輯台，把你帶走了。', { tag: 'opinion.visit.captured', plain: '對手的人闖進編輯台，把你帶走了。' })
@@ -103,6 +103,6 @@ export function resolveVisit(k: Kernel, state: GameState): ReportDraft {
   }
   w.foe_state.visit_stun = true
   run.note('留守的人沒擋住，編輯台被牽制了一陣：你下一回合動不了。', { tag: 'opinion.visit.stunned', plain: '對手的人鬧了進來，編輯台被攪得動彈不得。' })
-  advance(run)
-  return run.draft(VISIT_ACTION, w.turn === 'ended' ? 'ended' : 'stunned', run.beats.map((b) => b.text).join(''))
+  const stop = foeActs(run)
+  return run.draft(VISIT_ACTION, stop ?? (w.turn === 'ended' ? 'ended' : 'stunned'), run.beats.map((b) => b.text).join(''))
 }
