@@ -138,7 +138,6 @@ export function registerPromptReviewTask(tasks: TaskRegistry): void {
         ['task', '請看下面玩家改過的提示詞塊，列出矛盾、模糊、互相打架的地方。'],
         ['blocks', reviewBlocksText(input.blocks)],
         ['hard', hardText(input)],
-        ['input', JSON.stringify({ blocks: input.blocks.map((b) => b.id), hard_off: input.hardOff })],
       ],
     }),
     check: (raw, input) => {

@@ -228,7 +228,7 @@ describe('假服務商自動回應：名字是 AI 給的、數字與 AI 關著�
     const { game, fake } = make({ fake: new FakeProvider(), give: [{ ...GIVE, request: wish }] })
     await game.unregDeliver(idsOf(game)[0]!)
     expect(sectionOf(dReq(fake!)[0]!, 'request')).toBe(wish)
-    expect(JSON.parse(sectionOf(dReq(fake!)[0]!, 'input')!).request).toBe(wish)
+    expect(sectionOf(dReq(fake!)[0]!, 'input')).not.toContain(wish)
   })
 
   it('沒有怪癖的框架：quirk 寫空字串也過（P74：這個零件沒有怪癖時 quirk 可以不寫）', async () => {

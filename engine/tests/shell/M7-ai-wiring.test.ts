@@ -267,7 +267,7 @@ describe('不變式 1606：Game.readForm 問 AI（那張表自己的任務；驗
     expect(sectionOf(req, 'shop')).toContain('玩家寫的：二手的，左邊有刮痕')
     expect(sectionOf(req, 'fields')).toContain('pick（優惠的貨；從清單挑 1 個，交 id 的陣列）\n- a：舊型義眼\n- b：止痛貼')
     expect(sectionOf(req, 'fields')).toContain('off（折扣（%）；5～30 的整數）')
-    expect(JSON.parse(sectionOf(req, 'input')!)).toEqual({ form: 'toy_offer', fields: OFFER_FIELDS(game.state) })
+    expect(JSON.parse(sectionOf(req, 'input')!)).toEqual({ form: 'toy_offer' })
     expect(req.system).toContain('替玩具店挑今天的優惠。')
     expect(req.system).toContain('用 submit_offer 的格式交出。')
     expect(req.schema?.name).toBe('submit_offer')

@@ -74,7 +74,7 @@ const B = '下次直接來找我，不用透過別人。'
 
 // ======================================================================
 describe('不變式 2788：收尾的五個任務都帶主角整場說過的話（said、<said>）', () => {
-  it('說了兩句：五個任務的輸入 said 與 <said> 都是「A\\nB」，和 scene.end 那一份的 input 同一份；原文一字不改', async () => {
+  it('說了兩句：五個任務的 <said> 都是「A\\nB」，和 scene.end 那一份的 input 同一份；原文一字不改', async () => {
     const fake = new FakeProvider()
     const g = await play(fake, [A, B])
     const said = `${A}\n${B}`
@@ -83,7 +83,8 @@ describe('不變式 2788：收尾的五個任務都帶主角整場說過的話�
       const req = by(fake, t)
       expect(req, t).toHaveLength(1)
       expect(sectionOf(req[0]!, 'said'), t).toBe(said)
-      expect(inputOf<Record<string, unknown>>(req[0]!).said, t).toBe(said)
+      // <input> 不再放第二次（v0.1.8 甲 2）
+      expect(inputOf<Record<string, unknown>>(req[0]!) ?? {}, t).not.toHaveProperty('said')
     }
   })
 
@@ -113,7 +114,7 @@ describe('不變式 2788：收尾的五個任務都帶主角整場說過的話�
     expect((await g.sceneFinish()).status).toBe('applied')
     await g.textIdle()
     expect(endOf(g).input).toBe(expected)
-    for (const t of CLOSING_TASK_IDS) expect(inputOf<Record<string, unknown>>(by(fake, t)[0]!).said, t).toBe(expected)
+    for (const t of CLOSING_TASK_IDS) expect(sectionOf(by(fake, t)[0]!, 'said'), t).toBe(expected)
   })
 
   it('規則裡說明 <said> 的那一句一直都在（寫「有才有」）：同一個任務有沒有說話，system 逐字相同', async () => {

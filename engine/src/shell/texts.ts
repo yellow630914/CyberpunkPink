@@ -14,6 +14,7 @@ import type { TextOut, TextSlotDef } from '../core/action/texts'
 import { TEXT_FILL_ACTION, limitsOf, proseLimitsOk, textChangeProblems } from '../core/action/texts'
 import { guardHooks } from '../core/state/commit'
 import { clone } from '../core/util/clone'
+import { PLAIN_NAMES } from '../features/social'
 import type { FillHost, FillJob, FillKind, FillRef, FillSkip } from './filler'
 import { Filler } from './filler'
 import type { AiSettings } from './ai/settings'
@@ -62,7 +63,8 @@ export const TEXT_KIND: FillKind<TextSlotDef> = {
     }
     const input: TextInput = {
       slot: def.id, describe: def.describe, limits: clone(limits), context: clone(inp.context), names: [...inp.names],
-      roster: Object.values(state.actors).map((a) => a.name),
+      // 名字就是平常說話的字詞的（「大家」）不拿來擋：寫到「大家」多半不是在說他
+      roster: Object.values(state.actors).map((a) => a.name).filter((n) => !PLAIN_NAMES.has(n)),
     }
     return { task: TEXT_TASK, input, adult }
   },

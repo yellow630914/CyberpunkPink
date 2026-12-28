@@ -70,6 +70,25 @@ export function resonanceOn(k: Pick<Kernel, 'content'>, state: GameState, actor:
   return abilitiesOf(state, actor).equipped.includes(p.signature) && tier <= treeTier(k, state, actor, path)
 }
 
+/** 夥伴與名冊上的人每一種職能學得到幾階（CORE_RULES 6.3 節、SKILLS 1.3 節）；沒寫、寫壞的職能照最低的。 */
+export const SLOT_TIER_MAX: Readonly<Record<string, number>> = { main: 5, sub: 3, third: 2 }
+const SLOT_NAME: Readonly<Record<string, string>> = { main: '主職', sub: '副職', third: '第三職' }
+
+/**
+ * 主角以外的人學這個技能，超出他的職能或那個職能的上限嗎（職能是 actor.ext.paths；DATA 第 8 節）。主角不受限，回 null。
+ * 只擋新學的：已經學會的照留著、照裝。
+ */
+function slotBlock(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, ab: AbilityEntry): string | null {
+  if (actor === state.pc) return null
+  const me = state.actors[actor]
+  const tree = k.content.get<PathEntry>('path', ab.path)?.name ?? ab.path
+  const rows = (Array.isArray(me?.ext.paths) ? (me!.ext.paths as unknown[]) : []).filter((r): r is { path: string; slot?: unknown } => isRec(r) && r.path === ab.path)
+  if (rows.length === 0) return `${me?.name ?? actor}的職能裡沒有${tree}，學不了這棵樹的技能。`
+  const slots = rows.map((r) => (typeof r.slot === 'string' && Object.hasOwn(SLOT_TIER_MAX, r.slot) ? r.slot : 'third'))
+  const slot = slots.sort((a, b) => SLOT_TIER_MAX[b]! - SLOT_TIER_MAX[a]!)[0]!
+  return ab.tier > SLOT_TIER_MAX[slot]! ? `${tree}是${me!.name}的${SLOT_NAME[slot]}，最多學到 ${SLOT_TIER_MAX[slot]} 階。` : null
+}
+
 /** 敵人的招牌行動（標了 enemy）不能學、也不能裝進橋。 */
 const NOT_LEARNABLE = '這不是學得到的技能。'
 
@@ -81,6 +100,8 @@ export function learnBlock(k: Pick<Kernel, 'content'>, state: GameState, actor: 
   if (ab.enemy) return NOT_LEARNABLE
   const mine = abilitiesOf(state, actor)
   if (mine.learned.includes(id)) return '已經學會了。'
+  const out = slotBlock(k, state, actor, ab)
+  if (out) return out
   const spent = mine.spent[ab.path] ?? 0
   if (treeTierOf(spent) < ab.tier) {
     const name = k.content.get<PathEntry>('path', ab.path)?.name ?? ab.path

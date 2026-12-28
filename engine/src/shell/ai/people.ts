@@ -35,6 +35,7 @@ import { STATE_NAME, frameOf, isMech, mechStateOf, mechsOf } from '../../feature
 import { questHere } from '../../features/quest'
 import { readRun as readNetrun } from '../../features/netrun'
 import { NET_ACTIVITIES } from '../../features/scene'
+import { withoutPlain } from '../../features/social'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { segmentOf } from '../../core/util/time'
@@ -445,10 +446,12 @@ export function genderTextFor(k: Kernel, state: GameState, id: ActorId, o: { adu
  */
 export function genderWho(k: Kernel, state: GameState, q: { who: readonly ActorId[]; scan?: string }): ActorId[] {
   const npcs = k.features.includes('npcs')
-  const out = new Set<ActorId>([...(state.pc ? [state.pc] : []), ...q.who, ...(state.party ?? []), ...(npcs ? mentionedIn(k, state, q.scan) : [])])
+  // 名字就是平常說話的字詞的（「大家」）要加引號才算提到（v0.1.8 甲 11）
+  const scan = q.scan === undefined ? undefined : withoutPlain(q.scan)
+  const out = new Set<ActorId>([...(state.pc ? [state.pc] : []), ...q.who, ...(state.party ?? []), ...(npcs ? mentionedIn(k, state, scan) : [])])
   const named = new Map<string, ActorId[]>()
   const see = (id: ActorId, name: string | undefined): void => {
-    if (name && [...name].length >= 2 && q.scan?.includes(name)) named.set(name, [...(named.get(name) ?? []), id])
+    if (name && [...name].length >= 2 && scan?.includes(name)) named.set(name, [...(named.get(name) ?? []), id])
   }
   for (const [id, a] of Object.entries(state.actors ?? {})) see(id, a.name)
   if (npcs) for (const n of k.content.list<{ id: string; name?: string }>('npc')) if (!state.actors?.[n.id]) see(n.id, n.name)

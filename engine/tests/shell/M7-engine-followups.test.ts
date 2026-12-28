@@ -9,6 +9,7 @@ import {
   ContentError, FakeProvider, Game, REVIEW_CHAIN, ST_MACROS, TASK_GROUPS, TASK_GROUP_NAMES, TOOL_CHAIN, fillVars, goodReply, isStMacro, previewWorld,
   promptVarsView, promptsCtx, runPromptReview, sanitizePromptset, unknownVars, varsIn,
 } from '../../src'
+import { reviewBlocksText } from '../../src/shell/ai/promptReview'
 import { allFeatures } from '../../src/features'
 import { makeGame, makePack, stateHash } from '../../src/testkit'
 import { CORE_PACK } from '../../data'
@@ -50,9 +51,9 @@ describe('不變式 1469：prompt_review 正式登記；GamePrompts.run 用自�
     const g = game
     expect(g.setPacks([])).toBeNull()
     expect(g.tasks.get('prompt_review')).toBeDefined()
-    const reply = goodReply({ task: 'prompt_review', system: '', messages: [{ role: 'user', content: `<input>\n${JSON.stringify({ blocks: ['a.b'], hard_off: [] })}\n</input>` }], meta: { attempt: 1 } } as never)
+    const reply = goodReply({ task: 'prompt_review', system: '', messages: [{ role: 'user', content: `<blocks>\n${reviewBlocksText([{ id: 'a.b', label: '甲', mine: '我的', default: '預設' }])}\n</blocks>` }], meta: { attempt: 1 } } as never)
     expect(reply.json).toMatchObject({ suggestions: [{ block: 'a.b', kind: 'vague' }] })
-    const none = goodReply({ task: 'prompt_review', system: '', messages: [{ role: 'user', content: `<input>\n${JSON.stringify({ blocks: [] })}\n</input>` }], meta: { attempt: 1 } } as never)
+    const none = goodReply({ task: 'prompt_review', system: '', messages: [{ role: 'user', content: '<blocks>\n（沒有）\n</blocks>' }], meta: { attempt: 1 } } as never)
     expect(none.json).toEqual({ suggestions: [] })
   })
 

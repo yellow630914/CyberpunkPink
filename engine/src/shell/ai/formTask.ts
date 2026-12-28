@@ -1,7 +1,7 @@
 // L7 外殼：填表的 AI 任務（dev/adr/0027 第一節；dev/work/M7-ai-wiring.md；PROMPTS 5.7、5.8 節的 commission_gen、npc_act、flavor_roster、flavor_shop、npc_news）。
 //
 // 每一張表（k.forms 的一筆）註冊成一個自己的 AI 任務：id、中文名、分組、模型大小照表的宣告，所以 AI 工坊一張表一頁、設定頁每張表各自指來源與重試。
-// 輸入：表的說明（規則的 role）、這一次的變動後段（功能的 input 給的各段，玩家自己寫的字原樣放進去，不篩選、不改寫）、<fields>（每一欄的種類與範圍）、<input>（機器讀的 JSON）。
+// 輸入：表的說明（規則的 role）、這一次的變動後段（功能的 input 給的各段，玩家自己寫的字原樣放進去，不篩選、不改寫）、<fields>（每一欄的種類與範圍）、<input>（表的 id）。
 // 輸出：每一欄的值（只收 <fields> 有的欄）。驗證照 k.forms.check：格式與範圍（超過不截斷，算不過）、清單外的具名角色（功能給了 names 時）、功能自己的 refine；
 // 不看字的內容、不比對詞表。重試照設定的次數；退路是功能宣告的 fallback（讀）或 null（填：不寫回）。
 
@@ -11,6 +11,7 @@ import type { Kernel } from '../../core/kernel'
 import type { FormCtx, FormDef, FormFieldDef, FormFields, FormLeaf, FormOut } from '../../core/action/forms'
 import { checkFormOut, formFieldsProblems } from '../../core/action/forms'
 import { isRecord } from '../../core/util/sanitize'
+import { PLAIN_NAMES } from '../../features/social'
 import type { HardId } from './promptset'
 import { HARD_ALL, HARD_IDS, hardList } from './promptset'
 import type { TaskDef, TaskGroup, TaskRegistry } from './tasks'
@@ -67,10 +68,8 @@ export function formFieldsText(fields: FormFields): string {
   }).join('\n\n')
 }
 
-/** <input> 的機器可讀版（假的服務商與測試讀）：表的 id 與每一欄的格式。 */
-export function formInputJson(input: Pick<FormTaskInput, 'form' | 'fields'>): Record<string, unknown> {
-  return { form: input.form, fields: input.fields }
-}
+/** <input> 只放別段沒有的：表的 id（v0.1.8 甲 2；每一欄的種類、範圍與清單已經在 <fields>，不再送第二份）。 */
+export const formInputJson = (input: Pick<FormTaskInput, 'form'>): Record<string, unknown> => ({ form: input.form })
 
 function leafSchema(f: unknown): Record<string, unknown> {
   if (!isRecord(f)) return { type: 'string' }
@@ -114,7 +113,7 @@ export function formTask(def: FormDef): TaskDef<FormTaskInput, FormOut | null> {
     // 動態鍵：每一次各自的 schema（欄位照狀態算；0an）
     schema: (input) => ({ name: def.submit, schema: formOutputSchema(input.fields) }),
     build: (input) => ({
-      sections: [...input.sections, ['fields', formFieldsText(input.fields)], ['input', JSON.stringify(formInputJson(input), null, 1)]],
+      sections: [...input.sections, ['fields', formFieldsText(input.fields)], ['input', JSON.stringify(formInputJson(input))]],
       ...(input.who?.length ? { who: [...input.who] } : {}),
       ...(input.where?.length ? { where: input.where.map((r) => ({ kind: r.kind, id: r.id })) } : {}),
       ...(input.factions?.length ? { factions: [...input.factions] } : {}),
@@ -151,7 +150,7 @@ export function formTaskInput(def: FormDef, state: GameState, ctx: FormCtx, fall
   }
   return {
     form: def.id, fields, sections: inp.sections.map(([t, b]) => [t, b] as [string, string]),
-    ...(inp.names ? { names: [...inp.names], roster: Object.values(state.actors).map((a) => a.name) } : {}),
+    ...(inp.names ? { names: [...inp.names], roster: Object.values(state.actors).map((a) => a.name).filter((n) => !PLAIN_NAMES.has(n)) } : {}),
     ...(inp.who?.length ? { who: [...inp.who] } : {}),
     ...(Array.isArray(inp.where) && inp.where.length ? { where: inp.where.filter((r) => isRecord(r) && typeof r.kind === 'string' && typeof r.id === 'string').map((r) => ({ kind: r.kind, id: r.id })) } : {}),
     ...(Array.isArray(inp.factions) && inp.factions.length ? { factions: inp.factions.filter((f): f is string => typeof f === 'string' && f !== '') } : {}),

@@ -48,8 +48,8 @@ export function contextText(context: Record<string, unknown>): string {
   return Object.entries(context).map(([k, v]) => `${k}：${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n')
 }
 
-/** <input> 的機器可讀版（假的服務商與測試讀）：不含 roster。 */
-export const textInputJson = (input: TextInput): Record<string, unknown> => ({ slot: input.slot, limits: input.limits, names: input.names, context: input.context })
+/** <input> 只放別段沒有的：這一格的 id（v0.1.8 甲 2；限制、名字、情況已經在 <limits>、<names>、<context>，不再送第二份）。 */
+export const textInputJson = (input: Pick<TextInput, 'slot'>): Record<string, unknown> => ({ slot: input.slot })
 
 /**
  * submit_text 的 schema（0an）：鍵照這一槽的 limits 列出、全部必填；寫了 lines 的欄是一串字串，其他欄是一個字串。
@@ -78,7 +78,7 @@ export function registerTextTask(tasks: TaskRegistry): void {
         ['limits', limitsText(input.limits)],
         ['names', input.names.length > 0 ? input.names.join('、') : '（沒有：不要提到任何人名）'],
         ['context', contextText(input.context)],
-        ['input', JSON.stringify(textInputJson(input), null, 1)],
+        ['input', JSON.stringify(textInputJson(input))],
       ],
     }),
     check: (raw, input) => {

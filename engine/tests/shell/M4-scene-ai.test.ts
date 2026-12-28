@@ -114,6 +114,8 @@ const by = (fake: FakeProvider, task: string): AiRequest[] => fake.requestsFor(t
 /** scene_gate 的 <natures> 清單的 id（一行「id：名字（說明）」；待修 0ca：<input> 不再送第二份） */
 const natureIds = (req: AiRequest): string[] => (sectionOf(req, 'natures') ?? '').split('\n').filter((l) => l !== '').map((l) => l.split('：')[0]!)
 /** 一個請求的全部文字（system 與每一則訊息）：掃內容篩選與指令用。 */
+/** 這一場、合法行動在自己的標籤裡（v0.1.8 甲 2：<input> 不再放第二次）。 */
+const partOf = (r: AiRequest, tag: string): Record<string, any> => JSON.parse(sectionOf(r, tag)!) as Record<string, any>
 const textOf = (r: AiRequest): string => `${r.system}\n${r.messages.map((m) => m.content).join('\n')}`
 const taskCounts = (fake: FakeProvider): Record<string, number> => {
   const out: Record<string, number> = {}
@@ -549,7 +551,7 @@ describe('略過時的指令（direction）', () => {
       expect(sectionOf(req, 'direction'), t).toBe(DIRECTION)
     }
     for (const t of ['sink', 'reward', 'relate']) expect(textOf(by(fake, t)[0]!), t).not.toContain('慢慢來')
-    expect(inputOf<Record<string, any>>(by(fake, 'sex_record')[0]!).direction).toBe(DIRECTION)
+    expect(inputOf<Record<string, any>>(by(fake, 'sex_record')[0]!)).not.toHaveProperty('direction')
   })
 
   it('指令要求改數字：數字不變（和沒有指令的略過逐欄相同）', async () => {
@@ -648,15 +650,16 @@ describe('full 模式：三個人的一圈，每回合每個由程式控制的�
     const second = inputOf<Record<string, any>>(turns[1]!)
     expect(first.actor.id).toBe('npc_ann')
     expect(second.actor.id).toBe('npc_bo')
-    const loadOf = (inp: Record<string, any>, id: string): number => inp.scene.people.find((p: { id: string }) => p.id === id).load[0]
-    expect(loadOf(first, 'npc_bo')).toBe(0)
-    expect(loadOf(second, 'npc_bo')).toBeGreaterThan(0)
-    expect(second.earlier).toHaveLength(1)
-    expect(first.earlier).toHaveLength(0)
+    const loadOf = (req: AiRequest, id: string): number => partOf(req, 'scene').people.find((p: { id: string }) => p.id === id).load[0]
+    expect(loadOf(turns[0]!, 'npc_bo')).toBe(0)
+    expect(loadOf(turns[1]!, 'npc_bo')).toBeGreaterThan(0)
+    expect(sectionOf(turns[1]!, 'earlier')!.split('\n')).toHaveLength(1)
+    expect(sectionOf(turns[0]!, 'earlier')).toBeNull()
+    const legal = partOf(turns[0]!, 'legal') as unknown as Array<{ kind: string; id?: string }>
     // 合法行動是程式算好的：第一次沒有接觸，主導與迎合不在清單裡，挑逗在（隔空撩撥；SC-contact B 類）
-    expect(first.legal.some((m: { kind: string }) => m.kind === 'dominate' || m.kind === 'yield')).toBe(false)
-    expect(first.legal.some((m: { kind: string }) => m.kind === 'tease')).toBe(true)
-    expect(first.legal.some((m: { kind: string; id?: string }) => m.kind === 'skill' && m.id === 'nt_reach')).toBe(true)
+    expect(legal.some((m) => m.kind === 'dominate' || m.kind === 'yield')).toBe(false)
+    expect(legal.some((m) => m.kind === 'tease')).toBe(true)
+    expect(legal.some((m) => m.kind === 'skill' && m.id === 'nt_reach')).toBe(true)
     // 結算：波的感載真的增加了；兩句話在報告的紀錄裡；任務鏈列的 t1、t2 都是 done
     expect(r.reports[0]!.timeline.map((b) => b.text)).toEqual(expect.arrayContaining(['安把手伸向波。', '波低下了頭。']))
     expect(raw(g).lines.map((l) => l.text)).toEqual(expect.arrayContaining(['安把手伸向波。']))
@@ -673,7 +676,8 @@ describe('full 模式：三個人的一圈，每回合每個由程式控制的�
     expect(r.status, r.reason).toBe('applied')
     expect(by(fake, 'scene_talk')).toHaveLength(1)
     const inp = inputOf<Record<string, any>>(by(fake, 'scene_talk')[0]!)
-    expect(inp.talk).toMatchObject({ text: '我喜歡你這樣。', speaker: { id: 'pc' }, target: { id: 'npc_bo' } })
+    expect(sectionOf(by(fake, 'scene_talk')[0]!, 'talk')).toContain('我喜歡你這樣。')
+    expect(inp.talk).toMatchObject({ speaker: { id: 'pc' }, target: { id: 'npc_bo' } })
     expect(inp.limits).toEqual({ fit: [-5, 10], goal: [0, 20] })
     const beat = r.reports[0]!.timeline.find((b) => b.tag === 'talk')!
     expect(beat.data).toMatchObject({ fit: 10, source: 'env' })
@@ -689,7 +693,8 @@ describe('full 模式：三個人的一圈，每回合每個由程式控制的�
     expect(r.status, r.reason).toBe('applied')
     const talks = by(fake, 'scene_talk')
     expect(talks).toHaveLength(1)
-    expect(inputOf<Record<string, any>>(talks[0]!).talk).toMatchObject({ text: '你也過來。', speaker: { id: 'npc_ann' }, target: { id: 'npc_bo' } })
+    expect(sectionOf(talks[0]!, 'talk')).toContain('你也過來。')
+    expect(inputOf<Record<string, any>>(talks[0]!).talk).toMatchObject({ speaker: { id: 'npc_ann' }, target: { id: 'npc_bo' } })
     expect(r.run!.steps.find((s) => s.id === 'k1')!.status).toBe('done')
   })
 
@@ -742,7 +747,7 @@ describe('full 模式：三個人的一圈，每回合每個由程式控制的�
     await g.sceneStep({ kind: 'end_turn' })
     await g.sceneStep()
     expect(by(fake, 'scene_turn').map((r) => inputOf<Record<string, any>>(r).actor.id)).toEqual(['npc_ann'])
-    expect(inputOf<Record<string, any>>(by(fake, 'scene_turn')[0]!).scene.other_circles).toHaveLength(1)
+    expect(partOf(by(fake, 'scene_turn')[0]!, 'scene').other_circles).toHaveLength(1)
   })
 
   it('一對一：這個人這一回合剩下的行動點照規則走（第二次 sceneNext 不再問 AI）', async () => {
@@ -1058,7 +1063,7 @@ describe('玩家寫的稱呼與化身描述原樣進 AI 的角色資料（M4-fol
     await partnerTurn(g)
     const inp = inputOf<Record<string, any>>(by(fake, 'scene_turn')[0]!)
     expect(inp.actor).toMatchObject({ id: 'npc_ann', name: '安', call_them: '小安', call_me: '主人' })
-    const people = inp.scene.people as Array<Record<string, any>>
+    const people = partOf(by(fake, 'scene_turn')[0]!, 'scene').people as Array<Record<string, any>>
     expect(people.find((x) => x.id === 'npc_ann')).toMatchObject({ call_them: '小安', call_me: '主人' })
     // 主角自己沒有稱呼這一欄；現實的場景不給化身描述
     expect(people.find((x) => x.id === 'pc')).not.toHaveProperty('call_them')
@@ -1246,8 +1251,7 @@ describe('scene_turn 收 once 與 dress（夜課共鳴給的行動；M4-followup
     await g.sceneStep({ kind: 'end_turn' })
     const apBefore = raw(g).seats.find((x) => x.id === 'npc_ann')!.ap
     await partnerTurn(g)
-    const turn = inputOf<Record<string, any>>(by(fake, 'scene_turn')[0]!)
-    expect(turn.legal.map(key)).toContain('dress')
+    expect((partOf(by(fake, 'scene_turn')[0]!, 'legal') as unknown as Array<{ kind: string }>).map(key)).toContain('dress')
     const seat = raw(g).seats.find((x) => x.id === 'npc_ann')!
     expect(seat.once).toMatchObject({ free_dress: 1 })
     expect(apBefore).toBeGreaterThan(0)

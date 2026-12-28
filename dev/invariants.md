@@ -6497,3 +6497,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5020 | 在家裡也看得到任務面板，引擎列在這一格的任務可以直接做 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
 | 5021 | 只在自己的住處做得了、沒寫 at 的任務點，進了家裡也列在「這裡」、開得了；街上照舊；開委託副本的步驟不補 | v0.1.8 G9 | `ui/tests/quest/fix-v018-G9-home-node.test.ts` |
 | 5022 | 修理構裝：在隊上的隊友有破損也列出來、修得了；主角沒有要修的，格子那一項也打得開 | v0.1.8 G9 | `ui/tests/followups/M4-ui-followups.test.ts` |
+| 5023 | 火拼、掃蕩關門的店：人已經在裡面時，打工、在店裡睡、買消息都擋下，寫和買賣同一句；露宿照舊 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5024 | 沒跟進內海的隊友（沒有橋、或這一趟限定的人裡沒有他）不記得裡面的事 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5025 | 修理構裝：傷害骰少一顆收手上那件武器構裝的一成，少幾顆算幾份，沒裝武器收最低價；結果句寫明扣帳戶還是現金 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5026 | 名字就是平常說話的字詞的人（「大家」），要加引號才算提到 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5027 | 主角以外的人學技能只能在自己的職能裡：主職到 5 階、副職 3 階、第三職 2 階；主角不受限；已經學會的不收回 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5028 | 請教可以指定在隊上的誰來上課：進度與歷練點算那個人的，沒指定就是主角 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5029 | 請求的 <input> 只放別的標籤沒有的東西；戰敗前半的說明不和報告的「開頭」打架 | v0.1.8 G8 | `engine/tests/shell/fix-v018-g8-requests.test.ts` |

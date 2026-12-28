@@ -10,6 +10,7 @@ import type { Change, Feature, ReportDraft } from '../../src'
 import {
   BATTLE_EVENTS, BUSY_NOTE_MAX, ChangeError, FakeProvider, TEXT_FILL_ACTION, agendaProblems, busyBy, checkIntentPicks, checkTextOut, limitsOf, restDone, sectionOf, toMinutes,
 } from '../../src'
+import { sentLimits } from '../../src/shell/ai/fakeProvider'
 import { NO_TEXT_LINE } from '../../src/shell/ai/intentTask'
 import { eventsOf } from '../../src/features/live/events'
 import { highlightHeat, highlightsOf } from '../../src/features/curtain/heat'
@@ -290,7 +291,7 @@ describe('第 11 項：TextLimit.lines 最少可以是 0；limits 可以是照�
     game.k.probe.start()
     await game.fillTexts('toy_goal', ['a'])
     const events = game.k.probe.stop()
-    expect(JSON.parse(sectionOf(fake.requestsFor('text')[0]!, 'input')!).limits).toEqual({ goals: { max: 10, lines: [3, 3] } })
+    expect(sentLimits(fake.requestsFor('text')[0]!)).toEqual({ goals: { max: 10, lines: [3, 3] } })
     expect(events.filter((e) => e.type === 'text.fill')).toHaveLength(0)
     expect(sectionOf(fake.requestsFor('text')[1]!, 'previous_error')).toMatch(/goals：要 3 句，拿到 2 句/)
   })

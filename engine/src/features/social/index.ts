@@ -35,6 +35,7 @@ import { blankSocial, EXT, FOLLOWERS, OWNER, RULE_KIND, ruleProblems, socialRule
 export { FEED_SLOT as SOCIAL_FEED_SLOT, FEED_TEXT_MAX, POST_SLOT as SOCIAL_POST_SLOT, POST_TEXT_MAX, REMARK_LINE_MAX, feedFillRefs } from './ai'
 export { FEED_TEXT_KEEP, REMARK_MAX, REMARK_PER_LIKES, remarkCount } from './model'
 export { feedView } from './feed'
+export { PLAIN_NAMES, nameSaid, withoutPlain } from './plain'
 export type { FeedPost } from './feed'
 export { TEMPLATE_AS as FEED_TEMPLATE_AS, TEMPLATE_KIND as FEED_TEMPLATE_KIND, TEMPLATE_TEXT_MAX as FEED_TEMPLATE_TEXT_MAX } from './template'
 export type { FeedTemplate } from './template'

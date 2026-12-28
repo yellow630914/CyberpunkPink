@@ -220,6 +220,13 @@ function homeLevel(k: Kernel, state: GameState, at: boolean): number {
   return 0
 }
 
+/** 腳下這一間今天沒開門（火拼、掃蕩……）：問掛點 world.enter_facility（和進門、買賣同一句；不 import world 與 trade）；沒關是 null。已經因為任務點進到裡面的人也一樣，任務點自己不看這一句。 */
+function shutToday(k: Pick<Kernel, 'hooks'>, state: GameState): string | null {
+  const { block, facility } = state.location
+  if (!block || !facility) return null
+  return k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
+}
+
 /** 現在能選的睡處（含灰掉的，帶原因）：自己的住處、站著的那一間有 sleep 的設施、露宿（永遠有）。 */
 export function sleepOptions(k: Kernel, state: GameState): SleepOption[] {
   const rules = restRules(k)
@@ -241,7 +248,7 @@ export function sleepOptions(k: Kernel, state: GameState): SleepOption[] {
   if (fac) {
     const pay = payFor(state.money, fac.sleep.cost)
     const specific = pay === null ? `睡一晚要 ${formatAmount(fac.sleep.cost)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，都不夠。` : null
-    out.push({ id: 'facility', name: fac.name, rate: fac.sleep.rate, cost: fac.sleep.cost, pay: fac.sleep.cost > 0 ? pay : null, current: here === 'facility', treated: fac.sleep.treated === true, block: general ?? specific })
+    out.push({ id: 'facility', name: fac.name, rate: fac.sleep.rate, cost: fac.sleep.cost, pay: fac.sleep.cost > 0 ? pay : null, current: here === 'facility', treated: fac.sleep.treated === true, block: shutToday(k, state) ?? general ?? specific })
   }
   out.push({ id: 'wild', name: '露宿', rate: rules.wild_rate, cost: 0, pay: null, current: here === 'wild', treated: false, block: general })
   return out

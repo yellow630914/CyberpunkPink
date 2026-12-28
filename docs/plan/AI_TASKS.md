@@ -486,7 +486,7 @@
 | # | 步驟 | 種類 | 依賴 | 說明 |
 |---|---|---|---|---|
 | 1 | 選戰敗事件 | 程式 | — | 天使急救的會員資格優先；副本自訂的，或贏的那一方勢力的預設；內容篩選的分支；照主角的性別選 `default`、`masc`、`yuri` 版本（[ENEMIES](../systems/ENEMIES.md) 第 6 節；版本只管對象與寫法，不決定主被動） |
-| 2 | 寫前半段 | AI `narrate`（`defeat_cliffhanger`） | 1 | 停在對方動手之前 |
+| 2 | 寫前半段 | AI `narrate`（`defeat_cliffhanger`） | 1 | 照模板的開頭寫那一幕，停在選項之前 |
 | 3 | 套用 | 套用 | 全部 | 只寫正文與「等回應」的狀態 |
 
 **實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 defeat 的散文槽 `defeat_cliffhanger`，寫在 `defeat.pending` 那一份的正文（結果那幾行不動）；戰敗事件自己的開頭不再由 `event_open` 改寫（開事件時 setup 帶 `ai_open: false`）。已接（defeat 的 `ai.ts`；M7-ai-wiring-a）：不論是戰鬥打輸還是入口（`defeat.entry`）來的，`defeat.pending` 都宣告；入口的活動放行 `text.fill`。

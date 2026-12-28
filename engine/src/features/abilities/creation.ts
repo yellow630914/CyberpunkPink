@@ -45,7 +45,7 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   } else {
     for (const id of ids) {
       const ab = abilityEntry(k, id) as AbilityEntry
-      const trial = { ...p.state, actors: { ...p.state.actors, [PC]: stub(mine) } } as GameState
+      const trial = { ...p.state, pc: PC, actors: { ...p.state.actors, [PC]: stub(mine) } } as GameState
       const why = learnBlock(k, trial, PC, id)
       if (why) {
         blocks.push(`${ab.name}：${why}`)

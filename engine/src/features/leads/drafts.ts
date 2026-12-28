@@ -55,9 +55,18 @@ function payFrom(state: GameState, fee: number): 'cred' | 'cash' | 'free' | null
   return state.money.cash >= fee ? 'cash' : null
 }
 
+/** 腳下這一間今天沒開門（火拼、掃蕩……）：問掛點 world.enter_facility（和進門、買賣同一句；不 import world 與 trade）；沒關是 null。已經因為任務點進到裡面的人也一樣，任務點自己不看這一句。 */
+function shutToday(k: Pick<Kernel, 'hooks'>, state: GameState): string | null {
+  const { block, facility } = state.location
+  if (!block || !facility) return null
+  return k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
+}
+
 /** 這裡現在能不能買一條線索：不能的原因（一句）；能是 null。 */
 export function buyBlock(k: Kernel, state: GameState): string | null {
   if (!sellsInfo(k, state)) return '這裡沒有人賣消息。'
+  const shut = shutToday(k, state)
+  if (shut) return shut
   const act = k.activity.blockOf(state, `commit:${BUY_ACTION}`)
   if (act) return act
   const fee = leadRules(k).fixer_price

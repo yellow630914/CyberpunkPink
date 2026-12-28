@@ -8,7 +8,7 @@ import {
 } from '../../src/features/npcs'
 import { favorsFeature, favorsOf, spend, spendBlock } from '../../src/features/favors'
 import { answerLore, loreFeature } from '../../src/features/lore'
-import { sectionOf } from '../../src/shell/ai/fakeProvider'
+import { formFieldsOf, sectionOf } from '../../src/shell/ai/fakeProvider'
 
 type Rec = Record<string, any>
 const NPCS = [{ id: 'npc_pen', name: '潘妮', kind: 'citizen' }, { id: 'npc_nana', name: '奈奈', kind: 'citizen' }, { id: 'npc_lei', name: '雷', kind: 'citizen' }]
@@ -46,7 +46,7 @@ describe('fix-long 2：網內的事不算沒有橋的隊友', () => {
 describe('fix-long 4：合併的每一句都進摘要請求；參與的人不同不併在一起', () => {
   const oneDay = (n: number, who: string[], day: number, tag: string): Change[] => Array.from({ length: n }, (_, i) => add({ who, text: `${tag}${i}`, at: { day, hour: 9, minute: i % 60 } }))
   const reply = (req: AiRequest) => {
-    const from = (JSON.parse(sectionOf(req, 'input')!) as Rec).fields.summaries.of.id.from as Array<{ id: string }>
+    const from = (formFieldsOf(req) as Rec).summaries.of.id.from as Array<{ id: string }>
     return { json: { summaries: from.map((o) => ({ id: [o.id], text: `摘要 ${o.id}` })) } }
   }
   it('同一天同一群人 56 筆：分成幾筆，每一筆最多 20 句，56 句全在請求裡，每一筆都換成摘要', async () => {

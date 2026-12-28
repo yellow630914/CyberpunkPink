@@ -7,8 +7,8 @@
 // 內容用測試自帶的最小假資料：三人體位全部要靠技能開放、NPC 一個都沒學過；兩人體位一個基本、一個要開放。所有角色都是成年人。
 
 import { describe, expect, it } from 'vitest'
-import type { ContentEntry, ContentPack } from '../../src'
-import { FakeProvider, inputOf } from '../../src'
+import type { AiRequest, ContentEntry, ContentPack } from '../../src'
+import { FakeProvider, inputOf, sectionOf } from '../../src'
 import { PROMPT_DEFAULTS, PROMPT_SAMPLES } from '../../data/prompts'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
@@ -77,6 +77,7 @@ const raw = (g: G): SceneRaw => sceneRawOf(g.state)!
 const group = (): SceneSetup => ({ with: ['npc_ann', 'npc_bo'], nature: 'mutual', mode: 'full' }) as SceneSetup
 const pair = (): SceneSetup => ({ with: ['npc_ann'], nature: 'mutual', mode: 'simple', tags: ['tg_a'] }) as SceneSetup
 const switches = (moves: Array<SceneInput & { ap: number }>): string[] => moves.filter((m) => m.kind === 'switch').map((m) => (m as { position: string }).position)
+const legalOf = (r: AiRequest): Array<SceneInput & { ap: number }> => JSON.parse(sectionOf(r, 'legal')!) as Array<SceneInput & { ap: number }>
 const ids = (xs: Array<{ id: string }>): string[] => xs.map((x) => x.id)
 
 /** 三人一圈（完整版），開成主角學過的 pos_tri；安的主動權 30（換不換體位由安決定，A1 的情況：NPC 沒學過任何三人體位）。 */
@@ -161,7 +162,7 @@ describe('2904：scene_turn 的輸入，actor.positions 是可以換的體位（
     const ann = inputOf<Record<string, any>>(reqs[0]!)
     expect(ann.actor.id).toBe('npc_ann')
     expect(ids(ann.actor.positions)).toEqual(['pos_tri', 'pos_tri2', 'pos_tri3'])
-    expect(switches(ann.legal)).toEqual(['pos_tri2', 'pos_tri3'])
+    expect(switches(legalOf(reqs[0]!))).toEqual(['pos_tri2', 'pos_tri3'])
     // 沒有主動權的波：候選照樣是全部（清單是「可以換的」，主動權由 <legal> 管）
     const bo = inputOf<Record<string, any>>(reqs[1]!)
     expect(bo.actor.id).toBe('npc_bo')
@@ -172,7 +173,7 @@ describe('2904：scene_turn 的輸入，actor.positions 是可以換的體位（
     const { fake } = await firstRound({ contentOff: ['tg_off'] })
     const ann = inputOf<Record<string, any>>(fake.requestsFor('scene_turn')[0]!)
     expect(ids(ann.actor.positions)).toEqual(['pos_tri', 'pos_tri2'])
-    expect(switches(ann.legal)).toEqual(['pos_tri2'])
+    expect(switches(legalOf(fake.requestsFor('scene_turn')[0]!))).toEqual(['pos_tri2'])
   })
 
   it('AI 照 <legal> 選了 NPC 與主角都沒學過的體位：功能收下、體位換了，沒有被丟掉', async () => {

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { Actor, Change, ContentEntry, ContentPack, Feature, GameState, Kernel, Report, ReportDraft } from '../../src'
 import { TEXT_FILL_ACTION, deriveRng, limitsOf, numericDiff, toMinutes } from '../../src'
 import type { FakeProviderOpts } from '../../src/shell/ai/fakeProvider'
-import { sectionOf } from '../../src/shell/ai/fakeProvider'
+import { intentFieldsOf, sentLimits, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { liveFeature, liveView, planOfPicks, readLive, slotPreview, slotStart, directionMods, liveRules, goLive, liveChatRefs, SLOT_DIRECTIONS, SLOT_TAGS } from '../../src/features/live'
 import { angleOptions, convertDraft, cut, mediaFeature, readMedia, retitle } from '../../src/features/media'
 import type { CutInput } from '../../src/features/media'
@@ -125,7 +125,7 @@ describe('live_plan：時段直播的自訂輸入', () => {
     // 玩家的字原樣放進請求
     expect(sectionOf(fake!.requestsFor('intent')[0]!, 'request')).toBe('今天要搞笑，開到很晚，什麼都敢說！')
     // 清單：七種標籤、三種方向加「不特別」；標籤挑 0～2 個、方向挑 1 個
-    const input = JSON.parse(sectionOf(fake!.requestsFor('intent')[0]!, 'input')!)
+    const input = { fields: intentFieldsOf(fake!.requestsFor('intent')[0]!) as Rec }
     expect(input.fields.tags.from.map((o: Rec) => o.id)).toEqual([...SLOT_TAGS])
     expect(input.fields.direction.from.map((o: Rec) => o.id)).toEqual([...SLOT_DIRECTIONS, 'none'])
     expect([input.fields.tags.min, input.fields.tags.max, input.fields.direction.min, input.fields.direction.max]).toEqual([0, 2, 1, 1])
@@ -220,7 +220,7 @@ describe('stream_goal：直播目標的說法', () => {
     expect(limitsOf(def, g.state, 'lv1')).toEqual({ goals: { max: 30, lines: [2, 2] } })
     expect(limitsOf(def, g.state, 'lv9')).toEqual({ goals: { max: 30, lines: [1, 10] } }) // 別場的 ref
     await g.textsIdle()
-    expect(JSON.parse(sectionOf(fake!.requestsFor('text')[0]!, 'input')!).limits).toEqual({ goals: { max: 30, lines: [2, 2] } })
+    expect(sentLimits(fake!.requestsFor('text')[0]!)).toEqual({ goals: { max: 30, lines: [2, 2] } })
     // 一個目標的場：[1, 1]
     const one = makeLive()
     one.g.commit(cEnter({ stream_goals: ['g_two_stages'] }))
@@ -471,7 +471,7 @@ describe('cut_angle：剪輯的自由行動', () => {
     const a = addFootage(g, { type: 'battle' })
     const r = await g.readIntent('cut_angle', '我想把這段拍成英雄的故事', { parts: [a] })
     expect(r).toEqual({ picks: { angle: ['hero'] }, source: 'ai' })
-    const input = JSON.parse(sectionOf(fake!.requestsFor('intent')[0]!, 'input')!)
+    const input = { fields: intentFieldsOf(fake!.requestsFor('intent')[0]!) as Rec }
     const offered = input.fields.angle.from.map((o: Rec) => o.id).sort()
     expect(offered).toEqual(angleOptions(g.k, g.state, [a]).filter((o) => o.can).map((o) => o.id).sort())
     expect(offered).not.toContain('daily')
@@ -541,10 +541,9 @@ describe('footage_caption：素材的標題與說明', () => {
     expect(rest1).toEqual(rest0)
     // 名字只能是那一則紀錄涉及的人與勢力；玩家的字之類的原樣放進上下文
     const req = fake!.requestsFor('text')[0]!
-    const input = JSON.parse(sectionOf(req, 'input')!)
-    expect(input.names).toEqual(['大老闆', '星旗'])
-    expect(input.limits).toEqual({ title: { max: 20 }, blurb: { max: 60 } })
-    expect(input.context['這一則紀錄']).toBe('一場測試的戰鬥')
+    expect(sectionOf(req, 'names')).toBe('大老闆、星旗')
+    expect(sentLimits(req)).toEqual({ title: { max: 20 }, blurb: { max: 60 } })
+    expect(sectionOf(req, 'context')).toContain('這一則紀錄：一場測試的戰鬥')
   })
 
   it('超長（標題 21 字、說明 61 字）、夾帶欄位、提到不在清單裡的角色（路人甲乙）：不寫，原本的字留著', async () => {
@@ -612,7 +611,7 @@ describe('clip_caption：片的標題與簡介', () => {
     const { title: _t, intro: _i, ...rest0 } = c0
     const { title: _t1, intro: _i1, ...rest1 } = c1
     expect(rest1).toEqual(rest0)
-    expect(JSON.parse(sectionOf(fake!.requestsFor('text')[0]!, 'input')!).limits).toEqual({ title: { max: 30 }, intro: { max: 100 } })
+    expect(sentLimits(fake!.requestsFor('text')[0]!)).toEqual({ title: { max: 30 }, intro: { max: 100 } })
     // 之後玩家照樣可以改
     g.commit(retitle(g.k, g.state, c1.id, { title: '我自己取的' }))
     expect(clipsOf(g)[0]).toMatchObject({ title: '我自己取的', own_title: true, titled: true })
@@ -797,8 +796,7 @@ describe('feed_text：動態牆', () => {
     expect({ ...after[0]!, text: '' }).toEqual({ ...before[0]!, text: '' })
     expect(readSocial(g.state).feed_text).toEqual({ [before[0]!.id]: '剛剛路過，看到碼頭那邊亂成一團。' })
     expect(feedFillRefs(g.k, g.state)).toEqual([])
-    const input = JSON.parse(sectionOf(fake!.requestsFor('text')[0]!, 'input')!)
-    expect(input.limits).toEqual({ text: { max: 60 } })
+    expect(sentLimits(fake!.requestsFor('text')[0]!)).toEqual({ text: { max: 60 } })
     // 再叫一次不重複請求
     await g.fillTexts('feed_text', feedFillRefs(g.k, g.state))
     expect(fake!.requestsFor('text')).toHaveLength(1)
@@ -910,7 +908,7 @@ describe('pr_move：對手的計畫（預先問）', () => {
     solo(W(g))
     const r = await g.readIntent('pr_move', foePlanText(g.k, g.state))
     expect(r).toEqual({ picks: { actions: ['counter', 'deny'], capture: ['none'] }, source: 'ai' })
-    const input = JSON.parse(sectionOf(fake!.requestsFor('intent')[0]!, 'input')!)
+    const input = { fields: intentFieldsOf(fake!.requestsFor('intent')[0]!) as Rec }
     expect(input.fields.actions.from.map((o: Rec) => o.id)).toEqual(['mute', 'release', 'deny', 'counter'])
     expect(input.fields.capture.from.map((o: Rec) => o.id)).toContain('none')
     expect([input.fields.actions.min, input.fields.actions.max, input.fields.capture.min, input.fields.capture.max]).toEqual([0, 4, 1, 2])
@@ -1116,11 +1114,14 @@ const AU_FRI = 11
 const FAVOR: Feature = { id: 'favor_toy', install(k: Kernel) { k.meters.define({ kind: 'favor', owner: 'favor_toy', name: '好感', min: 0, max: 100, start: 0, keyed: 'faction', cap: { down: 100, up: 100 } }) } }
 const AU_AT = { district: 'd_hive', block: 'b_shops', facility: 'F2' }
 
+/** 請求的 <context>，一行一筆「鍵：值」。 */
+const contextOf = (req: Parameters<typeof sectionOf>[0]): Record<string, string> => Object.fromEntries((sectionOf(req, 'context') ?? '').split('\n').map((l) => [l.slice(0, l.indexOf('：')), l.slice(l.indexOf('：') + 1)]))
+
 /** 假的服務商：鑑定書與口白照請求裡的名字回（可以指定某一種回壞的）。 */
 const auFake = (over: { cert?: unknown; patter?: unknown } = {}): FakeProviderOpts => ({
   byTask: {
     text: Array.from({ length: 200 }, () => (req: { messages: Array<{ role: string; content: string }> }) => {
-      const input = JSON.parse(sectionOf(req as never, 'input')!) as { slot: string; context: Rec }
+      const input = { slot: JSON.parse(sectionOf(req as never, 'input')!).slot as string, context: contextOf(req as never) }
       if (input.slot === 'auction_cert') return { json: over.cert ?? { cert: `AI 鑑定書：${String(input.context['名字'])}` } }
       return { json: over.patter ?? { line: `AI 口白：第 ${String(input.context['第幾回合'])} 回合，${String(input.context['現在最高的人'])}。` } }
     }),
@@ -1167,9 +1168,9 @@ describe('auction_cert、auction_patter：M4 留給文字槽的兩格', () => {
     const after = catalogView(g.k, g.state, 'h_white')
     expect(after && after.open && after.lots.every((l) => l.cert.startsWith('AI 鑑定書：'))).toBe(true)
     expect(certRefs(g.k, g.state, 'h_white')).toEqual([])
-    const withData = fake!.requestsFor('text').map((r) => JSON.parse(sectionOf(r, 'input')!)).find((i) => i.context['原本的鑑定書'] === '資料寫的鑑定書：原廠封條完整。')
-    expect(withData === undefined || withData.limits.cert.max === 60).toBe(true)
-    expect(JSON.parse(sectionOf(fake!.requestsFor('text')[0]!, 'input')!).limits).toEqual({ cert: { max: 60 } })
+    const withData = fake!.requestsFor('text').map((r) => ({ context: contextOf(r), limits: sentLimits(r) })).find((i) => i.context['原本的鑑定書'] === '資料寫的鑑定書：原廠封條完整。')
+    expect(withData === undefined || withData.limits.cert!.max === 60).toBe(true)
+    expect(sentLimits(fake!.requestsFor('text')[0]!)).toEqual({ cert: { max: 60 } })
   })
 
   it('口白：每一回合一句（40 字以內）；對得上現在這一件這一回合的才顯示，過了一回合就退回程式的句子、補上新的之後再換', async () => {

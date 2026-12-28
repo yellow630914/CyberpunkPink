@@ -10,6 +10,7 @@ import {
   archiveCandidates, archiveEntryOf, archiveKeepIds, archiveReports, carryArchive, clone, formChangeProblems, logArchiveOf, logArchiveProblems, logKeepAnswers,
   logKeepOf, logUsage, numericDiff, sectionOf, toMinutes, unpackSave, usageOfAttempts, validateState,
 } from '../../src'
+import { formFieldsOf } from '../../src/shell/ai/fakeProvider'
 import { MEMORY_MERGE_QUEUE, MEMORY_MERGE_WAIT, MERGE_FORM, MERGE_REF, editMemory, forgetMemory, memoriesOf, memoryMergesOf } from '../../src/features/npcs'
 import { makeBattleGame, makeCityGame, makeGame, makeState, observed, stateHash } from '../../src/testkit'
 import { PROMPT_DEFAULTS, PROMPT_SAMPLES } from '../../data/prompts'
@@ -449,8 +450,7 @@ describe('不變式 2060：合併照舊是程式做的；合併出來的排進�
 describe('不變式 2061：AI 寫的摘要原樣寫回；AI 不可用就是程式的字；玩家改寫或刪掉的不再等', () => {
   /** 每一筆合併都寫一句怪的字（角括號、清單外的名字）：原樣存。前後的空白由填表共用的格式檢查拿掉（checkFormOut，每一張表都一樣），不算篩選。 */
   const oddReply = (req: AiRequest) => {
-    const input = JSON.parse(sectionOf(req, 'input')!)
-    const from = input.fields.summaries.of.id.from as Array<{ id: string }>
+    const from = (formFieldsOf(req) as Rec).summaries.of.id.from as Array<{ id: string }>
     return { json: { summaries: from.map((o) => ({ id: [o.id], text: `  <和陌生人 Zed>一起的那幾天 ${o.id}  ` })) } }
   }
 
