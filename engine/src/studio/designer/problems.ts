@@ -1,10 +1,10 @@
 // 任務設計師（dev/adr/0125 決定第 5 節；QD-2）：整條試載入的錯誤照路徑歸回階段，寫成一條一句的白話。純函式。
 
 import type { ContentEntry } from '../../core'
-import { isRecord } from '../../core'
 import type { DesignerCatalog, DesignerRow, DesignerStage } from '../../shell/ai/questDesigner'
 import { DESIGNER_SUGGEST, nearestIds } from '../../shell/ai/questDesigner'
 import { checkEntryInPack } from '../world/check'
+import { canFail, deadFails, questSites, recs } from '../world/endings'
 import type { WorldContext, WorldProblem } from '../world/types'
 import type { DesignerProblem, QuestDesign } from './types'
 
@@ -109,25 +109,16 @@ export function designerErrorLines(problems: readonly WorldProblem[], design: De
 
 // ---- 走不到的失敗結局 ----
 
-type Rec = Record<string, unknown>
-const recs = (v: unknown): Rec[] => (Array.isArray(v) ? v.filter(isRecord) : [])
-const endOf = (side: unknown): unknown => (isRecord(side) ? side.complete : undefined)
+const endOf = (side: unknown): unknown => recs([side])[0]?.complete
 
 /**
- * 沒有任何任務點走得到的失敗結局（AI 把每一點的失敗都寫成往下走）。看接好線的 quest，不看稿的 fail_ends：最後幾點沒寫的，程式已經接到結局了。
+ * 沒有任何任務點走得到的失敗結局（AI 把每一點的失敗都寫成往下走；判斷和編輯器同一個，world/endings.ts）。看接好線的 quest，不看稿的 fail_ends：最後幾點沒寫的，程式已經接到結局了。
  * needed 是有別件接在這條任務失敗之後：一個失敗的結局都走不到就是錯（只列第一個，改好一個就夠）；其他情況只提醒。
  * 每一條指到一個改得動的地方：最後一個失敗了還往下走（或可以再試）的檢定或戰鬥；沒有就是最後一個選擇任務點的最後一個選項；全是劇情的歸到大綱。
  */
 export function deadFailEndings(packId: string, quest: ContentEntry, design: Pick<QuestDesign, 'outline'>, needed: boolean): DesignerProblem[] {
-  const nodes = recs(quest.nodes)
-  const sites = nodes.flatMap((n, i) => {
-    const options = recs(n.options)
-    return options.length > 0 ? options.map((o, j) => ({ path: `nodes[${i}].options[${j}]`, at: o, option: true })) : [{ path: `nodes[${i}]`, at: n, option: false }]
-  })
-  const risky = sites.filter((s) => s.at.check !== undefined || s.at.combat !== undefined)
-  const reached = new Set([...sites.map((s) => endOf(s.at.success)), ...risky.map((s) => endOf(s.at.fail))])
-  const failed = recs(quest.endings).filter((e) => e.failed === true)
-  const dead = failed.filter((e) => !reached.has(e.id))
+  const sites = questSites(quest), risky = sites.filter((s) => canFail(s.at))
+  const dead = deadFails(quest), failed = recs(quest.endings).filter((e) => e.failed === true)
   const error = needed && dead.length === failed.length
   const fail = risky.filter((s) => endOf(s.at.fail) === undefined).at(-1) ?? risky.at(-1), pick = sites.filter((s) => s.option).at(-1)
 
@@ -148,7 +139,8 @@ export function deadFailEndings(packId: string, quest: ContentEntry, design: Pic
 /** 整條檢查：checkEntryInPack 的 self 交給 designerErrorLines（錯誤與警告都在），加上走不到的失敗結局。 */
 export function designerProblems(ctx: WorldContext, packId: string, quest: ContentEntry, design: Design & Pick<QuestDesign, 'needsFail'>): DesignerProblem[] {
   return [
-    ...designerErrorLines(checkEntryInPack(ctx, packId, 'quest', quest).self, design, String(quest.id)),
+    // 走不到的失敗結局由下一行寫成改得動的地方，編輯器的那一條不重複列
+    ...designerErrorLines(checkEntryInPack(ctx, packId, 'quest', quest).self.filter((p) => p.code !== 'dead_fail'), design, String(quest.id)),
     ...deadFailEndings(packId, quest, design, design.needsFail === true),
   ]
 }

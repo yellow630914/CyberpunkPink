@@ -6,6 +6,7 @@ import ReasonButton from '../ReasonButton.vue'
 import DesignBeats from './DesignBeats.vue'
 import DesignNodes from './DesignNodes.vue'
 import DesignRewards from './DesignRewards.vue'
+import RewriteWish from './RewriteWish.vue'
 import SeriesEvent from './SeriesEvent.vue'
 import { useSeriesDesign } from '../../stores/seriesDesign'
 import { ITEM_KIND_NAME, ITEM_STATUS_NAME, STALE_NAME, itemName } from '../../lib/designView'
@@ -17,6 +18,12 @@ const items = computed(() => d.value.plan!.items)
 const open = ref<string[]>([])
 const isOpen = (k: string): boolean => open.value.includes(k)
 const toggle = (k: string): void => { open.value = isOpen(k) ? open.value.filter(x => x !== k) : [...open.value, k] }
+/** 每一件自己的「想怎麼改」；寫成了就清掉 */
+const wishes = ref<Record<string, string>>({})
+const wishOf = (k: string): string => wishes.value[k] ?? ''
+async function send(k: string, go: () => Promise<void>): Promise<void> { await go(); if (d.value?.outcome === 'done') delete wishes.value[k] }
+const write = (k: string): Promise<void> => send(k, () => s.writeItems([k], wishOf(k)))
+const stage = (k: string, which: 'nodes' | 'rewards'): Promise<void> => send(k, () => s.rewriteStage(k, which, wishOf(k)))
 const stale = (k: string): string => (d.value.stale[k] ?? []).map(w => STALE_NAME[w]).join('、')
 /** 收合時露一行內容 */
 const peek = (x: SeriesPlanItem): string => (x.kind === 'event' ? d.value.events[x.key]?.text : d.value.quests[x.key]?.outline?.summary) ?? x.gist
@@ -37,17 +44,18 @@ const needs = (k: string): boolean => s.statusOf(k) !== 'link' && (s.statusOf(k)
         <small v-if="s.statusOf(x.key) !== 'todo'" class="k st">{{ ITEM_STATUS_NAME[s.statusOf(x.key)] }}</small>
         <i v-if="hasBody(x)" class="ar" aria-hidden="true">{{ isOpen(x.key) ? '▾' : '▸' }}</i>
       </button>
-        <ReasonButton v-if="needs(x.key)" free sm :reason="s.writeReason" data-series-write @go="s.writeItems([x.key])">{{ verb(x.key) }}</ReasonButton>
+        <ReasonButton v-if="needs(x.key)" free sm :reason="s.writeReason" data-series-write @go="write(x.key)">{{ verb(x.key) }}</ReasonButton>
       </div>
       <p v-if="stale(x.key)" class="stale" data-series-stale>建議重寫：{{ stale(x.key) }}</p>
       <details v-if="d.errors[x.key]?.length" class="iss" data-series-error><summary>這一次沒寫成{{ hasDraft(x.key) ? '，原本的稿還在' : '' }}</summary><p v-for="(e, i) in d.errors[x.key]" :key="i">{{ e }}</p></details>
       <p v-for="(p, i) in issues(x.key)" :key="i" class="iss" data-series-issue>{{ p.shown }}</p>
       <div v-show="isOpen(x.key)" class="body">
         <div v-if="hasDraft(x.key)" class="acts">
-          <ReasonButton v-if="!needs(x.key)" free sm :reason="s.writeReason" data-series-write @go="s.writeItems([x.key])">{{ verb(x.key) }}</ReasonButton>
+          <RewriteWish :model-value="wishOf(x.key)" @update:model-value="wishes[x.key] = $event" />
+          <ReasonButton v-if="!needs(x.key)" free sm :reason="s.writeReason" data-series-write @go="write(x.key)">{{ verb(x.key) }}</ReasonButton>
           <template v-if="x.kind === 'quest'">
-            <ReasonButton free sm :reason="s.writeReason" data-series-nodes @go="s.rewriteStage(x.key, 'nodes')">只重寫內容</ReasonButton>
-            <ReasonButton free sm :reason="s.writeReason" data-series-rewards @go="s.rewriteStage(x.key, 'rewards')">只重寫報酬</ReasonButton>
+            <ReasonButton free sm :reason="s.writeReason" data-series-nodes @go="stage(x.key, 'nodes')">只重寫內容</ReasonButton>
+            <ReasonButton free sm :reason="s.writeReason" data-series-rewards @go="stage(x.key, 'rewards')">只重寫報酬</ReasonButton>
           </template>
         </div>
         <SeriesEvent v-if="x.kind === 'event' && d.events[x.key]" :draft="d.events[x.key]!" :lead="x.moment === 'lead'" :catalog="d.catalog" @change="s.editEvent(x.key, $event)" />

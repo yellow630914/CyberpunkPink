@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NPC_DESC_FIELDS, SEGMENT_IDS, SERIES_HAUNTS_MAX, SERIES_NEW_PERSON, SERIES_PATHS_MAX, SLOT_NAME, seriesCatalog } from '@engine/src'
-import type { DesignerRow, SegmentId, SeriesHaunt, SeriesPerson } from '@engine/src'
+import { NPC_DESC_FIELDS, SERIES_HAUNTS_MAX, SERIES_NEW_PERSON, SERIES_PATHS_MAX, seriesCatalog } from '@engine/src'
+import type { DesignerRow, SeriesHaunt, SeriesPerson } from '@engine/src'
 import { useEditor } from '../../stores/editor'
 import { useSeriesDesign } from '../../stores/seriesDesign'
+import TimeChips from './TimeChips.vue'
 import { intOf } from '../../lib/designView'
 import { GENDER_OPTIONS } from '../../lib/engineView'
 
@@ -30,7 +31,6 @@ const setLines = (text: string): void => patch({ lines: text.split('\n').map(x =
 
 const facilities = (h: SeriesHaunt): Row[] => withNow(world.value.blocks.find(b => b.id === h.block)?.facilities ?? [], [], h.facility)
 const setHaunt = (i: number, x: Partial<SeriesHaunt>): void => patch({ haunts: p.value.haunts.map((h, n) => (n === i ? { ...h, ...x } : h)) })
-const toggleTime = (i: number, t: SegmentId): void => { const now = p.value.haunts[i]!.time; setHaunt(i, { time: SEGMENT_IDS.filter(x => (x === t ? !now.includes(t) : now.includes(x))) }) }
 const addHaunt = (): void => patch({ haunts: [...p.value.haunts, { block: p.value.home || cat.value.blocks[0]?.id || '', facility: '', time: ['afternoon'] }] })
 
 const kitGroups = computed(() => {
@@ -75,7 +75,7 @@ const setKnows = (i: number, rel: string): void => patch({ knows: p.value.knows.
       <div v-for="(h, i) in p.haunts" :key="i" class="haunt" data-series-haunt>
         <select class="inp" :value="h.block" aria-label="街區" data-f="haunt-block" @change="setHaunt(i, { block: val($event), facility: '' })"><option v-for="o in withNow(cat.blocks, world.blocks, h.block)" :key="o.id" :value="o.id">{{ o.name }}</option></select>
         <select class="inp" :value="h.facility" aria-label="設施" data-f="haunt-facility" @change="setHaunt(i, { facility: val($event) })"><option value="">街上</option><option v-for="o in facilities(h)" :key="o.id" :value="o.id">{{ o.name }}</option></select>
-        <span class="chips times"><button v-for="t in SEGMENT_IDS" :key="t" type="button" class="chip" :class="{ on: h.time.includes(t) }" :aria-pressed="h.time.includes(t)" :data-time="SLOT_NAME[t]" @click="toggleTime(i, t)">{{ SLOT_NAME[t] }}</button></span>
+        <TimeChips :time="h.time" @change="setHaunt(i, { time: $event })" />
         <button type="button" class="btn sm" aria-label="拿掉這一處" data-series-haunt-drop @click="patch({ haunts: p.haunts.filter((_, n) => n !== i) })">拿掉</button>
       </div>
       <div v-if="p.haunts.length < SERIES_HAUNTS_MAX"><button type="button" class="btn sm" data-series-haunt-add @click="addHaunt()">加一處</button></div>
@@ -111,8 +111,6 @@ textarea.inp { resize: vertical; }
 .chip.on { box-shadow: inset 0 0 0 2px var(--a); background: var(--bg-3); }
 .haunt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-3); background: var(--bg-2); min-width: 0; }
 .haunt .times { grid-column: 1 / -1; order: 1; }
-.haunt .chip { background: var(--bg-3); }
-.haunt .chip:not(.on) { color: var(--ink-3); }
 .know { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); }
 .know b { overflow-wrap: anywhere; }
 .probs { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-sm); overflow-wrap: anywhere; }

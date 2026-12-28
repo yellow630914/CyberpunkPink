@@ -6512,3 +6512,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5035 | 夜市碼頭的攤子晚上都開；撈貨攤早上照樣開 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
 | 5036 | 店面出事的事件不寫死晚上（週一早上的帳單結完才來） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
 | 5037 | 匯入輿論戰的回合數：後面沒寫時，讀「輿論戰」前面寫的 | v0.1.8 C1 | `tools/import/tests/test_v018_c1.py` |
+| 5038 | 重寫的請求附上一版與玩家寫的「想怎麼改」；第一次寫與回送都沒有 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5039 | 系列大綱的請求帶好感怎麼加，數字照世界現在的規則 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5040 | 事件的「先不要」選了等於還沒遇過，但不會馬上又跳出來 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5041 | 事件與任務點可以限時段；和那間店的營業時間沒有重疊就是問題 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5042 | 任務點接在好幾點後面時可以選全部做完或任一個 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5043 | 編輯器對走不到的失敗結局只提醒，和 AI 的稿同一個判斷 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5044 | 敵人清單寫的等級就是在選的區裡打起來的等級 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5045 | 寫失敗結局的階段都讀得到打輸會先接戰敗事件，一份請求只寫一次 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5046 | 大綱用到、玩家沒點名的人，後面的請求也有他的性別、年齡與說明 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5047 | S5 之前存的草稿照樣讀得進來 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5048 | 每一個重寫都有「想怎麼改」，寫的字原樣送出，附上一版 | v0.1.8 S5 | `ui/tests/editor/fix-v018-S5-design-ui.test.ts` |
+| 5049 | 時段、先不要、全部或任一都可以改 | v0.1.8 S5 | `ui/tests/editor/fix-v018-S5-design-ui.test.ts` |

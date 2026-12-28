@@ -12,6 +12,7 @@ import { loadWorld, packWarnings } from '../../shell/packs'
 import type { FieldTable } from '../schema'
 import type { EntryProblem } from '../schema'
 import { checkEntry, resolveNode } from '../schema'
+import { deadFailWarnings } from './endings'
 import type { WorldContext, WorldProblem, WorldView } from './types'
 import { buildView, entriesOf, findEntry, kindsOfPack, nameKeyOf, withEntry } from './view'
 
@@ -103,7 +104,7 @@ const errorOf = (p: Omit<WorldProblem, 'level'> & { level?: WorldProblem['level'
 /**
  * 只照欄位表與年齡檢查一筆（不建 kernel；打字時即時提醒用）。沒有欄位表的種類只查年齡。
  * 另外兩種提醒（level 是 warning、source 是 schema；M7-names）：名稱那一格（nameKeyOf）沒寫或是空白，與沒寫的 editorRequired 欄位；
- * 同一格已經有問題就不再提醒。
+ * 同一格已經有問題就不再提醒。任務線另外提醒走不到的失敗結局（endings.ts；v0.1.8 S5）。
  */
 export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): WorldProblem[] {
   const out: WorldProblem[] = []
@@ -123,6 +124,7 @@ export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): 
     warn(nameKey, `這一筆沒有名稱${label ? `（「${label}」）` : ''}：清單、搜尋與引用的地方只能顯示 id。這是提醒，存得進去，遊戲照樣收。`)
   }
   for (const p of soft) warn(p.path, p.msg)
+  if (table?.kind === 'quest') out.push(...deadFailWarnings(entry as ContentEntry))
   return out
 }
 

@@ -308,8 +308,8 @@ function fakeQuestDesign(req: AiRequest): Record<string, unknown> {
     title: '（假的服務商）一條任務線', summary: '（假的服務商）照需求起草的一條線。', slug: 'fake_quest',
     start: { kind: npc ? 'npc' : 'auto', npc, block: '', facility: '', district: '', text: '' },
     beats: [
-      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block.id, facility: facilityIn(block.line), floor: 0 } : nowhere, who: [], after: [], gist: '（假的服務商）先查出線索。' },
-      { key: 'second', title: '（假的服務商）回報', kind: 'story', at: nowhere, who: [], after: ['first'], gist: '（假的服務商）把查到的說出來。' },
+      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block.id, facility: facilityIn(block.line), floor: 0 } : nowhere, time: [], who: [], after: [], need: 'all', gist: '（假的服務商）先查出線索。' },
+      { key: 'second', title: '（假的服務商）回報', kind: 'story', at: nowhere, time: [], who: [], after: ['first'], need: 'all', gist: '（假的服務商）把查到的說出來。' },
     ],
     endings: [{ key: 'done', title: '（假的服務商）辦完了', summary: '（假的服務商）事情辦完了。', failed: false }],
   }
@@ -340,15 +340,15 @@ function fakeSeriesDesign(req: AiRequest): Record<string, unknown> {
       events: lineKeys(req, 'batch').map((key, i) => ({
         key, text: say(`事情發生了（${key}）。`), hint: lines[i]!.includes('要寫 hint') ? say('有人在那裡等你。') : '',
         options: [
-          { text: say('幫忙'), check: { skill: firstId(req, '基本功'), dc: 13 }, success: [fakeCash(20)], fail: [], ...scene() },
-          { text: say('先看看'), check: { skill: '', dc: 0 }, success: [], fail: [], ...scene() },
+          { text: say('幫忙'), check: { skill: firstId(req, '基本功'), dc: 13 }, success: [fakeCash(20)], fail: [], later: false, ...scene() },
+          { text: say('先看看'), check: { skill: '', dc: 0 }, success: [], fail: [], later: false, ...scene() },
         ],
       })),
     }
   }
   const block = firstId(req, '街區與設施')
   const who = catalogLines(req, '人').slice(0, 1).map((x) => x.id)
-  const item = (key: string, kind: string, o: Record<string, unknown>) => ({ key, kind, title: say(key), gist: say(`${key} 發生的事。`), moment: '', block: '', facility: '', after: [] as string[], on: 'any', affinity: 0, who, ...o })
+  const item = (key: string, kind: string, o: Record<string, unknown>) => ({ key, kind, title: say(key), gist: say(`${key} 發生的事。`), moment: '', block: '', facility: '', time: [] as string[], after: [] as string[], on: 'any', affinity: 0, who, ...o })
   const quests = Array.from({ length: Number(input.quests) || 0 }, (_, i) => item(`q${i + 1}`, 'quest', { after: i > 0 ? [`q${i}`] : [], affinity: 20, ...(i > 0 ? { on: 'good' } : {}) }))
   const n = Number(input.events) || 0
   if (n > 0 && quests[0]) quests[0].after = ['e1']

@@ -45,7 +45,7 @@ export function swapId<T>(v: T, from: string, to: string): T {
 }
 
 /** 大綱裡這一件改了會讓寫好的稿對不上的那幾格（先後、成敗、好感不算：接線時才用）。 */
-export const contentOfItem = (x: SeriesPlanItem): string => JSON.stringify([x.title, x.gist, x.moment, x.block, x.facility, x.who])
+export const contentOfItem = (x: SeriesPlanItem): string => JSON.stringify([x.title, x.gist, x.moment, x.block, x.facility, x.time ?? [], x.who])
 
 /** 系列的設定換成第一版任務設計師的：線一律是 oth（其他），點名的是主要人物。 */
 export const questSettingsOf = (s: SeriesSettings): DesignerSettings =>

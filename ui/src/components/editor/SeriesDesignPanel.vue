@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
+import RewriteWish from './RewriteWish.vue'
 import SeriesItems from './SeriesItems.vue'
 import SeriesOutline from './SeriesOutline.vue'
 import SeriesPlace from './SeriesPlace.vue'
@@ -25,6 +26,10 @@ const hasPlan = computed(() => !!s.design?.plan)
 /** 主要的人改過：大綱可以重寫 */
 const planStale = computed(() => (s.design?.stale[SERIES_PLAN_KEY] ?? []).map(w => STALE_NAME[w]).join('、'))
 const next = computed<SeriesStep | null>(() => (s.step < 5 ? (s.step + 1) as SeriesStep : null))
+/** 重寫人物、重寫大綱時「想怎麼改」；寫成了、換了一步或換一份就清掉 */
+const wish = ref('')
+watch(() => [s.row?.id, s.step], () => { wish.value = '' })
+async function rewrite(go: (sure: boolean, wish: string) => Promise<void>): Promise<void> { await go(true, wish.value); if (s.design?.outcome === 'done') wish.value = '' }
 /** 換了一步從頭看起，不停在上一步捲到的地方 */
 const root = ref<HTMLElement | null>(null)
 watch(() => s.step, () => showTop(root.value), { flush: 'post' })
@@ -67,7 +72,8 @@ watch(() => s.step, () => showTop(root.value), { flush: 'post' })
       <template v-else-if="s.step === 2">
         <div v-if="s.asking === 'person' && s.isNew" class="ask" role="alertdialog" aria-label="重寫這個人" data-series-ask>
           <span>這個人會整個換掉，你改過的也會不見。</span>
-          <button type="button" class="btn sm pri" data-series-ask-yes @click="s.writePerson(true)">重寫</button>
+          <RewriteWish v-model="wish" />
+          <button type="button" class="btn sm pri" data-series-ask-yes @click="rewrite(s.writePerson)">重寫</button>
           <button type="button" class="btn sm" @click="s.asking = null">留著</button>
         </div>
         <SeriesWho :key="s.row!.id" />
@@ -76,7 +82,8 @@ watch(() => s.step, () => showTop(root.value), { flush: 'post' })
       <template v-if="s.step === 3">
         <div v-if="s.asking === 'plan'" class="ask" role="alertdialog" aria-label="重寫整份大綱" data-series-ask>
           <span>大綱會整份換掉。對得上的稿留著，對不上的收進「沒用到的稿」。</span>
-          <button type="button" class="btn sm pri" data-series-ask-yes @click="s.writePlan(true)">重寫</button>
+          <RewriteWish v-model="wish" />
+          <button type="button" class="btn sm pri" data-series-ask-yes @click="rewrite(s.writePlan)">重寫</button>
           <button type="button" class="btn sm" @click="s.asking = null">留著</button>
         </div>
         <p v-if="planStale" class="msg stale" data-series-plan-stale>建議重寫大綱：{{ planStale }}</p>

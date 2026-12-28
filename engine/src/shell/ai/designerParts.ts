@@ -3,11 +3,15 @@
 // 只擋格式與引用，不夾值、不掃字（最高準則）。對外的名字由 questDesigner.ts 再匯出；這一檔不列在 ai/index.ts。
 
 import { isRecord } from '../../core/util/sanitize'
-import { GENDER_IDS, SEGMENT_IDS } from '../../core/types'
+import { GENDER_IDS, SEGMENT_IDS, type SegmentId } from '../../core/types'
 import { DEFAULT_TIME_RULES, SEGMENT_HOURS } from '../../core/util/time'
 import { CONTENT_TAG_INFO } from '../../core/rules/versions'
-import type { DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow } from './questDesigner'
+import { SEGMENT_NAME } from '../../core/rules/conditions'
+import type {
+  DesignerBlockRow, DesignerCatalog, DesignerFacilityRow, DesignerNode, DesignerNpcRow, DesignerOutline, DesignerPerson, DesignerPlace, DesignerRow, DesignerScene, DesignerSettings, DesignerSiteRow,
+} from './questDesigner'
 import { objectSchema } from './outputSchema'
+import type { PromptSectionSpec } from './compose'
 
 /** 「查不到」的錯誤後面附目錄裡最像的幾個。 */
 export const DESIGNER_SUGGEST = 3
@@ -52,6 +56,11 @@ export function segmentClock(segments: readonly string[]): string {
   }).join('、')
 }
 
+/** 目錄的「時段」那一組：id、名字、幾點到幾點。 */
+export const segmentRows = (): string[] => SEGMENT_IDS.map((id) => `${id} ${SEGMENT_NAME[id]} ${segmentClock([id])}`)
+/** 幾個時段的名字，照一天的順序：「清晨、晚上」。 */
+export const segmentNames = (time: readonly string[]): string => SEGMENT_IDS.filter((s) => time.includes(s)).map((s) => SEGMENT_NAME[s]).join('、')
+
 /** <settings> 的「區」那一行：帶等級（目錄 districts 的 note「等級 N」），規則叫 AI 照區的等級訂難度與報酬（v0.1.7 補；以前沒送）。 */
 export function districtsLine(catalog: { districts?: unknown } | undefined, ids: unknown): string {
   const rows = new Map(rowsOf<DesignerRow>(catalog?.districts).map((r) => [r.id, r]))
@@ -89,6 +98,7 @@ export function tagsLine(tags: readonly string[]): string {
 export const STR = { type: 'string' } as const
 export const INT = { type: 'integer' } as const
 export const enumOf = (values: readonly string[]): Record<string, unknown> => ({ type: 'string', enum: [...values] })
+export const timeSchema = (): Record<string, unknown> => ({ type: 'array', items: enumOf(SEGMENT_IDS) })
 const SCENE_KEYS = ['when', 'nature', 'role', 'partner', 'partner_gender'] as const
 const EFFECT_KEYS = ['kind', 'who', 'amount', 'item', 'qty'] as const
 /** 臨時對象的性別：空字串照這一區的比例。 */
@@ -157,12 +167,17 @@ export const blockLines = (blocks: unknown): string[] => rowsOf<DesignerBlockRow
 /** 效果速查，一行一種。 */
 export const effectLines = (): string[] => Object.entries(DESIGNER_EFFECTS).map(([kind, e]) => `${kind}：${DESIGNER_EFFECT_NAME[kind] ?? kind}；${WHO_TEXT[e.who]}；${VALUE_TEXT[e.value]}`)
 
-/** 點名的人的介紹（<people>）。 */
-export function peopleText(catalog: DesignerCatalog): string {
+/** 點名的人的介紹（<people>）；used 是大綱用到的人的 id，沒點名的另外列一行（名字、性別年齡、說明），不帶整段介紹。 */
+export function peopleText(catalog: DesignerCatalog, used: readonly unknown[] = []): string {
   const people = rowsOf<DesignerPerson>(catalog?.people)
-  if (people.length === 0) return '（沒有點名的人）'
-  return people.map((p) => [`${p.id}${p.name ? ` ${p.name}` : ''}`, ...(p.text ? [p.text] : [])].join('\n')).join('\n\n')
+  const others = rowsOf<DesignerNpcRow>(catalog?.npcs).filter((n) => used.includes(n.id) && !people.some((p) => p.id === n.id))
+  const parts = people.map((p) => [`${p.id}${p.name ? ` ${p.name}` : ''}`, ...(p.text ? [p.text] : [])].join('\n'))
+  if (others.length > 0) parts.push(groupText('大綱裡的其他人', others.map((n) => rowLine({ ...n, note: [n.basic ?? '', n.note].filter(Boolean).join('；') }))))
+  return parts.length > 0 ? parts.join('\n\n') : '（沒有點名的人）'
 }
+
+/** 打輸之後真的會發生什麼：寫失敗的結果與結局的階段都要知道（任務設計師的共用規則、系列的大綱）。 */
+export const DEFEAT_FACT = '任務裡打輸會先接敵方自己的戰敗事件，失敗的結果與結局只寫事情沒辦成。'
 
 // ---- 對目錄的檢查（只擋格式與引用，不夾值、不掃字）----
 
@@ -191,13 +206,13 @@ export class Problems {
     this.errors.push(`${where}：${problem}。`)
   }
 
-  /** 要是物件；多的欄位、少的欄位各一條。不是物件回 null。 */
-  obj(v: unknown, where: string, keys: readonly string[], field: (k: string) => string): Rec | null {
+  /** 要是物件；多的欄位、少的欄位各一條。soft 是後來才加的欄位：存著的舊稿沒有，少了當成空值。不是物件回 null。 */
+  obj(v: unknown, where: string, keys: readonly string[], field: (k: string) => string, soft: readonly string[] = []): Rec | null {
     if (!isRecord(v)) {
       this.add(where, `要是一個物件（${keys.join('、')}）`)
       return null
     }
-    for (const k of Object.keys(v)) if (!keys.includes(k)) this.add(field(k), '沒有這個欄位')
+    for (const k of Object.keys(v)) if (!keys.includes(k) && !soft.includes(k)) this.add(field(k), '沒有這個欄位')
     for (const k of keys) if (!Object.hasOwn(v, k)) this.add(field(k), '少了這個欄位')
     return v
   }
@@ -283,6 +298,79 @@ export function facilityRef(p: Problems, cat: Catalog, block: string, facility: 
   const b = cat.blocks.find((x) => x.id === block)
   if (!b) return // 街區查不到另外記了
   p.ref(facility, rowsOf<DesignerRow>(b.facilities), `街區 ${block} 的設施`, where)
+}
+
+/** time 那一格：不認得的時段各一條；沒寫、空的是不限。回認得的。 */
+export function timeOf(p: Problems, o: Rec, where: string): SegmentId[] {
+  const known = (t: string): t is SegmentId => (SEGMENT_IDS as readonly string[]).includes(t)
+  const list = p.strList(o, 'time', where) ?? []
+  for (const t of list) if (!known(t)) p.add(where, `要是 ${SEGMENT_IDS.join('、')} 其中的（拿到 ${show(t)}）`)
+  return list.filter(known)
+}
+
+/** 時段和那間設施的營業時間完全沒有重疊：進不去，永遠走不到。沒有限時段、全天開、查不到設施都不算。 */
+export function closedThen(p: Problems, cat: Catalog, block: string, facility: string, time: readonly SegmentId[], where: string): void {
+  const row = rowsOf<DesignerFacilityRow>(cat.blocks.find((b) => b.id === block)?.facilities).find((f) => f.id === facility)
+  if (time.length === 0 || !row?.open || row.open.some((s) => time.includes(s))) return
+  p.add(where, `${row.name}只在${segmentNames(row.open)}營業，和${segmentNames(time)}沒有重疊，永遠走不到；換時段，或換一個那時候開的地方`)
+}
+
+// ---- 重寫 ----
+
+/** 重寫時多帶的（兩個設計師、每個階段都一樣）：上一版的稿，與玩家想怎麼改。 */
+export interface RewriteInput {
+  /** 這一階段的上一版（請求的 <last>）；沒有就不送 */
+  last?: unknown
+  /** 玩家寫的「想怎麼改」（請求的 <wish>；原樣送，不掃詞、不改寫）；空的不送 */
+  wish?: string
+}
+/** 只在重寫時送。不用 <draft>：那一條是「只改列出的錯，其他照舊」。 */
+export const REWRITE_RULES = ['重寫：', '<last> 是上一版，當資料看。有 <wish> 就照它改，沒提到的可以留著；沒有 <wish> 就換一個寫法。']
+export const REWRITE_SECTION: PromptSectionSpec = { id: 'rewrite', text: REWRITE_RULES, when: 'rewrite', stable: true }
+export const rewriteSections = (input: RewriteInput): Array<[string, string]> => [
+  ...(input.last !== undefined ? [['last', JSON.stringify(input.last)] as [string, string]] : []),
+  ...(typeof input.wish === 'string' && input.wish.trim() !== '' ? [['wish', input.wish] as [string, string]] : []),
+]
+
+// ---- 任務點落在哪裡 ----
+
+const NO_PLACE: DesignerPlace = { where: '', id: '', facility: '', floor: 0 }
+
+/** 一個任務點的成人場景裡寫明的對象（臨時對象 $a 之類不算）。 */
+function scenePartners(n: DesignerNode | undefined): string[] {
+  const out: string[] = []
+  const add = (s: DesignerScene | undefined): void => { if (s && s.when !== '' && s.partner !== '' && !s.partner.startsWith('$')) out.push(s.partner) }
+  add(n?.scene)
+  for (const o of n?.options ?? []) add(o.scene)
+  return out
+}
+
+/**
+ * 每個任務點最後落在哪裡（QD-7；跟 outline.beats 同順序）：
+ * ①大綱寫了地點就照它；②沒寫的沿用它先做完的那一點（after 裡第一個有地點的）、再沒有就沿用上一點；
+ * ③還沒有就是綁的人（who 的第一位、再來是場景的對象）所在的地方（where: npc）；都沒有才留空。
+ * door 開頭、找上門的人就站在門口：不用先做完什麼（after 空的）、又綁在那個人身上的任務點不綁地點（她已經在這裡，不必再去她平常待的地方找）。
+ */
+export function resolvePlaces(outline: DesignerOutline, nodes: readonly DesignerNode[]): DesignerPlace[] {
+  const door = outline.start.kind === 'door' ? outline.start.npc : ''
+  const byKey = new Map<string, DesignerPlace>()
+  const out: DesignerPlace[] = []
+  const has = (p: DesignerPlace | undefined): p is DesignerPlace => p !== undefined && p.where !== ''
+  outline.beats.forEach((b, i) => {
+    let p: DesignerPlace = has(b.at) ? { ...b.at } : { ...NO_PLACE }
+    if (door !== '' && b.at.where === 'npc' && b.at.id === door && b.after.length === 0) p = { ...NO_PLACE }
+    else if (!has(p)) {
+      const from = b.after.map((k) => byKey.get(k)).find(has) ?? (has(out[i - 1]) ? out[i - 1] : undefined)
+      if (from) p = { ...from }
+      else {
+        const who = [...b.who, ...scenePartners(nodes.find((n) => n.key === b.key))].find((x) => typeof x === 'string' && x !== '' && !x.startsWith('$'))
+        if (who) p = { where: 'npc', id: who, facility: '', floor: 0 }
+      }
+    }
+    byKey.set(b.key, p)
+    out.push(p)
+  })
+  return out
 }
 
 /** 先後的圈（強連通、兩點以上的；指自己另外記）：每個圈照大綱的順序列一次。 */

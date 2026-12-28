@@ -97,6 +97,8 @@ export type SeriesPlanEdit =
 
 export interface SeriesRunOpts {
   signal?: AbortSignal
+  /** 重寫時玩家想怎麼改（原樣送；空的就是單純換一個寫法）。已經有稿的重寫一律附上一版，不用寫這一格；接著寫任務的下半段算不算重寫看它有沒有寫 */
+  wish?: string
   save?: string
   /** 每寫好一件（任務的每一階段、每一批事件）就交一份目前的稿 */
   onDraft?: (d: SeriesDesign) => void
@@ -126,7 +128,7 @@ export interface SeriesDesigner {
    * 還沒選好（空的，或新的人物還沒寫）時，主要的人照舊
    */
   recutSeries(view: WorldView, design: SeriesDesign, settings: SeriesSettings, state?: GameState | null): SeriesDesign
-  /** 起草新的人物，主要的人換成他。重寫也是它：整個重來，不帶舊的他；大綱與有稿的那幾件標建議重寫。沒寫成時原本的他還在 */
+  /** 起草新的人物，主要的人換成他。重寫也是它：請求附上一版的他與 o.wish；大綱與有稿的那幾件標建議重寫。沒寫成時原本的他還在 */
   runSeriesPerson(game: Game, view: WorldView, design: SeriesDesign, state?: GameState | null, o?: SeriesRunOpts): Promise<SeriesDesign>
   /** 玩家改了新的人物：換上去，不跑 AI。AI 讀得到的字（名字、職業、介紹）變了才標建議重寫 */
   editPerson(view: WorldView, design: SeriesDesign, person: SeriesPerson, state?: GameState | null): SeriesDesign
