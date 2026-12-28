@@ -7,6 +7,7 @@ import type {
 import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_DESIGNER_TASK, isAdultDesign } from '../../shell/ai/questDesigner'
 import { gradeText, segmentClock } from '../../shell/ai/designerParts'
 import type { GameState, TextFold } from '../../core'
+import { GENDER_LABELS, type GenderId } from '../../core/types'
 import { NPC_DESC_FIELDS, gateHolds, textHas } from '../../core'
 import type { WorldView } from '../world/types'
 import { findEntry, winnerOf } from '../world/view'
@@ -160,7 +161,10 @@ function personText(view: WorldView, n: Rec, quests: readonly Rec[], names: Read
   // note 是編輯用的備註（DATA 1.4）：什麼介紹都沒有時才拿來當身分
   const who = desc !== '' || lore !== '' ? job : str(n.note) || job || '（沒有）'
   const lines = questLines(quests, n, adult)
+  // 性別與年齡：沒寫的話，AI 會自己猜（v0.1.8 SD-9 重驗 D 組：58 歲的女性寫成「他」）
+  const basic = [GENDER_LABELS[n.gender as GenderId] ?? '', typeof n.age === 'number' ? `${n.age} 歲` : ''].filter(Boolean).join('，')
   return [
+    ...(basic !== '' ? [`性別與年齡：${basic}`] : []),
     ...(who !== '' ? [`說明：${who}`] : []),
     ...(desc !== '' ? [head(desc, max)] : []),
     ...(lore !== '' ? [`介紹：${head(lore, max)}`] : []),

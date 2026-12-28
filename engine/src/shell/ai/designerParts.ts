@@ -151,7 +151,7 @@ export const groupText = (title: string, lines: readonly string[]): string => [`
 /** 街區與設施，一行一個街區：「id 名字（區；補充）：F1 名字（營業 07:00～19:00）、F2 名字」。 */
 export const blockLines = (blocks: unknown): string[] => rowsOf<DesignerBlockRow>(blocks).map((b) => {
   const facilities = rowsOf<DesignerRow>(b.facilities).map(rowLine)
-  return `${b.id}${b.name ? ` ${b.name}` : ''}（${b.district}${b.note ? `；${b.note}` : ''}）：${facilities.length > 0 ? facilities.join('、') : '沒有設施'}`
+  return `${b.id}${b.name ? ` ${b.name}` : ''}（${b.district}${b.note ? `；${b.note}` : ''}${(b as { net?: true }).net ? '；內海，沒有在街上遇到的事件' : ''}）：${facilities.length > 0 ? facilities.join('、') : '沒有設施'}`
 })
 
 /** 效果速查，一行一種。 */

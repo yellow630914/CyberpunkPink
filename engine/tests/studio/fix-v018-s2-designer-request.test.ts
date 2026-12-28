@@ -191,3 +191,20 @@ describe('不變式 4993：設計師的請求不帶用不到的規則；大家�
     }
   })
 })
+
+describe('不變式 5005：設計師的請求寫得出點名的人是誰、內海沒有街上的事件', () => {
+  const real = viewOf([REAL as never])
+  it('人物寫性別與年齡', () => {
+    const c = designerCatalog(real, { ...SET, districts: ['oldport'], people: ['npc_moqi'] })
+    expect(c.people[0]!.text).toContain('性別與年齡：女性，58 歲')
+  })
+  it('系列大綱的內海街區註明，其他街區不寫', () => {
+    const settings = { ...series([]), districts: ['oldport', 'inner_sea'] }
+    const text = game.prompts.preview(SERIES_DESIGNER_TASK, { stage: 'plan', settings, catalog: seriesCatalog(real, settings) } as never, {}).request.messages.map((m) => String(m.content)).join('\n')
+    const rows = text.split('\n').filter((l) => /^(b|br)_/.test(l))
+    const marked = rows.filter((l) => l.includes('內海，沒有在街上遇到的事件'))
+    expect(marked.length).toBeGreaterThan(0)
+    expect(marked.length).toBeLessThan(rows.length)
+    expect(rows.find((l) => l.startsWith('b_oldport_pier'))).not.toContain('沒有在街上')
+  })
+})

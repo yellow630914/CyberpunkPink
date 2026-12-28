@@ -6478,3 +6478,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5001 | 選目標時按 Enter 只出手一次，圓環上同一個行動不再被選一次 | v0.1.8 S3 | `ui/tests/battle/fix-v018-ring-enter.test.ts` |
 | 5002 | 緋櫻的公關前兩回合一格也不佔（聲量存著），第三回合起每回合都佔 | v0.1.8 T1（使用者 2026-12-26） | `engine/tests/features/fix-v018-t1-opinion-odds.pack.test.ts` |
 | 5003 | 委託與任務點可以在設計備註寫「輿論戰的開場：佔「…」，聲量 N，風向 N。」，匯入成這一場自己的開場；格子名字讀不懂就報錯 | v0.1.8 T1 | `engine/tests/features/fix-v018-t1-opinion-odds.pack.test.ts`、`tools/import/tests/test_v018_t1.py` |
+| 5004 | 沒得知的線索和已知的放在同一格：先開已知的（地圖有標記的）那一條，沒得知的留著，下次走到再開 | v0.1.8 SD-9 重驗 | `engine/tests/features/0cs-2-leads.test.ts` |
+| 5005 | 設計師的請求寫得出點名的人的性別與年齡；內海的街區註明沒有在街上遇到的事件 | v0.1.8 SD-9 重驗 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |

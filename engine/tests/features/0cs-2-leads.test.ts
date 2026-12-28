@@ -161,6 +161,21 @@ describe('2. 走進線索那一格', () => {
     expect(money(g)).toBe(before + 10)
     expect(readLeads(g.state).done[stash.lead!]).toBeDefined()
   })
+
+  it('不變式 5004：沒得知的和已知的放在同一格：先開已知的（地圖有標記的）那一條，沒得知的留著，下次走到再開', () => {
+    // 固定線索放哪一格由種子與 id 決定：找一條和池裡的 stash 同一格的
+    const many = Array.from({ length: 400 }, (_, i) => ({ id: `l_cs_k${i}`, hint: `第 ${i} 條。`, kind: 'stash', effects: [{ kind: 'cash', amount: 1 }], where: AT }))
+    const g = world({ leads: [...LEADS, ...many] })
+    toWeek(g, weekWith(g, ['stash']))
+    standAt(g, 'tw_market', 'E1')
+    const pool = poolOf(g.k, g.state, 'tw_hive').find((c) => kindOf(c.lead) === 'stash')!
+    apply(g, many.map((l) => ({ kind: 'clue', lead: l.id })) as never)
+    const same = leadMarkers(g.k, g.state, 'tw_market').find((m) => m.cell[0] === pool.place!.cell[0] && m.cell[1] === pool.place!.cell[1])!
+    expect(same, '400 條裡要有一條同格').toBeDefined()
+    walkTo(g, pool.place!.cell)
+    expect(readLeads(g.state).done[same.lead]).toBeDefined()
+    expect(readLeads(g.state).done[pool.lead!]).toBeUndefined()
+  })
 })
 
 describe('2b. 事件開不起來時不記 done', () => {
