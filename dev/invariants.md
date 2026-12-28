@@ -6531,3 +6531,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5054 | 名冊上替夥伴學技能：扣那個人的歷練點、原本會的都還在；只列他的職能，價錢與擋下的原因是引擎的 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
 | 5055 | 隊上有別人（老師自己不算）才有選人那一列，預設主角 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
 | 5056 | 任務的戰鬥打輸，戰敗畫面的後果寫那條任務 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
+| 5057 | 任務鏈、委託、生成的人、素材紀錄、任務進度凍結成一塊共用：複製狀態放同一份，變更整份換新、之前複製的那一份不動，直接改會丟錯 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5058 | 凍結的一塊要改之前先換成可以改的一份：`openExt`、`ensureNpcs`；同一批裡拿到的是同一份 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5059 | 凍結共用之後，存檔文字、讀檔、回退和以前逐字相同 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5060 | 唯讀的讀法（`peekMedia`、`peekStore`）對同一塊只讀一次，內容和重讀一樣；寫過之後是新的 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5061 | 每週調校沒跨過週一就不算衍生數值；跨過照舊出一份 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |

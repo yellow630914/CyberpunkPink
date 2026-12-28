@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import type { Change, ContentPack, Effect, Feature, GameState, Kernel, MeterDef, ReportDraft } from '../../src'
 import {
   BATTLE_EVENTS, CONDITION_TEXT_MAX, ChangeError, ContentError, DEFAULT_RULES, ITEM_USES, MIGRATIONS, NPC_LIFE_CATCHUP_RANGE, NPC_LIFE_EVERY_RANGE, NPC_LIFE_INTIMATE_RANGE,
-  SAVE_VERSION, STATE_VERSION, clone, createKernel, effectCtx, endSentence, hullBacklashOf, requestReport, itemBlock, joinSentences, packSave, readGuard, sanitizeRules, saveMeta, sheetProblems, unpackSave,
+  SAVE_VERSION, STATE_VERSION, clone, openExt, createKernel, effectCtx, endSentence, hullBacklashOf, requestReport, itemBlock, joinSentences, packSave, readGuard, sanitizeRules, saveMeta, sheetProblems, unpackSave,
 } from '../../src'
 import { adultLookText, bodyText } from '../../src/features/creation'
 import { highlightHeat, highlightsOf } from '../../src/features/curtain/heat'
@@ -658,6 +658,7 @@ describe('第 12 項：寫正文的請求帶人物（report.people 只有 id、�
     expect(JSON.stringify(game.state)).toBe(before)
     // 長度照上限截（在一份複製的狀態上把描述寫長）
     const long = clone(game.state)
+    openExt(long, 'npcs')
     ;(long.ext.npcs as Rec).desc = { npc_ann: { appearance: { base: '長'.repeat(PERSON_DESC_MAX + 50) } } }
     expect(Array.from(profileFor(game.k, long, 'npc_ann').desc!.appearance!).length).toBe(PERSON_DESC_MAX)
     expect(PERSON_LOOK_MAX).toBe(600)

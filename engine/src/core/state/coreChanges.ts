@@ -422,20 +422,21 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     validate: (_s, c) => (isRecord(c.slot) && typeof c.slot.id === 'string' && isInt(c.slot.floor) ? [] : ['slot 要有 id 與 floor']),
     forLog: (c) => ({ op: 'chain', slot: { id: c.slot.id, floor: c.slot.floor } }),
     apply: (s, c) => {
-      // 同一個 id 已經有了（寫正文那一段寫完，更新這條鏈的細節；M7-live-text）：原地換掉，不改順序、不推進流水號
+      // 同一個 id 已經有了（寫正文那一段寫完，更新這條鏈的細節；M7-live-text）：換掉那一筆，不改順序、不推進流水號
+      // 清單是凍結共用的（sealed.ts）：整份換新的，不原地改
       const at = s.chains.findIndex((x) => x.id === c.slot.id)
+      const chains = [...s.chains]
       if (at < 0) {
         s.seq.chain += 1
-        s.chains.push(clone(c.slot))
-      } else s.chains[at] = clone(c.slot)
+        chains.push(clone(c.slot))
+      } else chains[at] = clone(c.slot)
       s.seq.floor = Math.max(s.seq.floor, c.slot.floor)
       const keepFrom = s.seq.floor - CHAIN_FLOORS_KEPT + 1
-      for (const slot of s.chains) {
-        if (slot.floor < keepFrom && !slot.cleaned) {
-          slot.cleaned = true
-          delete slot.detail
-        }
-      }
+      s.chains = chains.map((slot) => {
+        if (slot.floor >= keepFrom || slot.cleaned) return slot
+        const { detail: _detail, ...rest } = slot
+        return { ...rest, cleaned: true }
+      })
     },
   })
 

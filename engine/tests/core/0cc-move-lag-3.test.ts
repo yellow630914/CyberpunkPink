@@ -298,10 +298,12 @@ describe('0cc：交易（試套的結果換進 work）和以前一樣', () => {
     ;(g.state.counters as Record<string, number>)['t0cc.c'] = 999
     g.state.time.hour = (g.state.time.hour + 3) % 24
     expect(kept.map((b) => JSON.stringify(b))).toEqual(keptJson)
-    // 和正式的狀態沒有共用的物件（第一層的每一個值）
+    // 和正式的狀態沒有共用的物件（第一層的每一個值）；只有整塊凍結共用的任務鏈可以是同一份（dev/adr/0146），而且寫了要丟錯
     for (const b of kept) for (const key of Object.keys(b)) {
       const v = (b as unknown as Rec)[key]
-      if (v && typeof v === 'object') expect((g.state as unknown as Rec)[key], key).not.toBe(v)
+      if (!v || typeof v !== 'object' || (g.state as unknown as Rec)[key] !== v) continue
+      expect(key).toBe('chains')
+      expect(() => (v as unknown[]).push({}), key).toThrow(TypeError)
     }
   })
 

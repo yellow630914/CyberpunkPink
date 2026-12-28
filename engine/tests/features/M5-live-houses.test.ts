@@ -8,7 +8,7 @@
 
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Change, Feature, GameState, Kernel, Report } from '../../src'
-import { ActionBlocked, effectCtx, meterOf } from '../../src'
+import { ActionBlocked, effectCtx, meterOf, openExt } from '../../src'
 import { acceptDefeat } from '../../src/features/defeat'
 import { openChannel, readChannel } from '../../src/features/channel'
 import { CURTAIN_HOUSE, CURTAIN_HOUSE_TAG, curtainHeat, curtainOf, heatBand, orderChoices, useCurtain } from '../../src/features/curtain'
@@ -645,6 +645,7 @@ describe('帶館標籤的素材上架（V53）', () => {
     const pub = uploadPreview(g.k, g.state, { ref, via: 'public' })
     // 同一段素材拿掉館的標籤＝一般的上架
     const tags = readMedia(g.state).footage[ref]!.tags
+    openExt(g.state, 'media')
     ;(g.state.ext.media as Rec).footage[ref].tags = []
     const normal = uploadPreview(g.k, g.state, { ref })
     ;(g.state.ext.media as Rec).footage[ref].tags = tags
@@ -661,6 +662,7 @@ describe('帶館標籤的素材上架（V53）', () => {
 
   it('不是館方的料不看 via：照一般的上架（via 寫什麼都一樣）', () => {
     const tags = readMedia(g.state).footage[ref]!.tags
+    openExt(g.state, 'media')
     ;(g.state.ext.media as Rec).footage[ref].tags = []
     const p = uploadPreview(g.k, g.state, { ref, via: 'house' })
     ;(g.state.ext.media as Rec).footage[ref].tags = tags

@@ -84,6 +84,8 @@ export const mediaFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
+    // 素材與媒體的紀錄越玩越多：凍結共用，不每步複製（dev/adr/0146）。變更都是整份換掉（ops.ts 的 write）
+    k.sealed.ext(EXT, OWNER)
     // 錄影開關、改片的標題簡介：設定，不寫正文、不算一樓（M7-quiet-moves）。剪片、鏡頭、上架、賣斷、談判照舊寫
     k.chainRoutes.route({ action: REC_ACTION, chain: 'daily', owner: OWNER })
     k.chainRoutes.route({ action: RETITLE_ACTION, chain: 'daily', owner: OWNER })

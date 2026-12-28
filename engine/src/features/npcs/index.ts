@@ -51,7 +51,7 @@ import { bindPerson } from './bind'
 import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
-  AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, SCENE_TEMP, TEMP_FLAG, HOLD_FLAG,
+  AFFINITY, AXES, CALL_MAX, EXT, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, SCENE_TEMP, TEMP_FLAG, HOLD_FLAG,
   affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, placeWhereMet, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
@@ -636,6 +636,8 @@ export const npcsFeature: Feature = {
     for (const action of ['npc.call', 'npc.watch', 'npc.memory', 'npc.rel', 'npc.life_rules']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
     // 檢定的情境標籤 target:*（M7-perk-stats）：對象是有勢力的 NPC 時
     installCheckTags(k)
+    // 生成的人與記憶越玩越多：凍結共用，不每步複製（dev/adr/0146）。變更一律從 ensureNpcs 拿可以改的那一份
+    k.sealed.ext(EXT, OWNER)
 
     k.content.defineKind({ kind: GEN_KIND, owner: OWNER, validate: genProblems })
     k.content.defineKind({ kind: POOL_KIND, owner: OWNER, validate: poolProblems })

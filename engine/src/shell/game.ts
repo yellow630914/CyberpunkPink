@@ -2785,10 +2785,9 @@ export class Game {
    */
   private carryText(next: GameState): GameState {
     carryNarration(this.state, next, Math.min(this.state.reports.length, next.reports.length))
-    for (const slot of next.chains) {
-      const now = this.state.chains.find((x) => x.id === slot.id && x.floor === slot.floor)
-      if (now?.detail && slot.detail && !slot.cleaned) slot.detail = clone(now.detail)
-    }
+    // 任務鏈的清單是凍結共用的（core/state/sealed.ts）：有細節要帶的才整份換新的
+    const details = next.chains.map((slot) => (slot.detail && !slot.cleaned ? this.state.chains.find((x) => x.id === slot.id && x.floor === slot.floor)?.detail : undefined))
+    if (details.some((d) => d)) next.chains = next.chains.map((slot, i) => (details[i] ? { ...slot, detail: clone(details[i]) } : slot))
     return next
   }
 

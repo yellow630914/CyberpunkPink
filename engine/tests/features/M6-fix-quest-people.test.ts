@@ -1,7 +1,7 @@
 // M6 收尾修正批・丙（dev/work/M6-fix-review.md 丙組、dev/work/M6-fix-bugs.md）：任務、導演預覽、NPC、創角、夥伴的修正。
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, ContentPack, Feature, Kernel, Report, ReportDraft } from '../../src'
-import { ActionBlocked, ContentError } from '../../src'
+import { ActionBlocked, ContentError, openExt } from '../../src'
 import { SINK_ZONE_STEP, directorFeature, directorWarnings, eventRunFeature } from '../../src/features/director'
 import { previewScope } from '../../src/features/director/flow'
 import { M6_BLOCKS, M6_QUEST, M6_SETUPS, doStep6, makeGame } from '../../src/testkit'
@@ -79,6 +79,7 @@ describe('任務日誌：看過、地圖標記的格子、失效進度、視窗�
     const { game: g } = M6_SETUPS.quest_demo()
     await doStep6(g, 'quest_talk')
     expect(questOrphans(g.state)).toEqual([])
+    openExt(g.state, 'quest')
     const st = g.state.ext.quest as { orphans: unknown[] }
     st.orphans.push({ from: 'active', quest: 'oth_gone', data: null }, { from: 'done', quest: M6_QUEST, node: 'old', data: { state: 'done' } })
     expect(questOrphans(g.state)).toEqual([{ quest: 'oth_gone', node: null, from: 'active' }, { quest: M6_QUEST, node: 'old', from: 'done' }])

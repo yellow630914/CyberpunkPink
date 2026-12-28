@@ -5,7 +5,7 @@
 // npcOf 讀出來都是同一個形狀（Npc）。
 
 import type { Actor, AttrId, Change, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, minutesToNextSegment, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, minutesToNextSegment, openExt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 import type { BeastAttitude, BeastSchool, CyberRules, LookRules, NameRules } from './genRules'
 import { closedHoursNow } from './hours'
 import { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
@@ -371,8 +371,9 @@ export function doneToday(state: Pick<GameState, 'ext' | 'time'>, id: string): s
   return t && t.day === state.time.day && isRecord(t.done) && Array.isArray(t.done[id]) ? [...(t.done[id] as string[])] : []
 }
 
-/** 變更用：把 npcs 狀態整理好並放回 state.ext，回傳可以直接改的那一份。 */
+/** 變更用：把 npcs 狀態整理好並放回 state.ext，回傳可以直接改的那一份（凍結共用的先換成可以改的；要改一定從這裡拿，不要改 readNpcs 回的）。 */
 export function ensureNpcs(state: Pick<GameState, 'ext'>): NpcsState {
+  openExt(state, EXT)
   const s = readNpcs(state)
   state.ext[EXT] = s
   return s

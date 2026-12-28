@@ -35,10 +35,12 @@ export function applyReport(k: StateKernel, state: GameState, report: Report): v
 /**
  * applyReport 的後兩件事：把報告記進紀錄（任務鏈的細節照 forLog 拿掉）、流水號加一。commitTree 在試套的結果換進去之後用它（0cc）。
  * 記進紀錄的那一份是凍結的（v0.1.7 E-13）：之後複製整份狀態都放同一份；要改（補正文、標收回）就整份換新的。
+ * 任務鏈與登錄過的 ext 欄位同時收成凍結共用的（sealed.ts）。
  */
 function logReport(k: StateKernel, state: GameState, report: Report): void {
   state.reports.push(shareFrozen(clone({ ...report, changes: k.changes.forLog(report.changes) })))
   state.seq.report += 1
+  k.sealed.apply(state)
 }
 
 /** 測試用：提交前的狀態加上這份報告，應該得到的狀態。不改傳進來的東西。 */

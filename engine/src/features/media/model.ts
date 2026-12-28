@@ -17,7 +17,7 @@
 // 回到快照（rewind.keep）直接用 ext 變更整份換。
 
 import type { AttrId, Change, ContentEntry, GameState, Kernel } from '../../core'
-import { clamp, frozenCopy, isRecord, isSafeInt, meterOf, toMinutes } from '../../core'
+import { clamp, frozenCopy, isRecord, isSafeInt, meterOf, peekSealed, toMinutes } from '../../core'
 import type { Pov } from './pov'
 import { legacyPov, povParts, povText, readPov } from './pov'
 
@@ -615,6 +615,9 @@ export function readMedia(state: Pick<GameState, 'ext'>): MediaState {
     rec: r.rec !== false, seq: isSafeInt(r.seq) && r.seq > 0 ? r.seq : 0, records, footage, clips, stage: readStage(r.stage), placed: readPlaced(r.placed, r.cams),
   }
 }
+
+/** 唯讀的讀法（畫面、鏡頭、格子每走一步都問的用）：內容和 readMedia 一樣，同一塊只讀一次（dev/adr/0146）；要改用 readMedia 拿新的一份。 */
+export const peekMedia = peekSealed(EXT, readMedia)
 
 /** 寫回的值（ext 變更用）。 */
 export const mediaValue = (m: MediaState): MediaState => JSON.parse(JSON.stringify(m)) as MediaState

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { clone } from '../../src'
+import { clone, openExt } from '../../src'
 import { go, jobOf, traceStartOf } from '../../src/features/fixer'
 import { fixerNetRules, fixerRules } from '../../src/features/fixer/model'
 import { makeNetCommissionGame } from '../../src/testkit'
@@ -19,7 +19,10 @@ function setup() {
   return t
 }
 /** 手上那一件委託的原始資料（jobOf 回傳的是複本，要改得改狀態裡的）。 */
-const rawJob = (t: T): Record<string, unknown> => ((t.game.state.ext.fixer as { jobs: Array<Record<string, unknown>> }).jobs.find((j) => j.id === t.job))!
+const rawJob = (t: T): Record<string, unknown> => {
+  openExt(t.game.state, 'fixer')
+  return (t.game.state.ext.fixer as { jobs: Array<Record<string, unknown>> }).jobs.find((j) => j.id === t.job)!
+}
 const hostility = (t: T, n: number) => { t.game.state.meters.hostility = { ...t.game.state.meters.hostility, f_gang: n } }
 const start = (t: T): number => traceStartOf(t.game.k, t.game.state, jobOf(t.game.state, t.job)!)
 const launch = (t: T): { setup: Record<string, unknown> } => {

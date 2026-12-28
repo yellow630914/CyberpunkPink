@@ -121,6 +121,8 @@ function revealTargets(job: Pick<Job, 'unknowns' | 'revealed'>, c: { ids?: strin
 export const fixerFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 委託的紀錄越玩越多：凍結共用，不每步複製（dev/adr/0146）。變更都是整份換掉（store）
+    k.sealed.ext(EXT, OWNER)
     // 接委託走 commission_accept：鏈上不寫正文，正文只由散文槽 commission_pitch 寫一次（修掉 narrated 與散文槽「寫兩次」；M7-chains-a）
     k.chainRoutes.route({ action: 'fixer.accept', chain: 'commission_accept', owner: OWNER })
     // 放棄委託、退人：整理委託板，不寫正文、不算一樓（M7-quiet-moves-2）。踩點、買情報、出發、交涉照舊寫

@@ -25,7 +25,7 @@ const bare = (action: string, extra: Partial<ReportDraft> = {}): ReportDraft => 
 const QUIET: Record<string, string[]> = {
   home: ['home.enter', 'home.exit'],
   npcs: ['npc.call', 'npc.watch', 'npc.memory', 'npc.rel', 'npc.life_rules'],
-  bills: ['bill.set'],
+  bills: ['bill.set', 'bill.repay'],
   creation: ['creation.private'],
   quest: [SEEN_ACTION],
   media: [MEDIA_REC_ACTION, MEDIA_RETITLE_ACTION],
@@ -206,7 +206,7 @@ describe('不變式 1937：路由登記在自己的功能、每一個 action 都
     const where: Array<[string, string]> = [
       ['home/enter.ts', "'home.enter'"], ['home/enter.ts', "'home.exit'"],
       ['npcs/index.ts', "'npc.call'"], ['npcs/index.ts', "'npc.watch'"], ['npcs/memory.ts', "'npc.memory'"], ['npcs/rel.ts', "'npc.rel'"], ['npcs/life.ts', "'npc.life_rules'"],
-      ['bills/settle.ts', "'bill.set'"], ['creation/lookPrivate.ts', "'creation.private'"], ['vehicles/drive.ts', "'vehicle.drive'"],
+      ['bills/settle.ts', "'bill.set'"], ['bills/settle.ts', "'bill.repay'"], ['creation/lookPrivate.ts', "'creation.private'"], ['vehicles/drive.ts', "'vehicle.drive'"],
     ]
     for (const [file, literal] of where) expect(src(file), `${file} ${literal}`).toContain(literal)
   })

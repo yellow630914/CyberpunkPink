@@ -10,7 +10,7 @@
 
 import type { BattleState, GameState, ItemEntry, Kernel } from '../../core'
 import type { CamPlace, LensInfo, Placed } from './model'
-import { ARM_REC_STAT, DRONE_REC_STAT, REC_STAT, isText, mediaRules, partyOf, readMedia } from './model'
+import { ARM_REC_STAT, DRONE_REC_STAT, REC_STAT, isText, mediaRules, partyOf, peekMedia } from './model'
 import type { Pov } from './pov'
 import { povText } from './pov'
 
@@ -111,7 +111,7 @@ export function lensesOf(k: Kernel, state: GameState, adj: LensAdjust = {}): Len
     const g = statOf(k, state, droneBy, DRONE_REC_STAT)
     out.push({ id: `drone:${droneBy}`, kind: 'drone', label: `${nameOf(state, droneBy)}的錄影無人機`, pov: { kind: 'drone' }, by: droneBy, grade: Math.min(5, g), live: true })
   }
-  for (const p of readMedia(state).placed) {
+  for (const p of peekMedia(state).placed) {
     if ((adj.unclamped ?? []).includes(p.id)) continue
     const l = placedLens(k, state, p)
     if (l) out.push(l)
