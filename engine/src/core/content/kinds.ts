@@ -35,6 +35,14 @@ const isAttr = (v: unknown) => (ATTR_IDS as readonly unknown[]).includes(v)
 const idList = (v: unknown) => Array.isArray(v) && v.every(isId)
 
 /**
+ * 委託類型 id 的前綴。內建內容提到類型時多半寫去掉它的短碼（rescue），也可以寫全 id（ct_type_rescue；示意世界與玩家的包的寫法）：
+ * special_map 的 fits（features/fixer 的 mapFitsType）、事件的 where.kind（features/commission 的 stageWhere）都兩種照收。
+ */
+export const TYPE_ID_PREFIX = 'ct_type_'
+/** 類型 id 的短碼：去掉 `ct_type_` 前綴（沒有這個前綴的 id 原樣）。 */
+export const typeShortCode = (id: string): string => (id.startsWith(TYPE_ID_PREFIX) ? id.slice(TYPE_ID_PREFIX.length) : id)
+
+/**
  * 一件東西買不買得到的限制（物品與設計圖的 available；建角的物品、義體、甲板用，CHARACTER 5.4 節）：{ origins?: 出身 id 的陣列, faction?: 勢力 id }。
  * origins 與 faction 都對上才選得到（沒寫的那一邊不限）；格式與有沒有這個出身、勢力在這裡查，怎麼擋由建角的功能做。
  */

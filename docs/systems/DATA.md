@@ -2301,14 +2301,15 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 使用者 2026-12-10（0ew）；規則在 [SITES](../world/SITES.md) 12.5 節與 [COMMISSIONS](COMMISSIONS.md) 2.3、9 節；欄位名、規則表與欄位表定案在 dev/adr/0111（第四、八節）。⚠ 部分待實作（工單 0ew-3、0ew-4）：視線的算法與預設數字已經在核心（`engine/src/core/grid/sight.ts` 的 `GUARD_SIGHT`、範圍 `GUARD_SIGHT_LIMITS`；0ew-1），種類 `explore_rule` 已由 explore 登記並附欄位表（`engine/data/schemas/explore_rule.json`；0ew-2），資料檔由 0ew-4 寫，委託的兩個欄位由 0ew-3 的 `validate` 收。
 
-**委託的現實面多兩個選填欄位**（`stages[].faces.meat`，和 `encounter` 同一層）：
+**委託的面多三個選填欄位**（`stages[].faces.meat`，和 `encounter` 同一層；`encounter_who` 內海面 `faces.net` 也讀）：
 
 | 欄位 | 內容 |
 |---|---|
 | `encounter_name` | 選填字串：這一組守衛的名字（「欠租人找來的兩個打手」）。遭遇卡、守衛卡、日誌與戰鬥的 origin 用它。沒寫是「<目標勢力的名字>的人」，目標是 `none` 時是「看守的人」 |
 | `encounter_why` | 選填字串：一句交代，為什麼他們在這裡（「欠租的人找了街上的打手看門」）。沒寫是「<目標勢力的名字>派來看守這裡的人。」，目標是 `none` 時是「守在這裡的人。」 |
+| `encounter_who` | 選填，敵人 id 的陣列（v0.1.8 G2）：這一段指定要出場的人，照順序對 `encounter` 的前幾位（`"encounter": ["boss", "minion"]`、`"encounter_who": ["en_nm_fc_suppress_1"]` 是白百合帶一個照位階抽的雜兵）；不能比 `encounter` 長。名字、位階、招牌行動都照他自己的，等級是副本的等級夾進他的範圍。沒寫到的位置、整個沒寫的，照舊用位階抽。內海面指定的是最後一層守閘門的那一場。人數縮減從尾巴砍，指定的人排最前面所以都在。id 查不到、或那個人進不了這個戰場，那一位照位階抽，載入時列一句警告（不擋） |
 
-- 只有現實面讀；內海、輿論面寫了不讀（不是錯誤）。生成的委託不寫（用預設）；任務線內嵌的委託由轉換器（`tools/import/lib/q_embed.py`）從任務線的文件抽，抽不到不寫。
+- `encounter_name`、`encounter_why` 只有現實面讀；內海、輿論面寫了不讀（不是錯誤）。生成的委託不寫（用預設）；任務線內嵌的委託由轉換器（`tools/import/lib/q_embed.py`）從任務線的文件抽，抽不到不寫：遭遇那一句寫到具名敵人（`en_nm_…`），或 `×n` 後面寫了 id 的首領，就寫進 `encounter_who`；一行寫完、沒有逐面說明的委託，用「第 N 階段現實遭遇：…」「第 N 階段內海遭遇：…」這一句寫。
 - **目標是 `check` 的最後一段不放 `encounter`**（COMMISSIONS 2.3 節）：資料寫了照收、執行時不放，載入時列一句警告（「<委託>第 N 段的目標是動手的檢定，寫了的遭遇不會放」）。詞條的 `extra_encounter` 與事件加的人照放。
 - 執行時才算、不存的：每一段的 ★（SITES 12.5 節「每一段的目標」）、守衛分站的位置（巡邏的人走到哪照舊存在地圖實例的 `movers`）。
 

@@ -98,14 +98,14 @@ class FixedNpcHaunts(unittest.TestCase):
 
     def test_exempt_are_the_expected(self):
         ex = self.exempt()
-        self.assertEqual({i for i in ex if not self.npcs[i].get('rogue_ai')}, {'npc_lenora', 'npc_crow', 'npc_shirayuri'})   # v0.1.7 F9：澪晚上在巨型螢幕廣場，有出沒表了
+        self.assertEqual({i for i in ex if not self.npcs[i].get('rogue_ai')}, {'npc_crow', 'npc_shirayuri'})   # v0.1.7 F9：澪晚上在巨型螢幕廣場，有出沒表了；v0.1.7 F4：蕾諾拉黃金時段、深夜在機房入口
         self.assertEqual(sum(1 for i in ex if self.npcs[i].get('rogue_ai')), 42)
 
     def test_every_fixed_npc_has_a_haunt(self):
         ex = self.exempt()
         missing = {i for i, n in self.npcs.items() if i not in ex and not n.get('haunts')}
         self.assertEqual(missing, QUEST_ONLY_PEOPLE)
-        self.assertEqual(sum(1 for i, n in self.npcs.items() if n.get('haunts')), 97)   # v0.1.7 F9：+澪
+        self.assertEqual(sum(1 for i, n in self.npcs.items() if n.get('haunts')), 98)   # v0.1.7 F9：+澪
         for i in ex:
             self.assertFalse(self.npcs[i].get('haunts'), i)
 
@@ -158,7 +158,7 @@ class FixedNpcHaunts(unittest.TestCase):
         temp = sorted(i for i, s in by.items() if s == {'暫定'})
         mixed = sorted(i for i, s in by.items() if '暫定' in s and len(s) > 1)
         where = sorted(i for i, s in by.items() if s == {'在哪'})
-        self.assertEqual(len(by), 97)
+        self.assertEqual(len(by), 98)
         self.assertEqual(len(temp), 19)
         self.assertEqual(mixed, ['npc_arashi'])
         self.assertEqual(where, ['npc_kitsune', 'npc_mio', 'npc_rabbit'])

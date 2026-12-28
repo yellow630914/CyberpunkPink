@@ -144,6 +144,8 @@ class Run {
   readonly start: GameState
   /** 這一步不另外給任務點寫的歷練點（內嵌的委託做完時，歷練點由委託照規模給，不再給一次；0ia） */
   noXp = false
+  /** 這一步不另外給任務點寫的、這些勢力增加的敵對值（內嵌的委託自己加的比較多；同一件事只算一份、取大的，v0.1.8 G2） */
+  noHostility: ReadonlySet<string> = new Set()
   constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
@@ -161,6 +163,7 @@ class Run {
   effects(list: Effect[]): void {
     // 主角代號（$pc.corp 等；roles.ts）：結算前換成 id，換不到的那一筆整筆略過
     list = settlePcTokens(this.k, this.work, list)
+    if (this.noHostility.size > 0) list = list.filter((e) => !(e.kind === 'hostility' && Number((e as { amount?: unknown }).amount) > 0 && this.noHostility.has(String((e as { key?: unknown }).key))))
     if (list.length === 0) return
     // 敵對值也照寫的給：adjusted 是「量已經是修正過的」，不再乘主角當下站的區的倍率（使用者 2026-12-26，v0.1.7 決定 9；verify-v017-D 的 D2：寫 +10 變 +20 或 0）。
     // 只管任務點、結局、期限結果寫的這一份；事件、委託、輿論戰的結算照舊乘
@@ -1257,8 +1260,20 @@ function installActivity(k: Kernel): void {
 
 // ---- 活動交回：戰鬥、戰敗、輿論戰、委託 ----
 
+/**
+ * 委託自己加的敵對值（activity.end 的 result.hostility_given，每個勢力實際的量）比這一份結算（changes）給同一個勢力的多、或一樣多的那幾個勢力。
+ * 同一件事對同一個勢力只算一份、取大的（v0.1.8 G2）：這幾個由委託給，任務點的那一份不給；其餘的（任務點給得比較多的）委託自己不給（commission/close.ts 的 applyHostility）。
+ */
+function hostilityLess(changes: readonly Change[], result: unknown): Set<string> {
+  const given = isRecord(result) && Array.isArray(result.hostility_given) ? result.hostility_given.filter(isRecord) : []
+  return new Set(given.flatMap((g) => {
+    const mine = changes.reduce((t, c) => (c.op === 'meter' && c.kind === 'hostility' && c.key === g.faction && typeof c.delta === 'number' ? t + c.delta : t), 0)
+    return typeof g.faction === 'string' && typeof g.amount === 'number' && mine > 0 && mine <= g.amount ? [g.faction] : []
+  }))
+}
+
 /** 打輸、輿論戰沒贏、委託失敗：寫了 fail 就結算 fail，沒寫就回到任務點（視窗關掉，任務點還開著）。 */
-function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: string; ext?: Record<string, unknown> }; outcome: string }): ActivityEndReturn | void {
+function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: string; ext?: Record<string, unknown> }; outcome: string; result?: unknown }): ActivityEndReturn | void {
   const { state, kind, origin, outcome } = p
   if (origin.by !== OWNER) return
   const w = windowOf(state)
@@ -1288,7 +1303,7 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
   try {
     const l = load(k, state, w.quest, w.node)
     const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
-    const run = new Run(k, state, false)
+    let run = new Run(k, state, false)
     if (what === 'clear' || (what === 'fail' && !(opt ?? l.c).fail)) {
       run.store((s) => {
         delete s.window
@@ -1299,8 +1314,17 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
     }
     else {
       // 內嵌的委託做完：歷練點委託自己照規模給了（commission 的 xp），任務點寫的那一份不再給第二次（0ia）
-      if (kind === 'commission' && what === 'success') run.noXp = true
+      const noXp = kind === 'commission' && what === 'success'
+      run.noXp = noXp
       settleNode(run, l, opt, what)
+      // 委託自己加的敵對值比較多的勢力：這一份不給，整份重算一次（結局的獎勵也在裡面）
+      const less = kind === 'commission' ? hostilityLess(run.changes, p.result) : new Set<string>()
+      if (less.size > 0) {
+        run = new Run(k, state, false)
+        run.noXp = noXp
+        run.noHostility = less
+        settleNode(run, l, opt, what)
+      }
     }
     return {
       changes: run.changes, lines: returnLines(run), beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),

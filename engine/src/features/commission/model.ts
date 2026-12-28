@@ -102,6 +102,11 @@ export interface FaceDef {
   branches: BranchDef[]
   /** 遭遇：位階的組合 */
   encounter?: Rank[]
+  /**
+   * 遭遇裡指定的人（v0.1.8 G2；選填）：敵人的 id，照順序對 encounter 的前幾位（第一個 id 就是第一位）；後面沒寫到的、和整個沒寫的，照舊用位階抽。
+   * 縮減從尾巴砍，所以要保住的人排最前面。查不到、進不了那個戰場的照位階抽（guards.ts 的 namedRef）。現實與內海面都讀。
+   */
+  encounter_who?: string[]
   /** 遭遇放在哪個保全崗（G 標記的 id）；沒寫是版面上第一個 G */
   post?: string
   /** 現實面：這一組守衛的名字與一句交代（0ew，DATA 9.5 節；選填，沒寫用「<目標勢力的名字>的人」與「<名字>派來看守這裡的人。」） */
@@ -674,6 +679,10 @@ function faceProblems(f: unknown, at: string, face: Face, links: Record<string, 
     for (const key of ['encounter_name', 'encounter_why'] as const) if (f[key] !== undefined && !isText(f[key])) p.push(`${at}.${key} 要是文字`)
   }
   if (f.encounter !== undefined && !(Array.isArray(f.encounter) && f.encounter.every(isRank))) p.push(`${at}.encounter 要是位階的陣列（${UNIT_RANKS.join('、')}）`)
+  if (f.encounter_who !== undefined) {
+    if (!(Array.isArray(f.encounter_who) && f.encounter_who.every(isText))) p.push(`${at}.encounter_who 要是敵人 id 的陣列`)
+    else if (f.encounter_who.length > (Array.isArray(f.encounter) ? f.encounter.length : 0)) p.push(`${at}.encounter_who 不能比 encounter 長（照順序對 encounter 的前幾位）`)
+  }
   if (meat && f.encounter === undefined) p.push(`${at}.encounter 要寫（位階的陣列；沒有守備就寫空陣列）`)
   if (f.gives !== undefined) {
     if (!isText(f.gives)) p.push(`${at}.gives 要是連動的 id`)

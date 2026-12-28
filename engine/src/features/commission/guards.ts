@@ -67,10 +67,28 @@ export function guardFaction(k: Pick<Kernel, 'battle'>, state: GameState, factio
 }
 
 /**
- * 一組守衛不能全部都不攻擊（護盾無人機、小天使、狗仔：誰也打不了誰；fix-v014 L3，和子網的 E5 同一個做法）：
- * 第一個帶著同組其他人的 UnitRef（mates），挑兵種時發現整組都不攻擊就把他換成會攻擊的。遭遇卡與開戰用同一份 UnitRef，看到的和打的是同一個。
+ * 面的 encounter_who 指定的那一位（v0.1.8 G2；DATA 9.5 節）：先照那個戰場問一次單位來源 enemy，名字、位階、等級都照他自己的（等級是副本的等級夾進他的範圍）。
+ * 查不到這個人、或他進不了那個戰場（現實的人放進內海）時是 undefined，呼叫的人照位階抽（玩家與匯入的世界包寫錯一個 id，委託照樣開得起來；載入時 warn.ts 提醒）。
  */
-const sureAttacker = (foes: UnitRef[]): UnitRef[] => foes.map((f, i) => (i === 0 ? { ...f, mates: clone(foes.slice(1)) } : f))
+export function namedRef(k: Pick<Kernel, 'battle'>, state: GameState, id: unknown, grade: number, mode: 'meat' | 'net'): UnitRef | undefined {
+  const source = isText(id) ? k.battle.getUnitSource('enemy') : undefined
+  if (!source) return undefined
+  try {
+    const u = source({ from: 'enemy', id }, { k: k.battle as never, state, side: 'foe', mode, grade: grade as never, allyCount: 1 })
+    return { from: 'enemy', id, grade: u.grade, rank: u.rank, name: u.name }
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 一組守衛不能全部都不攻擊（護盾無人機、小天使、狗仔：誰也打不了誰；fix-v014 L3，和子網的 E5 同一個做法）：
+ * 第一個抽來的帶著同組其他人的 UnitRef（mates），挑兵種時發現整組都不攻擊就把他換成會攻擊的。遭遇卡與開戰用同一份 UnitRef，看到的和打的是同一個。
+ */
+function sureAttacker(foes: UnitRef[]): UnitRef[] {
+  const at = foes.findIndex((f) => f.from === 'enemy_pick')
+  return foes.map((f, i) => (i === at ? { ...f, mates: clone(foes.filter((_, j) => j !== at)) } : f))
+}
 
 /** 勢力的名字（查不到用 id）。 */
 export function factionNameOf(k: NameKernel, id: string): string {
@@ -145,10 +163,8 @@ export function blockedPosts(run: Pick<Run, 'cleared' | 'last_pos' | 'stage'>, f
   const out = new Set<string>()
   if (!isText(face.map)) return out
   for (const id of run.cleared?.[face.map]?.[sheet.def.id] ?? []) out.add(id)
-  const p = resumeOf(run, face, sheet.def.id)
-  const at = p && p.sheet === sheet.def.id ? resumeCell(sheet, p.at) : null
-  const m = at ? sheet.markerAt(at[0], at[1]) : undefined
-  if (m?.mark === 'G') out.add(m.id)
+  const feet = feetPost(run, face, sheet)
+  if (feet !== undefined) out.add(feet)
   return out
 }
 
@@ -161,14 +177,26 @@ export interface PostPick {
 
 /**
  * 這一段的崗位：資料寫的那一個（post，沒寫是版面上第一個 G）沒被佔掉就是它；被佔掉（blockedPosts）就換版面上下一個空的 G；一個都沒有是 undefined。
+ * 這一段指定了人（encounter_who；v0.1.8 G2）時他一定要在：沒有空的 G 就站回前面清掉的那一個（先挑人腳下以外的、再挑資料寫的），是新來的人，不是同一批守衛。
  * 開地圖（planGuards）與 ★（goal.ts 的 postOf）用同一個。
  */
-export function pickPost(run: Pick<Run, 'cleared' | 'last_pos' | 'stage'>, face: Pick<FaceDef, 'map' | 'post'>, sheet: Sheet): PostPick {
+export function pickPost(run: Pick<Run, 'cleared' | 'last_pos' | 'stage'>, face: Pick<FaceDef, 'map' | 'post' | 'encounter_who'>, sheet: Sheet): PostPick {
   const cells = sheet.def.cells ?? []
   const want = face.post !== undefined ? sheet.marker(face.post) : cells.find((c) => c.mark === 'G')
   const blocked = blockedPosts(run, face, sheet)
   if (!want || !blocked.has(want.id)) return { want, post: want, blocked }
-  return { want, post: cells.find((c) => c.mark === 'G' && !blocked.has(c.id)), blocked }
+  const free = cells.find((c) => c.mark === 'G' && !blocked.has(c.id))
+  if (free || !Array.isArray(face.encounter_who) || face.encounter_who.length === 0) return { want, post: free, blocked }
+  const feet = feetPost(run, face, sheet)
+  return { want, post: want.id !== feet ? want : cells.find((c) => c.mark === 'G' && c.id !== feet) ?? want, blocked }
+}
+
+/** 人接著上一段走時腳下那一格的 G（resume.ts；人換站到旁邊的格子時看換過的那一格）；不接著走、腳下不是 G 是 undefined。 */
+function feetPost(run: Pick<Run, 'last_pos' | 'stage'>, face: Pick<FaceDef, 'map'>, sheet: Sheet): string | undefined {
+  const p = resumeOf(run, face, sheet.def.id)
+  const at = p && p.sheet === sheet.def.id ? resumeCell(sheet, p.at) : null
+  const m = at ? sheet.markerAt(at[0], at[1]) : undefined
+  return m?.mark === 'G' ? m.id : undefined
 }
 
 export interface GuardPlan {
@@ -212,11 +240,18 @@ export function planGuards(k: Pick<Kernel, 'content' | 'battle'>, state: GameSta
   // 目標勢力對你的敵對值到了「找麻煩」：有守備的階段多幾個雜兵（遭遇預算 +N 點；沒有守備的階段不加）
   const ranks: Rank[] = base.length > 0 ? [...base, ...Array.from({ length: run.setup.encounter_plus ?? 0 }, (): Rank => 'minion')] : base
   // 事件的 commission_mod 多出來的人接在主遭遇後面（各自的勢力）；沒有遭遇的階段也放在那個保全崗；沒有主遭遇時它們自己成為主遭遇那一組
-  const wanted: Array<{ rank: Rank; faction?: string }> = [...ranks.map((rank) => ({ rank })), ...(post ? fx.plus : [])]
+  // 指定的人（encounter_who）照順序對前幾位；位階照 encounter，下面的縮減從尾巴砍
+  const who = Array.isArray(face.encounter_who) ? face.encounter_who : []
+  const wanted: Array<{ rank: Rank; faction?: string; who?: string }> = [...ranks.map((rank, i) => (i < base.length && who[i] !== undefined ? { rank, who: who[i] } : { rank })), ...(post ? fx.plus : [])]
   // 執行時縮減（ENEMIES 第 13 節、dev/adr/0075）：預算是對四人的面算的，出戰人數不足四人時每少一人 −1.5 點；模板不改，這裡照人數砍尾巴
   const squad = squadOf(state)
   const scaled = scaleEncounter(wanted, noMain ? encounterPoints(fx.plus.map((p) => p.rank)) : encounterPoints((face.encounter ?? []) as Rank[]), squad)
-  const refs = scaled.foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 && !noMain ? face.attached as unknown[] | undefined : undefined, guardFaction(k, state, f.faction ?? def.target_faction, grade, f.rank)))
+  const refs = scaled.foes.map((f, i) => {
+    const attached = i === 0 && !noMain ? face.attached as unknown[] | undefined : undefined
+    const one = f.who !== undefined ? namedRef(k, state, f.who, grade, 'meat') : undefined
+    if (one) return attached && attached.length > 0 ? { ...one, attached: clone(attached) } : one
+    return foeRef(def, n, grade, f.rank, i + 1, attached, guardFaction(k, state, f.faction ?? def.target_faction, grade, f.rank))
+  })
   // 詞條多一場遭遇：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放；同樣照人數縮減
   const second = fx.extra ? cells.find((c) => c.mark === 'G' && c.id !== post?.id && !blocked.has(c.id)) : undefined
   const guards: Record<string, GuardGroup> = {}

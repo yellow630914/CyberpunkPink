@@ -1617,6 +1617,21 @@
             "help": "位階的陣列；沒有守備就寫空陣列。（現實面一定要有）"
           }
         },
+        "encounter_who": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "敵人",
+              "ref": "enemy"
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇裡指定的人",
+            "help": "敵人的 id，照順序對遭遇的前幾位；沒寫到的照位階抽。人少時從尾巴減，一定要在的人排最前面。"
+          }
+        },
         "post": {
           "type": "string",
           "pattern": "\\S",
@@ -1877,6 +1892,21 @@
           "x-cpp": {
             "label": "遭遇",
             "help": "位階的陣列；沒有守備就寫空陣列。"
+          }
+        },
+        "encounter_who": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "敵人",
+              "ref": "enemy"
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇裡指定的人",
+            "help": "敵人的 id，照順序對遭遇的前幾位；沒寫到的照位階抽。人少時從尾巴減，一定要在的人排最前面。"
           }
         },
         "goal": {
@@ -2178,6 +2208,9 @@
                 "minion",
                 "minion"
               ],
+              "encounter_who": [
+                "en_demo"
+              ],
               "sheet": "office",
               "post": "G1",
               "encounter_name": "看門的兩個人",
@@ -2230,6 +2263,9 @@
               "encounter": [
                 "minion",
                 "elite"
+              ],
+              "encounter_who": [
+                "en_demo"
               ],
               "goal": {
                 "kind": "fight"

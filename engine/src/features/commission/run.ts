@@ -8,7 +8,7 @@
 
 import type { Change, GameState, Kernel, Launch, Origin, ReportDraft } from '../../core'
 import {
-  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, entryWho, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes,
+  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, entryWho, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes, typeShortCode,
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
 import type { NetWhy } from './assist'
@@ -380,12 +380,14 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
  * 導演篩事件用的 where：委託的類型、這一面、目標勢力、第幾階段與是不是最後一個（M7-engine-C，AUD-E9）、詞條（EVENTS 4.4 節）、
  * 委託的區（district）與這一段這一面的地圖（map：special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）。
  * stage 與 pressure 兩個觸發點、內海與輿論面的 setup.where 共用。
+ * kind 是全 id 與短碼兩個都給（v0.1.8 G2）：內建的事件寫短碼（rescue），玩家與匯入的世界包寫全 id（ct_type_rescue）也對得上；沒有前綴的類型就一個字串。
  * sheet 是現實面現在站的圖頁（r53 甲 5：辦公大樓的大廳和辦公室樓層是同一張地圖，事件寫的地方要對得上人在的那一頁）；沒給就不帶。
  */
 export const stageWhere = (run: Run, face: Face, sheet?: string): Record<string, unknown> => {
   const map = run.def.stages[run.stage - 1]?.faces[face]?.map
+  const code = typeShortCode(run.def.kind)
   return {
-    kind: run.def.kind, face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
+    kind: code === run.def.kind ? code : [run.def.kind, code], face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
     ...(typeof run.def.district === 'string' ? { district: run.def.district } : {}), ...(typeof map === 'string' ? { map } : {}), ...(sheet !== undefined ? { sheet } : {}),
   }
 }
@@ -591,7 +593,9 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
     },
   }
   // 接著上一段走（0la-A）：同一張地圖、上一段走現實面；從撤離點離開再進（resume）的、代勞直接到遭遇（或 ★）那裡的不接
-  const cont = resume === undefined && !skip ? resumePlace(k, run, face, map) : undefined
+  // 指定的人只剩人腳下那一格的崗位可站（v0.1.8 G2；pickPost）時也不接：從入口走進來
+  const back = resume === undefined && !skip ? resumePlace(k, run, face, map) : undefined
+  const cont = back && Object.keys(guards).length > 0 && post && back.sheet === sheetId && back.at[0] === post.at[0] && back.at[1] === post.at[1] ? undefined : back
   const startSheet = skip?.sheet ?? cont?.sheet ?? sheetId
   const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: startSheet, at: skip?.at ?? cont?.at ?? (b.entry as string), ext })
   const changes: Change[] = [...opened.changes]
@@ -1114,8 +1118,9 @@ export function finish(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)
   if (run.step !== 'done') throw new ActionBlocked(run.step === 'play' ? '最後一個階段還沒有做完。' : STEP_TEXT[run.step])
   // 評價、路線留下的後果（敵對值）、歷練點（close.ts）：變更接在清掉狀態的後面，結果（rating、xp、terms……）交給 activity.end
-  const settled = settleDone(k, state, run)
-  const end = endActivity(k, { state, kind: ACTIVITY, id: run.def.id, origin: run.origin, outcome: 'done', result: resultOf(run, settled.result) })
+  // 發起的人（任務點）交回的變更拿到之後才算自己的那一份：同一個勢力的敵對值只算一份、取大的（v0.1.8 G2）
+  const end = endActivity(k, { state, kind: ACTIVITY, id: run.def.id, origin: run.origin, outcome: 'done', result: resultOf(run, settleDone(k, state, run).result) })
+  const settled = settleDone(k, state, run, end.changes)
   const mine = state.snapshots.filter((s) => s.owner === run.def.id && (s.kind === 'entry' || s.kind === 'stage' || s.kind === 'opinion'))
   const changes: Change[] = [{ op: 'ext', key: 'commission', value: null }, ...mine.map((s) => ({ op: 'snapshot.drop', id: s.id }) as Change), ...settled.changes, ...end.changes]
   // 0ft：每一階段做完都把那張副本地圖關了（人不在任何格子地圖上）；做完時把人放回進去之前站的那一格，不然回到街上沒有格子、出口與任務都動不了

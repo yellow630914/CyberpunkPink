@@ -36,7 +36,7 @@
 //   - 同一個 seed 的結果一模一樣；fixer.offers 的亂數把存檔亂數的游標固定在 0，這樣同一天之內不管中間擲了幾次骰，今天的委託都不變。
 
 import type { ContentEntry, GameState, Kernel, OpinionOpenRow, SheetDef } from '../../core'
-import { UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, opinionOpenProblems, repGrade, repTierOf, meterOf } from '../../core'
+import { TYPE_ID_PREFIX, UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, opinionOpenProblems, repGrade, repTierOf, meterOf, typeShortCode } from '../../core'
 import type { CommissionDef, FixerEntry, Offer, Reveal, UnknownItem } from './model'
 import { CATS, cleanExtra, factionName, fixerNetRules, gradeOf, offerProblems, rewardExtraProblems } from './model'
 import type { Cat } from './model'
@@ -639,10 +639,8 @@ interface MapEntry extends ContentEntry {
   sheets: Array<{ id: string; name?: string; cells?: Array<{ id: string; mark: string; name?: string; at?: readonly [number, number] }> }>
 }
 
-/** 委託類型 id 的前綴；`special_map.fits` 可以寫去掉它的短碼（steal_data）或全 id（ct_type_steal_data）。 */
-export const TYPE_ID_PREFIX = 'ct_type_'
-/** 類型 id 的短碼：去掉 `ct_type_` 前綴（沒有這個前綴的 id 原樣）。 */
-export const typeShortCode = (id: string): string => (id.startsWith(TYPE_ID_PREFIX) ? id.slice(TYPE_ID_PREFIX.length) : id)
+// 委託類型 id 的前綴與短碼搬到核心（core/content/kinds.ts；事件的 where.kind 也要用），這裡照樣給 index.ts 出去。
+export { TYPE_ID_PREFIX, typeShortCode }
 /** 地圖的 `fits` 有沒有這個類型：每一項可以寫短碼或全 id（全 id 是示意世界與玩家的包的寫法）。所有拿 fits 比對類型的地方都用這一個。 */
 export const mapFitsType = (m: { fits?: unknown }, typeId: string): boolean => {
   if (!Array.isArray(m.fits)) return false

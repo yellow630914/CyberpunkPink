@@ -465,6 +465,14 @@
       "reason": "療養院的分析區用實驗室上層；原本是人偶館（v0.1.7 F7，D16）。"
     },
     {
+      "commission": "cp_ray_c_2",
+      "stage": 2,
+      "map": "map_lab",
+      "sheet": "lower",
+      "doc": "docs/content/QUESTS.md cp_ray 點 2「現實面的 B2 有採樣主任「沃斯」」",
+      "reason": "B2 用實驗室下層（v0.1.8 G2）。"
+    },
+    {
       "commission": "fc_starbelle_c_2",
       "stage": 1,
       "map": "map_warehouse",

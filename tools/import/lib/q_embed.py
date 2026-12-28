@@ -213,15 +213,17 @@ def _plan_from_type(t: dict, scale: str) -> list:
 
 # ---------- 敵人位階 ----------
 
-def _ranks(text: str) -> Optional[list]:
-    """「遭遇：看貨人 ×2、冰桶司機 ×1」→ 位階的陣列；「沒有」→ []；讀不出回 None。"""
+def _foes(text: str) -> Optional[tuple[list, list]]:
+    """「遭遇：看貨人 ×2、冰桶司機 ×1」→ (位階的陣列, 指定的人)；「沒有」→ ([], [])；讀不出回 None。
+    指定的人（v0.1.8 G2；面的 encounter_who）：對到具名敵人（en_nm_…）、或在 ×n 後面寫了 id 的首領；他們排到最前面（照出場人數縮減時從尾巴砍，一定在）。"""
     m = re.search(r'遭遇[^：:。；\n]{0,10}[：:]\s*(?P<t>[^。\n]*)', text)
     if not m:
         return None
     t = m.group('t')
     if re.match(r'^\s*(沒有|無)', t):
-        return []
+        return [], []
     w = world()
+    named: list = []
     out: list = []
     for piece in re.split(r'[、；;]', t):
         mm = re.match(r'^\s*(?:(?:地下|簽約|這|那)[的之]?是)?\s*(?P<name>[^×（(`]+?)\s*×\s*(?P<n>\d+)', piece)
@@ -236,8 +238,19 @@ def _ranks(text: str) -> Optional[list]:
                     e = v
                     break
         rank = (e or {}).get('rank') or ('elite' if '具名' in piece else 'minion')
-        out += [rank] * min(int(mm.group('n')), 4)
-    return out[:6] if out else None
+        n = min(int(mm.group('n')), 4)
+        if e and (e['id'].startswith('en_nm_') or (eid and rank == 'boss')):
+            named.append((rank, e['id']))
+            n -= 1
+        out += [rank] * n
+    ranks = ([r for r, _ in named] + out)[:6]
+    return (ranks, [i for _, i in named][:6]) if ranks else None
+
+
+def _stage_foes(T: str, n: int, zh: str) -> Optional[tuple[list, list]]:
+    """沒有逐面說明的委託（一行寫完的那種）：全文裡的「第 2 階段現實遭遇：柊 ×1（`en_…`）、…」（v0.1.8 G2）；沒寫回 None。"""
+    m = re.search(rf'第\s*{n}\s*階段{zh}遭遇\s*[：:]\s*(?P<t>[^。\n]*)', T)
+    return _foes('遭遇：' + m.group('t')) if m else None
 
 
 # ---------- 守衛的交代、入口、目標（0ew-4） ----------
@@ -813,7 +826,7 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     sheet_of[si] = alt['id']
                     es = [c['id'] for c in cells if c.get('mark') == 'E']
                     gs = [c['id'] for c in cells if c.get('mark') == 'G']
-                enc = _ranks(txt)
+                enc, who = _foes(txt) or _stage_foes(T, si + 1, '現實') or (None, [])
                 if enc is None:
                     enc = (['boss', 'minion'] if (final and dec.get('kind') == 'fight') else ['minion', 'minion'])
                     if txt:
@@ -876,6 +889,8 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 fo: dict = {'map': mid, 'branches': branches, 'encounter': enc}
                 if mid and sh is not w.maps[mid]['sheets'][0] or sheet_of.get(si):
                     fo['sheet'] = sh['id']
+                if who and enc:   # 遭遇留空的段（沒有保全崗、動手的檢定）不寫
+                    fo['encounter_who'] = who
                 gname, gwhy = _guard_words(txt) if enc else (None, None)
                 if gname:
                     fo['encounter_name'] = gname
@@ -887,10 +902,12 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
             elif f == 'net':
                 k = net_stage_idx.index(si)
                 fo = {'layer': layers[k] if k < len(layers) else 'core', 'branches': [{'id': 'assault', 'kind': 'assault'}]}
-                enc = _ranks(txt)
+                enc, who = _foes(txt) or _stage_foes(T, si + 1, '內海') or (None, [])
                 if enc is None:
                     enc = ['elite'] if (final and main == 'net') else ['minion']
                 fo['encounter'] = enc
+                if who:
+                    fo['encounter_who'] = who
                 obj = (t.get('net') or {}).get('objectives') or []
                 if final and main == 'net' and obj:
                     fo['objective'] = {'kind': obj[-1]}

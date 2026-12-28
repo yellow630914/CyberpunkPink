@@ -6461,3 +6461,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4984 | 上不了內海的原因寫哪裡買得到（照店面資料） | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
 | 4985 | 讀檔補發的裝備，紀錄寫是誰帶著的 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
 | 4986 | 沒寫出沒表、有住處的人，認識之後在他住的那一塊；還不認識的不出現 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4987 | 委託的面可以指定遭遇的人（`encounter_who`，照順序對前幾位）：現實與內海都是他本人、縮減時一定在；沒寫的照舊，查不到的照位階抽；內建委託寫了名字的敵人真的出場 | v0.1.8 G2；dev/adr/0143 | `engine/tests/features/fix-v018-g2-named-foes.test.ts` |
+| 4988 | 同一件事對同一個勢力的敵對值，委託與任務點只算一份、取大的，紀錄只有一行；不同勢力各算各的 | v0.1.8 G2 | `engine/tests/features/fix-v018-g2-hostility-once.test.ts` |
+| 4989 | 副本觸發點帶的委託類型，短碼與全 id 都對得上：限定委託類型的插曲抽得到 | v0.1.8 G2 | `engine/tests/features/fix-v018-g2-where-kind.test.ts` |

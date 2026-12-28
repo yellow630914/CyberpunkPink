@@ -54,6 +54,7 @@ import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
 import { reportWhere } from './place'
+import { namedRef } from './guards'
 
 export {
   ACTIVITY, BRANCH_KINDS, BRANCH_KIND_NAME, branchName, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
@@ -187,6 +188,12 @@ export const commissionFeature: Feature = {
       const run = readRun(state)
       const grade = run ? gradeOf(run.def.grade) : undefined
       return run && run.map && state.maps.at?.map === run.map && grade !== undefined ? { grade } : undefined
+    }) as never)
+
+    // 內海面守閘門的那一場指定的人（face.net 的 encounter_who；v0.1.8 G2）：netrun 生成時每一位問一次；只認名字，不 import netrun
+    onHook('netrun.foe_ref', OWNER, (({ state, origin, setup, guard, last, index, ref }: { state: GameState; origin?: { by?: unknown }; setup: Record<string, unknown>; guard: boolean; last: boolean; index: number; ref: { grade?: unknown } }) => {
+      if (origin?.by !== OWNER || !guard || !last || !Array.isArray(setup.encounter_who)) return undefined
+      return namedRef(k, state, setup.encounter_who[index], typeof ref.grade === 'number' ? ref.grade : 1, 'net')
     }) as never)
 
     // 任務線掛點 quest.pay_preview（0i8）：接下內嵌的委託之前，畫面要顯示報酬與預付；只認名字，不 import quest
