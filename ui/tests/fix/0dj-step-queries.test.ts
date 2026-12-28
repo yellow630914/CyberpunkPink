@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/0dj-step-queries.md（畫面那一側）。走一步之後每步都重問的查詢與棋子的動畫，「結果與外觀都不能變」：
-//   (1) 小隊列（partyRows）的衍生數值包在引擎的 k.passives.reuseAll 裡：每一列和不包一樣（走幾步、受傷之後也一樣），被動效果真的少算。
+//   (1) 小隊列（partyRows）的衍生數值包在引擎的 k.passives.keepAll 裡（v0.1.8 P2 起；以前是 reuseAll，差別只在和素材、潛入共用同一份）：每一列和不包一樣（走幾步、受傷之後也一樣），被動效果真的少算。
 //   (2) GridMap 的棋子：left／top 固定在左上角，位置用 transform 平移自己寬高的幾倍；視窗捲動時同一個棋子只有 transform 變；
 //       transition 只動 transform（合成器做，不必每一幀重算樣式、重新排版）；停下來的位置和以前的 left／top 一樣；prefers-reduced-motion 照舊不動畫。
 // 不變式 2910～2911：畫面包 reuseAll 的查詢，結果和不包完全一樣。內容用正式世界的新局。
@@ -33,7 +33,7 @@ beforeEach(() => setActivePinia(createPinia()))
 // (1) partyRows
 // ===================================================================================================================
 
-describe('0dj 小隊列：衍生數值包在 reuseAll 裡，結果和不包一樣', () => {
+describe('0dj 小隊列：衍生數值包在 keepAll 裡，結果和不包一樣', () => {
   function start(seed = 5) {
     setActivePinia(createPinia())
     const e = useEngine()
@@ -41,13 +41,15 @@ describe('0dj 小隊列：衍生數值包在 reuseAll 裡，結果和不包一�
     e.setAi({ useAi: false })
     return e
   }
-  /** 這一段裡 reuseAll 換成「直接跑 fn」 */
+  /** 這一段裡 reuseAll 與 keepAll 都換成「直接跑 fn」 */
   function plain<T>(f: () => T): T {
     const spy = vi.spyOn(PassiveRegistry.prototype, 'reuseAll').mockImplementation(((_s: unknown, fn: () => unknown) => fn()) as never)
+    const keep = vi.spyOn(PassiveRegistry.prototype, 'keepAll').mockImplementation((() => (fn: () => unknown) => fn()) as never)
     try {
       return f()
     } finally {
       spy.mockRestore()
+      keep.mockRestore()
     }
   }
   const computes = () => vi.spyOn(PassiveRegistry.prototype as unknown as { compute: (...a: unknown[]) => unknown }, 'compute')
@@ -91,9 +93,10 @@ describe('0dj 小隊列：衍生數值包在 reuseAll 裡，結果和不包一�
     expect(n).toBeLessThan(m)
   })
 
-  it('原始碼：partyRows 用 reuseAll 包住整個隊伍（同一份快照的狀態）', () => {
+  it('原始碼：partyRows 用 keepAll 包住整個隊伍（同一份快照的狀態）', () => {
     const body = storeSrc.slice(storeSrc.indexOf('const partyRows = byState('))
-    expect(body.slice(0, 200)).toContain('return game.k.passives.reuseAll(s, () => s.party.flatMap(')
+    expect(body.slice(0, 200)).toContain('return passivesNow()(() => s.party.flatMap(')
+    expect(storeSrc).toContain('const passivesNow = byState(() => game.k.passives.keepAll(game.state))')
   })
 })
 

@@ -4361,7 +4361,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2908 | **`k.passives.reuse`／`reuseAll` 包起來的那一段，結果和不包完全一樣**；嚴格模式每次命中都重算比對；會讓來源讀到不同模組層級守門的一段用 `isolate` 隔開；模組層級的可變狀態都列在 0dj 的清單裡 | 0cc；0dj | tests/features/0dj-step-queries.test.ts |
 | 2909 | **規則表（mech、curtain、away、media）照內容那一筆的物件身分快取，回傳凍結的唯讀物件**；內建預設與內容那一筆不被凍結（0bh 那一條擴大） | 0bh；0dj | tests/features/0dj-step-queries.test.ts |
-| 2910 | **畫面包 `reuseAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
+| 2910 | **畫面包 `reuseAll` 或 `keepAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
 | 2911 | **棋子的位置用 transform 平移，停下來的位置和以前的 left／top 相同**；減少動態時不動畫 | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
 
 ## 0di（感官擂台報不了名；dev/work/0di-arena-facility-type.md；不變式 2912）
@@ -6551,3 +6551,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5074 | 派工：人面與派工網看隊上合計最高的一個；派出去的人不在隊上，自己的不算；預覽和結算同一份 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
 | 5075 | 輔助面的擲骰看隊上最高的一個；召集的成功率和結算同一份 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
 | 5076 | 黑市門路：在黑市賣東西 +10% 看隊上最高的一個；買與別的店不變；貨架、背包、結帳同一個價錢 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5077 | 任務標記先看地點再算條件，正式內容每一區、每一塊、每一間都和先算條件一樣；帶不帶 `people` 一樣 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5078 | 任務標記每一種開頭與任務點的寫法，新舊算法一樣 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5079 | 寫了別的地點的線不算條件；給了 `people` 就不再問街上有誰 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5080 | `keepAll` 分次問，同一個人只從頭算一次；狀態換過就重記；嚴格模式照舊比對 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5081 | 只走了路的一步，日誌、正文狀態、錄影對照不重算 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
+| 5082 | 走路以外的事，日誌一律照現在的狀態 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
+| 5083 | 走一格，小隊、素材、潛入每人的被動效果只算一次，街上站著誰只排一次 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |

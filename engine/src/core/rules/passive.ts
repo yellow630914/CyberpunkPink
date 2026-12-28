@@ -273,9 +273,28 @@ export class PassiveRegistry {
    * 核心與功能裡會在「沒有人正在算被動效果」時開關、又會讓被動效果的來源讀到不一樣的守門，都要用 isolate 把那一段隔開
    * （核心 facility.ts 的 facilityUsesHere 已經隔開；gear 的 computing 只在被動效果的計算裡開，深度表一定不一樣；清單見 tests/features/0dj-step-queries）。
    * 嚴格模式下每一次命中都重算比對（見 of）。結果和不包完全一樣。
+   * 最裡面那一層已經是同一份狀態、同樣深度的 reuseAll（或 keepAll）時不另開一層，用它記下的（v0.1.8 P2：幾個視圖包在一起時共用）。
    */
   reuseAll<T>(state: GameState, fn: () => T): T {
+    const top = this.reuses.at(-1)
+    if (top && top.state === state && top.actor === null && top.size === this.depth.size && top.key === this.depthKey()) return fn()
     return this.within({ state, actor: null, key: this.depthKey(), size: this.depth.size, entries: new Map() }, fn)
+  }
+
+  /**
+   * 分好幾次問、彼此共用的 reuseAll（v0.1.8 P2）：回傳的函式每叫一次就包一層，記下的那一份留到下一次。畫面的小隊、素材、潛入各自要畫的時候才問，
+   * 隊上同一個人的被動效果還是只算一次。狀態的內容整份換過（提交、讀檔、回退都會換掉 actors）就從頭記，不會拿到舊的。其餘的條件與嚴格模式的比對同 reuseAll。
+   */
+  keepAll(state: GameState): <T>(fn: () => T) => T {
+    const frame: ReuseFrame = { state, actor: null, key: this.depthKey(), size: this.depth.size, entries: new Map() }
+    let actors = state.actors
+    return (fn) => {
+      if (state.actors !== actors) {
+        frame.entries.clear()
+        actors = state.actors
+      }
+      return this.within(frame, fn)
+    }
   }
 
   /**

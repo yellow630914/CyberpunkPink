@@ -485,15 +485,20 @@ export const useEngine = defineStore('engine', () => {
   const snapshot = (): GameState => structuredCopy(game.state)
   const state = shallowRef<GameState>(snapshot())
   /**
+   * 走路以外最後一次的快照（v0.1.8 P2）：只走了路的一步（walkOnly）不會改日誌上的字、正文的狀態、錄影對到哪一則，這幾樣只看這一份，走路時不重算、日誌不重畫。
+   * 說不準的（正文寫回去、讀檔、回退、換包……）都算走路以外，馬上換。
+   */
+  const settled = shallowRef<GameState>(state.value)
+  /**
    * 依狀態複本快取一個查詢（0bh）：同一份 state.value 之內不管被問幾次只算一次，狀態一換（refresh）下一次問才重算。
    * 畫面上好幾個地方各自問同一件事（主畫面與附近的人的名單、格子圖、素材視圖……）以前每問一次就把引擎算一遍，一步之後要算好幾遍。
    * 只給「不收參數、結果只看引擎的狀態」的查詢用；回傳的物件是共用的，呼叫的人不要改它。
    */
-  function byState<T>(f: () => T): () => T {
+  function byState<T>(f: () => T, from = state): () => T {
     let at: GameState | null = null
     let value!: T
     return () => {
-      const s = state.value
+      const s = from.value
       if (s !== at) { value = f(); at = s }
       return value
     }
@@ -517,6 +522,8 @@ export const useEngine = defineStore('engine', () => {
    * 失效條件和其他 byState 一樣：狀態一換（refresh）下一次問才重算。
    */
   const peopleNow = byState((): ReturnType<typeof gridPeople> => gridPeople(game.k, game.state))
+  /** 這一刻隊上每個人的被動效果（引擎的 keepAll；v0.1.8 P2）：小隊、素材、潛入的視圖都要從頭算它，各自要畫時才問，問的時候共用同一份 */
+  const passivesNow = byState(() => game.k.passives.keepAll(game.state))
   /** 現在這一張格子圖（引擎的 gridView）：街區、內海、據點、車上各畫面共用同一份（byState） */
   const gridNow = byState((): GridView | null => game.gridView({ people: peopleNow() }))
   const steps = shallowRef<StepRecord[]>([])
@@ -532,10 +539,13 @@ export const useEngine = defineStore('engine', () => {
   const waitingAction = computed<string | null>(() => { void judging.value; return game.waitingAction() })
   const LIVE_MS = 60
   let liveTimer: ReturnType<typeof setTimeout> | null = null
-  function refreshLive(): void {
+  /** still：只走了路。沒有在寫的正文、引擎也沒有等著抄的通知，就留著原本那一份（日誌靠它知道正文的狀態變了；v0.1.8 P2） */
+  function refreshLive(still = false): void {
+    const told = liveTimer !== null
     if (liveTimer !== null) { clearTimeout(liveTimer); liveTimer = null }
     judging.value = game.judging()
-    liveTexts.value = game.liveTexts()
+    const texts = game.liveTexts()
+    if (!still || told || texts.length > 0 || liveTexts.value.length > 0) liveTexts.value = texts
   }
   const onLive = (): void => {
     if (liveTimer !== null) return
@@ -558,12 +568,12 @@ export const useEngine = defineStore('engine', () => {
     refreshed++
     if (!walked) beyondWalk.value++
     state.value = snapshot()
+    if (!walked) { settled.value = state.value; pruneScenes() }
     undoSize.value = game.undo.size
     refreshSteps()
-    refreshLive()
+    refreshLive(walked)
     rememberLive()
     rememberWar()
-    pruneScenes()
   }
   /**
    * 這一步提交新產生的報告（引擎每次提交通知的那一份）：App 靠它開帳單、顯示通知。
@@ -697,13 +707,13 @@ export const useEngine = defineStore('engine', () => {
   const logTierCfg = ref<LogTierCfg>({ ...LOG_TIER_CFG_DEFAULT })
   const setLogTier = (c: LogTierCfg): void => { logTierCfg.value = { ...c } }
   const log = computed<EngineLogEntry[]>(() => {
-    const describe = (c: Change[]): string[] => describeChanges(state.value, c)
+    const describe = (c: Change[]): string[] => describeChanges(settled.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
     // 日誌分層（0ld）：最低層是 1（預設）時和以前一模一樣（只問 logHidden）；調高時才一份一份問引擎的正文狀態
     const cfg = logTierCfg.value
     const need = cfg.min > 1
     if (need) void liveTexts.value
-    return state.value.reports.filter((r) => (need ? logShown(r, game.textInfo(r.id), cfg) : !logHidden(r))).map((r) => logEntryOf(r, describe, placeName)).reverse()
+    return settled.value.reports.filter((r) => (need ? logShown(r, game.textInfo(r.id), cfg) : !logHidden(r))).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
   /**
    * 封存的紀錄（M7-log-ui-2；引擎的 logArchive，舊到新）：存檔時比「完整保留最近幾則」更舊的紀錄整理成只有文字的精簡紀錄。
@@ -1052,7 +1062,7 @@ export const useEngine = defineStore('engine', () => {
    * 這份報告的正文是怎麼回事（引擎的 Game.textInfo；M7-ui-wire-3／8a）：status（written 有正文、writing 寫作中、missing 沒寫成、quiet 照設計不寫、off AI 或寫正文關著、none 不是任務鏈的報告）、
    * merged（沒算新的一樓、併進上一樓）、why（沒有正文的原因）、chainName（走的那一條鏈的名字；舊存檔改名之前的鏈 id 引擎已經照新名字查）。找不到是 null。紀錄的工具列與標記讀這個，介面不自己判斷。
    */
-  const textInfo = (reportId: string): ReturnType<Game['textInfo']> => { void state.value; void liveTexts.value; return game.textInfo(reportId) }
+  const textInfo = (reportId: string): ReturnType<Game['textInfo']> => { void settled.value; void liveTexts.value; return game.textInfo(reportId) }
   /** 這份報告的正文沒過格式檢查的原因（引擎 narration.unchecked；沒有是 []）。重寫走 rewriteText（EP） */
   const uncheckedOf = (reportId: string): string[] => { void state.value; return [...(game.state.reports.find((r) => r.id === reportId && !r.retracted)?.narration?.unchecked ?? [])] }
   const textOf = (reportId: string): string | null => { void state.value; return game.state.reports.find((r) => r.id === reportId && !r.retracted)?.narration?.text ?? null }
@@ -2293,7 +2303,7 @@ export const useEngine = defineStore('engine', () => {
   // ---- 潛入與登出（M3-ui-dive）：全部轉接 features/dive 與 features/maze；費用、能不能去、評價、押金都是引擎的 ----
   const dive = {
     options: (): DiveOptions => { void state.value; return diveOptions(game.k, game.state) },
-    view: byState((): DiveView => diveView(game.k, game.state)),
+    view: byState((): DiveView => passivesNow()(() => diveView(game.k, game.state))),
     /** 潛入（付費、租甲板、記下身體在哪）；被擋下回傳引擎的原因 */
     enter: (): Promise<ActOutcome> => commitDrafts(() => diveEnter(game.k, game.state), '潛入'),
     /** 選一個去處（自己去挖的子網、街區……） */
@@ -3163,11 +3173,11 @@ export const useEngine = defineStore('engine', () => {
   const statOf = (id: string, stat: string, fallback: number): number => (game.k.stats.hasStat(stat) ? Math.max(1, game.k.stats.stat(game.state, id, stat)) : fallback)
   /**
    * 小隊（引擎的 state.party；生命值與感載上限是引擎的衍生數值 max_hp、load_cap）。主職是路數的名字（沒有路數的主角不寫）
-   * 每個人問四個衍生數值，每一個都要從頭算那個人的被動效果：整段包在引擎的 k.passives.reuseAll 裡，同一份狀態、同一個人只算一次（0dj；結果一樣）
+   * 每個人問四個衍生數值，每一個都要從頭算那個人的被動效果：整段包在引擎的 k.passives.keepAll 裡，同一份狀態、同一個人只算一次（0dj、v0.1.8 P2；結果一樣）
    */
   const partyRows = byState((): PartyMember[] => {
     const s = game.state
-    return game.k.passives.reuseAll(s, () => s.party.flatMap((id): PartyMember[] => {
+    return passivesNow()(() => s.party.flatMap((id): PartyMember[] => {
       const a = s.actors[id]
       if (!a) return []
       const main = (Array.isArray(a.ext.paths) ? a.ext.paths as Array<{ path: string; slot: string }> : []).find((p) => p.slot === 'main')
@@ -4062,7 +4072,7 @@ export const useEngine = defineStore('engine', () => {
   const EMPTY_MEDIA: mediaFx.MediaView = { rec: true, recording: false, recorder: null, lenses: [], cams: [], records: [], footage: [], clips: [] }
   const media = {
     /** 錄影的開關、現在在場的鏡頭、夾著的攝影臂與針孔、紀錄、素材庫與片（引擎的 mediaView） */
-    view: byState((): mediaFx.MediaView => ask(() => mediaFx.mediaView(game.k, game.state), EMPTY_MEDIA)),
+    view: byState((): mediaFx.MediaView => ask(() => passivesNow()(() => mediaFx.mediaView(game.k, game.state)), EMPTY_MEDIA)),
     /** 開或關錄影不成立的原因（已經是那個樣子、有活動擋著）；成立是 null */
     recordingBlock: (on: boolean): string | null => ask(() => mediaFx.recordingBlock(game.k, game.state, on), '現在開關不了錄影。'),
     setRecording: (on: boolean): Promise<ActOutcome> => commitDrafts(() => mediaFx.setRecording(game.k, game.state, on), '錄影'),
@@ -4125,7 +4135,7 @@ export const useEngine = defineStore('engine', () => {
       return r?.clamps?.map((c) => c.notice) ?? []
     }, []),
     /** 紀錄對到哪一份報告（引擎記的 source.report：戰鬥、直播有，場景與事件沒有）：報告 id → 那一份報告留下的紀錄（id 與有沒有錄到）；主畫面紀錄的一則上放記號用 */
-    byReport: (): Record<string, Array<{ id: string; got: boolean }>> => ask(() => {
+    byReport: byState((): Record<string, Array<{ id: string; got: boolean }>> => ask(() => {
       const out: Record<string, Array<{ id: string; got: boolean }>> = {}
       for (const r of Object.values(mediaFx.readMedia(game.state).records)) {
         const rep = r.source.report
@@ -4134,7 +4144,7 @@ export const useEngine = defineStore('engine', () => {
         if (key) (out[key] ??= []).push({ id: r.id, got: r.by !== null })
       }
       return out
-    }, {}),
+    }, {}), settled),
     /** 一件料的使用次數上限（引擎的規則表 uses；畫面畫三格就是這個數字） */
     usesMax: (): number => ask(() => mediaFx.mediaRules(game.k).uses, mediaFx.DEFAULT_MEDIA_RULES.uses),
     /** 標題與簡介的字數上限（引擎的常數） */
@@ -4520,7 +4530,7 @@ export const useEngine = defineStore('engine', () => {
       const place = { ...(w.district ? { district: w.district.id } : {}), block: w.block.id }
       // 哪幾間是牆報板：引擎的 boardsHere（M7-ui-wire-3；介面不自己讀 facility_type.board）
       const boards = questFx.boardsHere(game.k, game.state, w.block.id)
-      return { block: questFx.questMarkers(game.k, game.state, place), boards }
+      return { block: questFx.questMarkers(game.k, game.state, place, { people: peopleNow() }), boards }
     }),
     /** 日誌：依線分組（引擎的 questLog） */
     log: (): questFx.QuestLogGroup[] => { void state.value; return questFx.questLog(game.k, game.state) },
