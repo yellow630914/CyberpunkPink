@@ -191,11 +191,12 @@ const atProblems = (x: Ctx, raw: unknown, path: string): void => {
 // ---- 動作 ----
 
 function foesProblems(x: Ctx, raw: unknown, path: string): void {
-  if (!Array.isArray(raw) || raw.length === 0) return void x.p.push(`${path}：要是 [{ en, n? }]（至少一個敵人）`)
+  if (!Array.isArray(raw) || raw.length === 0) return void x.p.push(`${path}：要是 [{ en, n?, grade? }]（至少一個敵人）`)
   raw.forEach((f, i) => {
     const at = `${path}[${i}]`
-    if (!isRecord(f) || !isText(f.en)) return void x.p.push(`${at}：要是 { en: "<敵人的 id>", n? }`)
+    if (!isRecord(f) || !isText(f.en)) return void x.p.push(`${at}：要是 { en: "<敵人的 id>", n?, grade? }`)
     if (f.n !== undefined && !(isSafeInt(f.n) && f.n >= 1)) x.p.push(`${at}.n：要是 1 以上的整數`)
+    if (f.grade !== undefined && !(isSafeInt(f.grade) && f.grade >= 1 && f.grade <= 5)) x.p.push(`${at}.grade：要是 1～5 的整數`)
     if (!x.refs) return
     if (!x.k.content.hasKind('enemy')) return void x.p.push(`${at}.en：還沒有敵人的內容種類（enemy），查不到 ${f.en}`)
     const e = x.k.content.get('enemy', f.en)

@@ -89,6 +89,11 @@ export interface DesignerRow {
   note: string
 }
 
+/** 帶等級的一列（組裝時用，不寫進請求）：區是它的等級，敵人是他的範圍裡最低的那一級。 */
+export interface DesignerGradedRow extends DesignerRow {
+  grade?: number
+}
+
 export interface DesignerBlockRow extends DesignerRow {
   district: string
   /** 這個街區的設施：id 是街區 facilities 的鍵（F1、F2……），不是設施種類；note 是營業時間、是不是出租住處 */
@@ -110,7 +115,7 @@ export interface DesignerPerson {
 }
 
 export interface DesignerCatalog {
-  districts: DesignerRow[]
+  districts: DesignerGradedRow[]
   blocks: DesignerBlockRow[]
   sites: DesignerSiteRow[]
   npcs: DesignerRow[]
@@ -118,7 +123,7 @@ export interface DesignerCatalog {
   factions: DesignerRow[]
   attrs: DesignerRow[]
   skills: DesignerRow[]
-  enemies: DesignerRow[]
+  enemies: DesignerGradedRow[]
   /** 戰敗事件（只在成人路由有；全部帶成人標籤） */
   defeats: DesignerRow[]
   /** 報酬的候選物品 */
@@ -352,7 +357,7 @@ const NODES_RULES = [
   '3. story：check、fight、options 都是空的，success 寫經過之後的一句。',
   '4. check：check 填 <catalog> 的屬性（attr）與基本功（skill），dc 是整數。標準的 dc 照這條線所在區的等級：I 級 10、II 級 13、III 級 16、IV 級 19、V 級 22；難一檔加 3、易一檔減 3，最低 10、最高 25。',
   '5. choice：options 寫 2～4 個，label 不重複；每個選項可以帶一個檢定或一場戰鬥，也可以都不帶。任務點本身的 check、fight 是空的，結果寫在選項裡。',
-  '6. combat：fight.foes 填 <catalog> 的敵人與數量 n（1 以上的整數）。fight.defeat 是打輸之後接的事件，只能填 <catalog> 列出的；<catalog> 沒有列就寫空字串。',
+  '6. combat：fight.foes 填 <catalog> 的敵人與數量 n（1 以上的整數）。打輸會先接敵方自己的戰敗事件，fail 只寫事情沒辦成。fight.defeat 是改接哪一個戰敗事件，只能填 <catalog> 列出的；<catalog> 沒有列就寫空字串。',
   '7. success、fail 各寫一句結果；fail 是空字串表示失敗了可以再試。沒有檢定也沒有戰鬥的地方，fail 與 fail_ends 都寫空字串。',
   '8. ends 是成功時走到的結局（<outline> 的 endings 的 key），fail_ends 是失敗時走到的；不結束就寫空字串。最後幾點沒寫的，程式會接到結局。',
 ]
@@ -484,6 +489,9 @@ function placeLines(c: Partial<DesignerCatalog>, outline: unknown): string[] {
   return [...blocks, ...rowsOf<DesignerSiteRow>(c.sites).filter((x) => spots.some((s) => s.where === 'site' && s.id === x.id)).map(nameLine)]
 }
 
+/** 敵人那一組的組名帶的參考：量出來的事實，不是規則（v0.1.8 S4；tools/balance/v018-street-foes.ts，第 1～3 級的主角單人打同級的一般雜兵）。清單是空的就只寫組名。 */
+const FOES_TITLE = '敵人（一個人打同級的雜兵：1 個幾乎都贏，2 個有贏有輸，3 個多半會輸）'
+
 /**
  * 目錄的字（請求的 <catalog>）：一行一列「id 名字（note）」，每一組前面一行組名。照階段給（ADR 第 2 節的表）：
  * 大綱給區、街區與設施、要地、人、勢力（與牆報板的字數）；任務點給大綱用到的地點、屬性、基本功、敵人，成人路由加戰敗事件；報酬給效果速查、人、勢力、候選物品。
@@ -495,7 +503,7 @@ export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerSta
   if (stage === 'nodes') {
     const places = placeLines(c, outline)
     if (places.length > 0) groups.push(groupText('大綱用到的地點', places))
-    groups.push(groupText('屬性', rows(c.attrs)), groupText('基本功', rows(c.skills)), groupText('敵人', rows(c.enemies)))
+    groups.push(groupText('屬性', rows(c.attrs)), groupText('基本功', rows(c.skills)), groupText(rows(c.enemies).length > 0 ? FOES_TITLE : '敵人', rows(c.enemies)))
     if (adult) groups.push(groupText('戰敗事件', rows(c.defeats)))
   } else if (stage === 'rewards') {
     groups.push(groupText('效果速查', effectLines()), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)), groupText('候選物品', rows(c.items)))

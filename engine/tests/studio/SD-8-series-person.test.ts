@@ -77,8 +77,10 @@ describe('不變式 4938：新的人物由 AI 起草，玩家看得到、改得�
 
   it('改：字換了，之後的請求就是新的字；AI 讀得到的字變了才建議重寫，換住處與裝備不用', () => {
     const d = withPerson()
-    const moved = sd8.editPerson(worldView(), frozen(d), { ...AHSU, home: 'b_hive_west', kit: [], age: 40 })
+    const moved = sd8.editPerson(worldView(), frozen(d), { ...AHSU, home: 'b_hive_west', kit: [] })
     expect([moved.person!.home, moved.stale]).toEqual(['b_hive_west', {}])
+    // 性別與年齡寫在請求裡（v0.1.8；不變式 5005），改了也要建議重寫
+    expect(Object.keys(sd8.editPerson(worldView(), frozen(d), { ...AHSU, age: 40 }).stale)).toContain(series.SERIES_PLAN_KEY)
     const r = sd8.editPerson(worldView(), frozen(d), { ...AHSU, name: '阿緒' })
     expect(r.catalog.people[0]!.name).toBe('阿緒')
     expect(Object.keys(r.stale).sort()).toEqual([series.SERIES_PLAN_KEY, 'find', 'meet', 'old', 'regret', 'shop', 'thanks'].sort())

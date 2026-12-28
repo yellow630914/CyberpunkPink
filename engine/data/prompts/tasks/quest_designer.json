@@ -28,7 +28,7 @@
       "3. story：check、fight、options 都是空的，success 寫經過之後的一句。",
       "4. check：check 填 <catalog> 的屬性（attr）與基本功（skill），dc 是整數。標準的 dc 照這條線所在區的等級：I 級 10、II 級 13、III 級 16、IV 級 19、V 級 22；難一檔加 3、易一檔減 3，最低 10、最高 25。",
       "5. choice：options 寫 2～4 個，label 不重複；每個選項可以帶一個檢定或一場戰鬥，也可以都不帶。任務點本身的 check、fight 是空的，結果寫在選項裡。",
-      "6. combat：fight.foes 填 <catalog> 的敵人與數量 n（1 以上的整數）。fight.defeat 是打輸之後接的事件，只能填 <catalog> 列出的；<catalog> 沒有列就寫空字串。",
+      "6. combat：fight.foes 填 <catalog> 的敵人與數量 n（1 以上的整數）。打輸會先接敵方自己的戰敗事件，fail 只寫事情沒辦成。fight.defeat 是改接哪一個戰敗事件，只能填 <catalog> 列出的；<catalog> 沒有列就寫空字串。",
       "7. success、fail 各寫一句結果；fail 是空字串表示失敗了可以再試。沒有檢定也沒有戰鬥的地方，fail 與 fail_ends 都寫空字串。",
       "8. ends 是成功時走到的結局（<outline> 的 endings 的 key），fail_ends 是失敗時走到的；不結束就寫空字串。最後幾點沒寫的，程式會接到結局。"
     ],

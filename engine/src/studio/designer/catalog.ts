@@ -2,7 +2,7 @@
 // 不 import features：故事規則從 view.kinds.story_rule 的 default 讀。
 
 import type {
-  DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
+  DesignerBlockRow, DesignerCatalog, DesignerGradedRow, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_DESIGNER_TASK, isAdultDesign } from '../../shell/ai/questDesigner'
 import { gradeText, segmentClock } from '../../shell/ai/designerParts'
@@ -234,9 +234,11 @@ const FOE_RANK_NAME: Readonly<Record<string, string>> = { minion: '雜兵', elit
 /**
  * 敵人清單：先放一般雜兵，再放精英、首領，具名的（別條線的人物，帶著自己的戰敗事件）排最後，然後才截；同一種裡當地勢力的在前，再照等級離多遠、id。
  * 一個區收：當地勢力與沒有勢力的（館裡、海裡的不算；同 features/enemies/pick.ts）、等級範圍含這一區的。
+ * 每一筆寫位階、等級範圍、勢力的名字（沒有勢力的不寫）；grade 是範圍裡最低的那一級，組裝時用。
  * 當地勢力沒有合等級的雜兵就放寬到最近的等級；那一區連沒有勢力的雜兵都沒有，就拿別的勢力的，一樣照最近的等級。
  */
-function enemyRows(view: WorldView, chosen: readonly Rec[]): DesignerRow[] {
+function enemyRows(view: WorldView, chosen: readonly Rec[]): DesignerGradedRow[] {
+  const factionName = new Map(winners(view, 'faction').map((f) => [str(f.id), str(f.name)]))
   const all = new Map(winners(view, 'enemy').map((e) => [str(e.id), e]))
   const pool = [...all.values()].filter((e) => e.npc === undefined && standsInMeat(all, e)).flatMap((e) => {
     const of = (key: string): unknown => foeField(all, e, key)
@@ -268,7 +270,7 @@ function enemyRows(view: WorldView, chosen: readonly Rec[]): DesignerRow[] {
   return [...picked.keys()].map((f) => ({ f, at: order(f) }))
     .sort((a, b) => { const i = a.at.findIndex((x, j) => x !== b.at[j]); return i < 0 ? byId(row(a.f.e, ''), row(b.f.e, '')) : a.at[i]! - b.at[i]! })
     .slice(0, DESIGNER_ENEMIES_MAX)
-    .map(({ f }) => row(f.e, `${FOE_RANK_NAME[f.rank] ?? f.rank}，${gradeText(f.lo, f.hi)}`))
+    .map(({ f }) => ({ ...row(f.e, [FOE_RANK_NAME[f.rank] ?? f.rank, gradeText(f.lo, f.hi), factionName.get(f.faction) ?? ''].filter((x) => x !== '').join('，')), grade: f.lo }))
 }
 
 /** 候選物品：各分類平均拿（一類不夠時讓給別類），同一類照 id 排好、隔幾個拿一個；整份照分類排。 */
@@ -346,7 +348,7 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
   const boardTextMax = rule && typeof rule.board_text_max === 'number' ? rule.board_text_max : 40
 
   return {
-    districts: districts.map((d) => row(d, typeof d.grade === 'number' ? `等級 ${d.grade}` : '')).sort(byId),
+    districts: districts.map((d) => ({ ...row(d, typeof d.grade === 'number' ? `等級 ${d.grade}` : ''), ...(typeof d.grade === 'number' ? { grade: d.grade } : {}) })).sort(byId),
     blocks,
     sites,
     npcs,

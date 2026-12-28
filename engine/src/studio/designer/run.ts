@@ -319,7 +319,7 @@ async function rewardsStep(game: Game, d: QuestDesign, o: DesignerRunOpts, again
 
 /** 組成任務線、整條檢查（錯誤與警告都在 problems）。 */
 function assemble(ctx: WorldContext, packId: string, d: QuestDesign): void {
-  const quest = assembleQuest({ settings: d.settings, outline: d.outline!, nodes: d.nodes!, rewards: d.rewards ?? [] }, takenIds(buildView(ctx), 'quest'))
+  const quest = assembleQuest({ settings: d.settings, outline: d.outline!, nodes: d.nodes!, rewards: d.rewards ?? [], catalog: d.catalog }, takenIds(buildView(ctx), 'quest'))
   d.quest = quest
   d.problems = designerProblems(ctx, packId, quest, d)
 }

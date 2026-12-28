@@ -104,7 +104,7 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
 
   const questEntry = (x: SeriesPlanItem, q: QuestDesign): ContentEntry => {
     const outline = { ...q.outline!, slug: idOf(x.key).slice(QUEST_PREFIX.length) }
-    const entry = assembleQuest({ settings: { ...q.settings, prefix: 'oth' }, outline, nodes: q.nodes!, rewards: q.rewards! }, new Set()) as ContentEntry & { start: Rec; endings: Rec[] }
+    const entry = assembleQuest({ settings: { ...q.settings, prefix: 'oth' }, outline, nodes: q.nodes!, rewards: q.rewards!, catalog: q.catalog }, new Set()) as ContentEntry & { start: Rec; endings: Rec[] }
     const need = conditionsOf(x)
     if (need.length > 0) entry.start = { ...entry.start, requires: { all: need } }
     entry.endings = entry.endings.map((e) => {

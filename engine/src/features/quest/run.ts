@@ -856,19 +856,25 @@ function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
   }
 }
 
+/** 任務點寫好的一個敵人；grade 是 foes 那一組自己寫的等級（v0.1.8 S4），沒寫就照這一場的等級夾在他的範圍裡。 */
+interface WrittenFoe { id: string; grade?: number }
+
 /**
  * netfight 寫好的敵人照進場的人數縮減（v0.1.7 F17；ENEMIES 第 13 節）：和委託同一套點數與砍法（核心的 scaleEncounter），四個人以上原樣。
  * 那一套從尾巴砍，委託的組合一律把最重的寫在最前面；任務點的不一定，所以先把位階高的、同位階裡具名的排到前面再砍，留下來的照原本的順序。
  */
-export function fewerNetFoes(k: Kernel, foes: readonly string[], squad: number): string[] {
-  const rows = foes.map((id, i) => {
+function fewerFoes(k: Kernel, foes: readonly WrittenFoe[], squad: number): WrittenFoe[] {
+  const rows = foes.map(({ id }, i) => {
     const e = k.content.hasKind('enemy') ? k.content.get<ContentEntry & { rank?: UnitRank; named?: boolean }>('enemy', id) : undefined
     return { id, i, rank: e?.rank ?? ('minion' as UnitRank), named: e?.named === true }
   })
   const weight = (r: { rank: UnitRank; named: boolean }): number => encounterPoints([r.rank]) * 2 + (r.named ? 1 : 0)
   rows.sort((a, b) => weight(b) - weight(a) || a.i - b.i)
-  return scaleEncounter(rows, encounterPoints(rows.map((r) => r.rank)), squad).foes.sort((a, b) => a.i - b.i).map((r) => r.id)
+  return scaleEncounter(rows, encounterPoints(rows.map((r) => r.rank)), squad).foes.sort((a, b) => a.i - b.i).map((r) => foes[r.i]!)
 }
+
+/** 只給 id 的那一種（量平衡的程式與測試用）。 */
+export const fewerNetFoes = (k: Kernel, foes: readonly string[], squad: number): string[] => fewerFoes(k, foes.map((id) => ({ id })), squad).map((f) => f.id)
 
 /**
  * combat 與 netfight：戰鬥在人現在站的地方開（任務點要先到要地就先走 move 效果，開戰不傳送）。
@@ -877,7 +883,8 @@ export function fewerNetFoes(k: Kernel, foes: readonly string[], squad: number):
  * 現實沒有門檻，等於整隊。一個都上不了時 playBlock 早就擋下，這裡再擋一次（同一句）。
  * netfight 寫了 escort（0dn；dev/adr/0099）：沒有甲板的主角由帶的人帶潛照樣上場（escorted），借來的位置寫進開戰設定的 origin.ext.escort
  * （核心 BattleEscort；features/deck 在 unit.ready 裝到單位上，只在這一場）。主角本來就有甲板時不帶潛；甲板上沒裝武器構裝的，一樣寫進 escort.to，只借武器構裝（v0.1.6 S4）。
- * netfight 的敵人照進場的人數縮減（fewerNetFoes；被帶潛的也算一個），縮了就在開戰那一拍說一句（cut）；combat 照寫的放。
+ * foes 的一組可以自己寫 grade（v0.1.8 S4）：照寫的算，不夾在那個敵人的範圍裡（features/enemies 的 enemy 來源）。
+ * netfight 的敵人照進場的人數縮減（fewerFoes；被帶潛的也算一個），縮了就在開戰那一拍說一句（cut）；combat 照寫的放。
  */
 function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null; cut: string } {
   const spec = kind === 'netfight' ? escortOf(k, state, raw) : null
@@ -888,14 +895,14 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
     ? { by: spec.by, to: lendTo, grade: spec.grade, firewall: spec.firewall, constructs: [...spec.constructs] }
     : null
   const c = isRecord(raw[kind]) ? raw[kind] as Raw : {}
-  const written: string[] = []
+  const written: WrittenFoe[] = []
   for (const f of Array.isArray(c.foes) ? c.foes.filter(isRecord) : []) {
     const n = typeof f.n === 'number' && f.n >= 1 ? Math.floor(f.n) : 1
-    for (let i = 0; i < n; i++) written.push(String(f.en))
+    for (let i = 0; i < n; i++) written.push({ id: String(f.en), ...(typeof f.grade === 'number' ? { grade: f.grade } : {}) })
   }
   const squad = entrants.in.length
-  const kept = kind === 'netfight' ? fewerNetFoes(k, written, squad) : written
-  const foes = kept.map((id) => ({ from: 'enemy', id }))
+  const kept = kind === 'netfight' ? fewerFoes(k, written, squad) : written
+  const foes = kept.map((f) => ({ from: 'enemy', ...f }))
   const cut = kept.length < written.length ? `進網的只有 ${squad} 人，對手照人數縮減：${written.length} 個減成 ${kept.length} 個。` : ''
   const grade = typeof c.grade === 'number' ? c.grade : typeof l.c.raw.grade === 'number' ? l.c.raw.grade : undefined
   const map = kind === 'combat' ? mapPart(k, c.map) : {}

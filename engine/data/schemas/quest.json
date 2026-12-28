@@ -237,7 +237,8 @@
         "type": "object",
         "properties": {
           "en": { "type": "string", "pattern": "\\S", "description": "敵人的 id", "x-cpp": { "label": "敵人", "ref": "enemy", "help": "不能是帶 npc 欄位的敵人（固定 NPC 要另寫替身）。" } },
-          "n": { "type": "integer", "minimum": 1, "x-cpp": { "label": "數量" } }
+          "n": { "type": "integer", "minimum": 1, "x-cpp": { "label": "數量" } },
+          "grade": { "type": "integer", "minimum": 1, "maximum": 5, "x-cpp": { "label": "等級", "help": "I～V 級寫成 1～5，照寫的算，可以低於或高於這個敵人平常的範圍；沒寫就照這一場的等級，夾在他的範圍裡。" } }
         },
         "required": ["en"],
         "x-cpp": { "label": "一組敵人" }
@@ -600,7 +601,7 @@
               "success": { "set_flags": ["oth_demo_sided_corp"], "complete": "good" }, "fail": { "set_flags": ["oth_demo_failed"], "retry": true }
             },
             {
-              "label": "動手", "combat": { "foes": [{ "en": "en_thug", "n": 2 }], "defeat": "df_robbed", "map": "sm_office", "grade": 2 },
+              "label": "動手", "combat": { "foes": [{ "en": "en_thug", "n": 2, "grade": 1 }], "defeat": "df_robbed", "map": "sm_office", "grade": 2 },
               "success": { "set_flags": ["oth_demo_sided_street"], "complete": "good" },
               "extra": [{ "requires": { "flags": ["oth_demo_tipped"] }, "complete": "good" }]
             },
