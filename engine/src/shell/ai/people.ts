@@ -35,7 +35,7 @@ import { STATE_NAME, frameOf, isMech, mechStateOf, mechsOf } from '../../feature
 import { questHere } from '../../features/quest'
 import { readRun as readNetrun } from '../../features/netrun'
 import { NET_ACTIVITIES } from '../../features/scene'
-import { withoutPlain } from '../../features/social'
+import { nameSaid, withoutPlain } from '../../features/social'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { segmentOf } from '../../core/util/time'
@@ -451,7 +451,7 @@ export function genderWho(k: Kernel, state: GameState, q: { who: readonly ActorI
   const out = new Set<ActorId>([...(state.pc ? [state.pc] : []), ...q.who, ...(state.party ?? []), ...(npcs ? mentionedIn(k, state, scan) : [])])
   const named = new Map<string, ActorId[]>()
   const see = (id: ActorId, name: string | undefined): void => {
-    if (name && [...name].length >= 2 && scan?.includes(name)) named.set(name, [...(named.get(name) ?? []), id])
+    if (name && [...name].length >= 2 && scan !== undefined && nameSaid(scan, name)) named.set(name, [...(named.get(name) ?? []), id])
   }
   for (const [id, a] of Object.entries(state.actors ?? {})) see(id, a.name)
   if (npcs) for (const n of k.content.list<{ id: string; name?: string }>('npc')) if (!state.actors?.[n.id]) see(n.id, n.name)

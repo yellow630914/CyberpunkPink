@@ -39,22 +39,6 @@ export function whoName(k: Kernel, state: GameState, id: string): string {
   return isText(e?.name) ? e.name.trim() : id
 }
 
-/** 一個字的名字常常是別的詞的一部分（雷射、零件、路燈、蕾絲）：前後接著這些字的那一處不算提到他。 */
-const PART_OF_WORD: Readonly<Record<string, RegExp>> = {
-  零: /[歸百千第]零|零[件下號碎食錢售星一二三四五六七八九十]/g, 雷: /[莫地]雷|雷[射達鳥鳴聲電雨管諾]/g, 瑞: /[達葛諾]瑞|瑞[絲士斯]/g, 絲: /[蕾螺粉尼潔瑞鐵一塊色]絲|絲[質巾線襪綢]/g,
-  燈: /[夜紅路街步檯吊聚光石車尾頭提海]燈|燈[光塔籠罩泡管海柱號箱牌火具]/g, 霜: /[冰糖風]霜/g, 嵐: /賭嵐/g, 宵: /[元通]宵|宵夜/g, 澄: /澄[清澈]/g, 葵: /向日葵/g,
-}
-const LATIN = /^[A-Za-z0-9]+$/
-
-/** 這段字提到這個名字嗎。 */
-function named(text: string, word: string): boolean {
-  if (!nameSaid(text, word)) return false // 平常說話的字詞（「大家」）要加引號才算
-  if (LATIN.test(word)) return new RegExp(`(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`).test(text)
-  if ([...word].length > 1) return true
-  const part = PART_OF_WORD[word]
-  return (part ? text.replace(part, '') : text).includes(word)
-}
-
 /** 叫得出這個人的幾種寫法：全名、暱稱、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。 */
 function wordsOf(name: string, nick: unknown): string[] {
   const chars = [...name]
@@ -94,7 +78,7 @@ function allAway(text: string, words: readonly string[]): boolean {
 /** 這段字寫了這個人的名字嗎（全名、暱稱、名字最後兩個字、只寫姓；不看代名詞）。給摘要的「對象」用（v0.1.7 F19）。 */
 export function namedIn(k: Kernel, state: GameState, id: string, text: string): boolean {
   const name = whoName(k, state, id)
-  return name !== id && (wordsOf(name, entryOf(k, id)?.nick).some((w) => named(text, w)) || shortNamed(text, name))
+  return name !== id && (wordsOf(name, entryOf(k, id)?.nick).some((w) => nameSaid(text, w)) || shortNamed(text, name))
 }
 
 /** 開頭的人在這一步的字裡嗎：寫了他的名字；或整條線講的就是他、而字裡有對得上他性別的單數代名詞。在就回他的 id，不在是 null；字裡寫明他人不在這裡（allAway）也是 null（v0.1.7 F19）。 */
@@ -122,7 +106,7 @@ export function mentionedHere(k: Kernel, state: GameState, text: string): string
   for (const id of ids) {
     if (id === state.pc) continue
     const name = whoName(k, state, id)
-    if (name === id || !wordsOf(name, entryOf(k, id)?.nick).some((w) => named(text, w))) continue
+    if (name === id || !wordsOf(name, entryOf(k, id)?.nick).some((w) => nameSaid(text, w))) continue
     if (state.party.includes(id) || npcNear(k, state, id)) out.push(id)
   }
   return out
