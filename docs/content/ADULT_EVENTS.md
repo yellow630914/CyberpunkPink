@@ -660,7 +660,7 @@
 - **選項**：
   1. 兩個人一起去清（義體學 12，付現金 600，`need: money { wallet: cash, min: 600 }`）。成功：兩人都清除，`malware_clean { id: mw_heat_worm }`、`$a` 的親密度 +3；失敗：只清掉一個人的，`chain { event: ev_ad_mw_worm_spread_pick }`（接「只清得掉一個」）。
   2. 跟{他}坦白是你傳給{他}的（交涉 13）。成功：`$a` 的親密度 +2、`$a` 的忠誠 +2；失敗：`$a` 的親密度 −5、`$a` 的忠誠 −5。
-  3. 兩個人一起熬過今晚（定力 13）。成功：兩人的蠕蟲都退回潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
+  3. 兩個人一起熬過去（定力 13）。成功：兩人的蠕蟲都退回潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +5。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
 - **篩選**：$a 是指定的夥伴時跟著那位的性別篩選；被關掉時改抽下一位。選項 1 的檢定只由主角擲（AUDIT-events E30：原本由別人擲，改成主角擲、DC 降 4，專業的人在旁邊做）。引擎只記主角身上的惡意韌體，$a 那一份照敘述。
 
 ### 只清得掉一個（`ev_ad_mw_worm_spread_pick`）
@@ -1150,7 +1150,7 @@
 - **在哪、條件**：成人事件；內海的港灣，零的房間，任何時段；`rest`；`home`（在內海也擲）；`requires: all [ in_roster { who: npc_zero }, affinity { key: npc_zero, min: 60 } ]`（零在名冊上、親密度 60 以上；關係線第 3 段不另寫：夥伴的親密度照關係線的門檻夾住，到得了 60 就已經走過第 3 段）。
 - **類型**：慾望；權重 3；重複間隔 7 天。
 - **登場**：$a 零（女性，24 歲；在內海是她自己的化身）。
-- **開場**：零在現實裡一整天沒跟你說超過五個字，晚上她把一條接線塞進你手裡。你一登入她的房間，她的化身就從天花板倒吊著下來，一口氣講了十分鐘。最後她停下來，說她有一句話在現實裡說不出口，所以她要在這裡說。
+- **開場**：零在現實裡跟你說的話加起來不到五個字，然後她把一條接線塞進你手裡。你一登入她的房間，她的化身就從天花板倒吊著下來，一口氣講了十分鐘。最後她停下來，說她有一句話在現實裡說不出口，所以她要在這裡說。
 - **選項**：
   1. 聽她說完（定力 10）。成功：`$a` 的親密度 +5、旗標 `zero_said_it`（推進她的關係線）。
   2. 回她一句，也只在這裡說（交涉 10）。成功：`$a` 的親密度 +6。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
@@ -1744,7 +1744,7 @@
 - **在哪、條件**：成人事件；外環公路，藍月汽車旅館；深夜；`rest`（住在藍月；夜班櫃檯的那一面拆成「夜班櫃檯」那一件，一件事件只有一組 where，DOC-EV3 BO6）。
 - **類型**：慾望；權重 2；重複間隔 7 天。
 - **登場**：$a 跑長途的卡車司機（性別照區的比例，鏽帶的人，沒有橋）。
-- **開場**：凌晨一點，藍月的霓虹招牌壞了一個字，只剩「藍」和「汽車旅館」還亮著。十二號房的門開著一條縫，一個剛洗完澡、肩上搭著毛巾的卡車司機站在門口，手上拿著兩罐啤酒。她說她的車明天早上五點就要開，問你要不要進來坐一下。
+- **開場**：夜很深了，藍月的霓虹招牌壞了一個字，只剩「藍」和「汽車旅館」還亮著。十二號房的門開著一條縫，一個剛洗完澡、肩上搭著毛巾的卡車司機站在門口，手上拿著兩罐啤酒。她說她的車天一亮就要開，問你要不要進來坐一下。
 - **選項**：
   1. 進去坐（誘惑 10）。成功：`$a` 的親密度 +5、一則傳聞。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 並躺, place_kind: 'private' }`
   2. 喝完啤酒，聽她講荒地（交涉 10）。成功：野薔薇好感 +1、一則傳聞；失敗：她說城裡人聽不懂荒地的事。
@@ -1758,7 +1758,7 @@
 - **在哪、條件**：成人事件；外環公路，藍月汽車旅館；深夜；`work`；`where: { job: jb_blue_moon_motel, stage: 2 }`（夜班櫃檯，第二階段；原 `ev_ad_am_motel` 的那一面）。
 - **類型**：慾望；權重 2；重複間隔 7 天。
 - **登場**：$a 跑長途的卡車司機（性別照區的比例，鏽帶的人，沒有橋）。
-- **開場**：凌晨一點，藍月的霓虹招牌壞了一個字，只剩「藍」和「汽車旅館」還亮著。你去送毛巾，十二號房的門開著一條縫，一個剛洗完澡、肩上搭著毛巾的卡車司機站在門口，手上拿著兩罐啤酒。她說她的車明天早上五點就要開，問你要不要進來坐一下。
+- **開場**：夜很深了，藍月的霓虹招牌壞了一個字，只剩「藍」和「汽車旅館」還亮著。你去送毛巾，十二號房的門開著一條縫，一個剛洗完澡、肩上搭著毛巾的卡車司機站在門口，手上拿著兩罐啤酒。她說她的車天一亮就要開，問你要不要進來坐一下。
 - **選項**：
   1. 進去坐（誘惑 10）。成功：`$a` 的親密度 +5、一則傳聞。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 並躺, place_kind: 'private' }`
   2. 喝完啤酒，聽她講荒地（交涉 10）。成功：野薔薇好感 +1、一則傳聞；失敗：她說城裡人聽不懂荒地的事。
@@ -1840,7 +1840,7 @@
 - **在哪、條件**：成人事件；四十二番街中城、半夢；`work`；`requires: shift_not_fumble { job: jb_hanmu_doll }`（上一班不是大失敗）；`chain_only: true`（只由 QUESTS `org_pleasure` 任務點 3 的選項「在半夢代班接待那位編輯」的 `event_seed { id: ev_q_org_pleasure_editor }` 帶出）。
 - **類型**：慾望；權重 1；重複間隔 7 天。
 - **登場**：$a 生成的市民（`cast: { a: { gen: { kind: citizen } } }`，編輯；性別照篩選，不寫版本）。
-- **開場**：夢露把今晚的指名交給你，客人就是琥珀那捲記憶卡的編輯。他在半夢的包廂裡把外套掛好，說他今晚只想放鬆。琥珀站在簾子外面，手上的冊子翻開著。
+- **開場**：夢露把這一班的指名交給你，客人就是琥珀那捲記憶卡的編輯。他在半夢的包廂裡把外套掛好，說他今天只想放鬆。琥珀站在簾子外面，手上的冊子翻開著。
 - **選項**：
   1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`meet { npc: $a }`、`event_seed { id: ev_q_org_pleasure_editor, tokens: { a: $a }, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來；`text` 是失敗當下顯示給玩家的那一句，0iw-A）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, circles: [[$pc, $a]], place_kind: 'private' }`
   2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`meet { npc: $a }`、`event_seed { id: ev_q_org_pleasure_editor, tokens: { a: $a }, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, circles: [[$pc, $a]], place_kind: 'private' }`
