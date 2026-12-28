@@ -1,0 +1,2 @@
+import { defineConfig } from '/tmp/claude-0/s/689122939558/scratchpad/wt-47/engine/node_modules/vitest/dist/config.js'
+export default defineConfig({ root: '/tmp/claude-0/s/689122939558/scratchpad/wt-47/engine', server: { fs: { allow: ['/tmp/claude-0/s/689122939558/scratchpad'] } }, test: { environment: 'node', globals: true, include: [process.env.SIM ?? '/tmp/claude-0/s/689122939558/scratchpad/R61/c/sim/*.sim.ts'], testTimeout: 600000, hookTimeout: 600000 } })
