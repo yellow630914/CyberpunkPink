@@ -53,7 +53,7 @@ import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { battlePlaceOf } from '@engine/src/features/commission'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, conditionNames, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, sceneBlock as commissionSceneBlock, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
-import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
+import { abandonRepOf, firstFixer, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
@@ -2450,12 +2450,8 @@ export const useEngine = defineStore('engine', () => {
     /** 內容裡的中間人（id 照內容的順序）與一位的資料 */
     ids: (): string[] => game.k.content.list<FixerEntry>('fixer').map((f) => f.id),
     entry: (id: string): FixerEntry | undefined => game.k.content.get<FixerEntry>('fixer', id),
-    /** 沒指定時先看哪一位：所在那一區的 → 出身的 → 內容的第一位（r51） */
-    first: (): string => {
-      const all = game.k.content.list<FixerEntry>('fixer')
-      const from = (pc.value?.ext.origin as { fixer?: string } | undefined)?.fixer
-      return (all.find((f) => f.district === state.value.location.district) ?? all.find((f) => f.id === from) ?? all[0])?.id ?? ''
-    },
+    /** 沒指定時先看哪一位（引擎的 firstFixer；r51） */
+    first: (): string => { void state.value; return firstFixer(game.k, game.state) },
     /** 這位中間人今天的委託、信譽夠不夠、簡報與三種付法（引擎的 board） */
     board: (id: string): BoardView => { void state.value; return fixerBoard(game.k, game.state, id) },
     /** 手上進行中的委託（最近接的在最前） */
@@ -2993,6 +2989,14 @@ export const useEngine = defineStore('engine', () => {
     /** 偶像面板：人氣、親衛隊的級與樣子、這一週還能動用幾次、能叫他們做什麼與灰掉的原因（引擎的 idolView） */
     view: (who?: string): idolFx.IdolView | null => ask(() => idolFx.idolView(game.k, game.state, who), null),
     useGuard: (what: idolFx.GuardWhat): Promise<ActOutcome> => commitDrafts(() => idolFx.useGuard(game.k, game.state, { what }), '動用親衛隊'),
+    /** 隊上會「唱出來」的人（引擎的 singers；v0.1.8 G12）：沒有人會就是空的，畫面不畫這一項 */
+    singers: (): Array<{ id: string; name: string }> => ask(() => idolFx.singers(game.k, game.state).map((id) => ({ id, name: personName(id) })), []),
+    /** 唱一首花幾個時段（引擎的規則表） */
+    singSlots: (): number => ask(() => idolFx.idolRules(game.k).sing.slots, idolFx.DEFAULT_IDOL_RULES.sing.slots),
+    singBlock: (o: idolFx.SingInput): string | null => ask(() => idolFx.singBlock(game.k, game.state, o), '現在唱不了。'),
+    /** 這一首會多多少訂閱與人氣：引擎做好的那一份報告裡的效果句子（只做不提交）；唱不了是空的 */
+    singLines: (o: idolFx.SingInput): string[] => ask(() => (idolFx.singBlock(game.k, game.state, o) ? [] : idolFx.singOut(game.k, game.state, o).timeline[0]?.data?.effect_lines as string[] | undefined ?? []), []),
+    sing: (o: idolFx.SingInput): Promise<ActOutcome> => commitDrafts(() => idolFx.singOut(game.k, game.state, o), '唱出來'),
   }
 
   // ---- 人（M2-ui-people）：全部轉接 features/npcs、roster、favors、abilities，畫面不算 DC、成功率、親密度的階段、容量 ----

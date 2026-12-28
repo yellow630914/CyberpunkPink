@@ -909,16 +909,16 @@ describe('唱出來（MEDIA 9.4；SKILL_TREES 偶像「預備與日常」）', (
     return g
   }
 
-  it('沒裝技能、idol_signed 是真的、沒有片：各被擋並有原因（一條一個）', () => {
+  it('沒裝技能、pth_idol_signed 是真的、沒有片：各被擋並有原因（一條一個）', () => {
     const g = make({ media: true })
     flag(g, 'clip_uses', 3)
     expect(singBlocks(g.k, g.state, { ref: 'cl1' })).toEqual(['要會「唱出來」。'])
     flag(g, 'ability:sing:pc', true)
     expect(singBlock(g.k, g.state, { ref: 'cl1' })).toBeNull()
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(singBlocks(g.k, g.state, { ref: 'cl1' })).toEqual(['簽了公司的偶像只能唱公司准的內容，把片唱出來是地下偶像的事。'])
     expect(reasonOf(() => singOut(g.k, g.state, { ref: 'cl1' }))).toBe('簽了公司的偶像只能唱公司准的內容，把片唱出來是地下偶像的事。')
-    flag(g, 'idol_signed', false)
+    flag(g, 'pth_idol_signed', false)
     expect(singBlock(g.k, g.state, { ref: 'cl1' })).toBeNull()
     flag(g, 'clip_uses', 0)
     expect(singBlocks(g.k, g.state, { ref: 'cl1' })).toEqual(['手上沒有剪好的片，沒有東西可以唱出來。'])
@@ -930,7 +930,7 @@ describe('唱出來（MEDIA 9.4；SKILL_TREES 偶像「預備與日常」）', (
 
   it('三條一起不成立時全部列出來；沒有人註冊條件 ability 當作沒有裝技能；沒裝 media 當作沒有片', () => {
     const g = make({ media: true })
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(singBlocks(g.k, g.state, { ref: 'cl1' })).toEqual(['要會「唱出來」。', '簽了公司的偶像只能唱公司准的內容，把片唱出來是地下偶像的事。', '手上沒有剪好的片，沒有東西可以唱出來。'])
     const n = make({ media: true, noAbility: true })
     flag(n, 'clip_uses', 3)
@@ -995,7 +995,7 @@ describe('唱出來（MEDIA 9.4；SKILL_TREES 偶像「預備與日常」）', (
 
   it('規則表可以改唱出來的數字與旗標名', () => {
     const g = ready({ rules: { sing: { subs_pct: 1, pop_cap: 1, flag: 'signed_up' } } })
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(singBlock(g.k, g.state, { ref: 'cl1' })).toBeNull()
     flag(g, 'signed_up', true)
     expect(singBlock(g.k, g.state, { ref: 'cl1' })).not.toBeNull()

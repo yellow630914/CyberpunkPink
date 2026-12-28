@@ -11,7 +11,7 @@
 //   掛鉤  game.new（空的狀態）、time.passed（順序 11：週一 06:00 的結算）、activity.end（live：露面與人氣；opinion、face.opinion：不花點的水軍扣次數）、report.before（開一集：露面）
 //   狀態  state.ext.idol：形狀見 model.ts 的 IdolState；只經由 idol.* 變更寫
 // 報告：idol.guard（動用：打聽、帶話；做過頭帶觸發點 guard_trouble）、idol.weekly（kind downtime）、idol.sing（唱出來；kind broadcast）。
-// 對外：idolView、guardTier、useGuard、guardBlock、singOut、singBlock。
+// 對外：idolView、guardTier、useGuard、guardBlock、singOut、singBlock、singers。
 //
 // 不碰別的功能：不讀別的功能的 state.ext；別人的數字只經由量表、k.effects、k.conditions、k.content；聲援、動員、召集、公演、巨蛋是技能（V42）；
 // 簽約與畢業、隊長、和別的親衛隊競爭、握手會的事件內容都不在這裡（出征只回答 away.jobs，錢與結算是 away 的）。
@@ -25,7 +25,7 @@ import { EXT, OWNER, RULE_KIND, blankIdol, idolValue, ruleProblems } from './mod
 
 export { GUARD_WHATS, GUARD_WHAT_NAME, districtFaction, guardBlock, guardBlocks, guardLimits, planGuard, useGuard } from './guard'
 export type { GuardInput, GuardPlan, GuardWhat } from './guard'
-export { singBlock, singBlocks, singNumbers, singOut } from './sing'
+export { singBlock, singBlocks, singNumbers, singOut, singers } from './sing'
 export type { SingInput } from './sing'
 export { HANDSHAKE_OPTION, episodeAnswer, freeArmyUsed, handshakeNumbers, openAnswer, passivesAnswer, pickIdol } from './hooks'
 export { MAX_CATCH_UP, settleWeek, weeklyDrafts } from './weekly'
