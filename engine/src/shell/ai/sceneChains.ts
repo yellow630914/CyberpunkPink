@@ -26,12 +26,12 @@ import {
 } from '../../features/scene'
 import { seduceGate } from '../../features/npcs'
 import type { SeduceGate } from '../../features/npcs'
-import { narrateInputOf } from '../narrated'
+import { narrateInputOf, outsideOf } from '../narrated'
 import { callsFor } from './people'
 import { gateInput } from './eventGate'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './chain'
 import type { NarrateInput, JudgeOutput, NarrateOutput } from './freeAction'
-import { castOf, freeActionChain, proseFields, relateEnabled, rewardWithoutAffinity } from './freeAction'
+import { castOf, freeActionChain, outsideField, proseFields, relateEnabled, rewardWithoutAffinity } from './freeAction'
 import type { NpcPlan, Settled } from './sceneBrief'
 import { afterNpcs, briefOf, digestOf, earlierLines, legalMoves, npcOrder, playOf, recentOf, settledOf, sinkInputOf, tendencyInputOf, turnPlayOf } from './sceneBrief'
 import type { GateFixed, GateInput, GateOutput, SceneRelateInput, SceneRewardInput, SexRecordInput, SexRecordOutput, SinkOutput, TalkInput, TalkOutput, TendencyOutput, TurnInput, TurnOutput } from './sceneTasks'
@@ -564,7 +564,9 @@ export function sceneRoundChain(): ChainDef {
     apply: (ctx) => {
       const d = finalDraft(ctx)
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      if (text?.text) d.narration = { ...d.narration, ...proseFields(text) }
+      // 場景結束的那一份才寫正文
+      const wrote = { ...proseFields(text), ...(settledOfCtx(ctx) ? outsideField(ctx, d, () => outsideOf(ctx.k, ctx.state, d)) : {}) }
+      if (Object.keys(wrote).length > 0) d.narration = { ...d.narration, ...wrote }
       return d
     },
   }

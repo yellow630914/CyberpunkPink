@@ -136,6 +136,8 @@ function leaveMoveTrouble(
     if (!n || id === state.pc || state.party.includes(id) || ctx.isMember(id) || ctx.left?.has(id) || n.kind === 'staff' || cs.gone.has(id)) return false
     if (kind === 'trouble' && ctx.arrested.has(id)) return false
     if (kind === 'move' && others(id).length === 0) return false
+    // 認識的、沒有出沒表的固定 NPC 一直在他的住處（model.ts 的 derivedInCity）：不會搬走
+    if (kind === 'leave' && n.source === 'fixed' && n.haunts.length === 0 && knows(state, id)) return false
     return true
   })
   if (cands.length === 0) return

@@ -14,7 +14,7 @@ import { fromMinutes, toMinutes } from '../core/util/time'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { bystandersPart, nextPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
+import { bystandersPart, nextPart, outsideField, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
 import { afterStateOf, draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, inNetNow, leftOutside, narrateFrame, peopleFor, staysOut } from './ai/people'
 import { lineOfReport, msgOpener } from './ai/flow'
@@ -206,7 +206,8 @@ export function narratedChain(withGate = false): ChainDef {
         if (gated.launch.length > 0) out.launch = clone(gated.launch)
         else delete out.launch
       }
-      if (text?.text) out.narration = { ...out.narration, ...proseFields(text) }
+      const wrote = { ...proseFields(text), ...outsideField(ctx, draft, () => outsideOf(ctx.k, ctx.state, draft)) }
+      if (Object.keys(wrote).length > 0) out.narration = { ...out.narration, ...wrote }
       return out
     },
   }

@@ -4,7 +4,7 @@
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit（或 commitNarrated 寫正文）。
 
 import type { ActivityEndReturn, Change, CheckRoll, Condition, Degree, GameState, Kernel, Launch, Origin, ReportDraft, ReportOutcome, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, endSentence, formatAmount, formatDuration, inFacilityRoom, incomeMult, joinSentences, meterOf, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, endSentence, formatAmount, formatDuration, inFacilityRoom, incomeMult, joinSentences, meterOf, rollCheck, shutHere, toMinutes } from '../../core'
 import type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, StageDef, WorkRules } from './model'
 import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
@@ -150,13 +150,6 @@ export function modeCheck(state: GameState, job: JobEntry, mode?: string): { blo
 
 // ---- 能不能做 ----
 
-/** 腳下這一間今天沒開門（火拼、掃蕩……）：問掛點 world.enter_facility（和進門、買賣同一句；不 import world 與 trade）；沒關是 null。已經因為任務點進到裡面的人也一樣，任務點自己不看這一句。 */
-function shutToday(k: Pick<Kernel, 'hooks'>, state: GameState): string | null {
-  const { block, facility } = state.location
-  if (!block || !facility) return null
-  return k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
-}
-
 /** 這份工作現在能不能做（和做幾小時無關）：沒有主角、活動擋住、不在那個設施、不在那一區、今天沒開門、日子與時段不對；能是 null。 */
 export function jobBlock(k: Kernel, state: GameState, job: JobEntry): string | null {
   if (!state.pc || !state.actors[state.pc]) return '還沒有主角。'
@@ -165,7 +158,7 @@ export function jobBlock(k: Kernel, state: GameState, job: JobEntry): string | n
   if (!jobAtFacility(k, state, job) || (job.district !== undefined && job.district !== state.location.district)) {
     return `${job.name}要到${facilityLabel(k, job.facility)}才能做，你現在不在那裡。`
   }
-  return shutToday(k, state) ?? daysBlock(k, state, job) ?? closedBlock(k, state, job) ?? uniformBlock(k, state, job)
+  return shutHere(k, state) ?? daysBlock(k, state, job) ?? closedBlock(k, state, job) ?? uniformBlock(k, state, job)
 }
 
 /**

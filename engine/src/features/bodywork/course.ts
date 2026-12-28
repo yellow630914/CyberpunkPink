@@ -3,7 +3,7 @@
 // 改身體一律走核心的 bodyPatch（長的時候，time.ts）；開始的時候身體還不變。
 
 import type { BodyField, Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, BODY_FIELDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_UNAVAILABLE, bodyOf, bodySteps, bodyValue, clone, deriveRng, formatAmount, isBodyField, isGradedField, isRecord, meterOf } from '../../core'
+import { ActionBlocked, BODY_FIELDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_UNAVAILABLE, bodyOf, bodySteps, bodyValue, clone, deriveRng, formatAmount, isBodyField, isGradedField, isRecord, meterOf, shutHere } from '../../core'
 import type { BodyworkRule, CourseRec, Pool } from './model'
 import { AFFINITY_KIND, COURSE_ACTION, FACILITY_TYPE_KIND, GROWING, POOL_NAME, RECEPTOR_ACTION, STOP_ACTION, bodyworkRule, factionName, isSelf, nameOf, nowOf, payPool, readBodywork, standing, writeBodywork } from './model'
 
@@ -88,6 +88,8 @@ export function companionProblem(k: Kernel, state: GameState, rule: BodyworkRule
 export function gateProblem(k: Kernel, state: GameState, rule: BodyworkRule, need: 'course' | 'surgery', who?: string): string | null {
   const here = bodyworkHere(k, state)
   if (!here) return NOT_HERE
+  const shut = shutHere(k, state)
+  if (shut) return shut
   if (here.source === 'garage' && need === 'surgery') return GARAGE_NO_SURGERY
   return standingProblem(k, state, rule, need, here.source) ?? companionProblem(k, state, rule, need, who)
 }

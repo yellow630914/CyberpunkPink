@@ -9,7 +9,7 @@
 // 規則的文字由組裝照段落 id 取（提示詞組 → engine/data/prompts 的預設 → 這裡的退路文字；compose.ts、M7-core-prompts）；
 // build 只給變動後段：每一段一個標籤，其中 <input> 是機器讀的 JSON（假的服務商與測試靠它）。
 
-import type { Change, ClampNote, GameState, ReportForm } from '../../core/types'
+import type { ActorId, Change, ClampNote, GameState, ReportDraft, ReportForm } from '../../core/types'
 import type { NewPersonAnswer, RelateCastQuery } from '../../core/state/hooks'
 import { clone, readGuard } from '../../core/util/clone'
 import { defaultMeterKey } from '../../core/state/meters'
@@ -490,6 +490,16 @@ export interface NarrateOutput {
 export function proseFields(t: Pick<NarrateOutput, 'text' | 'uncovered' | 'unchecked'> | undefined): { text?: string; uncovered?: number[]; unchecked?: string[] } {
   if (!t?.text) return {}
   return { text: t.text, ...(t.uncovered.length ? { uncovered: [...t.uncovered] } : {}), ...(t.unchecked?.length ? { unchecked: [...t.unchecked] } : {}) }
+}
+
+/**
+ * 要寫正文的報告記下那時留在內海外面的隊友（ReportNarration.outside；v0.1.8 R1）：寫正文在套用之後才寫，所以每一條鏈套用時就記，重寫照它。
+ * who 是這一份請求用的那份名單。沒有隊友、AI 或寫正文關著、記憶被抹掉（不寫正文）時沒有這個鍵。
+ */
+export function outsideField(ctx: Pick<ChainCtx, 'state' | 'settings'>, draft: Pick<ReportDraft, 'outcome'>, who: () => readonly ActorId[]): { outside?: ActorId[] } {
+  const { state, settings } = ctx
+  if (!settings.ai || !settings.narrate || draft.outcome.amnesia === true || !(state.party ?? []).some((id) => id !== state.pc)) return {}
+  return { outside: [...who()] }
 }
 
 const json = (v: unknown) => JSON.stringify(v, null, 1)
@@ -1311,6 +1321,7 @@ export function freeActionChain(): ChainDef {
         ...(text?.text ? { text: text.text, uncovered: text.uncovered, ...(text.unchecked?.length ? { unchecked: text.unchecked } : {}) } : {}),
         ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })
+      draft.narration = { ...draft.narration, ...outsideField(ctx, draft, () => leftOutside(ctx.k, ctx.state)) }
       return extra.forms.length ? { ...draft, forms: [...(draft.forms ?? []), ...extra.forms] } : draft
     },
   }

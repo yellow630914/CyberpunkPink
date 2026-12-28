@@ -6542,3 +6542,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5065 | 備戰那一塊列出隊上的人會的 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
 | 5066 | 診所：隊上會手術的人也能動刀，破解選得到誰來做 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
 | 5067 | 出發前的預備算在手上的那件委託：副本裡做不了，後門與情報網都是出發前做 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5068 | 火拼關門的店，裡面的服務都說同一句 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5069 | 記憶回想的「提到誰」和性別那幾行同一個判斷 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5070 | 沒指名時先看哪一位中間人 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5071 | 沒有出沒表、有住處的人，認識之後不看名單 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5072 | 寫正文時留在內海外面的隊友記在報告上，重寫照它 | v0.1.8 R1；dev/adr/0148 | `engine/tests/shell/fix-v018-r1-outside.test.ts` |

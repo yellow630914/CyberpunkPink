@@ -9,7 +9,7 @@
 import type { ActorId, AttrId, BlueprintEntry, GameState, ItemStack, Kernel, PartEntry, PartNeed, PartRef, PartState, ProductData, ProductInfo, RollPart } from '../../core'
 import { checkParts, clone, dcFor, formatAmount, isRecord, itemBlock, makeCheck, partOf, partTypeName, productOf, productPrice, setPartState, slotProblems, stackPart } from '../../core'
 import type { CraftRules, MakerKind, MakerRule, Pool } from './model'
-import { ASSEMBLE_ACTION, MAKER_KINDS, MAKER_NAME, craftHere, craftRules, homeWorkroom, inParty, isKnown, isMakerKind, selfPlaceBlock } from './model'
+import { ASSEMBLE_ACTION, MAKER_KINDS, MAKER_NAME, craftHere, craftShut, craftRules, homeWorkroom, inParty, isKnown, isMakerKind, selfPlaceBlock } from './model'
 import type { StockStack } from './stock'
 import { stockStacks } from './stock'
 
@@ -186,7 +186,7 @@ function makerBlock(k: Kernel, state: GameState, maker: MakerKind, by: ActorId, 
   }
   const here = craftHere(k, state)
   if (!here || here.by !== maker) return `這裡沒有${MAKER_NAME[maker]}。`
-  return null
+  return craftShut(k, state)
 }
 
 /**
@@ -197,7 +197,7 @@ export function makers(k: Kernel, state: GameState, by: ActorId | undefined = st
   const rules = craftRules(k)
   const out: MakerOption[] = [{ id: 'self', name: MAKER_NAME.self, rule: rules.makers.self, block: by === undefined ? '還沒有主角。' : makerBlock(k, state, 'self', by, rules) }]
   const here = craftHere(k, state)
-  if (here) out.push({ id: here.by, name: MAKER_NAME[here.by], rule: rules.makers[here.by], ...(here.brand !== undefined ? { brand: here.brand } : {}), block: null })
+  if (here) out.push({ id: here.by, name: MAKER_NAME[here.by], rule: rules.makers[here.by], ...(here.brand !== undefined ? { brand: here.brand } : {}), block: craftShut(k, state) })
   return out
 }
 

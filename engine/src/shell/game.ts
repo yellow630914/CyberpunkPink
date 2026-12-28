@@ -2953,6 +2953,7 @@ function parseSlotKey(key: string): { slot: string; ref: string } | null {
  * 報告有 input（玩家的原話；成人場景結束是整場說過的話）就原樣帶 report.input，和第一次寫正文一樣（FIX-scene-said；dev/adr/0079）。
  * 報告有 narration.story（玩家在畫面上剛讀到的那段內容文字）就原樣帶 story（<story>），和第一次寫正文一樣（0cn；dev/adr/0091）。
  * 報告有 narration.next（這一步之後才會發生的事）就原樣帶 report.next，和第一次寫正文一樣（0e1；dev/adr/0101）。
+ * 報告記了 narration.outside（寫的當時留在內海外面的隊友）就照它，不照現在的狀態算（v0.1.8 R1；dev/adr/0148）；沒記的（舊存檔）照現在的狀態。
  */
 function reportNarrateInput(report: Report, mode: string): NarrateInput {
   const adult = report.adult === true
@@ -2967,6 +2968,7 @@ function reportNarrateInput(report: Report, mode: string): NarrateInput {
     // 前文只到這一份之前：它自己的舊正文與之後發生的事不進「上一段」與「之後」（r54 R1-3）
     at: report.id,
     ...storyPart(report.narration?.story),
+    ...(report.narration?.outside ? { outside: [...report.narration.outside] } : {}),
   }
 }
 
@@ -2994,6 +2996,8 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
       ...(t.usage !== undefined ? { usage: clone(t.usage) } : {}),
       // 這一段正文也代表的報告（開場白，0cw）跟著正文
       ...(t.covers !== undefined ? { covers: clone(t.covers) } : {}),
+      // 寫的當時留在內海外面的隊友跟著正文（v0.1.8 R1）
+      ...(t.outside !== undefined ? { outside: [...t.outside] } : {}),
     }
     // 沒過格式檢查的記號跟著正文（EP (c)）
     if (t.text !== undefined) {

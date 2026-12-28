@@ -192,6 +192,11 @@ export interface NetAnswer {
  */
 export interface HookMap {
   /**
+   * 這一間設施今天有沒有別的原因沒開門（營業時間以外；例：這一區在火拼，裡面的店全關了）。回答的人回傳完整的句子；沒意見回傳 undefined。
+   * facility 是設施的標記。world 進門的每一條路（走到門口、站在門上「進去」、AI 與玩家要的前往）都問；人已經在裡面時，店裡的服務用 shutHere 問同一句。沒有人回答就當沒事。
+   */
+  'world.enter_facility': [{ state: GameState; block: string; facility: string }, string | void]
+  /**
    * 報告套用之前：可以回傳要加進這份報告的變更（例：契約的收益歸屬）；要在這份報告的結果多說一句話，回傳 { changes, lines }（M4 收尾修正批）：
    * 核心把 lines 接到 narration.results 與 outcome.summary 後面；要玩家先讀到的交代回傳 lead（0ll-F），核心接在 outcome.summary 最前面。處理函式拿到的 draft 是唯讀的：不要直接改它的正文與摘要。
    */
@@ -526,6 +531,18 @@ export function itemBlock(k: { hooks: HookBus; strict?: boolean }, state: GameSt
   }
   return null
 }
+
+/** 這一間設施今天沒開門的原因（掛點 world.enter_facility 的第一個回答；和進門、買賣同一句）；有開是 null。 */
+export function shutAt(k: { hooks: HookBus }, state: GameState, block: string, facility: string): string | null {
+  return k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r) => typeof r === 'string' && r !== '') ?? null
+}
+
+/**
+ * 腳下這一間今天沒開門（火拼、掃蕩……）；沒關、不站在設施上是 null。店裡的服務（打工、睡一覺、買消息、組裝、代染、訂做……）做之前問：
+ * 人可能因為任務點進得去（world.enter_facility.allow）、或進去之後才關，任務點自己不看這一句。
+ */
+export const shutHere = (k: { hooks: HookBus }, state: GameState): string | null =>
+  (state.location.block && state.location.facility ? shutAt(k, state, state.location.block, state.location.facility) : null)
 
 export type HookName = keyof HookMap
 type Handler<N extends HookName> = (payload: HookMap[N][0]) => HookMap[N][1]

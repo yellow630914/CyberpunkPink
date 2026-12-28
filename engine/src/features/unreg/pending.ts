@@ -105,7 +105,9 @@ export function deliverBlock(k: Kernel, state: GameState, id: string): string | 
     const now = toMinutes(state.time)
     if (p.ready_at !== undefined && now < p.ready_at) return `還要等 ${Math.ceil((p.ready_at - now) / DAY)} 天。`
     // 現實的攤位與網內的委託台是同一種設施（unreg_desk），條件也是同一個；今天開不開不管（訂的時候才看）
-    if (!deskHere(k, state)) return '要到同人社團的委託台取貨。'
+    const desk = deskHere(k, state)
+    if (!desk) return '要到同人社團的委託台取貨。'
+    if (desk.shut) return desk.shut
   }
   return null
 }

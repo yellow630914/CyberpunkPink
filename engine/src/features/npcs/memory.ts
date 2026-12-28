@@ -10,7 +10,7 @@
 // 玩家的操作（手動加、改寫與調星等、釘選、刪除）是報告 npc.memory。
 
 import type { Change, Effect, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, NET_TAG, clone, isRecord, isSafeInt, isValidTime, toMinutes } from '../../core'
+import { ActionBlocked, NET_TAG, PLAIN_NAMES, clone, isRecord, isSafeInt, isValidTime, nameSaid, toMinutes } from '../../core'
 import type { MemoryRules } from './lifeRules'
 import { lifeRules } from './lifeRules'
 import type { Memory, MemoryMerge, MemoryWhere } from './model'
@@ -75,7 +75,8 @@ function scoreOf(rules: MemoryRules, now: number, m: Memory, who: ReadonlySet<st
     + (m.weight === 3 ? s.lasting : m.weight === 2 ? s.important : s.daily) + (age <= 3 ? s.within3 : age <= 10 ? s.within10 : 0)
 }
 
-/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。照話裡先提到的在前。只是字串比對，不猜意圖。 */
+/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。照話裡先提到的在前。只是字串比對，不猜意圖。
+ * 名字就是平常說話的字詞的人（「大家」）要加引號才算（核心的 nameSaid），也不拿最後兩個字比（「都可以」不認「可以」）。 */
 export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: string | undefined): string[] {
   if (!text) return []
   const out: Array<{ id: string; at: number }> = []
@@ -87,8 +88,8 @@ export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: 
     // 內容把本名寫在身分裡的人（親衛隊長：「……名叫鐵板」）
     const called = typeof npc?.occupation === 'string' ? /名叫([^，。、；（]{2,6})/.exec(npc.occupation)?.[1] : undefined
     const chars = [...name]
-    const words = [name, npc?.nick, r.call_them, called, ...(chars.length >= 3 ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
-    const at = words.flatMap((w) => (typeof w === 'string' && w.trim() !== '' && text.includes(w) ? [text.indexOf(w)] : []))
+    const words = [name, npc?.nick, r.call_them, called, ...(chars.length >= 3 && !PLAIN_NAMES.has(name) ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
+    const at = words.flatMap((w) => (typeof w === 'string' && w.trim() !== '' && nameSaid(text, w) ? [text.indexOf(w)] : []))
     if (at.length > 0) out.push({ id, at: Math.min(...at) })
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.id)
