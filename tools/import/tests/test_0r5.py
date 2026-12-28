@@ -24,7 +24,7 @@ import sea_fixed  # noqa: E402
 M = ['morning', 'noon', 'afternoon']
 TEMPLATES = {
     'map_fac_shop': ([9, 6], True, {t: '店員' for t in ['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store', 'adult_shop']}),
-    'map_fac_stall': ([7, 5], False, {t: '攤主' for t in ['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard']}),
+    'map_fac_stall': ([7, 5], False, {t: '攤主' for t in ['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market']}),
     'map_fac_diner': ([9, 6], True, {'diner': '老闆'}),
     'map_fac_bar': ([11, 7], True, {'club_bar': '調酒師'}),
     'map_fac_clinic': ([9, 7], True, {t: '醫師' for t in ['clinic', 'clinic_unlicensed', 'clinic_black', 'aid_clinic', 'tuning_clinic', 'sanatorium']}),
@@ -49,13 +49,14 @@ HOURS = {
     'cyber_shop': {'time': M}, 'electronics_row': {'time': M}, 'apparel_shop': {'time': [*M, 'prime']}, 'maker_direct': {'time': M},
     'fan_stall': {'time': ['prime', 'late'], 'weekday': [5]}, 'black_market': {'time': ['prime', 'late']}, 'cold_storage': {'time': ['late']},
     'gacha_hall': {'time': [*M, 'prime', 'late']}, 'pawn_shop': {'time': [*M, 'prime', 'late']}, 'furniture_store': {'time': M},
-    'used_car_lot': {'time': M}, 'bone_yard': {'time': M}, 'sanatorium': {'time': M}, 'studio': {'time': M},
+    'used_car_lot': {'time': M}, 'sanatorium': {'time': M}, 'studio': {'time': M},
     'diner': {'time': ['dawn', *M, 'prime']}, 'club_bar': {'time': ['prime', 'late']}, 'doll_house': {'time': ['prime', 'late', 'dawn']},
     'maid_cafe': {'time': [*M, 'prime']}, **{t: {'time': ['afternoon', 'prime']} for t in ['theater', 'basement', 'livehouse']}, 'casino': {'time': ['prime', 'late']},
     'arena': {'time': ['prime', 'late']}, 'training_site': {'time': [*M, 'prime']}, 'cash_exchange': {'time': ['prime', 'late']},
 }
 PL = ['prime', 'late']
 OPEN = [
+    ('b_oldport_night_market', 'F3', 'market_stall', {'time': [*M, *PL]}),   # v0.1.8 C1
     ('b_oldport_night_market', 'F4', 'black_market', {'time': [*PL, 'dawn']}), ('b_oldport_night_market', 'F5', 'cash_exchange', {'time': [*PL, 'dawn']}),   # fix-long T2-33
     ('b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}), ('b_oldport_night_market', 'F6', 'gun_shop', {'time': PL}), ('b_oldport_warehouse', 'F8', 'gun_shop', {'time': PL}),
     ('b_kabuki42_knife_alley', 'F9', 'cyber_shop', {'time': PL}), ('b_kabuki42_knife_alley', 'F10', 'cyber_shop', {'time': PL}),
@@ -154,11 +155,11 @@ class Types(unittest.TestCase):
             n += 1
             self.assertIs(self.types[t].get('map'), True, t)
             self.assertEqual(self.types[t].get('staff'), staff, t)
-        self.assertEqual(n, 45)   # 0if：多 adult_shop（成人用品店）；0ll-B：多 clinic_unlicensed、clinic_black；fix-v016：多 basement、livehouse
+        self.assertEqual(n, 44)   # v0.1.8 C1：拿掉沒有擺在任何地方的骨場；0if：多 adult_shop（成人用品店）；0ll-B：多 clinic_unlicensed、clinic_black；fix-v016：多 basement、livehouse
         for t in NO_MAP:
             self.assertNotIn('map', self.types[t], t)
             self.assertNotIn('staff', self.types[t], t)
-        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 45)
+        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 44)
 
     def test_hours(self):
         got = {k: t['hours'] for k, t in self.types.items() if 'hours' in t}
@@ -183,7 +184,7 @@ class Blocks(unittest.TestCase):
             self.assertEqual(f['open'], op, (b, m))
         # 網內的區（inner_sea）的街區另由 sea_fixed.py 寫 open: {}（網內的店不打烊，0ct），不在 16.6 的表裡
         have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] != 'inner_sea']
-        self.assertEqual(len(have), 25)   # fix-long T2-33：洗錢攤與兌換攤 +2；0gh：熔爐的軍火檯 +1；0ih：阿蓮雜貨 +1
+        self.assertEqual(len(have), 26)   # v0.1.8 C1：撈貨攤 +1；fix-long T2-33：洗錢攤與兌換攤 +2；0gh：熔爐的軍火檯 +1；0ih：阿蓮雜貨 +1
         net = [(b['id'], m, f['open']) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] == 'inner_sea']
         self.assertEqual(net, [('b_avenue_port', 'F3', {})])
         self.assertEqual(set(have), {(b, m) for b, m, _, _ in OPEN})

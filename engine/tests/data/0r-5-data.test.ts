@@ -27,7 +27,7 @@ const facOf = (block: string, marker: string): Rec | undefined => blocks.get(blo
 /** [範本 id, 大小, 室內, 種類 → 稱呼] */
 const TEMPLATES: Array<[string, [number, number], boolean, Record<string, string>]> = [
   ['map_fac_shop', [9, 6], true, Object.fromEntries(['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store', 'adult_shop'].map((t) => [t, '店員']))],
-  ['map_fac_stall', [7, 5], false, Object.fromEntries(['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard'].map((t) => [t, '攤主']))],
+  ['map_fac_stall', [7, 5], false, Object.fromEntries(['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market'].map((t) => [t, '攤主']))],
   ['map_fac_diner', [9, 6], true, { diner: '老闆' }],
   ['map_fac_bar', [11, 7], true, { club_bar: '調酒師' }],
   ['map_fac_clinic', [9, 7], true, Object.fromEntries(['clinic', 'clinic_unlicensed', 'clinic_black', 'aid_clinic', 'tuning_clinic', 'sanatorium'].map((t) => [t, '醫師']))],
@@ -57,7 +57,7 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
   cyber_shop: { time: M }, electronics_row: { time: M }, apparel_shop: { time: [...M, 'prime'] }, maker_direct: { time: M },
   fan_stall: { time: ['prime', 'late'], weekday: [5] }, black_market: { time: ['prime', 'late'] }, cold_storage: { time: ['late'] },
   gacha_hall: { time: [...M, 'prime', 'late'] }, pawn_shop: { time: [...M, 'prime', 'late'] }, furniture_store: { time: M },
-  used_car_lot: { time: M }, bone_yard: { time: M }, sanatorium: { time: M }, studio: { time: M },
+  used_car_lot: { time: M }, sanatorium: { time: M }, studio: { time: M },
   diner: { time: ['dawn', ...M, 'prime'] }, club_bar: { time: ['prime', 'late'] }, doll_house: { time: ['prime', 'late', 'dawn'] },
   maid_cafe: { time: [...M, 'prime'] }, theater: { time: ['afternoon', 'prime'] }, basement: { time: ['afternoon', 'prime'] }, livehouse: { time: ['afternoon', 'prime'] }, casino: { time: ['prime', 'late'] },
   arena: { time: ['prime', 'late'] }, training_site: { time: [...M, 'prime'] }, cash_exchange: { time: ['prime', 'late'] },
@@ -71,6 +71,7 @@ const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platfo
 const PL = ['prime', 'late']
 const OPEN: Array<[string, string, string, Rec]> = [
   ['b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}],
+  ['b_oldport_night_market', 'F3', 'market_stall', { time: [...M, ...PL] }],   // v0.1.8 C1：夜市晚上跟著開，早上照舊
   ['b_oldport_night_market', 'F4', 'black_market', { time: [...PL, 'dawn'] }],   // fix-long T2-33：蓋住洗錢規則的 20:00～05:00
   ['b_oldport_night_market', 'F5', 'cash_exchange', { time: [...PL, 'dawn'] }],
   ['b_oldport_night_market', 'F6', 'gun_shop', { time: PL }],

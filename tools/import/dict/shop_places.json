@@ -8,7 +8,7 @@
   "facility_to_type": {
     "convenience_store": "convenience_store", "market_stall": "market_stall", "pharmacy": "pharmacy", "gun_shop": "gun_shop",
     "cyber_shop": "cyber_shop", "electronics_row": "electronics_row", "apparel_shop": "apparel_shop", "maker_direct": "maker_direct",
-    "fan_stall": "fan_stall", "black_market": "black_market", "cash_exchange": "cash_exchange", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
+    "fan_stall": "fan_stall", "black_market": "black_market", "cash_exchange": "cash_exchange", "cold_storage": "cold_storage",
     "tape_street": "tape_street", "gacha_hall": "gacha_hall", "adult_shop": "adult_shop", "furniture_store": "furniture_store", "platform_market": "platform_market",
     "pawn_shop": "pawn_shop"
   },

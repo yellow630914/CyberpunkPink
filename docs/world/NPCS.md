@@ -157,7 +157,7 @@
 | 林曉 | `npc_lin_xiao` | citizen | female | 44 | `nightingale` | `kabuki42`／`b_kabuki42_upper` | — |
 | 壁社團社長 | `npc_wall_circle_boss` | citizen | male | 35 | `doujin` | `hive`／`b_hive_tower4` | — |
 | 小鈴 | `npc_xiaoling` | citizen | female | 22 | — | —／— | — |
-| 瑞 | `npc_rui` | citizen | trans_f | 24 | — | —／— | — |
+| 瑞 | `npc_rui` | citizen | trans_f | 24 | — | `kabuki42`／`b_kabuki42_knife_alley` | — |
 | 葵 | `npc_aoi` | citizen | trans_f | 27 | — | `glass_shore`／`b_glass_shore_villas` | — |
 | 艾格尼絲 | `npc_agnes` | citizen | female | 32 | `blackspring` | `glass_shore`／`b_glass_shore_villas` | — |
 | 凌霄 | `npc_lingxiao` | citizen | female | 29 | `kunlun` | `crown`／`b_crown_plaza` | — |
@@ -2695,7 +2695,7 @@
 ### 瑞——轉換療程的病人
 
 - **她是誰**：成年人，性別在轉換中途（暫定 `trans_f`），停在兩副身體之間（QUESTS `rg_unfinished` ②～③）。
-- **鉤子**：`rg_unfinished` ② 被救出，進名冊候選；結局「瑞換完」親密度 +10、成為可招募的改造師助手。
+- **鉤子**：`rg_unfinished` ② 被救出，進名冊候選，之後在刀巷找得到她（14.3 節）；結局「瑞換完」親密度 +10、成為可招募的改造師助手。
 
 ### 葵——轉換療程的病人
 
@@ -3065,7 +3065,7 @@
 | `npc_nova` | 黃金時段 | 到內海撈人 |
 | `npc_axie` | 黃金時段、深夜 | 海鷗出動（任務中，沒寫地點） |
 
-另外四十二個流竄 AI 的殼（`rogue_ai`）住在牆外的群落，由群落功能放（[NPCS](NPCS.md) 8.3、8.4 節），沒有出沒表；`npc_crow`（老鴉）與 `npc_shirayuri`（白百合）只在委託裡登場（具名敵人），沒有 `kind`、`age` 這些欄位，加了出沒表會讓 npc 的欄位檢查要求補欄位，所以不放街上。`npc_mukuge`（槿）也沒有出沒表，但寫了住處：主角認識她之後，她就在櫻町社宅群的街上（[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 5.2 節；v0.1.8）。
+另外四十二個流竄 AI 的殼（`rogue_ai`）住在牆外的群落，由群落功能放（[NPCS](NPCS.md) 8.3、8.4 節），沒有出沒表；`npc_crow`（老鴉）與 `npc_shirayuri`（白百合）只在委託裡登場（具名敵人），沒有 `kind`、`age` 這些欄位，加了出沒表會讓 npc 的欄位檢查要求補欄位，所以不放街上。`npc_mukuge`（槿）也沒有出沒表，但寫了住處：主角認識她之後，她就在櫻町社宅群的街上（[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 5.2 節；v0.1.8）。`npc_rui`（瑞）同一個寫法：在 `rg_unfinished` ② 被救出來（`rg_unfinished_saved`，同時進名冊候選）之後，她在刀巷養身體，黑診所「後巷」就在那條巷子裡；救出來之前哪裡都找不到她（使用者 2026-12-28；v0.1.8）。
 
 ### 14.4 沒寫行程的人：預設規則（暫定）
 
@@ -3073,7 +3073,7 @@
 
 - **有住處（`npc.home`）的人**：住處所在的街區是他的地盤。白天（清晨～下午）在工作的地方：有職業對得上設施的（女僕公會的人在白手套、鎮溺隊在議事堂、黑拳冠軍在黑拳場、記者與主播在萬華鏡街頭棚）放那一間，對不上就站在住處街區的街上；黃金時段與深夜回住處。
 - **夜班的人**（林曉：夜鶯客服中心的夜班主管）整天放在住處街區的街上。
-- **沒有 `home` 的五位**（兔子、狐面、小鈴、瑞、小雛）：兔子與狐面照第 6 節的「在哪」；小鈴照勢力（野良）的地盤；瑞照第 13 節同案的葵（刀巷的黑診所）；小雛（任務轉換補的人偶，不在 1.5 的表裡）放在她工作的琉璃宮。引擎用出沒表第一筆的區當他們的住處。
+- **沒有 `home` 的四位**（兔子、狐面、小鈴、小雛）：兔子與狐面照第 6 節的「在哪」；小鈴照勢力（野良）的地盤；小雛（任務轉換補的人偶，不在 1.5 的表裡）放在她工作的琉璃宮。引擎用出沒表第一筆的區當他們的住處。
 - 週六的同人夜市（高架橋下）照蒲公英與 Min 的寫法：常去同人夜市的人週六黃金時段放在 `br_overpass`。
 
 ### 14.5 星期

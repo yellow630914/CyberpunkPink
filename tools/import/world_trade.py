@@ -2,7 +2,7 @@
 """商店：TRADE 2 → `shop_type`；街區的設施 → `shop`（工單 IMP-30；AUDIT-sliceC S13；import-plan 第 5 節）。
 
 shop_type：dict/shop_types.json（每列是 TRADE 2 的表逐列手轉，notes 說明每個詞怎麼轉；行號由轉換器在 TRADE 2 的表找）。
-  17 列 − 診所（服務）＋ 5 個 `_cash` 變體 ＝ 21 種（含引擎資料原有的 4 種：market_stall、maker_direct、bone_yard、cold_storage，
+  16 列 − 診所（服務）＋ 5 個 `_cash` 變體 ＝ 20 種（含引擎資料原有的 3 種：market_stall、maker_direct、cold_storage，
   以設計書的列重新寫；包裡有 shop_type 時 --fill-legacy 不再補舊的）。
 shop：out/block.json 裡設施種類屬於 dict/shop_places.json facility_to_type 的每一個設施一間店：
   id `s_<街區去掉 b_>_<標記小寫>`、type、name（設施名字）、district、block、facility。

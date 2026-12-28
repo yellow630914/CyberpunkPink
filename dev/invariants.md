@@ -6504,3 +6504,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5027 | 主角以外的人學技能只能在自己的職能裡：主職到 5 階、副職 3 階、第三職 2 階；主角不受限；已經學會的不收回 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
 | 5028 | 請教可以指定在隊上的誰來上課：進度與歷練點算那個人的，沒指定就是主角 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
 | 5029 | 請求的 <input> 只放別的標籤沒有的東西；戰敗前半的說明不和報告的「開頭」打架 | v0.1.8 G8 | `engine/tests/shell/fix-v018-g8-requests.test.ts` |
+| 5030 | 千早線 5d 的正文沒有規格句，規格留在設計備註 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5031 | 「握握手」的說明和規則表的數字一致，不寫另外辦一場 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5032 | 每一種設施都有地方擺（包裡有人用到它的 id） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5033 | 瑞救出來之前哪裡都找不到，救出來之後在刀巷；救她的那一步同時立旗標與進名冊候選 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5034 | 任務點的輿論戰照設計備註寫的回合數打（寫在「輿論戰」前面的也算） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5035 | 夜市碼頭的攤子晚上都開；撈貨攤早上照樣開 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5036 | 店面出事的事件不寫死晚上（週一早上的帳單結完才來） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5037 | 匯入輿論戰的回合數：後面沒寫時，讀「輿論戰」前面寫的 | v0.1.8 C1 | `tools/import/tests/test_v018_c1.py` |

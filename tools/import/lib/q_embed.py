@@ -1087,7 +1087,8 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
             kind = k
             break
     rounds = None
-    m = re.search(r'(\d+|[一二三四五六七八九十]+)\s*回合', seg)
+    # 回合數也會寫在「輿論戰」前面（「短的四回合輿論戰」，v0.1.8 C1）：後面沒寫才看前面
+    m = re.search(r'(\d+|[一二三四五六七八九十]+)\s*回合', seg) or re.search(r'(\d+|[一二三四五六七八九十]+)\s*回合的?短?輿論戰', T)
     if m:
         rounds = _num_zh(m.group(1))
     # 對手

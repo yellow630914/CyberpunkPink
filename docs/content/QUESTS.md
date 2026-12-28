@@ -1647,7 +1647,7 @@
    - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote3`；設 `fx_chihaya_asked3`；失敗：設 `fx_chihaya_asked3`
    - 用人情（`has_favor { dir: owed_to_pc, size: mid }`）：成功：`favor_spend { dir: owed_to_pc, size: mid }`；設 `fx_chihaya_vote3`；設 `fx_chihaya_asked3`
 5d. **女僕是誰的**｜同上｜條件：`fx_chihaya_asked3`；`fx_chihaya_vote1` 或 `fx_chihaya_vote2` 或 `fx_chihaya_vote3`｜kind：`opinion`
-   公會的會堂擠滿了人，三位金章女僕坐在第一排，緋櫻映畫的人架好了鏡頭，緋櫻重工的公關站到鏡頭前。（工單 f7 設計備註：輿論戰〔腳本化，6 回合〕：議題「女僕是誰的」，分數 2；對手緋櫻重工的公關〔`pr_hizakura`〕，強度 1。輿論戰的開場：聲量 2，風向 1。）有 `fc_maids_vote_support`（女僕公會的線 ③ 支持脫離）時開場聲量 +2（照女僕公會的線）。獨立要輿論戰贏了＋至少一票。
+   公會的會堂擠滿了人，三位金章女僕坐在第一排，緋櫻映畫的人架好了鏡頭，緋櫻重工的公關站到鏡頭前。（工單 f7 設計備註：輿論戰〔腳本化，6 回合〕：議題「女僕是誰的」，分數 2；對手緋櫻重工的公關〔`pr_hizakura`〕，強度 1。輿論戰的開場：聲量 2，風向 1。獨立要輿論戰贏了＋至少一票。）有 `fc_maids_vote_support`（女僕公會的線 ③ 支持脫離）時開場聲量 +2（照女僕公會的線）。
    成功：設 `fx_chihaya_free`；歷練點 60。
    失敗：設 `fx_chihaya_stay`；歷練點 60。
 5e. **一票也沒有**｜同上｜條件：`fx_chihaya_asked3`；`flags_none: [fx_chihaya_vote1, fx_chihaya_vote2, fx_chihaya_vote3]`｜kind：`story`

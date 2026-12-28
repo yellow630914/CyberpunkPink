@@ -1326,7 +1326,6 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | **原廠直營** | `maker_direct` | 買；舊品折抵；保固 | 冠冕區的企業大廳、櫻町電器街的織女原廠店 | 白天；只賣市民以上 | [TRADE](../systems/TRADE.md) 第 2 節 |
 | **同人攤** | `fan_stall` | 買、賣；代工 | 高架橋下的同人夜市（週六）；舊港貨櫃場（緋夜祭） | 依日子，黃金時段到深夜 | [TRADE](../systems/TRADE.md) 第 2 節、[LIFE](LIFE.md) 8.1 節 |
 | **黑市** | `black_market` | 買、賣（只收現金）；收贓；情報 | 舊港夜市碼頭（每晚）、熔爐、地下層書店街的黑市倉庫、帶子街的簾子後 | 夜晚；地下層全天 | [TRADE](../systems/TRADE.md) 第 6 節 |
-| **骨場** | `bone_yard` | 挖、賣廢料 | 鏽帶 | 白天 | [TRADE](../systems/TRADE.md) 第 2 節 |
 | **冷庫** | `cold_storage` | 買、賣二手義體（不問來源） | 舊港倉庫區，位置常換 | 深夜 | [TRADE](../systems/TRADE.md) 第 2 節、8.4 節 |
 | **帶子街** | `tape_street` | 買、賣素材與感官帶 | 四十二番街中城段・南 | 白天開一半；夜晚全開 | [TRADE](../systems/TRADE.md) 第 2 節、[MEDIA](../systems/MEDIA.md) 第 2 節 |
 | **扭蛋會館**（含扭蛋攤） | `gacha_hall` | 買（扭蛋） | 櫻町電器街；蜂巢天井市場的義體扭蛋攤 | 上午到深夜 | [TRADE](../systems/TRADE.md) 第 2 節 |
@@ -1427,7 +1426,6 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 當舖 | `pawn_shop` | morning, noon, afternoon, prime, late | — | 上午～深夜 | |
 | 家具行 | `furniture_store` | morning, noon, afternoon | — | 上午～下午 | |
 | 二手車行 | `used_car_lot` | morning, noon, afternoon | — | 上午～下午 | |
-| 骨場 | `bone_yard` | morning, noon, afternoon | — | 上午～下午 | |
 | 療養院 | `sanatorium` | morning, noon, afternoon | — | 上午～下午 | |
 | 片場 | `studio` | morning, noon, afternoon | — | 上午～下午 | |
 | 診所 | `clinic` | — | — | 全天 | 正規的；白天門診，上午～下午以外是夜間急診（使用者 2026-12-09 裁決：正規診所有夜間急診，所以全天開；夜間急診的價格與能做的項目照門診，暫定）；灰色、黑的與無名見下表 |
@@ -1450,6 +1448,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 街區 | 標記 | 名字 | 種類 | `open` | 為什麼 |
 |---|---|---|---|---|---|
 | `b_kabuki42_hotel_slope` | F3 | 藥局 | `pharmacy` | `{}` | 旅館坡那一間全天開（16.1 節） |
+| `b_oldport_night_market` | F3 | 撈貨攤 | `market_stall` | time: morning, noon, afternoon, prime, late | 夜市夜晚開市，這一攤跟著開；白天照市場攤販（阿蟹上午在這裡賣貨，NPCS 14.2；v0.1.8） |
 | `b_oldport_night_market` | F4 | 洗錢攤 | `black_market` | time: prime, late, dawn | 洗錢 20:00～05:00（TRADE 7），開的時段要蓋住它（工單 fix-long T2-33） |
 | `b_oldport_night_market` | F5 | 現金晶片兌換 | `cash_exchange` | time: prime, late, dawn | 同上，同一個據點 |
 | `b_oldport_night_market` | F6 | 二手武器攤 | `gun_shop` | time: prime, late | 夜市碼頭的攤，照夜市開（16.1 節的「熔爐只開夜晚」說的是要地裡的，⚠ 暫定） |
@@ -1574,7 +1573,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 範本 | `map` id | 大小 | 給哪些種類 | 顧店的稱呼 `staff` | 室內 |
 |---|---|---|---|---|---|
 | 店面 | `map_fac_shop` | 9×6 | `convenience_store`、`pharmacy`、`gun_shop`、`cyber_shop`、`apparel_shop`、`maker_direct`、`pawn_shop`、`electronics_row`、`gacha_hall`、`tape_street`、`furniture_store`、`adult_shop` | 店員 | 是 |
-| 攤位 | `map_fac_stall` | 7×5 | `market_stall`、`fan_stall`、`black_market`、`cold_storage`、`platform_market`、`bone_yard` | 攤主 | 否 |
+| 攤位 | `map_fac_stall` | 7×5 | `market_stall`、`fan_stall`、`black_market`、`cold_storage`、`platform_market` | 攤主 | 否 |
 | 餐館 | `map_fac_diner` | 9×6 | `diner` | 老闆 | 是 |
 | 夜店與酒吧 | `map_fac_bar` | 11×7 | `club_bar` | 調酒師 | 是 |
 | 診所 | `map_fac_clinic` | 9×7 | `clinic`、`clinic_unlicensed`、`clinic_black`、`aid_clinic`、`tuning_clinic`、`sanatorium` | 醫師 | 是 |
