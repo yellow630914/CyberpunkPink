@@ -6,7 +6,7 @@ import { pathTierOf } from '../../src/core'
 import { mediaTier } from '../../src/features/channel'
 import { idolTier, idolView, isIdol } from '../../src/features/idol'
 import { rosterCap } from '../../src/features/roster/model'
-import { pcFaceTier } from '../../src/features/away'
+import { faceTierOf } from '../../src/features/away'
 import { epOf } from '../../src/features/opinion'
 import { commitChanges, packGame } from '../helpers/0cs-pack'
 
@@ -41,7 +41,7 @@ describe('主角學的路數（裝著招牌才算）', () => {
   it('不變式 4501：掮客樹：名冊容量與派人外出都加人面的階', () => {
     const none = packGame(26)
     const g = learned('fixer', 20)
-    expect(pcFaceTier(g.k, g.state, { face: { path: 'fixer', tree: '人面' } } as Parameters<typeof pcFaceTier>[2])).toBe(1)
+    expect(faceTierOf(g.k, g.state, g.state.pc, { face: { path: 'fixer', tree: '人面' } })).toBe(1)
     expect(rosterCap(g.k, g.state)).toBe(rosterCap(none.k, none.state) + 2)
   })
 

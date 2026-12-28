@@ -68,7 +68,7 @@ const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))
   .filter((r) => r.npc)
   .map((r) => ({ ...r, why: r.info.block ?? recruitFarWhy(r.id, r.npc!.name, e.people.nearby(), e.people.whereNow(r.id)) ?? r.info.far })))
-const free = computed(() => view.value.cap - view.value.size)
+const free = computed(() => Math.max(0, view.value.cap - view.value.size))
 /** 離隊／歸隊（0kv-B）：用引擎的召集（和委託召集頁同一個 muster）：隊伍與同行整份交給引擎，只改這一個人；能不能由引擎的 musterBlocks 說了算，灰鈕寫它的原因 */
 const crewBusy = ref(false)
 const crewPlan = (id: string, join: boolean): { party: string[]; tag: string[] } => crewAfter(e.fixer.party(), e.state.pc, view.value.tagalong, id, join)

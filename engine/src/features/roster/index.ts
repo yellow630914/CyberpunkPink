@@ -20,7 +20,7 @@
 //   候補  k.battle.bench：名冊上不在這一場裡的人；沒空的列出來帶原因（blocks）
 //   狀態  state.ext.roster：{ members, tagalong, candidates, thinking }（形狀見 model.ts）
 // 報告：roster.join、roster.leave、roster.muster、roster.weekly（連續沒召集的忠誠）、roster.pay（改出場費或週薪）；招募走行動 npc_recruit。
-// 對外：muster、join、leave、setPay、recruitInput、recruitDc、recruitBlock、feeOf、payOf、weeklyPay、rosterCap、capOf（主角現在的容量：讀衍生數值 roster_cap）、rosterView、candidatesOf、availability。
+// 對外：muster、join、leave、setPay、recruitInput、recruitDc、recruitBlock、feeOf、payOf、weeklyPay、rosterCap、capOf（現在的容量：主角的衍生數值 roster_cap，人面與人脈看隊上最高的一個）、rosterView、candidatesOf、availability。
 //
 // 沉溺到 100（M4-followups；NPC_SYSTEM 10.6 節）：每週結帳（time.passed）時，名冊上的人自己的沉溺到 100 就離開（原因 sunk，旗標 sunk_away:<npc>）；
 // 主角看起來的沉溺到 100（藏著的時候，這一週被召集過的人各擲一次看穿，hide 問 scan.person）：忠誠 70 以下離開（pc_sunk）、親密度 80 以上而且自己沉溺 40 以上的跟著走

@@ -6547,3 +6547,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5070 | 沒指名時先看哪一位中間人 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
 | 5071 | 沒有出沒表、有住處的人，認識之後不看名單 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
 | 5072 | 寫正文時留在內海外面的隊友記在報告上，重寫照它 | v0.1.8 R1；dev/adr/0148 | `engine/tests/shell/fix-v018-r1-outside.test.ts` |
+| 5073 | 名冊容量：多出來的位子看隊上最高的一個，不加總 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5074 | 派工：人面與派工網看隊上合計最高的一個；派出去的人不在隊上，自己的不算；預覽和結算同一份 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5075 | 輔助面的擲骰看隊上最高的一個；召集的成功率和結算同一份 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5076 | 黑市門路：在黑市賣東西 +10% 看隊上最高的一個；買與別的店不變；貨架、背包、結帳同一個價錢 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |

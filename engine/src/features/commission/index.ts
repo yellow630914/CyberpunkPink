@@ -103,7 +103,7 @@ const FACE_KINDS: readonly string[] = Object.values(FACE_ACTIVITY)
 export const commissionFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
-    // 衍生數值：輔助面擲骰的加值（問主角；基礎 0，共鳴與裝備加 provider：掮客共鳴 5 的 +2，M7-skill-keys K5）。已經有人定義就用它的
+    // 衍生數值：輔助面擲骰的加值（問隊上最高的一個；基礎 0，技能、共鳴與裝備加 provider：人面的 +1、掮客共鳴 5 的 +2，M7-skill-keys K5）。已經有人定義就用它的
     if (!k.stats.hasStat(AUX_ROLL)) k.stats.defineStat({ id: AUX_ROLL, owner: OWNER, name: '輔助面擲骰', base: () => 0 })
     // 事件效果 commission_link（M7-engine-C，AUD-E13）：委託副本內的事件給連動或「這一趟」輿論戰的開場加減
     registerLinkEffect(k)
