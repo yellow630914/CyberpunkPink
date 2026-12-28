@@ -9,7 +9,8 @@
 寫法（ENEMIES 2.1、DATA 6.1）：`named: true`、`base` 指一個制式兵種，只寫和它不同的欄位；數值不寫絕對數字，設計書沒寫的沿用 base（暫定）。
  - 強度係數：引擎對 `named` 的精英與首領預設 ×1.3、少於四人的對決照對決的修正（engine/src/features/enemies/stats.ts），所以只有傳奇人物寫 `strength: 2`。
  - 「武器：」（只有內海的）：base 只在現實出場、沒有構裝的，寫這一條才進得了內海 → `constructs`（fix-v017）。
- - 「感載再 ×0.8」：在 base 的感載倍率上再乘（引擎的 mods 整組蓋掉 base 的，所以 base 的防護、RAM 等一起寫上；fix-v017 F21）。
+ - 強度係數寫「×1.75」這種（只有傳奇人物；2 以外的倍率 v0.1.8 T2）就照寫的；「×1.3」是具名的預設，不寫進資料。
+ - 「感載再 ×0.8」「生命再 ×0.7」：在 base 的倍率上再乘；「命中再 −2」「護甲再 −2」：在 base 的加減上再加（引擎的 mods 整組蓋掉 base 的，所以 base 的防護、RAM 等一起寫上；fix-v017 F21、fix-v018 T2）。
  - 招牌行動寫 `{ name, text }`（還沒轉成技能的敘述）；「沿用 base」「照 base」的帶 base 的原句；寫不成名字加說明的句子收進「（原文備註）」一筆，不丟。
  - 輿論戰的具名對手（戰場是輿論、base 是 pr_…）不在這裡：它們是 pr_opponent 的內容（IMP-14、IMP-49）。
  - 戰敗事件寫「自訂」「考核」「織女的預設」的，沒有對應的戰敗事件可指：不寫 `defeat`，沿用 base 的（暫定；列進 unresolved）。
@@ -44,6 +45,7 @@ CFG = json.load(open(os.path.join(HERE, 'dict', 'enemy_named.json'), encoding='u
 ROMAN = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5}
 RANK = {'雜兵': 'minion', '精英': 'elite', '首領': 'boss'}
 MODE = {'capture': 'capture', 'lethal': 'lethal', 'neural': 'neural'}
+NAMED_STRENGTH = 1.3   # 具名精英與首領的預設強度（引擎自己乘）
 KINDS = ('human', 'unbridged', 'machine', 'vehicle', 'mech', 'mascot', 'lace', 'program')
 PREFER_VALUES = set(schema.load_schema('enemy')['properties']['ai']['properties']['prefer']['enum'])   # weakest、overloaded、leader、nearest、netrunner、bridged
 
@@ -123,6 +125,23 @@ def parse_defeat(cell: str):
     if c in ('—', '-', '不適用', ''):
         return None, None
     return None, f'戰敗「{c[:40]}」沒有對應的戰敗事件'
+
+
+def retune(text: str, base: dict) -> dict | None:
+    """任務段寫的「感載再 ×N」「生命再 ×N」「命中再 −N」「護甲再 −N」→ 疊在 base 的 mods 上的整組；一項都沒寫是 None。"""
+    mods = dict(base)
+    hit = False
+    for word, key in (('感載', 'load'), ('生命', 'hp')):
+        m = re.search(word + r'再 ×(\d+(?:\.\d+)?)', text)
+        if m:
+            mods[key] = round(float(mods.get(key, 1)) * float(m.group(1)), 3)
+            hit = True
+    for word, key in (('命中', 'attack'), ('護甲', 'armor')):
+        m = re.search(word + r'再 −(\d+)', text)
+        if m:
+            mods[key] = mods.get(key, 0) - int(m.group(1))
+            hit = True
+    return mods if hit else None
 
 
 def parse_base(cell: str):
@@ -441,8 +460,10 @@ def build() -> dict:
         if mode_cell in MODE:
             e['mode'] = MODE[mode_cell]
         coef = pick(r, '係數與點數')
-        if coef.startswith('×2'):
-            e['strength'] = 2
+        cm = re.match(r'×(\d(?:\.\d+)?)', coef)
+        if cm and float(cm.group(1)) != NAMED_STRENGTH:
+            v = float(cm.group(1))
+            e['strength'] = int(v) if v == int(v) else v
         # 戰敗
         dv, why = parse_defeat(pick(r, '戰敗事件'))
         if dv:
@@ -486,10 +507,8 @@ def build() -> dict:
                 mods = dict(b.get('mods') or {})
                 mods['sink'] = int(sm.group(1))
                 e['mods'] = mods
-            lm = re.search(r'感載再 ×([\d.]+\d)', rec['text'])
-            if lm:
-                mods = dict(e.get('mods') or b.get('mods') or {})
-                mods['load'] = round(float(mods.get('load', 1)) * float(lm.group(1)), 3)
+            mods = retune(rec['text'], e.get('mods') or b.get('mods') or {})
+            if mods is not None:
                 e['mods'] = mods
         else:
             note('approx', name, r['_line'], name, '名單有、任務線的「具名敵人」段沒寫：只轉名單的欄位，樣子、招牌行動與 AI 沿用 base（暫定）')

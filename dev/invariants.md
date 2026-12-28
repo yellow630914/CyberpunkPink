@@ -6486,3 +6486,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5009 | 任務點的 foes 每一組可以寫 grade（1～5），開戰照寫的算；沒寫照舊；內海照人數縮減後留下的保留自己的等級 | v0.1.8 S4 | `engine/tests/studio/fix-v018-s4-designer-foes.test.ts` |
 | 5010 | 設計師的請求寫得出敵人是哪個勢力的、一個人打得過幾個、打輸先接敵方自己的戰敗事件 | v0.1.8 S4 | `engine/tests/studio/fix-v018-s4-designer-foes.test.ts` |
 | 5011 | 輿論戰被帶走之後，戰敗畫面的「回到這個階段開始時」也退回帶進牌庫的料，連做幾次不會越退越多 | v0.1.8 S4 | `engine/tests/features/fix-v018-s4-defeat-stage-refund.test.ts` |
+| 5012 | 具名敵人段寫的「生命再／感載再 ×N、命中再／護甲再 −N」疊在 base 的 mods 上，base 其他的一起留著；一項都沒寫就不寫 mods | v0.1.8 T2 | `tools/import/tests/test_imp50.py` |
+| 5013 | 調低的具名敵人只蓋掉寫到的那幾項，base 其他的 mods 留著；招牌行動一條都沒有拿掉 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
+| 5014 | 師姐那一張委託是 II 級，報酬與檢定跟著等級走；內海下載的最後一段守門的是雜兵 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
+| 5015 | 名單「係數與點數」寫的倍率照寫的進資料（不只認 ×2）；沒調的傳奇人物照舊 ×2 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
