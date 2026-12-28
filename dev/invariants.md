@@ -6375,7 +6375,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4898 | 任務設計師的草稿是純資料，讀回來組得出同一條任務線；不存目錄、請求紀錄與服務商的原話；讀不懂是 null，不丟錯 | dev/work/quest-designer-v2.md 第 4 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
 | 4899 | 任務設計師的介紹照進行中那一局的沉溺與旗標判斷揭露了沒；沒有局當成還沒揭露；揭露了的成人條目，沒選題材標籤照樣不送 | dev/work/quest-designer-v2.md 6.1 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
 | 4900 | 沒給 `series` 時，任務設計師的請求和第一版一字不差（`<input>` 只留 `stage`、`adult`、`keys`）；給了只多 `<series>` 那一段與它的規則 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
-| 4901 | 系列設計師登記成工具任務、標 `unlisted`：AI 工坊的提示詞不列它，任務設計師的段落也不列 `series` | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4901 | 系列設計師登記成工具任務：AI 工坊的提示詞與模型設定列得出它，任務設計師的段落也列 `series` | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
 | 4902 | 系列設計師三個階段各送自己的段落與規則；輸出格式全部必填、沒有聯集、id 不寫成 enum；成人的欄位只在選了題材標籤時有；大綱的字寫名字，不寫 id | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
 | 4903 | 假的服務商照請求裡的字交得出合格的稿（任務 0～3 件、事件 0～6 件、成人與否）；驗不過時帶著錯誤重送，最多 2 次；AI 關著時交 null | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
 | 4904 | 系列人物的檢查只看格式：代號、性別、18 歲以上、街區與設施查得到、件數上限；不掃字、不夾值，交回的值原樣 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
@@ -6404,7 +6404,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4927 | 新內容有套不上的筆：先列出來、什麼都不換，再按一次才套；改了選擇就重新來過 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
 | 4928 | 包蓋掉的內建人物變成角色之後，改內容、拿掉、再套回去：屬性與基本功只照內建的補一次 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
 | 4929 | 換包之後套得上、存檔讀得回來、常開的視窗都畫得出來；認識的人還在，任務進度收進 orphans | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
-| 4930 | 系列設計的入口用一個開關擋著；單條任務設計不受影響 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4930 | 任務清單上單條任務與系列設計兩個入口都在 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4931 | 系列設計五步走完：畫面只編排，請求照引擎的順序送 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4932 | 改大綱不用重叫 AI；加一件只跑那一件 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4933 | 只重寫任務的一部分；沒寫成時原本的稿還在 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |

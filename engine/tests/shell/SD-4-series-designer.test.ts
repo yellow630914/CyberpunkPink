@@ -85,17 +85,17 @@ describe('不變式 4900：沒給 series 時，任務設計師的請求和第一
   }
 })
 
-describe('不變式 4901：系列設計師登記成工具任務，還沒接畫面時 AI 工坊與模型設定都看不到', () => {
+describe('不變式 4901：系列設計師登記成工具任務，AI 工坊與模型設定都列得出來', () => {
   it('登記的樣子', () => {
-    expect(game.tasks.get(SERIES_DESIGNER_TASK)).toMatchObject({ owner: 'shell', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: 2, unlisted: true })
+    expect(game.tasks.get(SERIES_DESIGNER_TASK)).toMatchObject({ owner: 'shell', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: 2 })
     expect(SERIES_DESIGNER_CHAIN).toBe('designer')
   })
-  it('promptsCtx 不列它；任務設計師的段落也不列 series', () => {
+  it('promptsCtx 列它；任務設計師的段落也列 series', () => {
     const ctx = promptsCtx(game)
-    expect(ctx.tasks.has(SERIES_DESIGNER_TASK)).toBe(false)
-    expect(ctx.targets.has(SERIES_DESIGNER_TASK)).toBe(false)
-    expect(promptTree(ctx).flatMap((g) => g.keys)).not.toContain(SERIES_DESIGNER_TASK)
-    expect(ctx.tasks.get('quest_designer')!.sections).toEqual(['role', 'framework', 'outline', 'nodes', 'rewards', 'adult', 'rewrite', 'execution', 'negative'])
+    expect(ctx.tasks.has(SERIES_DESIGNER_TASK)).toBe(true)
+    expect(ctx.targets.has(SERIES_DESIGNER_TASK)).toBe(true)
+    expect(promptTree(ctx).flatMap((g) => g.keys)).toContain(SERIES_DESIGNER_TASK)
+    expect(ctx.tasks.get('quest_designer')!.sections).toEqual(['role', 'framework', 'outline', 'nodes', 'rewards', 'adult', 'series', 'rewrite', 'execution', 'negative'])
   })
 })
 

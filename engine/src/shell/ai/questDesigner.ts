@@ -907,7 +907,7 @@ export function registerQuestDesignerTask(tasks: TaskRegistry): void {
           { id: 'nodes', text: NODES_RULES, when: 'nodes', stable: true },
           { id: 'rewards', text: REWARDS_RULES, when: 'rewards', stable: true },
           { id: 'adult', text: ADULT_RULES, when: 'adult', stable: true },
-          { id: 'series', text: SERIES_RULES, when: 'series', stable: true, unlisted: true },
+          { id: 'series', text: SERIES_RULES, when: 'series', stable: true },
           REWRITE_SECTION,
         ],
         execution: EXECUTION, negative: NEGATIVE,

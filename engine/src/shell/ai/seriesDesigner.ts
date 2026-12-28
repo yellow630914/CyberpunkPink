@@ -10,7 +10,6 @@
 // - AI 不寫 id、旗標、條件，只寫大綱裡的代號（key）、先後、內容與數字；接線在 studio/designer/series（SD-6）。
 // - 不夾值、不掃字（最高準則）：只擋格式與引用。唯一的年齡規則是現有的那一條：人物是成年人（18 以上）。玩家寫的需求原樣送。
 // - 成人：玩家選了題材標籤才走成人路由、送 adult 那一段，格式才有 adult_notes（人物）與 scene（事件的選項）；沒選時連那一格都沒有。
-// - 還沒接畫面（SD-7）：unlisted，AI 工坊與模型設定先不列。
 // 跑法：Game.prompts.run(SERIES_DESIGNER_TASK, input, { chain: SERIES_DESIGNER_CHAIN, adult: isAdultDesign(input.settings), previousError? })。
 
 import { isRecord } from '../../core/util/sanitize'
@@ -700,7 +699,6 @@ function checkOf(p: Problems, cat: Catalog, v: unknown, where: string): boolean 
 export function registerSeriesDesignerTask(tasks: TaskRegistry): void {
   const task: TaskDef<SeriesDesignerInput, SeriesDesignerOut | null> = {
     id: SERIES_DESIGNER_TASK, owner: 'shell', name: '系列設計師', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: QUEST_DESIGNER_RETRIES,
-    unlisted: true,
     prompt: {
       sections: ruleSections({
         role: ROLE, framework: FRAMEWORK,

@@ -649,7 +649,7 @@ export class Game {
     registerPromptReviewTask(tasks)
     // 任務設計師（dev/adr/0125；世界編輯器「任務」類的「請 AI 起草一條」；studio/designer 用 Game.prompts.run 跑，chain 是 designer）
     registerQuestDesignerTask(tasks)
-    // 系列設計師（dev/adr/0141；還沒接畫面，unlisted）
+    // 系列設計師（dev/adr/0141；世界編輯器「任務」類的「請 AI 起草一個系列」）
     registerSeriesDesignerTask(tasks)
     return tasks
   }

@@ -21,8 +21,6 @@ import { DRAFT, PACK } from '../commission/fixtures'
 import SeriesDesignPanel from '../../src/components/editor/SeriesDesignPanel.vue'
 import EntryList from '../../src/components/editor/EntryList.vue'
 
-const gate = vi.hoisted(() => ({ open: true }))
-vi.mock('../../src/lib/seriesGate', () => ({ get SERIES_DESIGN_OPEN() { return gate.open } }))
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 vi.setConfig({ testTimeout: 300_000 })
 
@@ -81,23 +79,14 @@ async function written(o: Opened): Promise<void> {
 const mine = (ed: Rec, kind: string): Rec[] => ed.pack.content?.[kind] ?? []
 const tasksOf = (fake: FakeProvider): string[] => [...fake.requestsFor('series_designer'), ...fake.requestsFor('quest_designer')].map(r => String(inputOf<Rec>(r).stage))
 
-describe('不變式 4930：入口用一個開關擋著；單條任務設計不受影響', () => {
-  it('關著：任務清單只有「請 AI 起草一條」；打開才有「請 AI 起草一個系列」', async () => {
+describe('不變式 4930：任務清單上「請 AI 起草一條」和「請 AI 起草一個系列」都在', () => {
+  it('兩個入口', async () => {
     const { ed, pinia } = await browser().open()
     ed.setCategory('quests' as never)
     ed.setKind('quest')
-    gate.open = false
-    const off = await render(pinia, EntryList)
-    gate.open = true
-    const on = await render(pinia, EntryList)
-    expect(off).toContain('請 AI 起草一條')
-    expect(off).not.toContain('請 AI 起草一個系列')
-    expect(on).toContain('請 AI 起草一個系列')
-  })
-
-  it('實際的開關是關著的（v0.1.7 發版之後才打開）', async () => {
-    const real = await vi.importActual<Rec>('../../src/lib/seriesGate')
-    expect(real.SERIES_DESIGN_OPEN).toBe(false)
+    const html = await render(pinia, EntryList)
+    expect(html).toContain('請 AI 起草一條')
+    expect(html).toContain('請 AI 起草一個系列')
   })
 })
 
