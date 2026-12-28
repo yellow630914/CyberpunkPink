@@ -122,6 +122,8 @@ interface SubscriptionLine {
   amount: number
   order: number
   pay: 'cred'
+  /** 這一件還沒補繳的授權費（lock.owed）；沒有不寫。帳單照它擋「先還債」（v0.1.8 G4） */
+  owed?: number
 }
 
 /** 主角身上的授權費，每一件一行。金額是 0 的不出。 */
@@ -134,7 +136,7 @@ export function subscriptionLines(k: Kernel, state: GameState): Array<Subscripti
     if (lock?.kind !== 'subscription') continue
     const amount = weeklyOf(k, piece, lock)
     if (amount <= 0) continue
-    out.push({ uid: piece.uid, id: `${SUBSCRIPTION_PREFIX}${piece.uid}`, name: `${pieceName(k, piece)}授權費`, kind: 'due', amount, order: SUBSCRIPTION_ORDER, pay: 'cred' })
+    out.push({ uid: piece.uid, id: `${SUBSCRIPTION_PREFIX}${piece.uid}`, name: `${pieceName(k, piece)}授權費`, kind: 'due', amount, order: SUBSCRIPTION_ORDER, pay: 'cred', ...(lock.owed > 0 ? { owed: lock.owed } : {}) })
   }
   return out
 }
@@ -528,6 +530,34 @@ export function scanAnswer(k: Kernel, state: GameState, actor: ActorId): { cyber
   return { ...(items.length > 0 ? { cyber: { count: items.length, items } } : {}), ...(noBreaker ? { breaker: false as const } : {}) }
 }
 
+/**
+ * 欠的付掉（補繳，或帳單欠的簽成契約）：paid 是哪一件付了多少。付清的那一件解鎖（壞掉的還是壞的，照舊要修）；
+ * 付完之後沒有任何一件還欠著，因為別件欠款而一起鎖住的（off.group）也解開，freed 是它們的 uid。
+ */
+export function piecesPaid(pieces: readonly CyberPiece[], paid: ReadonlyMap<string, number>): { pieces: CyberPiece[]; freed: string[] } {
+  const next = pieces.map((p): CyberPiece => {
+    const amount = paid.get(p.uid)
+    const lock = readLock(p.lock)
+    if (amount === undefined || !lock) return p
+    const owed = Math.max(0, lock.owed - amount)
+    const out: CyberPiece = { ...p, lock: lockWritten(p.lock, { ...lock, owed }) }
+    if (owed === 0 && isLocked(out)) delete out.off
+    return out
+  })
+  if (next.some((p) => (readLock(p.lock)?.owed ?? 0) > 0)) return { pieces: next, freed: [] }
+  const freed: string[] = []
+  return {
+    pieces: next.map((p) => {
+      if (p.off?.group !== true) return p
+      const { off: _off, ...rest } = p
+      void _off
+      freed.push(p.uid)
+      return rest as CyberPiece
+    }),
+    freed,
+  }
+}
+
 type AnyHook = (name: string, owner: string, fn: (payload: never) => unknown) => void
 
 /** 掛上掛點：帳單、戰敗、掃橋（別的功能宣告的掛點用名字掛，沒有人問也不會壞）。 */
@@ -536,6 +566,12 @@ export function installLockHooks(k: Kernel): void {
   on('bill.collect', OWNER, (({ state }: { state: GameState }) => {
     const lines = subscriptionLines(k, state).map(({ uid: _uid, ...line }) => ({ ...line, owner: OWNER }))
     return lines.length > 0 ? lines : undefined
+  }) as never)
+  // 帳單欠的簽成債務契約：寫進契約的授權費不再另外要補繳（v0.1.8 G4）
+  on('bill.signed', OWNER, (({ state, parts }: { state: GameState; parts: Array<{ id: string; owner: string; amount: number }> }) => {
+    const pc = state.pc
+    const paid = new Map(parts.filter((x) => x.owner === OWNER && x.amount > 0 && x.id.startsWith(SUBSCRIPTION_PREFIX)).map((x) => [x.id.slice(SUBSCRIPTION_PREFIX.length), x.amount]))
+    return pc && state.actors[pc] && paid.size > 0 ? [writePieces(state, pc, piecesPaid(cyberOf(state, pc), paid).pieces)] : undefined
   }) as never)
   on('defeat.gear', OWNER, (({ effect }: { effect: Effect }) => (GEAR_EFFECTS.includes(effect.kind) ? true : undefined)) as never)
   on('scan.person', OWNER, (({ state, actor }: { state: GameState; actor: ActorId }) => scanAnswer(k, state, actor)) as never)

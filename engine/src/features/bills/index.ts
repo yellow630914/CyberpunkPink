@@ -6,12 +6,13 @@
 //
 // 接上核心的地方：
 //   內容  bill_rule（id: default，蓋掉內建的規則數字；格式見 model.ts 的 BillRules）
-//   掛點  bill.collect、bill.settled（這個功能宣告，型別在 settle.ts；別的功能直接 hooks.on，不 import 這裡）
+//   掛點  bill.collect、bill.settled、bill.signed（這個功能宣告，型別在 settle.ts；別的功能直接 hooks.on，不 import 這裡）。
+//         bill.signed：帳單欠的簽成債務契約時，各功能自己也記著的欠款（BillLine 的 behind、owed）一起清（v0.1.8 G4）
 //   掛鉤  time.passed（順序 10）：週一 06:00 的結算、週日 20:00 的提醒；人在副本裡（commission 活動進行中）先記成到期，出來之後的下一次才結（G3）
 //         report.before（補繳銷帳之後還清了：欠繳歸零、解鎖）；save.loaded（舊存檔的欠繳週數對齊住處記的；v0.1.7 F26）
-//   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 的補繳房租用）、bills.repay（玩家一次還清一筆債）
+//   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 補繳房租、cyberware 補繳授權費用）、bills.repay（玩家一次還清一筆債）
 //   效果  bill：{ item, amount }（這一週那一項加減，不超過那一項的一半）或 { name, amount, weeks, pay }（加一個新的項目）；
-//         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）；
+//         grace：{ item, days }（寬限，最多 7 天，至少撐過下一次週一結帳）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）；
 //         debt_contract：{}（把帳單欠的全部簽成一份債務契約，帳單這一邊銷掉；回收員事件的「簽字」用）
 //   條件  bill_overdue { min }：欠繳週數不少於 min（預設 1）
 //   掛點（導演宣告的）director.bind：回收員那一件的 $debt 是現在真的欠多少
@@ -29,7 +30,7 @@
 import type { Change, Condition, Effect, EffectCtx, EffectStepCtx, Feature, GameState, Kernel } from '../../core'
 import { clone, effectLevel, formatAmount, isSafeInt, moneyCap, toMinutes } from '../../core'
 import type { Debt, ExtraItem, PayWith, Pool } from './model'
-import { EXT, OWNER, PAY_WITH, RECOVERY_EVENT, RULE_KIND, WEEKS_MAX, billRules, currentLines, debtPayOf, isText, owedTotal, readBills, ruleProblems, weeksText } from './model'
+import { EXT, OWNER, PAY_WITH, RECOVERY_EVENT, RULE_KIND, WEEKS_MAX, billRules, currentLines, debtPayOf, isText, nextMondayMinutes, owedTotal, readBills, ruleProblems, weeksText } from './model'
 import { bound, paidOff, repairOverdue, signDebt, weeklyDrafts } from './settle'
 import { pendingAnswer } from './pending'
 
@@ -54,6 +55,8 @@ const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${-n}`)
 
 // 變更的摘要寫名稱（待修 0al）：帳單項目照這一週的項目表（效果的摘要同一個找法），勢力照內容的 name；查不到退回 id
 const lineName = (k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeRules'>, state: GameState, id: string): string => currentLines(k, state).find((l) => l.id === id)?.name ?? id
+/** 下一次要結的那個週一（總分鐘）：人在副本裡記著還沒結的先算（和 billPreview 同一個算法）。 */
+const nextBill = (k: Pick<Kernel, 'timeRules'>, state: GameState): number => readBills(state).due[0] ?? nextMondayMinutes(k, state)
 const factionName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<{ id: string; name?: string }>('faction', id)?.name ?? id
 
 export const billsFeature: Feature = {
@@ -99,7 +102,7 @@ export const billsFeature: Feature = {
       },
       describe: (c, s) => `帳單寬限：${lineName(k, s, c.item)}`,
     })
-    // 銷帳（M5 收尾修正批；home 補繳房租用）：別的功能自己把欠的錢付清了，這裡把累積的欠款扣掉同一個數，下一週付清時才不會把它又轉成債（重複收）。
+    // 銷帳（M5 收尾修正批；home 補繳房租、cyberware 補繳授權費用）：別的功能自己把欠的錢付清了，這裡把累積的欠款扣掉同一個數，下一週付清時才不會把它又轉成債（重複收）。
     // 已經併成債的（merged）：欠款不夠扣的部分從那幾筆債的本金扣，扣完的那筆拿掉（補繳了房租，同一筆錢不再留在債裡；v0.1.7 F26）。事件給的債不動。
     // 銷完沒有欠的了，欠繳週數歸零與解開鎖住的東西由 report.before 的 paidOff 接（v0.1.7 F26）。
     k.changes.register<Change & { amount: number }>({
@@ -231,8 +234,9 @@ export const billsFeature: Feature = {
         const max = billRules(k).grace_max_days
         return e.days > max ? { effect: { ...e, days: max }, note: { from: e.days, to: max, limit: max, notice: `寬限最多 ${max} 天。` } } : { effect: e }
       },
-      toChanges: (e, ctx) => [{ op: 'bills.grace', item: e.item, until: toMinutes(ctx.state.time) + e.days * 1440 }],
-      describe: (e, ctx) => `帳單：${currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? '這一項'} 寬限 ${e.days} 天`,
+      // 週一來討債、談成三天，星期四就過了，下一個週一照收：所以至少撐到下一次要結的那個週一（人在副本裡記著還沒結的也算；v0.1.8 G4）
+      toChanges: (e, ctx) => [{ op: 'bills.grace', item: e.item, until: Math.max(toMinutes(ctx.state.time) + e.days * 1440, nextBill(k, ctx.state)) }],
+      describe: (e, ctx) => `帳單：${currentLines(k, ctx.state).find((l) => l.id === e.item)?.name ?? '這一項'} ${toMinutes(ctx.state.time) + e.days * 1440 < nextBill(k, ctx.state) ? '寬限到下一次週一結帳' : `寬限 ${e.days} 天`}`,
     })
 
     // debt 是併債與事件資料用的內部效果，不在 EVENTS 2.4 的清單裡：AI 與玩家要的結果不能用（ai: false）

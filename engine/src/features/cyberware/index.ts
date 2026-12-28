@@ -20,7 +20,7 @@
 //         行動 cyber_pump、效果 op implant_install（戰地手術）、戰鬥結束時寫回（battle.ts）；重的重創（狀況 wound_head、wound_limb）讓眼／腦與手臂／腿的一件失效（cyberLive，讀的時候算）；
 //         規則表多 pump_doses（藥泵一座幾劑）、set_bonus（原廠全套的套裝加成：牌子 → 被動效果）；設計圖多讀 implant_kind（失效與超頻的種類）
 //   授權鎖  成品資料的 lock { kind: 'subscription' | 'contract', holder?, weekly?, owed? }；鎖住是那一件的 off: { why: 'lock' }（有 until 的到時間自己解開）；
-//         掛點 bill.collect／bill.settled（訂閱的每週費用；沒付成就鎖、欠的記進 owed）、defeat.gear（三個效果回答 true）、scan.person（掃橋讀到的義體）；
+//         掛點 bill.collect／bill.settled（訂閱的每週費用；沒付成就鎖、欠的記進 owed；補繳時發 bills.writeoff 銷帳）、bill.signed（欠的簽進債務契約就清掉）、defeat.gear（三個效果回答 true）、scan.person（掃橋讀到的義體）；
 //         效果 cyber_install、cyber_take、cyber_lock、cyber_unlock（內建的來源才收，ai: false）；二手的義體裝上時加殘響、可能種下惡意韌體（效果 malware，有人註冊才）；
 //         規則表多 subscription_rate、crack_dc_bonus、crack_hostility、unlock_bonus、used_malware、repair_fee、repair_dc、repair_home_level；條件 cyber 多 tattoo、faction（光紋刺青）
 //   授權鎖（0es、0ie；license.ts）  掛點 trade.license（features/trade 宣告）：買帶授權鎖的義體成品一律照售價買下，回答買到的那一件要掛的鎖（訂閱鎖：每週授權費＝售價 × subscription_rate；沒付就所有有授權鎖的件一起鎖，付清欠款解鎖）；沒有買法的選擇

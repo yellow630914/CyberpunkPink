@@ -4,8 +4,8 @@
 
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, crossings, effectCtx, formatAmount, fromMinutes, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
-import type { BillLine, Debt, PlanLine, Pool, SettledLine, WeekPlan } from './model'
-import { RECOVERY_EVENT, RECOVERY_POINT, STEPS, STEP_TEXT, billPreview, billRules, collectLines, currentLines, owedTotal, planWeek, readBills, weekOf, writeBills } from './model'
+import type { BillLine, Debt, PlanLine, Pool, SettledLine, SignedPart, WeekPlan } from './model'
+import { RECOVERY_EVENT, RECOVERY_POINT, STEPS, STEP_TEXT, billPreview, billRules, collectLines, currentLines, owedTotal, planWeek, readBills, signedParts, weekOf, writeBills } from './model'
 
 // ---- 掛點（兩邊不互相 import：型別用 declare module 補在核心的掛點表上；別的功能直接 hooks.on 這兩個名字） ----
 
@@ -15,6 +15,11 @@ declare module '../../core' {
     'bill.collect': [{ state: GameState; week: number }, BillLine[] | void]
     /** 結算完問：哪幾筆沒付成。每一項帶 paid、unpaid（付了多少、欠多少）、skipped（玩家停掉的或寬限中的）。回傳的變更併進結算的那一份報告。 */
     'bill.settled': [{ state: GameState; week: number; lines: Array<BillLine & { paid: number; unpaid: number; skipped?: true; why?: 'stopped' | 'grace' }> }, Change[] | void]
+    /**
+     * 帳單欠的全部寫成一份債務契約時問（debt_contract）：各功能自己也記著的欠款（BillLine 的 behind、owed）裡，寫進契約的那幾週、那些錢清掉，
+     * 因為它鎖住的一起解開。parts 只列真的寫進去的（signedParts）；回傳的變更併進同一份報告（v0.1.8 G4）。
+     */
+    'bill.signed': [{ state: GameState; parts: SignedPart[] }, Change[] | void]
   }
 }
 
@@ -53,7 +58,8 @@ export const bound = (k: Kernel, state: GameState): boolean => k.conditions.kind
 
 /**
  * 把帳單欠的全部簽成一份債務契約（債主照規則表 debt_faction，預設伊甸園；金額是現在真的欠款）。簽成了，帳單這一邊銷掉，
- * 不然契約與帳單各收一次（F16）：欠款與債清空、欠繳歸零、因為欠債鎖住的解開。沒有欠、沒裝契約、簽不成是 null。
+ * 不然契約與帳單各收一次（F16）：欠款與債清空、欠繳歸零、因為欠債鎖住的解開。別的功能自己也記著的（房租、授權費）經 bill.signed 一起清，
+ * 不然簽完還要再補繳一次（v0.1.8 G4）。沒有欠、沒裝契約、簽不成是 null。
  */
 export function signDebt(k: Kernel, state: GameState): { changes: Change[]; lines: string[] } | null {
   const b = readBills(state)
@@ -63,9 +69,18 @@ export function signDebt(k: Kernel, state: GameState): { changes: Change[]; line
   if (res.errors.length > 0 || res.changes.length === 0) return null
   const changes: Change[] = [...res.changes, writeBills({ ...b, arrears: 0, debts: [], overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null }]
   const lines = [...res.lines, `帳單欠的 ${debt} 都寫進了契約，帳單這一邊不再欠。`]
+  const signed = clone(state)
+  k.changes.applyAll(signed, changes)
+  // 只有帳單自己記的欠款（還沒併的，與併進來的債）裡才有房租、授權費；事件給的債也寫進契約，但不能拿來抵它們
+  const billed = b.arrears + b.debts.reduce((n, d) => n + (d.merged === true ? d.principal : 0), 0)
+  const parts = signedParts(currentLines(k, state), state.rules.billMult, billed)
+  if (parts.length > 0) {
+    const cleared = k.hooks.run('bill.signed', { state: signed, parts }).flatMap((x) => clone(x.result ?? []) as Change[])
+    k.changes.applyAll(signed, cleared)
+    changes.push(...cleared)
+    if (cleared.length > 0) lines.push(`${parts.map((x) => x.name).join('、')}也寫在裡面，不用再補繳。`)
+  }
   if (k.effects.has('cyber_lock')) {
-    const signed = clone(state)
-    k.changes.applyAll(signed, changes)
     const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, signed, { source: 'builtin' }))
     if (off.errors.length === 0 && off.changes.length > 0) { changes.push(...off.changes); lines.push(...off.lines) }
   }
@@ -136,7 +151,7 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
 }
 
 /**
- * report.before：別的功能自己付清了欠款（bills.writeoff；補繳房租）。銷掉之後沒有還沒併債的欠款、也沒有別的項目還欠著，就是還清了：
+ * report.before：別的功能自己付清了欠款（bills.writeoff；補繳房租、授權費）。銷掉之後沒有還沒併債的欠款、也沒有別的項目還欠著，就是還清了：
  * 欠繳歸零、因為欠債鎖住的解開，不用等下一個週一（v0.1.7 F26）。玩家還清一筆債（bills.repay）也一樣，只是併進來的債要全部還掉才算。
  */
 export function paidOff(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines?: string[] } | undefined {
@@ -145,12 +160,18 @@ export function paidOff(k: Kernel, state: GameState, draft: ReportDraft): { chan
   const after = clone(state)
   k.changes.applyAll(after, draft.changes)
   const b = readBills(after)
-  if (b.arrears > 0 || behindWeeks(k, after) > 0 || (repay && b.debts.some((d) => d.merged === true))) return undefined
+  if (b.arrears > 0 || unpaidElsewhere(k, after).length > 0 || (repay && b.debts.some((d) => d.merged === true))) return undefined
   const changes: Change[] = [writeBills({ ...b, overdue: 0 }), { op: 'flag', key: 'bill_overdue', value: null }, { op: 'flag', key: 'bill_step', value: null }]
   if (!k.effects.has('cyber_lock')) return { changes }
   k.changes.applyAll(after, changes)
   const off = k.effects.resolve([{ kind: 'cyber_lock', on: false, why: DEBT_LOCK_WHY }], effectCtx(k, after, { source: 'builtin' }))
   return off.errors.length === 0 && off.changes.length > 0 ? { changes: [...changes, ...off.changes], lines: off.lines } : { changes }
+}
+
+/** 別的功能自己還記著欠款、要到它那邊補繳的項目（房租的 behind、授權費的 owed）。玩家停掉的項目以前欠的還是欠，只有週數不算。 */
+function unpaidElsewhere(k: Asker, state: GameState): PlanLine[] {
+  const { stopped } = readBills(state)
+  return currentLines(k, state).filter((l) => l.kind === 'due' && ((l.owed ?? 0) > 0 || ((l.behind ?? 0) > 0 && !stopped.includes(l.id))))
 }
 
 /** 各功能的項目裡欠最久的是幾週（BillLine.behind；玩家停掉的不算欠）。 */
@@ -255,12 +276,12 @@ export interface DebtRow {
 type Asker = Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeRules'>
 
 /**
- * 還不了的原因。併進來的債（merged）裡可能有別的功能自己也記著的欠款（房租）：要先在那邊補繳（補繳的錢從這筆本金扣），再還剩下的；
- * 先還債的話，之後補繳房租會把同一筆錢再付一次。
+ * 還不了的原因。併進來的債（merged）裡可能有別的功能自己也記著的欠款（房租、義體的授權費）：要先在那邊補繳（補繳的錢從這筆本金扣），再還剩下的；
+ * 先還債的話，之後補繳會把同一筆錢再付一次。
  */
 function repayBlock(k: Asker, state: GameState, d: Debt): string | null {
   if (d.merged === true) {
-    const behind = currentLines(k, state).filter((l) => (l.behind ?? 0) > 0)
+    const behind = currentLines(k, state).filter((l) => (l.behind ?? 0) > 0 || (l.owed ?? 0) > 0)
     if (behind.length > 0) return `這筆債裡有${behind.map((l) => l.name).join('、')}：先補繳，補繳的錢會從本金扣掉，再還剩下的。`
   }
   const have = state.money[d.pay]

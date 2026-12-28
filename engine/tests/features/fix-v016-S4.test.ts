@@ -141,7 +141,7 @@ describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
     withDeck(st, [])
     st.actors.pc!.ext.cyber = { pieces: [] }
     openAt(st, 'pth_pilot', '3')
-    expect(reason(st)).toBe('你沒有甲板，不能在內海戰鬥。')
+    expect(reason(st)).toBe('你沒有甲板，不能在內海戰鬥。甲板在櫻町電器街的二手甲板行買得到。')
     expect(logOpen(st, 'pth_pilot', '3').waiting).toContain('你沒有甲板，不能在內海戰鬥')
   })
 
@@ -158,7 +158,7 @@ describe('C 三 1、3、4：內海戰的任務點寫清楚缺什麼', () => {
       const st = clone(g.state)
       withDeck(st, slots)
       openAt(st, 'pth_pilot', '3')
-      expect(reason(st)).toBe('你的甲板上沒有裝武器構裝，不能在內海戰鬥。')
+      expect(reason(st)).toMatch(/^你的甲板上沒有裝武器構裝，不能在內海戰鬥。(武器構裝在.+買得到。)?$/)
       expect(logOpen(st, 'pth_pilot', '3').waiting).toContain('沒有裝武器構裝')
     }
     const st = clone(g.state)

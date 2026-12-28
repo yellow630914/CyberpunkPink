@@ -1121,6 +1121,7 @@ export function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: st
 /**
  * 他現在這個時段在哪（出沒表的一筆；不在任何地方是 null）。出沒表裡對得上現在的時段與星期的幾筆，用「id 加日子」的固定亂數挑一筆：
  * 同一天、同一個時段永遠是同一筆，所以同一個時刻不會同時在兩個地方；日子換了重算。深夜算前一天（和時段與星期同一個算法）。
+ * 沒有出沒表的人看 homeHaunt。
  */
 export function whereIs(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): Haunt | null {
   // 只要出沒表：不整個人複製出來（0ba：每走一步對城裡每個人問一次，複製一個人比挑一筆出沒貴很多）
@@ -1132,11 +1133,24 @@ export function whereIs(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameSta
   const segment = segmentOf(state.time, k.timeRules)
   const weekday = segmentWeekdayOf(state.time, k.timeRules)
   const day = segmentDayOf(state.time, k.timeRules)
+  if (haunts.length === 0) return homeHaunt(k, state, id)
   const options = haunts.filter((h) => (!h.time || h.time.includes(segment)) && (!h.weekday || h.weekday.includes(weekday)))
   if (options.length === 0) return null
   // 回傳的是複本（和以前 npcOf 的複本一樣：呼叫的人拿到的不是狀態或內容裡的那一筆）。Haunt 只有純量與兩個陣列，不必走 JSON 一來一回（0bh）
   const hit = new Rng(hash32(state.rng.seed, 'npcs/where', id, day)).weighted(options, (h) => h.weight ?? 1)
   return { ...hit, ...(hit.time ? { time: [...hit.time] } : {}), ...(hit.weekday ? { weekday: [...hit.weekday] } : {}) }
+}
+
+/**
+ * 沒有出沒表的固定 NPC（只在任務裡登場的人）：主角認識他之後（做完委託成為候選），就在他住的那一塊街區的街上，不然永遠找不到人、也招募不了（v0.1.8 G4）。
+ * 還不認識的、沒寫住處的不在任何地方。
+ */
+function homeHaunt(k: Pick<Kernel, 'content'>, state: GameState, id: string): Haunt | null {
+  const s = readNpcs(state)
+  const e = own(s.gen, id) || !own(s.rel, id) ? undefined : k.content.get<NpcEntry>(NPC_KIND, id)
+  if (!e) return null
+  const home = (own(s.over, id) ? s.over[id]!.home : undefined) ?? fixedHome(e).home
+  return home.district ? { district: home.district, ...(home.block !== undefined ? { block: home.block } : {}) } : null
 }
 
 /** 固定 NPC 內容那一筆的出沒表（整理過）：照內容那一筆的身分快取，唯讀。 */

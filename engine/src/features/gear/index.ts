@@ -32,7 +32,7 @@ import { dressWarnings, installDress } from './dress'
 import { expiredDrafts, expiresProblems } from './expiry'
 import { isColor } from './dye'
 import { installGive } from './give'
-import { kitAfterJoin, repairKit, repairKitWear } from './kit'
+import { kitAfterJoin, repairKit, repairKitLines, repairKitWear } from './kit'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 import { outfitCount, outfitProblems } from './outfit'
 import { OWNER, blueprintOf, clothingOnAccessorySlot, stackOf } from './model'
@@ -106,6 +106,7 @@ export const gearFeature: Feature = {
     k.hooks.on('report.after', OWNER, ({ state, report }) => kitAfterJoin(k, state, report.changes))
     // 舊存檔：給過起始裝備卻沒穿任何東西的夥伴補穿她的起始衣物（0g1；只補一次）
     k.hooks.on('save.loaded', OWNER, ({ state }) => [...(repairKitWear(k, state) ?? []), ...(repairKit(k, state) ?? [])])
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => repairKitLines(k, state, draft))
     // 戰鬥的單位與報告讀同一個數字：全身的護甲（義體上的板材值在 M4 加進來）
     k.stats.defineStat({ id: 'armor', owner: OWNER, name: '護甲值', base: (state, actor) => (state.actors[actor] ? armorOf(k, state, actor) : 0) })
     // 全身的護甲裡身上那一件的份：軀幹的重創只讓這一份失效，頭盔與（M4 之後）義體上的板材不受影響

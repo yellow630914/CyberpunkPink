@@ -9,7 +9,8 @@
 //   條件  has_home（有任何一處）、at_home { level_min?, use?, base? }（站在自己住處的設施上、或在那一處的地圖裡；不寫 base 是任何一處、'main' 只認家；
 //         level_min 看人所在那一處的等級；use 這一張先收格式、一律不成立）、home_level { min?, max? }（家的等級）、home_locked（人所在的那一處門鎖被換掉了；rest 用它灰掉「睡在家」）。
 //         都是唯讀的純函式（M4 的契約會在推演的狀態上問）；都有 describe
-//   掛點  bill.collect（每一處一項：家叫 rent、安全屋叫 rent:<id>；買斷的是管理費）、bill.settled（沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉，付清才開）：
+//   掛點  bill.signed（帳單欠的簽成債務契約：寫進契約的那幾週欠租清掉，v0.1.8 G4）、
+//         bill.collect（每一處一項：家叫 rent、安全屋叫 rent:<id>；買斷的是管理費）、bill.settled（沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉，付清才開）：
 //         宣告在 features/bills，這裡只掛處理函式；
 //   掛鉤  game.new（內容裡有 start 的住處，主角一開始就租著它、不收押金）、save.loaded（舊存檔的 ext.rest.home 搬成一個家，搬完清掉）、time.passed（工期到了：發 home.built）
 //         report.before（建角提交 creation.commit：照出身的 residence 換家，人還沒站在街區時用 world 的效果 move 放到那一處；start.ts，M7-small-16，dev/adr/0072）
@@ -65,7 +66,7 @@ import {
   residenceEntry, residenceProblems, ruleProblems, staffJobProblems, writeHome, nowOf,
 } from './model'
 import { draftOf } from './draft'
-import { finishedBases, newBase, rentLines, rentSettled } from './ops'
+import { finishedBases, newBase, rentLineId, rentLines, rentSettled } from './ops'
 
 export { addModBlock, addModDraft, arrearsOwed, buyBlock, buyDraft, leaveBlock, leaveDraft, payArrearsBlock, payArrearsDraft, rentBlock, rentDraft, sellBlock, sellDraft, setMainBlock, setMainDraft, upgradeBlock, upgradeCostOf, upgradeDraft } from './ops'
 export { rentDraft as rent, leaveDraft as leave, buyDraft as buy, sellDraft as sell, setMainDraft as setMain, upgradeDraft as upgrade, addModDraft as addMod, payArrearsDraft as payArrears } from './ops'
@@ -318,6 +319,20 @@ export const homeFeature: Feature = {
       })
       const all = [...changes, ...shop.changes, ...guardSettled(k, state, settled)]
       return all.length > 0 ? all : undefined
+    })
+
+    // 帳單欠的簽成債務契約：寫進契約的那幾週房租不再另外要補繳，欠完了門鎖換回來（v0.1.8 G4）。契約沒收進去的（以前簽過約留下來的）照舊欠著
+    k.hooks.on('bill.signed', OWNER, ({ state, parts }) => {
+      const h = readHome(state)
+      let touched = false
+      for (const b of Object.values(h.bases)) {
+        const weeks = parts.find((x) => x.owner === OWNER && x.id === rentLineId(h, b))?.weeks ?? 0
+        if (weeks <= 0) continue
+        b.arrears = Math.max(0, b.arrears - weeks)
+        if (b.arrears === 0) b.locked = false
+        touched = true
+      }
+      return touched ? [writeHome(h)] : undefined
     })
 
     // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金）；建角提交時照出身的 residence 換家、放到那一處的街區（start.ts；M7-small-16） ----

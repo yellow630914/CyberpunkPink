@@ -40,8 +40,10 @@ export function npcDeckKit(k: Kernel, state: GameState, draft: ReportDraft): { c
     }
   }
   const { changes, lines } = give(k, state, who, names)
-  if (changes.length === 0) return undefined
-  return { changes, ...(repair ? {} : { lines }) }
+  // 讀檔修復：save.loaded 那一步補的（repairDeckKit，變更已經在草稿裡）也寫是誰的，不然紀錄看起來像主角拿到（v0.1.8 G4）
+  const fixed = repair ? give(k, state, deckless(k, state).filter((id) => !who.has(id))).lines : []
+  if (changes.length === 0 && fixed.length === 0) return undefined
+  return { changes, lines: [...fixed, ...lines] }
 }
 
 /** 這幾個人還沒給過的構裝：進共用的背包，槽是空的就裝上，記旗標。 */
@@ -74,12 +76,16 @@ export function deckKitAfterJoin(k: Kernel, state: GameState, changes: readonly 
 
 /** 掛點 save.loaded：以前招募進來沒拿到構裝的人。只補甲板是他自己那一副（npc.deck_bp）的；玩家替他換過甲板的不動。 */
 export function repairDeckKit(k: Kernel, state: GameState): Change[] | undefined {
-  const who = Object.keys(state.actors).filter((id) => {
+  const { changes } = give(k, state, deckless(k, state))
+  return changes.length > 0 ? changes : undefined
+}
+
+/** 在名冊上、甲板是他自己那一副、卻沒給過構裝的人。 */
+function deckless(k: Kernel, state: GameState): string[] {
+  return Object.keys(state.actors).filter((id) => {
     if (id === state.pc || state.flags[`${DECK_KIT_FLAG}${id}`] !== undefined) return false
     const bp = k.content.hasKind('npc') ? k.content.get<ContentEntry & { deck_bp?: unknown }>('npc', id)?.deck_bp : undefined
     const cyber = state.actors[id]!.ext.cyber as { pieces?: unknown } | undefined
     return typeof bp === 'string' && Array.isArray(cyber?.pieces) && cyber.pieces.some((p) => isRecord(p) && p.bp === bp) && inRoster(k, state, id)
   })
-  const { changes } = give(k, state, who)
-  return changes.length > 0 ? changes : undefined
 }

@@ -13,6 +13,7 @@ import { variantsOf } from './legend'
 import type { Variant } from './legend'
 import type { ActiveQuest, QuestEntry } from './model'
 import { pcIds } from './roles'
+import { deckRest, deckTip, weaponTip } from './sources'
 
 export type Raw = Record<string, unknown>
 
@@ -346,18 +347,21 @@ export function escortOf(k: Kernel, state: GameState, raw: Raw | null | undefine
 /** 問 battleEntrants 時的選項：這一步寫了帶潛（換得到人）就帶主角（一位帶一位，和 deck.lend 一樣只帶一個人）。 */
 export const escortEntryOpts = (state: GameState, escort: EscortSpec | null): BattleEntryOpts => (escort && state.pc ? { escort: [state.pc as ActorId] } : {})
 
-/** 上不了內海的人缺什麼（「你沒有甲板」）：甲板裝上了、還在休養的寫還要多久（掛點 deck.source 的回答，只認格式；v0.1.6 S4）。擋下的原因是燒傷時照燒傷那一句，不看甲板（v0.1.7 F17）。 */
+/** 他缺的是甲板本身：有橋、沒在燒傷、也不是裝上了還在休養。 */
+const lacksDeck = (k: Kernel, state: GameState, x: BattleEntryBlock): boolean => x.lack !== NO_BRIDGE_LACK && netBurnLeft(state, x.id) === 0 && deckRest(k, state, x.id) === null
+
+/** 上不了內海的人缺什麼（「你沒有甲板」）：甲板裝上了、還在休養的寫還要多久（v0.1.6 S4）。擋下的原因是燒傷時照燒傷那一句，不看甲板（v0.1.7 F17）。 */
 export function lackText(k: Kernel, state: GameState, x: BattleEntryBlock): string {
   const who = entryWho(state, x.id)
   if (x.lack !== NO_BRIDGE_LACK && netBurnLeft(state, x.id) === 0) {
-    const src = (k.hooks.run.bind(k.hooks) as unknown as (name: string, payload: unknown) => Array<{ result: unknown }>)('deck.source', { state, actor: x.id })[0]?.result
-    const left = isRecord(src) && src.ready === false && typeof src.left === 'number' ? src.left : 0
-    if (left > 0) return `${who}的甲板還在休養，還要 ${left >= 60 ? `${Math.ceil(left / 60)} 小時` : `${left} 分鐘`}`
+    const rest = deckRest(k, state, x.id)
+    if (rest !== null) return `${who}的甲板還在休養，還要 ${rest}`
   }
   return `${who}${x.lack}`
 }
-/** 一個都上不了內海時的原因：每個人一句接起來。 */
-export const netOutWhy = (k: Kernel, state: GameState, out: readonly BattleEntryBlock[]): string => out.map((x) => `${lackText(k, state, x)}，不能在內海戰鬥。`).join('')
+/** 一個都上不了內海時的原因：每個人一句接起來；有人缺的是甲板，最後接哪裡買得到（v0.1.8 G4）。 */
+export const netOutWhy = (k: Kernel, state: GameState, out: readonly BattleEntryBlock[]): string =>
+  `${out.map((x) => `${lackText(k, state, x)}，不能在內海戰鬥。`).join('')}${out.some((x) => lacksDeck(k, state, x)) ? deckTip(k, state) : ''}`
 
 /** 這個人在內海打得了人嗎（條件 has_deck 的 weapon，甲板的功能註冊；沒有人註冊當作可以）。 */
 export const netArmed = (k: Kernel, state: GameState, actor: string): boolean =>
@@ -366,7 +370,7 @@ export const netArmed = (k: Kernel, state: GameState, actor: string): boolean =>
 /**
  * 這個動作現在做不做得了（玩法與人）：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有），
  * 但隊上要有人進得了內海（核心的 battleEntrants：有橋、有甲板；0dk，dev/adr/0097，CYBERSPACE 2.3 節）——一個都進不去時原因是每個人那一句接起來。
- * 進得去的人一件武器構裝都沒裝也擋（進去只能拔線；v0.1.6 S4）。
+ * 進得去的人一件武器構裝都沒裝也擋（進去只能拔線；v0.1.6 S4）。兩種原因後面都接哪裡買得到（sources.ts；v0.1.8 G4）。
  * netfight 寫了 escort（0dn）：沒有甲板的主角由帶的人帶潛、有甲板沒裝武器構裝的借武器構裝，照樣進得去（c 是這一步的任務點或選項）。
  * 錢不夠付也擋（payBlock；v0.1.7，使用者「錢不夠就不能選」）。
  * 其餘一定做得了。沒問題是 null。「這裡」的灰掉、視窗的 locked、actNode 都讀它。
@@ -380,7 +384,7 @@ export function playBlock(k: Kernel, state: GameState, kind: string | null, c: P
     const e = battleEntrants(k, state, state.party, 'net', escortEntryOpts(state, spec))
     if (e.in.length === 0 && e.out.length > 0) return netOutWhy(k, state, e.out)
     if (e.in.length > 0 && !e.in.some((id) => (spec !== null && id === state.pc) || netArmed(k, state, id))) {
-      return e.in.length === 1 ? `${entryWho(state, e.in[0]!)}的甲板上沒有裝武器構裝，不能在內海戰鬥。` : '進得了內海的人甲板上都沒有裝武器構裝，不能在內海戰鬥。'
+      return `${e.in.length === 1 ? `${entryWho(state, e.in[0]!)}的甲板上沒有裝武器構裝，不能在內海戰鬥。` : '進得了內海的人甲板上都沒有裝武器構裝，不能在內海戰鬥。'}${weaponTip(k, state)}`
     }
   }
   return payBlock(state, kind, c)

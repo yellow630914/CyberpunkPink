@@ -2,7 +2,7 @@
 // 三種解法裡這一張做兩種：付清（payLockDraft，報告 cyber.pay）、請改造師破解（crackDraft，報告 cyber.crack）；
 // 第三種「請潛網者偽造授權」只留出口：效果 cyber_unlock（lock.ts）。
 //
-// 補繳：付清 owed 就解開（沒有欠款的不能補繳）。
+// 補繳：付清 owed 就解開（沒有欠款的不能補繳）。帳單那一邊的欠款（或併成的債）同時銷掉同一個數（bills.writeoff；v0.1.8 G4）。
 // 破解：動刀的人擲技術＋義體學對（設計圖等級的標準 DC ＋ crack_dc_bonus）。成功與大成功把 lock 整個拿掉（鎖與 off 一起）；失敗鎖還在，觸發回報：
 //   鎖的 holder 是勢力就加那個勢力的敵對值 crack_hostility（效果 hostility；查不到量表就只寫一句）；大失敗另外讓那一件壞掉（off: { why: 'broken' }，要修：repair.ts）。
 //   條件 ability（daily: 'unlock'）成立的人檢定 +unlock_bonus，失敗（含大失敗）不觸發回報；沒有人註冊這個條件就沒有這一條。
@@ -11,7 +11,7 @@
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, checkParts, checkPassChance, clone, dcFor, effectCtx, rollCheck } from '../../core'
 import type { CyberLock } from './lock'
-import { BROKEN_OFF, holderNameOf, isLocked, pieceName, readLock, weeklyOf, writePieces } from './lock'
+import { BROKEN_OFF, holderNameOf, isLocked, pieceName, piecesPaid, readLock, weeklyOf, writePieces } from './lock'
 import type { CyberPiece } from './model'
 import { cyberOf, cyberRules } from './model'
 import type { Pool } from './surgery'
@@ -100,30 +100,18 @@ export const payLockBlock = (k: Kernel, state: GameState, o: PayLockOpts): strin
 
 /**
  * 補繳欠的：付清 owed、鎖解開（被鎖住的才有 off 可拿；壞掉的還是壞的）。報告 cyber.pay。
- * 一起鎖的規則（lock.ts）：付完之後沒有任何一件還欠著，因為別件欠款而一起鎖住的（off.group）也一起解開。
+ * 一起鎖的規則（lock.ts 的 piecesPaid）：付完之後沒有任何一件還欠著，因為別件欠款而一起鎖住的（off.group）也一起解開。
  */
 export function payLockDraft(k: Kernel, state: GameState, o: PayLockOpts): ReportDraft {
   const plan = planPay(k, state, o)
   if (plan.problems.length > 0 || !plan.piece || !plan.lock || !plan.pay) throw new ActionBlocked(plan.problems[0] ?? '現在補繳不了。')
   const piece = plan.piece
   const name = pieceName(k, piece)
-  const before = cyberOf(state, o.actor)
-  // 付完之後還欠著的件（別件的欠款）：有的話一起鎖住的不解開
-  const stillOwing = before.some((p) => p.uid !== piece.uid && (readLock(p.lock)?.owed ?? 0) > 0)
-  const freed: string[] = []
-  const pieces = before.map((p) => {
-    if (p.uid !== piece.uid) {
-      if (stillOwing || !p.off || p.off.group !== true) return p
-      const { off: _off, ...rest } = p
-      void _off
-      freed.push(pieceName(k, p))
-      return rest as CyberPiece
-    }
-    const next: CyberPiece = { ...p, lock: { ...clone(p.lock ?? {}), kind: plan.lock!.kind, owed: 0 } }
-    if (isLocked(next)) delete next.off
-    return next
-  })
-  const changes: Change[] = [{ op: plan.pay, delta: -plan.owed }, writePieces(state, o.actor, pieces)]
+  const paid = piecesPaid(cyberOf(state, o.actor), new Map([[piece.uid, plan.owed]]))
+  const freed = paid.freed.map((uid) => pieceName(k, paid.pieces.find((p) => p.uid === uid)!))
+  // 主角的授權費也記在帳單的欠款裡（之後併成債）：帳單功能有銷帳入口時扣掉同一個數，不然下一週或還債時同一筆錢再付一次（v0.1.8 G4；和住處補繳房租同一個做法）
+  const writeoff: Change[] = plan.lock.kind === 'subscription' && o.actor === state.pc && k.changes.ops().includes('bills.writeoff') ? [{ op: 'bills.writeoff', amount: plan.owed } as Change] : []
+  const changes: Change[] = [{ op: plan.pay, delta: -plan.owed }, ...writeoff, writePieces(state, o.actor, paid.pieces)]
   const who = nameOf(state, o.actor)
   const text = `${who}補繳了${name}欠的款（${plan.pay === 'cash' ? '現金' : '帳戶'} ${plan.owed}），${isLocked(piece) ? '鎖開了' : '帳清了'}。`
   const lines = [text, ...(freed.length > 0 ? [`一起鎖住的${freed.join('、')}也解開了。`] : [])]

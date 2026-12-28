@@ -199,7 +199,7 @@ function enterDraft(k: Kernel, state: GameState, site: SiteEntity, entry: SiteEn
   const alarm = viaMove ? null : alarmBeat(state, entry)
   const hz = hazardOnEnter(k, state, site, opened.floor)
   changes.push(...(hz?.changes ?? []))
-  const d = draftOf(state, ACT_ENTER, summary, 'entered', changes, {
+  const d = draftOf(state, ACT_ENTER, `${summary}${hz?.line ?? ''}`, 'entered', changes, {
     timeline: [beat(state, 'site.enter', summary, { site: site.id, entry: entry.id, floor: opened.floor }), ...(alarm ? [alarm] : []), ...(hz?.beats ?? [])],
     triggers: [enterFloor(site, opened.floor)],
   })
@@ -238,7 +238,7 @@ function floorDraft(k: Kernel, state: GameState, site: SiteEntity, run: SiteRun,
   const name = floorName(k, site, floor)
   const summary = changed ? `你到了${site.name}的${name}。` : `你在${site.name}的${name}換了個位置。`
   const hz = changed ? hazardOnEnter(k, state, site, floor) : null
-  return draftOf(state, ACT_FLOOR, summary, changed ? 'floor' : 'moved', [...floorChanges(k, state, site, run, floor, land.at), ...(hz?.changes ?? [])], {
+  return draftOf(state, ACT_FLOOR, `${summary}${hz?.line ?? ''}`, changed ? 'floor' : 'moved', [...floorChanges(k, state, site, run, floor, land.at), ...(hz?.changes ?? [])], {
     timeline: [beat(state, 'site.floor', summary, { site: site.id, floor, from: run.floor }), ...(hz?.beats ?? [])],
     ...(changed ? { triggers: [enterFloor(site, floor)] } : {}),
   })
@@ -261,13 +261,13 @@ export function goDraft(k: Kernel, state: GameState, siteId: string, entryId: st
 // ---- 離開（第 5 項） ----
 
 /** 離開的變更與去處：from 在街上是 move 回那一格；from 是另一處要地是開那一處。 */
-function backChanges(k: Kernel, state: GameState, entry: SiteEntryDef, run: SiteRun): { changes: Change[]; triggers: ReportTrigger[]; to: string; beats: TimelineBeat[] } {
+function backChanges(k: Kernel, state: GameState, entry: SiteEntryDef, run: SiteRun): { changes: Change[]; triggers: ReportTrigger[]; to: string; beats: TimelineBeat[]; line: string } {
   const gone = closeMap(state, run.map)
   if (isStreetFrom(entry.from)) {
     if (!k.effects.has('move')) throw new ActionBlocked(NO_STREET)
     const res = k.effects.resolve([{ kind: 'move', block: entry.from.block, at: entry.from.facility }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length) throw new ActionBlocked(`回不到街上（${res.errors.join('；')}）。`)
-    return { changes: [...gone, sitesChange(sitesWithoutRun(state)), ...res.changes], triggers: [], to: entry.from.block, beats: [] }
+    return { changes: [...gone, sitesChange(sitesWithoutRun(state)), ...res.changes], triggers: [], to: entry.from.block, beats: [], line: '' }
   }
   const other = siteOf(k, entry.from.site)
   const floor = other ? floorId(other, entry.from.floor) : null
@@ -275,7 +275,7 @@ function backChanges(k: Kernel, state: GameState, entry: SiteEntryDef, run: Site
   const back = defaultEntry(other)
   const opened = openChanges(k, state, other, back, { floor, at: entry.from.at })
   const hz = hazardOnEnter(k, state, other, floor)
-  return { changes: [...gone, ...opened.changes, ...(hz?.changes ?? [])], triggers: [enterFloor(other, floor)], to: other.id, beats: hz?.beats ?? [] }
+  return { changes: [...gone, ...opened.changes, ...(hz?.changes ?? [])], triggers: [enterFloor(other, floor)], to: other.id, beats: hz?.beats ?? [], line: hz?.line ?? '' }
 }
 
 /** 站在入口（land.at）上離開。 */
@@ -291,7 +291,7 @@ export function leaveDraft(k: Kernel, state: GameState, entryId: string): Report
   if (!here || here.id !== site.id || here.sheet !== land.floor || marker?.id !== land.at) throw new ActionBlocked(`要走到${entry.name}（${floorName(k, site, land.floor)}）才能離開。`)
   const back = backChanges(k, state, entry, run)
   const summary = isStreetFrom(entry.from) ? `你從${entry.name}離開了${site.name}。` : `你從${entry.name}回到另一頭。`
-  const d = draftOf(state, ACT_LEAVE, summary, 'left', back.changes, {
+  const d = draftOf(state, ACT_LEAVE, `${summary}${back.line}`, 'left', back.changes, {
     timeline: [beat(state, 'site.leave', summary, { site: site.id, entry: entry.id, to: back.to }), ...back.beats],
     ...(back.triggers.length ? { triggers: back.triggers } : {}),
   })

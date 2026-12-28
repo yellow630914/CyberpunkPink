@@ -26,3 +26,14 @@
 - 2026-12-28 G5 完成（不變式 4974、4975；dev/adr/0142）：重來與回到階段換一組骰子，倒下的隊友留變暗的卡片。輿論戰的「回到階段」（`opinion/lost.ts`）在 G1 的檔案裡，由 G1 改，連同不變式 629。
 - 2026-12-28 SD-9 四組都跑完（測試分支 `dev/reports/sd9-series.md`，2e71b52bb）：流程四組都走得完；約 60 條發現由 G10 查證（只查，寫 `triage-sd9.md`），查完才修、修完才開入口。上限那一組還沒跑。
 - 2026-12-28 G1 完成（不變式 4976～4979、改 629；dev/adr/0144）：輿論戰輪流先手，輿論戰的「回到階段」也換骰。全部 55 場 70%；最難六場 32%→39%，領先卻沒贏 45%→0%。留給第二波：對手第 1、2 回合接連動兩次，第 2 回合以內被清空的 1,320 場裡 4→29 場，其中 17 場是 `fc_blackspring/3c`（單獨跑 63%→25%），調這一場的開場，不加新規則。`sim.py` 的輿論戰沒重算，第二波用真引擎量。
+- 2026-12-28 G4 完成（不變式 4980～4986；dev/adr/0145）：授權費只付一次、簽契約一起清掉房租與授權費、寬限撐到下一次週一結帳、電梯那一行、哪裡買得到、讀檔修復寫是誰的、槿找得到人。沒做：瑞、白百合沒寫過住處，不編（瑞等使用者決定）；委託那邊的「沒有甲板」還沒接哪裡買。
+- 2026-12-28 G10 查證 SD-9 完成（`triage-sd9.md`）：62 條合併成必修 4、之後再修 11、使用者決定 3、不改 20、查不出來 1。必修修完才開入口，分 S1 引擎與接線、S2 請求、S3 介面小修。
+
+## 任務設計師：開入口前的修正（清單 13；查證在 `triage-sd9.md`，同時做、範圍不重疊）
+| 單 | 內容 | 檔案範圍 |
+|---|---|---|
+| S1 引擎與接線 | 必修 1（橋接區多寫 `enter_bridge`；內海先不給這種時機）、必修 2（找人談的開頭也讀 `notice`，單條的任務設計師同一個原因一起好）、必修 3（檢查失敗結局走不走得到，用現有回送機制）、用量少記（暫存稿清空請求紀錄） | `engine/src/studio/designer/series/{assemble,plan,run}.ts`、`studio/designer/{assemble,run}.ts`、`features/quest/triggers.ts` |
+| S2 請求 | 必修 4（雜兵排前面再截；那一區沒有雜兵就放寬）、營業時間、請求瘦身、「持約人」說明。好感參考數字與其他要使用者決定的不做 | `engine/src/studio/designer/catalog.ts`、`shell/ai/{designerParts,seriesDesigner,questDesigner}.ts`、`data/prompts/tasks/*_designer.json`、`docs/systems/PROMPTS.md` |
+| S3 介面小修 | 系列名直排、「沒有變」、捲回頂端、少空格 | `SeriesPanel.vue`、`SeriesDesignPanel.vue`、`designView.ts`、`stores/seriesDesign.ts`，不碰 `stores/engine.ts` |
+
+三張都不開入口；收完由總指揮開入口、改文件（SD-10），再請測試 session 重驗（含上限那一組）。

@@ -12,6 +12,7 @@ import { blankState, effectCtx, isRecord, isSafeInt, joinSentences } from '../..
 import type { QuestEntry } from './model'
 import { counterDef, isFlagName, questEntries, questRules, storyFlag } from './model'
 import { usesPcToken } from './roles'
+import { deckNeed } from './sources'
 
 export interface ConvertOpts {
   /** 要不要查看別的內容的項目（預設 true） */
@@ -48,14 +49,14 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
 /**
  * 條件的說明句，「，或」接起來的幾段相同的只留一段（0ki）：any 的每一條都沒寫 text 時，說明句是核心的通用句（例：兩個旗標都是「還沒有發生過需要的那件事」），
  * 接起來變成「還沒有發生過需要的那件事，或還沒有發生過需要的那件事」。核心的 explain 不動（L4）；任務這邊讀說明句的地方都走這裡。
- * 登記的人沒寫說明句的三種（ownText；v0.1.7 C8d、C2b）在這裡補，備忘錄的「還缺」才不會整段跳過。
+ * 登記的人沒寫說明句的三種（ownText；v0.1.7 C8d、C2b）與 has_deck（deckNeed：連哪裡買得到；v0.1.8 G4）在這裡補，備忘錄的「還缺」才不會整段跳過。
  */
 export function explainOnce(k: Kernel, cond: Condition, ctx: Parameters<Kernel['conditions']['explain']>[1]): string | null {
   if (cond.kind === 'all' && Array.isArray(cond.of)) {
     const c = (cond.of as Condition[]).find((x) => !k.conditions.test(x, ctx))
     return c ? explainOnce(k, c, ctx) : null
   }
-  const own = cityComing(k, cond, ctx) ?? ownText(k, cond)
+  const own = cityComing(k, cond, ctx) ?? (cond.kind === 'has_deck' && cond.weapon !== true ? deckNeed(k, ctx.state) : ownText(k, cond))
   if (own !== undefined) return k.conditions.test(cond, ctx) ? null : own
   const why = k.conditions.explain(cond, ctx)
   if (why === null) return null

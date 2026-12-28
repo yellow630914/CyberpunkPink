@@ -6454,3 +6454,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4977 | 管到「對手那一次動作」的東西（設防、旗標、預留）在對手已經動過的回合用，算到它下一次動；收買與找上門在對手先手的回合停下來，回應完還是同一回合、輪到玩家 | v0.1.8 G1 | `engine/tests/features/fix-v018-g1-turn-order.test.ts` |
 | 4978 | 沒有 first 的舊戰役照玩家先手打完那一回合，下一回合起輪流 | v0.1.8 G1 | `engine/tests/features/fix-v018-g1-turn-order.test.ts` |
 | 4979 | 輿論戰右欄寫這回合誰先手，讀引擎的 `opinionView().first`；律師函與牽制寫的是「下一回合」 | v0.1.8 G1 | `ui/tests/opinion/fix-v018-g1-turn-order.test.ts` |
+| 4980 | 授權費的欠款不管先補繳、先還債，都只付一次 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4981 | 帳單欠的簽成契約之後，住處與授權鎖不再另外要補繳 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4982 | 寬限談成之後，至少下一次週一結帳那一項不收 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4983 | 事件換層的抵抗結果寫進那一份紀錄 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4984 | 上不了內海的原因寫哪裡買得到（照店面資料） | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4985 | 讀檔補發的裝備，紀錄寫是誰帶著的 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
+| 4986 | 沒寫出沒表、有住處的人，認識之後在他住的那一塊；還不認識的不出現 | v0.1.8 G4 | `engine/tests/features/fix-v018-g4.pack.test.ts` |
