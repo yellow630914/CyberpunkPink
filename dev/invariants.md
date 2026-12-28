@@ -6588,3 +6588,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5111 | 留在內海外面的隊友，場景層不帶他的人物設定 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
 | 5112 | 地點概況同一句只送一次 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
 | 5113 | 人就在這一塊時說得出他在哪 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5114 | 委託條點哪一格就開委託頁的哪一頁 | v0.1.8 | `ui/tests/commission/fix-v018-strip.test.ts` |

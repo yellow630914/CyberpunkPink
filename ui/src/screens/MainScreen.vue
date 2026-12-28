@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import { stripTab } from '../lib/commissionFlow'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
@@ -153,9 +154,10 @@ async function onRunEnter() {
   if (r.status === 'refused' || r.status === 'busy') ui.toast(r.reason ?? '現在做不了。', 'warn')
 }
 /** 「委託」那一格（主畫面）：副本進行中留在主畫面、打開抬頭的階段軌；沒有副本照舊去委託頁 */
-function openCommission() {
+function openCommission(step?: number) {
   if (runOn.value) { railOpen.value = true; mobileTab.value = 'map'; return }
-  void router.push('/commission')
+  const tab = typeof step === 'number' ? stripTab(step, !!job.value) : null
+  void router.push(tab ? { path: '/commission', query: { tab } } : '/commission')
 }
 /** 潛入與子網：在網內的一趟行程裡就回到子網那一頁；其餘打開「潛入與登出」（站在接入點上列費用，潛入中列去處與登出；做不到的原因是引擎的） */
 const netOn = computed(() => e.net.view() !== null)
@@ -613,7 +615,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p class="h">委託<Hint title="委託條">顯示進行中的委託與它目前的階段。每一格寫著階段名與可選的面（灰色是現實、薄荷色是內海、紫色是輿論），目前所在的那一格是粉色。點任一格會打開委託頁（接案、踩點、召集、副本）。</Hint></p>
           <template v-if="job"><b>{{ job.title }}</b> <span class="tag">{{ e.fixer.entry(job.fixer)?.name ?? job.fixer }}</span></template><template v-else-if="run"><b data-run-job-title>{{ run.name }}</b> <span v-if="run.place" class="tag">{{ run.place }}</span></template><span v-else class="empty-note">手上沒有進行中的委託。</span>
           <div class="stages">
-            <button v-for="(s, i) in stages" :key="i" type="button" class="stage" :class="s.state" @click="openCommission">
+            <button v-for="(s, i) in stages" :key="i" type="button" class="stage" :class="s.state" @click="openCommission(i)">
               {{ s.name }}<span class="faces"><i v-for="f in s.face" :key="f" :class="f" /></span>
             </button>
           </div>
@@ -686,7 +688,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
           <p class="h">進行中</p>
-          <button type="button" class="ong ongb" @click="openCommission"><span class="k2" style="background: var(--ap)">委託</span>{{ jobTitle ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
+          <button type="button" class="ong ongb" @click="openCommission()"><span class="k2" style="background: var(--ap)">委託</span>{{ jobTitle ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
           <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天後` }}收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
         </section>
