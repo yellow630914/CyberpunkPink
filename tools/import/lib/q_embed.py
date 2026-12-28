@@ -120,6 +120,30 @@ CELL_ZH = {'萬華鏡': 'kaleido', '緋櫻映畫': 'sakura', '夜鶯直播': 'ni
 TOPIC_KIND_ZH = [('造勢', 'ignite'), ('爆料', 'ignite'), ('引爆', 'ignite'), ('抹黑', 'smear'), ('滅火', 'douse'), ('洗白', 'whitewash'), ('嫁禍', 'frame')]
 
 
+_OPENING = re.compile(r'輿論戰的開場[：:]([^。）]*)')
+
+
+def opening_note(text: str) -> Optional[dict]:
+    """這一場自己的開場（v0.1.8 T1）：「輿論戰的開場：佔「牆報」「地下轉播站」，聲量 4，風向 2。」→ { voice?, wind?, cells? }；沒寫是 None。
+    寫在設計備註裡。委託的寫進 opinion_setup.base（整份換掉類型的底子），任務點的寫進 setup.opens。讀不懂的格子丟 ValueError，不要安靜地漏掉。"""
+    m = _OPENING.search(text)
+    if not m:
+        return None
+    seg = m.group(1)
+    out: dict = {}
+    for key, zh in (('voice', '聲量'), ('wind', '風向')):
+        n = re.search(zh + r'\s*([−-]?\d+)', seg)
+        if n:
+            out[key] = int(n.group(1).replace('−', '-'))
+    names = re.findall(r'「([^」]+)」', seg)
+    bad = [z for z in names if z not in CELL_ZH]
+    if bad or not (out or names):
+        raise ValueError(f'輿論戰的開場讀不懂：{seg}')
+    if names:
+        out['cells'] = [CELL_ZH[z] for z in names]
+    return out
+
+
 def _clean(s: str) -> str:
     return norm(s).replace('**', '')
 
@@ -970,6 +994,9 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 setup['base'] = ob['base']
             if ob.get('from_links'):
                 setup['from_links'] = [dict(x) for x in ob['from_links']]
+            own = opening_note(T)
+            if own:
+                setup['base'] = own
         # from_links 指到的連動要在 links 或三個結果連動；沒有的補進 links（文件的連動一覽）；add_card 對不到的牌：去掉那個鍵並記
         for row in setup.get('from_links') or []:
             lk = row.get('link')
@@ -1044,6 +1071,8 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
     w = world()
     notes: list = []
     T = '\n'.join(_clean(l) for l in lines)
+    own = opening_note(T)
+    T = _OPENING.sub('', T)   # 開場那一句先拿掉，不要被當成「輿論戰」說明的開頭
     # 這一點的「輿論戰」說明那一段：從「輿論戰」「腳本化」起，到「成功：」之前
     seg = T
     for pat in (r'腳本化[^\n]*', r'輿論戰[^\n]*'):
@@ -1111,6 +1140,9 @@ def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Opti
     setup: dict = {'topic': topic, 'foe': foe}
     if sm:
         setup['strength'] = int(sm.group(1))
+    if own:
+        parts = ([f'聲量 +{own["voice"]}'] if own.get('voice') else []) + ([f'風向 +{own["wind"]}'] if own.get('wind') else []) + (['開場就佔著' + '、'.join(f'「{z}」' for z in CELL_ZH if CELL_ZH[z] in own['cells'])] if own.get('cells') else [])
+        setup['opens'] = [{'owner': 'base', 'line': '開場的底子：' + '，'.join(parts), **own}]
     if re.search(r'有\s*`|時(?:開場|牌庫|對手)|多一張|多佔一格|開場多', seg):
         notes.append('內文有依旗標加減開場的句子（開場聲量、牌、佔格）：照原文留在任務點 text，沒有逐條轉成開場表（opinion setup 沒有依旗標的列；暫定）')
     return setup, notes, []

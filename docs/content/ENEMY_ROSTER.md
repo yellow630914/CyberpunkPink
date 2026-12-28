@@ -3879,7 +3879,7 @@
 - **開場**：對面。
 - **先搶的格子**：緋櫻映畫（它自己的平台，丟了等於自家電視台播別人的稿）；應援圈（戰姬事業部的偶像在那裡）；帶子街（機師的戰鬥帶子是它的商品）；萬華鏡（宿敵的地盤，能搶就搶）。
 - **行動的優先順序**：
-  - 第一到第三回合，只發稿，把聲量存起來。
+  - 第一到第三回合，先發稿；前兩回合一格也不佔，把聲量存起來。
   - 第四回合起，聲量夠搶兩格時，追擊。
   - 風向偏你的時候，反爆料。
   - 風向還沒到 −3 時，否認。
@@ -3889,6 +3889,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `sakura`、`fanclub`、`tape`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 4, "sakura": 5, "kaleido": 2, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
+  - `capture_when`：`"round >= 3"`（前兩回合不佔格子，聲量存著，第三回合起每一回合都佔；四回合的短戰才有兩回合在搶）
   - `signature`：`{"id": "prepared_counter", "text": "它的反爆料只花 1 點公關點。", "effect": {"cost": {"counter": 1}}}`
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 3" }`
@@ -3899,7 +3900,7 @@
   - `once`：
     - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
     - `{ "do": "visit", "when": "score_gap <= -4 and round >= 4", "squad": "en_squad_housekeeping" }`
-- **一句話**：它前三個時段安靜得讓人以為佔了上風，第四個時段起每一回合都在搶你的格子。
+- **一句話**：它前兩個時段安靜得讓人以為佔了上風，第三個時段起每一回合都在搶你的格子。
 
 #### 星旗防務的公關（`pr_starbelle`）
 

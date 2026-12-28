@@ -6476,3 +6476,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4999 | 系列設計換一步，從面板頂端看起 | v0.1.8 S3 | `ui/tests/editor/fix-v018-S3-series-ui.test.ts` |
 | 5000 | 帶著長代號的標題不排成一字一行 | v0.1.8 S3 | `ui/tests/editor/fix-v018-S3-series-ui.test.ts` |
 | 5001 | 選目標時按 Enter 只出手一次，圓環上同一個行動不再被選一次 | v0.1.8 S3 | `ui/tests/battle/fix-v018-ring-enter.test.ts` |
+| 5002 | 緋櫻的公關前兩回合一格也不佔（聲量存著），第三回合起每回合都佔 | v0.1.8 T1（使用者 2026-12-26） | `engine/tests/features/fix-v018-t1-opinion-odds.pack.test.ts` |
+| 5003 | 委託與任務點可以在設計備註寫「輿論戰的開場：佔「…」，聲量 N，風向 N。」，匯入成這一場自己的開場；格子名字讀不懂就報錯 | v0.1.8 T1 | `engine/tests/features/fix-v018-t1-opinion-odds.pack.test.ts`、`tools/import/tests/test_v018_t1.py` |

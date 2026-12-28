@@ -1266,7 +1266,7 @@ describe('M5-opinion 留下的三個鍵（OPINION 5.2 的性格表）', () => {
   const fooPack = (opps: Rec[]): ContentPack => ({ id: 'foes', content: { pr_opponent: opps } }) as unknown as ContentPack
   const base = { strength: 1, start: 'opposite', cell_priority: {}, faction: 'f_alpha' }
 
-  it('緋櫻 capture_when：前三回合只發稿存聲量，不佔領；第四回合起才佔', () => {
+  it('capture_when：條件成立之前只發稿存聲量，不佔領（這裡用第四回合起；正式的緋櫻是第三回合起）', () => {
     const g = make({ packs: [fooPack([{ ...base, id: 'pr_hz', name: '緋櫻', strength: 3, actions: act(['release', 'always']), capture_when: 'round >= 4' }])] })
     begin(g, { foe: 'pr_hz' })
     setCells(g, ['whisper', 'kaleido'], ['tape'])

@@ -108,12 +108,12 @@ export async function main(argv: string[], { engine }: { engine: string }): Prom
   const a = argsOf(argv)
   const n = Number(a.n ?? 100), style = a.policy ?? 'smart'
   const game = newGame(engine, 3, a.patch ? PATCHES[a.patch] : undefined) as any
-  const foes = game.k.content.list('pr_opponent').filter((f: any) => !f.mimic || true)
+  // only=pr_hizakura：只跟這幾個對手打（逗號分開；v0.1.8 T1）
+  const foes = game.k.content.list('pr_opponent').filter((f: any) => !a.only || a.only.split(',').includes(f.id))
   const topics = game.k.content.list('topic').filter((t: any) => t.kind === 'ignite')
   const blank = structuredClone(game.state)
   const one = (i: number, path: string, g: number, dif: string, strength: number, cards: string[], ep?: number, rounds = 6): any => {
-    game.state.rng = { seed: 9000 + i, cursor: 0 }
-    game.state.reports = []; game.state.meters = structuredClone(blank.meters)
+    Object.assign(game.state, structuredClone(blank), { rng: { seed: 9000 + i, cursor: 0 } })   // 整份存檔回到開局：不讓日期一路往後、混進城市的大事
     game.state.rules.difficulty = dif
     seat(game, path, g)
     game.state.meters.cred = blank.meters.cred

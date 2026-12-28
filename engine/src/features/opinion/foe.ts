@@ -181,7 +181,7 @@ export function foeTurn(run: Run, plan: FoePlan | null = null): void {
     if (!did) break
   }
 
-  // 佔領：每回合一次的固定動作（追擊多一次）。capture_when 不成立的回合不佔（緋櫻前三回合只發稿存聲量）
+  // 佔領：每回合一次的固定動作（追擊多一次）。capture_when 不成立的回合不佔（緋櫻前兩回合存聲量）
   const hold = w.foe.capture_when !== undefined && !whenHolds(w.foe.capture_when, whenVars(run, { points: pts, releases: used.release ?? 0 }))
   if (hold) run.note('對手這一回合不佔領，聲量存著。', { tag: 'opinion.foe.capture', data: { cell: null, hold: true } })
   for (let i = 0; i < 1 + extraCaps && !hold && w.turn !== 'ended'; i++) {

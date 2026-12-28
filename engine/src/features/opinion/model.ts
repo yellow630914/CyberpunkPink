@@ -688,7 +688,7 @@ export interface OpponentEntry extends ContentEntry {
   once?: OnceRule[]
   mimic?: { open: [number, number] }
   capture?: boolean
-  /** 這回合佔不佔（和行動的 when 同一套文法；不成立就不佔，聲量存著；緋櫻前三回合只發稿存聲量） */
+  /** 這回合佔不佔（和行動的 when 同一套文法；不成立就不佔，聲量存著；緋櫻前兩回合存聲量） */
   capture_when?: string
   /** 第一回合的第一次佔領：一定搶這一格（any_adjacent：不看相鄰；不看聲量夠不夠，扣到 0 為止；潔絲的推薦位） */
   first_capture?: { cell: string; any_adjacent?: boolean }
