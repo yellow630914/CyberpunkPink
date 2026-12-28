@@ -53,7 +53,7 @@ import { hackTraceAnswer, hackedAnswer, netTraceAnswer, traceProblems } from './
 export { cyberOf, cyberRules, DEFAULT_CYBER_RULES, hasBridge, isBridge, partIdOf, PART_IDS, PART_NAME, SURGEON_KINDS, SURGEON_NAME, isReady, isActive } from './model'
 export type { CyberPiece, CyberRules, PartId, Side, SurgeonKind, SurgeonRule, CyberOff } from './model'
 export {
-  INSTALL_ACTION, REMOVE_ACTION, SURGERY_STAT, clinicHere, installBlock, installDraft, installProblems, installQuote, pieceSink, recoveryOf, removeBlock, removeDraft, removeProblems, removeQuote, selfListed, surgeons,
+  INSTALL_ACTION, REMOVE_ACTION, SURGERY_STAT, clinicHere, installBlock, installDraft, installProblems, installQuote, pieceSink, recoveryOf, removeBlock, removeDraft, removeProblems, removeQuote, selfListed, surgeons, surgeryGate,
 } from './surgery'
 export type { InstallOpts, InstallQuote, RemoveOpts, RemoveQuote, SelfCheck, SurgeonOption } from './surgery'
 export {

@@ -35,6 +35,11 @@ function aid(m: { id: string; aid: { by: string } }) {
 }
 function heal(id: string) { done(eng.body.heal(id), '治療做完了。') }
 function wound(target: string, part: 'limb' | 'head' | 'torso', via: 'clinic' | 'self', doer: string) { done(eng.body.woundSurgery({ target, part, via, ...(via === 'self' ? { by: doer } : {}) }), '手術做完了。') }
+/** 動刀的是隊友時寫是誰（和診所的「某某動刀」同一種寫法） */
+function cutTitle(o: { via: string; by?: string }): string {
+  if (o.via === 'clinic') return '診所動手術'
+  return o.by && o.by !== eng.state.pc ? `${eng.state.actors[o.by]?.name ?? o.by}動刀` : '自己動手術'
+}
 function aidRows(q: NonNullable<NonNullable<typeof members.value[number]>['aid']['quote']>): QuoteRow[] {
   return [
     { label: '對 DC', value: `${q.dc}${chanceText(q)}` },
@@ -77,9 +82,9 @@ function aidRows(q: NonNullable<NonNullable<typeof members.value[number]>['aid']
           <b>{{ woundName(w.part) }}重創</b>
           <template v-if="clinic">
             <QuoteCard
-              v-for="o in w.options" :key="o.via" :title="o.via === 'clinic' ? '診所動手術' : '自己動手術'" :reason="o.block" action="動手術"
+              v-for="o in w.options" :key="o.via" :title="cutTitle(o)" :reason="o.block" action="動手術"
               :rows="o.quote ? [{ label: '手術費', value: o.quote.fee > 0 ? String(o.quote.fee) : '不收錢' }, { label: '花的時間', value: spanText(o.quote.minutes) }, { label: '休養', value: spanText(o.quote.recovery_minutes) }] : []"
-              @go="wound(m.id, w.part, o.via, view?.members[0]?.aid.by ?? m.id)"
+              @go="wound(m.id, w.part, o.via, o.by ?? m.id)"
             />
           </template>
           <small v-else class="k">要在診所動手術。</small>

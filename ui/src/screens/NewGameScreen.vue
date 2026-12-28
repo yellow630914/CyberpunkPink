@@ -463,13 +463,14 @@ const startRows = computed(() => {
               </span>
               <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'formal'" :class="{ on: worldKind === 'formal' }" data-world="formal" @click="pickWorld('formal')">{{ worldKind === 'formal' ? '已選' : '選這個' }}</button>
             </div>
-            <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
+            <!-- 點整列等於按開關；鍵盤與讀屏照舊只走開關。右邊那一塊的按鈕自己處理 -->
+            <div v-for="p in rows" :key="p.id" class="prow tap" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id" @click="toggle(p.id)">
               <span class="pinfo">
                 <b>{{ p.name }}<span v-if="p.adult" class="tag" data-adult>成人</span></b>
                 <small>{{ p.id }}・v{{ p.version }}・{{ entriesOf(p) }} 筆<template v-if="p.author">・{{ p.author }}</template><template v-if="chosen.includes(p.id) && chosen.indexOf(p.id) > 0">・疊在「{{ bag.get(chosen[chosen.indexOf(p.id) - 1]!)?.name }}」之後</template></small>
-                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why><ReasonText :msg="rowOf(p.id)!.problems[0]!" keep-head /></small>
+                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why @click.stop><ReasonText :msg="rowOf(p.id)!.problems[0]!" keep-head /></small>
               </span>
-              <span class="rowacts">
+              <span class="rowacts" @click.stop>
                 <template v-if="chosen.includes(p.id)">
                   <button type="button" class="btn sm" :aria-label="`${p.name} 上移`" :aria-disabled="chosen.indexOf(p.id) === 0 ? 'true' : undefined" data-up @click="chosen.indexOf(p.id) > 0 && shift(p.id, -1)">上移</button>
                   <button type="button" class="btn sm" :aria-label="`${p.name} 下移`" :aria-disabled="chosen.indexOf(p.id) === chosen.length - 1 ? 'true' : undefined" data-down @click="chosen.indexOf(p.id) < chosen.length - 1 && shift(p.id, 1)">下移</button>
@@ -768,6 +769,7 @@ const startRows = computed(() => {
 .kv.chg { box-shadow: inset 3px 0 0 var(--a); padding-left: var(--space-3); }
 .packs { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
 .packs .prow { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--bg-2); padding: var(--space-3) var(--space-4); min-width: 0; }
+.packs .prow.tap { cursor: pointer; }
 .packs .prow.on { box-shadow: inset 3px 0 0 var(--a); }
 .packs .pinfo { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 220px; }
 .packs .pinfo small, .k { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }

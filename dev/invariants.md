@@ -6571,3 +6571,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5094 | 整組檢查提醒接不下去的與好感不夠的，不擋也不回送 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
 | 5095 | 任務設計師的請求講人與主角在哪；一段目錄只有一個結尾 | v0.1.8 F1 | `engine/tests/studio/fix-v018-f1-designer.test.ts` |
 | 5096 | 失敗之後「可以再試」「算做完」「結局」選得到，和失敗的句子分開 | v0.1.8 F1 | `ui/tests/editor/fix-v018-f1-retry-ui.test.ts` |
+| 5097 | 學費畫的是真的會扣的那一種錢，付過之後不再列付法 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5098 | 隊上有人會手術，擋下的原因是地點，不是「還沒有學會」 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5099 | 迷宮館不借構裝給沒有甲板的人 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5100 | 內海修構裝的用法照選的對象判斷 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5101 | 引擎隨機抽的技能，說明寫隨機 | v0.1.8 F2 | `engine/tests/features/fix-v018-f2.test.ts` |
+| 5102 | 請教畫的是真的會扣的那一種錢；付過之後不列付法 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5103 | 車裡不能超過架上剩的與背包裡有的 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5104 | 自動跳出的視窗等戰鬥、戰敗、場景結束 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5105 | 世界包點整列等於按開關 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5106 | 選了對象之後用不上的用法灰掉、寫原因 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |
+| 5107 | 紀錄上展開的小選單，回退之後收起來 | v0.1.8 F2 | `ui/tests/fixui/fix-v018-f2.test.ts` |

@@ -170,6 +170,12 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   return out
 }
 
+/** 有破損的構裝可以修嗎（和 netcombat 的 fixOne 修得到的同一件事；不 import netcombat：只讀它寫在單位上的 ext.net）。 */
+function hasBroken(t: Pick<BattleUnit, 'ext'>): boolean {
+  const net = t.ext.net
+  return isRec(net) && ((Array.isArray(net.broken) && net.broken.length > 0) || (typeof net.dice_loss === 'number' && net.dice_loss > 0))
+}
+
 /** 目標的條件：每一項不成立各一句。 */
 export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undefined): string[] {
   if (!n) return []
@@ -205,6 +211,7 @@ export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undef
   }
   // 過載過（M7-skill-mech-a K10，核心 run.overload 記的）
   if (n.overloaded !== undefined && !overloadedIn(t, view.battle.round, n.overloaded)) out.push(`${t.name}${SPAN_NAME[n.overloaded]}要過載過才能用。`)
+  if (n.net_broken && !hasBroken(t)) out.push(`${t.name}沒有破損的構裝。`)
   // any：成立任何一組就算；全都不成立時合成一句（每一組的原因用「，或」接起來）
   if (n.any?.length) {
     const alts = n.any.map((a) => needsBlocks(view, t, a))

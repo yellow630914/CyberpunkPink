@@ -502,7 +502,7 @@
 | 鍵 | 內容 |
 |---|---|
 | `target` | `enemy`、`ally`、`self`、`ally_or_self`、`near`（自己或相鄰的隊友）、`downed_near`（相鄰倒下的隊友）、`pinned_near`（相鄰被釘住的隊友）、`ally_slot`、`enemy_slot`、`foe_slot`、`any_slot`（任何一方的一格）、`own_overlay`、`foe_overlay`、`foe_any`（敵方的人或敵方沒被擊落的一台）、`none`。兩欄可以選不同種類的目標：行動照這一場的戰場回答（dev/adr/0031 第一節） |
-| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`（餘韻至少幾層）、`afterglow_max`（餘韻最多幾層，0 是身上不能有；0km-W1）、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（0～100 的整數：生命或感載在上限的 X% 以下、以上）、`status_kind`（帶著任何一種某類的戰鬥狀態，見下面的 M7-DD5）、`overloaded`（`round`、`battle`：這一輪、這一場過載過；M7-skill-mech-a）、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
+| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`（餘韻至少幾層）、`afterglow_max`（餘韻最多幾層，0 是身上不能有；0km-W1）、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（0～100 的整數：生命或感載在上限的 X% 以下、以上）、`status_kind`（帶著任何一種某類的戰鬥狀態，見下面的 M7-DD5）、`overloaded`（`round`、`battle`：這一輪、這一場過載過；M7-skill-mech-a）、`net_broken`（內海：有破損的構裝，`net.fix` 才有東西可修）、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
 | `when` | 做的人要符合的：`wield`、`mag_min`、`hull`、`hull_idle`、`stance`、`slot`、`node_taken`、`wounded`、`sync_min`、`sync_max`、`flow_min`、`pop_min`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（看自己） |
 | `range` | `[近, 遠]` |
 | `attack` | 用武器打一次：`aimed`、`hit`、`spend`、`min_mag`、`dice`、`suppress`、`at`、`free_mag`、`any_weapon`、`each_weapon`、`cover_double` |

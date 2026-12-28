@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
@@ -20,6 +20,7 @@ import { quickGate } from './lib/quickGate'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
+import { popupsWait } from './lib/popupGate'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
@@ -48,24 +49,34 @@ watch(() => eng.loadSeq, () => { ui.eventResult = null })
 
 // ---- 每週帳單（M2-ui-life）：引擎出了 bill.settle（跨過週一）就把帳單打開，bill.notice（週日晚上的提醒）顯示成通知 ----
 // 看的是「這一步提交新產生的報告」（store 的 feed），不是紀錄的最後幾份：報告 id 每一局從 r1 起算，讀檔也不該把舊的再觸發一次。
+// 戰鬥中、等著選戰敗、成人場景裡先記著，那件事結束再開（lib/popupGate）；中間那一步被收回了（重來這場戰鬥）就不開。
+const waiting = computed(() => popupsWait(eng, route.path))
+const billsDue = ref<string | null>(null)
 watch(() => eng.feed.seq, () => {
   const fx = freshEffects(eng.feed.reports)
-  if (fx.openBills) ui.open('bills', { settled: true })
+  if (fx.openBills) billsDue.value = eng.feed.reports.find((r) => r.action === 'bill.settle')?.id ?? null
   for (const t of fx.toasts) ui.toast(t, 'warn')
+})
+watch(() => eng.loadSeq + eng.newGameSeq, () => { billsDue.value = null })
+watch([billsDue, waiting], ([due, wait]) => {
+  if (due === null || wait) return
+  billsDue.value = null
+  if (eng.state.reports.some((r) => r.id === due && !r.retracted)) ui.open('bills', { settled: true })
 })
 
 // ---- 待處理（M7-engine-followups-ui；UI 3.3 節）：擋路的那幾件（引擎的 blocking）一出現就直接開對應的畫面；按過「稍後」的不再跳出，從清單裡消失之後忘掉 ----
 // 引擎自己會開的（事件視窗、戰敗回戰鬥頁）不重複開：pendingTarget 對它們給 null 或同一頁。
 const pendingRouter = useRouter()
 const pendingOpened = new Set<string>()
-watch(() => (eng.hasCharacter ? eng.pending.list() : []), (list) => {
+watch([() => (eng.hasCharacter ? eng.pending.list() : []), waiting] as const, ([list, wait]) => {
   const ids = new Set(list.map(p => p.id))
   ui.pendingLater = ui.pendingLater.filter(id => ids.has(id))
   for (const id of [...pendingOpened]) if (!ids.has(id)) pendingOpened.delete(id)
   for (const p of list) {
     if (!p.blocking || pendingOpened.has(p.id) || ui.pendingLater.includes(p.id)) continue
-    pendingOpened.add(p.id)
     const t = pendingTarget(p, job => eng.fixer.job(job)?.fixer ?? null)
+    if (t?.dialog && wait) continue // 視窗等戰鬥、戰敗、場景結束再開（換到戰鬥頁的照舊馬上換）
+    pendingOpened.add(p.id)
     if (!t) continue
     // 戰敗的待處理在 /combat：人已經在戰鬥頁（現實 /combat 或內海 /netcombat，換戰場時 replace 過去）就不再推，
     // 不然把整個網址（/netcombat?from=…）當 from 又套一層，內海重來打贏後離開時回到沒有戰鬥的空白頁（0hi）

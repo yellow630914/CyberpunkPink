@@ -184,6 +184,10 @@ export interface TeachOption {
   complete: boolean
   /** 幾種付法各自行不行（機構只有 tuition；已經付過的這一堂 price 是 0） */
   pays: TeachPayView[]
+  /** 付學費的話現在會從哪一種錢扣（沒指定時先帳戶、不夠再現金）；不用付、兩種都付不起是 null */
+  pool: Pool | null
+  /** 這一級的第一堂已經上過：付法定了，之後的時段不再收、也不再選 */
+  paid: boolean
   ok: boolean
   reason: string | null
 }
@@ -376,9 +380,11 @@ export function teachOptions(k: TrainKernel, state: GameState, o: { npc?: string
   }
   return rows.map(({ skill, from }) => {
     const p = plan(k, state, { skill, from, actor })
+    const paid = p.continuing && p.done > 0
+    const tuition = paid ? 0 : (p.pays.find((x) => x.pay === 'tuition')?.price ?? 0)
     return {
       skill, name: skillName(k, skill), from, fromName: p.fromName, level: p.level, max: p.max, need: p.need, done: p.done, minutes: rules.slot_minutes,
-      xp: skillUpCost(k, p.level - 1), complete: p.complete, pays: p.pays, ok: p.problems.length === 0, reason: p.problems[0] ?? null,
+      xp: skillUpCost(k, p.level - 1), complete: p.complete, pays: p.pays, pool: tuition > 0 ? payPool(state.money, tuition) : null, paid, ok: p.problems.length === 0, reason: p.problems[0] ?? null,
     }
   })
 }
@@ -462,6 +468,8 @@ export interface TutorOption {
   max: number
   /** 這一級的學費（已經乘過區倍率；這一級已經付過的是 0） */
   price: number
+  /** 沒指定從哪裡付時會從哪一種錢扣（先帳戶、不夠再現金）；不用付、兩種都付不起是 null */
+  pool: Pool | null
   /** 這一級要上幾個時段、已經上了幾個 */
   need: number
   done: number
@@ -624,7 +632,7 @@ export function tutorOptions(k: TrainKernel, state: GameState, o: { npc: string;
     .map((skill) => {
       const p = planTutor(k, state, { npc: o.npc, skill, who })
       return {
-        skill, name: skillName(k, skill), npc: o.npc, npcName: p.npcName, where: p.where, level: p.level, max: p.max, price: p.price, need: p.need, done: p.done,
+        skill, name: skillName(k, skill), npc: o.npc, npcName: p.npcName, where: p.where, level: p.level, max: p.max, price: p.price, pool: p.pool ?? null, need: p.need, done: p.done,
         minutes: p.minutes, sink: p.sink, ok: p.problems.length === 0, reason: p.problems[0] ?? null, note: p.note,
       }
     })

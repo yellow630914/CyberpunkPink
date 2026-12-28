@@ -539,7 +539,7 @@ describe('do、choose、picks：效果清單、幾種用法挑一種、目標以
     expect(mismatches(g, opt(g, 'sk_k')).bad).toEqual([])
   })
 
-  it('choose：幾種用法挑一種，宣告成一個 choice；用法的條件（when）灰掉選項、目標的條件（needs）只讓適用的目標看到', () => {
+  it('choose：幾種用法挑一種，宣告成一個 choice；用法的條件（when）灰掉選項、目標的條件（needs）不符合的目標各有原因（off）', () => {
     const g = play([ab('sk_ch', 'active', {
       use: { ap: 1 },
       meat: { target: 'enemy', choose: [
@@ -554,7 +554,7 @@ describe('do、choose、picks：效果清單、幾種用法挑一種、目標以
       key: 'choice', label: '用法', kind: 'choice', required: true,
       options: [
         { value: 'quick', label: '快射', blocks: [] },
-        { value: 'daze', label: '震一下', blocks: [], for: [{ unit: 'f2' }] },
+        { value: 'daze', label: '震一下', blocks: [], for: [{ unit: 'f2' }], off: [{ target: { unit: 'f1' }, blocks: ['只能對精英用（保全 甲是雜兵）。'] }] },
         { value: 'burst', label: '連發', blocks: [] },
       ],
     }])

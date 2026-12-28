@@ -59,7 +59,7 @@ export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'sl
 export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'watched', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
   // M7-skill-mech-a：對手的標籤（K11）、這一回合攻擊過自己（K12）、過載過（K10）；這一回合同一組用了幾次（K14）
   'other_tag', 'other_attacked_me', 'other_overloaded', 'turn_use'] as const
-export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'afterglow_max', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
+export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'afterglow_max', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'net_broken', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
 export const PICK_KINDS = ['foe', 'ally', 'ally_slot', 'foe_slot', 'choice', 'drone', 'foe_overlay', 'bench'] as const
 export const PREP_SCOPES = ['next_battle', 'commission'] as const
@@ -253,6 +253,7 @@ export function needsProblems(at: string, n: unknown, inAny = false): string[] {
   if (n.no_tag !== undefined && !(isText(n.no_tag) || (Array.isArray(n.no_tag) && n.no_tag.length > 0 && n.no_tag.every(isText)))) p.push(`${at}.no_tag 要是標籤（字串，或字串的陣列：帶著任何一個就不行）`)
   if (n.persona !== undefined && n.persona !== true) p.push(`${at}.persona 只能是 true（目標有人格：化身，或帶 persona 標籤的蕾絲）`)
   if (n.implant_off !== undefined && n.implant_off !== true) p.push(`${at}.implant_off 只能是 true（目標身上已經有一件被干擾的義體）`)
+  if (n.net_broken !== undefined && n.net_broken !== true) p.push(`${at}.net_broken 只能是 true（目標有破損的構裝）`)
   if (n.cache_tag !== undefined && !isText(n.cache_tag)) p.push(`${at}.cache_tag 要是道具的標籤（目標的快取格裡有帶這個標籤的道具）`)
   p.push(...pctProblems(at, n))
   if (n.status_kind !== undefined) p.push(...selectorProblems(`${at}.status_kind`, n.status_kind))

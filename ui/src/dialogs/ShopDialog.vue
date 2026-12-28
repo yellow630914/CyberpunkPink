@@ -144,7 +144,7 @@ function togglePick(id: string) {
 }
 function confirmPick() {
   const p = picking.value
-  if (!p || picked.value.length !== p.count) return
+  if (!p || picked.value.length !== p.count || (!p.deal && moreWhy('buy', p.item))) return
   rows.value = addRow(rows.value, 'buy', p.item, 1, undefined, p.deal, picked.value)
   picking.value = null
 }
@@ -162,6 +162,11 @@ function addDeal(item: string) {
   rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item, deal: true }
 }
 function addSell(item: string, uid?: string) { rows.value = addRow(rows.value, 'sell', item, 1, uid); focus.value = { mode: 'sell', item, ...(uid !== undefined ? { uid } : {}) } }
+/** 車裡已經有這一樣時，再放一個行不行：連車裡的一起問引擎（架上剩幾個、背包裡能賣幾個），原因是引擎的；車裡還沒有的看那一列自己的 block */
+function moreWhy(mode: 'buy' | 'sell', item: string, uid?: string): string | null {
+  const n = rows.value.filter((r) => r.mode === mode && !r.deal && r.item === item && r.uid === uid).reduce((sum, r) => sum + r.qty, 0)
+  return n > 0 ? e.trade.countBlock(props.shopId, mode, item, n + 1, uid) : null
+}
 function remove(r: CartRow) {
   rows.value = removeRow(rows.value, rowKey(r))
   // 拿掉的正是右邊在看的那一樣：詳情換成車裡剩下的最後一樣，車空了就收起來（0ll-a）
@@ -275,7 +280,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
               <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ catName(r) }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.limited">・<span class="warn-t" data-limited>限定款</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
             </div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
-            <ReasonButton sm :reason="r.block ?? lock" :data-add="r.item" :data-reveal="r.style_pick ? '[data-style-pick]' : undefined" @go="addBuy(r.item)">放進車</ReasonButton>
+            <ReasonButton sm :reason="r.block ?? lock ?? moreWhy('buy', r.item)" :data-add="r.item" :data-reveal="r.style_pick ? '[data-style-pick]' : undefined" @go="addBuy(r.item)">放進車</ReasonButton>
           </div>
         </div>
         <div v-else class="goods" data-sell>
@@ -284,7 +289,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <ItemSlot :item="slotOf(r.item, r.name, undefined, gradeOf(r.item))" :qty="r.qty" size="sm" data-reveal="[data-shop-info-h]" @select="focus = { mode: 'sell', item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }" />
             <div class="gi"><b>{{ nameWithAlias(withoutGradeMark(r.name, gradeOf(r.item)), look.item(r.item)) }}</b><small>{{ catName(r) }}<template v-if="r.cargo">・貨物</template><template v-if="sellDecayOf(r) < 1">・收購 ×{{ sellDecayOf(r).toFixed(2) }}</template></small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="sellAmountOf(r)" :size="13" data-sell-price /><small>×{{ r.qty }}</small></div>
-            <ReasonButton sm :reason="r.block ?? lock" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
+            <ReasonButton sm :reason="r.block ?? lock ?? moreWhy('sell', r.item, r.uid)" :data-add-sell="r.item" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
           </div>
         </div>
       <template #detail>
@@ -297,7 +302,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           </div>
           <div class="go left">
             <small class="k" data-pick-count>{{ picked.length }} / {{ picking.count }}</small>
-            <ReasonButton sm :reason="picked.length === picking.count ? null : `要選 ${picking.count} 個風格。`" data-style-confirm @go="confirmPick">放進車</ReasonButton>
+            <ReasonButton sm :reason="picked.length === picking.count ? (picking.deal ? null : moreWhy('buy', picking.item)) : `要選 ${picking.count} 個風格。`" data-style-confirm @go="confirmPick">放進車</ReasonButton>
             <button type="button" class="btn sm" data-style-cancel @click="picking = null">取消</button>
           </div>
         </div>

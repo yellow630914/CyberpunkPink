@@ -47,7 +47,7 @@ T.skill(SC, '手術刀', 1, 'sig', 'passive', 3, 0, undefined,
     stats: [{ stat: 'surgery_sink_pct', per_tier: -5, min: -25 }],
     net: {
       action: true, target: 'near',
-      choose: [{ key: 'vent', label: '排 4 點感載', do: [{ op: 'vent', amount: 4 }] }, { key: 'fix', label: '修好一個破損的構裝槽', do: [{ op: 'net.fix' }] }],
+      choose: [{ key: 'vent', label: '排 4 點感載', do: [{ op: 'vent', amount: 4 }] }, { key: 'fix', label: '修好一個破損的構裝槽', needs: { net_broken: true }, do: [{ op: 'net.fix' }] }],
     },
   })
 
@@ -118,7 +118,7 @@ T.skill(m('short_circuit'), '短路', 4, 'front', 'active', 2, 4, m('take_off'),
 
 T.skill(m('field_surgery'), '戰地手術', 4, 'front', 'active', 2, 4, m('line_up'),
   '每場一次，花 3 行動點，修好一名隊友所有破損的構裝槽。', 'approx', 'net.fix 連做 8 次（一次修一個，沒有破損就跳過）；net.fix 沒有「全部」的寫法',
-  { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'near', do: FIX_ALL } })
+  { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'near', needs: { net_broken: true }, do: FIX_ALL } })
 
 T.skill(m('not_sleep_yet'), '還不准睡', 4, 'front', 'reaction', 2, 9, m('flash_freeze'),
   '每場一次，隊友在網內倒下時，他一定斷線回到現實，不會被扣線。不花行動點。', 'done', '反應 out_before／ally：react.jack_out（倒下改成拔線退出，K7，只在內海）；身上已經被扣上的線另外用 net.untether 清掉（MA5 (a)，兩件事分開）',

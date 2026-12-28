@@ -120,7 +120,7 @@ import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
 import { reportLabelOf } from '@engine/src'
 import { facilityShut, programItem as tradeProgramItem, wornCount as tradeWornCount } from '@engine/src/features/trade'
-import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellHere, shopView } from '@engine/src/features/trade'
+import { bargainByFavor, bargainInput, buyBlock as tradeBuyBlock, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellBlock as tradeSellBlock, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
 import { dealInput as npcDealInput } from '@engine/src/features/npcs'
@@ -459,6 +459,8 @@ export const useEngine = defineStore('engine', () => {
   const newGameSeq = ref(0)
   /** 讀檔成功的次數（0kd：指南的「開局就有的紅點不跳」要在開新局與讀檔時各做一次） */
   const loadSeq = ref(0)
+  /** 回退過幾次：紀錄上展開的小選單看它收起來 */
+  const undoSeq = ref(0)
   /** 指路的目的地（玩家回饋③）：只是畫面記著的，不進存檔；開新局、讀檔時清掉 */
   const destination = shallowRef<Destination | null>(null)
   /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
@@ -1208,7 +1210,7 @@ export const useEngine = defineStore('engine', () => {
   const clock = computed(() => { void state.value; return game.clock() })
   function undo(): boolean {
     const ok = game.undoSteps(1)
-    if (ok) { clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
+    if (ok) { undoSeq.value++; clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
     refresh()
     return ok
   }
@@ -1217,7 +1219,7 @@ export const useEngine = defineStore('engine', () => {
   /** 一次回退 n 步（n 從 1 起，1 是最新一步）；被進行中的活動擋下回傳 false、什麼都不動（原因是 undoWhy） */
   function undoTo(n: number): boolean {
     const ok = game.undoSteps(n)
-    if (ok) { clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
+    if (ok) { undoSeq.value++; clearQueued(); defeatDirection.value = ''; defeatResult.value = null }
     refresh()
     return ok
   }
@@ -2677,6 +2679,11 @@ export const useEngine = defineStore('engine', () => {
     lock: (): string | null => { void state.value; return game.blockOf('commit:trade.checkout') },
     /** 這一車結不結得了：每一列的價錢、淨額與所有不成立的原因（引擎的 planCheckout）；不改任何東西 */
     plan: (id: string, cart: Cart): CheckoutPlan => { void state.value; return planCheckout(game.k, game.state, id, cart) },
+    /** 這一樣買（或賣）到 qty 個行不行（架上剩幾個、背包裡能賣幾個；不看付款方式與錢夠不夠）：原因是引擎的 buyBlock、sellBlock */
+    countBlock: (id: string, mode: 'buy' | 'sell', item: string, qty: number, uid?: string): string | null => {
+      void state.value
+      return mode === 'buy' ? tradeBuyBlock(game.k, game.state, id, item, qty) : tradeSellBlock(game.k, game.state, id, item, qty, uid)
+    },
     /** 背包裡這一件在腳下的店賣得到多少（每一間收這一類的店各一列，價高的在前，附原因）；腳下沒有店是空的 */
     sellHere: (item: string, uid?: string): SellHere[] => { void state.value; try { return sellHere(game.k, game.state, item, uid) } catch { return [] } },
     /** 這樣東西在哪幾區便宜、哪幾區貴（價差提示）；沒有定價是 null */
@@ -3430,15 +3437,12 @@ export const useEngine = defineStore('engine', () => {
     /** 這個人現在可以請誰動刀（引擎的 surgeons；站在診所是那一種診所，加上條件夠的話自己動刀） */
     surgeons: (): Array<cyberware.SurgeonOption & { by?: string }> => onPc((pc) => surgeonsFor(pc), []),
     /**
-     * 診所對話框開不開得了：站在診所上，或在住處而且自己動得了刀（引擎的 surgeons 有一項能選）；開得了是 null，開不了是一句話。
-     * 能不能自己動刀的原因是引擎的（surgeons 的 block）。
+     * 診所對話框開不開得了：有人可以動刀（診所、本人、隊上會的人）是 null，沒有是一句話；整個判斷是引擎的 surgeryGate。
      */
     cyberGate: (): string | null => {
       void state.value
       if (game.state.pc === null) return NO_BODY
-      const list = surgeonsFor(game.state.pc)
-      if (list.some((o) => o.block === null)) return null
-      return list.find((o) => o.id === 'self')?.block ?? '這裡沒有診所。'
+      return cyberware.surgeryGate(game.k, game.state, game.state.pc)
     },
     /** 診所對話框開得了嗎：義體手術（cyberGate）或蜜腺療養院的身體療程（腳下的設施種類有 bodywork 欄位）擇一 */
     clinicGate: (): string | null => {
@@ -4841,5 +4845,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, beyondWalk, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, madeSummary, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, saveRules, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, undoSeq, beyondWalk, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, madeSummary, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, saveRules, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

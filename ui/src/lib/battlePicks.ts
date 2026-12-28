@@ -1,5 +1,5 @@
 import type { BattleActionOption, BattleInput, BattleTarget } from '@engine/src'
-import { pickApplies, pickProblems } from '@engine/src'
+import { pickApplies, pickOff, pickProblems } from '@engine/src'
 
 /**
  * 行動要玩家多選的東西（dev/adr/0014）：照引擎給的 picks 宣告整理成畫面要的模型。
@@ -22,8 +22,9 @@ const hintOf = (o: { hint?: Record<string, unknown> }): { hint?: Record<string, 
 export function pickFlow(action: BattleActionOption, choice: PickChoice): PickFlow {
   const picks: PickView[] = []
   for (const p of action.picks) {
-    const options = p.options.filter((o) => pickApplies(o, choice.target)).map((o): PickOptionView => ({
-      value: o.value, label: o.label, reason: o.blocks.length ? o.blocks.join('\n') : null,
+    // 對這個目標用不上、引擎有寫原因的（off）照樣列出來，灰掉寫原因；沒寫原因的不列
+    const options = p.options.filter((o) => pickApplies(o, choice.target) || pickOff(o, choice.target).length > 0).map((o): PickOptionView => ({
+      value: o.value, label: o.label, reason: [...o.blocks, ...pickOff(o, choice.target)].join('\n') || null,
       selected: choice.pick[p.key] === o.value, ...(o.at ? { at: o.at } : {}), ...hintOf(o),
     }))
     if (options.length) picks.push({ key: p.key, label: p.label, kind: p.kind, required: p.required, options })
@@ -34,7 +35,7 @@ export function pickFlow(action: BattleActionOption, choice: PickChoice): PickFl
   const targets = action.targets.map((t) => {
     if (t.blocks.length) return { target: t.target, reason: t.blocks.join('\n') }
     const miss = chosen.find((o) => !pickApplies(o, t.target))
-    return { target: t.target, reason: miss ? `這個目標用不上選的「${miss.label}」。` : null }
+    return { target: t.target, reason: miss ? pickOff(miss, t.target).join('\n') || `這個目標用不上選的「${miss.label}」。` : null }
   })
 
   const missing = [
