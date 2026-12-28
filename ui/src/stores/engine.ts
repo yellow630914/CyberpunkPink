@@ -40,7 +40,7 @@ import type { GearLookup } from '../lib/gearView'
 import { itemInfoOf, type InfoNames, type ItemInfo } from '../lib/itemInfo'
 import { brandName as infoBrandName } from '../lib/displayName'
 import { STEP_BROKEN, playerReason } from '../lib/refusal'
-import { abilitiesOf, abilityView, learnCost, pathRows, pathSlot, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
+import { abilitiesOf, abilityView, learnCost, pathRows, pathSlot, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, prepForJob, prepList as abilityPrepList, stanceList as abilityStanceList, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
@@ -3351,6 +3351,11 @@ export const useEngine = defineStore('engine', () => {
     if (pc === null || !game.state.actors[pc]) return NO_BODY
     return commitMade(() => make(pc))
   }
+  /** 誰能替主角動刀：引擎的 surgeons（診所、主角自己），加上隊上現在自己動得了刀的人（一人一項，by 是他） */
+  const surgeonsFor = (pc: string): Array<cyberware.SurgeonOption & { by?: string }> => [
+    ...cyberware.surgeons(game.k, game.state, pc),
+    ...game.state.party.filter((id) => id !== pc && !!game.state.actors[id]).flatMap((id) => cyberware.surgeons(game.k, game.state, pc, id).filter((s) => s.id === 'self' && s.block === null).map((s) => ({ ...s, name: `${personName(id)}動刀`, by: id }))),
+  ]
   const bagKindOf = (stackId: string): { kind: BodyBagKind; slot: string | null; name: string; grade: number } | null => {
     const bp = game.k.content.get<{ id: string; kind?: string; slot?: string; name: string; grade: number; deck?: unknown }>('blueprint', stackId)
     if (bp && bp.kind === 'cyberware') return { kind: bp.slot === 'bridge' ? 'bridge' : bp.deck ? 'deck' : 'cyber', slot: bp.slot ?? null, name: bp.name, grade: bp.grade }
@@ -3409,7 +3414,7 @@ export const useEngine = defineStore('engine', () => {
     /** 現在站的診所（沒有是 null） */
     clinic: (): { type: string; name: string; grade: 'clinic' | 'unlicensed' | 'black' } | null => { void state.value; return cyberware.clinicHere(game.k, game.state) },
     /** 這個人現在可以請誰動刀（引擎的 surgeons；站在診所是那一種診所，加上條件夠的話自己動刀） */
-    surgeons: (): cyberware.SurgeonOption[] => onPc((pc) => cyberware.surgeons(game.k, game.state, pc), []),
+    surgeons: (): Array<cyberware.SurgeonOption & { by?: string }> => onPc((pc) => surgeonsFor(pc), []),
     /**
      * 診所對話框開不開得了：站在診所上，或在住處而且自己動得了刀（引擎的 surgeons 有一項能選）；開得了是 null，開不了是一句話。
      * 能不能自己動刀的原因是引擎的（surgeons 的 block）。
@@ -3417,7 +3422,7 @@ export const useEngine = defineStore('engine', () => {
     cyberGate: (): string | null => {
       void state.value
       if (game.state.pc === null) return NO_BODY
-      const list = cyberware.surgeons(game.k, game.state, game.state.pc)
+      const list = surgeonsFor(game.state.pc)
       if (list.some((o) => o.block === null)) return null
       return list.find((o) => o.id === 'self')?.block ?? '這裡沒有診所。'
     },
@@ -3456,9 +3461,9 @@ export const useEngine = defineStore('engine', () => {
     locks: (): cyberware.LockViewItem[] => onPc((pc) => cyberware.lockView(game.k, game.state, pc), []),
     payBlock: (uid: string, pay?: 'cred' | 'cash'): string | null => onPc((pc) => cyberware.payLockBlock(game.k, game.state, { actor: pc, uid, ...(pay ? { pay } : {}) }), NO_BODY),
     pay: (uid: string, pay?: 'cred' | 'cash'): string | null => doOnPc((pc) => cyberware.payLockDraft(game.k, game.state, { actor: pc, uid, ...(pay ? { pay } : {}) })),
-    crackQuote: (uid: string): cyberware.CrackQuote | null => onPc((pc) => cyberware.crackQuote(game.k, game.state, { actor: pc, uid }), null),
-    crackBlock: (uid: string): string | null => onPc((pc) => cyberware.crackBlock(game.k, game.state, { actor: pc, uid }), NO_BODY),
-    crack: (uid: string): string | null => doOnPc((pc) => cyberware.crackDraft(game.k, game.state, { actor: pc, uid })),
+    crackQuote: (uid: string, by?: string): cyberware.CrackQuote | null => onPc((pc) => cyberware.crackQuote(game.k, game.state, { actor: pc, uid, ...(by ? { by } : {}) }), null),
+    crackBlock: (uid: string, by?: string): string | null => onPc((pc) => cyberware.crackBlock(game.k, game.state, { actor: pc, uid, ...(by ? { by } : {}) }), NO_BODY),
+    crack: (uid: string, by?: string): string | null => doOnPc((pc) => cyberware.crackDraft(game.k, game.state, { actor: pc, uid, ...(by ? { by } : {}) })),
     /** 第三種解鎖：請人偽造授權（引擎的 forge*：夥伴辦擲檢定、中間人辦付成品價的幾成）；價錢、DC、成功率與擋下的原因都是引擎的 */
     forgeQuote: (o: Omit<cyberware.ForgeOpts, 'actor'>): cyberware.ForgeQuote | null => onPc((pc) => cyberware.forgeQuote(game.k, game.state, { ...o, actor: pc }), null),
     forgeBlock: (o: Omit<cyberware.ForgeOpts, 'actor'>): string | null => onPc((pc) => cyberware.forgeBlock(game.k, game.state, { ...o, actor: pc }), NO_BODY),
@@ -3685,49 +3690,46 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 戰鬥外的預備技能與姿態（M7-deferred-entry；SKILLS 1.11、features/abilities 的 prep.ts、out.ts）：全部轉接，能不能做與原因都是引擎的 ----
+  // 主角與隊上的人都列（v0.1.8 G11）：不是主角的那幾列帶 who 與 whoName；動作的 who 不給就是主角
+  const mateOf = (id: string): { who?: string; whoName?: string } => (id === game.state.pc ? {} : { who: id, whoName: personName(id) })
+  const doerOf = (who?: string): string => who ?? game.state.pc ?? ''
   const abilities = {
     prep: {
-      /** 學會了的預備技能（kind 是 prep；裝上了沒有由引擎的 prepBlock 說） */
-      list: (): AbilityEntry[] => {
-        void state.value
-        const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
-        return (mine?.learned ?? []).flatMap((id) => { const ab = game.k.content.get<AbilityEntry>('ability', id); return ab && ab.kind === 'prep' ? [ab] : [] })
-      },
+      /** 會的預備技能（引擎的 prepList；裝上了沒有由引擎的 prepBlock 說） */
+      list: (): Array<AbilityEntry & { who?: string; whoName?: string; forJob: boolean }> => { void state.value; return abilityPrepList(game.k, game.state).map((r) => ({ ...r.ability, ...mateOf(r.who), forJob: prepForJob(r.ability) })) },
       /** 現在預備好、等著帶進戰鬥的（引擎的 prepView：名字、剩多久 left、提示 hint、綁哪件委託、選了誰；畫面照抄） */
-      prepared: (): PrepView[] => { void state.value; return game.state.pc ? prepView(game.k, game.state, game.state.pc) : [] },
+      prepared: (): Array<PrepView & { who?: string; whoName?: string }> => { void state.value; return repairTeam(game.state).flatMap((id) => prepView(game.k, game.state, id).map((p) => ({ ...p, keyLabel: p.keyLabel ?? activeJobs(game.state).find((j) => j.commission.id === p.key)?.title ?? null, ...mateOf(id) }))) },
       /** 預備時要選的人（prep.target 是 person 的）：附近的人（引擎的 nearbyPeople 的 near） */
       people: byState((): Array<{ id: string; name: string }> => ask(() => people.nearby().near.map((n) => ({ id: n.id, name: n.name })), [])),
-      /** 預備時算在哪一件委託：進行中的那件（引擎的 commissionView）；沒有是 undefined */
-      commission: (): string | undefined => { void state.value; return ask(() => commissionView(game.k, game.state)?.id, undefined) },
+      /** 手上還沒做完的委託（最近接的在前）：預備在出發前做，要說算在哪一件；id 是出發之後副本用的那一個 */
+      jobs: (): Array<{ id: string; title: string }> => { void state.value; return ask(() => activeJobs(game.state).map((j) => ({ id: j.commission.id, title: j.title })), []) },
+      /** 預備時算在哪一件委託：進行中的那件（引擎的 commissionView），沒有就是選的那件、再來是最近接的；都沒有是 undefined */
+      commission: (job?: string): string | undefined => { void state.value; return ask(() => commissionView(game.k, game.state)?.id, undefined) ?? (job || abilities.prep.jobs()[0]?.id) },
       /** 現在預備得了嗎：先看進行中的活動，再問引擎的 prepBlock；可以是 null */
-      block: (id: string, target?: string): string | null => {
+      block: (id: string, target?: string, who?: string, job?: string): string | null => {
         void state.value
         if (game.state.pc === null) return NO_PC
-        return game.blockOf('commit:ability.prep') ?? abilityPrepBlock(game.k, game.state, game.state.pc, id, prepInput(target))
+        return game.blockOf('commit:ability.prep') ?? abilityPrepBlock(game.k, game.state, doerOf(who), id, prepInput(target, job))
       },
       /** 預備一次（報告 ability.prep 進紀錄）；做完回傳報告的說明，擋下回傳原因 */
-      do: (id: string, target?: string): Done => commitDone(() => abilityPrep(game.k, game.state, game.state.pc ?? '', id, prepInput(target))),
+      do: (id: string, target?: string, who?: string, job?: string): Done => commitDone(() => abilityPrep(game.k, game.state, doerOf(who), id, prepInput(target, job))),
     },
     stance: {
-      /** 學會了的姿態（kind 是 stance；戰鬥外開不開得了由引擎的 stanceBlock 說） */
-      list: (): AbilityEntry[] => {
-        void state.value
-        const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
-        return (mine?.learned ?? []).flatMap((id) => { const ab = game.k.content.get<AbilityEntry>('ability', id); return ab && ab.kind === 'stance' ? [ab] : [] })
-      },
+      /** 會的姿態（引擎的 stanceList；戰鬥外開不開得了由引擎的 stanceBlock 說） */
+      list: (): Array<AbilityEntry & { who?: string; whoName?: string }> => { void state.value; return abilityStanceList(game.k, game.state).map((r) => ({ ...r.ability, ...mateOf(r.who) })) },
       /** 現在開著的姿態（技能 id；沒有開是 null） */
-      current: (): string | null => { void state.value; return game.state.pc ? abilitiesOf(game.state, game.state.pc).stance ?? null : null },
-      block: (id: string): string | null => {
+      current: (who?: string): string | null => { void state.value; return doerOf(who) ? abilitiesOf(game.state, doerOf(who)).stance ?? null : null },
+      block: (id: string, who?: string): string | null => {
         void state.value
         if (game.state.pc === null) return NO_PC
-        return game.blockOf('commit:ability.stance') ?? abilityStanceBlock(game.k, game.state, game.state.pc, id)
+        return game.blockOf('commit:ability.stance') ?? abilityStanceBlock(game.k, game.state, doerOf(who), id)
       },
       /** 開或關（開著的再按就是關）；擋下回傳原因，做完是 null */
-      set: (id: string): string | null => commitMade(() => abilityStance(game.k, game.state, game.state.pc ?? '', id)),
+      set: (id: string, who?: string): string | null => commitMade(() => abilityStance(game.k, game.state, doerOf(who), id)),
     },
   }
-  const prepInput = (target?: string): PrepInput => {
-    const commission = abilities.prep.commission()
+  const prepInput = (target?: string, job?: string): PrepInput => {
+    const commission = abilities.prep.commission(job)
     return { ...(target !== undefined && target !== '' ? { target } : {}), ...(commission !== undefined ? { commission } : {}) }
   }
 

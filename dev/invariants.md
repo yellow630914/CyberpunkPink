@@ -6536,3 +6536,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5059 | 凍結共用之後，存檔文字、讀檔、回退和以前逐字相同 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
 | 5060 | 唯讀的讀法（`peekMedia`、`peekStore`）對同一塊只讀一次，內容和重讀一樣；寫過之後是新的 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
 | 5061 | 每週調校沒跨過週一就不算衍生數值；跨過照舊出一份 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5062 | 預備誰會誰做：隊上的夥伴也做得了，記在他身上，紀錄寫是他 | v0.1.8 G11 | `engine/tests/features/fix-v018-g11.test.ts` |
+| 5063 | 落在整隊或這一趟的預備不疊；只落在自己身上的各做各的 | v0.1.8 G11 | `engine/tests/features/fix-v018-g11.test.ts` |
+| 5064 | 戰鬥外的姿態，隊上會的人也開得了 | v0.1.8 G11 | `engine/tests/features/fix-v018-g11.test.ts` |
+| 5065 | 備戰那一塊列出隊上的人會的 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5066 | 診所：隊上會手術的人也能動刀，破解選得到誰來做 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5067 | 出發前的預備算在手上的那件委託：副本裡做不了，後門與情報網都是出發前做 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
