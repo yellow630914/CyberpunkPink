@@ -6447,3 +6447,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4970 | 進場前先不做：那一則紀錄同一句只寫一次；真的有經過的戰報照畫 | v0.1.7 重驗（F26） | `ui/tests/scene/fix-v017-f26-gate.test.ts` |
 | 4971 | 「要先動手嗎」還沒選之前，這一段不結算 | v0.1.7 重驗（F26） | `engine/tests/features/fix-v017-f25.pack.test.ts` |
 | 4972 | 帳單的債可以一次還清本金；併進來的房租要先補繳，同一筆錢不付兩次 | v0.1.7（使用者 2026-12-27） | `engine/tests/features/fix-v017-f26.pack.test.ts`、`ui/tests/life/M2-ui-life.test.ts` |
+| 4973 | 名冊上看得到夥伴的歷練點，能替夥伴升基本功；灰掉的原因是引擎的，升完視窗不關、數字立刻更新 | v0.1.8 G6 | `ui/tests/skills/fix-v018-G6-companion-basics.test.ts` |

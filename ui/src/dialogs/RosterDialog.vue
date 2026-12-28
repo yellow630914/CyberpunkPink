@@ -8,6 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
+import BasicSkills from '../components/abilities/BasicSkills.vue'
 import PartnerDress from './character/PartnerDress.vue'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
@@ -48,6 +49,8 @@ const shown = computed(() => members.value.filter((m) => filter.value === '全�
 const menuFor = ref<string | null>(null)
 /** 展開「身上的穿著」的成員（詳情才去問引擎） */
 const wornFor = ref<string | null>(null)
+/** 展開基本功的成員（和角色視窗同一個元件；花他自己的歷練點） */
+const basicsFor = ref<string | null>(null)
 /** 展開立繪框的成員（隊員的角色卡也有立繪；只有展開才畫立繪框） */
 const portraitFor = ref<string | null>(null)
 const recalling = ref<string | null>(null)
@@ -106,7 +109,7 @@ async function remove(id: string) {
     <AwayLast />
     <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}<span data-out-count>・這一週派出去 {{ outCount }} 人</span></p>
     <div class="grid" data-members>
-      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id || portraitFor === m.id }" :data-member="m.id">
+      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id || portraitFor === m.id || basicsFor === m.id }" :data-member="m.id">
         <header class="ch">
           <PortraitAvatar :subject="avatarSubject(m.id)" :name="m.name" size="md" />
           <div class="who">
@@ -120,6 +123,7 @@ async function remove(id: string) {
         <div v-if="awayRows.get(m.id)?.out" class="note" data-away-out>在派工：{{ withoutGradeMark(awayRows.get(m.id)!.out!.name, awayRows.get(m.id)!.out!.grade) }}（{{ awayRows.get(m.id)!.out!.grade }} 級），週一回來。</div>
         <template v-else><div v-for="b in m.busy" :key="b" class="note" data-busy>{{ b }}</div></template>
         <div class="kv"><span>{{ m.payText }}</span><b data-pay><MoneyTag v-if="m.payAmount !== null" kind="cash" :amount="m.payAmount" :size="13" /><template v-else>一份</template><template v-if="m.weekly"> ＋ 週薪 <MoneyTag kind="cash" :amount="m.weekly" :size="13" /></template></b></div>
+        <div class="kv"><span>歷練點</span><b class="xp" data-member-xp>{{ e.skills.mine(m.id).xp }}</b></div>
         <TrackBar label="可靠" :value="m.reliability" :max="100" color="var(--b)" :height="6" />
         <TrackBar label="忠誠" :value="m.loyalty" :max="100" color="var(--ram)" :height="6" class="mt" />
         <footer class="acts">
@@ -132,6 +136,7 @@ async function remove(id: string) {
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
           <button type="button" class="btn sm ghost" :aria-expanded="portraitFor === m.id" :data-portrait="m.id" @click="portraitFor = portraitFor === m.id ? null : m.id">立繪</button>
           <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
+          <button type="button" class="btn sm ghost" :aria-expanded="basicsFor === m.id" :data-basics-of="m.id" @click="basicsFor = basicsFor === m.id ? null : m.id">基本功</button>
           <button type="button" class="btn sm ghost" data-roster-relations @click="showRelations ? showRelations(m.id) : ui.open('relations', { npcId: m.id })">關係</button>
           <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
         </footer>
@@ -145,6 +150,7 @@ async function remove(id: string) {
         </div>
         <PortraitFrame v-if="portraitFor === m.id" :subject="avatarSubject(m.id)" :name="m.name" small class="ro-por" :data-member-portrait="m.id" />
         <PartnerDress v-if="wornFor === m.id" :actor="m.id" />
+        <BasicSkills v-if="basicsFor === m.id" :actor="m.id" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>
@@ -190,5 +196,6 @@ async function remove(id: string) {
 .note { font-size: var(--fs-xs); color: var(--warn); font-weight: 700; }
 .mt { margin-top: var(--space-1); }
 .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.xp { color: var(--ap); }
 .ro-por { width: min(100%, 220px); }
 </style>

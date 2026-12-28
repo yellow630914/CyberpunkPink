@@ -1867,8 +1867,8 @@ export const useEngine = defineStore('engine', () => {
     /** 內容裡的路數與技能（照內容登錄表的順序） */
     paths: (): PathEntry[] => game.k.content.list<PathEntry>('path'),
     abilities: (): AbilityEntry[] => game.k.content.list<AbilityEntry>('ability'),
-    /** 歷練點、學會的、裝著的、每棵樹累計花的（沒有主角是空的） */
-    mine: () => { void state.value; return abilitiesOf(game.state, game.state.pc ?? '') },
+    /** 歷練點、學會的、裝著的、每棵樹累計花的（沒有主角是空的）；who 是名冊上的夥伴，沒給是主角 */
+    mine: (who?: string) => { void state.value; return abilitiesOf(game.state, who ?? game.state.pc ?? '') },
     /** 這棵樹開到第幾階（引擎算） */
     tierOf: (path: string): number => { void state.value; return treeTier(game.k, game.state, game.state.pc ?? '', path) },
     treeXp: TREE_XP,
@@ -1885,19 +1885,19 @@ export const useEngine = defineStore('engine', () => {
       return game.blockOf('commit:ability.learn') ?? abilityLearnBlock(game.k, game.state, game.state.pc, id)
     },
     learn: (id: string): string | null => commitGear((pc) => abilityLearn(game.k, game.state, pc, id)),
-    // ---- 基本功升級與洗點（CORE_RULES 7.2 節；features/abilities 的 train）：歷練點、花多少、能不能、原因都是引擎的 ----
-    /** 這項基本功現在幾級（引擎的主角） */
-    basicLevel: (skill: string): number => { void state.value; return game.state.pc ? game.state.actors[game.state.pc]?.skills[skill] ?? 0 : 0 },
+    // ---- 基本功升級與洗點（CORE_RULES 7.2 節；features/abilities 的 train）：歷練點、花多少、能不能、原因都是引擎的；基本功的 who 是名冊上的夥伴（花他自己的歷練點），沒給是主角 ----
+    /** 這項基本功現在幾級 */
+    basicLevel: (skill: string, who?: string): number => { void state.value; return game.state.actors[who ?? game.state.pc ?? '']?.skills[skill] ?? 0 },
     /** 升到下一級要花幾點歷練點（引擎的 skillUpCost） */
-    basicCost: (skill: string): number => { void state.value; return skillUpCost(game.k, game.state.pc ? game.state.actors[game.state.pc]?.skills[skill] ?? 0 : 0) },
+    basicCost: (skill: string, who?: string): number => { void state.value; return skillUpCost(game.k, game.state.actors[who ?? game.state.pc ?? '']?.skills[skill] ?? 0) },
     /** 現在升不升得了：引擎的原因（5、6 級要有人教也是引擎那一句）；可以升是 null */
-    basicBlock: (skill: string): string | null => {
+    basicBlock: (skill: string, who?: string): string | null => {
       void state.value
       if (game.state.pc === null) return NO_PC
-      return game.blockOf(`commit:${SKILL_UP_ACTION}`) ?? skillUpBlock(game.k, game.state, game.state.pc, skill)
+      return game.blockOf(`commit:${SKILL_UP_ACTION}`) ?? skillUpBlock(game.k, game.state, who ?? game.state.pc, skill)
     },
     /** 升一級（花歷練點、基本功 +1）；擋下就回傳原因 */
-    basicUp: (skill: string): string | null => commitGear((pc) => skillUpDraft(game.k, game.state, pc, skill)),
+    basicUp: (skill: string, who?: string): string | null => commitGear((pc) => skillUpDraft(game.k, game.state, who ?? pc, skill)),
     /** 洗點的報價（洗哪些、退多少歷練點、付多少錢、休養多久）；沒有主角是 null */
     respecQuote: (path?: string) => { void state.value; return game.state.pc === null ? null : respecQuote(game.k, game.state, game.state.pc, path !== undefined ? { path } : {}) },
     /** 現在洗不洗得了（要在調校診所）：引擎的原因；可以洗是 null */

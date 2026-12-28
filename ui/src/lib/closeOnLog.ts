@@ -29,8 +29,8 @@ export const CLOSE_RULES: Record<DialogName, CloseRule> = {
   contract: { keep: /^contract\.(trigger|refuse)$/ },
   garage: { keep: /^vehicle\.(stash|pick)/ },
   mech: { keep: /^mech\.shift/ },
-  // 名冊裡替夥伴脫、換衣服（gear.equip／unequip）還要接著整理別件，不關（0hj）
-  roster: { keep: /^(away\.|roster\.muster|gear\.)/ },
+  // 名冊裡替夥伴脫、換衣服（gear.equip／unequip）還要接著整理別件，不關（0hj）；升基本功也接著升下一項（fix-v018 G6）
+  roster: { keep: /^(away\.|roster\.muster|gear\.|ability\.skill_up$)/ },
   // 視窗本身接正文或結果，或只是整理、設定、瀏覽
   auction: 'keep', craft: 'keep', curtain: 'keep', live: 'keep', cut: 'keep', talk: 'keep', relations: 'keep', character: 'keep', skills: 'keep',
   channel: 'keep', bills: 'keep', settings: 'keep', saves: 'keep', memo: 'keep', guide: 'keep', difficulty: 'keep', packs: 'keep', imagequeue: 'keep', scenesplit: 'keep',
