@@ -4550,7 +4550,21 @@ export const useEngine = defineStore('engine', () => {
       }
     },
     /** 視窗裡做這一步（選項的 label；story 與單一動作的點不用給） */
-    act: (option?: string): Promise<ActOutcome> => commitDrafts(() => questFx.actNode(game.k, game.state, option), '任務'),
+    act: (option?: string, pick: questFx.OpinionPick = {}): Promise<ActOutcome> => commitDrafts(() => questFx.actNode(game.k, game.state, option, pick), '任務'),
+    /** 這一步開出去的輿論戰會是什麼（用 actNode 的草稿拿到引擎要交給輿論戰的 setup，和委託的 facePrep 同一種做法）；block 是照現在選的座位與料開不開得了的原因 */
+    opinionPrep: (option?: string, pick: questFx.OpinionPick = {}): { prep: OpinionPrep; block: string | null } => ask(() => {
+      try {
+        const launch = questFx.actNode(game.k, game.state, option, pick).launch?.find((x) => x.kind === opinionFx.OPINION_ACTIVITY)
+        if (!launch) return { prep: NO_PREP, block: NO_PREP.block }
+        const setup = launch.setup as opinionFx.OpinionSetup, origin = launch.origin as { by: string; ref?: string }
+        const prep = prepOf(setup, origin)
+        if (prep.block) return { prep, block: prep.block }
+        try { opinionFx.skeleton(game.k, game.state, setup, origin); return { prep, block: null } } catch (e) { return { prep, block: reasonOf(e) } }
+      } catch (e) {
+        const block = reasonOf(e) ?? NO_PREP.block
+        return { prep: { ...NO_PREP, block }, block }
+      }
+    }, { prep: NO_PREP, block: NO_PREP.block }),
     leave: (): Promise<ActOutcome> => commitDrafts(() => questFx.leaveNode(game.k, game.state), '先放著'),
     acceptIntro: (): Promise<ActOutcome> => commitDrafts(() => questFx.acceptIntro(game.k, game.state), '接下來'),
     skipIntro: (): Promise<ActOutcome> => commitDrafts(() => questFx.skipIntro(game.k, game.state), '現在不管'),

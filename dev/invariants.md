@@ -6480,3 +6480,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5003 | 委託與任務點可以在設計備註寫「輿論戰的開場：佔「…」，聲量 N，風向 N。」，匯入成這一場自己的開場；格子名字讀不懂就報錯 | v0.1.8 T1 | `engine/tests/features/fix-v018-t1-opinion-odds.pack.test.ts`、`tools/import/tests/test_v018_t1.py` |
 | 5004 | 沒得知的線索和已知的放在同一格：先開已知的（地圖有標記的）那一條，沒得知的留著，下次走到再開 | v0.1.8 SD-9 重驗 | `engine/tests/features/0cs-2-leads.test.ts` |
 | 5005 | 設計師的請求寫得出點名的人的性別與年齡；內海的街區註明沒有在街上遇到的事件 | v0.1.8 SD-9 重驗 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
+| 5006 | 任務點的輿論戰帶 desk、bring 時和委託走同一套開場（座位、進牌庫、扣 1 次）；沒選就照任務的 setup；擋下時狀態不變；重來退回次數，認輸不退 | v0.1.8 U1 | `engine/tests/features/fix-v018-u1-quest-desk.test.ts` |
+| 5007 | 任務視窗的輿論戰：不展開就一鍵照舊開打；展開選的座位與料才帶進去，收起來就清掉 | v0.1.8 U1 | `ui/tests/quest/fix-v018-u1-quest-desk.test.ts` |

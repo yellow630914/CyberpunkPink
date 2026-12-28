@@ -2,13 +2,15 @@
 import { tidyTitle } from '../lib/displayName'
 import { hintShown } from '../lib/hoursShown'
 import { withAdultMark, withoutAdultMark } from '../lib/adultMark'
-import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { routeLocationKey } from 'vue-router'
 import { inRunMode } from '../lib/runMode'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import LogLiveText from '../components/LogLiveText.vue'
+import PrepPanel from '../components/opinion/PrepPanel.vue'
+import type { Pick as OpPick } from '../components/opinion/PrepPanel.vue'
 import { useReportText } from '../lib/useReportText'
 import { useEngine } from '../stores/engine'
 import { waitingOnAi } from '../lib/aiWait'
@@ -86,7 +88,7 @@ const missing = computed(() => (win.value?.allies_missing ?? []).map(id => eng.c
 
 /** 按下去卻開不起來的原因：除了一閃而過的提示，也留在視窗裡，看得到為什麼沒有動（v0.1.7 Q6）；再按一次或換了一步就清 */
 const refused = ref<string | null>(null)
-watch(() => `${win.value?.quest ?? ''}.${win.value?.node ?? ''}.${win.value?.step ?? ''}`, () => { refused.value = null })
+watch(() => `${win.value?.quest ?? ''}.${win.value?.node ?? ''}.${win.value?.step ?? ''}`, () => { refused.value = null; prepFor.value = null; clearPick() })
 async function go(f: () => Promise<{ status: string; reason?: string }>) {
   refused.value = null
   const r = await f()
@@ -94,7 +96,20 @@ async function go(f: () => Promise<{ status: string; reason?: string }>) {
   refused.value = r.reason ?? '現在做不了。'
   ui.toast(refused.value, 'warn')
 }
-const choose = (label?: string) => go(() => eng.quest.act(label))
+const choose = (label?: string) => go(() => eng.quest.act(label, prepFor.value === (label ?? '') ? picked() : {}))
+
+/**
+ * 輿論戰開打前選座位、帶料（v0.1.8 U1）：和委託的準備同一個面板（PrepPanel），收在「編輯台、帶料」裡，不打開就照原本一鍵開打。
+ * prepFor 是展開的是哪一個（選項的 label；唯一的一步是空字串），收起來、換一個就從頭選；展開時按上面那一張卡或面板裡的「開打輿論戰」都帶著選的開打。
+ */
+const prepFor = ref<string | null>(null)
+const opPick = reactive<OpPick>({ desk: [], bring: [], outsource: null })
+const clearPick = (): void => { opPick.desk = []; opPick.bring = []; opPick.outsource = null }
+const togglePrep = (key: string): void => { prepFor.value = prepFor.value === key ? null : key; clearPick() }
+const picked = (): { desk?: string[]; bring?: string[] } => ({ ...(opPick.desk.length ? { desk: [...opPick.desk] } : {}), ...(opPick.bring.length ? { bring: [...opPick.bring] } : {}) })
+const prep = computed(() => (mode.value === 'window' && prepFor.value !== null ? eng.quest.opinionPrep(prepFor.value || undefined, picked()) : null))
+/** 可以展開的：接輿論戰、現在選得了的選項，或唯一的那一步 */
+const opKeys = computed(() => (win.value?.step !== 'open' ? [] : win.value.options.length ? win.value.options.filter((o) => o.action === 'opinion' && !o.locked).map((o) => o.label) : win.value.action?.kind === 'opinion' && !win.value.action.locked ? [''] : []))
 const leave = () => go(() => eng.quest.leave())
 </script>
 
@@ -160,6 +175,12 @@ const leave = () => go(() => eng.quest.leave())
         </button>
       </div>
       <div v-else class="acts"><button type="button" class="btn pri" :class="{ 'is-unavailable': !!why }" :aria-disabled="why ? 'true' : undefined" :title="why || undefined" data-quest-continue @click="why ? ui.toast(why, 'warn') : choose()">繼續</button></div>
+      <div v-for="key in opKeys" :key="key" class="op" data-quest-op>
+        <button type="button" class="btn sm" :aria-expanded="prepFor === key" data-quest-prep-toggle :data-label="key" @click="togglePrep(key)">{{ key ? `${key}：` : '' }}編輯台、帶料 {{ prepFor === key ? '▴' : '▾' }}</button>
+        <PrepPanel v-if="prepFor === key && prep" :prep="prep.prep" :pick="opPick" data-quest-prep @update:pick="(p) => Object.assign(opPick, p)">
+          <div class="acts"><ReasonButton pri :reason="why ?? prep.block" data-quest-prep-go @go="choose(key || undefined)">{{ VERB.opinion }}</ReasonButton></div>
+        </PrepPanel>
+      </div>
     </div>
 
     <template v-if="mode === 'window'" #footer>
@@ -195,6 +216,8 @@ const leave = () => go(() => eng.quest.leave())
 .opt.solo { box-shadow: inset 0 0 0 2px var(--a); }
 .opt .go { justify-self: end; padding: var(--space-2) var(--space-5); border-radius: 6px; background: var(--a); color: var(--on-a); font-size: var(--fs-ui); font-weight: 900; }
 .opt.solo.is-unavailable { box-shadow: none; }
+.op { display: grid; gap: var(--space-4); }
+.op > .btn { justify-self: start; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .wait { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-section); font-weight: 900; color: var(--ap); }
 .qbadge { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100vw - var(--space-5) * 2); bottom: calc(var(--space-5) + var(--stage-bar-h, 44px)); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }

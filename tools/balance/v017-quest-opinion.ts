@@ -1,7 +1,7 @@
 // v0.1.7 F13：任務線的輿論戰（任務點的 opinion）。只量。
-//   node tools/balance/v017-net-run.mjs v017-quest-opinion.ts --n=200 [--quests=fc_police/2a,fc_angel/2a] [--grades=1,2] [--paths=none,streamer] [--strs=0,1] [--desks=solo,penny,ray] [--eps=0,3] [--rule=ep_base:3,empty_def:1] [--act=lawyer:0] [--pr=-1] [--limit=deny:1] [--deny=0] [--part=1/4] [--compact]
+//   node tools/balance/v017-net-run.mjs v017-quest-opinion.ts --n=200 [--quests=fc_police/2a,fc_angel/2a] [--grades=1,2] [--paths=none,streamer] [--strs=0,1] [--desks=solo,penny,ray] [--brings=0,2,6] [--qual=3] [--eps=0,3] [--rule=ep_base:3,empty_def:1] [--act=lawyer:0] [--pr=-1] [--limit=deny:1] [--deny=0] [--part=1/4] [--compact]
 // quests 除了 任務/任務點，還能寫 all（全部）、hard（最難的六場；v0.1.8 G1 量輪流先手用）。lead 是「最後一回合你按結束的那一刻領先」的場次裡有幾場沒贏。
-// 任務開的輿論戰不帶座位（desk）：只有主角一個人坐，隊上有幾個人都一樣。desks 的 penny、ray 是「要是能帶一個人坐」；strs 是強度改成幾（0 照任務寫的）；eps 是主角的編輯點改成幾（0 照算式）。
+// desks 是誰坐編輯台：solo 只有主角（玩家不選時），penny、ray 是主角加這一位；brings 是帶幾件和議題全額相關的素材（v0.1.8 U1），qual 是素材的品質；strs 是強度改成幾（0 照任務寫的）；eps 是主角的編輯點改成幾（0 照算式）。
 // rule 試改規則表 opinion_rule 的數字；act 試改公關行動的 amount；pr 是標準難度對手公關點的加減；wind0、voice0 是開場的風向、聲量加幾；city=city_blackout 是城市的大事進行中（固定翻那一張）；compact 把全部任務合成一列。
 import { readFileSync } from 'node:fs'
 import { argsOf, mean, newGame, winText } from './v017-net-lib'
@@ -53,7 +53,7 @@ export async function main(argv: string[], { engine }: { engine: string }): Prom
   const want = (a.quests === 'all' ? all : all.filter((x: any) => keys.includes(x.key))).filter((_x: any, i: number) => i % parts! === part! - 1)
   const blank = structuredClone(game.state)
   const sum = new Map<string, any[]>()
-  for (const q of want) for (const path of L('paths', 'none,streamer')) for (const g of L('grades', '1,2').map(Number)) for (const desk of L('desks', 'solo')) for (const str of L('strs', '0').map(Number)) for (const ep of L('eps', '0').map(Number)) {
+  for (const q of want) for (const path of L('paths', 'none,streamer')) for (const g of L('grades', '1,2').map(Number)) for (const desk of L('desks', 'solo')) for (const str of L('strs', '0').map(Number)) for (const ep of L('eps', '0').map(Number)) for (const nb of L('brings', '0').map(Number)) {
     const rs = Array.from({ length: n }, (_, i) => {
       game.undo?.clear?.()
       // 整份存檔回到開局：每一場會過 8～12 小時，連打一百多場就跨過好幾個月，城市的大事（停電、夏祭）會混進後面的場次（v0.1.8 T1 補）
@@ -62,11 +62,14 @@ export async function main(argv: string[], { engine }: { engine: string }): Prom
       if (path === 'none') Object.assign(game.state.actors.pc.skills, { perform: 1, negotiate: g, investigate: 1 })
       if (desk !== 'solo') { game.k.changes.applyAll(game.state, actorOf(game.k, game.state, `npc_${desk}`)); game.state.party.push(`npc_${desk}`) }
       const pc = ep ? { actor: 'pc', ep } : 'pc'
-      return playWar(game, { ...structuredClone(q.setup), ...(str ? { strength: str } : {}), ...(desk !== 'solo' || ep ? { desk: desk === 'solo' ? [pc] : [pc, `npc_${desk}`] } : {}), ...(a.voice0 || a.wind0 ? { opens: [...(q.setup.opens ?? []), { owner: 't', line: '測', voice: Number(a.voice0 ?? 0), wind: Number(a.wind0 ?? 0) }] } : {}) }, a.policy ?? 'smart')
+      const inv = (typeof q.setup.topic === 'string' ? game.k.content.get('topic', q.setup.topic) : q.setup.topic).involves
+      game.k.changes.applyAll(game.state, Array.from({ length: nb }, () => ({ op: 'media.make', footage: { title: '側拍', text: '一段。', type: 'scandal', quality: Number(a.qual ?? 3), authentic: 'real', exclusive: true, involves: { factions: inv?.factions ?? [], people: inv?.people ?? [] }, uses: 3, made_at: 1, origin: 'own', celebrity: false, self: false, adult: false } })))
+      const bring = nb ? Object.keys(game.state.ext.media.footage).slice(-nb) : []
+      return playWar(game, { ...structuredClone(q.setup), ...(str ? { strength: str } : {}), ...(desk !== 'solo' || ep ? { desk: desk === 'solo' ? [pc] : [pc, `npc_${desk}`] } : {}), ...(nb ? { bring } : {}), ...(a.voice0 || a.wind0 ? { opens: [...(q.setup.opens ?? []), { owner: 't', line: '測', voice: Number(a.voice0 ?? 0), wind: Number(a.wind0 ?? 0) }] } : {}) }, a.policy ?? 'smart')
     })
-    if (a.compact) { const key = JSON.stringify({ path, g, desk, str: str || '照寫的', ep }); sum.set(key, [...(sum.get(key) ?? []), ...rs.map((r) => ({ ...r, q: q.key }))]); continue }
+    if (a.compact) { const key = JSON.stringify({ path, g, desk, str: str || '照寫的', ep, bring: nb }); sum.set(key, [...(sum.get(key) ?? []), ...rs.map((r) => ({ ...r, q: q.key }))]); continue }
     const w = rs.filter((r) => /win|major|minor/.test(r.outcome)).length
-    console.log(JSON.stringify({ q: q.key, foe: q.setup.foe, str: str || q.setup.strength || '資料', grade: q.setup.grade ?? 1, rounds: q.setup.rounds ?? q.setup.topic.rounds ?? 6, path, g, desk, ep: +mean(rs.map((r) => r.ep)).toFixed(1), win: winText(w, n), draw: rs.filter((r) => r.outcome === 'draw').length, diff: +mean(rs.map((r) => r.you - r.foeS)).toFixed(1), lead: lead(rs), wiped: wiped(rs) }))
+    console.log(JSON.stringify({ q: q.key, foe: q.setup.foe, str: str || q.setup.strength || '資料', grade: q.setup.grade ?? 1, rounds: q.setup.rounds ?? q.setup.topic.rounds ?? 6, path, g, desk, bring: nb, ep: +mean(rs.map((r) => r.ep)).toFixed(1), win: winText(w, n), draw: rs.filter((r) => r.outcome === 'draw').length, diff: +mean(rs.map((r) => r.you - r.foeS)).toFixed(1), lead: lead(rs), wiped: wiped(rs) }))
   }
   for (const [key, rs] of sum) {
     const won = (list: any[]): number => list.filter((r) => /win|major|minor/.test(r.outcome)).length

@@ -2,7 +2,7 @@
 //
 // 一個任務點在一個視窗裡做完：
 //   quest.open   在「這裡」點了「任務：<任務點>」：開視窗（state.ext.quest.window = { quest, node, step: 'open' }）。story 開了就結算（不留視窗）。
-//   quest.act    視窗裡做這一步：choice 選一個選項（label）；check 擲、combat／opinion／commission 開出去（step 變 wait，等活動交回結果）。
+//   quest.act    視窗裡做這一步：choice 選一個選項（label）；check 擲、combat／opinion／commission 開出去（step 變 wait，等活動交回結果）；opinion 可以帶 pick（誰坐編輯台、帶哪些料），併進 setup。
 //   quest.node   結算（success／fail）：旗標、計數器、效果、歷練點、feed、later、extra、complete → 結局的 reward → 線轉 done。
 //   quest.leave  先不做，把視窗關掉（任務點還開著）。
 // 戰鬥、輿論戰、委託做完時交回：掛點 activity.end（origin.by 是 quest 的才處理），在結束那一份報告裡一起結算。
@@ -912,8 +912,14 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
   return { launch, out: entrants.out, escort, cut }
 }
 
-/** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；不成立丟 ActionBlocked。 */
-export function actNode(k: Kernel, state: GameState, option?: string): ReportDraft {
+/** 開打輿論戰時選填的（和委託選路時的 desk、bring 同一種）：坐編輯台的人、帶進牌庫的料。沒給就照任務點的 setup；成不成立由輿論戰的開場檢查。 */
+export interface OpinionPick {
+  desk?: string[]
+  bring?: string[]
+}
+
+/** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；開輿論戰的可以帶 pick；不成立丟 ActionBlocked。 */
+export function actNode(k: Kernel, state: GameState, option?: string, pick: OpinionPick = {}): ReportDraft {
   const w = windowOf(state)
   if (!w) throw new ActionBlocked('現在沒有開著的任務點。')
   if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked(WAIT_BLOCK)
@@ -938,7 +944,7 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
   if (held) return settleDraft(k, state, l, opt, held, [], [])
   if (kind === null) return settleDraft(k, state, l, opt, opt?.raw.goes === 'alt' && opt.alt ? 'alt' : 'success', [], [])
   if (kind === 'check') return checkDraft(k, state, l, opt, raw, team)
-  return launchDraft(k, state, l, opt, raw, kind)
+  return launchDraft(k, state, l, opt, raw, kind, pick)
 }
 
 function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, branch: Branch, pre: Change[], beats: TimelineBeat[], head = ''): ReportDraft {
@@ -1042,7 +1048,7 @@ function commissionTerms(k: Kernel, state: GameState, id: unknown): { terms?: Re
   return { terms: { advance_pct: pct } }
 }
 
-function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission'): ReportDraft {
+function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission', pick: OpinionPick): ReportDraft {
   let launch: Launch
   let variant: Variant | null = null
   // 戰鬥時留在外面的人（內海進不去的；0dk）：開戰那一拍接一句「{誰}{缺的}，這一場留在外面。」
@@ -1053,7 +1059,7 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut, escort, cut } = fightLaunch(k, l, state, opt, raw, kind))
   else if (kind === 'opinion') {
     const o = isRecord(raw.opinion) ? raw.opinion : {}
-    launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
+    launch = { kind: 'opinion', setup: { ...clone(isRecord(o.setup) ? o.setup : {}), ...(pick.desk?.length ? { desk: [...pick.desk] } : {}), ...(pick.bring?.length ? { bring: [...pick.bring] } : {}) }, origin: originOf(l, opt) }
   } else if (l.c.variants) {
     // 傳奇終幕（M6-legend）：進入這一刻讀計數器選版，picked 與 launch 在同一份報告（W37）
     variant = pickVariant(k, state, l.c.variants)

@@ -55,7 +55,7 @@ export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,
   actNode, currentMapKind, endingDraft, leaveNode, openNode, parseUseId, questHere, questUses, targetIds, seeQuest, tick, useId, waitingOn, windowOf, windowView,
 } from './run'
-export type { CheckView, WindowOptionView, WindowView } from './run'
+export type { CheckView, OpinionPick, WindowOptionView, WindowView } from './run'
 export { deadlineView, remainingDays } from './deadline'
 export type { DeadlineView } from './deadline'
 export { availability, hereMatches, NO_PLAY } from './nodes'
