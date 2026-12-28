@@ -1,7 +1,8 @@
 // SD-4（dev/work/quest-designer-v2.md 第 3 節；dev/adr/0141）：外殼的系列設計師 series_designer，與任務設計師的 series 那一格、<input> 瘦身。
 //
 // fixtures/designer/quest-designer-v1.json 是第一版（SD-4 之前）的程式組出來的請求：九種輸入的 user 訊息（<input> 除外）、照階段送的規則、輸出格式。
-// 「區」那一行後來補了等級（以前規則叫 AI 照等級訂難度，請求卻沒寫）；v0.1.8 S2 任務點多一組大綱用到的地點，成人那一段只在任務點送，樣本跟著改；S4 改了 combat 那一句與敵人那一組的組名；其餘一字不動。
+// 「區」那一行後來補了等級（以前規則叫 AI 照等級訂難度，請求卻沒寫）；v0.1.8 S2 任務點多一組大綱用到的地點，成人那一段只在任務點送，樣本跟著改；S4 改了 combat 那一句與敵人那一組的組名；
+// S5 大綱多了時段與「全部／任一」（規則、格式、目錄的「時段」組），打輸的那句搬到共用規則；其餘一字不動。
 // 第一版的規則之後有意改字時，連同那一份一起改。全部用假的服務商與測試自帶的小目錄。
 
 import { describe, expect, it } from 'vitest'
@@ -84,17 +85,17 @@ describe('不變式 4900：沒給 series 時，任務設計師的請求和第一
   }
 })
 
-describe('不變式 4901：系列設計師登記成工具任務，還沒接畫面時 AI 工坊與模型設定都看不到', () => {
+describe('不變式 4901：系列設計師登記成工具任務，AI 工坊與模型設定都列得出來', () => {
   it('登記的樣子', () => {
-    expect(game.tasks.get(SERIES_DESIGNER_TASK)).toMatchObject({ owner: 'shell', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: 2, unlisted: true })
+    expect(game.tasks.get(SERIES_DESIGNER_TASK)).toMatchObject({ owner: 'shell', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: 2 })
     expect(SERIES_DESIGNER_CHAIN).toBe('designer')
   })
-  it('promptsCtx 不列它；任務設計師的段落也不列 series', () => {
+  it('promptsCtx 列它；任務設計師的段落也列 series', () => {
     const ctx = promptsCtx(game)
-    expect(ctx.tasks.has(SERIES_DESIGNER_TASK)).toBe(false)
-    expect(ctx.targets.has(SERIES_DESIGNER_TASK)).toBe(false)
-    expect(promptTree(ctx).flatMap((g) => g.keys)).not.toContain(SERIES_DESIGNER_TASK)
-    expect(ctx.tasks.get('quest_designer')!.sections).toEqual(['role', 'framework', 'outline', 'nodes', 'rewards', 'adult', 'execution', 'negative'])
+    expect(ctx.tasks.has(SERIES_DESIGNER_TASK)).toBe(true)
+    expect(ctx.targets.has(SERIES_DESIGNER_TASK)).toBe(true)
+    expect(promptTree(ctx).flatMap((g) => g.keys)).toContain(SERIES_DESIGNER_TASK)
+    expect(ctx.tasks.get('quest_designer')!.sections).toEqual(['role', 'framework', 'outline', 'nodes', 'rewards', 'adult', 'series', 'rewrite', 'execution', 'negative'])
   })
 })
 

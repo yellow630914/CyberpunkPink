@@ -5,7 +5,7 @@
 // npcOf 讀出來都是同一個形狀（Npc）。
 
 import type { Actor, AttrId, Change, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, minutesToNextSegment, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, minutesToNextSegment, openExt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 import type { BeastAttitude, BeastSchool, CyberRules, LookRules, NameRules } from './genRules'
 import { closedHoursNow } from './hours'
 import { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
@@ -371,8 +371,9 @@ export function doneToday(state: Pick<GameState, 'ext' | 'time'>, id: string): s
   return t && t.day === state.time.day && isRecord(t.done) && Array.isArray(t.done[id]) ? [...(t.done[id] as string[])] : []
 }
 
-/** 變更用：把 npcs 狀態整理好並放回 state.ext，回傳可以直接改的那一份。 */
+/** 變更用：把 npcs 狀態整理好並放回 state.ext，回傳可以直接改的那一份（凍結共用的先換成可以改的；要改一定從這裡拿，不要改 readNpcs 回的）。 */
 export function ensureNpcs(state: Pick<GameState, 'ext'>): NpcsState {
+  openExt(state, EXT)
   const s = readNpcs(state)
   state.ext[EXT] = s
   return s
@@ -1021,9 +1022,10 @@ export function rosterIds(state: Pick<GameState, 'ext'>): string[] {
 }
 
 /**
- * 城裡的人（FIX-npc-home；dev/adr/0078 第一節）：名單上的人（rosterIds，順序不變），後面接「不在任何名單上、住處那一區的名單還沒建、
- * home.district 不是空字串、flags 沒有 dead」的固定 NPC（內容 npc 的每一筆，照 id 排）。
+ * 城裡的人（FIX-npc-home；dev/adr/0078 第一節）：名單上的人（rosterIds，順序不變），後面接「不在任何名單上、home.district 不是空字串、flags 沒有 dead，
+ * 而且住處那一區的名單還沒建、或主角認識他而他沒有出沒表」的固定 NPC（內容 npc 的每一筆，照 id 排）。
  * 推導、不存檔：住處那一區第一次建名單時他照舊進那份名單（排最前面），之後照名單走（名單事件移出名單的不再出現）。
+ * 沒有出沒表的人不看名單（v0.1.8 R1）：他認識主角之後一直在住處（homeHaunt）；名單建好之後內容才加上住處的（舊存檔）、不認識時就被移出名單的都找得到。
  */
 export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string[] {
   const out = rosterIds(state)
@@ -1033,7 +1035,7 @@ export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string
   return [...out, ...extra.sort()]
 }
 
-/** 不在任何名單上的固定 NPC 算不算城裡的人（cityIds 後半段的條件）：住處不是空字串、住處那一區的名單還沒建、沒有 dead。 */
+/** 不在任何名單上的固定 NPC 算不算城裡的人（cityIds 後半段的條件）：住處不是空字串、沒有 dead、住處那一區的名單還沒建（認識的人沒有出沒表時不看名單）。 */
 function derivedInCity(k: Cx, state: Pick<GameState, 'ext' | 'actors'>, id: string): boolean {
   // 只讀 source、home、flags 三個欄位：不整個人複製出來（0ba；結果和 npcOf 的那三欄一樣：生成的讀存檔，固定的讀內容、再讓存檔的變動蓋掉）
   const s = readNpcs(state)
@@ -1050,7 +1052,8 @@ function derivedInCity(k: Cx, state: Pick<GameState, 'ext' | 'actors'>, id: stri
     home = over?.home ?? base.home
     flags = over?.flags ?? base.flags
   }
-  return source === 'fixed' && !!home?.district && readNpcs(state).rosters[home.district]?.built !== true && !flags.includes('dead')
+  if (source !== 'fixed' || !home?.district || flags.includes('dead')) return false
+  return s.rosters[home.district]?.built !== true || (own(s.rel, id) && (hauntsOf(k, state, id)?.length ?? 0) === 0)
 }
 
 /** 固定 NPC 內容那一筆的 home 與 flags（照 fromContent 的寫法整理；快取，唯讀）。 */

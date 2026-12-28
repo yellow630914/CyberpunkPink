@@ -125,6 +125,14 @@ class TestParsers(unittest.TestCase):
         a, _ = NE.ai_of('`prefer: bridged`、`focus` 1.2、`flee_below` 0.3', None)
         self.assertEqual((a['prefer'], a['flee_below']), ('bridged', 0.3))
 
+    def test_retune_reads_doc_multipliers(self):
+        """不變式 5012：具名敵人段寫的「生命再／感載再 ×N、命中再／護甲再 −N」疊在 base 的 mods 上，base 其他的一起留著；一項都沒寫就不寫 mods。"""
+        base = {'hp': 1.1, 'armor': 2, 'evade': -1}
+        self.assertEqual(NE.retune('III 級首領；生命再 ×0.58、命中再 −3、護甲再 −2（兩個人打不過）', base), {'hp': 0.638, 'armor': 0, 'evade': -1, 'attack': -3})
+        self.assertEqual(NE.retune('感載再 ×0.84', {'load': 1.05, 'guard': 1}), {'load': 0.882, 'guard': 1})
+        self.assertIsNone(NE.retune('生命照 II 級首領的 0.35 倍、傷害 ×0.5', base))
+        self.assertEqual(base, {'hp': 1.1, 'armor': 2, 'evade': -1})
+
 
 class TestVariantFilter(unittest.TestCase):
     L = ['遭遇（輕）：地下的是酒客 ×1、煙火手 ×1；簽約的是棚內保全 ×1、狗仔 ×1。交涉成功時沒有遭遇。',
@@ -220,7 +228,7 @@ class TestNamedEnemies(unittest.TestCase):
     def test_legends_and_captains(self):
         for k in ('arashi', 'hale', 'yoi', 'akatobi', 'nova'):
             e = self.named['en_nm_legend_' + k]
-            self.assertEqual((e['grades'], e['rank'], e['strength']), ([5, 5], 'boss', 2), k)
+            self.assertEqual((e['grades'], e['rank'], e['strength']), ([5, 5], 'boss', {'akatobi': 1.8, 'arashi': 1.95}.get(k, 2)), k)   # 名單「係數與點數」寫的（v0.1.8 T2）
             self.assertIn(e['mode'], ('capture', 'lethal', 'neural'))
         self.assertEqual(self.named['en_nm_legend_arashi']['mode'], 'capture')
         self.assertEqual(self.named['en_nm_legend_hale']['mode'], 'lethal')

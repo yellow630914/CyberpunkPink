@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, GameState } from '../../src'
-import { ActionBlocked, Game, clone, toMinutes } from '../../src'
+import { ActionBlocked, Game, clone, openExt, toMinutes } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
@@ -193,6 +193,7 @@ describe('0is 三：正式世界 fc_nightingale 2a「讓它留客」（cast：$a
     expect(() => meetNpc(g.k, g.state, id)).toThrow(/只在這一場/)
     expect(interactBlock(g.k as never, g.state, 'npc_chat', id, null, null)).toMatch(/只在這一場/)
     // 場景裡寫了關係條目也一樣丟（一般的臨時角色有條目會升格）
+    openExt(g.state, 'npcs')
     readNpcs(g.state).rel[id] = {} as never
     expect(readNpcs(g.state).rel[id]).toBeDefined()
 

@@ -2,12 +2,13 @@
 // 重創（破損又中一次）之後，戰後角色帶著狀況 net_broken 與 actor.ext.net_broken（壞掉的是哪幾件；jam.ts）直到修好。修好的三種辦法：
 //   睡一覺（rest.done 的 sleep，jam.ts 的 clearBroken）、戰鬥裡改造師的除錯（net.fix）、這裡：到有修理服務的地方付錢修。
 // 有修理服務的地方：設施種類（world 的 facility_type）的 functions 有 repair_construct（大街的構裝店「備品庫」這類；資料是內容，不在這裡寫）。
-// 價錢：那件構裝價（內容 construct 的 price）的 repair.pct %（規則表 netcombat_rule；預設 10），四捨五入，最少 repair.min；沒寫價的構裝、傷害骰少一顆的那一筆都收 repair.min。
+// 價錢：那件構裝價（內容 construct 的 price）的 repair.pct %（規則表 netcombat_rule；預設 10），四捨五入，最少 repair.min；沒寫價的構裝收 repair.min。
+// 傷害骰少一顆的那一筆照手上那件武器構裝收（使用者 2026-12-28；以前只收 repair.min），少幾顆算幾份；沒裝武器構裝的收 repair.min。
 // 改狀態的入口照 features/deck 的樣子：repairBlock 回傳原因（能修是 null）、repairDraft 回傳報告草稿（不成立丟 ActionBlocked）。在現實付現金；潛入中（大街的構裝店在網內）付帳戶，和網內的店一樣。
 // 報告（kind action）：netcombat.repair。
 
 import type { ContentEntry, GameState, GridUse, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, formatAmount, isNetMapKind } from '../../core'
+import { ActionBlocked, clone, formatAmount, isNetMapKind, isRecord } from '../../core'
 import type { ConstructInfo } from './model'
 import { BROKEN_CONDITION, BROKEN_EXT, OWNER, carriedOf, constructEntry, constructLabel, netcombatRules } from './model'
 
@@ -41,10 +42,21 @@ export function repairHere(k: Kernel, state: GameState): string | null {
 /** 人在網內：現金晶片帶不進去，付帳戶（和網內的店一樣）。 */
 const inNetPay = (k: Kernel, state: GameState): boolean => k.activity.active(state).some((a) => a.kind === 'dive')
 
+/**
+ * 手上那件武器構裝的 id（甲板 actor.ext.deck.slots 裡照順序的第一件武器，開打時拿在手上的就是它；只讀格式，不 import deck）：
+ * 重創壞掉的（broken）不算，只能干擾的排後面。沒裝武器構裝是 undefined。
+ */
+function handWeapon(k: Kernel, state: GameState, actor: string, broken: readonly string[]): string | undefined {
+  const d = state.actors[actor]?.ext.deck
+  const guns = (isRecord(d) && Array.isArray(d.slots) ? d.slots : []).filter((id): id is string => typeof id === 'string' && constructEntry(k, id)?.class === 'weapon')
+  const whole = guns.filter((id) => !broken.includes(id))
+  return whole.find((id) => constructEntry(k, id)?.type !== 'jam') ?? whole[0] ?? guns[0]
+}
+
 /** 這一件的修理費：構裝價的 pct %（四捨五入），最少 min；沒寫價的收 min。 */
 export function repairPrice(k: Kernel, id: string): number {
   const rules = netcombatRules(k).repair
-  const price = id === 'dice' ? undefined : (constructEntry(k, id) as ConstructInfo & { price?: number } | undefined)?.price
+  const price = (constructEntry(k, id) as ConstructInfo & { price?: number } | undefined)?.price
   if (typeof price !== 'number' || !Number.isFinite(price)) return rules.min
   return Math.max(rules.min, Math.round((price * rules.pct) / 100))
 }
@@ -56,9 +68,10 @@ export function repairRows(k: Kernel, state: GameState, actor: string): RepairRo
   const pay = inNetPay(k, state) ? { pay: 'cred' as const } : {}
   if (!ids.length) return [{ id: 'unknown', name: '破損的構裝', price: netcombatRules(k).repair.min, ...pay }]
   const dice = ids.filter((id) => id === 'dice').length
-  // 傷害骰少幾顆是同一件武器的事：合成一筆，價錢照顆數加起來
+  // 傷害骰少幾顆是同一件武器的事：合成一筆，價錢是手上那件武器構裝的修理費，照顆數加起來
+  const hand = dice > 0 ? handWeapon(k, state, actor, ids) : undefined
   return ids.filter((id, i) => id !== 'dice' || ids.indexOf(id) === i).map((id) => (id === 'dice'
-    ? { id, name: `破損的武器（傷害骰少 ${dice} 顆）`, price: repairPrice(k, id) * dice, ...pay }
+    ? { id, name: `破損的武器（傷害骰少 ${dice} 顆）`, price: (hand === undefined ? netcombatRules(k).repair.min : repairPrice(k, hand)) * dice, ...pay }
     : { id, name: constructEntry(k, id)?.name ?? id, price: repairPrice(k, id), ...pay }))
 }
 
@@ -95,21 +108,26 @@ export function repairDraft(k: Kernel, state: GameState, actor: string, id?: str
   ]
   const name = state.actors[actor]!.name
   const what = chosen.map((r) => (r.id === 'unknown' || r.id === 'dice' ? `「${r.name}」` : constructLabel(r.name))).join('、')
-  const summary = `${name}付了 ${formatAmount(cost)}，把${what}修好了。`
+  // 寫明從帳戶還是現金扣（v0.1.8 甲 10；和構裝體的修理同一種寫法）
+  const summary = `${name}付了 ${formatAmount(cost)}${inNetPay(k, state) ? '（帳戶）' : ' 現金'}，把${what}修好了。`
   return {
     kind: 'action', action: ACTION, location: clone(state.location), actor, party: [],
     timeline: [{ layer: 'meat', actor, text: summary, tag: ACTION }], changes, outcome: { result: 'ok', summary },
   }
 }
 
-/** 站在有修理服務的設施上：列「修理構裝」（做不到的原因照 repairBlock）。 */
+/** 主角與隊上的隊友（主角在前）：在這裡修的是這些人身上的構裝。 */
+export const repairTeam = (state: GameState): string[] => [...new Set([...(state.pc ? [state.pc] : []), ...state.party])].filter((id) => !!state.actors[id])
+
+/** 站在有修理服務的設施上：列「修理構裝」，價錢是全隊要修的合計；有一個人修得了就能做，都不行時是第一個要修的人的原因（沒有人要修時是主角的）。 */
 export function installRepair(k: Kernel): void {
   k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {
     const st = ctx.state
     if (isNetMapKind(ctx.map.kind) || st.location.facility !== marker.id || !st.pc || !repairHere(k, st)) return []
-    const rows = repairRows(k, st, st.pc)
-    const cost = rows.reduce((n, r) => n + r.price, 0)
-    return [{ id: ACTION, name: cost > 0 ? `修理構裝（${formatAmount(cost)}）` : '修理構裝', block: repairBlock(k, st, st.pc) }]
+    const hurt = repairTeam(st).map((id) => ({ id, rows: repairRows(k, st, id) })).filter((x) => x.rows.length > 0)
+    const cost = hurt.flatMap((x) => x.rows).reduce((n, r) => n + r.price, 0)
+    const blocks = (hurt.length > 0 ? hurt.map((x) => x.id) : [st.pc]).map((id) => repairBlock(k, st, id))
+    return [{ id: ACTION, name: cost > 0 ? `修理構裝（${formatAmount(cost)}）` : '修理構裝', block: blocks.includes(null) ? null : blocks[0]! }]
   })
 }
 

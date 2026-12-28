@@ -324,13 +324,24 @@ export function rosterCap(k: Pick<Kernel, 'content' | 'stats'>, state: GameState
   return Math.max(0, rules.cap_base + attrMod(k.stats.effectiveAttr(state, id, 'charm')) + faceTier(k, state, id) * rules.cap_per_face)
 }
 
+/** 這個人替名冊多出來的位子：人面階數 × cap_per_face，加上衍生數值 roster_cap 的加值（人脈、共鳴、裝備）。 */
+function seatsOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: string): number {
+  const parts = k.stats.hasStat('roster_cap') ? k.stats.statParts(state, id, 'roster_cap').filter((p) => p.source !== 'base') : []
+  return faceTier(k, state, id) * rosterRules(k).cap_per_face + parts.reduce((s, p) => s + p.value, 0)
+}
+
 /**
- * 主角現在的名冊容量（招募、進名冊、名冊畫面都問這個）：衍生數值 roster_cap（roster 自己定義，基礎是 rosterCap；
+ * 現在的名冊容量（招募、進名冊、名冊畫面都問這個）：主角的衍生數值 roster_cap（roster 自己定義，基礎是 rosterCap；
  * 共鳴、裝備的加值算在 stat 的 providers 裡，例：掮客共鳴 1 的 +1，M7-skill-keys K4）。數值還沒定義（只裝了 model 的測試）就照 rosterCap。
+ * 多出來的位子（seatsOf）看隊上最高的一個，不加總（使用者 2026-12-28；G13）；底數與魅力一律是主角的。容量變小時名冊上的人不動，只是進不了新的人。
  */
 export function capOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState): number {
-  if (state.pc === null || !own(state.actors, state.pc)) return 0
-  return k.stats.hasStat('roster_cap') ? k.stats.stat(state, state.pc, 'roster_cap') : rosterCap(k, state)
+  const pc = state.pc
+  if (pc === null || !own(state.actors, pc)) return 0
+  const cap = k.stats.hasStat('roster_cap') ? k.stats.stat(state, pc, 'roster_cap') : rosterCap(k, state)
+  const mates = state.party.filter((id) => id !== pc && own(state.actors, id))
+  if (mates.length === 0) return cap
+  return cap + Math.max(0, Math.floor(Math.max(...mates.map((id) => seatsOf(k, state, id))) - seatsOf(k, state, pc)))
 }
 
 /** 名冊現在有幾個人。 */

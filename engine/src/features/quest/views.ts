@@ -3,8 +3,8 @@
 // 加上牆報貼文「第一次成立」的記錄：每天 08:00 寫進 state.ext.quest.posted（run.ts 的 tick 呼叫 applyPosted），視圖只讀。
 
 import type { Condition, ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import type { SheetDef } from '../../core'
-import { Sheet, compareText, isRecord, markersInLayout, pointKey, sightOf, standCells, tagsAllowed, toMinutes } from '../../core'
+import type { PeopleOpt, SheetDef } from '../../core'
+import { Sheet, compareText, gridHere, isRecord, markersInLayout, peopleIn, pointKey, sightOf, standCells, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -507,6 +507,24 @@ function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unk
 }
 
 /**
+ * 寫在街區上、但不是問的那一塊（那一間）：不用算條件就知道不標（placeIs 一定是 false）。別的寫法回 false，照舊算。
+ * 走一步會替每一間關著的店各問一次標記，大半的線都不在那裡（v0.1.8 P2）。
+ */
+const elsewhere = (place: QuestPlace, at: unknown): boolean =>
+  isRecord(at) && at.where === 'block' && (place.block !== at.block || (place.facility !== undefined && typeof at.facility === 'string' && at.facility !== '' && at.facility !== place.facility))
+
+/** 這種開頭在問的地方一定不標（沒有標記的開頭種類也是）：先看它，才算開頭的條件。 */
+function startElsewhere(place: QuestPlace, s: Raw): boolean {
+  switch (s.kind) {
+    case 'npc': return s.where === undefined ? place.block === undefined || place.facility !== undefined : elsewhere(place, s.where)
+    case 'block': return elsewhere(place, { where: 'block', block: s.block, facility: s.facility })
+    case 'board': return !boardHere(s, place)
+    case 'rogue': return typeof s.rogue !== 'string' || !place.rogue_doors?.includes(s.rogue)
+    default: return true
+  }
+}
+
+/**
  * 沒有任何標記的一層要標任務時的那一格：站得了人的地板裡，從最多個樓梯口一到就看得到的（地圖只畫看過的格子，標在看不到的地方等於沒標）；
  * 一樣多時離圖中心近的先，再照掃描順序。只看版面，同一張圖只算一次。
  */
@@ -592,14 +610,19 @@ function markerAt(k: Kernel, place: QuestPlace, where: QuestWhere, rawAt: unknow
  * site、area、固定子網與群落（M6-sites）：place 是那一處（寫了 floor 的任務點要站在那一層；place.floor 是圖的 id）就給，where 帶層名 floor 與 marker；網內的街區照舊不標。
  * status：開啟點 available；回報點 active，有期限而且剩 urgent_days 天內 urgent。條件沒成立的不給（不劇透、不留殘影）。
  * 同一格多條線：開啟點在前、回報點在後，再按 since 新的在上。
+ * o.people：這張圖上站著誰（畫面已經算好的 gridPeople；同 gridView 的 PeopleOpt）。給了就不必每問一個人各排一次，結果一樣。
  */
-export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): QuestMarker[] {
+export function questMarkers(k: Kernel, state: GameState, place: QuestPlace, o: PeopleOpt = {}): QuestMarker[] {
   const out: QuestMarker[] = []
   const store = peekStore(state)
   const hasHere = k.conditions.kinds().includes('npc_here')
+  /** 他和主角在同一處（條件 npc_here）：站在格子圖上、又給了 people 就看那一份，其餘問條件 */
+  const isHere = (npc: string): boolean => (o.people !== undefined && gridHere(k, state) !== null
+    ? npc !== state.pc && (state.party.includes(npc) || peopleIn(k, state, o).some((p) => p.id === npc))
+    : k.conditions.test({ kind: 'npc_here', npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }))
   for (const e of questEntries(k)) {
     const s = isRecord(e.start) ? e.start : null
-    if (!s || startBlock(k, state, e.id) !== null) continue
+    if (!s || startElsewhere(place, s) || startBlock(k, state, e.id) !== null) continue
     let where: QuestWhere | null = null
     switch (s.kind) {
       case 'npc': {
@@ -610,9 +633,8 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
           const hint = w?.kind === 'block' && npc && !state.party.includes(npc) ? npcHint(k, npc, w.id) : undefined
           if (w && placeIs(k, place, w, s.where)) where = hint ? { ...w, hint } : w
         } else if (hasHere && npc && place.block !== undefined) {
-          const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
-          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc, state)
+          if (place.facility === undefined && isHere(npc)) where = npcWhere(k, npc, state)
         }
         break
       }
@@ -646,13 +668,12 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     const blocked = blockedFlags(e, state)
     for (const n of nodeList(e)) {
       const c = compiledNode(k, n)
-      if (a.nodes[c.id] !== 'open' || !availability(k, state, e, a, n, blocked).open) continue
-      let where: QuestWhere | null = null
       const at = isRecord(c.raw.at) ? c.raw.at : null
+      if (a.nodes[c.id] !== 'open' || elsewhere(place, at) || !availability(k, state, e, a, n, blocked).open) continue
+      let where: QuestWhere | null = null
       if (at?.where === 'npc') {
         const npc = typeof at.npc === 'string' ? at.npc : ''
-        const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
-        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc, state)
+        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && isHere(npc)) where = npcWhere(k, npc, state)
       } else {
         const w = whereOf(k, at, state)
         if (w && (w.kind !== 'net' || isNetPlace(k, w.id)) && placeIs(k, place, w, at)) where = w

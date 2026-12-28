@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Game, Kernel, ReportDraft } from '../../src'
-import { CONTENT_TAG_INTIMATE_BODY, Rng, effectCtx } from '../../src'
+import { CONTENT_TAG_INTIMATE_BODY, Rng, effectCtx, openExt } from '../../src'
 import type { CreationDraft } from '../../src/features/creation'
 import {
   BODY_FIELDS, BODY_FIELD_IDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_PARTS, BODY_SHAPES, BODY_TEXT_MAX,
@@ -338,6 +338,7 @@ describe('M6-body：生成時抽 look.body（NPC_SYSTEM 13.9、13.10 節）', ()
     expect(g.load(g.save())).toBeNull()
     expect(JSON.stringify(npcOf(g.k, g.state, ids[0]!)!.look)).toBe(kept)
     // 舊存檔：把第一個人的 look 清掉（那時候還沒有這一格），存、讀、再過幾天，都不補
+    openExt(g.state, 'npcs')
     readNpcs(g.state).gen[ids[0]!]!.look = {}
     expect(g.load(g.save())).toBeNull()
     g.commit({ kind: 'action', action: 'test.wait', location: { district: 'd_a' }, party: [], timeline: [], changes: [{ op: 'time', minutes: 3 * 1440 } as Change], outcome: { result: 'ok', summary: '過三天' } } as ReportDraft)
@@ -652,6 +653,7 @@ function mixedGame(): { g: Game; npc: string } {
   game.commit({ kind: 'action', action: 'test.roster', location: { district: 'd_a' }, party: [], timeline: [], changes: [{ op: 'time', minutes: 1 } as Change], outcome: { result: 'ok', summary: '建名單' } } as ReportDraft)
   const npc = Object.keys(readNpcs(game.state).gen)[0]!
   // 把這個人的身體換成已知的（直接寫存檔裡的資料，免得靠亂數）
+  openExt(game.state, 'npcs')
   readNpcs(game.state).gen[npc]!.look = { figure: '勻稱', body: { bust_size: '大', bust_shape: '水滴', face_gender: '中性', hip_size: '中' } }
   game.commit({ kind: 'action', action: 'test.body', location: { ...game.state.location }, party: [], timeline: [], changes: [{ op: 'actor.ext', id: 'pc', key: 'profile', value: { look: { body: { bust_size: '小', bust_shape: '圓' } } } } as Change], outcome: { result: 'ok', summary: '放身體' } } as ReportDraft)
   return { g: game, npc }
@@ -685,6 +687,7 @@ describe('M6-body 補：npcs 的條件 look 認 field: "body.<欄位>"（NPC 與
     expect(t({ field: 'body.bust_size', min: '平' }, 'npc_fixed')).toBe(false)
     expect(t({ field: 'body.bust_size', min: '平' }, 'nobody')).toBe(false)
     const other = Object.keys(readNpcs(g.state).gen)[1]!
+    openExt(g.state, 'npcs')
     readNpcs(g.state).gen[other]!.look = {}
     expect(t({ field: 'body.bust_size', min: '平' }, other)).toBe(false)
   })

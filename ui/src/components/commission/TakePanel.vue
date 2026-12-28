@@ -4,9 +4,9 @@ import type { PayKind } from '@engine/src/features/fixer'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FACE_CLASS, FACE_ICON, conditionNames, gradeRoman, repGainText, scaleName } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, gradeRoman, repGainText, scaleName } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 
 /**
@@ -61,7 +61,7 @@ const gen = computed(() => { const g = genOf.value; return g && g !== 'loading' 
 
 const placeName = (id: string | null | undefined): string => (id ? e.contentName('district', id) ?? id : '？')
 const jobsHere = computed(() => e.fixer.jobs().length)
-const lastResults = (r: ActOutcome): string[] => lastReport(r)?.narration?.results ?? []
+const lastResults = (r: ActOutcome): string[] => ownReport(r)?.narration?.results ?? []
 
 async function haggle() {
   if (!row.value || working.value) return
@@ -100,7 +100,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
       <div class="row-list">
         <button v-for="o in board.offers" :key="o.id" type="button" class="lrow offer" :class="{ on: row?.id === o.id, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-offer="o.id" @click="o.block ? ui.toast(o.block, 'warn') : pick(o.id)">
           <span class="fc" :class="o.brief.main ? FACE_CLASS[o.brief.main as FaceId] : 'x'">{{ o.brief.main ? FACE_ICON[o.brief.main as FaceId] : '？' }}</span>
-          <span class="grow"><b>{{ o.offer.title }}</b><small>{{ gradeRoman(o.brief.grade) }}・{{ scaleName(o.brief.scale) }}・{{ o.brief.stages }} 階段<template v-if="conditionNames(o.brief.conditions).length">・{{ conditionNames(o.brief.conditions).join('、') }}</template></small><small v-if="o.brief.extra_label" data-extra-card>另外：{{ o.brief.extra_label }}</small><small v-if="o.block" class="warn-t">{{ o.block }}</small></span>
+          <span class="grow"><b>{{ o.offer.title }}</b><small>{{ gradeRoman(o.brief.grade) }}・{{ scaleName(o.brief.scale) }}・{{ o.brief.stages }} 階段<template v-if="e.commission.conditionNames(o.brief.conditions).length">・{{ e.commission.conditionNames(o.brief.conditions).join('、') }}</template></small><small v-if="o.brief.extra_label" data-extra-card>另外：{{ o.brief.extra_label }}</small><small v-if="o.block" class="warn-t">{{ o.block }}</small></span>
           <MoneyTag kind="cash" :amount="o.offer.reward" :size="13" />
         </button>
       </div>
@@ -113,7 +113,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
           <div class="kv"><span>目標</span><b>{{ row.brief.target_name ?? '沒有特定的勢力' }}</b></div>
           <div class="kv"><span>地點</span><b>{{ placeName(row.brief.district) }}</b></div>
           <div class="kv"><span>主面</span><b>{{ row.brief.main_name ?? '？' }}</b></div>
-          <div class="kv"><span>條件</span><b :class="{ 'warn-t': conditionNames(row.brief.conditions).length > 0 }" data-brief-conditions>{{ conditionNames(row.brief.conditions).length ? conditionNames(row.brief.conditions).join('、') : '沒有附帶條件' }}</b></div>
+          <div class="kv"><span>條件</span><b :class="{ 'warn-t': e.commission.conditionNames(row.brief.conditions).length > 0 }" data-brief-conditions>{{ e.commission.conditionNames(row.brief.conditions).length ? e.commission.conditionNames(row.brief.conditions).join('、') : '沒有附帶條件' }}</b></div>
         </div>
         <p v-if="genOf === 'loading'" class="t-fine" data-gen-loading>AI 正在替這件案子寫簡報……</p>
         <p v-else-if="gen" class="gen-title" data-gen-title>{{ gen.title }}<small class="tag">AI 寫的</small></p>
@@ -190,7 +190,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
 .offer .grow, .pay .grow { display: grid; }
 .pay small { white-space: normal; }
 .fc { width: 28px; height: 28px; display: grid; place-items: center; font-weight: 900; font-size: var(--fs-sm); border-radius: 6px; flex: none; background: var(--bg-3); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ap); }
-.fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--bg); } .fc.o { background: var(--ep); color: var(--bg); }
+.fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--on-chip); } .fc.o { background: var(--ep); color: var(--on-chip); }
 .gen-title { margin: 0; font-weight: 800; display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .stage-lines { margin: 0; padding-left: var(--space-5); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .says { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); }

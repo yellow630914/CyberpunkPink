@@ -11,7 +11,7 @@
 // M3-skill-net-a（dev/work/M3-skill-net-a.md）：四棵樹的內海欄（槍手、潛網者、改造師、機師）逐條寫成測試資料時補的通用鍵：內海欄的 instinct { div, only, fixed }（戰鬥直覺）、
 // use.weapon_ram（照常花武器構裝的 RAM）、花掉全部 RAM 的技能（use.ram_all_min）內海欄可以寫 attack.spend／dice／suppress（超頻、黑冰）、attack.suppress.first_round（壓制姿態）、
 // trigger.tag、react.damage、react.flash（死線、逆流、急凍：改寫閃斷）、被動技能的 net.action（手術刀的除錯）、修正 use_extra（名醫）、欄的 trace（技能做的快駭的追蹤度）；
-// 衍生數值 master_tier（stats.ts：主角看裝著的招牌與學習紀錄，夥伴看 ext.paths；features/netrun 的 masterTier 讀它）。
+// 衍生數值 master_tier（stats.ts：主角看裝著的招牌與學習紀錄，夥伴看他那棵樹的階；features/netrun 的 masterTier 讀它）。
 // M3-skill-net-b（dev/work/M3-skill-net-b.md）：名媛、掮客、主播、偶像四棵樹的內海欄補的通用鍵：net.lure（誘惑攻擊的內海版：距離 3、傷害加魅力調整值、needs.persona）、net.masked（面具；
 // 戰鬥結束標 data.masked）、net.command（指揮每回合 1 點）、net.remote_call（遠端叫名冊上帶某路數的人）、pick bench 的 path、net.flow／flow_bonus 與 when.flow_min（導流階）、
 // net.link／song／on_link_overload／link_full／link_gear（偶像的應援與曲目，link.ts）、needs.no_tag、resonance.net（只在內海生效的共鳴）、修正 remote_uses／no_flash／ram_free／no_pin／link_relief／turn_extra、
@@ -56,12 +56,12 @@ import { registerCooldown } from './use'
 
 export { TREE_XP } from './types'
 export type { AbilityEntry, AbilityState, AbilityUse, Lesson, LessonFrom, MeatDef, ModEntry, PathEntry, PrepDef, PreparedEntry, UnitAbilities } from './types'
-export { CAP_FLEX_STAT, abilitiesOf, capDiscountStat, capacityBlock, capacityOf, capCostOf, learn, learnBlock, ramDiscountStat, resonanceOn, treeTier, treeTierOf } from './learn'
+export { CAP_FLEX_STAT, SLOT_TIER_MAX, abilitiesOf, capDiscountStat, capacityBlock, capacityOf, capCostOf, learn, learnBlock, learnCost, ramDiscountStat, resonanceOn, treeTier, treeTierOf } from './learn'
 export type { Capacity } from './learn'
 export { DEFAULT_ABILITY_RULES, MASKED, abilityRules, applyLoadout, atTuningClinic, equipAbilities, loadoutBlock, loadoutMinutes } from './loadout'
 export type { AbilityRules, TeachRules } from './loadout'
-export { companionAbilities, pathRows } from './companion'
-export { stance, stanceBlock } from './out'
+export { abilityView, companionAbilities, pathRows, slotOf as pathSlot } from './companion'
+export { stance, stanceBlock, stanceList } from './out'
 export { XP_EFFECT, xpShares } from './xp'
 export { unitAbilities } from './unitdata'
 export { adminCap, adminLeft, cooldownOf, usesOf } from './use'
@@ -79,7 +79,7 @@ export type { FacilityTeach, LessonOpts, TeachFrom, TeachOption, TeachPay, Teach
 export { CAPACITY_ACTION } from './warn'
 export { holdingOf, statValue } from './stats'
 export { NO_BRIDGE_ABILITY } from './creation'
-export { prep, prepBlock, prepView } from './prep'
+export { prep, prepBlock, prepForJob, prepList, prepView } from './prep'
 export type { PrepInput, PrepInto, PrepView } from './prep'
 export { defaultAlloc, fitAlloc, allocOf } from './instinct'
 export { CATEGORIES, CATEGORY_NAME } from './types'

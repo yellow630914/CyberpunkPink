@@ -3,7 +3,7 @@
 // 規格：DOWNTIME 第 2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md。
 
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, fromMinutes, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes, entryWho } from '../../core'
+import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, fromMinutes, guardHooks, isRecord, restDone, shutHere, sleepChanges, sleepGate, toMinutes, entryWho } from '../../core'
 import type { Pool, RestState } from './model'
 import { BLOCK_KIND, EXT, POOL_NAME, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, sleepHours, spanText, wakeText } from './model'
 
@@ -241,7 +241,7 @@ export function sleepOptions(k: Kernel, state: GameState): SleepOption[] {
   if (fac) {
     const pay = payFor(state.money, fac.sleep.cost)
     const specific = pay === null ? `睡一晚要 ${formatAmount(fac.sleep.cost)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，都不夠。` : null
-    out.push({ id: 'facility', name: fac.name, rate: fac.sleep.rate, cost: fac.sleep.cost, pay: fac.sleep.cost > 0 ? pay : null, current: here === 'facility', treated: fac.sleep.treated === true, block: general ?? specific })
+    out.push({ id: 'facility', name: fac.name, rate: fac.sleep.rate, cost: fac.sleep.cost, pay: fac.sleep.cost > 0 ? pay : null, current: here === 'facility', treated: fac.sleep.treated === true, block: shutHere(k, state) ?? general ?? specific })
   }
   out.push({ id: 'wild', name: '露宿', rate: rules.wild_rate, cost: 0, pay: null, current: here === 'wild', treated: false, block: general })
   return out

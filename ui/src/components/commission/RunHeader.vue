@@ -9,7 +9,7 @@ import LiveGo from '../live/LiveGo.vue'
 import AlertBreakdown from './AlertBreakdown.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FACE_LABEL, conditionNames, gradeRoman, hasNetStage, linkKind, scaleName, traceText } from '../../lib/commissionView'
+import { FACE_LABEL, gradeRoman, hasNetStage, linkKind, scaleName, traceText } from '../../lib/commissionView'
 
 /**
  * 副本抬頭（UI 7.4.2 節）：第一行委託名、地點、等級、類型、主面、附帶條件、縮小的階段軌、第幾段；
@@ -46,7 +46,7 @@ async function retreat() {
       <span v-if="v.place" class="tag" data-run-place>{{ v.place }}</span>
       <span class="tag">{{ gradeRoman(v.grade) }}</span><span class="tag">{{ typeName }}</span><span class="tag">{{ scaleName(v.scale) }}</span>
       <span class="tag hot">主面 {{ FACE_LABEL[v.main] }}</span>
-      <span v-for="c in conditionNames(v.conditions)" :key="c" class="tag warn-t">{{ c }}</span>
+      <span v-for="c in e.commission.conditionNames(v.conditions)" :key="c" class="tag warn-t">{{ c }}</span>
       <span class="grow" />
       <div class="rail" data-run-rail><StageTrack :track="v.track" /></div>
       <button type="button" class="stg" data-run-stage :aria-expanded="railOpen" @click="railOpen = !railOpen">第 {{ Math.min(v.stage, v.stages) }}／{{ v.stages }} 段</button>
@@ -89,7 +89,7 @@ async function retreat() {
 .alertbtn { border: 0; background: transparent; padding: 0; cursor: pointer; color: inherit; font: inherit; flex: 0 1 220px; min-width: 140px; }
 .trace { flex: 0 1 180px; min-width: 120px; display: grid; gap: var(--space-1); }
 .links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.kc { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 4px; color: var(--bg); background: var(--ap); }
+.kc { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 4px; color: var(--on-chip); background: var(--ap); }
 .kc.mint { background: var(--ram); } .kc.violet { background: var(--ep); } .kc.gold { background: var(--ap); } .kc.warn { background: var(--warn); }
 .kc.used { opacity: .5; }
 .warnbox { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--warn); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }

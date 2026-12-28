@@ -23,7 +23,7 @@ export const WINDOW_ACTION = 'unreg.window'
 const DEFAULT_BRAND = 'doujin'
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-type Cx = Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules' | 'meters'>
+type Cx = Pick<Kernel, 'hooks' | 'content' | 'conditions' | 'stats' | 'timeRules' | 'meters'>
 
 // ---------------------------------------------------------------------------------------------------------------------
 // 共用：類型與方向的選項（給訂做與窗口的畫面）
@@ -200,6 +200,7 @@ function orderBlocks(k: Kernel, state: GameState, desk: DeskHere | null, rules: 
   if (act) p.push(act)
   if (!state.pc) p.push('還沒有主角。')
   if (!desk) p.push('要在同人社團的委託台才能訂做。')
+  else if (desk.shut) p.push(desk.shut)
   else if (!desk.open) p.push(`${desk.name}今天沒有開（開在${desk.weekdays ? weekdaysText(desk.weekdays) : '特定的日子'}）。`)
   const rule = orderRule(rules)
   const n = openOrders(state).length

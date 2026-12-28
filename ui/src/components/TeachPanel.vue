@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import type { TeachOption, TeachPay, TutorOption } from '@engine/src/features/abilities'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
@@ -18,15 +18,20 @@ import MoneyTag from './MoneyTag.vue'
 const props = defineProps<{ npc?: string; facility?: string; tutor?: boolean }>()
 const eng = useEngine()
 const ui = useUi()
-const options = computed(() => eng.training.options({ ...(props.npc !== undefined ? { npc: props.npc } : {}), ...(props.facility !== undefined ? { facility: props.facility } : {}) }))
-const tutorRows = computed<TutorOption[]>(() => (props.tutor && props.npc !== undefined ? eng.training.tutorOptions(props.npc) : []))
+/** 誰來上課：預設主角；隊上有別人（老師自己不算）時才列出來選 */
+const students = computed(() => eng.training.students().filter((s) => s.id !== props.npc))
+const picked = ref<string | null>(null)
+const who = computed(() => students.value.find((s) => s.id === picked.value)?.id)
+const forWho = computed(() => (who.value !== undefined && who.value !== eng.state.pc ? students.value.find((s) => s.id === who.value)!.name : null))
+const options = computed(() => eng.training.options({ ...(who.value !== undefined ? { actor: who.value } : {}), ...(props.npc !== undefined ? { npc: props.npc } : {}), ...(props.facility !== undefined ? { facility: props.facility } : {}) }))
+const tutorRows = computed<TutorOption[]>(() => (props.tutor && props.npc !== undefined ? eng.training.tutorOptions(props.npc, who.value) : []))
 const tutorPay = reactive<Record<string, 'cred' | 'cash' | undefined>>({})
 const POOL_NAME = { cred: '帳戶', cash: '現金' } as const
 const limits = computed(() => eng.training.limits())
 /** 他／她／對方：照這個老師的性別（heOf）；機構的課沒有人，是「對方」 */
 const heOfNpc = (id: string | undefined): string => heOf(id !== undefined ? eng.people.npc(id) : null)
 /** 工藝課：按選的付法問引擎能不能上（先帳戶再現金是不指定）；付不起的付法灰掉、原因逐字是引擎的 */
-const tutorAsk = (o: TutorOption, pay?: 'cred' | 'cash') => ({ npc: o.npc, skill: o.skill, ...(pay ? { pay } : {}) })
+const tutorAsk = (o: TutorOption, pay?: 'cred' | 'cash') => ({ npc: o.npc, skill: o.skill, ...(who.value !== undefined ? { who: who.value } : {}), ...(pay ? { pay } : {}) })
 const tutorWhy = (o: TutorOption, pay?: 'cred' | 'cash'): string | null => eng.training.tutorBlock(tutorAsk(o, pay))
 function goTutor(o: TutorOption) {
   const pay = tutorPay[o.skill]
@@ -41,7 +46,7 @@ const payOf = (o: TeachOption): TeachPay | undefined => chosen[keyOf(o)] ?? o.pa
 const payRow = (o: TeachOption) => o.pays.find((p) => p.pay === payOf(o))
 function go(o: TeachOption) {
   const pay = payOf(o)
-  const why = eng.training.lesson({ skill: o.skill, from: o.from, ...('npc' in o.from && pay ? { pay } : {}) })
+  const why = eng.training.lesson({ skill: o.skill, from: o.from, ...(who.value !== undefined ? { actor: who.value } : {}), ...('npc' in o.from && pay ? { pay } : {}) })
   if (why) ui.toast(why, 'warn')
   else ui.toast(`上了一個時段的${o.name}課。`)
 }
@@ -50,6 +55,9 @@ function go(o: TeachOption) {
 <template>
   <div class="teach" data-teach>
     <p class="h">{{ npc ? '請教' : '機構的課' }}<Hint>基本功到了高階，就需要有人教：向比你等級高的人請教（對方是幾級，就能教你到幾級），或去機構上課（最多教到 {{ limits.facilityMax }} 級）。每升一級要上幾個時段，每個時段花幾個小時；上到一半換老師，進度不會保留。上完之後，到技能樹花歷練點升級。</Hint></p>
+    <div v-if="students.length > 1" class="pays" role="group" aria-label="誰來上課" data-students>
+      <button v-for="s in students" :key="s.id" type="button" class="btn sm" :class="{ pri: s.id === (who ?? eng.state.pc) }" :aria-pressed="s.id === (who ?? eng.state.pc)" :data-student="s.id" @click="picked = s.id">{{ s.name }}</button>
+    </div>
     <div v-for="o in options" :key="keyOf(o)" class="panel pad opt" :data-lesson="o.skill" :data-ok="o.ok">
       <div class="top">
         <b data-skill>{{ o.name }}</b>
@@ -87,7 +95,7 @@ function go(o: TeachOption) {
         <div class="go left"><ReasonButton sm pri :reason="tutorWhy(o, tutorPay[o.skill])" data-tutor-go @go="goTutor(o)">上一個時段</ReasonButton></div>
       </div>
     </template>
-    <div v-if="!options.length && !tutorRows.length" class="empty-note" data-none>{{ npc ? `${heOfNpc(npc)}沒有什麼可以教你的。` : '這裡沒有開課。' }}</div>
+    <div v-if="!options.length && !tutorRows.length" class="empty-note" data-none>{{ npc ? `${heOfNpc(npc)}沒有什麼可以教${forWho ?? '你'}的。` : '這裡沒有開課。' }}</div>
   </div>
 </template>
 

@@ -14,7 +14,6 @@ import CityEventTags from '../../src/components/CityEventTags.vue'
 import DistrictStateTags from '../../src/components/DistrictStateTags.vue'
 import EventBody from '../../src/components/EventBody.vue'
 import LiveSettle from '../../src/components/live/LiveSettle.vue'
-import { conditionNames } from '../../src/lib/commissionView'
 import { logEntryOf } from '../../src/lib/engineView'
 import { unitMarks } from '../../src/lib/netView'
 import { BATTLE_SETUPS } from '@engine/src/testkit'
@@ -92,7 +91,7 @@ describe('不變式（待編號）：小窗', () => {
 
 describe('不變式（待編號）：看得懂的字', () => {
   it('委託條件寫名字，不露代號；自己寫字的條件原樣', () => {
-    expect(conditionNames(['no_collateral', 'intact', 'bs_unaltered', 'fc_blackspring_shown', '天亮前做完'])).toEqual(['不准傷到旁人', '東西要完整', '不在黑泉的人面前顯露改造', '天亮前做完'])
+    expect(game().e.commission.conditionNames(['no_collateral', 'intact', 'bs_unaltered', 'fc_blackspring_shown', '天亮前做完'])).toEqual(['不准傷到旁人', '東西要完整', '不在黑泉的人面前顯露改造', '天亮前做完'])
     for (const f of ['RunHeader', 'TakePanel']) expect(src(`components/commission/${f}.vue`)).toContain('conditionNames(')
   })
   it('撤退收播的結算卡不寫「戰敗的畫面」', async () => {

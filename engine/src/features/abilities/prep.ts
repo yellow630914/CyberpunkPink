@@ -8,12 +8,16 @@
 //   那個人傾向裡的一個標籤。情報網：scout_reveal（每件委託 1 次：照輸入的 commission 記次數，沒給就擋下）；讀人：npc_known（他的一個傾向）。
 // - prep.target 是 person：要選一個人（輸入的 target），記進預備好的那一筆；帶進戰鬥的 meat.mods 只對那個人有效（單位的角色或 ext.npc 對得上），
 //   戰鬥外的 prep.out_mods（誘惑與交涉檢定 +2）也只對他有效，預備用掉之前一直有效（out.ts）。
+//
+// 誰會誰做（v0.1.8 G11）：主角與隊上的人都做得了，記在做的那個人身上，由他帶進戰鬥。只落在自己身上的（擦槍、整備）各做各的；
+// 落在整隊、對手或這一趟的（後門、情報網、戰前佈置）隊上有一個人備好就夠，不疊；每件委託的次數大家合起來算。
 
 import type { ActorId, BattleRun, BattleUnit, Change, GameState, Kernel, ReportDraft } from '../../core'
 import { SEGMENT_HOURS, clone, deriveRng, effectCtx, isRecord, toMinutes, entryWho } from '../../core'
 import type { Layer } from './column'
 import { layerOf } from './column'
 import { abilitiesOf } from './learn'
+import { holdingOf } from './stats'
 import type { AbilityEntry, AbilityState, PreparedEntry } from './types'
 import { commissionKeyOf, useOf } from './use'
 import { broughtPrep, dataOf, tierIn } from './unitdata'
@@ -26,7 +30,7 @@ export interface PrepInput {
   commission?: string
 }
 
-type PrepKernel = Pick<Kernel, 'content' | 'effects' | 'stats'>
+type PrepKernel = Pick<Kernel, 'content' | 'effects' | 'stats' | 'activity'>
 
 /** 傾向的標籤：這個人身上 actor.ext.tendency.tags 裡有的（有或深的優先，沒有才是潛在的）；讀不到是 none。同一個人同一刻讀，結果一樣。 */
 function tendencyOf(state: GameState, actor: ActorId, id: string, person: string): string {
@@ -66,6 +70,27 @@ function settle(k: PrepKernel, state: GameState, actor: ActorId, ab: AbilityEntr
   return { changes: res.changes, lines: res.lines }
 }
 
+/** 主角與隊上的人（主角在前）：戰鬥外的預備與姿態由這幾個人做。 */
+const teamOf = (state: GameState): ActorId[] => [...new Set([...(state.pc ? [state.pc] : []), ...state.party])].filter((id) => !!state.actors[id])
+
+/** 這幾筆修正與動作是不是都只落在自己身上（who 沒寫的修正是自己；三選一的每一項都要是）。 */
+const selfOnly = (column: { mods?: unknown; do?: unknown } | null | undefined): boolean => {
+  const rows = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? v.filter(isRecord) : [])
+  const act = (op: Record<string, unknown>): boolean => (op.op === 'one_of' ? rows(op.options).every((o) => rows(o.do).every(act)) : op.who === 'self')
+  return rows(column?.mods).every((m) => m.who === undefined || m.who === 'self') && rows(column?.do).every(act)
+}
+
+/** 這個預備只對做的人自己有用嗎（不是的話，隊上有一個人備好就夠）。 */
+const ownOnly = (ab: AbilityEntry): boolean =>
+  ab.prep?.net?.trace_start === undefined && !openOf(ab) && selfOnly(ab.prep?.meat) && selfOnly(ab.prep?.net)
+
+/** 這個預備要不要先說算在哪一件委託：有每件委託次數的，與改那一趟追蹤度起始值的。 */
+export const prepForJob = (ab: AbilityEntry): boolean => useOf(ab).per_commission !== undefined || (ab.prep?.net?.trace_start !== undefined && ab.prep.scope === 'commission')
+
+/** 隊上別人已經備好同一個、而且用得在同一件委託上：是誰（沒有是 undefined）。 */
+const readyBy = (state: GameState, actor: ActorId, id: string, commission: string | undefined): ActorId | undefined =>
+  teamOf(state).find((who) => who !== actor && (abilitiesOf(state, who).prepared ?? []).some((p) => p.id === id && (p.key === undefined || p.key === commission)))
+
 /** 現在預備得了這個技能嗎；預備不了就回傳第一個原因（給玩家看的完整句子），預備得了是 null。 */
 export function prepBlock(k: PrepKernel, state: GameState, actor: ActorId, id: string, input: PrepInput = {}): string | null {
   const ab = abilityEntry(k, id)
@@ -73,7 +98,8 @@ export function prepBlock(k: PrepKernel, state: GameState, actor: ActorId, id: s
   if (ab.kind !== 'prep') return `${ab.name}不是預備技能。`
   if (!state.actors[actor]) return '沒有這個角色。'
   if (state.battle) return '戰鬥中不能預備。'
-  const mine = abilitiesOf(state, actor)
+  if (actor !== state.pc && !state.party.includes(actor)) return `${entryWho(state, actor)}不在隊上。`
+  const mine = actor === state.pc ? abilitiesOf(state, actor) : holdingOf(k, state, actor)
   if (!mine.learned.includes(id)) return `還沒學會${ab.name}。`
   if (!mine.equipped.includes(id)) return `要先裝上${ab.name}。`
   const def = ab.prep
@@ -84,8 +110,11 @@ export function prepBlock(k: PrepKernel, state: GameState, actor: ActorId, id: s
   const per = useOf(ab).per_commission
   if (per !== undefined) {
     if (!(typeof input.commission === 'string' && input.commission.length > 0)) return `${ab.name}每件委託只能用 ${per} 次，要先指定是哪一件委託。`
-    if ((mine.commission?.[input.commission]?.[id] ?? 0) >= per) return `這件委託的次數用完了（每件委託 ${per} 次）。`
+    const used = Object.keys(state.actors).reduce((n, who) => n + (abilitiesOf(state, who).commission?.[input.commission!]?.[id] ?? 0), 0)
+    if (used >= per) return `這件委託的次數用完了（每件委託 ${per} 次）。`
   }
+  const ready = ownOnly(ab) ? undefined : readyBy(state, actor, id, input.commission)
+  if (ready !== undefined) return `${entryWho(state, ready)}已經備好${ab.name}了，不能疊加。`
   try {
     settle(k, state, actor, ab, input)
   } catch (e) {
@@ -118,9 +147,22 @@ export function prep(k: PrepKernel, state: GameState, actor: ActorId, id: string
     kind: 'action', action: 'ability.prep', location: clone(state.location), actor, party: [],
     timeline: [{ layer: 'meat', actor, text: `${entryWho(state, actor)}做了預備：${ab.name}（${slots ? `花 ${slots} 個時段` : '不花時段'}）。`, tag: 'prep' }],
     changes: [...(slots ? [{ op: 'time' as const, minutes: slots * SEGMENT_HOURS * 60 }] : []), ...changes, { op: 'actor.ext', id: actor, key: 'abilities', value: next }],
-    outcome: { result: 'prepared', summary: `預備了${ab.name}，${slots ? `花了 ${slots} 個時段` : '不花時段'}。${lines.length ? `${lines.join('；')}。` : ''}下一場${def.scope === 'commission' ? '委託裡的戰鬥' : '現實戰鬥'}帶進去。` },
+    outcome: { result: 'prepared', summary: `${actor === state.pc ? '' : entryWho(state, actor)}預備了${ab.name}，${slots ? `花了 ${slots} 個時段` : '不花時段'}。${lines.length ? `${lines.join('；')}。` : ''}下一場${def.scope === 'commission' ? '委託裡的戰鬥' : '現實戰鬥'}帶進去。` },
     ...(lines.length ? { narration: { results: lines } } : {}),
   }
+}
+
+/** 主角與隊上的人會的預備技能，一人一技一列（主角在前）：主角列學會的，夥伴列他會的。 */
+export function prepList(k: Pick<Kernel, 'content' | 'activity'>, state: GameState): Array<{ who: ActorId; ability: AbilityEntry }> {
+  return teamAbilities(k, state, (ab) => ab.kind === 'prep')
+}
+
+/** 主角與隊上的人會的技能裡挑出來的那幾個（預備與姿態的清單共用）。 */
+export function teamAbilities(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, want: (ab: AbilityEntry, who: ActorId) => boolean): Array<{ who: ActorId; ability: AbilityEntry }> {
+  return teamOf(state).flatMap((who) => (who === state.pc ? abilitiesOf(state, who) : holdingOf(k, state, who)).learned.flatMap((id) => {
+    const ability = abilityEntry(k, id)
+    return ability && want(ability, who) ? [{ who, ability }] : []
+  }))
 }
 
 // ---- 帶進戰鬥 ----
@@ -214,6 +256,7 @@ const nextOf = (into: PrepInto[]): string => {
  * 這個人現在準備好的預備（照記下的順序）：名字、提示、會用在哪裡、綁的委託、選的人、剩多久。純函式。
  * 剩多久照用掉的規則（prep.ts 的 bringPrep、end.ts、opinion.ts 的 usedPrep）：
  *   next_battle：下一場用掉；commission 還沒綁：下一場帶進去並綁在那件委託上；綁在現在這件：這件委託的每一場都有效；綁在別件：現在用不上。
+ *   現在沒有進行中的委託時，綁的是還沒出發的那一件：寫它那一件裡都有效。
  *   選了人的戰鬥外修正（out_mods）在用掉之前一直有效。
  */
 export function prepView(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId): PrepView[] {
@@ -232,7 +275,9 @@ export function prepView(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
         ? `下一場${next}帶進去，之後同一件委託的每一場都有效${out}。`
         : keyNow
           ? `這件委託結束之前的每一場${next}都有效${out}。`
-          : `綁在另一件委託上，現在用不上${out}。`
+          : now
+            ? `綁在另一件委託上，現在用不上${out}。`
+            : `綁的那件委託裡，每一場${next}都有效${out}。`
     return {
       id: p.id, name: ab?.name ?? p.id, hint: ab ? (ab.prep?.text ?? ab.text ?? '') : '', scope: p.scope, into,
       key, keyNow, keyLabel: keyNow ? now!.label : null,

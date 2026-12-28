@@ -5,7 +5,7 @@ import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import ShiftBox from '../components/home/ShiftBox.vue'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { DEGREE_NAME, failText, moneyKind, needLack, needRows, pctText, timeText } from '../lib/lifeView'
@@ -70,7 +70,7 @@ async function shift(j: JobV, hours: number) {
   const why = failText(r, '現在做不了這份工。')
   if (why) { ui.toast(why, 'warn'); return }
   // 這一班自己的報告（work.shift）：做完後事件的開場、背景填字也是這一步提交的報告，最後一份不一定是打工的（0id）
-  const rep = r.reports.find((x) => x.action === 'work.shift') ?? lastReport(r)
+  const rep = r.reports.find((x) => x.action === 'work.shift') ?? ownReport(r)
   const lines = (rep?.timeline ?? []).map((b) => b.text).filter(Boolean)
   done.value = { job, lines: lines.length || !rep?.outcome.summary ? lines : [rep.outcome.summary] }
   // 做完馬上跳出事件（打工後的事件、升階的詢問）：事件視窗會蓋住這裡與日誌，結果先寫在事件視窗最上面（0ht W13）

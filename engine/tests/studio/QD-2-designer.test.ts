@@ -119,7 +119,7 @@ describe('不變式 3743：任務設計師的目錄照玩家選的區切（desig
     expect(c.blocks.length).toBeGreaterThan(0)
     for (const b of c.blocks) expect(b.district).toBe('hive')
     const atrium = c.blocks.find((b: Rec) => b.id === 'b_hive_atrium')
-    expect(atrium.facilities).toContainEqual({ id: 'F1', name: '阿蓮雜貨', note: expect.any(String) })
+    expect(atrium.facilities).toContainEqual(expect.objectContaining({ id: 'F1', name: '阿蓮雜貨', note: expect.any(String) }))
     expect(c.sites.find((s: Rec) => s.id === 'st_tower9')).toMatchObject({ district: 'hive', floors: 6 })
     for (const s of c.sites) expect(s.district).toBe('hive')
   })

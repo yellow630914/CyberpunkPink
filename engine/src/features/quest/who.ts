@@ -4,7 +4,7 @@
 // 只是字串比對，不猜意圖；寫法和 npcs 的 mentionedIn 同一套（全名、名字最後兩個字、「・」隔開的每一段），不 import npcs。純函式，不改狀態。
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
-import { isRecord } from '../../core'
+import { PLAIN_NAMES, isRecord, nameSaid } from '../../core'
 import type { QuestEntry } from './model'
 import { npcNear } from './nodes'
 
@@ -48,7 +48,7 @@ const LATIN = /^[A-Za-z0-9]+$/
 
 /** 這段字提到這個名字嗎。 */
 function named(text: string, word: string): boolean {
-  if (!text.includes(word)) return false
+  if (!nameSaid(text, word)) return false // 平常說話的字詞（「大家」）要加引號才算
   if (LATIN.test(word)) return new RegExp(`(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`).test(text)
   if ([...word].length > 1) return true
   const part = PART_OF_WORD[word]
@@ -58,7 +58,7 @@ function named(text: string, word: string): boolean {
 /** 叫得出這個人的幾種寫法：全名、暱稱、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。 */
 function wordsOf(name: string, nick: unknown): string[] {
   const chars = [...name]
-  return [name, ...(isText(nick) ? [nick] : []), ...(chars.length >= 3 ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
+  return [name, ...(isText(nick) ? [nick] : []), ...(chars.length >= 3 && !PLAIN_NAMES.has(name) ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
 }
 
 /** 只寫姓（久我課長 → 久我）或只寫名的最後一字（鬼塚凜 → 凜，前後要像在講人）：只給開頭的人用（他本來就是這條線的人，寫短的也是他）。 */

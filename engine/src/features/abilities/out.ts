@@ -7,9 +7,11 @@
 // 都是檢定修正（k.stats.addCheckModifier）：只在戰鬥外問；戰鬥裡的檢定由戰鬥的修正管。
 
 import type { ActorId, BattleRun, BattleUnit, CheckCtx, GameState, Kernel, ReportDraft, RollPart } from '../../core'
-import { clone } from '../../core'
+import { clone, entryWho } from '../../core'
 import { abilitiesOf, reportOf } from './learn'
-import type { OutMod } from './types'
+import { holdingOf } from './stats'
+import { teamAbilities } from './prep'
+import type { AbilityEntry, OutMod } from './types'
 import { OWNER } from './types'
 import { dataOf, isRec, tierIn, unitAbilities } from './unitdata'
 import { abilityEntry } from './outside'
@@ -19,14 +21,15 @@ const matches = (m: OutMod, ctx: Pick<CheckCtx, 'tags' | 'skill'>): boolean =>
   (!m.tags || m.tags.every((t) => ctx.tags.includes(t))) && (m.skill === undefined || ctx.skill === m.skill)
 
 /** 戰鬥外的檢定修正：開著的戰鬥外姿態、裝著的被動、預備好的（選了人的只對他）。 */
-export function outParts(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, ctx: CheckCtx): RollPart[] {
+export function outParts(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, ctx: CheckCtx): RollPart[] {
   if (state.battle || !state.actors[actor]) return []
   const mine = abilitiesOf(state, actor)
   const out: RollPart[] = []
   const push = (label: string, m: OutMod): void => {
     if (matches(m, ctx)) out.push({ label, value: m.value, source: 'skill' })
   }
-  for (const id of mine.equipped) {
+  // 夥伴路數階數以內的與自己學的都算裝著
+  for (const id of actor === state.pc ? mine.equipped : holdingOf(k, state, actor).equipped) {
     const ab = abilityEntry(k, id)
     const m = ab?.meat
     if (!ab || !m || m.pending) continue
@@ -43,8 +46,15 @@ export function outParts(k: Pick<Kernel, 'content'>, state: GameState, actor: Ac
 
 // ---- 戰鬥外開關姿態 ----
 
+/** 這個姿態在戰鬥外開得了嗎：有 meat.out 的，或輿論的姿態（opinion.stance: true；M5-abilities-opinion；開戰前開，輿論戰開場問 opinion.passives 時才算）。 */
+const outside = (ab: AbilityEntry): boolean => (ab.opinion?.stance === true && ab.opinion.pending !== true) || (!!ab.meat?.out && !ab.meat.pending)
+
+/** 主角與隊上的人會的姿態，一人一技一列（主角在前）：主角列學會的，夥伴只列戰鬥外開得了的（只能在戰鬥裡開的，戰鬥裡他自己會用）。 */
+export const stanceList = (k: Pick<Kernel, 'content' | 'activity'>, state: GameState): Array<{ who: ActorId; ability: AbilityEntry }> =>
+  teamAbilities(k, state, (ab, who) => ab.kind === 'stance' && (who === state.pc || outside(ab)))
+
 /** 現在開得了這個姿態嗎（戰鬥外）；開不了回傳第一個原因（給玩家看的完整句子）。關掉自己開著的不看條件。 */
-export function stanceBlock(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, id: string): string | null {
+export function stanceBlock(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, id: string): string | null {
   const ab = abilityEntry(k, id)
   if (!ab) return '沒有這個技能。'
   if (!state.actors[actor]) return '沒有這個角色。'
@@ -52,10 +62,10 @@ export function stanceBlock(k: Pick<Kernel, 'content'>, state: GameState, actor:
   const mine = abilitiesOf(state, actor)
   if (mine.stance === id) return null
   if (ab.kind !== 'stance') return `${ab.name}不是姿態。`
-  // 輿論的姿態（opinion.stance: true；M5-abilities-opinion）在開戰前開：開著的記在這裡，輿論戰開場問 opinion.passives 時才算
-  const opinionStance = ab.opinion?.stance === true && ab.opinion.pending !== true
-  if (!opinionStance && (!ab.meat?.out || ab.meat.pending)) return `${ab.name}只能在戰鬥裡開。`
-  if (!mine.equipped.includes(id)) return `要先裝上${ab.name}。`
+  if (!outside(ab)) return `${ab.name}只能在戰鬥裡開。`
+  if (actor === state.pc) return mine.equipped.includes(id) ? null : `要先裝上${ab.name}。`
+  if (!state.party.includes(actor)) return `${entryWho(state, actor)}不在隊上。`
+  if (!holdingOf(k, state, actor).equipped.includes(id)) return `還沒學會${ab.name}。`
   return null
 }
 
@@ -63,7 +73,7 @@ export function stanceBlock(k: Pick<Kernel, 'content'>, state: GameState, actor:
  * 在戰鬥外開或關一個姿態（報告 ability.stance；不花時間與行動點）。這個姿態已經開著就是關掉；開另一個會把前一個關掉（同時只能開一個）。
  * 開不了丟錯（訊息是那個原因）。
  */
-export function stance(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, id: string): ReportDraft {
+export function stance(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, id: string): ReportDraft {
   const why = stanceBlock(k, state, actor, id)
   if (why) throw new Error(why)
   const mine = abilitiesOf(state, actor)

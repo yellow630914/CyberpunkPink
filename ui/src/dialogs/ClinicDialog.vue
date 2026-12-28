@@ -10,6 +10,7 @@ import ItemSlot from '../components/ItemSlot.vue'
 import ItemInfo from '../components/ItemInfo.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
+import CrewPicker from './craft/CrewPicker.vue'
 import QuoteCard from '../components/body/QuoteCard.vue'
 import MedicalPanel from '../components/body/MedicalPanel.vue'
 import SinkPanel from '../components/body/SinkPanel.vue'
@@ -58,9 +59,13 @@ const sub = computed(() => (clinicMode.value ? '義體手術與治療' : '身體
 
 // ---- 誰動刀 ----
 const surgeons = computed(() => eng.body.surgeons())
-const via = ref<SurgeonKind | null>((props.via as SurgeonKind | undefined) ?? null)
-const current = computed(() => surgeons.value.find((s) => s.id === via.value) ?? surgeons.value.find((s) => s.block === null) ?? surgeons.value[0] ?? null)
+/** 一項的鑰匙：隊友動刀的那幾項是他的 id */
+const surgeonKey = (s: { id: SurgeonKind; by?: string }): string => s.by ?? s.id
+const via = ref<string | null>(props.via ?? null)
+const current = computed(() => surgeons.value.find((s) => surgeonKey(s) === via.value) ?? surgeons.value.find((s) => s.block === null) ?? surgeons.value[0] ?? null)
 const viaId = computed<SurgeonKind>(() => current.value?.id ?? 'clinic')
+/** 交給引擎的「誰動刀」：哪一種人；隊友動刀時帶上是誰 */
+const hand = computed((): { via: SurgeonKind; by?: string } => ({ via: viaId.value, ...(current.value?.by ? { by: current.value.by } : {}) }))
 const skillName = (id: string): string => eng.body.names.skill(id)
 const capName = (c: string): string => CATEGORY_NAME[c as keyof typeof CATEGORY_NAME] ?? c
 
@@ -78,19 +83,19 @@ const pickUid = ref<string | null>(props.pick ?? null)
 const picked = computed(() => bagAll.value.find((b) => b.uid === pickUid.value) ?? null)
 const side = ref<'l' | 'r'>('l')
 const keepOld = ref(true)
-const installOpts = computed(() => (picked.value ? { uid: picked.value.uid, via: viaId.value, ...(eng.body.needsSide(picked.value.slot) ? { side: side.value } : {}) } : null))
+const installOpts = computed(() => (picked.value ? { uid: picked.value.uid, ...hand.value, ...(eng.body.needsSide(picked.value.slot) ? { side: side.value } : {}) } : null))
 const installQ = computed(() => (installOpts.value && picked.value?.kind !== 'bridge' ? eng.body.installQuote(installOpts.value) : null))
-const bridgeQ = computed(() => (picked.value?.kind === 'bridge' ? eng.body.bridgeQuote({ uid: picked.value.uid, via: viaId.value, keep: keepOld.value }) : null))
+const bridgeQ = computed(() => (picked.value?.kind === 'bridge' ? eng.body.bridgeQuote({ uid: picked.value.uid, ...hand.value, keep: keepOld.value }) : null))
 const installReason = computed(() => {
   if (!picked.value) return '先從背包選一件義體。'
   if (noSurgeon.value) return noSurgeon.value
-  if (picked.value.kind === 'bridge') return eng.body.bridgeBlock({ uid: picked.value.uid, via: viaId.value, keep: keepOld.value })
+  if (picked.value.kind === 'bridge') return eng.body.bridgeBlock({ uid: picked.value.uid, ...hand.value, keep: keepOld.value })
   return eng.body.installBlock(installOpts.value!)
 })
 const installTable = computed(() => (bridgeQ.value ? bridgeRows(bridgeQ.value, capName) : installQ.value ? installRows(installQ.value, skillName) : []))
 function install() {
   const p = picked.value!
-  const why = p.kind === 'bridge' ? eng.body.swapBridge({ uid: p.uid, via: viaId.value, keep: keepOld.value }) : eng.body.install(installOpts.value!)
+  const why = p.kind === 'bridge' ? eng.body.swapBridge({ uid: p.uid, ...hand.value, keep: keepOld.value }) : eng.body.install(installOpts.value!)
   done(why, `${p.name}動完手術了。`)
   if (!why) pickUid.value = null
 }
@@ -101,9 +106,9 @@ const pieces = computed(() => (cyber.value ? cyber.value.parts.flatMap((p) => p.
 const removable = computed(() => pieces.value.filter((p) => p.partId !== 'bridge'))
 const rmUid = ref<string | null>(props.uid ?? null)
 const rmPiece = computed(() => pieces.value.find((p) => p.uid === rmUid.value) ?? null)
-const rmQ = computed(() => (rmUid.value ? eng.body.removeQuote({ uid: rmUid.value, via: viaId.value }) : null))
-const rmReason = computed(() => (!rmUid.value ? '先選要拆的那一件。' : noSurgeon.value ?? eng.body.removeBlock({ uid: rmUid.value, via: viaId.value })))
-function remove() { done(eng.body.remove({ uid: rmUid.value!, via: viaId.value }), `${rmPiece.value?.name ?? '義體'}拆下來了。`); rmUid.value = null }
+const rmQ = computed(() => (rmUid.value ? eng.body.removeQuote({ uid: rmUid.value, ...hand.value }) : null))
+const rmReason = computed(() => (!rmUid.value ? '先選要拆的那一件。' : noSurgeon.value ?? eng.body.removeBlock({ uid: rmUid.value, ...hand.value })))
+function remove() { done(eng.body.remove({ uid: rmUid.value!, ...hand.value }), `${rmPiece.value?.name ?? '義體'}拆下來了。`); rmUid.value = null }
 
 // ---- 換零件 ----
 const mdUid = ref<string | null>(null)
@@ -114,7 +119,7 @@ const mdPiece = computed(() => pieces.value.find((p) => p.uid === mdUid.value) ?
 const mdSlots = computed(() => (mdPiece.value ? eng.body.slotsOf(mdPiece.value.bp) : []))
 const mdCount = computed(() => mdSlots.value.find((s) => s.type === mdType.value)?.count ?? 1)
 const mdCandidates = computed(() => (mdType.value ? eng.body.partsBag(mdType.value) : []))
-const mdOpts = computed(() => (mdUid.value && mdType.value && mdPart.value ? { uid: mdUid.value, type: mdType.value, part: mdPart.value, via: viaId.value, index: mdIndex.value } : null))
+const mdOpts = computed(() => (mdUid.value && mdType.value && mdPart.value ? { uid: mdUid.value, type: mdType.value, part: mdPart.value, ...hand.value, index: mdIndex.value } : null))
 const mdQ = computed(() => (mdOpts.value ? eng.body.modifyQuote(mdOpts.value) : null))
 const mdReason = computed(() => (!mdUid.value ? '先選要換零件的那一件。' : !mdType.value ? '先選要換哪一類的零件。' : !mdPart.value ? '先從背包選一個零件。' : noSurgeon.value ?? eng.body.modifyBlock(mdOpts.value!)))
 watch(mdUid, () => { mdType.value = null; mdPart.value = null; mdIndex.value = 0 })
@@ -124,16 +129,17 @@ function modify() { done(eng.body.modify(mdOpts.value!), '零件換好了。'); 
 // ---- 修理與解鎖 ----
 const broken = computed(() => pieces.value.filter((p) => p.off?.why === 'broken'))
 const rpUid = ref<string | null>(props.tab === 'repair' ? props.uid ?? null : null)
-const rpQ = computed(() => (rpUid.value ? eng.body.repairQuote({ uid: rpUid.value, via: viaId.value }) : null))
-const rpReason = computed(() => (!rpUid.value ? '先選要修的那一件。' : noSurgeon.value ?? eng.body.repairBlock({ uid: rpUid.value, via: viaId.value })))
-function repair() { done(eng.body.repair({ uid: rpUid.value!, via: viaId.value }), '修好了。'); rpUid.value = null }
+const rpQ = computed(() => (rpUid.value ? eng.body.repairQuote({ uid: rpUid.value, ...hand.value }) : null))
+const rpReason = computed(() => (!rpUid.value ? '先選要修的那一件。' : noSurgeon.value ?? eng.body.repairBlock({ uid: rpUid.value, ...hand.value })))
+function repair() { done(eng.body.repair({ uid: rpUid.value!, ...hand.value }), '修好了。'); rpUid.value = null }
 const locks = computed(() => eng.body.locks())
 const lkUid = ref<string | null>(null)
 const lk = computed(() => locks.value.find((l) => l.uid === lkUid.value) ?? null)
-const crackQ = computed(() => (lkUid.value ? eng.body.crackQuote(lkUid.value) : null))
-const crackReason = computed(() => (lkUid.value ? eng.body.crackBlock(lkUid.value) : '先選有鎖的那一件。'))
+const crackBy = ref('')
+const crackQ = computed(() => (lkUid.value ? eng.body.crackQuote(lkUid.value, crackBy.value) : null))
+const crackReason = computed(() => (lkUid.value ? eng.body.crackBlock(lkUid.value, crackBy.value) : '先選有鎖的那一件。'))
 const payReason = computed(() => (lkUid.value ? eng.body.payBlock(lkUid.value) : '先選有鎖的那一件。'))
-function crack() { done(eng.body.crack(lkUid.value!), '破解的結果在紀錄裡。') }
+function crack() { done(eng.body.crack(lkUid.value!, crackBy.value), '破解的結果在紀錄裡。') }
 function pay() { done(eng.body.pay(lkUid.value!), '補繳了。') }
 // 偽造授權：請隊上的夥伴辦（擲檢定）或請中間人辦（付一筆價錢）；DC、成功率、價錢都是引擎的 forgeQuote
 const fgVia = ref<'partner' | 'broker'>('broker')
@@ -175,7 +181,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
       <div v-if="clinicMode && !bwTab" class="surgeons" data-surgeons>
         <span class="k">誰來做<Hint title="動刀的人">診所穩定（會登記）；無照與黑診所便宜，但有併發症的機率；自己動刀不收錢，但要過檢定。這裡有哪幾種、費率與機率，都顯示在選項上。</Hint></span>
         <div class="segs">
-          <button v-for="s in surgeonBar" :key="s.id" type="button" :class="{ on: current?.id === s.id, 'is-unavailable': !!s.block }" :data-surgeon="s.id" :title="s.block ?? undefined" @click="s.block ? ui.toast(s.block, 'warn') : (via = s.id)">{{ s.name }}</button>
+          <button v-for="s in surgeonBar" :key="surgeonKey(s)" type="button" :class="{ on: current === s, 'is-unavailable': !!s.block }" :data-surgeon="surgeonKey(s)" :title="s.block ?? undefined" @click="s.block ? ui.toast(s.block, 'warn') : (via = surgeonKey(s))">{{ s.name }}</button>
         </div>
         <span v-if="current" class="k" data-surgeon-note>手術費 {{ pctText(current.fee) }}・{{ current.id === 'self' ? '要過檢定' : `併發症 ${pctText(current.complication)}` }}{{ current.registered ? '・登記' : '' }}</span>
         <span v-else class="k">這裡沒有人可以動刀。</span>
@@ -275,6 +281,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
             <ItemInfo :id="lk.bp" fold label="這一件的詳細性能與功用" data-lock-info />
             <div class="kv"><span>欠的</span><b><MoneyTag kind="acc" :amount="lk.owed" :size="12" /></b></div>
             <div class="go left"><ReasonButton sm :reason="payReason" data-act="pay" @go="pay">補繳</ReasonButton></div>
+            <CrewPicker v-model="crackBy" />
             <QuoteCard title="破解的報價" :rows="crackQ ? crackRows(crackQ, holderName) : []" :reason="crackReason" action="破解" data-crack @go="crack" />
             <div class="forge" data-forge>
               <p class="k">偽造授權<Hint>請人替這一件偽造一份授權，成功就把鎖拿掉。請夥伴辦要擲檢定、失敗可能惹到鎖的主人；請中間人辦付一筆錢。</Hint></p>

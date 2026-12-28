@@ -3224,7 +3224,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 
 - **`since` 讀 `state.ext.quest.posted`**（14.10 節）：由 tick（`report.after`，看 `report.time` 跨過 08:00；取代原本的 `time.passed`）**每天 08:00** 更新一次（成立了就記、不成立了就清；沒變化不出報告）；沒記的（還沒到 08:00）算現在。
 - **有 `start.block` 的牆報只比街區**（`place.block` 要一樣）；只寫 `district` 的比區。
-- `place` 參數的形狀：`{ block?, district?, facility?, rogue_doors? }`——`facility` 是設施，`rogue_doors` 是這一塊看得到入口的流竄 AI 的 id（由世界或網路那邊算好給進來）。`questMarkers` 也吃同一個 `place`（暫定，M6-quest）。
+- `place` 參數的形狀：`{ block?, district?, facility?, rogue_doors? }`——`facility` 是設施，`rogue_doors` 是這一塊看得到入口的流竄 AI 的 id（由世界或網路那邊算好給進來）。`questMarkers` 也吃同一個 `place`（暫定，M6-quest），第四個參數可以再給 `{ people }`（畫面已經算好的「這張圖上站著誰」；給了就不重排，結果一樣）。
 | 動作 | `acceptPost(quest)`：開頭（14.3 節），貼文撤下，日誌多一條 |
 
 - 牆報板也貼一般委託與線索（[LIFE](../world/LIFE.md) 第 7 節、SERIES 第 5 節）；那兩種由各自的視圖給，介面把三種合在同一張板上。

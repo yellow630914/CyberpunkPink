@@ -13,6 +13,7 @@ import { registerGuideChanges } from './guides'
 import { HookBus } from './hooks'
 import { MeterRegistry } from './meters'
 import { Probe } from './probe'
+import { SealRegistry } from './sealed'
 
 export interface StateKernel {
   probe: Probe
@@ -21,6 +22,8 @@ export interface StateKernel {
   hooks: HookBus
   /** 量表的登錄表（dev/adr/0016 第三節）：核心自己不定義任何一種，由管那一塊的功能 k.meters.define；同名的效果與條件由 L4 自動註冊 */
   meters: MeterRegistry
+  /** 整塊凍結、共用同一份的 ext 欄位（dev/adr/0146）：功能的變更都是整份換掉那一格的，用 k.sealed.ext 登錄 */
+  sealed: SealRegistry
   timeRules: TimeRules
   /** 嚴格模式：每次提交都檢查掛鉤有沒有偷改狀態（要多複製一次狀態）。測試一律開，正式版關。 */
   strict: boolean
@@ -44,7 +47,7 @@ export function createStateKernel(probe: Probe = new Probe()): StateKernel {
   content.onChange((e) => probe.emit('core/content/registry', e.type === 'kind' ? 'registry.register' : 'content.load', { registry: 'content', id: e.kind, owner: e.owner, count: e.count }))
   const changes = new ChangeRegistry(probe)
   const meters = new MeterRegistry(probe)
-  const k: StateKernel = { probe, content, changes, hooks: new HookBus(probe), meters, timeRules: { ...DEFAULT_TIME_RULES }, strict: false }
+  const k: StateKernel = { probe, content, changes, hooks: new HookBus(probe), meters, sealed: new SealRegistry(), timeRules: { ...DEFAULT_TIME_RULES }, strict: false }
   // snapshot.take 要用的序列化函式是之後才注入的（k.serialize）：變更的定義每次問 kernel，不在登錄時抓
   registerCoreChanges(changes, () => k.serialize, { meters, content })
   // 指南的紀錄（UI 3.6 節；M7-engine-followups 第二輪第 1 項）：變更 guide

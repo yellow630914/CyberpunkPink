@@ -3,10 +3,11 @@
 
 import type { GameState } from '../../../core'
 import { clone, isRecord } from '../../../core'
+import type { SeriesPlan } from '../../../shell/ai/seriesDesigner'
 import type { WorldView } from '../../world/types'
 import { rewardSlots } from '../assemble'
 import type { SavedDesign, Shape } from '../draft'
-import { OUTCOMES, SCENE, designFits, emptyDesignerForm, fits, packDraft } from '../draft'
+import { OUTCOMES, SCENE, designFits, emptyDesignerForm, fits, packDraft, timeFits } from '../draft'
 import { designerErrorBrief } from '../errors'
 import type { DesignerOutcome, QuestDesign } from '../types'
 import { catalogOf } from './person'
@@ -56,14 +57,17 @@ const STALE: readonly SeriesStale[] = ['item', 'person', 'before']
 
 const recordOf = (v: unknown, ok: (x: unknown) => boolean): boolean => isRecord(v) && Object.values(v).every(ok)
 const isLines = (v: unknown): boolean => fits(v, [''])
+/** S5 才加的格子（時段、先不要）：舊的草稿沒有，讀回來照樣用 */
+const itemFits = (v: unknown): boolean => fits(v, ITEM) && timeFits(v)
 const isText = (v: unknown): boolean => typeof v === 'string'
 /** 場景是選填的：有就要整個對。 */
-const eventFits = (v: unknown): boolean => fits(v, EVENT) && (v as { options: Array<{ scene?: unknown }> }).options.every((o) => o.scene === undefined || fits(o.scene, SCENE))
-const unusedFits = (v: unknown): boolean => isRecord(v) && fits(v.item, ITEM) && (v.kind === 'quest' ? designFits(v.draft) : v.kind === 'event' && eventFits(v.draft))
+const eventFits = (v: unknown): boolean => fits(v, EVENT) && (v as { options: Array<{ scene?: unknown; later?: unknown }> }).options
+  .every((o) => (o.scene === undefined || fits(o.scene, SCENE)) && (o.later === undefined || typeof o.later === 'boolean'))
+const unusedFits = (v: unknown): boolean => isRecord(v) && itemFits(v.item) && (v.kind === 'quest' ? designFits(v.draft) : v.kind === 'event' && eventFits(v.draft))
 
 function draftFits(raw: unknown): raw is SeriesDraft {
   return isRecord(raw) && raw.v === SERIES_DRAFT_VERSION && fits(raw.settings, SETTINGS)
-    && (raw.person === null || fits(raw.person, PERSON)) && (raw.plan === null || fits(raw.plan, PLAN))
+    && (raw.person === null || fits(raw.person, PERSON)) && (raw.plan === null || (fits(raw.plan, PLAN) && (raw.plan as SeriesPlan).items.every(itemFits)))
     && recordOf(raw.links, isText) && recordOf(raw.quests, designFits) && recordOf(raw.events, eventFits) && Array.isArray(raw.unused) && raw.unused.every(unusedFits)
     && recordOf(raw.stale, (x) => Array.isArray(x) && x.every((w) => STALE.includes(w as SeriesStale))) && recordOf(raw.errors, isLines) && isLines(raw.planErrors)
     && recordOf(raw.feedback, (x) => typeof x === 'number' && Number.isFinite(x))

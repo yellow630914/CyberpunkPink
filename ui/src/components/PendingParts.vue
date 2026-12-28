@@ -3,7 +3,7 @@ import { brandName } from '../lib/displayName'
 import { computed } from 'vue'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 
 /**
@@ -20,12 +20,12 @@ async function pick(id: string) {
   const r = await e.unreg.deliver(id)
   if (r.status === 'refused') ui.toast(r.reason ?? '現在交不了貨。', 'warn')
   else if (r.status === 'paused') ui.toast('交貨停在半路，可以重試或用規則代替。', 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '收下了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '收下了。')
 }
 async function byRules(id: string) {
   const r = await e.unreg.deliver(id, { autoRules: true })
   if (r.status === 'refused') ui.toast(r.reason ?? '現在交不了貨。', 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '用規則寫好，收下了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '用規則寫好，收下了。')
 }
 </script>
 

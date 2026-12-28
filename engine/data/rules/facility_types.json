@@ -100,13 +100,6 @@
     ]
   },
   {
-    "id": "bone_yard",
-    "name": "骨場",
-    "functions": [
-      "sell"
-    ]
-  },
-  {
     "id": "cold_storage",
     "name": "冷庫",
     "functions": [

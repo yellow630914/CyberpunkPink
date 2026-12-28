@@ -39,14 +39,8 @@ export function frameText(view: FrameView): string {
   ].join('\n')
 }
 
-/** <input> 的機器可讀版（假的服務商與測試讀）：同樣不帶數字，只有 id 與名字。 */
-export function partInputJson(view: FrameView): Record<string, unknown> {
-  return {
-    id: view.id, type: view.type, typeName: view.typeName, material: view.material, grade: view.grade, gradeName: view.gradeName, brand: view.brand, brandName: view.brandName,
-    attrs: view.attrs.map((a) => a.name), quirk: view.quirk ? { id: view.quirk.id, name: view.quirk.name, desc: view.quirk.desc } : null,
-    ...(view.request !== undefined ? { request: view.request } : {}), samples: [...view.samples],
-  }
-}
+/** <input> 只放別段沒有的：這一件的 id（v0.1.8 甲 2；類型、材質、等級、牌子、屬性與怪癖在 <frame>，玩家的描述在 <request>，樣本在 <data>，不再送第二份）。 */
+export const partInputJson = (view: Pick<FrameView, 'id'>): Record<string, unknown> => ({ id: view.id })
 
 /** PROMPTS 5.8 節 design_part 的五條規則，最短版本（程式裡的退路文字；預設資料寫在 tasks/design_part.json）。 */
 const ROLE = '你替一個未登錄的零件起名字、寫說明與怪癖。'
@@ -75,7 +69,7 @@ export function registerPartTask(k: Kernel, tasks: TaskRegistry): void {
         ['frame', frameText(view)],
         ...(view.request !== undefined ? [['request', view.request] as [string, string]] : []),
         ['data', view.samples.length > 0 ? view.samples.join('、') : '（沒有樣本）'],
-        ['input', JSON.stringify(partInputJson(view), null, 1)],
+        ['input', JSON.stringify(partInputJson(view))],
       ],
     }),
     // 驗證只有 textProblems 那一份（長度、沒有數字、名字不重複、沒有多的欄位）；錯誤原樣帶回去重試

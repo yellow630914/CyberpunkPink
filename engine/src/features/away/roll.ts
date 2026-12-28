@@ -1,5 +1,5 @@
 // L6 功能 away 的擲骰與錢（FIXER 第 7 節；COMMISSIONS 6.4；dev/adr/0020 V44、V45；dev/work/M5-away.md「要做的」3）。
-//   1d20 ＋ 他在那件事的基本功裡最高的 ＋ 分量修正（他的路數在那個戰場是強、中、弱）＋ 主角的人面階數　對　10 ＋ 等級 × 2
+//   1d20 ＋ 他在那件事的基本功裡最高的 ＋ 分量修正（他的路數在那個戰場是強、中、弱）＋ 隊上的人面階數（與派工網這類加值，看隊上合計最高的一個）　對　10 ＋ 等級 × 2
 //   超過 5 以上（或自然 20）：全額的錢，另帶回一樣東西；成功：全額；失敗：一半；自然 1（可靠度低於 40 的人 1～2）：出事，沒有錢。
 // 骰面是「存檔種子＋週次＋角色 id」的固定亂數：同一週問幾次都一樣，也不推進存檔的游標。純函式。
 
@@ -32,19 +32,18 @@ export function pathBonus(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ac
   return best
 }
 
-/** 主角的人面階數（路數是 face.path，或那一條路數所屬的樹是 face.tree；衍生數值 face_tier 有人註冊也算，取大的）。 */
-export function pcFaceTier(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, rules: Pick<AwayRules, 'face'>): number {
-  const pc = state.pc
-  if (!pc || !own(state.actors, pc)) return 0
-  let tier = pathTierOf(k, state, pc, rules.face.path) // 主角學的也算
-  const raw = state.actors[pc]!.ext.paths
+/** 這個人的人面階數（路數是 face.path，或那一條路數所屬的樹是 face.tree；衍生數值 face_tier 有人註冊也算，取大的）。沒有這個人是 0。 */
+export function faceTierOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, who: string | null, rules: Pick<AwayRules, 'face'>): number {
+  if (!who || !own(state.actors, who)) return 0
+  let tier = pathTierOf(k, state, who, rules.face.path) // 主角學的也算
+  const raw = state.actors[who]!.ext.paths
   if (Array.isArray(raw)) {
     for (const r of raw) {
       if (!isRecord(r) || !isText(r.path) || !Number.isSafeInteger(r.tier)) continue
       if (r.path === rules.face.path || k.content.get<ContentEntry & { tree?: unknown }>('path', r.path)?.tree === rules.face.tree) tier = Math.max(tier, r.tier as number)
     }
   }
-  if (k.stats.hasStat('face_tier')) tier = Math.max(tier, k.stats.stat(state, pc, 'face_tier'))
+  if (k.stats.hasStat('face_tier')) tier = Math.max(tier, k.stats.stat(state, who, 'face_tier'))
   return Math.max(0, tier)
 }
 
@@ -77,8 +76,9 @@ export interface AwaySum {
   skill: string
   skill_level: number
   path: number
+  /** 隊上安排派工的那一個（deskOf）的人面階數 */
   face_tier: number
-  /** 主角的衍生數值 away_roll（掮客共鳴 5 的 +2；M7-skill-keys K5），是 0 時不寫 */
+  /** 同一個人的衍生數值 away_roll（派工網的 +2、掮客共鳴 5 的 +2；M7-skill-keys K5），是 0 時不寫 */
   pc?: number
   /** 骰面以外的加值合計 */
   bonus: number
@@ -88,25 +88,33 @@ export interface AwaySum {
   mishap_up_to: number
 }
 
-/** 派工擲骰的加值（主角的衍生數值，away 定義、基礎 0；共鳴與裝備加 provider）。 */
+/** 派工擲骰的加值（隊上的人的衍生數值，away 定義、基礎 0；技能、共鳴與裝備加 provider）。 */
 export const AWAY_ROLL = 'away_roll'
 
-/** 主角的 away_roll（數值沒定義或沒有主角是 0）。 */
-function pcAwayBonus(k: Pick<Kernel, 'stats'>, state: GameState): number {
-  const pc = state.pc
-  if (!pc || !own(state.actors, pc) || !k.stats.hasStat(AWAY_ROLL)) return 0
-  return k.stats.stat(state, pc, AWAY_ROLL)
+/** 安排派工的人帶來的加值：人面階數與 away_roll。 */
+export interface Desk { face: number; roll: number }
+
+/**
+ * 隊上安排派工的那一個：主角與現在隊伍裡的人，各自把人面階數與 away_roll 加起來，取合計最高的一個，不加總；一樣高看主角（使用者 2026-12-28；G13）。
+ * 只看現在隊上有誰：派出去的人要先離隊，所以自己的不算；預覽與週一的結算都是問的那一刻。
+ */
+export function deskOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, rules: Pick<AwayRules, 'face'>): Desk {
+  let best: Desk = { face: 0, roll: 0 }
+  for (const id of new Set([...(state.pc ? [state.pc] : []), ...state.party])) {
+    if (!own(state.actors, id)) continue
+    const one = { face: faceTierOf(k, state, id, rules), roll: k.stats.hasStat(AWAY_ROLL) ? k.stats.stat(state, id, AWAY_ROLL) : 0 }
+    if (one.face + one.roll > best.face + best.roll) best = one
+  }
+  return best
 }
 
-/** 這個人做這一件事的算式（不含骰面）。 */
-export function sumOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, who: string, e: Pick<OutEntry, 'skills' | 'face' | 'grade'>, rules: AwayRules): AwaySum {
+/** 這個人做這一件事的算式（不含骰面）。desk 是同一份狀態算好的 deskOf（畫面一次問很多件事），沒給就現算。 */
+export function sumOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, who: string, e: Pick<OutEntry, 'skills' | 'face' | 'grade'>, rules: AwayRules, desk: Desk = deskOf(k, state, rules)): AwaySum {
   const s = bestSkill(state, who, e.skills)
   const path = pathBonus(k, state, who, e.face, rules)
-  const faceTier = pcFaceTier(k, state, rules)
   const reliability = reliabilityOf(k, state, who, rules)
-  const pc = pcAwayBonus(k, state)
   return {
-    skill: s.skill, skill_level: s.level, path, face_tier: faceTier, ...(pc ? { pc } : {}), bonus: s.level + path + faceTier + pc, dc: dcOf(rules, e.grade),
+    skill: s.skill, skill_level: s.level, path, face_tier: desk.face, ...(desk.roll ? { pc: desk.roll } : {}), bonus: s.level + path + desk.face + desk.roll, dc: dcOf(rules, e.grade),
     reliability, mishap_up_to: reliability < rules.reliability_low ? 2 : 1,
   }
 }

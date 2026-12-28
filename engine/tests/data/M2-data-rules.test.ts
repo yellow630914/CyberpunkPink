@@ -140,7 +140,7 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
 
   it('commission_rule：副本的欄位和生成的三個欄位在同一筆，各自等於兩邊的預設', () => {
     const r = raw(g, 'commission_rule')
-    const { reward_range, scales_by_tier, encounters, net_alert: _a, net_alert_at: _b, net_hostility_step: _c, net_hostility_max: _d, net_located_hostility: _e, net_watchers: _f, net_watcher_hostility: _g, rating_trace_peak: _h, op_lost_alert: _i, op_lost_hostility: _j, op_enemy_hostility: _k, op_bribe_favor: _l, op_done_major_subs_pct: _m, op_done_major_cred: _n, op_done_minor_subs_pct: _o, op_done_minor_cred: _p, ...own } = r // 內海的八個與 M5 輿論面的八個（M5-data-rules.test.ts 驗）欄位由 M3-data-rules.test.ts 驗
+    const { reward_range, scales_by_tier, encounters, condition_names: _names, net_alert: _a, net_alert_at: _b, net_hostility_step: _c, net_hostility_max: _d, net_located_hostility: _e, net_watchers: _f, net_watcher_hostility: _g, rating_trace_peak: _h, op_lost_alert: _i, op_lost_hostility: _j, op_enemy_hostility: _k, op_bribe_favor: _l, op_done_major_subs_pct: _m, op_done_major_cred: _n, op_done_minor_subs_pct: _o, op_done_minor_cred: _p, ...own } = r // 內海的八個與 M5 輿論面的八個（M5-data-rules.test.ts 驗）欄位由 M3-data-rules.test.ts 驗
     expect(own).toEqual(JSON.parse(JSON.stringify(DEFAULT_COMMISSION_RULES)))
     expect({ reward_range, scales_by_tier, encounters }).toEqual(JSON.parse(JSON.stringify(DEFAULT_GEN_RULES)))
     expect(JSON.parse(JSON.stringify(commissionRules(g.k)))).toEqual(JSON.parse(JSON.stringify(DEFAULT_COMMISSION_RULES)))
@@ -266,7 +266,7 @@ describe('M2-data-rules：商店與設施的種類', () => {
   it('商店的種類：格式合格，店家倍率與脾氣照 TRADE 3.2 節、第 5 節', () => {
     const g = game()
     const row = (id: string) => g.k.content.get('shop_type', id) as Rec
-    expect((shopTypes as Array<{ id: string }>).map((s) => s.id)).toEqual(['market_stall', 'maker_direct', 'bone_yard', 'cold_storage'])
+    expect((shopTypes as Array<{ id: string }>).map((s) => s.id)).toEqual(['market_stall', 'maker_direct', 'cold_storage'])
     expect(row('market_stall')).toMatchObject({ shop_mult: 0.9, temper: -1, cash: true, grade_max: 1, scan_registered: false })
     expect(row('maker_direct')).toMatchObject({ shop_mult: 1.1, temper: null, cash: false, scan_registered: true, grade_max: 3 })
     expect(row('cold_storage')).toMatchObject({ cash: 'only', temper: 1, grade_max: 4 })
@@ -283,7 +283,7 @@ describe('M2-data-rules：商店與設施的種類', () => {
       for (const fn of f.functions) expect(FUNCTIONS, `${f.id}.${fn}`).toContain(fn)
     }
     // 41 種加 M4 補的無照診所與黑診所（clinic.grade：unlicensed、black；M4-data-rules）
-    expect(ids).toHaveLength(50) // 50：另加 fix-v016 的 basement、livehouse（公演的舞台）；48：另加 IMP-19 DOC-AW 的地標 landmark（AW11）；47：另加 IMP-19 的工作場所 workplace（AT6）；46：另加 M7-data-rules 的二手車行與載具改裝；44：另加 M6-data-rules 的構裝店 construct_store
+    expect(ids).toHaveLength(49) // 49：v0.1.8 C1 拿掉沒有擺在任何地方的骨場；50：另加 fix-v016 的 basement、livehouse（公演的舞台）；48：另加 IMP-19 DOC-AW 的地標 landmark（AW11）；47：另加 IMP-19 的工作場所 workplace（AT6）；46：另加 M7-data-rules 的二手車行與載具改裝；44：另加 M6-data-rules 的構裝店 construct_store
   })
 })
 

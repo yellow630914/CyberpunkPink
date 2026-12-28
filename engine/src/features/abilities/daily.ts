@@ -4,7 +4,7 @@
 //     id        學會了那個技能（equipped: true 時要裝著；夜課延伸的技能是 night:<夜課的 id>）
 //     daily     裝著一個帶這種日常的技能（技能資料 daily.kind，例：surgery、dissect、workshop、unlock）；日常一定要裝著才算
 //     who       看誰（名冊上的人的角色 id）；沒給是 ctx.actor，再沒有是主角
-//   id 與 daily 都寫時兩個都要成立。夥伴（沒有自己的學習紀錄、有 ext.paths）：路數那棵樹階數以內的技能算學會也算裝著。
+//   id 與 daily 都寫時兩個都要成立。夥伴（有 ext.paths）：路數那棵樹階數以內的、加上自己學的，算學會也算裝著。
 //   讀的只有 actor.ext.abilities、ext.paths 與（夜課延伸的）actor.ext.scene.skills；不呼叫任何衍生數值，所以可以放心寫在被動效果的 if 裡。
 // 裝著帶 daily.kind 是 dissect 的技能的人，進戰鬥（現實與內海）時單位多一個標籤 dissect（內海的戰後掉落 needs: dissect 看它；battle.ts 的 applyPassives）。
 

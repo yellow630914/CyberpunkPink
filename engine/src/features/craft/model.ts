@@ -8,7 +8,7 @@
 // 狀態 state.ext.craft = { known: string[] }：會做的設計圖的 id（設計圖不是實物，CRAFTING 第 3、11 節）。只經由報告裡的 ext 變更寫。
 
 import type { ActorId, AttrId, BlueprintEntry, Change, ContentEntry, GameState, ItemEntry, Kernel } from '../../core'
-import { ATTR_IDS, clone, isRecord, isSafeInt } from '../../core'
+import { ATTR_IDS, clone, isRecord, isSafeInt, shutHere } from '../../core'
 
 export const OWNER = 'craft'
 export const EXT = 'craft'
@@ -265,6 +265,9 @@ export function craftHere(k: Kernel, state: GameState): (CraftFacility & { type:
   return null
 }
 
+/** 站的這一間帶 craft、但今天沒開門（火拼、掃蕩……）的那一句：店裡的人與工作台都用不了；沒關、不在帶 craft 的設施是 null。 */
+export const craftShut = (k: Kernel, state: GameState): string | null => (craftHere(k, state) ? shutHere(k, state) : null)
+
 const ctxOf = (k: Kernel, state: GameState) => ({ state, stats: k.stats, timeRules: k.timeRules })
 
 /** 家園有沒有裝（有人註冊 home_use 就看家具；沒有就照 M4 原樣只看住處的等級）。 */
@@ -288,9 +291,9 @@ export const STRIP_STAT = 'cyber_strip_anywhere'
 export const OFF_BENCH_TAG = 'off_bench'
 export const OFF_BENCH_PENALTY = -2
 
-/** 有工作台的地方：帶 craft 的設施，或住處。家園沒裝：住處的等級至少 self_home_level（條件 at_home 的 level_min，M4 原樣）；裝了：住處有工作間（at_home 的 use: workshop）。 */
+/** 有工作台的地方：帶 craft 而且今天有開的設施，或住處。家園沒裝：住處的等級至少 self_home_level（條件 at_home 的 level_min，M4 原樣）；裝了：住處有工作間（at_home 的 use: workshop）。 */
 export function workbenchHere(k: Kernel, state: GameState, rules: CraftRules = craftRules(k)): boolean {
-  if (craftHere(k, state)) return true
+  if (craftHere(k, state)) return craftShut(k, state) === null
   if (homeInstalled(k)) return atHomeWorkshop(k, state)
   return k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home', level_min: rules.self_home_level }, ctxOf(k, state))
 }
@@ -298,6 +301,8 @@ export function workbenchHere(k: Kernel, state: GameState, rules: CraftRules = c
 /** 自己組裝的地方：住處（有工作間；家園沒裝是等級夠）或帶 craft 的設施。 */
 export function selfPlaceBlock(k: Kernel, state: GameState, rules: CraftRules = craftRules(k)): string | null {
   if (workbenchHere(k, state, rules)) return null
+  const shut = craftShut(k, state)
+  if (shut) return shut
   return homeInstalled(k) ? '自己組裝要在有工作間的住處（擺了工作台）或有工作台的店面。' : '自己組裝要在有工作台的住處（二級以上）或有工作台的店面。'
 }
 

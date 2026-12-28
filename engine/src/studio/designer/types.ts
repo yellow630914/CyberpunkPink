@@ -87,6 +87,11 @@ export interface DesignerRunOpts {
   save?: string
   /** runRest 只跑報酬（任務點一個字都不動） */
   only?: 'rewards'
+  /**
+   * 重寫（runOutline、runRest）：每一階段的請求附上一版與玩家想怎麼改（原樣送；空的就是單純換一個寫法）。
+   * last 是上一版在哪裡；沒給就是傳進來的這一份。沒有這一格是第一次寫。
+   */
+  rewrite?: { wish: string; last?: Pick<QuestDesign, 'outline' | 'nodes' | 'rewards'> }
   /** 每寫好一段（大綱、一批任務點、報酬）就交一份目前的稿：介面存草稿，關掉頁面也不會丟掉已經寫好的 */
   onDraft?: (d: QuestDesign) => void
   /** 每一次送出前通知（介面顯示「正在寫任務點（第 2／3 批）」） */

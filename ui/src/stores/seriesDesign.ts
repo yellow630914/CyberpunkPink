@@ -246,38 +246,38 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   const asking = ref<'person' | 'plan' | 'remove' | null>(null)
   const freshOrNew = (): SeriesDesign => (design.value ? recut(design.value, form.value) : startSeries(ed.view, settingsOf(form.value), runState()))
   /** 起草新的人物；已經有了就是重寫（先問） */
-  async function writePerson(sure = false): Promise<void> {
+  async function writePerson(sure = false, wish = ''): Promise<void> {
     if (!row.value || !isNew.value || wishReason.value || running.value) return
     if (person.value && !sure) { asking.value = 'person'; return }
     asking.value = null
     put(row.value.id, { step: 2 })
-    await run(freshOrNew(), (d, o) => eng.prompts.series.person(ed.view, d, runState(), o))
+    await run(freshOrNew(), (d, o) => eng.prompts.series.person(ed.view, d, runState(), { ...o, wish }))
   }
-  async function writePlan(sure = false): Promise<void> {
+  async function writePlan(sure = false, wish = ''): Promise<void> {
     if (!row.value || formReason.value || running.value) return
     if (design.value?.plan && !sure) { asking.value = 'plan'; return }
     asking.value = null
     put(row.value.id, { step: 3 })
-    await run(freshOrNew(), (d, o) => eng.prompts.series.plan(d, o))
+    await run(freshOrNew(), (d, o) => eng.prompts.series.plan(d, { ...o, wish }))
   }
   const fresh = (): SeriesDesign => recut(design.value!, form.value)
-  /** 寫這幾件（沒給是剩下的全部）；全部寫好之後整組檢查，有錯的自動修一次 */
-  async function writeItems(keys?: readonly string[]): Promise<void> {
+  /** 寫這幾件（沒給是剩下的全部）；全部寫好之後整組檢查，有錯的自動修一次。wish 是重寫時玩家想怎麼改（原樣送；自動修的那一次不帶） */
+  async function writeItems(keys?: readonly string[], wish = ''): Promise<void> {
     if (!design.value?.plan || running.value || writeReason.value) return
     await run(fresh(), async (d, o) => {
-      const out = await eng.prompts.series.items(ed.ctx, ed.packId, d, keys, o)
+      const out = await eng.prompts.series.items(ed.ctx, ed.packId, d, keys, wish.trim() ? { ...o, wish } : o)
       return out.outcome === 'done' && pendingItems(out).length === 0 ? eng.prompts.series.fix(ed.ctx, ed.packId, out, o) : out
     })
   }
   /** 只重寫任務的內容（報酬跟著重寫）或只重寫報酬。沒寫成時換回原本的稿 */
-  async function rewriteStage(key: string, stage: 'nodes' | 'rewards'): Promise<void> {
+  async function rewriteStage(key: string, stage: 'nodes' | 'rewards', wish = ''): Promise<void> {
     const d = design.value, was = d?.quests[key]
     if (!d || !was || running.value || writeReason.value) return
     const marks = d.stale[key]
     const keepMarks = (x: SeriesDesign): SeriesDesign => (marks ? { ...x, stale: { ...x.stale, [key]: marks } } : x)
     const start = keepMarks(editItem(fresh(), key, { ...was, status: { ...was.status, [stage]: 'stale' } }))
     await run(start, async (s, o) => {
-      const out = await eng.prompts.series.items(ed.ctx, ed.packId, s, [key], o)
+      const out = await eng.prompts.series.items(ed.ctx, ed.packId, s, [key], { ...o, wish })
       const now = out.quests[key]
       if (out.outcome === 'done' || !now || !sameJson(now.nodes, was.nodes) || !sameJson(now.rewards, was.rewards)) return out
       const back = keepMarks(editItem(out, key, was)), why = out.errors[key]

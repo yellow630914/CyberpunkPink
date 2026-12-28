@@ -104,7 +104,7 @@ function doUse() {
   if (!sel.value || !drugRow.value) return
   const why = eng.body.useDrug(drugRow.value.item)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(eng.state.reports.at(-1)?.outcome.summary ?? `用了${sel.value.name}。`)
+  else ui.toast(eng.madeSummary() ?? `用了${sel.value.name}。`)
 }
 const openCraft = (tab: 'swap' | 'salvage') => ui.open('craft', { tab, uid: sel.value?.key })
 /** 裝上會佔哪幾格（問引擎的報告草稿） */

@@ -337,6 +337,16 @@ export interface CommissionRules {
   quest_pay: QuestPayRules
 }
 
+/**
+ * 附帶條件給玩家看的名字（委託的 conditions 寫的是代號；名字在資料 commission_rule/default 的 condition_names，照 COMMISSION_TEMPLATES 的「附帶條件」表）。
+ * 自己寫字的條件原樣；沒有名字的代號（例：任務自己認的旗標）不露出來。
+ */
+export function conditionNames(k: Pick<Kernel, 'content'>, list: readonly string[]): string[] {
+  const raw = k.content.get<ContentEntry & { condition_names?: unknown }>(RULE_KIND, 'default')?.condition_names
+  const names = isRecord(raw) ? raw : {}
+  return list.map((c) => (Object.hasOwn(names, c) && typeof names[c] === 'string' ? names[c] : /^[a-z0-9_]+$/.test(c) ? '' : c)).filter((c) => c !== '')
+}
+
 /** 任務線內嵌的委託的報酬：報酬 = base[等級] × scale[規模] × type[類型]（四捨五入到十位）；預付 advance_pct %；評價照 rating_bonus 加減尾款（COMMISSIONS 2.3 節）；評價照 rating_rep 加減街頭信譽（0ig；沒有中間人，不走 fixer 的 rep_same 那一套） */
 export interface QuestPayRules {
   base: Record<string, number>
@@ -482,6 +492,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     const b = e.aux_bonus
     if (!isRecord(b) || Object.keys(b).some((x) => !(AUX_BONUS_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !(isSafeInt(v) && v >= 0 && v <= 20))) p.push('aux_bonus 要是 { strong?, mid?, weak?, none? }，每一項是 0～20 的整數')
   }
+  if (e.condition_names !== undefined && !(isRecord(e.condition_names) && Object.values(e.condition_names).every((v) => typeof v === 'string' && v.trim() !== ''))) p.push('condition_names 要是 { 代號: 名字 }')
   if (e.net_watchers !== undefined && !isTextList(e.net_watchers)) p.push('net_watchers 要是勢力 id 的陣列')
   if (e.quest_pay !== undefined) p.push(...questPayProblems(e.quest_pay))
   if (e.aftermath !== undefined) {

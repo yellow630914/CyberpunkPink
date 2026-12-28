@@ -5,6 +5,7 @@ import type { SeriesPlanItem } from '@engine/src'
 import { useEditor } from '../../stores/editor'
 import { useSeriesDesign } from '../../stores/seriesDesign'
 import { textKey } from '../../i18n/script'
+import TimeChips from './TimeChips.vue'
 import { ITEM_KIND_NAME, ITEM_STATUS_NAME, MOMENT_NAME, ON_NAME, intOf, itemLine, itemName, optionsOf, optionsWith } from '../../lib/designView'
 
 /**
@@ -24,6 +25,8 @@ const open = ref('')
 const add = (kind: SeriesPlanItem['kind']): void => { open.value = s.addItem(kind) }
 const others = (x: SeriesPlanItem): SeriesPlanItem[] => items.value.filter(y => y.key !== x.key && !x.after.includes(y.key))
 function setAfter(x: SeriesPlanItem, after: string[]): void { patch(x.key, { after, ...(after.length === 0 ? { on: 'any' as const } : {}) }) }
+/** 照線索找過去的只有一次機會，不限時段 */
+const setMoment = (x: SeriesPlanItem, moment: SeriesPlanItem['moment']): void => patch(x.key, { moment, ...(moment === 'lead' && x.time?.length ? { time: [] } : {}) })
 /** 換街區時設施一起清掉（設施的代號是街區自己的） */
 const setBlock = (x: SeriesPlanItem, block: string): void => patch(x.key, { block, facility: '' })
 const npcName = (id: string): string => d.value.catalog.npcs.find(n => n.id === id)?.name || id
@@ -61,11 +64,12 @@ const slotsFor = (kind: string): SeriesPlanItem[] => items.value.filter(x => x.k
         <p v-if="d.links[x.key]" class="wide acts" data-series-linked><span>用已經有的任務「{{ linkName(d.links[x.key]!) }}」</span><button type="button" class="btn sm" @click="link(x.key, null)">取消</button></p>
         <template v-else>
           <label class="f wide"><span class="k">發生什麼</span><textarea class="inp" rows="3" :value="x.gist" data-f="gist" @change="patch(x.key, { gist: val($event) })" /></label>
-          <label v-if="x.kind === 'event'" class="f"><span class="k">什麼時候遇到</span><select class="inp" :value="x.moment" data-f="moment" @change="patch(x.key, { moment: val($event) as SeriesPlanItem['moment'] })"><option v-for="o in optionsOf(SERIES_MOMENTS.filter(m => m !== ''), MOMENT_NAME)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
+          <label v-if="x.kind === 'event'" class="f"><span class="k">什麼時候遇到</span><select class="inp" :value="x.moment" data-f="moment" @change="setMoment(x, val($event) as SeriesPlanItem['moment'])"><option v-for="o in optionsOf(SERIES_MOMENTS.filter(m => m !== ''), MOMENT_NAME)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
           <template v-if="x.moment !== 'home'">
             <label class="f"><span class="k">街區</span><select class="inp" :value="x.block" data-f="block" @change="setBlock(x, val($event))"><option value="">不指定</option><option v-for="o in optionsWith(blocks, x.block)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
             <label v-if="x.block" class="f"><span class="k">設施</span><select class="inp" :value="x.facility" data-f="facility" @change="patch(x.key, { facility: val($event) })"><option value="">不指定</option><option v-for="o in facilities(x)" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
           </template>
+          <div v-if="x.kind === 'event' && x.moment !== 'lead'" class="f wide"><span class="k">只在哪些時段（不選就都可以）</span><TimeChips :time="x.time ?? []" data-f="time" @change="patch(x.key, { time: $event })" /></div>
         </template>
         <div class="f wide"><span class="k">接在誰後面</span>
           <span class="chips">

@@ -141,19 +141,19 @@ export interface AuxSum {
   people: string[]
   roller: string
   skill: string
-  /** pc：主角的衍生數值 aux_roll（掮客共鳴 5 的 +2；M7-skill-keys K5），是 0 時不寫 */
+  /** pc：隊上最高的衍生數值 aux_roll（人面的 +1、掮客共鳴 5 的 +2；M7-skill-keys K5），是 0 時不寫 */
   bonus: { skill: number; path: number; crowd: number; pc?: number; total: number }
   dc: number
 }
 
-/** 輔助面擲骰的加值（主角的衍生數值，commission 定義、基礎 0；共鳴與裝備加 provider）。 */
+/** 輔助面擲骰的加值（隊上的人的衍生數值，commission 定義、基礎 0；技能、共鳴與裝備加 provider）。 */
 export const AUX_ROLL = 'aux_roll'
 
-/** 主角的 aux_roll（數值沒定義或沒有主角是 0）。 */
-function pcAuxBonus(k: Pick<Kernel, 'stats'>, state: GameState): number {
-  const pc = state.pc
-  if (!pc || !Object.hasOwn(state.actors, pc) || !k.stats.hasStat(AUX_ROLL)) return 0
-  return k.stats.stat(state, pc, AUX_ROLL)
+/** 隊上（主角與現在隊伍裡的人）最高的 aux_roll，不加總（使用者 2026-12-28；G13）；數值沒定義或沒有人是 0。派去輔助面的人不在隊伍裡，不算。 */
+function crewAuxBonus(k: Pick<Kernel, 'stats'>, state: GameState): number {
+  if (!k.stats.hasStat(AUX_ROLL)) return 0
+  const crew = new Set([...(state.pc ? [state.pc] : []), ...state.party])
+  return [...crew].reduce((best, id) => (Object.hasOwn(state.actors, id) ? Math.max(best, k.stats.stat(state, id, AUX_ROLL)) : best), 0)
 }
 
 /**
@@ -172,7 +172,7 @@ export function auxSum(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, d
     if (!best || level > best.level || (level === best.level && path > best.path)) best = { id, skill, level, path }
   }
   const crowd = people.length - 1
-  const pc = pcAuxBonus(k, state)
+  const pc = crewAuxBonus(k, state)
   return {
     face, people, roller: best!.id, skill: best!.skill,
     bonus: { skill: best!.level, path: best!.path, crowd, ...(pc ? { pc } : {}), total: best!.level + best!.path + crowd + pc },
@@ -194,7 +194,7 @@ function checkOf(k: Pick<Kernel, 'stats'>, sum: AuxSum, natural: number): CheckR
       { label: k.stats.skillName(sum.skill), value: sum.bonus.skill, source: 'skill' },
       { label: '路數', value: sum.bonus.path, source: 'path' },
       { label: '人手', value: sum.bonus.crowd, source: 'situation' },
-      ...(sum.bonus.pc ? [{ label: '你的調度', value: sum.bonus.pc, source: 'perk' }] : []),
+      ...(sum.bonus.pc ? [{ label: '調度', value: sum.bonus.pc, source: 'perk' }] : []),
     ],
   })
 }

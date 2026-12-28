@@ -13,7 +13,7 @@ import type { ActivityEndReturn, BattleState, Change, GameState, Kernel, ReportD
 import { OUTCOME_NAME, isRecord, isSafeInt, unitBaseName } from '../../core'
 import type { RecordInit } from './ops'
 import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from './model'
-import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia, realFactions } from './model'
+import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, peekMedia, readMedia, realFactions } from './model'
 import type { Lens, LensAdjust } from './lens'
 import { adjustOf, downedDrones, lensesOf } from './lens'
 import { USES_CAP, refundedUses } from './refund'
@@ -91,8 +91,8 @@ export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHi
   const given: RecLens[] = givenPov ? [{ id: `given:${givenPov.kind}`, pov: givenPov, by: extra.hint?.by ?? state.pc ?? '', grade: extra.hint?.grade ?? (givenPov.kind === 'cctv' ? rules.pov.cctv_grade : rules.pov.other_grade) }] : []
   const own: RecLens[] = extra.direct ? [extra.direct] : lensesOf(k, state, extra.adjust).map((l: Lens) => ({ id: l.id, pov: l.pov, by: l.by, grade: l.grade }))
   const props: RecLens[] = extra.direct ? [] : (extra.props ?? [])
-  const on: RecLens[] = [...(readMedia(state).rec ? own : []), ...props]
-  if (on.length === 0) return given.length > 0 ? { lenses: given } : { lenses: [], miss: readMedia(state).rec ? 'none' : 'off' }
+  const on: RecLens[] = [...(peekMedia(state).rec ? own : []), ...props]
+  if (on.length === 0) return given.length > 0 ? { lenses: given } : { lenses: [], miss: peekMedia(state).rec ? 'none' : 'off' }
   if (noRecHere(k, state, extra)) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'banned' }
   return { lenses: [...on, ...given] }
 }

@@ -480,6 +480,14 @@ export function drop(k: Kernel, state: GameState, jobId: string): ReportDraft {
   ], { narration: { results: [`你把「${job.title}」還給了中間人。`, ...rep.lines] } })
 }
 
+/** 沒指名是哪一位時先看的中間人：這一區的，沒有就主角出身的那一位（出身的 ext.origin.fixer），再沒有就清單第一位；一位都沒有是空字串。 */
+export function firstFixer(k: Pick<Kernel, 'content'>, state: GameState): string {
+  const all = k.content.hasKind(KIND) ? k.content.list<FixerEntry>(KIND) : []
+  const origin = state.pc ? state.actors[state.pc]?.ext.origin : undefined
+  const from = isRecord(origin) ? origin.fixer : undefined
+  return (all.find((f) => f.district === state.location.district) ?? all.find((f) => f.id === from) ?? all[0])?.id ?? ''
+}
+
 /** 一項未知給畫面看的一行：揭開了寫內容，沒揭開是問號。 */
 export function unknownLine(u: UnknownItem, revealed: boolean): string {
   return `${CAT_NAME[u.cat]}：${revealed ? u.text : '？？？？'}`

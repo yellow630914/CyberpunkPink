@@ -110,7 +110,7 @@ export function editPlan(design: SeriesDesign, edit: SeriesPlanEdit): SeriesDesi
 /** 檢查寫的欄位名與固定的值換成中文。 */
 const PLAIN: Readonly<Record<string, string>> = {
   items: '大綱', title: '標題', summary: '簡介', slug: '系列的代號', key: '代號', kind: '種類', gist: '說明', moment: '時機', block: '街區', facility: '設施',
-  after: '前一件', on: '成功或失敗之後', affinity: '好感', who: '登場的人', any: '都可以', good: '成功之後', bad: '失敗之後',
+  time: '時段', after: '前一件', on: '成功或失敗之後', affinity: '好感', who: '登場的人', any: '都可以', good: '成功之後', bad: '失敗之後',
 }
 
 /** checkSeriesPlan 的一句寫給玩家看：代號（與「代號（items[0]）」「items[0]」）換成標題，欄位名換成中文；查不到的 id 照留。一次換完，換上去的標題不會再被換。 */
@@ -148,7 +148,7 @@ export function planProblems(design: SeriesDesign): string[] {
     const endings = own(design.quests, key)?.outline?.endings
     if (prev.kind === 'quest' && endings && !endings.some((e) => e.failed)) out.push(`${at}失敗之後，可是那條任務沒有失敗的結局，永遠不會開。`)
     const options = own(design.events, key)?.options
-    if (prev.kind === 'event' && options && !options.some((o) => o.check.skill !== '')) out.push(`${at}失敗之後，可是那件事件沒有要檢定的選項，永遠不會開。`)
+    if (prev.kind === 'event' && options && !options.some((o) => o.check.skill !== '' && !o.later)) out.push(`${at}失敗之後，可是那件事件沒有要檢定的選項，永遠不會開。`)
   }
   return out
 }

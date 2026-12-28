@@ -8,7 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import Tabs from '../components/Tabs.vue'
 import FallPanel from '../components/curtain/FallPanel.vue'
 import BoardPanel from '../components/curtain/BoardPanel.vue'
-import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { INTERVIEW_SKILL_LIST, interviewTier, memberLine, roman, tasteGroups, tierRep, toggleParty, toggleTag, tapeLine } from '../lib/curtainView'
 
@@ -36,7 +36,7 @@ const dayOf = (minutes: number): number => fromMinutes(minutes).day
 async function run(f: () => Promise<ActOutcome>, fallback: string, okText?: string): Promise<boolean> {
   const r = await f()
   if (r.status !== 'applied') { ui.toast(r.reason ?? fallback, 'warn'); return false }
-  const s = okText ?? lastReport(r)?.outcome.summary
+  const s = okText ?? ownReport(r)?.outcome.summary
   if (s) ui.toast(s)
   return true
 }

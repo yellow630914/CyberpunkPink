@@ -126,7 +126,7 @@ async function buy() {
 .unk { background: var(--bg-2); padding: var(--space-3); display: grid; gap: var(--space-1); background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 5%, transparent) 6px 8px); }
 .unk.open { background-image: none; }
 .unk.net { box-shadow: inset 3px 0 0 var(--net); }
-.unk .fm { font-style: normal; margin-left: var(--space-3); padding: 0 var(--space-2); border-radius: 4px; background: var(--net); color: var(--bg); }
+.unk .fm { font-style: normal; margin-left: var(--space-3); padding: 0 var(--space-2); border-radius: 4px; background: var(--net); color: var(--on-chip); }
 .unk.fresh { box-shadow: inset 0 0 0 2px var(--a); }
 .unk small { color: var(--ink-3); font-size: var(--fs-fine); }
 .kc { font-size: var(--fs-fine); font-weight: 800; justify-self: start; color: var(--bg); background: var(--ink-2); }

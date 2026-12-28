@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, ReportDraft } from '../../src'
+import { openExt } from '../../src'
 import { cityIds, meetChanges, npcOf, npcsHere, readNpcs, ridersOf, whereNow } from '../../src/features/npcs'
 import type { Game } from '../../src/shell/game'
 import { makeWorldGame, passTime, personOf, roundTrip, standAt, stateHash, testWorld } from '../../src/testkit'
@@ -217,6 +218,7 @@ describe('不變式 2719：存檔相容（沒有新欄位；舊存檔照同一�
     const g = atMarket()
     standAt(g, 'tw_yard', 'E1')
     // 做成舊規則下的樣子：她搬走了（不在任何名單）、鏽帶只生成了 1 位街坊
+    openExt(g.state, 'npcs')
     const s = readNpcs(g.state)
     const extraCitizen = genIn(g, 'tw_rust', 'citizen')[1]!
     s.rosters.tw_rust!.ids = s.rosters.tw_rust!.ids.filter((id) => id !== COMMUTER && id !== extraCitizen)

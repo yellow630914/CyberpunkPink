@@ -6,8 +6,8 @@ import type { AwayRules, LastRow, Outcome } from './model'
 import { OUTCOMES, actorName, awayRules, conditionHolds, readAway } from './model'
 import type { AwayOption } from './jobs'
 import { awayOptions, gradeCap, personBlocks, returnsAt, termsOf } from './jobs'
-import type { AwaySum } from './roll'
-import { feeOfPerson, loyaltyOf, outcomeOf, payoutOf, reliabilityOf, sumOf } from './roll'
+import type { AwaySum, Desk } from './roll'
+import { deskOf, feeOfPerson, loyaltyOf, outcomeOf, payoutOf, reliabilityOf, sumOf } from './roll'
 
 /** 二十個骰面各落在哪一種結果（加起來是 20）。 */
 export function faceCounts(sum: Pick<AwaySum, 'bonus' | 'dc' | 'mishap_up_to'>): Record<Outcome, number> {
@@ -42,8 +42,8 @@ export function awayChance(k: Kernel, state: GameState, who: string, job: string
   return chanceOf(k, state, who, opt, g, awayRules(k))
 }
 
-function chanceOf(k: Kernel, state: GameState, who: string, opt: AwayOption, grade: number, rules: AwayRules): AwayChance {
-  const sum = sumOf(k, state, who, { skills: opt.skills, face: opt.face, grade }, rules)
+function chanceOf(k: Kernel, state: GameState, who: string, opt: AwayOption, grade: number, rules: AwayRules, desk?: Desk): AwayChance {
+  const sum = sumOf(k, state, who, { skills: opt.skills, face: opt.face, grade }, rules, desk)
   const faces = faceCounts(sum)
   const pay = opt.graded ? opt.pays[grade - 1]! : opt.pays[0]!
   const terms = termsOf(k, state, who)
@@ -103,6 +103,7 @@ export function awayView(k: Kernel, state: GameState): AwayView {
   const a = readAway(state)
   const cap = gradeCap(k, state)
   const back = returnsAt(k, state)
+  const desk = deskOf(k, state, rules)
   const ids = Object.keys(state.actors).filter((id) => id !== state.pc && (conditionHolds(k, state, { kind: 'in_roster', who: id }, id) || Object.hasOwn(a.out, id)))
   const rows = ids.map((who): AwayRow => {
     const blocks = personBlocks(k, state, who)
@@ -113,7 +114,7 @@ export function awayView(k: Kernel, state: GameState): AwayView {
       return {
         id: o.id, name: o.name, owner: o.owner, skills: o.skills, graded: o.graded, grades: o.graded ? o.grades : [], free: o.free, ...(o.note ? { note: o.note } : {}), block: o.block,
         rows: grades.map((g) => {
-          const c = chanceOf(k, state, who, o, g, rules)
+          const c = chanceOf(k, state, who, o, g, rules, desk)
           return { grade: g, pay: c.pay, dc: c.dc, chance: c.chance, great: c.great, mishap: c.mishap, mine_full: c.money.success.mine }
         }),
       }

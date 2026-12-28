@@ -40,7 +40,7 @@ export type { NetActionAp, NetExt, NetcombatRules, RepairRules, TraceRules } fro
 export { netBattleView } from './view'
 export type { NetBattleView, NetGearView, NetUnitView } from './view'
 export { breakOne, fixOne, jamUnit } from './jam'
-export { REPAIR_FUNCTION, repairBlock, repairDraft, repairHere, repairPrice, repairRows } from './repair'
+export { REPAIR_FUNCTION, repairBlock, repairDraft, repairHere, repairPrice, repairRows, repairTeam } from './repair'
 export type { RepairRow } from './repair'
 export { gearBlocks, capIndex, setGear } from './sync'
 export { jackOutBlocks, jackOutDc, unplugOf } from './unplug'

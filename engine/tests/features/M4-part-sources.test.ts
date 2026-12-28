@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, Kernel, Report, ReportDraft } from '../../src'
-import { ActionBlocked, UNREG_STACK_ID, attachActivityEnd, deriveRng, effectCtx, endActivity, isRecord, meterOf, toMinutes } from '../../src'
+import { ActionBlocked, UNREG_STACK_ID, attachActivityEnd, deriveRng, effectCtx, endActivity, isRecord, meterOf, openExt, toMinutes } from '../../src'
 import { favorsFeature, favorsOf } from '../../src/features/favors'
 import { accept, board, boardRow, briefOf, fixerFeature, go, haggle, haggledPurpose, jobOf, offerProblems, offersFor, payOptions, readFixer } from '../../src/features/fixer'
 import type { FixerEntry, Offer } from '../../src/features/fixer'
@@ -923,6 +923,7 @@ describe('整體', () => {
   it('terms.extra 讀檔時整理：格式壞掉的丟掉、不丟錯', () => {
     const g = make()
     take(g, 'o_own', 'fx_p')
+    openExt(g.state, 'fixer')
     const raw = (g.state.ext.fixer as Rec).jobs[0]
     raw.terms.extra = { label: 3 }
     expect(jobOf(g.state, 'o_own')!.terms.extra).toBeUndefined()

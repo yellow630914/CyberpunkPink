@@ -18,7 +18,7 @@
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, effectCtx, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
-import { START_ACTION, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
+import { START_ACTION, activeOf, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { CITY_RETRY_DAYS, availability, cityWait, compiledNode, findNode, hereMatches, nodeList, titleOfEntry, waitForOf } from './nodes'
 import { blockedFlags } from './exclusive'
 import { forStory } from './prose'
@@ -352,7 +352,7 @@ const unstarted = (state: GameState, e: QuestEntry): boolean => {
  * 開得了的排在前面（同一條線上有兩點都掛在他身上時，先給做得了的）。
  */
 function nodesAt(k: Kernel, state: GameState, entry: QuestEntry, npc: string | null): Array<{ id: string; npc: string; title: string; block: string | null }> {
-  const a = peekStore(state).active[entry.id]
+  const a = activeOf(state, entry.id)
   if (!a || !tagsAllowed(state.rules, entry.tags)) return []
   const blocked = blockedFlags(entry, state)
   const out: Array<{ id: string; npc: string; title: string; block: string | null }> = []

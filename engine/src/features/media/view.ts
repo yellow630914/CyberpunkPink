@@ -7,7 +7,7 @@ import { camRows } from './cams'
 import type { CamRow } from './cams'
 import { lensInfos } from './lens'
 import type { LensInfo } from './model'
-import { TYPE_NAME, materialOfClip, materialOfFootage, mediaRules, qualityParts, readMedia, recorderOf, teamQuality } from './model'
+import { TYPE_NAME, materialOfClip, materialOfFootage, mediaRules, peekMedia, qualityParts, recorderOf, teamQuality } from './model'
 import { angleOf } from './angles'
 import { recutReady } from './cut'
 import type { Footage, Material, Mark, MediaRules, MediaType, RecordEntry, TeamQuality } from './model'
@@ -110,7 +110,7 @@ export function mediaView(k: Kernel, state: GameState): MediaView {
 }
 
 function buildMediaView(k: Kernel, state: GameState): MediaView {
-  const m = readMedia(state)
+  const m = peekMedia(state)
   const rules = mediaRules(k)
   const who = recorderOf(k, state)
   // 有一則轉得了才算，算了就整份清單共用

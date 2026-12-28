@@ -4,7 +4,7 @@ import type { FallView } from '@engine/src/features/curtain'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { BAND_NAME, fallStepName, sortPaths } from '../../lib/curtainView'
 
@@ -20,7 +20,7 @@ const paths = computed(() => sortPaths(props.fall.paths))
 async function run(f: () => Promise<ActOutcome>, fallback: string): Promise<void> {
   const r = await f()
   if (r.status !== 'applied') ui.toast(r.reason ?? fallback, 'warn')
-  else { const s = lastReport(r)?.outcome.summary; if (s) ui.toast(s) }
+  else { const s = ownReport(r)?.outcome.summary; if (s) ui.toast(s) }
 }
 const replay = () => run(() => e.curtain.replay(), '現在開演不了。')
 const callOff = () => run(() => e.curtain.callOff(), '現在喊不了停。')

@@ -3,7 +3,7 @@
 // 現實的攤位（週六的同人夜市）與網內的委託台是同一種設施欄位、同一個條件（at_facility）。
 
 import type { GameState, Kernel } from '../../core'
-import { isRecord, isSafeInt, weekdayOf } from '../../core'
+import { isRecord, isSafeInt, shutHere, weekdayOf } from '../../core'
 
 export const FACILITY_TYPE_KIND = 'facility_type'
 export const DEFAULT_BRAND = 'doujin'
@@ -23,6 +23,8 @@ export interface DeskHere extends DeskDef {
   brand: string
   /** 今天開不開 */
   open: boolean
+  /** 今天沒開門（火拼、掃蕩……）的那一句；不分星期。沒關就沒有這個鍵 */
+  shut?: string
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -45,7 +47,7 @@ const OWN_WORKSHOP_FACTION = 'doujin'
  * 現在站的設施是委託台嗎（用條件 at_facility 問；沒有人註冊、或沒有設施種類就沒有）。不在、或那種設施沒寫 unreg_desk 是 null。
  * 設施不是委託台時，再問一次自己的同人工坊（條件 at_own_shop 有人註冊才問）。
  */
-export function deskHere(k: Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
+export function deskHere(k: Pick<Kernel, 'hooks' | 'content' | 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
   return facilityDesk(k, state) ?? ownWorkshopDesk(k, state)
 }
 
@@ -55,7 +57,7 @@ function ownWorkshopDesk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, 
   return { type: OWN_WORKSHOP, name: '自己的同人工坊', brand: DEFAULT_BRAND, faction: OWN_WORKSHOP_FACTION, open: true }
 }
 
-function facilityDesk(k: Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
+function facilityDesk(k: Pick<Kernel, 'hooks' | 'content' | 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
   if (!k.conditions.kinds().includes('at_facility') || !k.content.hasKind(FACILITY_TYPE_KIND) || !state.location.facility) return null
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   for (const t of k.content.list(FACILITY_TYPE_KIND)) {
@@ -63,10 +65,12 @@ function facilityDesk(k: Pick<Kernel, 'content' | 'conditions' | 'stats' | 'time
     if (!isRecord(d) || deskProblems(d).length > 0) continue
     if (!k.conditions.test({ kind: 'at_facility', types: [t.id] }, ctx)) continue
     const weekdays = Array.isArray(d.weekdays) ? (d.weekdays as number[]) : undefined
+    const shut = shutHere(k, state)
     return {
       type: t.id, name: typeof t.name === 'string' && t.name ? t.name : t.id, brand: isText(d.brand) ? d.brand : DEFAULT_BRAND,
       ...(isText(d.faction) ? { faction: d.faction } : {}), ...(weekdays ? { weekdays: [...weekdays] } : {}),
       open: !weekdays || weekdays.includes(weekdayOf(state.time, k.timeRules)),
+      ...(shut ? { shut } : {}),
     }
   }
   return null

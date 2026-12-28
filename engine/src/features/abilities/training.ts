@@ -10,7 +10,7 @@
 //   去機構上課（from: { facility }）：腳下的設施種類有這一項的 teach: [{ skill, price, slots, needs? }]；只教到 FACILITY_MAX（5）級；學費第一個時段付清；needs 的條件都成立才能上。
 // 每升一級要上 teach.slots_per_level（2；機構是資料寫的 slots）個時段，一次一個時段（teach.slot_minutes，240 分鐘）；上到一半換老師（或換級）進度不留，重來。
 // 名冊上的人（state.party 裡的角色）照同一條：opts.actor 指他；親密度、旗標都是主角的。
-// 條件 can_teach { npc, skill? }：那個人有沒有哪一項（或指定的那一項）基本功比 ctx.actor（沒有是主角）高、而且是 5 級以上（只看等級，不看別的）。
+// 條件 can_teach { npc, skill? }：那個人有沒有哪一項（或指定的那一項）基本功比學的人高、而且是 5 級以上（只看等級，不看別的）。學的人是 ctx.actor；沒指定或指定主角時，隊上任何一個人學得了就算。
 // 報告 ability.lesson；不成立時回傳原因（給玩家看的完整句子，一次一條）；草稿函式丟 ActionBlocked。
 // 不 import features/npcs：他在不在旁邊問條件 npc_near（退路 npc_here）；親密度用核心的 meterOf 讀量表 affinity；旗標讀 state.flags。
 //
@@ -22,7 +22,7 @@
 //   tutor.sink 每個時段走一次 sink 效果（內建的來源；沒有人註冊就略過）。條件 can_tutor { npc, skill? }；報告 ability.tutor；匯出 tutorOptions、tutorBlock、tutorDraft。
 //   選單那一項（features/npcs 的「請教」）can_teach 或 can_tutor 任一個成立就列；選了之後兩邊的選項都給（handoff 帶 also: ['abilities.tutorOptions']）。
 
-import type { ActorId, Change, Condition, ContentEntry, GameState, Kernel, ReportDraft, SkillEntry } from '../../core'
+import type { ActorId, Change, Condition, ConditionCtx, ContentEntry, GameState, Kernel, ReportDraft, SkillEntry } from '../../core'
 import { ActionBlocked, SKILL_MAX, effectCtx, formatAmount, isRecord, isSafeInt, meterOf } from '../../core'
 import { abilitiesOf, reportOf } from './learn'
 import { abilityRules } from './loadout'
@@ -664,6 +664,13 @@ export function tutorProblems(k: Pick<Kernel, 'content' | 'conditions'>): string
 
 // ---- 條件與格式 ----
 
+/** 請教時誰能上課：問的是主角（或沒指定）時，隊上的人都算；指定了別人就只看他。 */
+const studentsOf = (ctx: Pick<ConditionCtx, 'actor' | 'state'>): ActorId[] => {
+  const pc = ctx.state.pc
+  const asked = ctx.actor ?? pc
+  return !asked ? [] : asked === pc ? [pc, ...ctx.state.party.filter((id) => id !== pc)] : [asked]
+}
+
 export function registerTraining(k: Kernel): void {
   k.conditions.register<Condition & { npc?: string; skill?: string }>({
     kind: 'can_teach', owner: OWNER,
@@ -675,9 +682,9 @@ export function registerTraining(k: Kernel): void {
       return p
     },
     test(c, ctx) {
-      const student = ctx.actor ?? ctx.state.pc
-      if (!student || !c.npc) return false
-      const list = teachableSkills(k, ctx.state, student, c.npc)
+      const npc = c.npc
+      if (!npc) return false
+      const list = studentsOf(ctx).flatMap((who) => teachableSkills(k, ctx.state, who, npc))
       return c.skill === undefined ? list.length > 0 : list.includes(c.skill)
     },
   })
@@ -692,9 +699,9 @@ export function registerTraining(k: Kernel): void {
       return p
     },
     test(c, ctx) {
-      const student = ctx.actor ?? ctx.state.pc
-      if (!student || !c.npc) return false
-      const list = tutorableSkills(k, ctx.state, student, c.npc)
+      const npc = c.npc
+      if (!npc) return false
+      const list = studentsOf(ctx).flatMap((who) => tutorableSkills(k, ctx.state, who, npc))
       return c.skill === undefined ? list.length > 0 : list.includes(c.skill)
     },
   })

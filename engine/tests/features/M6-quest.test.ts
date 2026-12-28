@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, GameTime } from '../../src'
-import { clone, contentWarnings, effectCtx, segmentWeekdayOf, storyCounter, weekdayOf } from '../../src'
+import { clone, contentWarnings, effectCtx, openExt, segmentWeekdayOf, storyCounter, weekdayOf } from '../../src'
 import {
   DEFAULT_COUNTERS, DEFAULT_PREFIXES, EFFECT_ARGS, boardPosts, convertEffect, convertEffects, convertOutcome, convertRequires, counterDefs, orphanChanges, questFeature, questLog, questMarkers, questOf,
   questProblems, questRules, requiresHold, startBlock, storyFlag,
@@ -841,6 +841,7 @@ describe('存檔與讀檔（DATA 14.10）', () => {
   it('讀檔：進度引用不存在的線整筆搬到 orphans（不崩、不進日誌）；線還在、任務點不在的只搬那一點', () => {
     const g = rig()
     run(g, [['start_quest', 'fx_lian']])
+    openExt(g.state, 'quest')
     const s = g.state.ext.quest as { active: Record<string, Rec>; done: Rec; closed: Rec; log: Rec[] }
     s.active.fx_ghost = { since: 5, via: 'auto', nodes: { a: 'open' }, picks: {}, clocks: {}, picked: {} }
     s.active.fx_lian = { ...s.active.fx_lian!, nodes: { n1: 'done', n_gone: 'open' }, picks: { n_gone: '舊選項' } }

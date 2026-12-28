@@ -190,7 +190,7 @@ const tabs = [{ id: 'mine', label: '發文' }, { id: 'feed', label: '動態牆' 
 .post p, .fpost p, .prev p { margin: 0; overflow-wrap: anywhere; }
 .fpost header { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fpost footer { display: flex; gap: var(--space-4); }
-.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); white-space: nowrap; }
+.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--on-chip); white-space: nowrap; }
 .h2 { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); font-weight: 800; }
 .take { padding-top: var(--space-3); border-top: 1px solid var(--line); min-width: 0; }
 .take p, .take li { overflow-wrap: anywhere; }

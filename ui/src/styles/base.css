@@ -113,7 +113,7 @@ button.lrow:hover { background: var(--bg-3); }
 .cols3 { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
 .stack { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .big-num { font: 900 var(--fs-num) var(--mono); line-height: 1.1; }
-.kc { display: inline-block; font-size: var(--fs-tiny); font-weight: 900; padding: 1px 6px; border-radius: 5px; color: #17111F; background: var(--c, var(--ink-3)); white-space: nowrap; }
+.kc { display: inline-block; font-size: var(--fs-tiny); font-weight: 900; padding: 1px 6px; border-radius: 5px; color: var(--on-chip); background: var(--c, var(--ink-3)); white-space: nowrap; }
 .warn-t { color: var(--warn); }
 .ok-t { color: var(--ok); }
 .lockline { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: #2A1A2A; box-shadow: inset 3px 0 0 var(--hp); font-size: var(--fs-ui); margin-bottom: 6px; }

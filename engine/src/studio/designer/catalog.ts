@@ -2,15 +2,16 @@
 // 不 import features：故事規則從 view.kinds.story_rule 的 default 讀。
 
 import type {
-  DesignerBlockRow, DesignerCatalog, DesignerGradedRow, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
+  DesignerBlockRow, DesignerCatalog, DesignerGradedRow, DesignerNpcRow, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_DESIGNER_TASK, isAdultDesign } from '../../shell/ai/questDesigner'
 import { gradeText, segmentClock } from '../../shell/ai/designerParts'
 import type { GameState, TextFold } from '../../core'
-import { GENDER_LABELS, type GenderId } from '../../core/types'
+import { GENDER_LABELS, SEGMENT_IDS, type GenderId, type SegmentId } from '../../core/types'
 import { NPC_DESC_FIELDS, gateHolds, textHas } from '../../core'
 import type { WorldView } from '../world/types'
 import { findEntry, winnerOf } from '../world/view'
+import { pressedGrade } from './assemble'
 import {
   DESIGNER_ENEMIES_MAX, DESIGNER_INTRO_FIRST, DESIGNER_INTRO_REST, DESIGNER_ITEMS_MAX, DESIGNER_ITEM_CATEGORIES, DESIGNER_PERSON_QUESTS, DESIGNER_QUEST_LINE,
 } from './types'
@@ -152,6 +153,9 @@ function questLines(quests: readonly Rec[], n: Rec, adult: boolean): string[] {
   })
 }
 
+/** 性別與年齡；都沒寫是空字串。 */
+const basicText = (n: Rec): string => [GENDER_LABELS[n.gender as GenderId] ?? '', typeof n.age === 'number' ? `${n.age} 歲` : ''].filter(Boolean).join('，')
+
 /** 點名的人的那一段。first 是第一位（帶全文），其他人只帶前段。 */
 function personText(view: WorldView, n: Rec, quests: readonly Rec[], names: ReadonlyMap<string, string>, adult: boolean, first: boolean, state: GameState | null): string {
   const max = first ? DESIGNER_INTRO_FIRST : DESIGNER_INTRO_REST
@@ -162,7 +166,7 @@ function personText(view: WorldView, n: Rec, quests: readonly Rec[], names: Read
   const who = desc !== '' || lore !== '' ? job : str(n.note) || job || '（沒有）'
   const lines = questLines(quests, n, adult)
   // 性別與年齡：沒寫的話，AI 會自己猜（v0.1.8 SD-9 重驗 D 組：58 歲的女性寫成「他」）
-  const basic = [GENDER_LABELS[n.gender as GenderId] ?? '', typeof n.age === 'number' ? `${n.age} 歲` : ''].filter(Boolean).join('，')
+  const basic = basicText(n)
   return [
     ...(basic !== '' ? [`性別與年齡：${basic}`] : []),
     ...(who !== '' ? [`說明：${who}`] : []),
@@ -234,7 +238,7 @@ const FOE_RANK_NAME: Readonly<Record<string, string>> = { minion: '雜兵', elit
 /**
  * 敵人清單：先放一般雜兵，再放精英、首領，具名的（別條線的人物，帶著自己的戰敗事件）排最後，然後才截；同一種裡當地勢力的在前，再照等級離多遠、id。
  * 一個區收：當地勢力與沒有勢力的（館裡、海裡的不算；同 features/enemies/pick.ts）、等級範圍含這一區的。
- * 每一筆寫位階、等級範圍、勢力的名字（沒有勢力的不寫）；grade 是範圍裡最低的那一級，組裝時用。
+ * 每一筆寫位階、在選的區裡打起來是幾級（組裝時壓低的也算；選了好幾區就寫最低到最高）、勢力的名字（沒有勢力的不寫）；grade 是範圍裡最低的那一級，組裝時用。
  * 當地勢力沒有合等級的雜兵就放寬到最近的等級；那一區連沒有勢力的雜兵都沒有，就拿別的勢力的，一樣照最近的等級。
  */
 function enemyRows(view: WorldView, chosen: readonly Rec[]): DesignerGradedRow[] {
@@ -266,11 +270,15 @@ function enemyRows(view: WorldView, chosen: readonly Rec[]): DesignerGradedRow[]
     nearest(pool.filter((f) => f.grunt && factions.has(f.faction))).forEach(add)
     if (!pool.some((f) => f.grunt && picked.has(f) && (factions.has(f.faction) || roaming(f)))) nearest(pool.filter((f) => f.grunt && !f.housed)).forEach(add)
   }
+  const fightGrades = (lo: number, hi: number): [number, number] => {
+    const at = chosen.map((d) => gradeOf(d) ?? 1).map((here) => pressedGrade(here, lo) ?? Math.min(here, hi))
+    return at.length > 0 ? [Math.min(...at), Math.max(...at)] : [lo, hi]
+  }
   const order = (f: Foe): number[] => { const p = picked.get(f)!, r = FOE_RANKS.indexOf(f.rank); return [f.named ? 1 : 0, r < 0 ? FOE_RANKS.length : r, p.away, p.gap] }
   return [...picked.keys()].map((f) => ({ f, at: order(f) }))
     .sort((a, b) => { const i = a.at.findIndex((x, j) => x !== b.at[j]); return i < 0 ? byId(row(a.f.e, ''), row(b.f.e, '')) : a.at[i]! - b.at[i]! })
     .slice(0, DESIGNER_ENEMIES_MAX)
-    .map(({ f }) => ({ ...row(f.e, [FOE_RANK_NAME[f.rank] ?? f.rank, gradeText(f.lo, f.hi), factionName.get(f.faction) ?? ''].filter((x) => x !== '').join('，')), grade: f.lo }))
+    .map(({ f }) => ({ ...row(f.e, [FOE_RANK_NAME[f.rank] ?? f.rank, gradeText(...fightGrades(f.lo, f.hi)), factionName.get(f.faction) ?? ''].filter((x) => x !== '').join('，')), grade: f.lo }))
 }
 
 /** 候選物品：各分類平均拿（一類不夠時讓給別類），同一類照 id 排好、隔幾個拿一個；整份照分類排。 */
@@ -283,11 +291,20 @@ function itemRows(view: WorldView, maxGrade: number): DesignerRow[] {
   return groups.flatMap((g) => { const n = share.get(g)!; return Array.from({ length: n }, (_, i) => g[Math.floor((i * g.length) / n)]!) })
 }
 
+/** 那一間的營業時間：自己的 open，沒寫看種類的 hours。 */
+const hoursOf = (f: Rec, type: Rec | undefined): Rec => (isRec(f.open) ? f.open : isRec(type?.hours) ? type.hours : {})
+
 const WEEKDAYS: readonly string[] = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
+
+/** 只在哪些時段營業；全天開的是空的。 */
+const openTimes = (f: Rec, type: Rec | undefined): SegmentId[] => {
+  const time = strs(hoursOf(f, type).time)
+  return SEGMENT_IDS.every((s) => time.includes(s)) ? [] : SEGMENT_IDS.filter((s) => time.includes(s))
+}
 
 /** 設施的補充：是出租住處，和營業時間（那一間的 open，沒寫看種類的 hours；全天開的不寫）。都沒有是空字串。 */
 function facilityNote(f: Rec, type: Rec | undefined, home: boolean): string {
-  const open = isRec(f.open) ? f.open : isRec(type?.hours) ? type.hours : {}
+  const open = hoursOf(f, type)
   const clock = segmentClock(strs(open.time))
   const days = Array.isArray(open.weekday) ? WEEKDAYS.filter((_, i) => (open.weekday as unknown[]).includes(i)) : []
   const day = days.length > 0 && days.length < WEEKDAYS.length ? days.join('、') : ''
@@ -312,9 +329,10 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
       return {
         ...row(b, ''),
         district: str(b.district),
-        facilities: Object.entries(fac).filter(([, f]) => isRec(f)).map(([key, f]) => ({
-          id: key, name: str((f as Rec).name) || key, note: facilityNote(f as Rec, facilityTypes.get(str((f as Rec).type)), homes.has(`${str(b.id)}/${key}`)),
-        })),
+        facilities: Object.entries(fac).filter(([, f]) => isRec(f)).map(([key, f]) => {
+          const type = facilityTypes.get(str((f as Rec).type)), open = openTimes(f as Rec, type)
+          return { id: key, name: str((f as Rec).name) || key, note: facilityNote(f as Rec, type, homes.has(`${str(b.id)}/${key}`)), ...(open.length > 0 ? { open } : {}) }
+        }),
       }
     })
     .sort(byId)
@@ -331,9 +349,9 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
   const npcAll = winners(view, 'npc')
   const inChosen = (n: Rec): boolean => npcInDistricts(n, districtIds)
   const named = new Set(people)
-  const npcs: DesignerRow[] = npcAll
+  const npcs: DesignerNpcRow[] = npcAll
     .filter((n) => inChosen(n) || named.has(str(n.id)))
-    .map((n) => row(n, str(n.occupation) || str(n.note)))
+    .map((n) => { const basic = basicText(n); return { ...row(n, str(n.occupation) || str(n.note)), ...(basic !== '' ? { basic } : {}) } })
     .sort(byId)
 
   const personRows: DesignerPerson[] = []

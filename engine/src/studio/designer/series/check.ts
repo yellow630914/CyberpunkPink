@@ -60,7 +60,7 @@ export function checkSeries(ctx: WorldContext, packId: string, design: SeriesDes
   const ids = entries.map((e) => ({ e, re: wholeId(e.entry.id) }))
   const mentions = (p: WorldProblem, self: SeriesPackEntry): SeriesPackEntry[] => ids.filter((x) => x.e !== self && p.msg.search(x.re) >= 0).map((x) => x.e)
 
-  const rows = entries.flatMap((e) => problemsOf(check, packId, e.kind, e.entry.id).filter((p) => p.source !== 'pack').map((problem) => ({ e, problem, to: mentions(problem, e) })))
+  const rows = entries.flatMap((e) => problemsOf(check, packId, e.kind, e.entry.id).filter((p) => p.source !== 'pack' && p.code !== 'dead_fail').map((problem) => ({ e, problem, to: mentions(problem, e) })))
   // 源頭是自己有錯、沒有指到別筆的；指到源頭的、再指到那些的都是連帶
   const errors = rows.filter((r) => r.problem.level === 'error')
   const broken = new Set(errors.filter((r) => r.to.length === 0).map((r) => r.e))

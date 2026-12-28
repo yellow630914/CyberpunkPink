@@ -10,7 +10,7 @@
 //   連結量    summons 讀 hull.links（機甲 2）。
 
 import type { BattleKernel, BattleUnit, BattleView, Change, GameState, Kernel } from '../../core'
-import { isRecord, syncRuleOf } from '../../core'
+import { isRecord, pathTierOf, syncRuleOf } from '../../core'
 import { spiritLapsed } from './garage_common'
 import type { MechReady } from './model'
 import { OWNER, frameOf, mechExt, mechRules, readyOf } from './model'
@@ -30,15 +30,8 @@ const ownExt = (u: Pick<BattleUnit, 'ext'>): OwnExt | undefined => {
 type Kx = Pick<BattleKernel, 'content' | 'conditions' | 'stats' | 'timeRules'>
 const conditionCtx = (k: Kx, state: GameState, actor: string) => ({ state, actor, stats: k.stats, timeRules: k.timeRules })
 
-/** 機師路數的階（actor.ext.paths；主或副取高）；沒有這條路數是 0。 */
-export function pilotTier(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, actor: string): number {
-  const raw = state.actors[actor]?.ext.paths
-  if (!Array.isArray(raw)) return 0
-  const path = mechRules(k).pilot_path
-  let best = 0
-  for (const r of raw) if (isRecord(r) && r.path === path && typeof r.tier === 'number' && Number.isFinite(r.tier)) best = Math.max(best, Math.floor(r.tier))
-  return best
-}
+/** 機師路數的階（核心的 pathTierOf：actor.ext.paths 的主或副，花歷練點升上去的也算）；沒有這條路數是 0。 */
+export const pilotTier = (k: Pick<Kernel, 'content' | 'stats'>, state: GameState, actor: string): number => pathTierOf(k, state, actor, mechRules(k).pilot_path)
 
 /** 機師的同步（W6、W15）：主角看基本功 sync，夥伴與名冊成員看機師路數的階。 */
 export function pilotSync(k: Kx, state: GameState, actor: string): number {

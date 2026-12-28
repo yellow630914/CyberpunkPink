@@ -2,7 +2,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, formatAmount, hash32 } from '../../core'
+import { ActionBlocked, clone, formatAmount, hash32, shutHere } from '../../core'
 import type { KnowPlan } from './know'
 import { knowPlan, pickUnknown } from './know'
 import { BUY_ACTION, INFO_FUNCTION, KNOWN_ACTION, READ_ACTION, districtOf, isText, leadOf, leadRules } from './model'
@@ -58,6 +58,8 @@ function payFrom(state: GameState, fee: number): 'cred' | 'cash' | 'free' | null
 /** 這裡現在能不能買一條線索：不能的原因（一句）；能是 null。 */
 export function buyBlock(k: Kernel, state: GameState): string | null {
   if (!sellsInfo(k, state)) return '這裡沒有人賣消息。'
+  const shut = shutHere(k, state)
+  if (shut) return shut
   const act = k.activity.blockOf(state, `commit:${BUY_ACTION}`)
   if (act) return act
   const fee = leadRules(k).fixer_price

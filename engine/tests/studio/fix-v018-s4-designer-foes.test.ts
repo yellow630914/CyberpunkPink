@@ -1,5 +1,5 @@
 // v0.1.8 S4（dev/work/fix-v018-waves.md；SD-9 重驗 B 組）：設計師的戰鬥。
-//   foes 可以寫等級（現實與內海同一個檢查），開戰照寫的算；設計師組裝時，那一區比敵人的範圍低就寫那一區的等級；敵人清單寫勢力；combat 那一句寫明打輸先接敵方自己的戰敗事件。
+//   foes 可以寫等級（現實與內海同一個檢查），開戰照寫的算；設計師組裝時，那一區比敵人的範圍低就寫那一區的等級；敵人清單寫勢力；規則寫明打輸先接敵方自己的戰敗事件。
 
 import { describe, expect, it, vi } from 'vitest'
 import { Game, buildView, clone, sectionOf } from '../../src'
@@ -110,20 +110,20 @@ describe('不變式 5009：任務點的 foes 寫了等級，開戰照寫的算�
 describe('不變式 5010：設計師看得到敵人是誰的人，也知道打輸先接什麼', () => {
   it('敵人清單寫勢力的名字，沒有勢力的不寫；系列用同一份', () => {
     const note = (id: string) => catalog(['oldport']).enemies.find((e) => e.id === id)?.note
-    expect(note('en_rouge_collector')).toBe('雜兵，II～III 級，胭脂堂')
-    expect(note('en_drone_patrol')).toBe('雜兵，I～III 級')
+    expect(note('en_rouge_collector')).toBe('雜兵，I 級，胭脂堂')
+    expect(note('en_drone_patrol')).toBe('雜兵，I 級')
     expect(seriesCatalog(view, { request: '寫一個系列。', districts: ['oldport'], person: '', quests: 1, events: 1, tags: [] }).enemies).toEqual(catalog(['oldport']).enemies)
   })
-  it('請求裡：清單的一行帶勢力，組名帶人數的參考；combat 那一句寫打輸會先接敵方自己的戰敗事件、失敗只寫事情沒辦成', () => {
+  it('請求裡：清單的一行帶勢力，組名帶人數的參考；規則寫打輸會先接敵方自己的戰敗事件、失敗只寫事情沒辦成', () => {
     const { game } = makeGame({ promptDefaults: PROMPT_DEFAULTS })
     const outline = { title: '', summary: '', slug: 'x', start: { kind: 'auto', npc: '', block: '', facility: '', district: '', text: '' }, beats: [], endings: [] }
     const p = game.prompts.preview('quest_designer', { stage: 'nodes', settings: SET, catalog: catalog(['oldport']), outline, keys: [] } as never, {})
     const user = sectionOf(p.request, 'catalog')!
-    expect(user).toContain('en_rouge_collector 收數的（雜兵，II～III 級，胭脂堂）')
+    expect(user).toContain('en_rouge_collector 收數的（雜兵，I 級，胭脂堂）')
     expect(user).toContain('敵人（一個人打同級的雜兵：1 個幾乎都贏，2 個有贏有輸，3 個多半會輸）：\n')
     expect(user).not.toContain('"grade"')
-    const rule = QUEST_DESIGNER_RULES.nodes.find((x) => x.startsWith('6. combat'))!
-    expect(rule).toContain('打輸會先接敵方自己的戰敗事件，fail 只寫事情沒辦成。')
+    const rule = QUEST_DESIGNER_RULES.framework.find((x) => x.startsWith('4. '))!
+    expect(rule).toContain('打輸會先接敵方自己的戰敗事件，失敗的結果與結局只寫事情沒辦成。')
     expect(p.composed.blocks.map((b: Rec) => b.text).join('\n')).toContain(rule)
   })
 })

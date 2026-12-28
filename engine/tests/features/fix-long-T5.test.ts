@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Kernel, Report, ReportDraft } from '../../src'
-import { effectCtx, meterOf, toMinutes } from '../../src'
+import { effectCtx, meterOf, openExt, toMinutes } from '../../src'
 import { chooseOption, eventView, openEventOf } from '../../src/features/director'
 import { meetNpc, newsOf, npcsFeature, readNpcs, relPending, watchNpc } from '../../src/features/npcs'
 import { join, muster, musterBlocks, rosterFeature, rosterView } from '../../src/features/roster'
@@ -205,6 +205,7 @@ describe('9：上了他的班就認識這位雇主', () => {
     const [r] = work(g, 'j_t5_fixed')
     expect(known(g, BOSS)).toBe(true)
     expect(r!.outcome.summary).toContain(`認識了：${g.state.actors[BOSS]!.name}`)
+    openExt(g.state, 'npcs')
     delete (g.state.ext.npcs as Rec).rel[BOSS]
     work(g, 'j_t5_fixed')
     expect(known(g, BOSS)).toBe(true)
@@ -259,6 +260,7 @@ describe('10：提議的關係和現在一樣就不提', () => {
     for (const id of [BOSS, OTHER]) g.commit(meetNpc(g.k, g.state, id))
     g.commit(sys([{ op: 'npcs.rel', npc: BOSS, tag: 'friend' }]))
     const at = { ...g.state.time }
+    openExt(g.state, 'npcs')
     ;(g.state.ext.npcs as Rec).rel_pending = [{ npc: BOSS, tag: 'friend', from: 'ai', at }, { npc: OTHER, tag: 'friend', from: 'ai', at }]
     expect(relPending(g.state).map((p) => p.npc)).toEqual([OTHER])
   })

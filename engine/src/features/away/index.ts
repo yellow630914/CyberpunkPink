@@ -30,7 +30,7 @@ export type { AwayChance, AwayJobView, AwayRow, AwayView } from './view'
 export { assign, assignBlock, assignBlocks, awayOptions, currentWeek, gradeCap, payAt, personBlocks, recall, recallBlock, returnsAt, termsOf } from './jobs'
 export type { AssignInput, AwayOption } from './jobs'
 export { collectIncome, settledChanges, troubleDraft } from './settle'
-export { AWAY_ROLL, bestSkill, dcOf, naturalOf, outcomeOf, pathBonus, payoutOf, pcFaceTier, reliabilityOf, rollOf, sumOf } from './roll'
+export { AWAY_ROLL, bestSkill, dcOf, naturalOf, outcomeOf, pathBonus, payoutOf, faceTierOf, reliabilityOf, rollOf, sumOf } from './roll'
 export type { AwayRoll, AwaySum, Payout } from './roll'
 export {
   ASSIGN_ACTION as AWAY_ASSIGN_ACTION, DEFAULT_AWAY_JOBS, DEFAULT_AWAY_RULES, EXT as AWAY_EXT, JOB_KIND as AWAY_JOB_KIND, MARCH_ID as AWAY_MARCH_ID, OWNER as AWAY_OWNER, RECALL_ACTION as AWAY_RECALL_ACTION, RULE_KIND as AWAY_RULE_KIND,

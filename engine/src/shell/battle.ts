@@ -14,9 +14,9 @@ import { OUTCOME_NAME, endBattle } from '../core/battle/step'
 import { unitBaseName } from '../core/battle/names'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
-import { proseFields, relateCast, relateEnabled } from './ai/freeAction'
+import { outsideField, proseFields, relateCast, relateEnabled } from './ai/freeAction'
 import { narrateNetOf, netReportPart } from './ai/net'
-import { narrateFrame, peopleFor, relateFrame } from './ai/people'
+import { leftOutside, narrateFrame, peopleFor, relateFrame } from './ai/people'
 
 export const BATTLE_END_TEMPLATE: ChainTemplate = {
   chain: 'battle_end',
@@ -166,7 +166,7 @@ export function battleEndChain(): ChainDef {
         ...(rel?.changes.length ? { changes: [...draft.changes, ...rel.changes] } : {}),
         // 接句子照不變式 1252（行尾已經有句號、刪節號的不再補；U26）
         ...(lines.length ? { outcome: { ...draft.outcome, summary: `${draft.outcome.summary}${joinSentences(lines)}` } } : {}),
-        narration: { ...draft.narration, ...(lines.length ? { results } : {}), ...proseFields(text) },
+        narration: { ...draft.narration, ...(lines.length ? { results } : {}), ...proseFields(text), ...outsideField(ctx, draft, () => leftOutside(ctx.k, ctx.state)) },
       }
     },
   }

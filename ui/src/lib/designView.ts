@@ -1,3 +1,4 @@
+import { SEGMENT_IDS, SLOT_NAME } from '@engine/src'
 import type { DesignerBeat, DesignerOutline, DesignerRow, DesignerNode, SeriesPlanItem } from '@engine/src'
 
 /** 設計面板的字與選單（SD-2；UI 15.2.4）：只把代號換成玩家看得懂的名字，不判斷任何規則。 */
@@ -43,11 +44,12 @@ export const itemName = (items: readonly SeriesPlanItem[], key: string): string 
   const i = items.findIndex(x => x.key === key)
   return items[i]?.title.trim() || (i >= 0 ? `第 ${i + 1} 件` : '不見的一件')
 }
-/** 一件什麼時候遇到，寫成一行：「在街上・天井市場・接在「A」成功之後・好感 20」 */
+/** 一件什麼時候遇到，寫成一行：「在街上・天井市場・清晨、黃金時段・接在「A」成功之後・好感 20」 */
 export function itemLine(x: SeriesPlanItem, items: readonly SeriesPlanItem[], blocks: ReadonlyArray<Pick<DesignerRow, 'id' | 'name'>>): string {
   const block = blocks.find(b => b.id === x.block)?.name ?? x.block
   return [
     MOMENT_NAME[x.moment] ?? '', x.moment === 'home' ? '' : block,
+    x.time?.length ? SEGMENT_IDS.filter(t => x.time!.includes(t)).map(t => SLOT_NAME[t]).join('、') : '',
     x.after.length > 0 ? `接在${x.after.map(k => `「${itemName(items, k)}」`).join('')}${ON_NAME[x.on] ?? ''}` : '一開始就有',
     x.affinity > 0 ? `好感 ${x.affinity}` : '',
   ].filter(s => s !== '').join('・')

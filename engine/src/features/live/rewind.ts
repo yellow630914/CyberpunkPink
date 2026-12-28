@@ -31,6 +31,9 @@ function replay(k: Kernel, restored: GameState, e: Settled): Change[] {
   return out
 }
 
+/** 直播中，戰鬥畫面與存檔視窗的「重新開始這一場」現在不行的原因；沒在直播是 null。（打輸之後的重來不看這一條：那時直播已經照 onRewind 收掉。） */
+export const retryBlock = (state: GameState): string | null => (readLive(state).session ? '直播中不能重新開始' : null)
+
 /** 掛鉤 rewind.keep。 */
 export function onRewind(k: Kernel, current: GameState, restored: GameState): Change[] | undefined {
   if (current.ext?.[EXT] === undefined) return undefined

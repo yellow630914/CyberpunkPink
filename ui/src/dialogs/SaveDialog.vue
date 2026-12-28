@@ -9,6 +9,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import SaveClashNote from '../components/SaveClashNote.vue'
 import { useGame } from '../stores/game'
 import { useEngine, type WorldKind } from '../stores/engine'
+import { useEscCancel } from '../lib/useEscCancel'
 import type { SavedWorld } from '../lib/engineSave'
 import { useSaves } from '../stores/saves'
 import { useUi } from '../stores/ui'
@@ -98,6 +99,9 @@ const snaps = computed(() => (eng.hasCharacter ? snapRows(eng) : []))
 const KIND_COLOR: Record<SnapRow['kind'], string> = { 戰鬥: 'var(--hp)', 輿論戰: 'var(--hp)', 入口: 'var(--ap)', 階段: 'var(--ram)' }
 const askSnap = ref<string | null>(null)
 const asked = computed(() => snaps.value.find((s) => s.id === askSnap.value) ?? null)
+useEscCancel(() => clash.value !== null, () => { clash.value = null })
+useEscCancel(() => pendingImport.value !== null, () => { pendingImport.value = null })
+useEscCancel(() => asked.value !== null, () => { askSnap.value = null })
 async function useSnap(s: SnapRow) {
   askSnap.value = null
   const why = await s.run()

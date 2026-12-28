@@ -52,12 +52,13 @@ describe('不變式 4938：新的人物由 AI 起草，玩家看得到、改得�
     expect(sent(fake)).toContain(SERIES_NEW_PERSON)
   })
 
-  it('只重寫：再送一次人物，請求裡沒有舊的他；寫好的任務與事件標建議重寫、稿都留著', async () => {
+  it('只重寫：再送一次人物，舊的他只當上一版附上，不在世界的名單裡（v0.1.8 S5）；寫好的任務與事件標建議重寫、稿都留著', async () => {
     const { fake, game } = newGame()
     const d = withPerson()
     const r = await sd8.runSeriesPerson(game, worldView(), frozen(d))
     expect(r.person!.name).toBe('阿假')
-    expect(sent(fake)).not.toContain('阿絮')
+    expect(sectionOf(fake.requests[0]!, 'last')).toContain('阿絮')
+    expect(sectionOf(fake.requests[0]!, 'catalog')).not.toContain('阿絮')
     expect(sent(fake)).not.toContain(SERIES_NEW_PERSON)
     expect(r.events).toEqual(d.events)
     expect(r.stale).toEqual({ [series.SERIES_PLAN_KEY]: ['person'], ...Object.fromEntries(['meet', 'find', 'thanks', 'regret', 'old', 'shop'].map((k) => [k, ['person']])) })

@@ -11,6 +11,7 @@ import { feedView } from './feed'
 import { installTake } from './take'
 import { FEED_TEXT_KEEP, EXT, OWNER, REMARK_MAX, readSocial, remarkCount, socialRules, socialValue } from './model'
 import type { FeedSource } from './model'
+import { nameSaid } from './plain'
 
 export const POST_SLOT = 'post_text'
 export const FEED_SLOT = 'feed_text'
@@ -21,12 +22,12 @@ export const FEED_TEXT_MAX = 60
 
 const SOURCE_NAME: Record<FeedSource, string> = { acquaintance: '認識的人', celebrity: '名人', rumor: '城市傳聞', witness: '路人目擊', party: '當事人' }
 
-/** 一段字裡出現了哪些已知的名字（原本的字引用的名字，AI 重寫時也可以用）：這一局的角色、內容裡還沒登場的人（路數線提示要找的人）、動態牆的路人（r56：「黛比·瑞德」被改成「那一位」、「小凜」被改成「朋友」）。 */
+/** 一段字裡出現了哪些已知的名字（原本的字引用的名字，AI 重寫時也可以用）：這一局的角色、內容裡還沒登場的人（路數線提示要找的人）、動態牆的路人（r56：「黛比·瑞德」被改成「那一位」、「小凜」被改成「朋友」）。名字就是平常說話的字詞的（「大家」）要加引號才算（plainNames.ts）。 */
 const namesIn = (k: Kernel, state: GameState, text: string): string[] => [
   ...Object.values(state.actors).map((a) => a.name),
   ...(k.content.hasKind('npc') ? k.content.list('npc').map((n) => String(n.name ?? '')) : []),
   ...socialRules(k).feed.passerby,
-].filter((n) => n.length >= 2 && text.includes(n))
+].filter((n) => n.length >= 2 && nameSaid(text, n))
 
 const pcName = (state: GameState): string[] => (state.pc && state.actors[state.pc] ? [state.actors[state.pc]!.name] : [])
 

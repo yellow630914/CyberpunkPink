@@ -12,6 +12,7 @@ import type {
 import {
   DESIGNER_BATCH_OVER, DESIGNER_BATCH_SIZE, DESIGNER_BEATS_MAX, DESIGNER_STAGES, QUEST_DESIGNER_CHAIN, QUEST_DESIGNER_TASK, checkOutline, isAdultDesign,
 } from '../../shell/ai/questDesigner'
+import type { RewriteInput } from '../../shell/ai/designerParts'
 import { usageRecordsOf } from '../prompts/usage'
 import { buildView, takenIds } from '../world/view'
 import type { WorldContext, WorldView } from '../world/types'
@@ -227,9 +228,18 @@ function tellDraft(d: QuestDesign, o: DesignerRunOpts): void {
 
 const baseInput = (d: QuestDesign) => ({ settings: d.settings, catalog: d.catalog, ...(d.series ? { series: d.series } : {}) })
 
+/** 重寫時這一階段多帶的（上一版與玩家想怎麼改）；第一次寫、回送都沒有。 */
+function rewriteOf<S extends DesignerStage>(d: QuestDesign, o: DesignerRunOpts, stage: S, pick: (was: NonNullable<QuestDesign[S]>) => unknown): RewriteInput {
+  if (!o.rewrite) return {}
+  const was = (o.rewrite.last ?? d)[stage], last = was === null ? undefined : pick(was as NonNullable<QuestDesign[S]>)
+  return { ...(last !== undefined ? { last: clone(last) } : {}), wish: o.rewrite.wish }
+}
+/** 上一版裡還對得上的那幾筆；一筆都沒有就不帶。 */
+const someOf = <T>(list: readonly T[], keep: (x: T) => boolean): T[] | undefined => { const out = list.filter(keep); return out.length > 0 ? out : undefined }
+
 /** 跑大綱。draft、previousError 是回送時帶的（目前的大綱與那幾條錯）。成功回 true。 */
 async function outlineStep(game: Game, d: QuestDesign, o: DesignerRunOpts, again: { previousError: string[] } | null): Promise<boolean> {
-  const input: QuestDesignerInput = { stage: 'outline', ...baseInput(d), ...(again && d.outline ? { draft: clone(d.outline) } : {}) }
+  const input: QuestDesignerInput = { stage: 'outline', ...baseInput(d), ...(again ? (d.outline ? { draft: clone(d.outline) } : {}) : rewriteOf(d, o, 'outline', (x) => x)) }
   const value = await step<DesignerOutline>(game, d, 'outline', input, o, { feedback: again !== null, batch: 1, batches: 1, ...(again ? { previousError: again.previousError } : {}) })
   if (value === undefined) return false
   d.outline = value
@@ -277,7 +287,8 @@ async function nodesStep(game: Game, d: QuestDesign, o: DesignerRunOpts, lines: 
     if (lines && errs.length === 0) continue
     const input: QuestDesignerInput = {
       stage: 'nodes', ...baseInput(d), outline: clone(outline), keys: [...keys],
-      ...(lines ? { draft: keys.map((k) => parts.get(k)).filter((n): n is DesignerNode => n !== undefined).map((n) => clone(n)) } : {}),
+      ...(lines ? { draft: keys.map((k) => parts.get(k)).filter((n): n is DesignerNode => n !== undefined).map((n) => clone(n)) }
+        : rewriteOf(d, o, 'nodes', (was) => someOf(was, (n) => keys.includes(n.key)))),
     }
     const value = await step<{ nodes: DesignerNode[] }>(game, d, 'nodes', input, o, { feedback: lines !== null, batch: i + 1, batches: batches.length, previousError: errs })
     if (value === undefined) return false // 任何一批失敗或取消就停，nodes 保持原來的
@@ -306,7 +317,7 @@ async function rewardsStep(game: Game, d: QuestDesign, o: DesignerRunOpts, again
   const slots = rewardSlots(outline, nodes)
   const input: QuestDesignerInput = {
     stage: 'rewards', ...baseInput(d), outline: clone(outline), nodes: clone(nodes), slots: clone(slots),
-    ...(again && d.rewards ? { draft: clone(d.rewards) } : {}),
+    ...(again ? (d.rewards ? { draft: clone(d.rewards) } : {}) : rewriteOf(d, o, 'rewards', (was) => someOf(was, (r) => slots.some((s) => s.slot === r.slot)))),
   }
   const value = await step<{ slots: DesignerSlotReward[] }>(game, d, 'rewards', input, o, { feedback: again !== null, batch: 1, batches: 1, ...(again ? { previousError: again.previousError } : {}) })
   if (value === undefined) return false

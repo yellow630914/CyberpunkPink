@@ -11,7 +11,7 @@ import ReefPanel from '../components/outside/ReefPanel.vue'
 import DeepChoice from '../components/outside/DeepChoice.vue'
 import OutsideHead from '../components/outside/OutsideHead.vue'
 import SinkStrip from '../components/outside/SinkStrip.vue'
-import { useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fogOf } from '../lib/netrunView'
 import { activityOf, activityPage } from '../lib/landingPage'
@@ -76,7 +76,7 @@ async function doUse(id: string) {
   }
   const r = id.startsWith('evergleam.') ? await e.evergleam.use(id) : await e.colony.use(id)
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
-  else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)
+  else if (ownReport(r)?.outcome.summary) ui.toast(ownReport(r)!.outcome.summary)
 }
 const opts = computed(() => colonyOptions(grid.value, doUse))
 /** 居民的門：走到門邊（同一張圖用引擎的最短路；不同張圖引擎會說走不到） */

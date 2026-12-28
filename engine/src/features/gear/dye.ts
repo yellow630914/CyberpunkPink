@@ -8,7 +8,7 @@
 // 顏色的值是 dye_ 開頭的色票 id 或 #RRGGBB；其餘擋下。dyeBlock 回傳第一條原因（能染是 null），dyeProblems 回傳全部；dyeDraft 不成立丟 ActionBlocked。
 
 import type { ActorId, Change, ContentEntry, GameState, ItemEntry, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, countItem, formatAmount, formatDuration, itemBlock, stackOf } from '../../core'
+import { ActionBlocked, clone, countItem, formatAmount, formatDuration, itemBlock, shutHere, stackOf } from '../../core'
 import { blueprintOf, gearOf } from './model'
 import { reachBlock } from './reach'
 import { gearRules } from './rules'
@@ -173,7 +173,8 @@ function plan(k: Kernel, state: GameState, o: DyeOpts): DyePlan {
   if (skin) return out // SKIN：化身編輯，改顏色也不要錢、不花時間
 
   if (o.by === 'shop') {
-    if (!dyeShopHere(k, state)) out.problems.push('這裡沒有烤漆與染色的店家，要到槍店、修車廠或服飾店。')
+    const no = dyeShopHere(k, state) ? shutHere(k, state) : '這裡沒有烤漆與染色的店家，要到槍店、修車廠或服飾店。'
+    if (no) out.problems.push(no)
     out.cash = out.paid * rules.dye_shop_price
     out.minutes = rules.dye_shop_minutes
     if (out.cash > state.money.cash) out.problems.push(`現金不夠：染 ${out.paid} 個顏色要 ${formatAmount(out.cash)}，身上只有 ${formatAmount(state.money.cash)}。`)

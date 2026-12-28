@@ -13,7 +13,7 @@ import { buyBlock, dealBlock, favorPayBlock, payBlock, sellBlock, sellPrices, sh
 import { longBlock } from './bargain'
 import { licenseFee } from './license'
 import {
-  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, isProductId, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf, windowDaysLeft, windowLimited,
+  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, isFenced, isProductId, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf, windowDaysLeft, windowLimited,
   tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
 
@@ -183,8 +183,13 @@ function perksOf(k: Kernel, state: GameState, entry: ShopEntry): ShopPerks {
 /**
  * 開一間店的畫面：抬頭、貨架（今天的清單，每一列的價錢、拆解與選不了的原因）、背包裡這間店收的東西與收購價。
  * 不需要人站在店門口（人站在設施上時由 k.grid.usesOf 列「進店」；沒有世界也能直接開）。
+ * 唯讀；整段包在 k.passives.reuseAll 裡：每一列的收購價都問隊上每個人的收入加成，同一個人的被動效果只算一次。
  */
 export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry): ShopView {
+  return k.passives.reuseAll(state, () => buildShopView(k, state, shop))
+}
+
+function buildShopView(k: Kernel, state: GameState, shop: string | ShopEntry): ShopView {
   const entry = shopEntry(k, shop)
   if (!entry) throw new Error(`沒有 ${String(shop)} 這間店`)
   const type = shopTypeOf(k, entry)
@@ -225,14 +230,14 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
   const sell: SellRow[] = []
   const sellRow = (item: string, qty: number, uid?: string): SellRow | null => {
     const it = goodsOf(k, state, item, 'sell', uid)
-    if (!priced(it) || !matches(it, type.buys)) return null
+    if (!priced(it) || !(matches(it, type.buys) || isFenced(k, state, entry, item, uid))) return null // 黑市收贓的不在 buys 裡（和 sellBlock 同一個判斷）
     const q = quote(k, state, entry, item, 'sell', uid !== undefined ? { uid } : {})
     const category = tradeCategoryOf(k, it)
     const taken = intakeCount(k, state, entry.id, category)
     const { prices } = sellPrices(k, state, entry, item, Math.max(1, qty), 0, uid)
     return {
       item, ...(uid !== undefined ? { uid } : {}), name: it.name, tradeCategory: category, tradeCategoryName: categoryName(k, category), cargo: isCargo(it), qty, price: q.price, prices: qty > 0 ? prices : [],
-      taken, decay: decayMult(rules, taken), quote: q, block: sellBlock(k, state, entry, item, 1, uid),
+      taken, decay: isFenced(k, state, entry, item, uid) ? 1 : decayMult(rules, taken), quote: q, block: sellBlock(k, state, entry, item, 1, uid),
     }
   }
   const seen = new Set<string>()
@@ -289,7 +294,7 @@ export function sellHere(k: Kernel, state: GameState, item: string, uid?: string
   const out: SellHere[] = []
   for (const shop of shopsAt(k, block, facility)) {
     const type = shopTypeOf(k, shop)
-    if (!type || !matches(it, type.buys)) continue
+    if (!type || !(matches(it, type.buys) || isFenced(k, state, shop, item, uid))) continue
     const q = quote(k, state, shop, item, 'sell', uid !== undefined ? { uid } : {})
     out.push({ shop: shop.id, name: shop.name, price: q.price, quote: q, block: sellBlock(k, state, shop, item, 1, uid) })
   }

@@ -7,6 +7,7 @@ import ReasonButton from '../ReasonButton.vue'
 import Tabs from '../Tabs.vue'
 import TrackBar from '../TrackBar.vue'
 import { useEngine } from '../../stores/engine'
+import { useEscCancel } from '../../lib/useEscCancel'
 import { useUi } from '../../stores/ui'
 import { fmt } from '../../lib/price'
 import { reportsAfter } from '../../lib/engineView'
@@ -67,6 +68,7 @@ const lendReason = computed(() => (v.value?.lent ? null : lendTo.value.trim() ? 
 
 // ---- 解約（要確認） ----
 const confirming = ref(false)
+useEscCancel(() => confirming.value, () => { confirming.value = false })
 const stay = ref(true)
 function release() {
   const why = eng.contract.release(props.npc, stay.value)

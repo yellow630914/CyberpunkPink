@@ -72,6 +72,11 @@ const LINES: Shape = { outline: [''], nodes: [''], rewards: [''] }
 const STATUS: readonly DesignerStageStatus[] = ['todo', 'done', 'failed', 'stale']
 export const OUTCOMES: readonly DesignerOutcome[] = ['none', 'done', 'unavailable', 'failed', 'cancelled']
 
+/** 時段（S5 才加；舊的草稿沒有這一格，讀回來照樣用）：有就要是字的陣列。 */
+export const timeFits = (v: unknown): boolean => isRecord(v) && (v.time === undefined || fits(v.time, ['']))
+const outlineFits = (v: unknown): boolean => fits(v, OUTLINE)
+  && (v as { beats: Array<{ need?: unknown }> }).beats.every((b) => timeFits(b) && (b.need === undefined || typeof b.need === 'string'))
+
 /** 任務點與選項的場景是選填的：有就要整個對。 */
 const nodesFit = (v: unknown): boolean => fits(v, NODES)
   && (v as Array<{ scene?: unknown; options: Array<{ scene?: unknown }> }>).every((n) => [n, ...n.options].every((x) => x.scene === undefined || fits(x.scene, SCENE)))
@@ -81,7 +86,7 @@ export function designFits(d: unknown): d is SavedDesign {
   const status = d.status
   const has: Record<DesignerStage, unknown> = { outline: d.outline, nodes: d.nodes, rewards: d.rewards }
   return DESIGNER_STAGES.every((s) => STATUS.includes(status[s] as DesignerStageStatus) && (status[s] !== 'done' || has[s] !== null))
-    && (d.outline === null || fits(d.outline, OUTLINE)) && (d.nodes === null || nodesFit(d.nodes)) && (d.partial === undefined || nodesFit(d.partial)) && (d.rewards === null || fits(d.rewards, REWARDS))
+    && (d.outline === null || outlineFits(d.outline)) && (d.nodes === null || nodesFit(d.nodes)) && (d.partial === undefined || nodesFit(d.partial)) && (d.rewards === null || fits(d.rewards, REWARDS))
     && typeof d.feedback === 'number' && OUTCOMES.includes(d.outcome as DesignerOutcome) && (d.kinds === undefined || isRecord(d.kinds)) && (d.error === undefined || fits(d.error, { kind: '', message: '' }))
 }
 

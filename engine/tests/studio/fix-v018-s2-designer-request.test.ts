@@ -69,8 +69,8 @@ describe('不變式 4990：設計師的敵人清單，每一區、每一種等�
     expect(list([en('free', { faction: 'none' }), en('house', { faction: 'none', culture: 'maze' })]).map((e) => e.id)).toEqual(['free'])
   })
 
-  it('每一筆寫位階與等級（放寬之後會有高一級的）', () => {
-    expect(list([en('a', { grades: [2, 3] }), en('b', { rank: 'elite' })]).map((e) => e.note)).toEqual(['雜兵，II～III 級', '精英，I 級'])
+  it('每一筆寫位階與等級：放寬之後高一級的寫壓到那一區的等級（v0.1.8 S5）', () => {
+    expect(list([en('a', { grades: [2, 3] }), en('b', { rank: 'elite' })]).map((e) => e.note)).toEqual(['雜兵，I 級', '精英，I 級'])
   })
 })
 

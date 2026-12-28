@@ -3,7 +3,7 @@
 // 進店 world.enter、出店 world.leave、打烊請出去 world.closed_out 都是報告草稿（純函式，不改狀態）；走路的 onEnter 在 index.ts。
 
 import type { Change, GameState, GridKernel, MapInstance, ReportDraft } from '../../core'
-import { ActionBlocked, clone, closeMap, compareNatural, facilityRoomDef, gridHere, isRecord, openMap } from '../../core'
+import { ActionBlocked, clone, closeMap, compareNatural, facilityRoomDef, gridHere, isRecord, openMap, shutAt } from '../../core'
 import type { BlockEntry, FacilityDef } from './model'
 import { OWNER, ROOM_OWNER, blockEntry, closedReason, facilitiesOf, facilityHours, facilityOpen, hoursText, markerOf, sheetOfBlock, worldOf } from './model'
 
@@ -13,19 +13,14 @@ export const CLOSED_OUT = 'world.closed_out'
 
 declare module '../../core' {
   interface HookMap {
-    /**
-     * 要走進一間設施之前問：除了營業時間，還有沒有別的原因今天沒開（例：這一區在火拼，裡面的店全關了）。回答的人回傳完整的句子；沒意見回傳 undefined。
-     * facility 是設施的標記。world 進門的每一條路（走到門口、站在門上「進去」、AI 與玩家要的前往）都問；沒有人回答就當沒事。
-     */
-    'world.enter_facility': [{ state: GameState; block: string; facility: string }, string | void]
     /** 有人說今天沒開之後才問：有沒有非讓他進去不可的理由（現在做得了的任務點在裡面）。有人回答 true 就照開；只解除 world.enter_facility 的原因，營業時間照舊。 */
     'world.enter_facility.allow': [{ state: GameState; block: string; facility: string }, boolean | void]
   }
 }
 
-/** 掛點 world.enter_facility 的回答裡第一個今天沒開的原因；沒有是 null。 */
+/** 今天沒開門而進不去的原因（核心的 shutAt）；沒關、或有人說非讓他進去不可是 null。 */
 export function shutReason(k: Pick<GridKernel, 'hooks'>, state: GameState, block: string, facility: string): string | null {
-  const why = k.hooks.run('world.enter_facility', { state, block, facility }).map((h) => h.result).find((r): r is string => typeof r === 'string' && r !== '') ?? null
+  const why = shutAt(k, state, block, facility)
   return why !== null && k.hooks.run('world.enter_facility.allow', { state, block, facility }).some((h) => h.result === true) ? null : why
 }
 

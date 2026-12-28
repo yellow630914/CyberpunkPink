@@ -12,6 +12,7 @@ import UnsavedConfirm from './UnsavedConfirm.vue'
 import DesignBeats from './DesignBeats.vue'
 import DesignNodes from './DesignNodes.vue'
 import DesignRewards from './DesignRewards.vue'
+import RewriteWish from './RewriteWish.vue'
 import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
 import { useWorkshop } from '../../stores/workshop'
@@ -88,12 +89,17 @@ const onProgress = (p: { stage: string; batch: number; batches: number; feedback
 /** 會丟掉整份稿的兩件事先問一次：重寫大綱、清掉重來 */
 const asking = ref<'outline' | 'clear' | null>(null)
 const askReason = computed<string | null>(() => (running.value ? '正在跑。' : null))
+/** 重寫時「想怎麼改」：重寫大綱一格、重寫任務點與報酬一格；寫成了就清掉 */
+const wish = ref({ outline: '', rest: '' })
+const wrote = (k: 'outline' | 'rest'): void => { if (design.value?.outcome === 'done') wish.value[k] = '' }
 async function outline(sure = false): Promise<void> {
   if (startReason.value) return
   if (design.value?.outline && !sure) { asking.value = 'outline'; return }
   asking.value = null
+  const was = design.value
   ed.design = startDesign(ed.view, settings.value, runState())
-  await run(o => eng.prompts.design.outline(ed.design!, o))
+  await run(o => eng.prompts.design.outline(ed.design!, was?.outline ? { ...o, rewrite: { wish: wish.value.outline, last: was } } : o))
+  wrote('outline')
 }
 function clear(sure = false): void {
   if (design.value?.outline && !sure) { asking.value = 'clear'; return }
@@ -103,8 +109,10 @@ function clear(sure = false): void {
 const answer = (): void => { if (asking.value === 'clear') clear(true); else void outline(true) }
 /** 接著跑之前目錄照現在的世界與這一局重切（稿可能放了一陣子） */
 const now = (): QuestDesign => recutDesign(ed.view, design.value!, runState())
-const rest = (): Promise<void> => run(o => eng.prompts.design.rest(ed.ctx, ed.packId, now(), o))
-const rewards = (): Promise<void> => run(o => eng.prompts.design.rest(ed.ctx, ed.packId, now(), { ...o, only: 'rewards' }))
+/** 有上一版的才是重寫 */
+const again = (was: unknown): DesignerRunOpts => (was ? { rewrite: { wish: wish.value.rest } } : {})
+const rest = (): Promise<void> => run(o => eng.prompts.design.rest(ed.ctx, ed.packId, now(), { ...o, ...again(design.value?.nodes) })).then(() => wrote('rest'))
+const rewards = (): Promise<void> => run(o => eng.prompts.design.rest(ed.ctx, ed.packId, now(), { ...o, only: 'rewards', ...again(design.value?.rewards) })).then(() => wrote('rest'))
 const fix = (): Promise<void> => run(o => eng.prompts.design.fix(ed.ctx, ed.packId, now(), o))
 const cancel = (): void => ed.cancelDesign()
 
@@ -231,6 +239,7 @@ const wholeIssues = computed<string[]>(() => {
     </div>
     <div v-if="asking === 'outline'" class="ask" role="alertdialog" aria-label="丟掉現在的稿" data-design-ask>
       <span>現在的大綱、任務點與報酬會不見。</span>
+      <RewriteWish v-model="wish.outline" />
       <button type="button" class="btn sm pri" data-design-ask-yes @click="answer">重寫</button>
       <button type="button" class="btn sm" data-design-ask-no @click="asking = null">留著</button>
     </div>
@@ -251,6 +260,7 @@ const wholeIssues = computed<string[]>(() => {
       </div>
 
       <div class="go">
+        <RewriteWish v-if="design.nodes" v-model="wish.rest" data-design-wish />
         <ReasonButton v-if="rewardsLeft" free sm pri :reason="restReason" data-design-rewards-run @go="rewards">接著寫報酬</ReasonButton>
         <ReasonButton free sm :pri="!nodesDone" :reason="restReason" data-design-rest @go="rest">{{ restName }}</ReasonButton>
         <ReasonButton v-if="nodesDone && !rewardsLeft" free sm :reason="restReason" data-design-rewards-run @go="rewards">只重寫報酬</ReasonButton>

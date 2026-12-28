@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { PAY_CHOICES, lookBadge, stageOf } from '../../lib/auctionView'
 import { fmt } from '../../lib/price'
@@ -39,12 +39,12 @@ watch(lotKeys, fillCerts)
 async function look(lot: number) {
   const r = await e.auction.inspect({ house: props.house, lot, ...(inspector.value ? { by: inspector.value } : {}) })
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在看不了貨。', 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '看過了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '看過了。')
 }
 async function ask(npc: string, how: 'favor' | 'affinity') {
   const r = await e.auction.ref({ house: props.house, npc, pay: how })
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在請不了推薦函。', 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '拿到推薦函了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '拿到推薦函了。')
 }
 async function enter() {
   const r = await e.auction.enter(props.house, pay.value)

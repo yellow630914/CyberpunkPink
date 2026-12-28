@@ -13,7 +13,7 @@ import { ActionBlocked, countItem, isRecord } from '../../core'
 import { draftOf } from './chain'
 import { armStock, camItem, lensesOf, placeNow, samePlace, wearers } from './lens'
 import type { CamKind, CamPlace, Placed } from './model'
-import { CAM_ACTION, CAM_NAME, EXT, camKindOf, isText, mediaRules, readMedia } from './model'
+import { CAM_ACTION, CAM_NAME, EXT, camKindOf, isText, mediaRules, peekMedia, readMedia } from './model'
 
 export interface CamInput {
   /** 背包裡的攝影臂或針孔的物品 id */
@@ -108,7 +108,7 @@ export interface CamRow {
 /** 夾著的攝影臂與藏好的針孔的清單（畫面用）。 */
 export function camRows(k: Kernel, state: GameState): CamRow[] {
   const on = new Set(lensesOf(k, state).filter((l) => l.kind === 'clamp' || l.kind === 'pinhole').map((l) => l.id))
-  return readMedia(state).placed.map((c) => {
+  return peekMedia(state).placed.map((c) => {
     const kind = camKindOf(c.kind)
     return {
       uid: c.id, item: c.item ?? '', kind, name: c.item ? (camItem(k, c.item)?.name ?? CAM_NAME[kind]) : CAM_NAME[kind], place: { ...c.at },
@@ -126,7 +126,7 @@ export const REMOVE_USE = 'media.pinhole_remove'
 export function usesOfPlace(k: Kernel, state: GameState, marker: MarkerDef): GridUse[] {
   const here = placeNow(state)
   const out: GridUse[] = []
-  for (const p of readMedia(state).placed) {
+  for (const p of peekMedia(state).placed) {
     if (!samePlace(p.at, here)) continue
     if (p.at.facility !== undefined && marker.id !== p.at.facility) continue
     out.push(p.kind === 'arm' ? { id: `${RETRIEVE_USE}:${p.id}`, name: '收回攝影臂', block: retrieveBlock(k, state, p.id) } : { id: `${REMOVE_USE}:${p.id}`, name: '拆掉針孔', block: retrieveBlock(k, state, p.id) })

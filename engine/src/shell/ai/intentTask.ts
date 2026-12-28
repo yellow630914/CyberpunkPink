@@ -50,10 +50,8 @@ export function fieldsText(fields: Record<string, IntentField>): string {
   ].join('\n')).join('\n\n')
 }
 
-/** <input> 的機器可讀版（假的服務商與測試讀）：不含玩家的文字（它在 <request>）。 */
-export function intentInputJson(input: Pick<IntentInput, 'id' | 'fields'>): Record<string, unknown> {
-  return { id: input.id, fields: Object.fromEntries(Object.entries(input.fields).map(([k, f]) => [k, { name: f.name, min: f.min, max: f.max, from: f.from.map((o) => ({ id: o.id, name: o.name, ...(o.hint ? { hint: o.hint } : {}) })) }])) }
-}
+/** <input> 只放別段沒有的：這一個判讀的 id（v0.1.8 甲 2；每一欄與選項已經在 <fields>，玩家的文字在 <request>，不再送第二份）。 */
+export const intentInputJson = (input: Pick<IntentInput, 'id'>): Record<string, unknown> => ({ id: input.id })
 
 /**
  * submit_picks 的 schema（0an）：picks 的鍵照這一次的 fields 列出、全部必填，每一欄一串字串。
@@ -78,7 +76,7 @@ export function registerIntentTask(tasks: TaskRegistry): void {
         ['fields', fieldsText(input.fields)],
         // 玩家的字原樣放進去：不篩選、不改寫、不提示（沒寫字的才用一句說明代替）
         ['request', input.text.trim() === '' ? NO_TEXT_LINE : input.text],
-        ['input', JSON.stringify(intentInputJson(input), null, 1)],
+        ['input', JSON.stringify(intentInputJson(input))],
       ],
     }),
     check: (raw, input) => {

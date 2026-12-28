@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { awayMoneyKind, jobRowTexts, pctOf, termsText } from '../../lib/awayView'
@@ -40,7 +40,7 @@ async function send() {
   const r = await e.away.assign({ who: props.who, job: p.job, grade: p.grade })
   const why = failText(r, '現在派不出去。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '派出去了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '派出去了。')
   emit('close')
 }
 </script>

@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { leftText, pct } from '../../lib/homeView'
@@ -41,7 +41,7 @@ async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '好了。')
 }
 async function askLeave(npc: string) {
   if (confirming.value !== npc) { confirming.value = npc; return }

@@ -82,7 +82,7 @@ export type {
   Aux, AuxEntry, AuxFace, FavorSize, HireCost, HireWay, OpinionReward, PayoutRecord, PendingEnd, Rating,
   Cat, CommissionDef, Degree, FixerEntry, FixerNetRules, FixerRules, FixerState, Job, JobStatus, Offer, PayKind, Reveal, ScoutEntry, ScoutMethod, Scouted, TableDay, TableEntry, Terms, UnknownItem,
 } from './model'
-export { accept, board, boardRow, briefOf, drop, fixerAway, fixerGate, fixerPronoun, fixersHere, haggle, haggledPurpose, netNoteOf, payOptions, rawOffers, revealedStages, unknownLine } from './board'
+export { accept, board, boardRow, briefOf, drop, firstFixer, fixerAway, fixerGate, fixerPronoun, fixersHere, haggle, haggledPurpose, netNoteOf, payOptions, rawOffers, revealedStages, unknownLine } from './board'
 export type { AcceptOpts, BoardRow, BoardView, BriefStageRow, BriefView, FixerHere, NetNote, PayOption } from './board'
 export { buyIntel, buyable, go, goBlock, hasNetStage, intelOptions, scout, scoutBlock, scoutPurpose, scoutView, traceStartOf } from './scout'
 export type { IntelOption, IntelWith, MethodRow, ScoutView, UnknownRow } from './scout'
@@ -121,6 +121,8 @@ function revealTargets(job: Pick<Job, 'unknowns' | 'revealed'>, c: { ids?: strin
 export const fixerFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 委託的紀錄越玩越多：凍結共用，不每步複製（dev/adr/0146）。變更都是整份換掉（store）
+    k.sealed.ext(EXT, OWNER)
     // 接委託走 commission_accept：鏈上不寫正文，正文只由散文槽 commission_pitch 寫一次（修掉 narrated 與散文槽「寫兩次」；M7-chains-a）
     k.chainRoutes.route({ action: 'fixer.accept', chain: 'commission_accept', owner: OWNER })
     // 放棄委託、退人：整理委託板，不寫正文、不算一樓（M7-quiet-moves-2）。踩點、買情報、出發、交涉照舊寫

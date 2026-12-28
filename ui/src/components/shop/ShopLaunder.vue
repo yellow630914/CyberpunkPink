@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { fmt } from '../../lib/price'
@@ -26,7 +26,7 @@ async function go() {
   const r = await e.trade.launder(opts.value)
   const why = failText(r, `現在${row.value?.exchange ? '兌換' : '洗'}不了。`)
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? (row.value?.exchange ? '兌換好了。' : '洗好了。'))
+  ui.toast(ownReport(r)?.outcome.summary ?? (row.value?.exchange ? '兌換好了。' : '洗好了。'))
   amount.value = null
 }
 </script>

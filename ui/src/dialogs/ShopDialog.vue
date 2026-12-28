@@ -13,7 +13,7 @@ import GradeBadge from '../components/GradeBadge.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import type { Quote } from '@engine/src/features/trade'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt, routesLine } from '../lib/price'
 import { partTypeName } from '@engine/src'
@@ -194,7 +194,7 @@ async function checkout() {
   const r = await e.trade.checkout(props.shopId, cartOfRows(okRows.value))
   const why = failText(r, '結不了帳。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '結帳完成。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '結帳完成。')
   // 結掉的行離開車子；這一次不結的行（標了原因的）留在車裡
   const left = rows.value.filter((x) => !sent.has(rowKey(x)))
   rows.value = left
@@ -208,7 +208,7 @@ async function reserve() {
   const r = await e.trade.reserve(props.shopId)
   const why = failText(r, '現在約不了。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '預約做完了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '預約做完了。')
 }
 const opt = computed(() => view.value?.bargain.options.find((o) => o.method === method.value) ?? null)
 const bargainReason = computed(() => lock.value ?? view.value?.bargain.block ?? opt.value?.block ?? null)
@@ -216,7 +216,7 @@ async function bargain() {
   const r = await e.trade.bargain(props.shopId, method.value as never)
   const why = failText(r, '現在殺不了價。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '殺價做完了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '殺價做完了。')
 }
 const favorLabel = computed(() => { const v = view.value?.platform; return v ? `小人情 ${v.have_small}・中人情 ${v.have_mid}` : '' })
 const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) => o.method === m)?.name ?? m

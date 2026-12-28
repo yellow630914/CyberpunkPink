@@ -118,7 +118,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>
         </template>
         <LiveGo v-if="!isNet" />
-        <HoldButton class="sm" :reason="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : null)" data-restart @fire="retry()" @hint="(t) => ui.toast(t)">重新開始</HoldButton>
+        <HoldButton class="sm" :reason="engine.judgeWhy ?? engine.live.retryBlock()" data-restart @fire="retry()" @hint="(t) => ui.toast(t)">重新開始</HoldButton>
         <Hint v-if="isNet" title="內海戰鬥">內海戰鬥的版面和現實戰鬥相同，但卡片上只有感載一條，遮蔽換成防火牆。攻擊要花 RAM；同步檔位每回合換一次，越深檢定越高、受到的感載也越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎值是 0），只有技能、甲板的散熱、休息點與腳本能把它降下來。追蹤度隨回合往上，超過刻度時對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷掉，要到狀態結束才回復。長按拔線會讓這個人登出；人在沉溺的區域時，要先過一次意志檢定，沒過就留在戰鬥裡。全隊都拔線就是撤退。<span class="by-key">鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</span></Hint>
         <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅色是生命、粉色是感載，圓點是餘韻（疊滿之後再過載就會倒下）。<span class="by-key">鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</span>脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
         <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
@@ -315,7 +315,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
   .bt-top { gap: var(--space-2) var(--space-3); }
   .bt-field.m .bt-row .num { display: inline; font-size: var(--fs-tiny); min-width: 0; }
   .bt-field.m .bt-nm b { font-size: var(--fs-xs); }
-  .bt-out { padding: var(--space-2); gap: 3px; }
+  .bt-out { padding: var(--space-2); gap: var(--space-1); }
   .bt-out.slim { padding: var(--space-1) var(--space-2); }
   .bt-out.slim .bt-nm { flex-flow: row wrap; gap: 0 var(--space-2); }
   .bt-lower .bt-btns .btn { min-height: 40px; }

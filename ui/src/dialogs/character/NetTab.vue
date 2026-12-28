@@ -8,7 +8,7 @@ import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
 import AvatarEditor from '../../components/scene/AvatarEditor.vue'
 import ItemInfo from '../../components/ItemInfo.vue'
-import { useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { dyeOfColors } from '../../lib/craftView'
 import { hasMarks } from '../../lib/outsideView'
@@ -37,7 +37,7 @@ const shaped = computed(() => hasMarks(eng.deep.view()))
 async function resetShape() {
   const r = await eng.deep.resetShape()
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
-  else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)
+  else if (ownReport(r)?.outcome.summary) ui.toast(ownReport(r)!.outcome.summary)
 }
 
 // ---- 帶潛（把裝著的構裝借給沒有甲板的隊友；能不能借、原因、一次借幾槽都是引擎的） ----

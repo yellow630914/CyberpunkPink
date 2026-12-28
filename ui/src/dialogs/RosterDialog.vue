@@ -8,12 +8,13 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
+import AbilityTreeView from '../components/AbilityTreeView.vue'
 import BasicSkills from '../components/abilities/BasicSkills.vue'
 import PartnerDress from './character/PartnerDress.vue'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
 import { avatarSubject } from '../lib/avatarView'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { awayStatusText } from '../lib/awayView'
@@ -33,7 +34,7 @@ const FILTERS = ['全部', '有空', '出場費', '分紅', '在派工'] as cons
 const filter = ref<(typeof FILTERS)[number]>('全部')
 
 const view = computed(() => e.people.roster())
-const members = computed(() => memberRows(view.value.members, e.people.npc, e.people.look))
+const members = computed(() => memberRows(view.value.members, e.people.npc, e.people.look, e.skills.pathsOf))
 /** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」，不在寫地點；查不到就不畫 */
 function whereLine(id: string): string | null {
   // 在隊上的人跟著你走（引擎的隊友永遠在身邊）：不再寫出沒表上的地點，免得同一張卡寫「在隊上」又寫「現在在別的地方」（0kx-C）
@@ -51,6 +52,8 @@ const menuFor = ref<string | null>(null)
 const wornFor = ref<string | null>(null)
 /** 展開基本功的成員（和角色視窗同一個元件；花他自己的歷練點） */
 const basicsFor = ref<string | null>(null)
+/** 展開技能樹的成員（和主角的技能樹同一個元件；只有他的職能） */
+const treeFor = ref<string | null>(null)
 /** 展開立繪框的成員（隊員的角色卡也有立繪；只有展開才畫立繪框） */
 const portraitFor = ref<string | null>(null)
 const recalling = ref<string | null>(null)
@@ -59,13 +62,13 @@ async function recall(id: string) {
   const why = failText(r, '現在叫不回來。')
   recalling.value = null
   if (why) ui.toast(why, 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '叫回來了。')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '叫回來了。')
 }
 const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known(), members.value.map((m) => m.id), e.people.isRunner)
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))
   .filter((r) => r.npc)
   .map((r) => ({ ...r, why: r.info.block ?? recruitFarWhy(r.id, r.npc!.name, e.people.nearby(), e.people.whereNow(r.id)) ?? r.info.far })))
-const free = computed(() => view.value.cap - view.value.size)
+const free = computed(() => Math.max(0, view.value.cap - view.value.size))
 /** 離隊／歸隊（0kv-B）：用引擎的召集（和委託召集頁同一個 muster）：隊伍與同行整份交給引擎，只改這一個人；能不能由引擎的 musterBlocks 說了算，灰鈕寫它的原因 */
 const crewBusy = ref(false)
 const crewPlan = (id: string, join: boolean): { party: string[]; tag: string[] } => crewAfter(e.fixer.party(), e.state.pc, view.value.tagalong, id, join)
@@ -109,7 +112,7 @@ async function remove(id: string) {
     <AwayLast />
     <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}<span data-out-count>・這一週派出去 {{ outCount }} 人</span></p>
     <div class="grid" data-members>
-      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id || portraitFor === m.id || basicsFor === m.id }" :data-member="m.id">
+      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id || portraitFor === m.id || basicsFor === m.id || treeFor === m.id }" :data-member="m.id">
         <header class="ch">
           <PortraitAvatar :subject="avatarSubject(m.id)" :name="m.name" size="md" />
           <div class="who">
@@ -137,6 +140,7 @@ async function remove(id: string) {
           <button type="button" class="btn sm ghost" :aria-expanded="portraitFor === m.id" :data-portrait="m.id" @click="portraitFor = portraitFor === m.id ? null : m.id">立繪</button>
           <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
           <button type="button" class="btn sm ghost" :aria-expanded="basicsFor === m.id" :data-basics-of="m.id" @click="basicsFor = basicsFor === m.id ? null : m.id">基本功</button>
+          <button type="button" class="btn sm ghost" :aria-expanded="treeFor === m.id" :data-tree-of="m.id" @click="treeFor = treeFor === m.id ? null : m.id">技能</button>
           <button type="button" class="btn sm ghost" data-roster-relations @click="showRelations ? showRelations(m.id) : ui.open('relations', { npcId: m.id })">關係</button>
           <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
         </footer>
@@ -151,6 +155,7 @@ async function remove(id: string) {
         <PortraitFrame v-if="portraitFor === m.id" :subject="avatarSubject(m.id)" :name="m.name" small class="ro-por" :data-member-portrait="m.id" />
         <PartnerDress v-if="wornFor === m.id" :actor="m.id" />
         <BasicSkills v-if="basicsFor === m.id" :actor="m.id" />
+        <AbilityTreeView v-if="treeFor === m.id" :source="e.skills.sourceOf(m.id)" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>

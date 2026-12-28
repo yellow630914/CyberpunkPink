@@ -46,7 +46,7 @@ async function wait() {
 .goal { border: 0; padding: var(--space-2) var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); color: var(--ink); font: inherit; text-align: left; cursor: pointer; flex: 1 1 100%; display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .goal[aria-disabled='true'] { cursor: default; }
 .chip { padding: var(--space-1) var(--space-3); background: var(--bg-2); color: var(--ink-2); font-size: var(--fs-fine); font-weight: 800; }
-.chip.carry { background: var(--ram); color: var(--bg); }
+.chip.carry { background: var(--ram); color: var(--on-chip); }
 .grow { flex: 1; }
 kbd { margin-left: var(--space-2); }
 </style>

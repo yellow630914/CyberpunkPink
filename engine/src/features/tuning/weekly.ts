@@ -17,9 +17,11 @@ export const CYBER_BRIDGE_ACTION = 'cyber.bridge'
 export function weeklyDrafts(k: Kernel, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
   const pc = state.pc
   if (!pc || !state.actors[pc] || !k.effects.has(SINK_EFFECT)) return []
+  // 沒跨過週一就不用問沉溺每週加多少（要從頭算主角的被動效果；每走一步都會到這裡）
+  const crossed = weeklyCrossings(from, to, k.timeRules).slice(-MAX_CATCH_UP)
+  if (crossed.length === 0) return []
   const amount = weeklyGain(k, state, pc)
   if (amount <= 0) return []
-  const crossed = weeklyCrossings(from, to, k.timeRules).slice(-MAX_CATCH_UP)
   const out: ReportDraft[] = []
   for (let i = 0; i < crossed.length; i++) {
     const ctx = effectCtx(k, state, { source: 'builtin', actor: pc })

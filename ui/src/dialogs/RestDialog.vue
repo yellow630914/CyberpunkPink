@@ -4,7 +4,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
+import { ownReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { POOL_NAME, failText, moneyKind, rentPoolOf, ratePct, restBeats, restReportOf, type RestBeat } from '../lib/lifeView'
@@ -37,7 +37,7 @@ const lastBeats = ref<RestBeat[]>([])
 function done(r: ActOutcome, fallback: string) {
   const why = failText(r, fallback)
   if (why) { ui.toast(why, 'warn'); return }
-  const rep = restReportOf(r.reports) ?? lastReport(r)
+  const rep = restReportOf(r.reports) ?? ownReport(r)
   lastBeats.value = restBeats(rep)
   ui.toast(rep?.outcome.summary ?? '好了。')
   // 睡醒、歇一口氣時跳出事件：這個視窗收掉，回應完直接回到地圖（0ls）

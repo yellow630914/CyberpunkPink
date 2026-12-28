@@ -4361,7 +4361,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2908 | **`k.passives.reuse`／`reuseAll` 包起來的那一段，結果和不包完全一樣**；嚴格模式每次命中都重算比對；會讓來源讀到不同模組層級守門的一段用 `isolate` 隔開；模組層級的可變狀態都列在 0dj 的清單裡 | 0cc；0dj | tests/features/0dj-step-queries.test.ts |
 | 2909 | **規則表（mech、curtain、away、media）照內容那一筆的物件身分快取，回傳凍結的唯讀物件**；內建預設與內容那一筆不被凍結（0bh 那一條擴大） | 0bh；0dj | tests/features/0dj-step-queries.test.ts |
-| 2910 | **畫面包 `reuseAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
+| 2910 | **畫面包 `reuseAll` 或 `keepAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
 | 2911 | **棋子的位置用 transform 平移，停下來的位置和以前的 left／top 相同**；減少動態時不動畫 | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
 
 ## 0di（感官擂台報不了名；dev/work/0di-arena-facility-type.md；不變式 2912）
@@ -6375,7 +6375,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4898 | 任務設計師的草稿是純資料，讀回來組得出同一條任務線；不存目錄、請求紀錄與服務商的原話；讀不懂是 null，不丟錯 | dev/work/quest-designer-v2.md 第 4 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
 | 4899 | 任務設計師的介紹照進行中那一局的沉溺與旗標判斷揭露了沒；沒有局當成還沒揭露；揭露了的成人條目，沒選題材標籤照樣不送 | dev/work/quest-designer-v2.md 6.1 節（SD-2） | `engine/tests/studio/SD-2-draft.test.ts` |
 | 4900 | 沒給 `series` 時，任務設計師的請求和第一版一字不差（`<input>` 只留 `stage`、`adult`、`keys`）；給了只多 `<series>` 那一段與它的規則 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
-| 4901 | 系列設計師登記成工具任務、標 `unlisted`：AI 工坊的提示詞不列它，任務設計師的段落也不列 `series` | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
+| 4901 | 系列設計師登記成工具任務：AI 工坊的提示詞與模型設定列得出它，任務設計師的段落也列 `series` | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
 | 4902 | 系列設計師三個階段各送自己的段落與規則；輸出格式全部必填、沒有聯集、id 不寫成 enum；成人的欄位只在選了題材標籤時有；大綱的字寫名字，不寫 id | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
 | 4903 | 假的服務商照請求裡的字交得出合格的稿（任務 0～3 件、事件 0～6 件、成人與否）；驗不過時帶著錯誤重送，最多 2 次；AI 關著時交 null | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
 | 4904 | 系列人物的檢查只看格式：代號、性別、18 歲以上、街區與設施查得到、件數上限；不掃字、不夾值，交回的值原樣 | dev/work/quest-designer-v2.md；dev/adr/0141 | `engine/tests/shell/SD-4-series-designer.test.ts` |
@@ -6404,7 +6404,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4927 | 新內容有套不上的筆：先列出來、什麼都不換，再按一次才套；改了選擇就重新來過 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
 | 4928 | 包蓋掉的內建人物變成角色之後，改內容、拿掉、再套回去：屬性與基本功只照內建的補一次 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
 | 4929 | 換包之後套得上、存檔讀得回來、常開的視窗都畫得出來；認識的人還在，任務進度收進 orphans | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
-| 4930 | 系列設計的入口用一個開關擋著；單條任務設計不受影響 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
+| 4930 | 任務清單上單條任務與系列設計兩個入口都在 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4931 | 系列設計五步走完：畫面只編排，請求照引擎的順序送 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4932 | 改大綱不用重叫 AI；加一件只跑那一件 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
 | 4933 | 只重寫任務的一部分；沒寫成時原本的稿還在 | dev/work/quest-designer-v2.md SD-7 | `ui/tests/editor/SD-7-series-design.test.ts` |
@@ -6486,3 +6486,75 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5009 | 任務點的 foes 每一組可以寫 grade（1～5），開戰照寫的算；沒寫照舊；內海照人數縮減後留下的保留自己的等級 | v0.1.8 S4 | `engine/tests/studio/fix-v018-s4-designer-foes.test.ts` |
 | 5010 | 設計師的請求寫得出敵人是哪個勢力的、一個人打得過幾個、打輸先接敵方自己的戰敗事件 | v0.1.8 S4 | `engine/tests/studio/fix-v018-s4-designer-foes.test.ts` |
 | 5011 | 輿論戰被帶走之後，戰敗畫面的「回到這個階段開始時」也退回帶進牌庫的料，連做幾次不會越退越多 | v0.1.8 S4 | `engine/tests/features/fix-v018-s4-defeat-stage-refund.test.ts` |
+| 5012 | 具名敵人段寫的「生命再／感載再 ×N、命中再／護甲再 −N」疊在 base 的 mods 上，base 其他的一起留著；一項都沒寫就不寫 mods | v0.1.8 T2 | `tools/import/tests/test_imp50.py` |
+| 5013 | 調低的具名敵人只蓋掉寫到的那幾項，base 其他的 mods 留著；招牌行動一條都沒有拿掉 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
+| 5014 | 師姐那一張委託是 II 級，報酬與檢定跟著等級走；內海下載的最後一段守門的是雜兵 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
+| 5015 | 名單「係數與點數」寫的倍率照寫的進資料（不只認 ×2）；沒調的傳奇人物照舊 ×2 | v0.1.8 T2 | `engine/tests/data/fix-v018-t2-balance.test.ts` |
+| 5016 | 做完一件事的提示寫的是那件事，不是接在它後面的指南、城市大事、帳單 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5017 | 視窗裡的確認開著時，Esc 等於取消，不關整個視窗 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5018 | 亮底色塊上的字兩套皮都是深字 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5019 | 附帶條件的名字與「直播中不能重新開始」讀引擎與資料；內容包用到的條件都有名字 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5020 | 在家裡也看得到任務面板，引擎列在這一格的任務可以直接做 | v0.1.8 G9 | `ui/tests/fixui/fix-v018-G9.test.ts` |
+| 5021 | 只在自己的住處做得了、沒寫 at 的任務點，進了家裡也列在「這裡」、開得了；街上照舊；開委託副本的步驟不補 | v0.1.8 G9 | `ui/tests/quest/fix-v018-G9-home-node.test.ts` |
+| 5022 | 修理構裝：在隊上的隊友有破損也列出來、修得了；主角沒有要修的，格子那一項也打得開 | v0.1.8 G9 | `ui/tests/followups/M4-ui-followups.test.ts` |
+| 5023 | 火拼、掃蕩關門的店：人已經在裡面時，打工、在店裡睡、買消息都擋下，寫和買賣同一句；露宿照舊 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5024 | 沒跟進內海的隊友（沒有橋、或這一趟限定的人裡沒有他）不記得裡面的事 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5025 | 修理構裝：傷害骰少一顆收手上那件武器構裝的一成，少幾顆算幾份，沒裝武器收最低價；結果句寫明扣帳戶還是現金 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5026 | 名字就是平常說話的字詞的人（「大家」），要加引號才算提到 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5027 | 主角以外的人學技能只能在自己的職能裡：主職到 5 階、副職 3 階、第三職 2 階；主角不受限；已經學會的不收回 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5028 | 請教可以指定在隊上的誰來上課：進度與歷練點算那個人的，沒指定就是主角 | v0.1.8 G8 | `engine/tests/features/fix-v018-g8.test.ts` |
+| 5029 | 請求的 <input> 只放別的標籤沒有的東西；戰敗前半的說明不和報告的「開頭」打架 | v0.1.8 G8 | `engine/tests/shell/fix-v018-g8-requests.test.ts` |
+| 5030 | 千早線 5d 的正文沒有規格句，規格留在設計備註 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5031 | 「握握手」的說明和規則表的數字一致，不寫另外辦一場 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5032 | 每一種設施都有地方擺（包裡有人用到它的 id） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5033 | 瑞救出來之前哪裡都找不到，救出來之後在刀巷；救她的那一步同時立旗標與進名冊候選 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5034 | 任務點的輿論戰照設計備註寫的回合數打（寫在「輿論戰」前面的也算） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5035 | 夜市碼頭的攤子晚上都開；撈貨攤早上照樣開 | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5036 | 店面出事的事件不寫死晚上（週一早上的帳單結完才來） | v0.1.8 C1 | `engine/tests/features/fix-v018-c1.pack.test.ts` |
+| 5037 | 匯入輿論戰的回合數：後面沒寫時，讀「輿論戰」前面寫的 | v0.1.8 C1 | `tools/import/tests/test_v018_c1.py` |
+| 5038 | 重寫的請求附上一版與玩家寫的「想怎麼改」；第一次寫與回送都沒有 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5039 | 系列大綱的請求帶好感怎麼加，數字照世界現在的規則 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5040 | 事件的「先不要」選了等於還沒遇過，但不會馬上又跳出來 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5041 | 事件與任務點可以限時段；和那間店的營業時間沒有重疊就是問題 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5042 | 任務點接在好幾點後面時可以選全部做完或任一個 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5043 | 編輯器對走不到的失敗結局只提醒，和 AI 的稿同一個判斷 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5044 | 敵人清單寫的等級就是在選的區裡打起來的等級 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5045 | 寫失敗結局的階段都讀得到打輸會先接戰敗事件，一份請求只寫一次 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5046 | 大綱用到、玩家沒點名的人，後面的請求也有他的性別、年齡與說明 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5047 | S5 之前存的草稿照樣讀得進來 | v0.1.8 S5 | `engine/tests/studio/fix-v018-s5-designer-format.test.ts` |
+| 5048 | 每一個重寫都有「想怎麼改」，寫的字原樣送出，附上一版 | v0.1.8 S5 | `ui/tests/editor/fix-v018-S5-design-ui.test.ts` |
+| 5049 | 時段、先不要、全部或任一都可以改 | v0.1.8 S5 | `ui/tests/editor/fix-v018-S5-design-ui.test.ts` |
+| 5050 | 夥伴學技能只會變多：路數階數以內的照樣算，加上自己學的 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5051 | 夥伴的樹從本來那一階的門檻起算：學下一階不必補回前面的 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5052 | 請教：隊上有人學得了，選單就有這一項；指定了別人就只看他 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5053 | 格子上的「修理構裝」看整隊：價錢是全隊的合計，有一個人修得了就能按 | v0.1.8 G10；dev/adr/0147 | `engine/tests/features/fix-v018-g10.test.ts` |
+| 5054 | 名冊上替夥伴學技能：扣那個人的歷練點、原本會的都還在；只列他的職能，價錢與擋下的原因是引擎的 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
+| 5055 | 隊上有別人（老師自己不算）才有選人那一列，預設主角 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
+| 5056 | 任務的戰鬥打輸，戰敗畫面的後果寫那條任務 | v0.1.8 G10 | `ui/tests/skills/fix-v018-G10-companion-skills.test.ts` |
+| 5057 | 任務鏈、委託、生成的人、素材紀錄、任務進度凍結成一塊共用：複製狀態放同一份，變更整份換新、之前複製的那一份不動，直接改會丟錯 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5058 | 凍結的一塊要改之前先換成可以改的一份：`openExt`、`ensureNpcs`；同一批裡拿到的是同一份 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5059 | 凍結共用之後，存檔文字、讀檔、回退和以前逐字相同 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5060 | 唯讀的讀法（`peekMedia`、`peekStore`）對同一塊只讀一次，內容和重讀一樣；寫過之後是新的 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5061 | 每週調校沒跨過週一就不算衍生數值；跨過照舊出一份 | v0.1.8 P1；dev/adr/0146 | `engine/tests/shell/fix-v018-p1-seal.test.ts` |
+| 5062 | 預備誰會誰做：隊上的夥伴也做得了，記在他身上，紀錄寫是他 | v0.1.8 G11 | `engine/tests/features/fix-v018-g11.test.ts` |
+| 5063 | 落在整隊或這一趟的預備不疊；只落在自己身上的各做各的 | v0.1.8 G11 | `engine/tests/features/fix-v018-g11.test.ts` |
+| 5064 | 戰鬥外的姿態，隊上會的人也開得了 | v0.1.8 G11 | `engine/tests/features/fix-v018-g11.test.ts` |
+| 5065 | 備戰那一塊列出隊上的人會的 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5066 | 診所：隊上會手術的人也能動刀，破解選得到誰來做 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5067 | 出發前的預備算在手上的那件委託：副本裡做不了，後門與情報網都是出發前做 | v0.1.8 G11 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5068 | 火拼關門的店，裡面的服務都說同一句 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5069 | 記憶回想的「提到誰」和性別那幾行同一個判斷 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5070 | 沒指名時先看哪一位中間人 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5071 | 沒有出沒表、有住處的人，認識之後不看名單 | v0.1.8 R1 | `engine/tests/features/fix-v018-r1.test.ts` |
+| 5072 | 寫正文時留在內海外面的隊友記在報告上，重寫照它 | v0.1.8 R1；dev/adr/0148 | `engine/tests/shell/fix-v018-r1-outside.test.ts` |
+| 5073 | 名冊容量：多出來的位子看隊上最高的一個，不加總 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5074 | 派工：人面與派工網看隊上合計最高的一個；派出去的人不在隊上，自己的不算；預覽和結算同一份 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5075 | 輔助面的擲骰看隊上最高的一個；召集的成功率和結算同一份 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5076 | 黑市門路：在黑市賣東西 +10% 看隊上最高的一個；買與別的店不變；貨架、背包、結帳同一個價錢 | v0.1.8 G13 | `engine/tests/features/fix-v018-g13.test.ts` |
+| 5077 | 任務標記先看地點再算條件，正式內容每一區、每一塊、每一間都和先算條件一樣；帶不帶 `people` 一樣 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5078 | 任務標記每一種開頭與任務點的寫法，新舊算法一樣 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5079 | 寫了別的地點的線不算條件；給了 `people` 就不再問街上有誰 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5080 | `keepAll` 分次問，同一個人只從頭算一次；狀態換過就重記；嚴格模式照舊比對 | v0.1.8 P2；dev/adr/0146 | `engine/tests/features/fix-v018-p2-walk-views.test.ts` |
+| 5081 | 只走了路的一步，日誌、正文狀態、錄影對照不重算 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
+| 5082 | 走路以外的事，日誌一律照現在的狀態 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
+| 5083 | 走一格，小隊、素材、潛入每人的被動效果只算一次，街上站著誰只排一次 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |

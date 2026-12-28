@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, Kernel, Report, ReportDraft } from '../../src'
-import { ActionBlocked, attachActivityEnd, deriveRng, effectCtx, endActivity, isRecord, meterOf } from '../../src'
+import { ActionBlocked, attachActivityEnd, deriveRng, effectCtx, endActivity, isRecord, meterOf, openExt } from '../../src'
 import { chooseBranch, chooseFace, commissionFeature, retreat } from '../../src/features/commission'
 import { favorsFeature, favorsOf } from '../../src/features/favors'
 import {
@@ -513,6 +513,7 @@ describe('unhire：出發之前可以退', () => {
       doHire(g, 'dee', 'owe_favor', 'net')
       const id = content ? 'npc_dee' : 'dee'
       if (content) g.k.content.loadPack({ id: 'late_dee', content: { npc: [{ id, name: '小迪' }] } } as never)
+      openExt(g.state, 'fixer')
       const entry = (g.state.ext.fixer as { jobs: Array<ReturnType<typeof job>> }).jobs.find((j) => j.id === 'o_big')!.aux.net![0]!
       entry.actor = id
       entry.cost = { favor: { kind: 'owed', who: id, size: 'small' } }
@@ -938,6 +939,7 @@ describe('不變式、存檔與舊檔', () => {
   it('M2-fixer 時存下的手上委託（沒有 aux 等欄位）讀進來補上預設值', () => {
     const g = setup()
     take(g)
+    openExt(g.state, 'fixer')
     const raw = g.state.ext.fixer as { jobs: Rec[] }
     delete raw.jobs[0]!.aux
     delete raw.jobs[0]!.bond_failed

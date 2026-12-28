@@ -24,7 +24,7 @@ import { questRelateCast } from './cast'
 import { allQuestProblems, questProblems, questWarnings } from './check'
 import { installFerryTalk } from './ferry'
 import { counterFixups, installCounters } from './counters'
-import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
+import { COUNTER_KIND, EXT, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
 import type { Orphan } from './model'
 import { installLegend } from './legend'
 import { installLostWindow, lostWindow } from './lost'
@@ -102,6 +102,8 @@ export const questFeature: Feature = {
 
   install(kernel) {
     const k = kernel as Kernel
+    // 任務線的進度每走一步問好幾次：凍結共用，唯讀的讀法（peekStore）才能只清一次（dev/adr/0146）。變更都是整份換掉（storeChange）
+    k.sealed.ext(EXT, OWNER)
     // 翻日誌（把條目標成看過）：不寫正文、不算一樓（M7-quiet-moves）。其餘的任務報告照舊寫
     k.chainRoutes.route({ action: SEEN_ACTION, chain: 'daily', owner: OWNER })
     // 先放著（離開任務）、現在不管（開場那一幕答不接）：「先不做」，沒有劇情，也不寫正文、不算一樓（M7-quiet-moves-2）。開場、任務本體照舊寫

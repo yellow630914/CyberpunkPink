@@ -82,6 +82,7 @@ describe('不變式 1991：改名不留別名：還指到 rest_short 的路由�
     await game.commitNarrated(bare('toy.first'), { mode: 'new' })
     await game.commitNarrated(bare('rest.breath'), { mode: 'new' })
     const r = tail(game)
+    game.state.chains = clone(game.state.chains)
     const slot = game.state.chains.find((c) => c.id === r.chain)!
     ;(slot.detail as Rec).chain = 'rest_short'
     expect(game.textInfo(r.id)).toMatchObject({ status: 'quiet', chain: 'daily', chainName: '日常', why: '日常的小動作不寫正文，併進上一樓。' })

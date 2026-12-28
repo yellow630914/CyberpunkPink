@@ -249,12 +249,12 @@ describe('B028：付錢修（CYBERSPACE 6.5 節：構裝價的 10%；規則表 n
     return g
   }
 
-  it('價錢：構裝價的 10%（四捨五入）、最少 1；沒寫價的構裝收最少的；傷害骰少一顆也是最少的', () => {
+  it('價錢：構裝價的 10%（四捨五入）、最少 1；沒寫價的構裝收最少的；傷害骰少一顆照手上那件武器收（v0.1.8 乙 3）', () => {
     const { game: g } = makeNetBattleGame({ noBattle: true })
     setPrice(g, 'cs_tw_gun', 1300)
     setPrice(g, 'cs_tw_blade', 14)
     sys(g, 'test.set', [{ op: 'actor.condition', id: 'pc', condition: BROKEN_CONDITION }, { op: 'actor.ext', id: 'pc', key: BROKEN_EXT, value: ['cs_tw_gun', 'cs_tw_blade', 'cs_tw_jam', 'dice'] }])
-    expect(repairRows(g.k, g.state, 'pc').map((r) => [r.id, r.price])).toEqual([['cs_tw_gun', 130], ['cs_tw_blade', 1], ['cs_tw_jam', 1], ['dice', 1]])
+    expect(repairRows(g.k, g.state, 'pc').map((r) => [r.id, r.price])).toEqual([['cs_tw_gun', 130], ['cs_tw_blade', 1], ['cs_tw_jam', 1], ['dice', 130]])
     // 沒帶重創的人沒有東西可修；有狀況沒記是哪一件的，一筆最少價
     expect(repairRows(g.k, g.state, 'a_tw_n1')).toEqual([])
     sys(g, 'test.set', [{ op: 'actor.condition', id: 'a_tw_n1', condition: BROKEN_CONDITION }])

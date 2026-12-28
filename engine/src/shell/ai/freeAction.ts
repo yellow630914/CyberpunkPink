@@ -9,7 +9,7 @@
 // 規則的文字由組裝照段落 id 取（提示詞組 → engine/data/prompts 的預設 → 這裡的退路文字；compose.ts、M7-core-prompts）；
 // build 只給變動後段：每一段一個標籤，其中 <input> 是機器讀的 JSON（假的服務商與測試靠它）。
 
-import type { Change, ClampNote, GameState, ReportForm } from '../../core/types'
+import type { ActorId, Change, ClampNote, GameState, ReportDraft, ReportForm } from '../../core/types'
 import type { NewPersonAnswer, RelateCastQuery } from '../../core/state/hooks'
 import { clone, readGuard } from '../../core/util/clone'
 import { defaultMeterKey } from '../../core/state/meters'
@@ -353,7 +353,7 @@ export const NARRATE_MODES: Readonly<Record<string, string>> = {
   continue: '接著已經寫好的正文（written 那一段）往下寫，不重複它、不改任何結果。',
   rewrite: '照玩家的意思（direction 那一段）把這一段重寫；results 的每一行照樣要在，內容必須和它們一致。',
   event_open: '把 report 裡事件的開頭寫成一段，停在選項之前；不替主角選、不寫之後的事。',
-  defeat_cliffhanger: '寫戰敗之後的前半：停在對方動手之前，不寫結果。',
+  defeat_cliffhanger: '寫戰敗之後的前半：把 report 的「開頭」那一幕寫成一段，停在選項之前；不替主角選、不寫之後的事。',
   pitch: '用中間人的口吻開口，介紹 report 裡的委託；內容照它寫，不加條件、不改報酬。',
   deal: '寫話裡的角力；選項與結果照程式結算的寫。',
   // M7-chains（dev/adr/0029 第三節）：委託結束、收播、戰鬥中每一回合的一小段
@@ -490,6 +490,16 @@ export interface NarrateOutput {
 export function proseFields(t: Pick<NarrateOutput, 'text' | 'uncovered' | 'unchecked'> | undefined): { text?: string; uncovered?: number[]; unchecked?: string[] } {
   if (!t?.text) return {}
   return { text: t.text, ...(t.uncovered.length ? { uncovered: [...t.uncovered] } : {}), ...(t.unchecked?.length ? { unchecked: [...t.unchecked] } : {}) }
+}
+
+/**
+ * 要寫正文的報告記下那時留在內海外面的隊友（ReportNarration.outside；v0.1.8 R1）：寫正文在套用之後才寫，所以每一條鏈套用時就記，重寫照它。
+ * who 是這一份請求用的那份名單。沒有隊友、AI 或寫正文關著、記憶被抹掉（不寫正文）時沒有這個鍵。
+ */
+export function outsideField(ctx: Pick<ChainCtx, 'state' | 'settings'>, draft: Pick<ReportDraft, 'outcome'>, who: () => readonly ActorId[]): { outside?: ActorId[] } {
+  const { state, settings } = ctx
+  if (!settings.ai || !settings.narrate || draft.outcome.amnesia === true || !(state.party ?? []).some((id) => id !== state.pc)) return {}
+  return { outside: [...who()] }
 }
 
 const json = (v: unknown) => JSON.stringify(v, null, 1)
@@ -695,8 +705,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ...goodsSection(goodsOfReward(k, input)),
         // 沒有標價的東西的價位參考（0gk）：<goods> 裡沒有任何一件有標價時，列內容裡最便宜的幾樣日常食物的標價；有才帶
         ...pricesSection(goodsOfReward(k, input), inRun(k, input.state) ? [] : rewardStaples(k, input.state)),
-        // minutes：判定花的分鐘（0fp：時間已經算進去，time 只給另外多花的）
-        ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
+        // <input> 只放別段沒有的（v0.1.8 甲 2：成功程度、理由、轉折在 <judgment>，玩家的話在 <player>）。minutes：判定花的分鐘（0fp：時間已經算進去，time 只給另外多花的）
+        ['input', json({ minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds() })],
       ],
       output: rewardOutput(k, 'general'),
       who: [...actionWho(input.state, input.pending), ...saidPeople(k, input.state, input.pending)],
@@ -1311,6 +1321,7 @@ export function freeActionChain(): ChainDef {
         ...(text?.text ? { text: text.text, uncovered: text.uncovered, ...(text.unchecked?.length ? { unchecked: text.unchecked } : {}) } : {}),
         ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })
+      draft.narration = { ...draft.narration, ...outsideField(ctx, draft, () => leftOutside(ctx.k, ctx.state)) }
       return extra.forms.length ? { ...draft, forms: [...(draft.forms ?? []), ...extra.forms] } : draft
     },
   }

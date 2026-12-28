@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AiRequest, GameState } from '../../src'
 import { FORM_FILL_ACTION, clone, sectionOf, toMinutes } from '../../src'
+import { formFieldsOf } from '../../src/shell/ai/fakeProvider'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { acceptDefeat } from '../../src/features/defeat'
 import { go } from '../../src/features/fixer'
@@ -127,7 +128,7 @@ const SNAP = draftOf([{ op: 'snapshot.take', kind: 'test_entry', label: '入口'
 const RETREAT = draftOf([], { rewind: { kind: 'test_entry', summary: '你退了出來。' } })
 /** AI 的回覆：每一筆合併寫一句，句子帶它看到的第一句原文。 */
 const reply = (req: AiRequest) => {
-  const from = JSON.parse(sectionOf(req, 'input')!).fields.summaries.of.id.from as Array<{ id: string }>
+  const from = (formFieldsOf(req) as Rec).summaries.of.id.from as Array<{ id: string }>
   const seen = /- (\S+)/.exec(sectionOf(req, 'merged')!)![1]!
   return { json: { summaries: from.map((o) => ({ id: [o.id], text: `摘要（${seen}）` })) } }
 }

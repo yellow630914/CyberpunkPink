@@ -32,7 +32,7 @@ function castAfter(state: GameState, report: Report): Array<{ id: string; name: 
 export function registerDefeatAi(k: Kernel): void {
   k.texts.define(reportProse({
     id: CLIFFHANGER_SLOT, owner: OWNER, name: '戰敗的開頭', mode: 'defeat_cliffhanger', max: 600,
-    describe: '戰敗的前半：照模板的開頭寫到對方動手之前，停在那裡。',
+    describe: '戰敗的前半：把「開頭」那一幕寫成一段，停在選項之前。',
     context: (state, report) => {
       if (report.action !== 'defeat.pending' && report.action !== 'defeat.view') return null
       const how = howOf(state)

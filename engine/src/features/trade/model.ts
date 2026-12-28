@@ -1239,9 +1239,9 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
     if (bargain) push('bargain', '殺價', Number((1 / bargain.mult).toFixed(6)))
   }
   // 收入加成（M7-perk-stats；CHARACTER 5.2 節「某個場合的收入 +15%」）：賣東西是主角的收入，場合是 trade、這間店的設施種類、黑市的店另加 black_market
-  // （黑市熟客）。合計不是 0 才有這一步，最後乘（殺價之後）
+  // （黑市熟客、黑市門路；這一項看隊上最高的一個）。合計不是 0 才有這一步，最後乘（殺價之後）
   if (side === 'sell') {
-    const m = incomeMult(k.stats, state, state.pc, ['trade', facilityType, black ? 'black_market' : undefined])
+    const m = incomeMult(crewIncome(k), state, state.pc, ['trade', facilityType, black ? 'black_market' : undefined])
     if (m !== 1) push('income', '收入加成', Number(m.toFixed(6)))
   }
   return { item, side, price: v, steps, discount }
@@ -1257,6 +1257,20 @@ export function cargoResale(k: Kernel, state: GameState, shop: ShopEntry, item: 
   const back = quote(k, state, shop, item, 'sell').price
   return here.some((s) => shopTypeOf(k, s)?.black === true || quote(k, state, s, item, 'buy').price < back)
 }
+
+/** 黑市收入的加成（黑市門路）看隊上最高的一個，不加總（使用者 2026-12-28；G13）；別的場合照問的那個人。給 incomeMult 用的讀法。 */
+const BLACK_INCOME = 'income_pct.black_market'
+const crewIncome = (k: Pick<Kernel, 'stats'>): Pick<Kernel['stats'], 'stat' | 'hasStat'> => ({
+  hasStat: (id) => k.stats.hasStat(id),
+  stat: (state, actor, id) => {
+    const mine = k.stats.stat(state, actor, id)
+    if (id !== BLACK_INCOME) return mine
+    return state.party.reduce((best, mate) => {
+      const v = mate !== actor && Object.hasOwn(state.actors, mate) ? k.stats.stat(state, mate, id) : 0
+      return v > 0 ? Math.max(best, v) : best
+    }, mine)
+  },
+})
 
 // ---- 身上的東西 ----
 

@@ -233,7 +233,8 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     hidden: run.face && (run.step === 'branch' || play) ? hiddenBranches(run) : 0,
     stage_log: (run.stage_log ?? []).map((e) => ({ ...e })),
     ...(play ? { goal: goalView(k, state, run) } : {}),
-    links, aux: done ? [] : auxViews(k, state, run, alertNow), route: run.route.map((r) => ({ ...r })), opinion: (run.opinion ?? []).map((o) => ({ ...o })),
+    links, aux: done ? [] : k.passives.reuseAll(state, () => auxViews(k, state, run, alertNow)), // 每一面都問隊上每個人的加值；走路時每一步都畫
+    route: run.route.map((r) => ({ ...r })), opinion: (run.opinion ?? []).map((o) => ({ ...o })),
     alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow), parts: alertPartsOf(state, run, alertNow) },
     preview: done ? null : previewOf(k, state, run),
     cover: routed && !done ? (routed.stealth ? (routed.kind === 'talk' ? 'talk' : 'stealth') : 'assault') : null,

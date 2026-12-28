@@ -8,6 +8,7 @@ import type { Game } from '../../../shell'
 import { isAdultDesign } from '../../../shell/ai/questDesigner'
 import type { SeriesDesignerInput, SeriesEventsOut, SeriesPerson, SeriesPlan, SeriesPlanItem, SeriesQuestBrief } from '../../../shell/ai/seriesDesigner'
 import { SERIES_DESIGNER_CHAIN, SERIES_DESIGNER_TASK, SERIES_EVENT_BATCH, seriesBrief } from '../../../shell/ai/seriesDesigner'
+import type { RewriteInput } from '../../../shell/ai/designerParts'
 import { usageRecordsOf } from '../../prompts/usage'
 import type { WorldContext, WorldView } from '../../world/types'
 import { buildView, findEntry, winnerOf } from '../../world/view'
@@ -71,14 +72,17 @@ async function ask<V>(game: Game, d: SeriesDesign, input: SeriesDesignerInput, o
   return stop(error.kind === 'cancel' ? 'cancelled' : 'failed', error)
 }
 
+/** 已經有稿的是重寫：請求附上一版與玩家想怎麼改。 */
+const rewriteOf = (last: unknown, o: SeriesRunOpts): RewriteInput => (last === null || last === undefined ? {} : { last: clone(last), wish: o.wish ?? '' })
+
 // ---- 新的人物 ----
 
 export async function runSeriesPerson(game: Game, view: WorldView, design: SeriesDesign, state: GameState | null = null, o: SeriesRunOpts = {}): Promise<SeriesDesign> {
   const d = clone(design)
   if (!o.signal?.aborted) o.onProgress?.({ step: 'person', keys: [], done: 0, total: 1, feedback: false })
-  // 目錄裡沒有他自己：重寫是整個重來，也不能寫成認識自己
+  // 目錄裡沒有他自己：不能寫成認識自己
   const settings = { ...d.settings, person: '' }
-  const person = await ask<SeriesPerson>(game, d, { stage: 'person', settings, catalog: seriesCatalog(viewWithout(view, d), settings) }, o)
+  const person = await ask<SeriesPerson>(game, d, { stage: 'person', settings, catalog: seriesCatalog(viewWithout(view, d), settings), ...rewriteOf(d.person, o) }, o)
   if (person === null) {
     if (d.outcome === 'failed' && d.error) d.errors[SERIES_PERSON_KEY] = linesOf(d.error)
     return d
@@ -94,7 +98,7 @@ export async function runSeriesPerson(game: Game, view: WorldView, design: Serie
 export async function runSeriesPlan(game: Game, design: SeriesDesign, o: SeriesRunOpts = {}): Promise<SeriesDesign> {
   const d = clone(design)
   if (!o.signal?.aborted) o.onProgress?.({ step: 'plan', keys: [], done: 0, total: 1, feedback: false })
-  const plan = await ask<SeriesPlan>(game, d, { stage: 'plan', settings: d.settings, catalog: d.catalog }, o)
+  const plan = await ask<SeriesPlan>(game, d, { stage: 'plan', settings: d.settings, catalog: d.catalog, ...rewriteOf(d.plan, o) }, o)
   if (plan === null) {
     if (d.outcome === 'failed' && d.error) d.planErrors = linesOf(d.error)
     return d
@@ -168,6 +172,7 @@ async function questStep(game: Game, ctx: WorldContext, packId: string, view: Wo
   const marks = !rewrite && old?.status.outline === 'done' ? own(d.stale, key) : undefined
   const opts: DesignerRunOpts = {
     ...questOpts(o),
+    ...(rewrite ? { rewrite: { wish: o.wish ?? '', last: old } } : o.wish !== undefined ? { rewrite: { wish: o.wish } } : {}),
     onProgress: ({ feedback, ...quest }) => tell({ feedback, quest }),
     onDraft: (now) => tellQuest(d, key, now, o, rewrite),
   }
@@ -190,9 +195,10 @@ async function questStep(game: Game, ctx: WorldContext, packId: string, view: Wo
 
 /** 寫一批事件。again 是回送（帶目前的稿與那幾條錯）。成功回 true；沒拿到合格的稿，錯誤記在這一批的每一件。 */
 async function eventsStep(game: Game, view: WorldView, d: SeriesDesign, keys: string[], o: SeriesRunOpts, again: { previousError: string[] } | null): Promise<boolean> {
+  const written = keys.flatMap((k) => own(d.events, k) ?? [])
   const out = await ask<SeriesEventsOut>(game, d, {
     stage: 'events', settings: d.settings, catalog: d.catalog, plan: d.plan!, keys, quests: questBriefs(view, d),
-    ...(again ? { draft: keys.map((k) => d.events[k]!) } : {}),
+    ...(again ? { draft: keys.map((k) => d.events[k]!) } : rewriteOf(written.length > 0 ? written : null, o)),
   }, o, again?.previousError)
   if (out === null) {
     if (d.outcome === 'failed' && d.error) for (const k of keys) d.errors[k] = linesOf(d.error)

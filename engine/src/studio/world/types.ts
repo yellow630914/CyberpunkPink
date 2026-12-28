@@ -64,6 +64,8 @@ export interface WorldProblem {
   id?: string
   pack?: string
   op?: PackOp
+  /** 要認得出是哪一種的才有：dead_fail 是走不到的失敗結局（endings.ts） */
+  code?: 'dead_fail'
 }
 
 /** 清單與搜尋給 UI 的一筆。 */

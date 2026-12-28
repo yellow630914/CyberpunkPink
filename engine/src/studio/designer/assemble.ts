@@ -2,10 +2,11 @@
 // AI 不寫旗標、complete、id：程式照大綱的 after 與 ends 接。不夾值、不掃字（最高準則）：AI 交的數字與字原樣組進去。純函式、同一份輸入組出來的一樣。
 
 import type { ContentEntry } from '../../core'
+import { SEGMENT_IDS } from '../../core'
 import type {
   DesignerCatalog, DesignerEffect, DesignerNode, DesignerOption, DesignerOutline, DesignerPlace, DesignerScene, DesignerSettings, DesignerSlot, DesignerSlotReward,
 } from '../../shell/ai/questDesigner'
-import { DESIGNER_EFFECTS } from '../../shell/ai/questDesigner'
+import { DESIGNER_EFFECTS, resolvePlaces } from '../../shell/ai/questDesigner'
 import { uniqueId } from '../world/view'
 
 type Rec = Record<string, unknown>
@@ -73,44 +74,11 @@ function placeOf(p: DesignerPlace): Rec | null {
   }
 }
 
-const NO_PLACE: DesignerPlace = { where: '', id: '', facility: '', floor: 0 }
+/** 真的有限時段：不是空的、也不是六個都有。 */
+export const someTimes = (time: readonly string[] | undefined): boolean => time !== undefined && time.length > 0 && !SEGMENT_IDS.every((s) => time.includes(s))
 
-/** 一個任務點的成人場景裡寫明的對象（臨時對象 $a 之類不算）。 */
-function scenePartners(n: DesignerNode | undefined): string[] {
-  const out: string[] = []
-  const add = (s: DesignerScene | undefined): void => { if (s && s.when !== '' && s.partner !== '' && !s.partner.startsWith('$')) out.push(s.partner) }
-  add(n?.scene)
-  for (const o of n?.options ?? []) add(o.scene)
-  return out
-}
-
-/**
- * 每個任務點最後落在哪裡（QD-7；跟 outline.beats 同順序）：
- * ①大綱寫了地點就照它；②沒寫的沿用它先做完的那一點（after 裡第一個有地點的）、再沒有就沿用上一點；
- * ③還沒有就是綁的人（who 的第一位、再來是場景的對象）所在的地方（where: npc）；都沒有才留空。
- * door 開頭、找上門的人就站在門口：不用先做完什麼（after 空的）、又綁在那個人身上的任務點不綁地點（她已經在這裡，不必再去她平常待的地方找）。
- */
-export function resolvePlaces(outline: DesignerOutline, nodes: readonly DesignerNode[]): DesignerPlace[] {
-  const door = outline.start.kind === 'door' ? outline.start.npc : ''
-  const byKey = new Map<string, DesignerPlace>()
-  const out: DesignerPlace[] = []
-  const has = (p: DesignerPlace | undefined): p is DesignerPlace => p !== undefined && p.where !== ''
-  outline.beats.forEach((b, i) => {
-    let p: DesignerPlace = has(b.at) ? { ...b.at } : { ...NO_PLACE }
-    if (door !== '' && b.at.where === 'npc' && b.at.id === door && b.after.length === 0) p = { ...NO_PLACE }
-    else if (!has(p)) {
-      const from = b.after.map((k) => byKey.get(k)).find(has) ?? (has(out[i - 1]) ? out[i - 1] : undefined)
-      if (from) p = { ...from }
-      else {
-        const who = [...b.who, ...scenePartners(nodes.find((n) => n.key === b.key))].find((x) => typeof x === 'string' && x !== '' && !x.startsWith('$'))
-        if (who) p = { where: 'npc', id: who, facility: '', floor: 0 }
-      }
-    }
-    byKey.set(b.key, p)
-    out.push(p)
-  })
-  return out
-}
+/** 那一區比敵人的範圍低時壓到那一區的等級（v0.1.8 S4）；不用壓就是 undefined（遊戲自己照那一區打，最高到他的範圍）。組裝與目錄（catalog.ts）都用這一條。 */
+export const pressedGrade = (here: number | undefined, low: number | undefined): number | undefined => (here !== undefined && low !== undefined && here < low ? here : undefined)
 
 /** 組裝要看的目錄：區與敵人的等級、街區與要地在哪一區。 */
 export type FoeCatalog = Pick<DesignerCatalog, 'districts' | 'blocks' | 'sites' | 'enemies'>
@@ -176,8 +144,8 @@ export function assembleQuest(
     if (f.foes.length === 0) return null
     const here = catalog && placeGrade(catalog, settings, at)
     const foes = f.foes.map((x) => {
-      const low = catalog?.enemies.find((e) => e.id === x.en)?.grade
-      return { en: x.en, n: x.n, ...(here !== undefined && low !== undefined && here < low ? { grade: here } : {}) }
+      const grade = pressedGrade(here, catalog?.enemies.find((e) => e.id === x.en)?.grade)
+      return { en: x.en, n: x.n, ...(grade !== undefined ? { grade } : {}) }
     })
     return { foes, ...(f.defeat !== '' ? { defeat: f.defeat } : {}) }
   }
@@ -190,7 +158,12 @@ export function assembleQuest(
     const at = placeOf(places[i]!)
     if (at) node.at = at
     const need = b.after.filter((k) => nodeIdOf.has(k))
-    if (need.length > 0) node.requires = { flags: need.map(flagOf) }
+    // 任一個就開的寫 flags_any；時段寫成核心條件 time（六個都有等於不限）
+    const requires: Rec = {
+      ...(need.length > 0 ? { [b.need === 'any' && need.length > 1 ? 'flags_any' : 'flags']: need.map(flagOf) } : {}),
+      ...(someTimes(b.time) ? { time: { segment: [...b.time!] } } : {}),
+    }
+    if (Object.keys(requires).length > 0) node.requires = requires
     if (!d) return node
     if (d.text !== '') node.text = d.text
     if (b.kind === 'choice') {

@@ -190,7 +190,19 @@ export function foesOf(kind: string, size: number, grade: number, faction: strin
 }
 
 // ---- 認真的玩家：每個做得到的選擇各試幾次（骰子換過，不偷看），挑局勢變好最多的 ----
-function rowsHit(run: Any, u: Any, t: Any, w: Any): number { try { return run.hitChance(u, t, w) / 100 } catch { return 0.5 } }
+/** 快取（v0.1.8 T2）：打開時，同一步裡看起來一樣的一對（位置、狀態、武器、遮蔽、用過的次數都沒變）只算一次命中。只影響「認真的玩家」怎麼估局勢，不影響真的擲骰；四人隊快好幾倍。 */
+export const FAST = { on: false }
+const hits = new Map<string, number>()
+let coverKey = ''
+let faces = new Map<Any, string>()
+const face = (u: Any): string => { let f = faces.get(u); if (f === undefined) faces.set(u, f = JSON.stringify([u.id, u.slot, u.wield, u.statuses, u.uses, u.ext, u.wounds])); return f }
+function rowsHit(run: Any, u: Any, t: Any, w: Any): number {
+  if (!FAST.on) { try { return run.hitChance(u, t, w) / 100 } catch { return 0.5 } }
+  const key = `${face(u)}/${face(t)}/${w.id ?? w.name}/${coverKey}`
+  let v = hits.get(key)
+  if (v === undefined) { try { v = run.hitChance(u, t, w) / 100 } catch { v = 0.5 } hits.set(key, v!) }
+  return v!
+}
 /** 一個人每回合大概打多少（對打得到最好的那個目標） */
 function output(run: Any, u: Any, foes: Any[], best: boolean): number {
   if (u.out || !foes.length) return 0
@@ -233,6 +245,7 @@ const useful = (u: Any, p: number): number => { const m = pool({ ...u, hp: u.hp 
 function value(run: Any): number {
   const b = run.battle
   if (b.result) return b.result.outcome === 'win' ? 20 : -20
+  if (FAST.on) { faces = new Map(); coverKey = JSON.stringify([b.cover, b.field, b.overlays, b.round]) }
   const us = Object.values(b.units) as Any[]
   const A = us.filter((u) => u.side === 'ally' && !u.out); const F = us.filter((u) => u.side === 'foe' && !u.out)
   const onA = A.filter((u) => u.slot > 0); const onF = F.filter((u) => u.slot > 0)
@@ -276,6 +289,7 @@ export function smartStep(run: Any, u: Any, state: Any, samples = 3): boolean {
   if (u.uses['sim:steps'] >= 9 && u.uses['sim:round'] === run.battle.round) return false
   if (u.uses['sim:round'] !== run.battle.round) { u.uses['sim:round'] = run.battle.round; u.uses['sim:steps'] = 0 }
   u.uses['sim:steps'] += 1
+  hits.clear()
   const base = value(run)
   const list: Array<{ c: Try; sum: number; ap: number; n: number }> = []
   const tryOne = (x: { c: Try; sum: number; ap: number; n: number }): boolean => {

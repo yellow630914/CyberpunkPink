@@ -145,7 +145,7 @@ npm run preview   # 在本機看建置結果
 
 - **人物詳情**（`TalkDialog`）：認識之後左欄多「你怎麼叫他／他怎麼叫你」兩格（引擎的 `callNamesDraft`，上限 `CALL_MAX`）；送禮多「附一句話」（`note`，上限 `GIFT_NOTE_MAX`）；化身分頁（`scene/AvatarEditor`）多外觀描述（`avatar.text`，上限 `AVATAR_TEXT_MAX`）。玩家寫的字原樣送出，不篩選、不提示。
 - **請教**：拿掉 `peopleView.UNOPENED_ACTIONS` 灰掉的「請教」，`npc_consult` 的 handoff 打開 `TeachPanel`；handoff 帶 `also: ['abilities.tutorOptions']` 時同一頁多列向 NPC 學工藝的課（`training.tutorOptions`／`tutorLesson`）。
-- **診所與修理構裝**：主畫面與家園開診所之前先問 `body.clinicGate()`（開不了就灰掉並寫原因）；站在有 `repair_construct` 的設施上，引擎在格子上列「修理構裝」，打開新的 `RepairDialog`（`repair.rows`／`block`／`fix`，只收現金）。
+- **診所與修理構裝**：主畫面與家園開診所之前先問 `body.clinicGate()`（開不了就灰掉並寫原因）；站在有 `repair_construct` 的設施上，引擎在格子上列「修理構裝」，打開新的 `RepairDialog`（主角與隊上的隊友一人一段：`repair.crew`／`block`／`fix`；格子那一項能不能按問 `repair.entryBlock`；現實收現金、網內付帳戶）。
 - **背包**：藥的詳情多「使用」（`drugView.usable`、`useDraft`）。
 - **成人場景**：行動列列出 `once`、`dress`（`once` 的選項 id 由 `lib/scene/sceneView.ts` 的 `onceInput` 拆成輸入），並列出 `SceneOptions.inserted`（視窗插進來的選項）。
 - **組裝的動手人**：組裝、換零件、拆解、解剖多「動手的人」（`craft/CrewPicker`，主角與隊友，送引擎的 `by`）。
@@ -264,7 +264,7 @@ npm run preview   # 在本機看建置結果
 
 元件只編排：包讀不讀得進來（`parsePackJson`）、有錯的筆（`exportPack`）、哪一筆被剔除與原因（`Game.loadReport`）、存檔對不對得上（`loadReport.save`）都是引擎的，畫面照 stage 與原句列出、不改寫。
 
-- **存放**：`lib/packStore.ts`。玩家的包存在 IndexedDB（資料庫 `cpp-world-packs`、一個 store、一包一筆，key 是包的 id），不進存檔；`PackStorage` 介面有 IndexedDB 版與記憶體版（沒有 IndexedDB 或測試時退回記憶體，畫面說「只放在記憶體」）。偏好（正在編哪個包、開新局勾了哪些包與順序）放 localStorage，讀寫都包 try/catch。任務設計師的草稿另放一個資料庫（`lib/designStore.ts`，`cpp-quest-designs`，一個包一份；SD-2），存什麼、讀不讀得懂是引擎的 `packDraft`、`unpackDraft`；第 2 版起多一張表 `series` 放系列的稿，鍵是［包 id, 系列 id］，一個包可以有好幾份，舊的草稿原樣留著；SD-7，`lib/seriesDraft.ts`、`stores/seriesDesign.ts`，稿的本體是引擎的 `packSeries`、`unpackSeries`；入口暫時由 `lib/seriesGate.ts` 關著。
+- **存放**：`lib/packStore.ts`。玩家的包存在 IndexedDB（資料庫 `cpp-world-packs`、一個 store、一包一筆，key 是包的 id），不進存檔；`PackStorage` 介面有 IndexedDB 版與記憶體版（沒有 IndexedDB 或測試時退回記憶體，畫面說「只放在記憶體」）。偏好（正在編哪個包、開新局勾了哪些包與順序）放 localStorage，讀寫都包 try/catch。任務設計師的草稿另放一個資料庫（`lib/designStore.ts`，`cpp-quest-designs`，一個包一份；SD-2），存什麼、讀不讀得懂是引擎的 `packDraft`、`unpackDraft`；第 2 版起多一張表 `series` 放系列的稿，鍵是［包 id, 系列 id］，一個包可以有好幾份，舊的草稿原樣留著；SD-7，`lib/seriesDraft.ts`、`stores/seriesDesign.ts`，稿的本體是引擎的 `packSeries`、`unpackSeries`。
 - **編輯器**：`stores/editor.ts` 的 `pack` 是正在編的包，`packId` 取代寫死的 `mine`；`load()`（進畫面時讀）、`create`／`rename`／`remove`／`open`、`importText`／`commitImport`（同 id 覆蓋或另存換 id；撞到內建的 id 一律換）、`exported`（`exportPack`）。存下來與還原成內建都會寫回瀏覽器。「匯入與匯出」頁簽是 `components/editor/PackIoPanel.vue`：我的世界包、匯入（檔案或貼上文字；問題照 `parse`／`manifest`／`shape` 列出）、匯出（有錯的筆列出，照樣下載）。
 - **開新局選包**：「世界」頁（`NewGameScreen.vue`）第一列是內建世界（鎖住），底下是瀏覽器裡的包，每列有開關與上移／下移（手機桌機相同，沒做拖曳）、成人標記、「疊在 X 之後」；選完自動跑載入報告（`stores/engine.ts` 的 `previewPacks`：另外建一個引擎試載入，不動現在的這一局），`components/WorldReport.vue` 畫每包的狀態、套了幾筆、剔除的每一筆與原因、警告、輪數。只有按「開始」建新局時才用 `usePacks`（`Game.setPacks`）真的重建世界；進出「世界」頁只更新預覽，進行中的那一局不動（M7-ui-editor-io-fix）；開局帶 `run`（`lib/runId.ts`，`crypto.getRandomValues`）。
 - **失效的項目與讀檔提醒**：`dialogs/PackReportDialog.vue`（對話框 `packs`，讀檔與存檔的對話框裡有入口）顯示引擎現在的載入報告；讀檔之後存檔記的包不見或版本變了，`stores/saves.ts` 提醒一次並打開它。失效的任務線仍在備忘錄的任務日誌。

@@ -136,7 +136,9 @@ function whereIsOld(g: Game, id: string): unknown {
 /** 舊的 cityIds 後半段的條件：整個人 npcOf 出來看。 */
 function derivedOld(g: Game, id: string): boolean {
   const n = npcs.npcOf(g.k, g.state, id)
-  return !!n && n.source === 'fixed' && !!n.home.district && npcs.readNpcs(g.state).rosters[n.home.district]?.built !== true && !n.flags.includes('dead')
+  const s = npcs.readNpcs(g.state)
+  // 認識的、沒有出沒表的人不看名單（v0.1.8 R1）
+  return !!n && n.source === 'fixed' && !!n.home.district && !n.flags.includes('dead') && (s.rosters[n.home.district]?.built !== true || (Object.hasOwn(s.rel, id) && n.haunts.length === 0))
 }
 
 const D_DAY = { time: ['dawn', 'morning', 'noon', 'afternoon'], weight: 2 }

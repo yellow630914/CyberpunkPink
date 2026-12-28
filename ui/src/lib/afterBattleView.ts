@@ -78,13 +78,14 @@ export interface Cell { title: string; rows: Row[]; lines: string[]; /** 那幾�
 
 /**
  * 後果兩格。第一格是這一次接受的話會怎樣（引擎的 accept：委託失敗或繼續、錢最多被拿多少、裝備、同行的人、不演版的每一行結果）；
- * repLoss 是這件委託失敗會扣的街頭信譽（負數；任務線的委託不扣，給 0）。第二格是回退（重來、回到階段、委託失敗）時留下的。inCommission 是引擎的 commissionView 有沒有（人在不在副本裡）。
+ * repLoss 是這件委託失敗會扣的街頭信譽（負數；任務線的委託不扣，給 0）。第二格是回退（重來、回到階段、委託失敗）時留下的。inCommission 是引擎的 commissionView 有沒有（人在不在副本裡）；
+ * quest 是開這一場的任務線的名字（不在副本裡、任務點開的戰鬥）。兩個都不是就沒有這一列。
  */
-export function consequences(v: DefeatViewInfo, inCommission: { name: string } | null, repLoss = 0): { now: Cell; kept: Cell } {
+export function consequences(v: DefeatViewInfo, inCommission: { name: string } | null, repLoss = 0, quest: string | null = null): { now: Cell; kept: Cell } {
   const a = v.accept
   const rows: Row[] = []
   if (inCommission) rows.push(a.fails_commission ? { k: '委託', v: `「${inCommission.name}」算失敗`, tone: 'bad' } : { k: '委託', v: `「${inCommission.name}」繼續`, tone: 'ok' })
-  else rows.push({ k: '委託', v: a.fails_commission ? '不在委託裡（事件算失敗）' : '不在委託裡' })
+  else if (quest !== null) rows.push({ k: '任務', v: `「${quest}」這一步沒做成`, tone: 'bad' })
   // 委託失敗扣的街頭信譽：回到進副本之前之後才扣，不會被收回（v0.1.7 E-12b）
   if (inCommission && a.fails_commission && repLoss < 0) rows.push({ k: '街頭信譽', v: `−${Math.abs(repLoss)}`, tone: 'bad' })
   rows.push({ k: '現金', v: a.money_max > 0 ? `最多被拿 ${fmt(a.money_max)}` : '不會被拿' })

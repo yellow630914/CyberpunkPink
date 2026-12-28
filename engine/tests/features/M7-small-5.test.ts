@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, Game, GameState, Kernel, Launch, Origin, Report, ReportDraft } from '../../src'
-import { SINK_FLOOR_STAT, SINK_WEEKLY_STAT, attachActivityEnd, effectCtx, endActivity, isRecord, thenOf, toMinutes } from '../../src'
+import { SINK_FLOOR_STAT, SINK_WEEKLY_STAT, attachActivityEnd, effectCtx, endActivity, isRecord, openExt, thenOf, toMinutes } from '../../src'
 import { applyGate } from '../../src/shell/ai/eventGate'
 import { characterFeature } from '../../src/features/character'
 import { deckFeature } from '../../src/features/deck'
@@ -580,6 +580,7 @@ describe('不變式 2635：start_commission 的 on_done：跟著委託存，成�
     const g = fixerGame()
     pushOffer(g, 'o_push')
     g.commit(accept(g.k, g.state, { id: 'o_push', fixer: 'fx_a' }, { pay: 'cash' }))
+    openExt(g.state, 'fixer')
     const f = g.state.ext.fixer as { jobs: Array<{ on_done?: Rec[] }> }
     f.jobs[0]!.on_done = [{ kind: 'flag' }] // 壞掉的（例如舊存檔）
     g.commit(go(g.k, g.state, 'o_push'))

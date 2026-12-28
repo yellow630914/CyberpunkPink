@@ -21,7 +21,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
 
 <template>
   <span class="ml" :class="{ spent: item.spent }" :data-material="item.ref" :data-spent="item.spent || undefined">
-    <span class="kc">
+    <span class="tcs">
       <i v-for="t in item.types" :key="t" class="tc" :style="{ '--c': TYPE_COLOR[t as MediaType] ?? 'var(--ink-3)' }">{{ typeName(t) }}</i>
     </span>
     <span class="grow">
@@ -44,8 +44,8 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
 <style scoped>
 .ml { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 1; }
 .ml.spent { opacity: .45; }
-.kc { display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
-.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); text-align: center; white-space: nowrap; }
+.tcs { display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
+.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--on-chip); text-align: center; white-space: nowrap; }
 .grow { flex: 1; min-width: 0; display: grid; }
 .grow b { overflow-wrap: anywhere; }
 .grow small { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--ink-3); font-size: var(--fs-xs); }

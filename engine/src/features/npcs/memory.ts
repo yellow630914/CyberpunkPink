@@ -10,7 +10,7 @@
 // 玩家的操作（手動加、改寫與調星等、釘選、刪除）是報告 npc.memory。
 
 import type { Change, Effect, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, isRecord, isSafeInt, isValidTime, toMinutes } from '../../core'
+import { ActionBlocked, NET_TAG, PLAIN_NAMES, clone, isRecord, isSafeInt, isValidTime, nameSaid, toMinutes } from '../../core'
 import type { MemoryRules } from './lifeRules'
 import { lifeRules } from './lifeRules'
 import type { Memory, MemoryMerge, MemoryWhere } from './model'
@@ -75,7 +75,8 @@ function scoreOf(rules: MemoryRules, now: number, m: Memory, who: ReadonlySet<st
     + (m.weight === 3 ? s.lasting : m.weight === 2 ? s.important : s.daily) + (age <= 3 ? s.within3 : age <= 10 ? s.within10 : 0)
 }
 
-/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。照話裡先提到的在前。只是字串比對，不猜意圖。 */
+/** 話裡提到的認識的人（id）：全名、玩家叫他的稱呼、名字最後兩個字（白鷺千早 → 千早）、「・」隔開的每一段。照話裡先提到的在前。只是字串比對，不猜意圖。
+ * 名字就是平常說話的字詞的人（「大家」）要加引號才算（核心的 nameSaid），也不拿最後兩個字比（「都可以」不認「可以」）。 */
 export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: string | undefined): string[] {
   if (!text) return []
   const out: Array<{ id: string; at: number }> = []
@@ -87,8 +88,8 @@ export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: 
     // 內容把本名寫在身分裡的人（親衛隊長：「……名叫鐵板」）
     const called = typeof npc?.occupation === 'string' ? /名叫([^，。、；（]{2,6})/.exec(npc.occupation)?.[1] : undefined
     const chars = [...name]
-    const words = [name, npc?.nick, r.call_them, called, ...(chars.length >= 3 ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
-    const at = words.flatMap((w) => (typeof w === 'string' && w.trim() !== '' && text.includes(w) ? [text.indexOf(w)] : []))
+    const words = [name, npc?.nick, r.call_them, called, ...(chars.length >= 3 && !PLAIN_NAMES.has(name) ? [chars.slice(-2).join('')] : []), ...name.split(/[・·\s]+/).filter((x) => [...x].length >= 2)]
+    const at = words.flatMap((w) => (typeof w === 'string' && w.trim() !== '' && nameSaid(text, w) ? [text.indexOf(w)] : []))
     if (at.length > 0) out.push({ id, at: Math.min(...at) })
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.id)
@@ -315,21 +316,38 @@ const withParty = (draft: ReportDraft): boolean =>
   draft.kind === 'combat' || draft.kind === 'netrun' || draft.kind === 'broadcast' || (draft.kind === 'gig' && draft.action !== undefined && !draft.action.startsWith('fixer.'))
 
 /** 網內的事（潛入、竄網、內海的戰鬥、人在內海時做的別的事）：看報告自己與進行中的活動。 */
-const NET_ACTS = ['dive', 'netrun', 'face.net']
+const NET_RUNS = ['netrun', 'face.net']
+const NET_ACTS = ['dive', ...NET_RUNS]
 const inNetNow = (k: Pick<Kernel, 'activity'> | undefined, state: GameState): boolean => k?.activity.active(state).some((a) => NET_ACTS.includes(a.kind)) ?? false
 const netDraft = (k: Pick<Kernel, 'activity'> | undefined, state: GameState, draft: ReportDraft): boolean =>
   draft.kind === 'netrun' || draft.location.subnet !== undefined || draft.timeline.some((b) => b.layer === 'net') || inNetNow(k, state)
 /** 沒有橋的人進不了內海（actor.ext.bridge 明寫 null；沒寫的當有）。 */
 export const bridgeless = (state: Pick<GameState, 'actors'>, id: string): boolean => state.actors[id]?.ext.bridge === null
-/** 隊友留在艙外：主角在內海，他沒有橋。 */
-export const mateOutside = (k: Pick<Kernel, 'activity'>, state: GameState, id: string): boolean => state.party.includes(id) && bridgeless(state, id) && inNetNow(k, state)
+/** 這份草稿帶著的整局資料套上去之後的樣子（唯讀地看；潛入那一步，這一趟還寫在草稿裡）。 */
+const withDraft = (state: GameState, draft: ReportDraft): GameState => {
+  const own = draft.changes.flatMap((c) => (c.op === 'ext' && typeof c.key === 'string' && c.value !== undefined ? [[c.key, c.value] as const] : []))
+  return own.length === 0 ? state : { ...state, ext: { ...state.ext, ...Object.fromEntries(own) } }
+}
+/**
+ * 隊上的人沒跟進內海：沒有橋，或正在走的這一趟沒有他（委託的內海面只有有橋、有甲板的人進去）。
+ * 誰進去了問檢定的標籤 net（netrun 照這一趟的人掛的），和寫正文的 staysOut（shell/ai/people.ts）同一個意思。
+ */
+const staysOut = (k: Pick<Kernel, 'activity' | 'stats'> | undefined, state: GameState, id: string, draft?: ReportDraft): boolean => {
+  if (bridgeless(state, id)) return true
+  if (!k || id === state.pc || !state.party.includes(id)) return false
+  const running = (s: GameState): boolean => k.activity.active(s).some((a) => NET_RUNS.includes(a.kind))
+  const at = running(state) || !draft ? state : withDraft(state, draft)
+  return running(at) && !k.stats.checkTags(at, id, { attr: 'resolve', tags: [] }).includes(NET_TAG)
+}
+/** 隊友留在艙外：主角在內海，他沒有跟進來。 */
+export const mateOutside = (k: Pick<Kernel, 'activity' | 'stats'>, state: GameState, id: string): boolean => state.party.includes(id) && inNetNow(k, state) && staysOut(k, state, id)
 
 /** 變更裡帶著對方是誰（npc）的：認識一個人、接案與入帳的中間人。 */
 const NPC_OPS = ['npcs.meet', 'fixer.take', 'fixer.settle']
 const PAYOUT = 'fixer.payout'
 
-/** 這份報告碰到的人：一起做這件事的隊友（withParty）、報告寫明的隊伍、報告裡出現而且已經有關係條目的人（含這份報告才認識的）、親密度有變的人。不含主角。網內的事不含沒有橋的隊友（人在艙外）。 */
-export function participantsOf(state: GameState, draft: ReportDraft, k?: Pick<Kernel, 'activity'>): string[] {
+/** 這份報告碰到的人：一起做這件事的隊友（withParty）、報告寫明的隊伍、報告裡出現而且已經有關係條目的人（含這份報告才認識的）、親密度有變的人。不含主角。網內的事不含沒跟進去的隊友（人在艙外；staysOut）。 */
+export function participantsOf(state: GameState, draft: ReportDraft, k?: Pick<Kernel, 'activity' | 'stats'>): string[] {
   const seen = new Set<string>()
   const add = (v: unknown): void => {
     if (typeof v === 'string' && v) seen.add(v)
@@ -349,7 +367,7 @@ export function participantsOf(state: GameState, draft: ReportDraft, k?: Pick<Ke
   }
   for (const c of draft.changes) if (NPC_OPS.includes(c.op)) see(c.npc)
   const inNet = netDraft(k, state, draft)
-  const came = (id: string): boolean => !(inNet && bridgeless(state, id))
+  const came = (id: string): boolean => !(inNet && staysOut(k, state, id, draft))
   if (withParty(draft)) for (const id of state.party) if (came(id)) add(id)
   for (const p of draft.party) if (came(p.id)) add(p.id)
   for (const id of appear) if (knows(state, id) || draft.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)) add(id)
@@ -516,7 +534,7 @@ export function memoryChanges(k: Kernel, state: GameState, draft: ReportDraft): 
     const met = (id: string): boolean => knows(state, id) || draft.changes.some((c) => c.op === 'npcs.meet' && c.npc === id)
     people.push(...[...new Set([...castOf(k, state, draft), ...(step?.owners ?? [])])].filter((id) => id !== state.pc && !people.includes(id) && met(id)))
     people.sort()
-    beside = state.party.filter((id) => id !== state.pc && !people.includes(id) && !(bridgeless(state, id) && netDraft(k, state, draft)))
+    beside = state.party.filter((id) => id !== state.pc && !people.includes(id) && !(netDraft(k, state, draft) && staysOut(k, state, id, draft)))
     // 看不出是哪一件事的（結果只有「預付四成。」）：補上任務點與線的名字
     if (step && !text.includes(step.node ?? step.title)) text = clip(`${step.node ? `${step.node}（${step.title}）` : step.title}：${text}`, rules.text_max)
   }

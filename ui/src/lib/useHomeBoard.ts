@@ -2,10 +2,10 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { CellView, MapObject, MapToken, MapArea } from '../components/GridMap.vue'
 import { pressE, type HereOption } from './here'
-import { failText, lifeDialogOf, sleepChoices } from './lifeView'
+import { failText, lifeDialogOf, restReportOf, sleepChoices } from './lifeView'
 import { footOf, furnIcon, homeCellOf, roomTint, useOptions } from './homeView'
 import { gridTokens } from './peopleView'
-import { lastReport, useEngine } from '../stores/engine'
+import { ownReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { Point } from '../data/types'
 import { isTouch } from './breakpoints'
@@ -146,7 +146,7 @@ async function putDown(at: Point) {
   const req = placeReq(p, at)
   const r = p.kind === 'move' ? await e.home.move(req as never) : await e.home.place(req)
   if (r.status !== 'applied') { lastReason.value = r.reason ?? '放不下。'; ui.toast(lastReason.value, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? `${p.name}擺好了。`)
+  ui.toast(ownReport(r)?.outcome.summary ?? `${p.name}擺好了。`)
   lastReason.value = null
   placing.value = null
 }
@@ -229,7 +229,7 @@ async function sleepInBed(hours?: number) {
   const r = await e.rest.sleep('home', undefined, hours)
   const why = failText(r, '現在睡不了。')
   if (why) ui.toast(why, 'warn')
-  else ui.toast(lastReport(r)?.outcome.summary ?? '睡了一覺。')
+  else ui.toast((restReportOf(r.reports) ?? ownReport(r))?.outcome.summary ?? '睡了一覺。')
 }
 /** 沒有地圖時的「整理」：切到擺設、打開家具分頁；不判斷任何規則 */
 function tidy() { mode.value = 'build'; sideTab.value = 'bag' }
@@ -259,11 +259,19 @@ function runUse(id: string) {
     case 'dive': if (e.net.view()) void router.push('/subnet'); else ui.openRoot('dive'); break
   }
 }
+/** 任務線的項目（引擎列在這一格的）：開它，擋下顯示引擎的原因；和街上同一個入口 */
+async function openQuest(id: string) {
+  const q = e.quest.useOf(id)
+  if (q?.kind !== 'open') return
+  const r = await e.quest.open(q.quest, q.node)
+  if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
+}
 const hereOpts = computed<HereOption[]>(() => {
   if (mode.value !== 'walk' || !inside.value || !grid.value) return []
   const out: HereOption[] = []
   for (const u of grid.value.here.uses) {
     if (u.id === 'home.exit') out.push({ id: u.id, name: u.name, reason: u.block, exit: true, run: () => { void exitHome() } })
+    else if (e.quest.useOf(u.id)?.kind === 'open') out.push({ id: u.id, name: u.name, reason: u.block, run: () => { void openQuest(u.id) } })
     else { const d = lifeDialogOf(u.id); if (d) out.push({ id: u.id, name: u.name, reason: u.block, run: () => ui.openRoot(d.name, d.props) }) }
   }
   // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設 4、6、8 小時，預設的排第一、E 做它）

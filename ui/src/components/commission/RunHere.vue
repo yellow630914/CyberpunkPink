@@ -149,6 +149,6 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
 .link { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
 .link small { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-fine); }
 .link.used { opacity: .55; }
-.kc { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 4px; color: var(--bg); background: var(--ap); }
+.kc { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 4px; color: var(--on-chip); background: var(--ap); }
 .kc.mint { background: var(--ram); } .kc.violet { background: var(--ep); } .kc.gold { background: var(--ap); } .kc.warn { background: var(--warn); }
 </style>

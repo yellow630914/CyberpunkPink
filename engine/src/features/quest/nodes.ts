@@ -3,7 +3,7 @@
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
 import type { ActorId, BattleEntryBlock, BattleEntryOpts, Condition, ContentEntry, Effect, GameState, Kernel } from '../../core'
-import { NO_BRIDGE_LACK, battleEntrants, effectCtx, entryWho, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, netBurnLeft, placeMatch, tagsAllowed } from '../../core'
+import { NO_BRIDGE_LACK, battleEntrants, effectCtx, entryWho, gridHere, instanceDef, isFacilityMapKind, isHomeMapKind, isRecord, isStreetMapKind, netBurnLeft, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -72,6 +72,8 @@ const textList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isText) 
  * 讀任務點時補上這個寫法（只有 hereMatches 認得；whereOf 查不到種類，日誌與標記照舊當作沒寫在哪）；內容資料不動，載入檢查讀的是原本的。
  */
 export const DOOR_PLACE = 'rogue_door'
+/** 只在自己的住處做得了（requires.at_home）、沒寫 at 的任務點：站在門口的街上照舊能做，進了家裡也能做（v0.1.8 G9 乙 6）。和 DOOR_PLACE 同一個做法：讀的時候補，只有 hereMatches 認得。 */
+export const HOME_PLACE = 'own_home'
 /** 要開委託副本的步驟不補：副本的現實面要身體在場，意識在網內開不成，照舊只在街上。 */
 const opensCommission = (n: Raw): boolean => n.kind === 'commission' || (Array.isArray(n.options) && n.options.some((o) => isRecord(o) && o.commission !== undefined))
 const DOORS_BY_ENTRY = new WeakMap<object, Raw[]>()
@@ -80,10 +82,16 @@ const DOORS_BY_ENTRY = new WeakMap<object, Raw[]>()
 export function nodeList(entry: QuestEntry): Raw[] {
   if (!Array.isArray(entry.nodes)) return []
   const start = isRecord(entry.start) ? entry.start : null
-  if (start?.kind !== 'rogue' || !isText(start.rogue)) return entry.nodes.filter(isRecord)
+  const rogue = start?.kind === 'rogue' && isText(start.rogue) ? start.rogue : null
   // 補過的要是同一個物件（compiledNode 照任務點物件快取）
   let list = DOORS_BY_ENTRY.get(entry.nodes)
-  if (!list) DOORS_BY_ENTRY.set(entry.nodes, (list = entry.nodes.filter(isRecord).map((n) => (n.at === undefined && !opensCommission(n) ? { ...n, at: { where: DOOR_PLACE, rogue: start.rogue } } : n))))
+  if (!list) {
+    DOORS_BY_ENTRY.set(entry.nodes, (list = entry.nodes.filter(isRecord).map((n) => {
+      if (n.at !== undefined || opensCommission(n)) return n
+      if (rogue !== null) return { ...n, at: { where: DOOR_PLACE, rogue } }
+      return isRecord(n.requires) && n.requires.at_home !== undefined ? { ...n, at: { where: HOME_PLACE } } : n
+    })))
+  }
   return list
 }
 export const findNode = (entry: QuestEntry, id: string): Raw | undefined => nodeList(entry).find((n) => n.id === id)
@@ -292,6 +300,7 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
   const street = mapKind === null || isStreetMapKind(mapKind) || isFacilityMapKind(mapKind)
   if (at === undefined) return street
   if (!isRecord(at)) return false
+  if (at.where === HOME_PLACE) return street || isHomeMapKind(mapKind)
   if (at.where === DOOR_PLACE) return street || gridHere(k, state)?.map.sheets.some((sh) => (sh.cells ?? []).some((c) => (c as unknown as Raw).rogue_door === at.rogue)) === true
   if (at.where === 'npc') {
     const npc = typeof at.npc === 'string' ? at.npc : ''

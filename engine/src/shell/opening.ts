@@ -108,6 +108,8 @@ export function openingInputOf(k: Kernel, state: GameState, covered: readonly Re
     at: anchor.id,
     ...storyPart(parts.story),
     ...(cast.length > 0 ? { cast: [...new Set(cast)] } : {}),
+    // 開場都在現實：之後在內海裡重寫，隊友照樣不算留在外面（v0.1.8 R1）
+    ...(state.party.some((id) => id !== state.pc) ? { outside: [] } : {}),
     ...bystandersPart(bystandersFor(k, state, [...ids, ...state.party])),
   }
 }

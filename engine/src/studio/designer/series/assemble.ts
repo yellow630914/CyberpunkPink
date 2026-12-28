@@ -11,7 +11,7 @@ import type { SeriesEventDraft, SeriesOption, SeriesPlanItem } from '../../../sh
 import { SERIES_NEW_PERSON, optionCost } from '../../../shell/ai/seriesDesigner'
 import type { WorldView } from '../../world/types'
 import { findEntry, takenIds, uniqueId, winnerOf } from '../../world/view'
-import { assembleQuest, effectOf } from '../assemble'
+import { assembleQuest, effectOf, someTimes } from '../assemble'
 import type { QuestDesign } from '../types'
 import { isReady, itemOf, itemsOf, linkOf, own, swapId } from './common'
 import { newPersonOf, personEntry } from './person'
@@ -116,6 +116,8 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
   }
 
   const eventEntry = (x: SeriesPlanItem, draft: SeriesEventDraft): ContentEntry => {
+    // 照線索遇到的只有一次機會：不限時段，也沒有「先不要」
+    const once = x.moment === 'lead'
     const cast: Rec[] = [...new Set(x.who)].map((npc, i) => ({ role: 'abcdefgh'[i], npc }))
     /** 場景的對象是哪一位；不在登場的人裡就補一位（沒有指名的，同一種性別算同一位）。 */
     const roleOf = (s: DesignerScene): unknown => {
@@ -130,6 +132,8 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
       ...effects.map(effectOf), { kind: 'flag', key: flagOf(x.key), value: true }, { kind: 'flag', key: flagOf(x.key, side), value: true }, ...cluesOf(x.key, side),
     ]
     const optionOf = (o: SeriesOption, i: number): Rec => {
+      // 先不要：不立旗標、不揭線索。事件還開著，過了那一組的 repeat_days 再從隨機池遇到（和「做別的」同一條路）
+      if (o.later === true && !once) return { id: `o${i + 1}`, text: o.text, outcomes: { any: [] } }
       const checked = o.check.skill !== '', cost = optionCost(o)
       return {
         id: `o${i + 1}`, text: o.text,
@@ -142,7 +146,7 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
     }
     const options = draft.options.map(optionOf)
     return {
-      id: idOf(x.key), name: x.title, ...momentOf(x),
+      id: idOf(x.key), name: x.title, ...momentOf(x), ...(!once && someTimes(x.time) ? { when: { time: [...x.time!] } } : {}),
       requires: { kind: 'all', of: [{ kind: 'not', of: flag(x.key) }, ...conditionsOf(x)] },
       guarantee_once: true, weight: SERIES_EVENT_WEIGHT,
       ...(cast.length > 0 ? { cast } : {}), text: draft.text, options, ...(adult ? { tags: [...d.settings.tags] } : {}),

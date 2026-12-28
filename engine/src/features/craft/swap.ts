@@ -18,7 +18,7 @@ import { difficultyOf, oddsOf, payPool, refOfStack, skillFor, slotOf, workshopOf
 import type { StockStack } from './stock'
 import { stockStacks, stockTakeChanges } from './stock'
 import type { CraftRules, Pool } from './model'
-import { BENCH_STAT, MAKER_NAME, OFF_BENCH_PENALTY, OFF_BENCH_TAG, SWAP_ACTION, craftHere, craftRules, homeInstalled, homeWorkroom, workbenchHere } from './model'
+import { BENCH_STAT, MAKER_NAME, OFF_BENCH_PENALTY, OFF_BENCH_TAG, SWAP_ACTION, craftHere, craftRules, craftShut, homeInstalled, homeWorkroom, workbenchHere } from './model'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, needsUid, partsByType, productStack, toPartsRecord, usedPartChange, wornUid } from './parts'
 import { quirkPool } from './assemble'
 
@@ -175,8 +175,11 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
       const b = byBlock(state, by)
       if (b) problems.push(b)
     }
-    if (!workbenchHere(k, state, rules) && !offBenchOf(k, state, by, maker)) problems.push(homeInstalled(k) ? '換零件要在有工作間的住處（擺了工作台）或有工作台的店面。' : '換零件要在有工作台的住處（二級以上）或有工作台的店面。')
-  } else if (craftHere(k, state)?.by !== 'shop') problems.push(`這裡沒有${MAKER_NAME.shop}。`)
+    if (!workbenchHere(k, state, rules) && !offBenchOf(k, state, by, maker)) problems.push(craftShut(k, state) ?? (homeInstalled(k) ? '換零件要在有工作間的住處（擺了工作台）或有工作台的店面。' : '換零件要在有工作台的住處（二級以上）或有工作台的店面。'))
+  } else {
+    const no = craftHere(k, state)?.by !== 'shop' ? `這裡沒有${MAKER_NAME.shop}。` : craftShut(k, state)
+    if (no) problems.push(no)
+  }
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
   const held = itemBlock(k, state, { actor: state.pc, item: stack.id, uid: o.uid, use: 'craft' })

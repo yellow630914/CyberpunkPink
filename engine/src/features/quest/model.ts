@@ -6,7 +6,7 @@
 // 旗標在 state.flags（鍵 story:<名稱>）、計數器在 state.counters（鍵 story:<id>），不在這裡。
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
-import { REP_TIER_MIN, clone, isRecord, isSafeInt, toMinutes } from '../../core'
+import { REP_TIER_MIN, clone, isRecord, isSafeInt, peekSealed, toMinutes } from '../../core'
 
 export const OWNER = 'quest'
 export const EXT = 'quest'
@@ -384,8 +384,10 @@ export function readStore(state: Pick<GameState, 'ext'>): QuestStore {
 /** 一個還沒有任何進度的存檔讀出來的空進度：唯讀共用，不可以改。 */
 const EMPTY: QuestStore = Object.freeze(emptyStore()) as QuestStore
 
-/** 唯讀的讀法（視圖用）：沒有 ext.quest 就回共用的空進度；有的話照 readStore 清過。 */
-export const peekStore = (state: Pick<GameState, 'ext'>): QuestStore => (state.ext[EXT] === undefined ? EMPTY : readStore(state))
+const peekRead = peekSealed(EXT, readStore)
+
+/** 唯讀的讀法（視圖用）：沒有 ext.quest 就回共用的空進度；有的話照 readStore 清過，同一份進度只清一次（ext.quest 是凍結共用的；dev/adr/0146）。不可以改。 */
+export const peekStore = (state: Pick<GameState, 'ext'>): QuestStore => (state.ext[EXT] === undefined ? EMPTY : peekRead(state))
 
 /** 把進度寫回的變更（核心的 ext 變更整份換掉）。 */
 export const storeChange = (store: QuestStore): { op: 'ext'; key: string; value: QuestStore } => ({ op: 'ext', key: EXT, value: store })

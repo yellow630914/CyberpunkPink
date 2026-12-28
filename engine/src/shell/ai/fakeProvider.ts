@@ -1,7 +1,7 @@
 // L7 外殼：假的 AI 服務商（dev/test-harness.md 第 3 節）。和真的服務商同一個介面。
 //
 // - 劇本模式：照測試給的回應依序回傳（可以分任務各一串）。
-// - 自動模式：劇本用完（或沒有劇本）時，照請求裡的 <input> 自己回一份合格的回應。介面在沒有金鑰時就接這個。
+// - 自動模式：劇本用完（或沒有劇本）時，照請求裡的 <input> 與各段自己回一份合格的回應。介面在沒有金鑰時就接這個。
 // - 對抗模式：adversarial() 把一份合格的回應弄壞：壞掉的 JSON、超出上限的數值、不存在的 id、少欄位、多欄位、
 //   拒絕、逾時、串流中斷、asked 對不上、少交 <covered>。
 // - 記錄每一次收到的請求，讓測試檢查請求裡有沒有 <results>、<previous_error> 等。
@@ -85,6 +85,61 @@ export function requestReport<T = Record<string, unknown>>(req: AiRequest): T {
   }
 }
 
+/** 一行一筆「<id>：…」的段落（<people>、<cast>、<touched>、<limits>）：id 與冒號後面的字。「（沒有）」那一句不算。 */
+function idRows(req: AiRequest, tag: string): Array<{ id: string; rest: string }> {
+  return (sectionOf(req, tag) ?? '').split('\n').flatMap((l) => {
+    const at = l.indexOf('：')
+    return at > 0 && !l.startsWith('（') ? [{ id: l.slice(0, at), rest: l.slice(at + 1) }] : []
+  })
+}
+
+/** 文字槽每一欄的限制，從 <limits> 讀回來（limitsText 的寫法；v0.1.8 甲 2 起 <input> 不再放第二份）。 */
+export function sentLimits(req: AiRequest): Record<string, { max: number; lines?: [number, number] }> {
+  return Object.fromEntries(idRows(req, 'limits').map(({ id, rest }) => {
+    const many = /^(\d+)(?:～(\d+))? 句（字串陣列），每句不超過 (\d+) 字$/.exec(rest)
+    if (many) return [id, { max: Number(many[3]), lines: [Number(many[1]), Number(many[2] ?? many[1])] as [number, number] }]
+    return [id, { max: Number(/不超過 (\d+) 字$/.exec(rest)?.[1] ?? 0) }]
+  }))
+}
+
+/** 判讀每一欄要挑幾個、可以挑哪些，從 <fields> 讀回來（fieldsText 的寫法）。 */
+export function intentFieldsOf(req: AiRequest): Record<string, { min: number; max: number; from: Array<{ id: string }> }> {
+  const out: Record<string, { min: number; max: number; from: Array<{ id: string }> }> = {}
+  let now: (typeof out)[string] | undefined
+  for (const l of (sectionOf(req, 'fields') ?? '').split('\n')) {
+    const head = /^([^（]+)（.*；挑 (\d+)(?:～(\d+))? 個）$/.exec(l)
+    if (head) now = out[head[1]!] = { min: Number(head[2]), max: Number(head[3] ?? head[2]), from: [] }
+    else if (now && l.startsWith('- ')) now.from.push({ id: l.slice(2).split('：')[0]! })
+  }
+  return out
+}
+
+/** 填表任務每一欄的種類、範圍與清單，從 <fields> 讀回來（formFieldsText 的寫法；幾列的那一欄，列裡的欄縮兩格）。 */
+export function formFieldsOf(req: AiRequest): Record<string, FakeFormField> {
+  const out: Record<string, FakeFormField> = {}
+  let rows: Extract<FakeFormField, { type: 'rows' }> | undefined
+  let pick: FakeFormLeaf | undefined
+  for (const raw of (sectionOf(req, 'fields') ?? '').split('\n')) {
+    const inner = raw.startsWith('  ')
+    const l = inner ? raw.slice(2) : raw
+    if (pick && l.startsWith('- ')) { pick.from!.push({ id: l.slice(2).split('：')[0]! }); continue }
+    const key = /^([^（]+)（.*）$/.exec(l)?.[1]
+    if (key === undefined) continue
+    const many = /；(\d+)(?:～(\d+))? 列，每一列是一個物件，欄位如下）$/.exec(l)
+    if (many && !inner) { rows = { type: 'rows', min: Number(many[1]), max: Number(many[2] ?? many[1]), of: {} }; out[key] = rows; pick = undefined; continue }
+    const from = /；從清單挑 (\d+)(?:～(\d+))? 個，交 id 的陣列）$/.exec(l)
+    const int = /；(-?\d+)～(-?\d+) 的整數）$/.exec(l)
+    const lines = /；(\d+)(?:～(\d+))? 句，字串陣列，每句不超過 (\d+) 字/.exec(l)
+    const leaf: FakeFormLeaf = from ? { type: 'pick', min: Number(from[1]), max: Number(from[2] ?? from[1]), from: [] }
+      : int ? { type: 'int', min: Number(int[1]), max: Number(int[2]) }
+        : { type: 'text', max: Number((lines ? lines[3] : /不超過 (\d+) 字/.exec(l)?.[1]) ?? 0), ...(lines ? { lines: [Number(lines[1]), Number(lines[2] ?? lines[1])] as [number, number] } : {}) }
+    pick = from ? leaf : undefined
+    if (inner && rows) rows.of[key] = leaf
+    else out[key] = leaf
+  }
+  return out
+}
+
 /**
  * 分鏡的自動回應（0ek-E：請求是文字）：<input> 的「[n] 」數出段數、「- id: …｜…｜主角／其他人」取可以登場的人（<rules> 有第一人稱鏡頭時不放主角，最多兩個）；
  * 重新分鏡（<task> 以「玩家要改一張」開頭）交一張不帶 after 的；玩家指定位置的照那幾個位置各一張；自動的照「1～N 個」（沒有寫是一張）畫最後那幾段。
@@ -151,44 +206,44 @@ export function goodReply(req: AiRequest): FakeReply {
       return { json: { enter: true, nature, ...(input.fixed?.goal ? { goal: input.fixed.goal } : {}), reason: '（假的服務商）照情境進場景。', ...(input.fixed?.circles ? { circles: input.fixed.circles } : {}) } }
     }
     case 'scene_turn': {
-      const pick = ((input.legal as Array<Record<string, unknown>>) ?? []).find((m) => m.kind === 'tease' || m.kind === 'dominate' || m.kind === 'yield')
+      const pick = (JSON.parse(sectionOf(req, 'legal') ?? '[]') as Array<Record<string, unknown>>).find((m) => m.kind === 'tease' || m.kind === 'dominate' || m.kind === 'yield')
       return { json: { moves: pick ? [{ kind: pick.kind, ...(typeof pick.target === 'string' ? { target: pick.target } : {}) }] : [], line: `（假的服務商）${input.actor?.name ?? '他'}靠了過來。` } }
     }
     case 'scene_talk':
-      return { json: { fit: 3, ...(input.scene?.goal ? { goal: 5 } : {}), agree: true, reason: '（假的服務商）這句話說到了心裡。' } }
+      return { json: { fit: 3, ...((JSON.parse(sectionOf(req, 'scene') ?? '{}') as { goal?: unknown }).goal ? { goal: 5 } : {}), agree: true, reason: '（假的服務商）這句話說到了心裡。' } }
     case 'sex_record':
-      return { json: { records: ((input.people as Array<{ id: string; name: string }>) ?? []).map((p) => ({ with: p.id, kind: input.nature, note: `（假的服務商）和${p.name}的這一場。` })) } }
+      return { json: { records: idRows(req, 'people').map((p) => ({ with: p.id, kind: input.nature, note: `（假的服務商）和${p.rest}的這一場。` })) } }
     case 'sink':
       return { json: { kind: input.rule.kind, amount: input.rule.amount, reason: '（假的服務商）照規則。' } }
     case 'tendency':
-      return { json: { tags: ((input.touched as Array<{ id: string }>) ?? []).map((t) => t.id) } }
+      return { json: { tags: idRows(req, 'touched').map((t) => t.id) } }
     // 未登錄零件（M4-core-part-ai）：名字是「測試件」加流水號的國字（流水號取 <input>.id 裡的數字，每一件不同），說明與怪癖各一句、沒有數字
     case 'design_part': {
       const n = Number(/\d+/.exec(String(input.id ?? ''))?.[0] ?? 0)
-      return { json: { name: `測試件${kanji(n)}`, desc: '（假的服務商）一件合規的測試零件。', quirk: input.quirk ? '（假的服務商）它偶爾會自己嗡嗡作響。' : '' } }
+      return { json: { name: `測試件${kanji(n)}`, desc: '（假的服務商）一件合規的測試零件。', quirk: (sectionOf(req, 'frame') ?? '').includes('\n怪癖的種類：沒有') ? '' : '（假的服務商）它偶爾會自己嗡嗡作響。' } }
     }
     // 判讀與文字槽（M5-core-ai）：intent 每一欄挑清單的第一個（那一欄要挑 min 個就挑前 min 個）；text 每一欄回一句固定的字（有 lines 的欄回 lines 下限那麼多句、至少 1 句，上限是 0 就是 0 句），不超過上限
     case 'intent': {
-      const fields = (input.fields ?? {}) as Record<string, { min: number; max: number; from: Array<{ id: string }> }>
+      const fields = intentFieldsOf(req)
       return { json: { picks: Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.from.slice(0, Math.min(f.max, Math.max(f.min, 1))).map((o) => o.id)])) } }
     }
     case 'text': {
-      const limits = (input.limits ?? {}) as Record<string, { max: number; lines?: [number, number] }>
+      const limits = sentLimits(req)
       const say = (max: number, n = 0): string => `${AUTO_TEXT}${n || ''}`.slice(0, max)
       return { json: Object.fromEntries(Object.entries(limits).map(([k, l]) => [k, l.lines ? Array.from({ length: Math.min(l.lines[1], Math.max(1, l.lines[0])) }, (_, i) => say(l.max, i + 1)) : say(l.max)])) }
     }
     // 一般的鏈（M7-ai-wiring）：交空的清單（什麼都不記；要測變化的用劇本）
     case 'relate':
-      return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : { items: [] } }
+      return { json: { items: sectionOf(req, 'settle') === null ? [] : idRows(req, 'cast').map((c) => { const r = /變化的範圍 (-?\d+)～(-?\d+)$/.exec(c.rest); return { id: c.id, amount: Math.round((Number(r?.[1] ?? 0) + Number(r?.[2] ?? 0)) / 2) } }) } }
     // 生圖的預處理與分鏡（M7-image-core）
     // 0ek-E：預處理照寫法交（MOSS 版面的寫法交一份最小的版面 JSON）；分鏡讀文字的請求（fakeStoryboard）
     case 'image_prompt':
       return { text: (sectionOf(req, 'writing') ?? '').includes('"caption"') ? JSON.stringify({ caption: 'fake portrait', items: [] }) : 'fake portrait' }
     case 'storyboard':
       return fakeStoryboard(req)
-    // 請 AI 看一下（M7-engine-followups 第 1 項；工具類任務）：<input> 的 blocks 是送去看的塊的 id；有塊就對第一塊交一條「模糊」的建議（整塊的問題，excerpt 留空），沒有就交空的清單
+    // 請 AI 看一下（M7-engine-followups 第 1 項；工具類任務）：<blocks> 每一塊的第一行「[id] 名稱」是送去看的塊；有塊就對第一塊交一條「模糊」的建議（整塊的問題，excerpt 留空），沒有就交空的清單
     case 'prompt_review': {
-      const first = ((input.blocks ?? []) as unknown[]).find((b): b is string => typeof b === 'string')
+      const first = /^\[([^\]\n]+)\] /m.exec(sectionOf(req, 'blocks') ?? '')?.[1]
       return { json: { suggestions: first === undefined ? [] : [{ block: first, excerpt: '', kind: 'vague', problem: '（假的服務商）這一塊沒說清楚對象與程度。', fix: '（假的服務商）寫明對誰、做到什麼程度。' }] } }
     }
     // 任務設計師（dev/adr/0125；QD-1）與系列設計師（dev/adr/0141；SD-4）：照這一次的階段與目錄交一份合格的稿
@@ -197,8 +252,8 @@ export function goodReply(req: AiRequest): FakeReply {
     case 'series_designer':
       return { json: fakeSeriesDesign(req) }
     default:
-      // 填表（dev/adr/0027 第一節）：<input> 有 form 與 fields 的任務，照每一欄交一份合格的（fakeForm）
-      if (typeof input.form === 'string' && input.fields && typeof input.fields === 'object') return { json: fakeForm(input.fields as Record<string, FakeFormField>) }
+      // 填表（dev/adr/0027 第一節）：<input> 有 form 的任務，照 <fields> 的每一欄交一份合格的（fakeForm）
+      if (typeof input.form === 'string') return { json: fakeForm(formFieldsOf(req)) }
       return { json: {} }
   }
 }
@@ -253,8 +308,8 @@ function fakeQuestDesign(req: AiRequest): Record<string, unknown> {
     title: '（假的服務商）一條任務線', summary: '（假的服務商）照需求起草的一條線。', slug: 'fake_quest',
     start: { kind: npc ? 'npc' : 'auto', npc, block: '', facility: '', district: '', text: '' },
     beats: [
-      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block.id, facility: facilityIn(block.line), floor: 0 } : nowhere, who: [], after: [], gist: '（假的服務商）先查出線索。' },
-      { key: 'second', title: '（假的服務商）回報', kind: 'story', at: nowhere, who: [], after: ['first'], gist: '（假的服務商）把查到的說出來。' },
+      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block.id, facility: facilityIn(block.line), floor: 0 } : nowhere, time: [], who: [], after: [], need: 'all', gist: '（假的服務商）先查出線索。' },
+      { key: 'second', title: '（假的服務商）回報', kind: 'story', at: nowhere, time: [], who: [], after: ['first'], need: 'all', gist: '（假的服務商）把查到的說出來。' },
     ],
     endings: [{ key: 'done', title: '（假的服務商）辦完了', summary: '（假的服務商）事情辦完了。', failed: false }],
   }
@@ -285,15 +340,15 @@ function fakeSeriesDesign(req: AiRequest): Record<string, unknown> {
       events: lineKeys(req, 'batch').map((key, i) => ({
         key, text: say(`事情發生了（${key}）。`), hint: lines[i]!.includes('要寫 hint') ? say('有人在那裡等你。') : '',
         options: [
-          { text: say('幫忙'), check: { skill: firstId(req, '基本功'), dc: 13 }, success: [fakeCash(20)], fail: [], ...scene() },
-          { text: say('先看看'), check: { skill: '', dc: 0 }, success: [], fail: [], ...scene() },
+          { text: say('幫忙'), check: { skill: firstId(req, '基本功'), dc: 13 }, success: [fakeCash(20)], fail: [], later: false, ...scene() },
+          { text: say('先看看'), check: { skill: '', dc: 0 }, success: [], fail: [], later: false, ...scene() },
         ],
       })),
     }
   }
   const block = firstId(req, '街區與設施')
   const who = catalogLines(req, '人').slice(0, 1).map((x) => x.id)
-  const item = (key: string, kind: string, o: Record<string, unknown>) => ({ key, kind, title: say(key), gist: say(`${key} 發生的事。`), moment: '', block: '', facility: '', after: [] as string[], on: 'any', affinity: 0, who, ...o })
+  const item = (key: string, kind: string, o: Record<string, unknown>) => ({ key, kind, title: say(key), gist: say(`${key} 發生的事。`), moment: '', block: '', facility: '', time: [] as string[], after: [] as string[], on: 'any', affinity: 0, who, ...o })
   const quests = Array.from({ length: Number(input.quests) || 0 }, (_, i) => item(`q${i + 1}`, 'quest', { after: i > 0 ? [`q${i}`] : [], affinity: 20, ...(i > 0 ? { on: 'good' } : {}) }))
   const n = Number(input.events) || 0
   if (n > 0 && quests[0]) quests[0].after = ['e1']
@@ -302,7 +357,7 @@ function fakeSeriesDesign(req: AiRequest): Record<string, unknown> {
   return { title: say('一個系列'), summary: say('照需求起草的系列。'), slug: 'fake_series', items: [...events.slice(0, 1), ...quests, ...events.slice(1)] }
 }
 
-/** 假的服務商讀的表的一欄（formInputJson 的 fields）。 */
+/** 假的服務商讀的表的一欄（formFieldsOf 從 <fields> 讀回來的）。 */
 interface FakeFormLeaf { type: 'pick' | 'int' | 'text'; min?: number; max?: number; from?: Array<{ id: string }>; lines?: [number, number] }
 type FakeFormField = FakeFormLeaf | { type: 'rows'; min: number; max: number; of: Record<string, FakeFormLeaf> }
 
@@ -362,13 +417,13 @@ export const PART_ADVERSARIES = ['bad_json', 'name_digit', 'name_dup', 'desc_lon
 export type PartAdversary = (typeof PART_ADVERSARIES)[number]
 
 /**
- * 一個對抗劇本的回應（req 是 design_part 的請求，好的部分照它的 <input> 算）：bad_json 交一半的 JSON；name_digit 名字帶阿拉伯數字；
- * name_dup 名字和內容裡一個零件同名（o.dup 給那個名字；沒給就用 <input>.samples 的第一筆）；desc_long 說明超過 60 字；
+ * 一個對抗劇本的回應（req 是 design_part 的請求，好的部分照自動模式算）：bad_json 交一半的 JSON；name_digit 名字帶阿拉伯數字；
+ * name_dup 名字和內容裡一個零件同名（o.dup 給那個名字；沒給就用 <data> 的第一個樣本）；desc_long 說明超過 60 字；
  * extra_stats 多一個 stats 欄位（想偷偷改數字）；refusal 服務商拒絕。
  */
 export function partAdversary(name: PartAdversary, req: AiRequest, o: { dup?: string } = {}): FakeReply {
   const good = goodReply(req).json as { name: string; desc: string; quirk: string }
-  const samples = (inputOf<{ samples?: string[] }>(req).samples ?? []) as string[]
+  const samples = (sectionOf(req, 'data') ?? '').split('、').filter((s) => s !== '' && !s.startsWith('（'))
   switch (name) {
     case 'bad_json': return { text: '{"name": "壞掉的回應' }
     case 'name_digit': return { json: { ...good, name: '測試件3號' } }
@@ -417,13 +472,13 @@ export function adversarial(mode: AdversarialMode, req: AiRequest): FakeReply {
     case 'over_cap':
       // 判讀：第一欄挑的比上限多（清單不夠長就重複，同樣不過）；文字槽：第一欄超過字數上限（有句數的欄多一句、每句超長）
       if (req.task === 'intent') {
-        const f = inputOf<{ fields: Record<string, { max: number; from: Array<{ id: string }> }> }>(req).fields
+        const f = intentFieldsOf(req)
         const first = Object.keys(f)[0]!
         const ids = f[first]!.from.map((o) => o.id)
         return { json: { picks: { ...j!.picks, [first]: Array.from({ length: f[first]!.max + 1 }, (_, i) => ids[i % ids.length]!) } } }
       }
       if (req.task === 'text') {
-        const lim = inputOf<{ limits: Record<string, { max: number; lines?: [number, number] }> }>(req).limits
+        const lim = sentLimits(req)
         const first = Object.keys(lim)[0]!
         const l = lim[first]!
         return { json: { ...j, [first]: l.lines ? Array.from({ length: l.lines[1] + 1 }, () => 'x'.repeat(l.max + 1)) : 'x'.repeat(l.max + 1) } }

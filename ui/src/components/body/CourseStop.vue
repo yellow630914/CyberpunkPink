@@ -3,6 +3,7 @@ import { vRevealAsk } from '../../lib/revealDetail'
 import { ref } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
+import { useEscCancel } from '../../lib/useEscCancel'
 import { useUi } from '../../stores/ui'
 
 /**
@@ -13,6 +14,7 @@ const props = defineProps<{ who?: string }>()
 const eng = useEngine()
 const ui = useUi()
 const confirming = ref(false)
+useEscCancel(() => confirming.value, () => { confirming.value = false })
 function stop() {
   const why = eng.bodywork.stop(props.who)
   confirming.value = false

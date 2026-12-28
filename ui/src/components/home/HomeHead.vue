@@ -5,7 +5,7 @@ import type { BaseView } from '@engine/src/features/home'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { moneyKind, failText, rentPoolOf } from '../../lib/lifeView'
 import { leftText } from '../../lib/homeView'
@@ -28,7 +28,7 @@ async function upgrade() {
   asking.value = false
   const r = await e.home.upgrade(props.base.id)
   const why = failText(r, '現在升不了級。')
-  ui.toast(why ?? (lastReport(r)?.outcome.summary ?? '升級開工了。'), why ? 'warn' : undefined)
+  ui.toast(why ?? (ownReport(r)?.outcome.summary ?? '升級開工了。'), why ? 'warn' : undefined)
 }
 </script>
 

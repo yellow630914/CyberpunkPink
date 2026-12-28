@@ -3,6 +3,7 @@ import { vRevealAsk } from '../../lib/revealDetail'
 import { computed, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
+import { useEscCancel } from '../../lib/useEscCancel'
 import { useUi } from '../../stores/ui'
 import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNoService, isStaleNoSource, jobText, runningOf, stepVersion, tweakChoices, versionLabel, versionNumber, uploadFailText } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
@@ -64,6 +65,7 @@ async function step(d: -1 | 1): Promise<void> {
 
 // 刪除：先確認。立繪刪目前那一版（前一版變成目前）；插圖刪整張
 const confirmDrop = ref(false)
+useEscCancel(() => confirmDrop.value, () => { confirmDrop.value = false })
 const dropText = computed(() => {
   const n = view.value.versions.length
   return kind.value === 'portrait'

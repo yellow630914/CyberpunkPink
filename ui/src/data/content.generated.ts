@@ -3805,7 +3805,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "kindName": "日常",
     "cap": 1,
     "pre": "聲援",
-    "cost": "半天",
+    "cost": "公演加開握手會時",
     "weight": "1 格",
     "real": "—",
     "net": "—",

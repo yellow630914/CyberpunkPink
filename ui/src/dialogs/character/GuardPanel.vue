@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
-import { lastReport, useEngine } from '../../stores/engine'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import type { GuardWhat } from '@engine/src/features/idol'
@@ -21,7 +21,7 @@ async function use(what: GuardWhat) {
   const r = await e.idol.useGuard(what)
   const why = failText(r, '現在動用不了親衛隊。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '辦完了。')
+  ui.toast(ownReport(r)?.outcome.summary ?? '辦完了。')
 }
 </script>
 

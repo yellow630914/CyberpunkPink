@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, Origin, Report } from '../../src'
-import { FakeProvider, inputOf, sectionOf } from '../../src'
+import { FakeProvider, sectionOf } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { SceneRaw } from '../../src/features/scene'
@@ -159,7 +159,7 @@ describe('不變式 2814：開場的交代在開場那一刻算好、存進場�
 
 // =================================================================================================================================
 describe('不變式 2815：AI 開著，scene_turn 的輸入帶開場的交代（同一份資料）', () => {
-  it('請求有 <opening> 一塊（就是玩家看到的開場那一段字），scene 與 input 的 opening 帶地點、起因、穿著、未接觸', async () => {
+  it('請求有 <opening> 一塊（就是玩家看到的開場那一段字），<scene> 的 opening 帶地點、起因、穿著、未接觸', async () => {
     const fake = new FakeProvider()
     const g = game({ fake, scenery: true, sceneAi: 'full' })
     const b = await g.sceneBegin({ with: [ANN], nature: 'mutual', mode: 'simple', place_kind: 'private' })
@@ -170,10 +170,12 @@ describe('不變式 2815：AI 開著，scene_turn 的輸入帶開場的交代（
     const turns = fake.requestsFor('scene_turn')
     expect(turns.length).toBeGreaterThan(0)
     expect(sectionOf(turns[0]!, 'opening')).toBe(shown)
-    const inp = inputOf<Record<string, any>>(turns[0]!)
-    expect(inp.scene.opening).toMatchObject({ text: shown, place: '後巷', cause: '起因是雙方都願意', untouched: true })
-    expect(inp.scene.opening.people[0].wear).toEqual(['短外套', '長褲'])
-    expect(inp.scene.pairs[ANN].contact).toBe(false)
+    const scene = JSON.parse(sectionOf(turns[0]!, 'scene')!) as Record<string, any>
+    // 那一段字只在 <opening>（v0.1.8 甲 2）
+    expect(scene.opening).not.toHaveProperty('text')
+    expect(scene.opening).toMatchObject({ place: '後巷', cause: '起因是雙方都願意', untouched: true })
+    expect(scene.opening.people[0].wear).toEqual(['短外套', '長褲'])
+    expect(scene.pairs[ANN].contact).toBe(false)
   })
 
   it('單人與沒有開場交代的場景（舊存檔）：不送 <opening>', async () => {
@@ -351,6 +353,6 @@ describe('不變式 2817：起因文字（origin.ext.cause）收下的樣子—�
     const turns = fake.requestsFor('scene_turn')
     expect(turns.length).toBeGreaterThan(0)
     expect(sectionOf(turns[0]!, 'opening')).toContain('起因是：試用，然後留下來。')
-    expect(inputOf<Record<string, any>>(turns[0]!).scene.opening.cause).toBe('起因是：試用，然後留下來')
+    expect((JSON.parse(sectionOf(turns[0]!, 'scene')!) as Record<string, any>).opening.cause).toBe('起因是：試用，然後留下來')
   })
 })
