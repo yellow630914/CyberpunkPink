@@ -1,7 +1,7 @@
 // SD-4（dev/work/quest-designer-v2.md 第 3 節；dev/adr/0141）：外殼的系列設計師 series_designer，與任務設計師的 series 那一格、<input> 瘦身。
 //
 // fixtures/designer/quest-designer-v1.json 是第一版（SD-4 之前）的程式組出來的請求：九種輸入的 user 訊息（<input> 除外）、照階段送的規則、輸出格式。
-// 「區」那一行後來補了等級（以前規則叫 AI 照等級訂難度，請求卻沒寫），樣本跟著改；其餘一字不動。
+// 「區」那一行後來補了等級（以前規則叫 AI 照等級訂難度，請求卻沒寫）；v0.1.8 S2 任務點多一組大綱用到的地點，成人那一段只在任務點送，樣本跟著改；其餘一字不動。
 // 第一版的規則之後有意改字時，連同那一份一起改。全部用假的服務商與測試自帶的小目錄。
 
 import { describe, expect, it } from 'vitest'
@@ -112,7 +112,7 @@ describe('不變式 4902：系列設計師的請求與格式', () => {
       expect(sectionOf(p.request, 'request'), name).toBe(input.settings.request)
       const adult = input.settings.tags.length > 0
       const rules = p.composed.blocks.filter((b) => b.id.startsWith('rules.')).map((b) => b.id.slice(6))
-      expect(rules, name).toEqual(['role', 'framework', input.stage, ...(adult ? ['adult'] : []), 'execution', 'negative'])
+      expect(rules, name).toEqual(['role', 'framework', input.stage, ...(adult && input.stage === 'person' ? ['adult_person'] : adult && input.stage === 'events' ? ['adult'] : []), 'execution', 'negative'])
       expect(user.includes('題材標籤'), name).toBe(adult)
       expect(Object.keys(inputOf<Rec>(p.request)), name).toEqual(input.stage === 'plan' ? ['stage', 'adult', 'quests', 'events'] : ['stage', 'adult'])
     }

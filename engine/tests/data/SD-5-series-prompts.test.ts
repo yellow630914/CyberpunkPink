@@ -40,9 +40,11 @@ describe('不變式 4908：系列設計師的規則說得清楚每一格要寫�
 
   it('成人那一段：多出來的欄位、每一種性質與身分都說明；照 <request> 要的才寫', () => {
     const extra = [...new Set([...fields('person', true), ...fields('events', true)])].filter((k) => !fields('person').includes(k) && !fields('events').includes(k))
-    const text = textOf(RULES.adult)
+    const text = textOf(RULES.adult), person = textOf(RULES.adult_person)
     expect(extra.length).toBeGreaterThan(0)
-    expect(words(text, extra)).toEqual([])
+    expect(words(text + person, extra)).toEqual([])
+    expect(text).not.toContain('adult_notes')
+    expect(person).not.toMatch(/scene|holder/)
     expect(words(text, [...DESIGNER_SCENE_NATURES, ...DESIGNER_SCENE_ROLES])).toEqual([])
     expect(text).toContain('<request>')
     for (const k of ['person', 'plan', 'events'] as const) expect(textOf(RULES[k]), k).not.toMatch(/scene|adult_notes|成人/)
@@ -57,7 +59,7 @@ describe('不變式 4908：系列設計師的規則說得清楚每一格要寫�
   })
 
   it('字數有上限：每一段都短，階段的規則不超過第一版最長的那一段再多一半', () => {
-    const max: Record<string, number> = { role: 80, framework: 500, person: 1000, plan: 1200, events: 1200, adult: 600, negative: 120 }
+    const max: Record<string, number> = { role: 80, framework: 500, person: 1000, plan: 1200, events: 1200, adult_person: 150, adult: 600, negative: 120 }
     for (const [k, n] of Object.entries(max)) expect(Array.from(textOf(RULES[k as keyof typeof RULES])).length, k).toBeLessThanOrEqual(n)
     expect(Array.from(textOf(QUEST_DESIGNER_RULES.series)).length).toBeLessThanOrEqual(250)
   })
@@ -70,10 +72,10 @@ describe('不變式 4908：系列設計師的規則說得清楚每一格要寫�
 })
 
 describe('版本、出處與文件', () => {
-  it('版本 0.3.32；PROMPT_SOURCES 寫了這一版；出處不再是最小版', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.32')
+  it('版本 0.3.33；PROMPT_SOURCES 寫了這一版；出處不再是最小版', () => {
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.33')
     const sources = (PROMPTS as unknown as { PROMPT_SOURCES: Record<string, string> }).PROMPT_SOURCES
-    expect(sources.version).toContain('0.3.32')
+    expect(sources.version).toContain('0.3.33')
     expect(sources.version).toContain('series_designer')
     const data = JSON.parse(read('../../data/prompts/tasks/series_designer.json')) as Rec
     expect(data.source).not.toContain('最小版')

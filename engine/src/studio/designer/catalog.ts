@@ -5,6 +5,7 @@ import type {
   DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_DESIGNER_TASK, isAdultDesign } from '../../shell/ai/questDesigner'
+import { gradeText, segmentClock } from '../../shell/ai/designerParts'
 import type { GameState, TextFold } from '../../core'
 import { NPC_DESC_FIELDS, gateHolds, textHas } from '../../core'
 import type { WorldView } from '../world/types'
@@ -32,19 +33,22 @@ function winners(view: WorldView, kind: string): Rec[] {
 
 const row = (e: Rec, note: string): DesignerRow => ({ id: str(e.id), name: str(e.name) || str(e.id), note })
 
+/** 兵種的一個欄位：沒寫的照 base 的（具名敵人只寫不同的欄位；DATA 第 9 節）。 */
+function foeField(all: ReadonlyMap<string, Rec>, e: Rec, key: string): unknown {
+  const seen = new Set<Rec>()
+  for (let at: Rec | undefined = e; at && !seen.has(at); at = all.get(str(at.base))) {
+    if (at[key] !== undefined) return at[key]
+    seen.add(at)
+  }
+  return undefined
+}
+
 /**
  * 這個兵種能在現實的戰鬥裡上場嗎（設計師的 combat 一律是現實）：蕾絲、網內的程式與只寫了構裝的化身只在內海，掛在格上的（position.size 是 overlay）不能當單位，
  * 寫了就開不了戰（features/enemies/stats.ts 的 wrongField 與 isOverlay）。沒寫的欄位照 base 的。
  */
 function standsInMeat(all: ReadonlyMap<string, Rec>, e: Rec): boolean {
-  const of = (key: string): unknown => {
-    const seen = new Set<Rec>()
-    for (let at: Rec | undefined = e; at && !seen.has(at); at = all.get(str(at.base))) {
-      if (at[key] !== undefined) return at[key]
-      seen.add(at)
-    }
-    return undefined
-  }
+  const of = (key: string): unknown => foeField(all, e, key)
   const position = of('position')
   if (['lace', 'program'].includes(str(of('kind'))) || (isRec(position) && position.size === 'overlay')) return false
   return of('weapons') !== undefined || of('constructs') === undefined
@@ -218,15 +222,82 @@ export function designerPeopleGroups(view: WorldView, districts: readonly string
   return out
 }
 
-/** 照玩家選的區切目錄（ADR 0125 決定第 4 節的表）；各組照 id 排序。state 是進行中那一局的狀態（點名的人的介紹用它判斷揭露了沒）；沒有局給 null。 */
+// ---- 敵人與候選物品的清單（v0.1.8 S2；dev/work/triage-sd9.md 甲 4）----
+
+const FOE_RANKS: readonly string[] = ['minion', 'elite', 'boss']
+const FOE_RANK_NAME: Readonly<Record<string, string>> = { minion: '雜兵', elite: '精英', boss: '首領' }
+
+/**
+ * 敵人清單：先放一般雜兵，再放精英、首領，具名的（別條線的人物，帶著自己的戰敗事件）排最後，然後才截；同一種裡當地勢力的在前，再照等級離多遠、id。
+ * 一個區收：當地勢力與沒有勢力的（館裡、海裡的不算；同 features/enemies/pick.ts）、等級範圍含這一區的。
+ * 當地勢力沒有合等級的雜兵就放寬到最近的等級；那一區連沒有勢力的雜兵都沒有，就拿別的勢力的，一樣照最近的等級。
+ */
+function enemyRows(view: WorldView, chosen: readonly Rec[]): DesignerRow[] {
+  const all = new Map(winners(view, 'enemy').map((e) => [str(e.id), e]))
+  const pool = [...all.values()].filter((e) => e.npc === undefined && standsInMeat(all, e)).flatMap((e) => {
+    const of = (key: string): unknown => foeField(all, e, key)
+    const g = of('grades')
+    const grades = (Array.isArray(g) ? g : []).filter((x): x is number => typeof x === 'number')
+    if (grades.length === 0) return []
+    const rank = str(of('rank')), named = of('named') === true
+    return [{
+      e, rank, named, faction: str(of('faction')) || 'none', lo: Math.min(...grades), hi: Math.max(...grades),
+      housed: of('culture') !== undefined || of('fragment') !== undefined, grunt: rank === 'minion' && !named,
+    }]
+  })
+  type Foe = (typeof pool)[number]
+  const picked = new Map<Foe, { away: number; gap: number }>()
+  for (const d of chosen) {
+    const grade = gradeOf(d) ?? 1, factions = new Set(strs(d.factions))
+    const gap = (f: Foe): number => Math.max(f.lo - grade, grade - f.hi, 0)
+    const roaming = (f: Foe): boolean => f.faction === 'none' && !f.housed
+    const add = (f: Foe): void => {
+      const now = { away: factions.has(f.faction) ? 0 : 1, gap: gap(f) }, old = picked.get(f)
+      if (!old || now.away < old.away || (now.away === old.away && now.gap < old.gap)) picked.set(f, now)
+    }
+    const nearest = (list: readonly Foe[]): Foe[] => { const min = Math.min(...list.map(gap)); return list.filter((f) => gap(f) === min) }
+    for (const f of pool) if ((factions.has(f.faction) || roaming(f)) && gap(f) === 0) add(f)
+    nearest(pool.filter((f) => f.grunt && factions.has(f.faction))).forEach(add)
+    if (!pool.some((f) => f.grunt && picked.has(f) && (factions.has(f.faction) || roaming(f)))) nearest(pool.filter((f) => f.grunt && !f.housed)).forEach(add)
+  }
+  const order = (f: Foe): number[] => { const p = picked.get(f)!, r = FOE_RANKS.indexOf(f.rank); return [f.named ? 1 : 0, r < 0 ? FOE_RANKS.length : r, p.away, p.gap] }
+  return [...picked.keys()].map((f) => ({ f, at: order(f) }))
+    .sort((a, b) => { const i = a.at.findIndex((x, j) => x !== b.at[j]); return i < 0 ? byId(row(a.f.e, ''), row(b.f.e, '')) : a.at[i]! - b.at[i]! })
+    .slice(0, DESIGNER_ENEMIES_MAX)
+    .map(({ f }) => row(f.e, `${FOE_RANK_NAME[f.rank] ?? f.rank}，${gradeText(f.lo, f.hi)}`))
+}
+
+/** 候選物品：各分類平均拿（一類不夠時讓給別類），同一類照 id 排好、隔幾個拿一個；整份照分類排。 */
+function itemRows(view: WorldView, maxGrade: number): DesignerRow[] {
+  const items = winners(view, 'item').filter((i) => (gradeOf(i) ?? 1) <= maxGrade)
+  const groups = DESIGNER_ITEM_CATEGORIES.map((c) => items.filter((i) => str(i.category) === c).map((i) => row(i, c)).sort(byId))
+  const share = new Map<DesignerRow[], number>()
+  let left = DESIGNER_ITEMS_MAX
+  ;[...groups].sort((a, b) => a.length - b.length).forEach((g, i) => { const n = Math.min(g.length, Math.floor(left / (groups.length - i))); share.set(g, n); left -= n })
+  return groups.flatMap((g) => { const n = share.get(g)!; return Array.from({ length: n }, (_, i) => g[Math.floor((i * g.length) / n)]!) })
+}
+
+const WEEKDAYS: readonly string[] = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
+
+/** 設施的補充：是出租住處，和營業時間（那一間的 open，沒寫看種類的 hours；全天開的不寫）。都沒有是空字串。 */
+function facilityNote(f: Rec, type: Rec | undefined, home: boolean): string {
+  const open = isRec(f.open) ? f.open : isRec(type?.hours) ? type.hours : {}
+  const clock = segmentClock(strs(open.time))
+  const days = Array.isArray(open.weekday) ? WEEKDAYS.filter((_, i) => (open.weekday as unknown[]).includes(i)) : []
+  const day = days.length > 0 && days.length < WEEKDAYS.length ? days.join('、') : ''
+  const hours = clock || day ? `營業 ${[day, clock || '全天'].filter((x) => x !== '').join(' ')}` : ''
+  return [home ? '出租住處' : '', hours].filter((x) => x !== '').join('；')
+}
+
+/** 照玩家選的區切目錄（ADR 0125 決定第 4 節的表）；敵人與候選物品照上面的順序，其他各組照 id 排序。state 是進行中那一局的狀態（點名的人的介紹用它判斷揭露了沒）；沒有局給 null。 */
 export function designerCatalog(view: WorldView, settings: DesignerSettings, state: GameState | null = null): DesignerCatalog {
   const districtIds = new Set(Array.isArray(settings.districts) ? settings.districts : [])
   const people = Array.isArray(settings.people) ? settings.people : []
   const districts = winners(view, 'district')
   const chosen = districts.filter((d) => districtIds.has(str(d.id)))
-  const grades = new Set(chosen.map(gradeOf).filter((g): g is number => g !== undefined))
   const maxGrade = chosen.reduce((m, d) => Math.max(m, gradeOf(d) ?? 1), 1)
-  const factions = new Set(chosen.flatMap((d) => strs(d.factions)))
+  const facilityTypes = new Map(winners(view, 'facility_type').map((t) => [str(t.id), t]))
+  const homes = new Set(winners(view, 'residence').map((r) => `${str(r.block)}/${str(r.facility)}`))
 
   const blocks: DesignerBlockRow[] = winners(view, 'block')
     .filter((b) => districtIds.has(str(b.district)))
@@ -236,7 +307,7 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
         ...row(b, ''),
         district: str(b.district),
         facilities: Object.entries(fac).filter(([, f]) => isRec(f)).map(([key, f]) => ({
-          id: key, name: str((f as Rec).name) || key, note: str((f as Rec).type),
+          id: key, name: str((f as Rec).name) || key, note: facilityNote(f as Rec, facilityTypes.get(str((f as Rec).type)), homes.has(`${str(b.id)}/${key}`)),
         })),
       }
     })
@@ -267,21 +338,6 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
     if (n) personRows.push({ id, name: str(n.name) || id, text: personText(view, n, quests, npcNames, isAdultDesign(settings), personRows.length === 0, state) })
   }
 
-  const foes = new Map(winners(view, 'enemy').map((e) => [str(e.id), e]))
-  const enemies: DesignerRow[] = [...foes.values()]
-    .filter((e) => e.npc === undefined && standsInMeat(foes, e))
-    .filter((e) => Array.isArray(e.grades) && e.grades.some((g) => typeof g === 'number' && grades.has(g)))
-    .filter((e) => e.faction === undefined || factions.has(str(e.faction)))
-    .map((e) => row(e, str(e.rank)))
-    .sort(byId)
-    .slice(0, DESIGNER_ENEMIES_MAX)
-
-  const items: DesignerRow[] = winners(view, 'item')
-    .filter((i) => DESIGNER_ITEM_CATEGORIES.includes(str(i.category)) && (gradeOf(i) ?? 1) <= maxGrade)
-    .map((i) => row(i, str(i.category)))
-    .sort(byId)
-    .slice(0, DESIGNER_ITEMS_MAX)
-
   const rule = winners(view, 'story_rule').find((r) => r.id === 'default')
   const boardTextMax = rule && typeof rule.board_text_max === 'number' ? rule.board_text_max : 40
 
@@ -294,9 +350,9 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
     factions: winners(view, 'faction').map((f) => row(f, str(f.class))).sort(byId),
     attrs: winners(view, 'attribute').map((a) => row(a, str(a.desc))).sort(byId),
     skills: winners(view, 'skill').map((s) => row(s, str(s.desc))).sort(byId),
-    enemies,
+    enemies: enemyRows(view, chosen),
     defeats: isAdultDesign(settings) ? winners(view, 'defeat_event').map((d) => row(d, str(d.kind))).sort(byId) : [],
-    items,
+    items: itemRows(view, maxGrade),
     boardTextMax,
   }
 }

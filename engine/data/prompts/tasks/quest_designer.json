@@ -42,7 +42,7 @@
     "adult": [
       "成人場景的寫法（玩家選了 <settings> 的題材標籤才有這一段）：",
       "1. 任務點與選項都有 scene。when 是哪一種結果接場景：always 不論成敗，success 成功時，fail 失敗時；空字串是沒有場景。",
-      "2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人、bound 契約人、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。",
+      "2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人（條款由主角定）、bound 契約人（主角照對方的條款做）、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。",
       "3. partner 是對象，填 <people> 或 <outline> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。",
       "4. 一個任務點和它的選項只能有一邊帶場景。照 <request> 要的才寫，<request> 沒有提到就把 when 寫成空字串。"
     ],

@@ -98,8 +98,8 @@ export interface TaskPromptSpec {
   styles?: readonly string[]
   /** 這個任務自己給的變數（TaskPrompt.vars 的名字 → 說明；列進變數字典，AI 工坊的檢查認得） */
   vars?: Readonly<Record<string, string>>
-  /** 帶不帶城市常駐條目（預設帶） */
-  city?: boolean
+  /** 帶不帶城市常駐條目（預設帶）；omit 是不帶預設資料裡的哪幾節（節名是行首的【…】；玩家在提示詞組改寫、補寫的行照送） */
+  city?: boolean | { readonly omit: readonly string[] }
   /** 問不問世界書：false 是永遠不問；沒寫照預設資料與提示詞組的開關（tasks.<鍵>.lore.on，沒寫是關；M7-context-core） */
   lore?: boolean
   /** 帶不帶 <content_limits>（預設帶） */
@@ -272,6 +272,14 @@ export function requestLayers(c: ComposedPrompt, messages: readonly AiMessage[])
 
 const lines = (t: string | readonly string[]): string => (typeof t === 'string' ? t : t.join('\n'))
 const wrap = (tag: string, body: string): string => `<${tag}>\n${body}\n</${tag}>`
+
+/** 城市常駐條目去掉幾節：只拿掉和預設資料那幾節一字不差的行，玩家自己寫的行留著。 */
+function cityWithout(text: string, base: string, omit: readonly string[]): string {
+  const drop = new Set<string>()
+  let head = ''
+  for (const l of base.split('\n')) { head = /^【([^】]+)】/.exec(l)?.[1] ?? head; if (omit.includes(head)) drop.add(l) }
+  return text.split('\n').filter((l) => !drop.has(l)).join('\n')
+}
 
 /** 被內容篩選關掉的標籤（狀態不完整時是空的）。 */
 function contentOff(state: GameState | undefined): string[] {
@@ -509,7 +517,8 @@ export function composePrompt(
   const notes = [fillAll(post).trim(), ...customs('end', false), ...(o.adult ? customs('end', true) : [])].filter((t) => t !== '').join('\n')
 
   // ---- system 的各部分（每一部分是 systemParts 的一段）
-  const city = spec.city === false ? '' : fillAll(set?.shared.city ?? defaults.shared.city ?? '').trim()
+  const cityText = set?.shared.city ?? defaults.shared.city ?? ''
+  const city = spec.city === false ? '' : fillAll(typeof spec.city === 'object' ? cityWithout(cityText, defaults.shared.city ?? '', spec.city.omit) : cityText).trim()
   // 這個任務的共用區塊（預設資料的 shared 清單；city、場景說明句與成人的區塊不算）：各包 <鍵>，照順序
   const sharedKeys = (pick((k) => defaults.tasks[k]?.shared) ?? []).filter((id) => id !== 'city' && id !== 'scene_note' && !(spec.adult ?? []).includes(id))
   const sharedBlocks: PromptBlock[] = sharedKeys.flatMap((id): PromptBlock[] => {

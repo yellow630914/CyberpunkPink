@@ -3,7 +3,8 @@
 // 只擋格式與引用，不夾值、不掃字（最高準則）。對外的名字由 questDesigner.ts 再匯出；這一檔不列在 ai/index.ts。
 
 import { isRecord } from '../../core/util/sanitize'
-import { GENDER_IDS } from '../../core/types'
+import { GENDER_IDS, SEGMENT_IDS } from '../../core/types'
+import { DEFAULT_TIME_RULES, SEGMENT_HOURS } from '../../core/util/time'
 import { CONTENT_TAG_INFO } from '../../core/rules/versions'
 import type { DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow } from './questDesigner'
 import { objectSchema } from './outputSchema'
@@ -35,6 +36,22 @@ export const DESIGNER_EFFECTS: Readonly<Record<string, { who: '' | 'npc' | 'fact
 }
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
+/** 兵種的等級範圍：「I 級」「II～III 級」。 */
+export const gradeText = (lo: number, hi: number): string => `${ROMAN[lo] ?? lo}${hi > lo ? `～${ROMAN[hi] ?? hi}` : ''} 級`
+
+/** 幾個時段是幾點到幾點（「07:00～19:00」）：連著的合成一段（深夜之後接清晨），不連的用「、」接。沒有時段、六個都有是空字串（全天）。照預設的時間規則。 */
+export function segmentClock(segments: readonly string[]): string {
+  const has = SEGMENT_IDS.map((s) => segments.includes(s)), n = has.length
+  if (has.every(Boolean)) return ''
+  const hour = (i: number): string => `${String((DEFAULT_TIME_RULES.dawnHour + SEGMENT_HOURS * i) % 24).padStart(2, '0')}:00`
+  return has.flatMap((on, i) => {
+    if (!on || has[(i + n - 1) % n]) return []
+    let end = i
+    while (has[(end + 1) % n]) end += 1
+    return [`${hour(i)}～${hour(end + 1)}`]
+  }).join('、')
+}
+
 /** <settings> 的「區」那一行：帶等級（目錄 districts 的 note「等級 N」），規則叫 AI 照區的等級訂難度與報酬（v0.1.7 補；以前沒送）。 */
 export function districtsLine(catalog: { districts?: unknown } | undefined, ids: unknown): string {
   const rows = new Map(rowsOf<DesignerRow>(catalog?.districts).map((r) => [r.id, r]))
@@ -46,6 +63,15 @@ export function districtsLine(catalog: { districts?: unknown } | undefined, ids:
   })
   return `區：${text.join('、') || '（沒有選）'}`
 }
+
+/**
+ * 兩個設計師適用的硬規則與城市常駐條目（v0.1.8 S2；dev/work/triage-sd9.md 乙 6）。
+ * 不帶 H15（程式給的結構）：由「只用 <catalog> 的 id」管。H8（內海殺不了人）要留：內海選得到，這是世界的規則。
+ * H11 要留：自動重試只附 <previous_error>、沒有 <draft>，只有它說明怎麼改。H13 要留：沒選題材標籤時走一般路由，只有它說明遇到時怎麼寫。
+ * 城市常駐留總覽與用語對照（H7 的依據），不帶感覺的詞彙（寫正文與場景用的）。
+ */
+export const DESIGNER_HARD = ['H2', 'H4', 'H6', 'H7', 'H8', 'H9', 'H11', 'H13', 'H16', 'H17'] as const
+export const DESIGNER_CITY = { omit: ['感覺的詞彙'] } as const
 
 /** 有沒有走成人路由：玩家選了一個以上的題材標籤（ADR 決定第 6 節）。 */
 export function isAdultDesign(settings: Pick<DesignerSettings, 'tags'>): boolean {
@@ -122,9 +148,9 @@ export const rowLine = (r: DesignerRow): string => `${r.id}${r.name ? ` ${r.name
 export const nameLine = (r: DesignerRow): string => `${r.id}${r.name ? ` ${r.name}` : ''}`
 export const groupText = (title: string, lines: readonly string[]): string => [`${title}：`, ...(lines.length > 0 ? lines : ['（沒有）'])].join('\n')
 
-/** 街區與設施，一行一個街區：「id 名字（區；補充）：F1 名字、F2 名字」。 */
+/** 街區與設施，一行一個街區：「id 名字（區；補充）：F1 名字（營業 07:00～19:00）、F2 名字」。 */
 export const blockLines = (blocks: unknown): string[] => rowsOf<DesignerBlockRow>(blocks).map((b) => {
-  const facilities = rowsOf<DesignerRow>(b.facilities).map(nameLine)
+  const facilities = rowsOf<DesignerRow>(b.facilities).map(rowLine)
   return `${b.id}${b.name ? ` ${b.name}` : ''}（${b.district}${b.note ? `；${b.note}` : ''}）：${facilities.length > 0 ? facilities.join('、') : '沒有設施'}`
 })
 

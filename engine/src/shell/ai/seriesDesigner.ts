@@ -26,8 +26,8 @@ import {
   type DesignerCatalog, type DesignerEffect, type DesignerRow, type DesignerScene,
 } from './questDesigner'
 import {
-  INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, districtsLine, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
-  isAdultDesign, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, show, tagsLine, type Catalog,
+  DESIGNER_CITY, DESIGNER_HARD, INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, districtsLine, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
+  isAdultDesign, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, segmentClock, show, tagsLine, type Catalog,
 } from './designerParts'
 
 /** 任務的 id（也是 AI 工坊裡提示詞的鍵）。 */
@@ -261,21 +261,26 @@ const EVENT_RULES = [
   '5. success、fail 列成功與失敗的效果，只用 <catalog> 效果速查的種類（kind）。who 照速查填人或勢力的 id；amount 是數字，扣的寫負數；item 填候選物品，qty 是件數；用不到的寫空字串或 0。沒有效果就寫空陣列。拿不準就給少一點，玩家會自己調。',
   '6. hint 只有 <batch> 註明的那一件要寫：玩家聽來的一句話，60 字以內，要說得出去哪裡找；其他寫空字串。',
 ]
+/** 人物階段的成人那一格。 */
+const ADULT_PERSON_RULES = [
+  '成人內容的寫法（玩家選了 <settings> 的題材標籤才有這一段）：',
+  '人物多一格 adult_notes：他在親密關係裡喜歡什麼、是什麼樣子，寫兩三句；<request> 沒有提到就寫空字串。',
+]
+/** 事件階段的成人場景。 */
 const ADULT_RULES = [
-  '成人內容的寫法（玩家選了 <settings> 的題材標籤才有這一段；照 <request> 要的才寫）：',
-  '1. 人物多一格 adult_notes：他在親密關係裡喜歡什麼、是什麼樣子，寫兩三句；<request> 沒有提到就寫空字串。',
-  '2. 事件的選項都有 scene。when 是哪一種結果接場景：always 不論成敗，success 成功時，fail 失敗時；空字串是沒有場景，<request> 沒有提到就寫空字串。',
-  '3. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人、bound 契約人、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。',
-  '4. partner 是對象，填 <catalog> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。',
+  '成人場景的寫法（玩家選了 <settings> 的題材標籤才有這一段；照 <request> 要的才寫）：',
+  '1. 事件的選項都有 scene。when 是哪一種結果接場景：always 不論成敗，success 成功時，fail 失敗時；空字串是沒有場景，<request> 沒有提到就寫空字串。',
+  '2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人（條款由主角定）、bound 契約人（主角照對方的條款做）、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。',
+  '3. partner 是對象，填 <catalog> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。',
 ]
 const EXECUTION = ['先讀完 <request> 與 <catalog>，再照這一階段要的交稿。', LANGUAGE_RULE]
 const NEGATIVE = ['不寫 <catalog> 以外的 id。']
 
-/** 程式裡的退路文字（八段；預設資料 tasks/series_designer.json 照它寫）。person、plan、events 只在那一個階段送，adult 只在成人路由送。 */
+/** 程式裡的退路文字（九段；預設資料 tasks/series_designer.json 照它寫）。person、plan、events 只在那一個階段送；成人路由另外送寫得到那一格的階段用的：人物是 adult_person，事件是 adult，大綱沒有。 */
 export const SERIES_DESIGNER_RULES: {
-  role: string; framework: string[]; person: string[]; plan: string[]; events: string[]; adult: string[]; execution: string[]; negative: string[]
+  role: string; framework: string[]; person: string[]; plan: string[]; events: string[]; adult_person: string[]; adult: string[]; execution: string[]; negative: string[]
 } = {
-  role: ROLE, framework: FRAMEWORK, person: PERSON_RULES, plan: PLAN_RULES, events: EVENT_RULES, adult: ADULT_RULES, execution: EXECUTION, negative: NEGATIVE,
+  role: ROLE, framework: FRAMEWORK, person: PERSON_RULES, plan: PLAN_RULES, events: EVENT_RULES, adult_person: ADULT_PERSON_RULES, adult: ADULT_RULES, execution: EXECUTION, negative: NEGATIVE,
 }
 
 const OUTPUT: Readonly<Record<SeriesStage, string>> = {
@@ -351,7 +356,7 @@ export function seriesCatalogText(catalog: SeriesCatalog, stage: SeriesStage): s
   const rows = (v: unknown): string[] => rowsOf<DesignerRow>(v).map(rowLine)
   const blocks = (): string => groupText('街區與設施', blockLines(c.blocks))
   const groups = stage === 'person'
-    ? [blocks(), groupText('時段', SEGMENT_IDS.map((id) => `${id} ${SEGMENT_NAME[id]}`)), groupText('性別', GENDER_IDS.map((id) => `${id} ${GENDER_LABELS[id]}`)),
+    ? [blocks(), groupText('時段', SEGMENT_IDS.map((id) => `${id} ${SEGMENT_NAME[id]} ${segmentClock([id])}`)), groupText('性別', GENDER_IDS.map((id) => `${id} ${GENDER_LABELS[id]}`)),
       groupText('路數', rows(c.paths)), groupText('起始裝備', rows(c.kit)), groupText('人', rows(c.npcs))]
     : stage === 'events'
       ? [groupText('基本功', rows(c.skills)), groupText('效果速查', effectLines()), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)), groupText('候選物品', rows(c.items))]
@@ -373,7 +378,7 @@ function settingsText(s: SeriesSettings, catalog: SeriesCatalog, stage: SeriesSt
 const itemsOf = (plan: SeriesPlan | undefined): SeriesPlanItem[] => rowsOf<SeriesPlanItem>(plan?.items)
 
 /**
- * 系列大綱的字（事件階段的 <plan> 與任務設計師的 <series>）：一行一件，地點與人寫名字，不寫 id 與代號（AI 用不到，寫了會抄進正文）。
+ * 系列大綱的字（事件階段的 <plan> 與任務設計師的 <series>）：一行一件，地點與人寫名字（設施帶營業時間），不寫 id 與代號（AI 用不到，寫了會抄進正文）。
  * 永遠照玩家改過之後的大綱組。
  */
 export function seriesPlanText(plan: SeriesPlan, catalog: SeriesCatalog): string {
@@ -384,7 +389,8 @@ export function seriesPlanText(plan: SeriesPlan, catalog: SeriesCatalog): string
     `系列「${plan?.title ?? ''}」：${plan?.summary ?? ''}`,
     ...items.map((x, i) => {
       const block = rowsOf<DesignerCatalog['blocks'][number]>(catalog?.blocks).find((b) => b.id === x.block)
-      const place = x.block ? `在${block?.name || x.block}${x.facility ? `的${nameIn(block?.facilities, x.facility)}` : ''}` : ''
+      const hours = rowsOf<DesignerRow>(block?.facilities).find((f) => f.id === x.facility)?.note
+      const place = x.block ? `在${block?.name || x.block}${x.facility ? `的${nameIn(block?.facilities, x.facility)}${hours ? `，${hours}` : ''}` : ''}` : ''
       const who = strs(x.who).map((id) => nameIn(catalog?.npcs, id)).join('、')
       const after = strs(x.after).map((k) => `「${titles.get(k) ?? k}」`).join('、')
       const notes = [
@@ -444,7 +450,7 @@ function buildRequest(input: SeriesDesignerInput): TaskPrompt {
   if (input.draft !== undefined) sections.push(['draft', JSON.stringify(input.draft)])
   // 給假的服務商讀的：只留別的段落看不出來的（同 quest_designer）
   sections.push(['input', JSON.stringify({ stage, adult, ...(input.stage === 'plan' ? { quests: input.settings?.quests, events: input.settings?.events } : {}) })])
-  return { target: SERIES_DESIGNER_TASK, on: adult ? [stage, 'adult'] : [stage], sections, output: OUTPUT[stage] }
+  return { target: SERIES_DESIGNER_TASK, on: [stage, ...(adult && stage === 'person' ? ['adult_person'] : []), ...(adult && stage === 'events' ? ['adult'] : [])], sections, output: OUTPUT[stage] }
 }
 
 // ---- 驗證（只擋格式與引用，不夾值、不掃字）----
@@ -682,12 +688,13 @@ export function registerSeriesDesignerTask(tasks: TaskRegistry): void {
           { id: 'person', text: PERSON_RULES, when: 'person', stable: true },
           { id: 'plan', text: PLAN_RULES, when: 'plan', stable: true },
           { id: 'events', text: EVENT_RULES, when: 'events', stable: true },
+          { id: 'adult_person', text: ADULT_PERSON_RULES, when: 'adult_person', stable: true },
           { id: 'adult', text: ADULT_RULES, when: 'adult', stable: true },
         ],
         execution: EXECUTION, negative: NEGATIVE,
       }),
-      hard: hardList(['H2', 'H4', 'H6', 'H7', 'H8', 'H9', 'H11', 'H13', 'H15', 'H16', 'H17']),
-      output: OUTPUT.plan, city: true, lore: false, limits: true,
+      hard: hardList(DESIGNER_HARD),
+      output: OUTPUT.plan, city: DESIGNER_CITY, lore: false, limits: true,
     },
     schema: (input) => seriesDesignerSchema(input),
     build: (input) => buildRequest(input),

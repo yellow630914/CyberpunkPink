@@ -1,6 +1,6 @@
 {
   "task": "series_designer",
-  "source": "暫定（SD-5）：規格見 dev/adr/0141、dev/work/quest-designer-v2.md 第 3 節與 9.1 節、PROMPTS 5.11；八段搬自 engine/src/shell/ai/seriesDesigner.ts 的 SERIES_DESIGNER_RULES（退路文字）",
+  "source": "暫定（SD-5）：規格見 dev/adr/0141、dev/work/quest-designer-v2.md 第 3 節與 9.1 節、PROMPTS 5.11；九段搬自 engine/src/shell/ai/seriesDesigner.ts 的 SERIES_DESIGNER_RULES（退路文字）",
   "sections": {
     "role": "你替玩家設計{{city}}的一個系列：圍繞一個人物的幾條任務與幾件事件，照階段交稿，程式會接成遊戲的內容。",
     "framework": [
@@ -41,12 +41,15 @@
       "5. success、fail 列成功與失敗的效果，只用 <catalog> 效果速查的種類（kind）。who 照速查填人或勢力的 id；amount 是數字，扣的寫負數；item 填候選物品，qty 是件數；用不到的寫空字串或 0。沒有效果就寫空陣列。拿不準就給少一點，玩家會自己調。",
       "6. hint 只有 <batch> 註明的那一件要寫：玩家聽來的一句話，60 字以內，要說得出去哪裡找；其他寫空字串。"
     ],
+    "adult_person": [
+      "成人內容的寫法（玩家選了 <settings> 的題材標籤才有這一段）：",
+      "人物多一格 adult_notes：他在親密關係裡喜歡什麼、是什麼樣子，寫兩三句；<request> 沒有提到就寫空字串。"
+    ],
     "adult": [
-      "成人內容的寫法（玩家選了 <settings> 的題材標籤才有這一段；照 <request> 要的才寫）：",
-      "1. 人物多一格 adult_notes：他在親密關係裡喜歡什麼、是什麼樣子，寫兩三句；<request> 沒有提到就寫空字串。",
-      "2. 事件的選項都有 scene。when 是哪一種結果接場景：always 不論成敗，success 成功時，fail 失敗時；空字串是沒有場景，<request> 沒有提到就寫空字串。",
-      "3. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人、bound 契約人、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。",
-      "4. partner 是對象，填 <catalog> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。"
+      "成人場景的寫法（玩家選了 <settings> 的題材標籤才有這一段；照 <request> 要的才寫）：",
+      "1. 事件的選項都有 scene。when 是哪一種結果接場景：always 不論成敗，success 成功時，fail 失敗時；空字串是沒有場景，<request> 沒有提到就寫空字串。",
+      "2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人（條款由主角定）、bound 契約人（主角照對方的條款做）、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。",
+      "3. partner 是對象，填 <catalog> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。"
     ],
     "execution": [
       "先讀完 <request> 與 <catalog>，再照這一階段要的交稿。",

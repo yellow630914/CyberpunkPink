@@ -2,7 +2,7 @@
 //
 // 工具類任務，不在任何任務鏈上：玩家在世界編輯器寫一段需求，AI 分三個階段交稿（大綱 → 任務點 → 報酬），程式組回 DATA 第 14 節的任務線。
 // - 同一個任務、同一個提示詞鍵（quest_designer）：這一次是哪個階段看輸入的 stage。規則裡照階段送的那幾段用 when＋stable（compose.ts 的 PromptSectionSpec），
-//   build 的 on 帶這一次的階段（outline、nodes、rewards），成人路由另外帶 adult，在系列裡的（輸入的 series）另外帶 series。schema 照輸入算（questDesignerSchema）。
+//   build 的 on 帶這一次的階段（outline、nodes、rewards），成人路由的任務點另外帶 adult，在系列裡的（輸入的 series）另外帶 series。schema 照輸入算（questDesignerSchema）。
 // - 每一層的欄位都是必填、空值代表「沒有」（空字串、空陣列、0）：結構化輸出的選填欄位與聯集都是 0、沒有遞迴（outputSchema.ts）。
 //   會隨世界變的 id（人、街區、敵人、物品……）不寫成 enum，由 check 對「輸入裡給的目錄」驗；固定的清單（任務點的種類、開頭的種類）才寫 enum。
 // - AI 不寫旗標、不寫 complete、不寫任務線與任務點的 id：程式照大綱的 after 與 ends 接（studio/designer 的 assembleQuest）。
@@ -21,7 +21,7 @@ import { hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
 import { LANGUAGE_RULE } from './vars'
 import {
-  INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, districtsLine, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
+  DESIGNER_CITY, DESIGNER_HARD, INT, KEY_PATTERN, Problems, STR, blockLines, catalogOf, cyclesOf, districtsLine, effectLines, effectsOf, effectsSchema, enumOf, facilityRef, fieldOf, groupText,
   isAdultDesign, nameLine, nearestIds, peopleText, rowLine, rowsOf, sceneOf, sceneSchema, show, tagsLine, type Catalog, type DesignerSceneWhen,
 } from './designerParts'
 
@@ -91,7 +91,7 @@ export interface DesignerRow {
 
 export interface DesignerBlockRow extends DesignerRow {
   district: string
-  /** 這個街區的設施：id 是街區 facilities 的鍵（F1、F2……），不是設施種類 */
+  /** 這個街區的設施：id 是街區 facilities 的鍵（F1、F2……），不是設施種類；note 是營業時間、是不是出租住處 */
   facilities: DesignerRow[]
 }
 
@@ -366,7 +366,7 @@ const REWARDS_RULES = [
 const ADULT_RULES = [
   '成人場景的寫法（玩家選了 <settings> 的題材標籤才有這一段）：',
   '1. 任務點與選項都有 scene。when 是哪一種結果接場景：always 不論成敗，success 成功時，fail 失敗時；空字串是沒有場景。',
-  '2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人、bound 契約人、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。',
+  '2. nature 是場景的性質：mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫（<request> 明寫才用）。role 是主角在場景裡的身分：guest 客人、worker 工作的人、holder 持約人（條款由主角定）、bound 契約人（主角照對方的條款做）、none 沒有特別的身分。沒有場景時也照樣填清單裡的一個，不會用到。',
   '3. partner 是對象，填 <people> 或 <outline> 裡的人的 id；空字串是這一場的臨時對象，partner_gender 填他的性別（female、male、femboy、trans_f、futa），空字串照這一區的比例。',
   '4. 一個任務點和它的選項只能有一邊帶場景。照 <request> 要的才寫，<request> 沒有提到就把 when 寫成空字串。',
 ]
@@ -379,7 +379,7 @@ const SERIES_RULES = [
 const EXECUTION = ['先讀完 <request> 與 <catalog>，再照這一階段要的交稿。', LANGUAGE_RULE]
 const NEGATIVE = ['不加 <request> 沒有提到的新人物、新地點，不寫 <catalog> 以外的 id。']
 
-/** 程式裡的退路文字（九段；預設資料 tasks/quest_designer.json 照它寫）。outline、nodes、rewards 只在那一個階段送，adult 只在成人路由送，series 只在輸入帶 series 時送。 */
+/** 程式裡的退路文字（九段；預設資料 tasks/quest_designer.json 照它寫）。outline、nodes、rewards 只在那一個階段送，adult 只在成人路由的任務點那一階段送（別的階段沒有 scene 那一格），series 只在輸入帶 series 時送。 */
 export const QUEST_DESIGNER_RULES: {
   role: string; framework: string[]; outline: string[]; nodes: string[]; rewards: string[]; adult: string[]; series: string[]; execution: string[]; negative: string[]
 } = {
@@ -469,15 +469,32 @@ export function questDesignerSchema(input: QuestDesignerInput): TaskSchema {
 
 // ---- 目錄的字 ----
 
+/** 大綱用到的街區、設施與要地（任務點那一階段：<outline> 只有 id，名字與營業時間在這裡），寫法同大綱階段的目錄，只留用到的。 */
+function placeLines(c: Partial<DesignerCatalog>, outline: unknown): string[] {
+  const o = isRecord(outline) ? outline : {}
+  const spots = [
+    ...(isRecord(o.start) ? [{ where: 'block', id: o.start.block, facility: o.start.facility }] : []),
+    ...rowsOf<DesignerBeat>(o.beats).map((b) => (isRecord(b.at) ? { where: b.at.where, id: b.at.id, facility: b.at.facility } : { where: '', id: '', facility: '' })),
+  ]
+  const blocks = rowsOf<DesignerBlockRow>(c.blocks).flatMap((b) => {
+    const here = spots.filter((s) => s.where === 'block' && s.id === b.id)
+    const used = rowsOf<DesignerRow>(b.facilities).filter((f) => here.some((s) => s.facility === f.id)).map(rowLine)
+    return here.length > 0 ? [`${nameLine(b)}${used.length > 0 ? `：${used.join('、')}` : ''}`] : []
+  })
+  return [...blocks, ...rowsOf<DesignerSiteRow>(c.sites).filter((x) => spots.some((s) => s.where === 'site' && s.id === x.id)).map(nameLine)]
+}
+
 /**
  * 目錄的字（請求的 <catalog>）：一行一列「id 名字（note）」，每一組前面一行組名。照階段給（ADR 第 2 節的表）：
- * 大綱給區、街區與設施、要地、人、勢力（與牆報板的字數）；任務點給屬性、基本功、敵人，成人路由加戰敗事件；報酬給效果速查、人、勢力、候選物品。
+ * 大綱給區、街區與設施、要地、人、勢力（與牆報板的字數）；任務點給大綱用到的地點、屬性、基本功、敵人，成人路由加戰敗事件；報酬給效果速查、人、勢力、候選物品。
  */
-export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerStage, adult: boolean): string {
+export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerStage, adult: boolean, outline?: DesignerOutline): string {
   const c = (isRecord(catalog) ? catalog : {}) as Partial<DesignerCatalog>
   const rows = (v: unknown): string[] => rowsOf<DesignerRow>(v).map(rowLine)
   const groups: string[] = []
   if (stage === 'nodes') {
+    const places = placeLines(c, outline)
+    if (places.length > 0) groups.push(groupText('大綱用到的地點', places))
     groups.push(groupText('屬性', rows(c.attrs)), groupText('基本功', rows(c.skills)), groupText('敵人', rows(c.enemies)))
     if (adult) groups.push(groupText('戰敗事件', rows(c.defeats)))
   } else if (stage === 'rewards') {
@@ -523,7 +540,7 @@ function buildRequest(input: QuestDesignerInput): TaskPrompt {
     ['settings', settingsText(input.settings, input.catalog)],
     ['people', peopleText(input.catalog)],
     ...(series !== null ? [['series', series] as [string, string]] : []),
-    ['catalog', designerCatalogText(input.catalog, stage, adult)],
+    ['catalog', designerCatalogText(input.catalog, stage, adult, input.stage === 'nodes' ? input.outline : undefined)],
   ]
   if (input.stage === 'nodes') sections.push(['outline', JSON.stringify(input.outline)], ['batch', (Array.isArray(input.keys) ? input.keys : []).join('、')])
   if (input.stage === 'rewards') {
@@ -532,7 +549,7 @@ function buildRequest(input: QuestDesignerInput): TaskPrompt {
   }
   if (input.draft !== undefined) sections.push(['draft', JSON.stringify(input.draft)])
   sections.push(['input', inputJson(input, adult)])
-  return { target: QUEST_DESIGNER_TASK, on: [stage, ...(adult ? ['adult'] : []), ...(series !== null ? ['series'] : [])], sections, output: OUTPUT[stage] }
+  return { target: QUEST_DESIGNER_TASK, on: [stage, ...(adult && stage === 'nodes' ? ['adult'] : []), ...(series !== null ? ['series'] : [])], sections, output: OUTPUT[stage] }
 }
 
 // ---- 驗證（ADR 決定第 5 節第 1 點；只擋格式與引用，不夾值、不掃字）----
@@ -846,8 +863,8 @@ export function registerQuestDesignerTask(tasks: TaskRegistry): void {
         ],
         execution: EXECUTION, negative: NEGATIVE,
       }),
-      hard: hardList(['H2', 'H4', 'H6', 'H7', 'H8', 'H9', 'H11', 'H13', 'H15', 'H16', 'H17']),
-      output: OUTPUT.outline, city: true, lore: false, limits: true,
+      hard: hardList(DESIGNER_HARD),
+      output: OUTPUT.outline, city: DESIGNER_CITY, lore: false, limits: true,
     },
     schema: (input) => questDesignerSchema(input),
     build: (input) => buildRequest(input),

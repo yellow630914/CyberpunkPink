@@ -139,17 +139,18 @@ describe('不變式 3743：任務設計師的目錄照玩家選的區切（desig
     for (const p of c.people) expect(p.text.trim()).not.toBe('')
   })
 
-  it('敵人：沒有 npc 欄、等級和選的區有交集、勢力是選的區的或沒有；最多 30 筆、照 id 排序', () => {
+  it('敵人：沒有 npc 欄、等級範圍含選的區、勢力是選的區的或沒有；最多 30 筆、不重複（順序與放寬：fix-v018-s2-designer-request）', () => {
     const c = cat()
     expect(c.enemies.length).toBeGreaterThan(0)
     expect(c.enemies.length).toBeLessThanOrEqual(30)
     const ids = c.enemies.map((e: Rec) => e.id)
-    expect(ids).toEqual([...ids].sort())
+    expect(new Set(ids).size).toBe(ids.length)
+    const base = (id: string, key: string): unknown => { const e = winner('enemy', id)!; return e[key] ?? (e.base ? base(e.base as string, key) : undefined) }
     for (const id of ids) {
       const e = winner('enemy', id)!
       expect(e.npc, id).toBeUndefined()
-      expect((e.grades as number[]).includes(hive.grade), id).toBe(true)
-      expect(e.faction === undefined || (hive.factions as string[]).includes(e.faction), id).toBe(true)
+      expect(e.grades[0] <= hive.grade && hive.grade <= e.grades[1], id).toBe(true)
+      expect(['none', ...(hive.factions as string[])], id).toContain(base(id, 'faction') ?? 'none')
     }
   })
 

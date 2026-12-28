@@ -6464,3 +6464,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4987 | 委託的面可以指定遭遇的人（`encounter_who`，照順序對前幾位）：現實與內海都是他本人、縮減時一定在；沒寫的照舊，查不到的照位階抽；內建委託寫了名字的敵人真的出場 | v0.1.8 G2；dev/adr/0143 | `engine/tests/features/fix-v018-g2-named-foes.test.ts` |
 | 4988 | 同一件事對同一個勢力的敵對值，委託與任務點只算一份、取大的，紀錄只有一行；不同勢力各算各的 | v0.1.8 G2 | `engine/tests/features/fix-v018-g2-hostility-once.test.ts` |
 | 4989 | 副本觸發點帶的委託類型，短碼與全 id 都對得上：限定委託類型的插曲抽得到 | v0.1.8 G2 | `engine/tests/features/fix-v018-g2-where-kind.test.ts` |
+| 4990 | 設計師的敵人清單，每一區、每一種等級都有會攻擊的一般雜兵 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
+| 4991 | 候選物品各類平均，不會全是同一類 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
+| 4992 | 設計師的請求寫得出地點幾點開、是不是出租住處 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
+| 4993 | 設計師的請求不帶用不到的規則；大家都要守的還在 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
