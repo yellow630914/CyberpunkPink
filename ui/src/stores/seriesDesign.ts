@@ -224,7 +224,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     const title = (key: string): string => start.plan?.items.find(x => x.key === key)?.title || '沒有標題的一件'
     const onProgress: SeriesRunOpts['onProgress'] = (p) => {
       const what = p.step === 'person' ? '人物' : p.step === 'plan' ? '大綱'
-        : p.step === 'events' ? (p.keys.length > 1 ? `${p.keys.length} 件事件` : `事件「${title(p.keys[0] ?? '')}」`)
+        : p.step === 'events' ? (p.keys.length > 1 ? ` ${p.keys.length} 件事件` : `事件「${title(p.keys[0] ?? '')}」`)
           : `任務「${title(p.keys[0] ?? '')}」${p.quest ? `的${{ outline: '大綱', nodes: '任務點', rewards: '報酬' }[p.quest.stage]}${p.quest.batches > 1 ? `（第 ${p.quest.batch}／${p.quest.batches} 批）` : ''}` : ''}`
       progress.value = `${p.feedback ? '正在修' : '正在寫'}${what}${p.total > 1 ? `・做完 ${p.done}／${p.total}` : ''}`
     }

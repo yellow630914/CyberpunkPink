@@ -2,7 +2,7 @@
 
 import type { GameState } from '../../../core'
 import { isRecord } from '../../../core'
-import type { DesignerRow } from '../../../shell/ai/questDesigner'
+import type { DesignerBlockRow, DesignerRow } from '../../../shell/ai/questDesigner'
 import type { SeriesCatalog, SeriesSettings } from '../../../shell/ai/seriesDesigner'
 import type { WorldView } from '../../world/types'
 import { winnerOf } from '../../world/view'
@@ -30,9 +30,15 @@ function kitRows(view: WorldView): DesignerRow[] {
     .filter((e) => nameOf(e) !== '').map((e) => ({ id: String(e.id), name: nameOf(e), note: noteOf(e) })).sort((a, b) => (a.id < b.id ? -1 : 1)))
 }
 
+/** 內海的街區（block.net_zone）多帶一格 net：那裡不發街頭的觸發點，街上的時機用不了（plan.ts 的 streetInNet）。 */
+export type SeriesBlockRow = DesignerBlockRow & { net?: true }
+
 export function seriesCatalog(view: WorldView, settings: SeriesSettings, state: GameState | null = null): SeriesCatalog {
+  const base = designerCatalog(view, questSettingsOf(settings), state)
+  const net = new Set((view.kinds.block ?? []).filter((e) => typeof (winnerOf(e).entry as Record<string, unknown>).net_zone === 'string').map((e) => e.id))
   return {
-    ...designerCatalog(view, questSettingsOf(settings), state),
+    ...base,
+    blocks: base.blocks.map((b): SeriesBlockRow => (net.has(b.id) ? { ...b, net: true } : b)),
     paths: (view.kinds.path ?? []).map((e) => ({ id: e.id, name: nameOf(winnerOf(e).entry) || e.id, note: '' })),
     kit: kitRows(view),
   }

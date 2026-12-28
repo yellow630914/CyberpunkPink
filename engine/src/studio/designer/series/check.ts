@@ -8,10 +8,10 @@ import { clone } from '../../../core'
 import { checkWorld, problemsOf } from '../../world/check'
 import type { WorldContext, WorldProblem } from '../../world/types'
 import { buildView, emptyPack, putEntry, replacePack } from '../../world/view'
-import { designerErrorLines, withSuggestions } from '../problems'
+import { deadFailEndings, designerErrorLines, withSuggestions } from '../problems'
 import { SERIES_NEW_PERSON } from '../../../shell/ai/seriesDesigner'
 import { assembleSeries } from './assemble'
-import { itemOf, own } from './common'
+import { itemOf, own, waitsForFail } from './common'
 import { plainPersonPath } from './person'
 import type { SeriesDesign, SeriesPackEntry, SeriesProblem } from './types'
 
@@ -90,6 +90,11 @@ export function checkSeries(ctx: WorldContext, packId: string, design: SeriesDes
     if (to.some((x) => broken.has(x))) continue
     // 指到別筆、那一筆卻沒有錯：是程式接錯，沒有哪一件可以改
     d.problems.push({ problem, key: problem.level === 'error' && to.length > 0 ? null : e.key, ...linesOf(e, problem) })
+  }
+  // 載得進去、可是失敗的結局走不到的任務：不連帶別筆，另外看
+  for (const e of entries) {
+    if (e.kind !== 'quest') continue
+    for (const { problem, line, shown } of deadFailEndings(packId, e.entry, own(d.quests, e.key!)!, waitsForFail(d, e.key!))) d.problems.push({ problem, key: e.key, line, shown: `${titleOf(e)}${shown}` })
   }
   // 整個包或整個世界載不進去：不是哪一件的錯，各說一次
   for (const problem of check.problems) {

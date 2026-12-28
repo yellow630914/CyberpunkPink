@@ -57,13 +57,16 @@ function idsOf(view: WorldView, d: SeriesDesign, slug: string): SeriesIds {
   return ids
 }
 
-/** 事件的範圍、觸發點與地點。設施的代號是 marker（facility 是設施的種類，寫成它永遠對不上）。 */
+/**
+ * 事件的範圍、觸發點與地點。設施的代號是 marker（facility 是設施的種類，寫成它永遠對不上）。
+ * 街上：走進一般街區發 enter_block、走進橋接區發 enter_bridge，兩個都寫；內海的街區兩個都不發，大綱那一步就擋（plan.ts 的 streetInNet）。
+ */
 function momentOf(x: SeriesPlanItem): Rec {
   switch (x.moment) {
     case 'facility': return { scope: 'street', triggers: ['enter_facility'], where: { block: x.block, marker: x.facility } }
     case 'home': return { scope: 'home', triggers: ['home', 'rest'] }
     case 'lead': return { scope: 'street', triggers: ['lead'], where: { block: x.block } }
-    default: return { scope: 'street', triggers: ['enter_block', 'walk'], where: { block: x.block } }
+    default: return { scope: 'street', triggers: ['enter_block', 'enter_bridge', 'walk'], where: { block: x.block } }
   }
 }
 

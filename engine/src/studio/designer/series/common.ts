@@ -25,6 +25,9 @@ export function isReady(d: SeriesDesign, x: SeriesPlanItem): boolean {
 /** 這一件有沒有稿（寫到一半的也算）：改大綱時只有有稿的才標建議重寫。 */
 export const hasDraft = (d: SeriesDesign, key: string): boolean => own(d.quests, key) !== undefined || own(d.events, key) !== undefined
 
+/** 有沒有哪一件接在這條任務失敗之後：有的話，失敗的結局一定要走得到。 */
+export const waitsForFail = (d: Pick<SeriesDesign, 'plan'>, key: string): boolean => itemsOf(d).some((x) => x.on === 'bad' && x.after.includes(key))
+
 /** 標一條建議重寫的理由（d 是自己的那一份，直接改）。 */
 export function markStale(d: SeriesDesign, key: string, why: SeriesStale): void {
   const now = own(d.stale, key) ?? []

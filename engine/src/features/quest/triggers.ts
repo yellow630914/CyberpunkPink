@@ -169,15 +169,15 @@ export function doorLines(k: Kernel, state: GameState, report: Pick<Report, 'act
     .map((e) => e.id)
 }
 
-/** 開頭那一幕的字：start.text，沒有就是線的 summary，再沒有就是線名。 */
+/** 開頭那一幕的字：start.text，沒有就是 start.notice（找人談的開頭寫在這裡），再沒有是線的 summary、線名。 */
 export function introText(entry: QuestEntry): string {
   const s = startOf(entry)
-  return isText(s?.text) ? s.text : isText(entry.summary) ? entry.summary : titleOfEntry(entry)
+  return isText(s?.text) ? s.text : isText(s?.notice) ? s.notice : isText(entry.summary) ? entry.summary : titleOfEntry(entry)
 }
 
 /**
  * 開頭給玩家讀的字（草稿的 narration.story → 寫正文的 <story>；0cn）：線名與開頭那一幕的字（introText：開頭那一幕、牆報貼文的 start.text，
- * 沒寫是線的 summary）；只有線名時只寫線名。
+ * 找人談的 start.notice，都沒寫是線的 summary）；只有線名時只寫線名。
  */
 export function startStory(entry: QuestEntry): string[] {
   const title = titleOfEntry(entry)
@@ -453,6 +453,7 @@ function meetFirst(k: Kernel, state: GameState, npc: string): Change[] {
 
 /**
  * 談那件事（對話選單的話題 quest.talk）：線開頭（via: 'npc'）；開頭之後第一個開著的任務點在這個人身上時，同一份報告接著開那一點的視窗（launch 活動 quest）。
+ * 有 start.notice 的，摘要接著寫它（和 auto 一樣）：關著 AI、或正文沒寫到時，玩家也看得到為什麼要去。
  * 不成立丟 ActionBlocked（原因是一句完整的話）。
  */
 export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remote?: boolean } = {}): ReportDraft {
@@ -484,7 +485,7 @@ export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remot
   // 寫正文的 <story>（0cn）：線的開頭，加上接著開的第一個任務點（視窗和這一段正文同時出現，正文不要和它對不上）
   // 沒有接著開視窗的，第一步的內容放 next（還沒發生；v0.1.7 B7）
   const first = node ? launchedNarration(k, after, quest, node) : { story: [], next: nextStory(k, state, after, entry, '') }
-  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, [...met, ...plan.changes], [startBeat(state, quest, 'npc', plan.title)], { ...(launch.length > 0 ? { launch } : {}), ...storyPart([...startStory(entry), ...first.story], first.next) })
+  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。${isText(s.notice) ? endSentence(s.notice) : ''}`, [...met, ...plan.changes], [startBeat(state, quest, 'npc', plan.title)], { ...(launch.length > 0 ? { launch } : {}), ...storyPart([...startStory(entry), ...first.story], first.next) })
 }
 
 /**

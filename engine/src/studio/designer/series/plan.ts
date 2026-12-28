@@ -9,6 +9,7 @@ import { SERIES_EVENTS_MAX, SERIES_QUESTS_MAX, checkSeriesPlan } from '../../../
 import type { WorldView } from '../../world/types'
 import type { QuestDesign } from '../types'
 import { seriesCatalog } from './catalog'
+import type { SeriesBlockRow } from './catalog'
 import { contentOfItem, hasDraft, isReady, itemOf, itemsOf, linkOf, markStale, own } from './common'
 import type { SeriesDesign, SeriesItemStatus, SeriesPlanEdit, SeriesUnused } from './types'
 import { SERIES_PLAN_KEY } from './types'
@@ -121,6 +122,12 @@ function plainPlanLine(line: string, items: readonly SeriesPlanItem[]): string {
   }).replace(/ 的 |(?<=」)的 /g, '的')
 }
 
+/** 時機是街上、卻放在內海的那幾件：內海的街區不發街頭的觸發點，永遠遇不到（系列的事件只在街頭那一組抽）。 */
+export function streetInNet(plan: SeriesPlan, catalog: SeriesDesign['catalog']): SeriesPlanItem[] {
+  const net = new Set((catalog.blocks as SeriesBlockRow[]).filter((b) => b.net).map((b) => b.id))
+  return plan.items.filter((x) => x.kind === 'event' && x.moment === 'street' && net.has(x.block))
+}
+
 export function planProblems(design: SeriesDesign): string[] {
   const plan = design.plan
   if (!plan) return ['還沒有大綱。']
@@ -128,6 +135,7 @@ export function planProblems(design: SeriesDesign): string[] {
   const settings = { ...design.settings, quests: SERIES_QUESTS_MAX, events: SERIES_EVENTS_MAX }
   const r = checkSeriesPlan(plan, { stage: 'plan', settings, catalog: design.catalog })
   const out = r.ok ? [] : r.errors.map((e) => plainPlanLine(e, plan.items))
+  for (const x of streetInNet(plan, design.catalog)) out.push(`「${x.title}」是在街上遇到的，可是那個街區在內海，永遠遇不到：請換一個時機，或換一個街區。`)
   for (const x of plan.items) for (const key of x.after) {
     const prev = itemOf(design, key)
     if (!prev) continue

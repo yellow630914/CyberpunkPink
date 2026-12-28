@@ -61,7 +61,7 @@ describe('不變式 4918：系列的接線由程式照大綱寫，稿裡沒有 i
       for (const o of e.options) for (const list of Object.values(o.outcomes) as Rec[][]) expect(list, key).toContainEqual({ kind: 'flag', key: `s:${S}:${key}`, value: true })
     }
     const when = (key: string) => { const e = entryOf(entries, 'event', key); return [e.scope, e.triggers, e.where] }
-    expect(when('meet')).toEqual(['street', ['enter_block', 'walk'], { block: 'b_hive_atrium' }])
+    expect(when('meet')).toEqual(['street', ['enter_block', 'enter_bridge', 'walk'], { block: 'b_hive_atrium' }])
     expect(when('shop')).toEqual(['street', ['enter_facility'], { block: 'b_hive_atrium', marker: 'F6' }])
     expect(when('thanks')).toEqual(['home', ['home', 'rest'], undefined])
     expect(when('old')).toEqual(['street', ['lead'], { block: 'b_hive_atrium' }])

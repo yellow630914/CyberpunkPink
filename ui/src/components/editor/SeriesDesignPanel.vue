@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import SeriesItems from './SeriesItems.vue'
 import SeriesOutline from './SeriesOutline.vue'
@@ -10,6 +10,7 @@ import { SERIES_PLAN_KEY } from '@engine/src'
 import { useEditor } from '../../stores/editor'
 import { useSeriesDesign } from '../../stores/seriesDesign'
 import { STALE_NAME } from '../../lib/designView'
+import { showTop } from '../../lib/revealDetail'
 import { rowName, type SeriesStep } from '../../lib/seriesDraft'
 
 /**
@@ -24,10 +25,13 @@ const hasPlan = computed(() => !!s.design?.plan)
 /** 主要的人改過：大綱可以重寫 */
 const planStale = computed(() => (s.design?.stale[SERIES_PLAN_KEY] ?? []).map(w => STALE_NAME[w]).join('、'))
 const next = computed<SeriesStep | null>(() => (s.step < 5 ? (s.step + 1) as SeriesStep : null))
+/** 換了一步從頭看起，不停在上一步捲到的地方 */
+const root = ref<HTMLElement | null>(null)
+watch(() => s.step, () => showTop(root.value), { flush: 'post' })
 </script>
 
 <template>
-  <div class="sd" data-series-panel-design>
+  <div ref="root" class="sd" data-series-panel-design>
     <div class="edh">
       <b class="ttl">請 AI 起草一個系列</b><span class="grow" />
       <select v-if="s.rows.length > 1" class="btn sm which" :value="s.row?.id" aria-label="哪一個系列" data-series-which @change="s.pick(($event.target as HTMLSelectElement).value)"><option v-for="r in s.rows" :key="r.id" :value="r.id">{{ rowName(r) }}</option></select>

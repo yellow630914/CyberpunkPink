@@ -73,7 +73,8 @@ const refName = (r: WorldRef): string => `${ed.tables[r.kind]?.['x-cpp'].label ?
 .row { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); text-align: left; width: 100%; font-size: var(--fs-sm); overflow-wrap: anywhere; flex-wrap: wrap; font-family: inherit; }
 .row:disabled { opacity: .7; cursor: default; }
 .btnish { cursor: pointer; }
-.grow { flex: 1; min-width: 0; }
+/* 欄位位置很長時換到下一行，代號不被擠成一字一行 */
+.grow { flex: 1 1 9rem; min-width: 0; }
 .miss { color: var(--danger) !important; font-weight: 800; }
 .iss { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-sm); }
 </style>

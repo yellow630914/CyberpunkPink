@@ -63,9 +63,16 @@ function click(a: RingItem, e: MouseEvent) {
 }
 function key(e: KeyboardEvent, a: RingItem) {
   if (e.key !== 'Enter' && e.key !== ' ') return
+  // 選目標時的 Enter 已經出手了（useBattle 的 onKey，先收到），焦點還在圓環上：不再選一次同一個行動
+  if (e.defaultPrevented) return
   e.preventDefault()
   e.stopPropagation()
   if (!props.off && !a.reason) emit('act', a.k)
+}
+function skillKey(e: KeyboardEvent) {
+  if (e.defaultPrevented) return
+  e.preventDefault()
+  emit('skill')
 }
 /** 引擎給的原因是完整的句子（可能好幾條，用換行分開）；結尾沒有標點的補一個句號（內海畫面的原因不帶句號） */
 const sentence = (r: string): string => r.split('\n').map((l) => (/[。！？.!?]$/.test(l) ? l : `${l}。`)).join('\n')
@@ -91,7 +98,7 @@ const tipStyle = computed(() => {
         <text class="kn" :x="a.kx" :y="a.ky">{{ a.key }}</text>
       </g>
       <g class="r-skl" :class="{ sel: skillOpen, hov: hov === 'skill' }" data-a="skill" role="button" tabindex="0" aria-label="技能清單"
-        data-press-hold @presshold="hold($event, 'skill')" @mousemove="move($event, 'skill')" @click="emit('skill')" @keydown.enter.prevent="emit('skill')">
+        data-press-hold @presshold="hold($event, 'skill')" @mousemove="move($event, 'skill')" @click="emit('skill')" @keydown.enter="skillKey">
         <circle class="bg" cx="174" cy="174" r="40" />
         <path class="ic" transform="translate(148 148) scale(.1016)" :d="COMBAT_ICONS.skill" />
       </g>

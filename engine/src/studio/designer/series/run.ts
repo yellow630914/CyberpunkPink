@@ -16,9 +16,9 @@ import { assembleDesign, designReady, runFix, runOutline, runRest, startDesign }
 import type { DesignerRunOpts, QuestDesign } from '../types'
 import { seriesCatalog } from './catalog'
 import { checkSeries, eventFixable } from './check'
-import { isReady, itemsOf, linkOf, markStale, own, questSettingsOf } from './common'
+import { isReady, itemsOf, linkOf, markStale, own, questSettingsOf, waitsForFail } from './common'
 import { ctxWith, takePerson, viewWithout } from './person'
-import { adoptPlan, pendingItems, putDraft } from './plan'
+import { adoptPlan, pendingItems, putDraft, streetInNet } from './plan'
 import type { SeriesDesign, SeriesRunOpts } from './types'
 import { SERIES_FEEDBACK_MAX, SERIES_PERSON_KEY } from './types'
 
@@ -99,9 +99,18 @@ export async function runSeriesPlan(game: Game, design: SeriesDesign, o: SeriesR
     if (d.outcome === 'failed' && d.error) d.planErrors = linesOf(d.error)
     return d
   }
-  adoptPlan(d, plan)
+  // 街上的時機放在內海：帶這一份與哪幾件錯再送一次。還是錯就照收，大綱的問題會列給玩家；第二次沒拿到合格的稿，第一份也留著
+  const bad = streetInNet(plan, d.catalog)
+  let again: SeriesPlan | null = null
+  if (bad.length > 0) {
+    tellDraft(d, o)
+    if (!o.signal?.aborted) o.onProgress?.({ step: 'plan', keys: [], done: 0, total: 1, feedback: true })
+    again = await ask<SeriesPlan>(game, d, { stage: 'plan', settings: d.settings, catalog: d.catalog, draft: clone(plan) }, o,
+      bad.map((x) => `${x.key} 的 moment：${x.block} 是內海的街區，street 在那裡永遠遇不到；換成 facility 並填 facility，或換一個不在內海的街區。`))
+  }
+  adoptPlan(d, again ?? plan)
   tellDraft(d, o)
-  finish(d)
+  if (bad.length === 0 || again !== null) finish(d)
   return d
 }
 
@@ -134,7 +143,12 @@ function questBriefs(view: WorldView, d: SeriesDesign): SeriesQuestBrief[] {
 }
 
 /** 任務每次跑之前換上系列現在的目錄與大綱（玩家改過之後的）；請求紀錄跑完併到系列那一份。 */
-const inSeries = (d: SeriesDesign, key: string, q: QuestDesign): QuestDesign => ({ ...q, catalog: d.catalog, series: seriesBrief(d.plan!, d.catalog, key), records: [] })
+const inSeries = (d: SeriesDesign, key: string, q: QuestDesign): QuestDesign =>
+  ({ ...q, catalog: d.catalog, series: seriesBrief(d.plan!, d.catalog, key), needsFail: waitsForFail(d, key), records: [] })
+
+/** 任務寫到一半交一份：請求紀錄接在系列已經有的後面（中途關掉也不少記）。kept 是原本的稿還沒換掉（重寫、回送），只交紀錄。 */
+const tellQuest = (d: SeriesDesign, key: string, now: QuestDesign, o: SeriesRunOpts, kept: boolean): void =>
+  tellDraft({ ...d, records: [...d.records, ...now.records], ...(kept ? {} : { quests: { ...d.quests, [key]: { ...now, records: [] } } }) }, o)
 
 const questOpts = (o: SeriesRunOpts): DesignerRunOpts => ({ ...(o.signal ? { signal: o.signal } : {}), ...(o.save !== undefined ? { save: o.save } : {}) })
 
@@ -155,8 +169,7 @@ async function questStep(game: Game, ctx: WorldContext, packId: string, view: Wo
   const opts: DesignerRunOpts = {
     ...questOpts(o),
     onProgress: ({ feedback, ...quest }) => tell({ feedback, quest }),
-    // 重寫到一半不交：原本的那一份還沒換掉
-    ...(rewrite ? {} : { onDraft: (now) => tellDraft({ ...d, quests: { ...d.quests, [key]: { ...now, records: [] } } }, o) }),
+    onDraft: (now) => tellQuest(d, key, now, o, rewrite),
   }
   let q = inSeries(d, key, old !== undefined && !rewrite ? old : startDesign(view, questSettingsOf(d.settings)))
   if (q.status.outline === 'failed' && q.outline !== null) q = await runFix(game, ctx, packId, q, opts) // 玩家改過之後不合格的大綱：帶著錯誤回送
@@ -222,7 +235,7 @@ async function questFix(game: Game, ctx: WorldContext, packId: string, d: Series
   const stages = new Set(q.problems.filter((p) => p.problem.level === 'error').map((p) => p.stage))
   if (stages.has('outline') || !(stages.has('nodes') || stages.has('rewards'))) return null
   if (!o.signal?.aborted) tell()
-  const next = await runFix(game, ctx, packId, q, questOpts(o))
+  const next = await runFix(game, ctx, packId, q, { ...questOpts(o), onDraft: (now) => tellQuest(d, key, now, o, true) })
   if (next.outcome === 'done' && designReady(next)) {
     putDraft(d, key, next)
     return true

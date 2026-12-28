@@ -444,7 +444,7 @@ token 是估的：中文字 1 字算 1.1、其他字元 3.3 個算 1，誤差約
 | 還沒寫好的一件 | 不在裡面；別件接在它後面的那一條先不看它 |
 | 任務 | `assembleQuest`（大綱的 `slug` 換成 `<S>_<K>`），再補 `start.requires: { all: [核心條件…] }`（沒有條件就不寫） |
 | 事件共用 | `guarantee_once: true`、`weight: SERIES_EVENT_WEIGHT`、`requires: { kind: 'all', of: [還沒答過, …先後與好感] }`；成人路由寫 `tags`（題材標籤） |
-| 時機 `street` | `scope: 'street'`、`triggers: ['enter_block', 'walk']`、`where: { block }` |
+| 時機 `street` | `scope: 'street'`、`triggers: ['enter_block', 'enter_bridge', 'walk']`、`where: { block }`（橋接區發的是 `enter_bridge`）。內海的街區兩個都不發：`planProblems` 列出來，AI 交的大綱帶錯回送一次 |
 | 時機 `facility` | `scope: 'street'`、`triggers: ['enter_facility']`、`where: { block, marker: 'F6' }`。設施的代號是 `marker`，寫成 `facility` 會永遠對不上（那是設施的種類） |
 | 時機 `home` | `scope: 'home'`、`triggers: ['home', 'rest']`，沒有 `where` |
 | 時機 `lead` | `scope: 'street'`、`triggers: ['lead']`、`where: { block }`；另一筆 `lead`：`{ id, name, kind: 'event', hint, event, where: { district, block }, series: S }` |

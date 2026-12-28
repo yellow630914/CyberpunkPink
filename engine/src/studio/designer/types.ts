@@ -12,7 +12,7 @@ import type { WorldProblem } from '../world/types'
 
 /** 整條檢查之後自動回送幾輪（之後交給玩家按「請 AI 再修一次」）。 */
 export const DESIGNER_FEEDBACK_MAX = 1
-/** 目錄裡敵人、候選物品最多幾筆（照 id 排序取前面的）。 */
+/** 目錄裡敵人、候選物品最多幾筆（敵人先放一般雜兵再截，物品各分類平均；catalog.ts 的 enemyRows、itemRows）。 */
 export const DESIGNER_ENEMIES_MAX = 30
 export const DESIGNER_ITEMS_MAX = 30
 /**
@@ -52,6 +52,8 @@ export interface QuestDesign {
   catalog: DesignerCatalog
   /** 在系列裡的任務線：請求的 <series>（shell 的 seriesBrief；dev/adr/0141）。單獨起草沒有這一格；草稿不存它，系列那邊每次跑之前照最新的大綱放 */
   series?: string
+  /** 在系列裡、有別件接在這條任務失敗之後：失敗的結局走不到算錯（沒有這一格只提醒）。和 series 一樣，跑之前才放、草稿不存 */
+  needsFail?: boolean
   outline: DesignerOutline | null
   nodes: DesignerNode[] | null
   /** 任務點那一階段跑到一半（分批時前幾批寫好了、後面的還沒）：這一輪寫好的那幾點；接著跑時只送剩下的批。整階段跑完或大綱換了就沒有 */

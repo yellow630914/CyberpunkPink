@@ -6468,3 +6468,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4991 | 候選物品各類平均，不會全是同一類 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
 | 4992 | 設計師的請求寫得出地點幾點開、是不是出租住處 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
 | 4993 | 設計師的請求不帶用不到的規則；大家都要守的還在 | v0.1.8 S2 | `engine/tests/studio/fix-v018-s2-designer-request.test.ts` |
+| 4994 | 系列的街上事件放在橋接區也遇得到（多寫 `enter_bridge`）；內海的街區不給「街上」這種時機 | v0.1.8 S1 | `engine/tests/studio/SD-9-S1-designer.test.ts` |
+| 4995 | 找人談的任務，開頭那一幕（`start.notice`）看得到：摘要與寫正文的 story 都有 | v0.1.8 S1 | `engine/tests/studio/SD-9-S1-designer.test.ts` |
+| 4996 | 失敗的結局要有任務點走得到；有事件接在失敗之後時算錯、回送給 AI 改，其他只提醒 | v0.1.8 S1 | `engine/tests/studio/SD-9-S1-designer.test.ts` |
+| 4997 | 寫到一半交出來的稿帶著到目前為止的請求紀錄，中途關窗也不少記 | v0.1.8 S1 | `engine/tests/studio/SD-9-S1-designer.test.ts` |
+| 4998 | 系列設計的進度與狀態照實寫 | v0.1.8 S3 | `ui/tests/editor/fix-v018-S3-series-ui.test.ts` |
+| 4999 | 系列設計換一步，從面板頂端看起 | v0.1.8 S3 | `ui/tests/editor/fix-v018-S3-series-ui.test.ts` |
+| 5000 | 帶著長代號的標題不排成一字一行 | v0.1.8 S3 | `ui/tests/editor/fix-v018-S3-series-ui.test.ts` |
+| 5001 | 選目標時按 Enter 只出手一次，圓環上同一個行動不再被選一次 | v0.1.8 S3 | `ui/tests/battle/fix-v018-ring-enter.test.ts` |
