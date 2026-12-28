@@ -3,12 +3,13 @@ import { computed, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { pct } from '../../lib/mediaView'
-import { useEngine } from '../../stores/engine'
+import { failText } from '../../lib/lifeView'
+import { ownReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { useRouter } from 'vue-router'
 
 /**
- * 發布（選了一件素材或片之後的右欄）：直接上架（可以匿名；預覽訂閱、公信力、風險）、賣斷（價錢）、拿去談判（選對象）、留著；
+ * 發布（選了一件素材或片之後的右欄）：直接上架（可以匿名；預覽訂閱、公信力、風險）、唱出來（只有片，而且隊上有人會；引擎的 idol.singers）、賣斷（價錢）、拿去談判（選對象）、留著；
  * 另外三個入口（開一集、帶進輿論戰、發一篇文）只是連過去（帶進輿論戰連到輿論戰的準備、發一篇文連到社群）。每一種寫清楚扣幾次。
  * 價錢、風險、成功率、出事會怎樣全是引擎的（uploadPreview、sellPrice、dealTargets）；這裡只排版與轉接。
  */
@@ -56,6 +57,18 @@ const dealReason = computed(() => (target.value === '' ? '先選一個談判的�
 /** 用掉幾次：上架扣 1、賣斷與談判把剩下的全部用掉（引擎寫的規則；剩幾次是引擎給的） */
 const left = computed(() => item.value?.uses ?? 0)
 
+/** 唱出來（偶像的日常技能）：選的是片、隊上有人會才畫；會的不只一個時選誰唱 */
+const singers = computed(() => (e.media.view().clips.some((c) => c.ref === props.refId) ? e.idol.singers() : []))
+const picked = ref('')
+const singer = computed(() => singers.value.find((s) => s.id === picked.value) ?? singers.value[0] ?? null)
+const singOpts = computed(() => ({ ref: props.refId, ...(singer.value ? { who: singer.value.id } : {}) }))
+async function doSing(): Promise<void> {
+  const r = await e.idol.sing(singOpts.value)
+  const why = failText(r, '現在唱不了。')
+  if (why) ui.toast(why, 'warn')
+  else ui.toast(ownReport(r)?.outcome.summary ?? '唱出來了。')
+}
+
 async function run(f: () => Promise<{ status: string; reason?: string }>, ok: string): Promise<void> {
   const r = await f()
   if (r.status === 'applied') ui.toast(ok)
@@ -90,6 +103,15 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
         <ul v-if="up.hit_lines.length" class="lines hit" data-upload-hit><li v-for="(l, i) in up.hit_lines" :key="i">出事的話：{{ l }}</li></ul>
       </template>
       <ReasonButton data-sfx="confirm" pri :reason="uploadReason" data-upload @go="doUpload">上架（用掉 1 次）</ReasonButton>
+    </section>
+
+    <section v-if="singer" class="way" data-way="sing">
+      <b>唱出來</b>
+      <select v-if="singers.length > 1" :value="singer.id" class="inp" aria-label="誰唱" data-singer @change="picked = ($event.target as HTMLSelectElement).value">
+        <option v-for="s in singers" :key="s.id" :value="s.id" :selected="s.id === singer.id">{{ s.name }}</option>
+      </select>
+      <ul v-if="e.idol.singLines(singOpts).length" class="lines" data-sing-lines><li v-for="(l, i) in e.idol.singLines(singOpts)" :key="i">{{ l }}</li></ul>
+      <ReasonButton :reason="e.idol.singBlock(singOpts)" data-sing @go="doSing">唱出來（{{ e.idol.singSlots() }} 個時段・用掉 1 次）</ReasonButton>
     </section>
 
     <section class="way" data-way="sell">

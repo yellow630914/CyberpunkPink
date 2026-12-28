@@ -71,7 +71,7 @@ export const DEFAULT_IDOL_RULES: IdolRules = {
   handshake: { shows: ['concert'], pop: 2, tips_mult: 1.5, load: 5, extra_slots: 1, daily: 'handshake', skill: { income_pct: 50, pop: 1, load_pct: 30 } },
   live: { heat: 6, pop: 1, hot_heat: 10, hot_pop: 2 }, weekly: { unseen: -1 },
   open: { tier: 2, cell: 'fanclub', wind: 1 }, army: { tier: 1, risk: 3 }, concert_bonus: 1,
-  sing: { slots: 1, subs_pct: 0.5, subs_min: 2, pop_div: 2, pop_cap: 3, daily: 'sing', flag: 'idol_signed' },
+  sing: { slots: 1, subs_pct: 0.5, subs_min: 2, pop_div: 2, pop_cap: 3, daily: 'sing', flag: 'pth_idol_signed' },
   signed: { cost_pct: 50, shows: ['concert'] },
   ask: { effects: ['clue', 'rumor'] }, errand: { favor: 1 },
   looks: ['還沒有人替你跑腿。', '十幾個熟面孔。', '有隊長、有制服。', '一區之內叫得動上百人。', '有地盤、有收入。'],

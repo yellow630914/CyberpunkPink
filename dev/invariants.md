@@ -6558,3 +6558,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5081 | 只走了路的一步，日誌、正文狀態、錄影對照不重算 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
 | 5082 | 走路以外的事，日誌一律照現在的狀態 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
 | 5083 | 走一格，小隊、素材、潛入每人的被動效果只算一次，街上站著誰只排一次 | v0.1.8 P2；dev/adr/0146 | `ui/tests/log/fix-v018-p2-walk-log.test.ts` |
+| 5084 | 隊上會「唱出來」的人（`singers`）和 `singBlocks` 的「要會」是同一個條件，照隊伍順序 | v0.1.8 G12 | `engine/tests/features/fix-v018-g12.test.ts` |
+| 5085 | 夥伴唱：人氣記在唱的人身上，主角的不動，訂閱是頻道共用的那一個 | v0.1.8 G12 | `engine/tests/features/fix-v018-g12.test.ts` |
+| 5086 | 簽約的旗標和正式內容立的是同一個（`pth_idol_signed`）；簽了的主角唱不了「唱出來」，隊友照唱 | v0.1.8 G12 | `engine/tests/features/fix-v018-g12.test.ts` |
+| 5087 | 隊上有人會、選的是片，素材庫才有「唱出來」；預估的數字和唱完的一致；沒有人會時右欄不變 | v0.1.8 G12 | `ui/tests/media/fix-v018-g12-sing.test.ts` |
+| 5088 | 先看哪一位中間人問引擎的 `firstFixer`，結果和以前一樣 | v0.1.8 G12 | `ui/tests/media/fix-v018-g12-sing.test.ts` |

@@ -1,6 +1,6 @@
 // L6 功能 idol 的「唱出來」（MEDIA 9.4；SKILL_TREES 偶像「預備與日常」；dev/adr/0020 第八節；dev/work/M5-idol.md「要做的」6）。
 // 地下偶像把一支片的內容當成歌發布：效果等同一次直接上架，但「公信力」那一項換成人氣（訂閱照算；公信力不動）。
-// 條件（一條一個原因）：裝著「唱出來」這個日常技能（條件 ability { daily: 'sing', who }；沒有人註冊這個條件就當不成立）、旗標 idol_signed 不是真的（簽公司的偶像只能唱公司准的內容）、
+// 條件（一條一個原因）：裝著「唱出來」這個日常技能（條件 ability { daily: 'sing', who }；沒有人註冊這個條件就當不成立）、旗標 pth_idol_signed 不是真的（簽公司的偶像只能唱公司准的內容）、
 // 有一支剪好的片（素材庫的片，用字串名字問 media.materials）。
 // 花一個時段與那支片一次（media.spend，how 'sing'；變更併進這一份報告）。上架的算式這一張自己照 idol_rule.sing 算，不呼叫 media 的入口，不擲風險：
 //   訂閱 +看點 × sing.subs_pct %（單位是現有訂閱的百分比，往下取整；最少看點 × sing.subs_min 人；效果 subs，有人註冊才給）
@@ -48,7 +48,7 @@ function clipsOf(k: Kernel, state: GameState): ClipRow[] {
   return out
 }
 
-/** 簽約的旗標是不是立著（核心的旗標：存在而且不是 false）。 */
+/** 簽約的旗標是不是立著（核心的旗標：存在而且不是 false）。簽的是主角，隊友照唱。 */
 const signed = (state: GameState, rules: IdolRules): boolean => isSigned(state, rules)
 
 /** 這一首的數字：訂閱與人氣（看點照素材庫回的那件料）。 */
@@ -58,14 +58,23 @@ export function singNumbers(rules: IdolRules, subsNow: number, draw: number): { 
   return { subs, pop }
 }
 
+/** 這個人裝著「唱出來」這個日常技能。 */
+const knowsSing = (k: Kernel, state: GameState, rules: IdolRules, who: string): boolean => conditionHolds(k, state, { kind: 'ability', daily: rules.sing.daily, who }, who)
+
+/** 隊上會「唱出來」的人（照隊伍的順序，含主角）；介面照它決定要不要畫這一項、能選誰唱。 */
+export function singers(k: Kernel, state: GameState): string[] {
+  const rules = idolRules(k)
+  return state.party.filter((id) => Object.hasOwn(state.actors, id) && knowsSing(k, state, rules, id))
+}
+
 /** 現在唱不出來的原因（一條一個條件；唱得出來是空的）。 */
 export function singBlocks(k: Kernel, state: GameState, input: SingInput = {}): string[] {
   const who = input.who ?? state.pc
   if (!who || !Object.hasOwn(state.actors, who)) return ['找不到這個人。']
   const rules = idolRules(k)
   const out: string[] = []
-  if (!conditionHolds(k, state, { kind: 'ability', daily: rules.sing.daily, who }, who)) out.push('要會「唱出來」。')
-  if (signed(state, rules)) out.push('簽了公司的偶像只能唱公司准的內容，把片唱出來是地下偶像的事。')
+  if (!knowsSing(k, state, rules, who)) out.push('要會「唱出來」。')
+  if (who === state.pc && signed(state, rules)) out.push('簽了公司的偶像只能唱公司准的內容，把片唱出來是地下偶像的事。')
   const clips = clipsOf(k, state)
   if (input.ref === undefined) out.push(clips.length === 0 ? NO_CLIP : '要選一支片來唱。')
   else if (!clips.some((c) => c.ref === input.ref)) out.push(clips.length === 0 ? NO_CLIP : '這件料不是一支還能用的片（只有剪好的片唱得出來，用完了的也不行）。')

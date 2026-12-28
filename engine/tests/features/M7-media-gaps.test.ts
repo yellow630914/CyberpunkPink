@@ -473,21 +473,21 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     const plain = episodePreview(g.k, g.state, concert)
     expect([plain.cost, plain.cost_base, plain.company]).toEqual([100, 100, 0])
     expect(plain.lines).toEqual([])
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     const pv = episodePreview(g.k, g.state, concert)
     expect([pv.cost, pv.cost_base, pv.company]).toEqual([50, 100, 50])
     expect(pv.paid!.reduce((s, p) => s + p.amount, 0)).toBe(50)
     expect(pv.lines.join('')).toContain('公司')
     expect(pv.lines.join('')).not.toMatch(/\d/)
     expect(pv.ok).toBe(true)
-    flag(g, 'idol_signed', false)
+    flag(g, 'pth_idol_signed', false)
     expect(episodePreview(g.k, g.state, concert).cost).toBe(100)
   })
 
   it('旗標名字是規則表 sing.flag（改了才認新的）；旗標是 false 不算（1806）', () => {
     const g = makeChannel({ idol: true, packs: [rulesPack({ sing: { flag: 'company_deal' } })] })
     fundTo(g, 5000)
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(episodePreview(g.k, g.state, concert).company).toBe(0)
     flag(g, 'company_deal', false)
     expect(episodePreview(g.k, g.state, concert).company).toBe(0)
@@ -497,7 +497,7 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
 
   it('不是偶像上鏡、不在 signed.shows 的節目：idol 不答 cost_mult（問掛點看得到）（1806）', () => {
     const g = makeChannel({ idol: true })
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     const ask = (host: string, showId: string): Rec | undefined => {
       const show = showOf(g.k, showId)!
       const out = askHook(g, 'channel.episode', { state: g.state, show, tier: 'all', host, staff: [], where: { home: false, stage: stageHere(g.k, g.state) }, materials: [], options: [] }).filter((x) => x.owner === 'idol')
@@ -514,30 +514,30 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
   it('規則表蓋掉：cost_pct 25 付四分之一；shows 換成別的節目，公演就不減；零頭算玩家的（33% 付 ceil(33)＝33）（1807）', () => {
     const g = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 25 } })] })
     fundTo(g, 5000)
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect([episodePreview(g.k, g.state, concert).cost, episodePreview(g.k, g.state, concert).company]).toEqual([25, 75])
     const h = makeChannel({ idol: true, packs: [rulesPack({ signed: { shows: ['talk'] } })] })
     fundTo(h, 5000)
-    flag(h, 'idol_signed', true)
+    flag(h, 'pth_idol_signed', true)
     expect(episodePreview(h.k, h.state, concert).company).toBe(0)
     const r = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 33 } })] })
     fundTo(r, 5000)
-    flag(r, 'idol_signed', true)
+    flag(r, 'pth_idol_signed', true)
     const pv = episodePreview(r.k, r.state, concert)
     expect([pv.cost, pv.cost_base, pv.company]).toEqual([33, 100, 67])
     const free = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 0 } })] })
-    flag(free, 'idol_signed', true)
+    flag(free, 'pth_idol_signed', true)
     expect(episodePreview(free.k, free.state, concert)).toMatchObject({ cost: 0, cost_base: 100, company: 100, ok: true })
     const full = makeChannel({ idol: true, packs: [rulesPack({ signed: { cost_pct: 100 } })] })
     fundTo(full, 5000)
-    flag(full, 'idol_signed', true)
+    flag(full, 'pth_idol_signed', true)
     expect(episodePreview(full.k, full.state, concert)).toMatchObject({ cost: 100, company: 0 })
   })
 
   it('開一集：預算只扣實付；報告的 data.cost 是實付、多 cost_base 與 company；沒減免時 data 沒有這兩欄（1807）', () => {
     const g = makeChannel({ idol: true })
     fundTo(g, 5000)
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     const pv = episodePreview(g.k, g.state, concert)
     setDice(g, 'channel.episode/concert', (n) => computeDegree(n, n + pv.roll!.bonus, pv.roll!.dc) === 'success')
     const r = g.commit(airEpisode(g.k, g.state, concert))[0]!
@@ -561,11 +561,11 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     const g = makeChannel({ idol: true })
     fundTo(g, 60)
     expect(episodePreview(g.k, g.state, concert).block).toContain('要 100')
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(episodePreview(g.k, g.state, concert)).toMatchObject({ ok: true, block: null })
     const h = makeChannel({ idol: true })
     fundTo(h, 25)
-    flag(h, 'idol_signed', true)
+    flag(h, 'pth_idol_signed', true)
     const pv = episodePreview(h.k, h.state, concert)
     expect(pv.ok).toBe(false)
     expect(pv.block).toContain('要 50')
@@ -578,7 +578,7 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     fundTo(g, 5000)
     const row = (gm: Game, id: string) => showOptions(gm.k, gm.state).find((s) => s.id === id)!
     expect(row(g, 'concert')).toMatchObject({ cost: 100, cost_base: 100, company: 0 })
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(row(g, 'concert')).toMatchObject({ cost: 50, cost_base: 100, company: 50 })
     const talk = row(g, 'talk')
     expect(talk.company).toBe(0)
@@ -599,7 +599,7 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
     expect(cost([0.5, 0.5])).toBe(25)
     expect(cost([0.5, 3])).toBe(50) // 3 想加價：那一個回答當 1，另一個的減免照算
     expect(cost([0])).toBe(0)
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     expect(cost([0.5])).toBe(25) // idol 的一半 × 另一個一半
     expect(cost([2])).toBe(50) // 另一個回答想加價：當作沒有；idol 的一半照減
     stub.mults = []
@@ -608,7 +608,7 @@ describe('簽公司的偶像：製作費公司出一半（1806～1808）', () =>
   it('握手會與簽約互相獨立：握手會選了還是減半；不選也減半；握手會的加開時段、打賞倍率照舊（1808）', () => {
     const g = makeChannel({ idol: true })
     fundTo(g, 5000)
-    flag(g, 'idol_signed', true)
+    flag(g, 'pth_idol_signed', true)
     const plain = episodePreview(g.k, g.state, concert)
     const hs = episodePreview(g.k, g.state, { ...concert, options: ['handshake'] })
     expect(hs.cost).toBe(50)
@@ -741,7 +741,7 @@ describe('不變式', () => {
   it('簽約公演開一集、重來一場輿論戰：報告的紀錄不變式成立', async () => {
     const g = makeChannel({ idol: true })
     g.commit(fund(g.k, g.state, { purse: 'cred', amount: 5000 }))
-    g.commit(sys([{ op: 'flag', key: 'idol_signed', value: true } as Change]))
+    g.commit(sys([{ op: 'flag', key: 'pth_idol_signed', value: true } as Change]))
     const { violations } = await observed(g, () => g.commit(airEpisode(g.k, g.state, { show: 'concert', materials: [] })))
     expect(violations).toEqual([])
     expect(g.state.reports.at(-1)).toBeTruthy()

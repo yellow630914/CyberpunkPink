@@ -57,7 +57,7 @@
       "pop_div": 2,
       "pop_cap": 3,
       "daily": "sing",
-      "flag": "idol_signed"
+      "flag": "pth_idol_signed"
     },
     "signed": {
       "cost_pct": 50,
