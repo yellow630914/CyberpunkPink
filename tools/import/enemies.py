@@ -662,7 +662,6 @@ def convert(doc_path: str | None = None, first: int | None = None, followers: bo
     return {'entries': res, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids, 'followers_added': added, 'net_ids': list(NET_IDS)}
 
 
-EXTRA_REFS = [('faction', ['faction'], {'none'})]   # enemy.faction 沒有 x-cpp.ref，但值是勢力 id（沒有勢力寫 none）
 
 
 def faction_ids() -> set[str]:
@@ -689,7 +688,7 @@ def validate(r: dict) -> dict:
         else:
             ok.append(e)
     pids = {'enemy': {e['id'] for e in ok}, 'faction': faction_ids()}
-    refs = refs_mod.check_refs('enemy', ok, pids, EXTRA_REFS)
+    refs = refs_mod.check_refs('enemy', ok, pids)
     bad_ids = {x['id'] for x in refs}
     final = [e for e in ok if e['id'] not in bad_ids]
     for x in refs:

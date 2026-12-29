@@ -558,7 +558,8 @@ def main() -> int:
         else:
             ok.append(e)
     pids = {'enemy': base_ids | {e['id'] for e in ok}, 'faction': EN.faction_ids()}
-    bad = refs_mod.check_refs('enemy', ok, pids, EN.EXTRA_REFS)
+    # 戰敗事件在 defeat.py 才轉出來，這裡查不到是正常的；總包合成時查（lib/pack_checks.py 的 enemy_defeat）
+    bad = [x for x in refs_mod.check_refs('enemy', ok, pids) if x['target_kinds'] != ['defeat_event']]
     bad_ids = {x['id'] for x in bad}
     for x in bad:
         rejected.setdefault(x['id'], {'problems': []})['problems'].append({'path': x['path'], 'msg': f'引用查不到：{x["value"]}'})

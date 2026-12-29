@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-__all__ = ['problems', 'item_blueprint', 'npc_start_place']
+__all__ = ['problems', 'item_blueprint', 'npc_start_place', 'enemy_defeat']
 
 
 def _walk(o, path=''):
@@ -47,5 +47,12 @@ def npc_start_place(content: dict) -> list[str]:
     return out
 
 
+def enemy_defeat(content: dict) -> list[str]:
+    """敵人的 defeat 寫戰敗事件（df_…）的，那一筆要在包裡。戰敗事件比敵人晚轉，轉敵人的時候查不到，所以在總包查。"""
+    ids = {e['id'] for e in content.get('defeat_event', [])}
+    return [f'敵人 {e["id"]} 的戰敗事件 {e["defeat"]} 不在包裡' for e in content.get('enemy', [])
+            if str(e.get('defeat', '')).startswith('df_') and e['defeat'] not in ids]
+
+
 def problems(content: dict) -> list[str]:
-    return item_blueprint(content) + npc_start_place(content)
+    return item_blueprint(content) + npc_start_place(content) + enemy_defeat(content)

@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from lib import builtin, refs, schema
+from lib import builtin, pack_checks, refs, schema
 from tests.helpers import ENGINE_ENEMIES
 
 GOOD = {'id': 'en_t', 'name': 't', 'desc': 'd', 'faction': 'none', 'rank': 'minion', 'grades': [1, 2], 'kind': 'human', 'mode': 'lethal',
@@ -59,17 +59,25 @@ class SchemaTest(unittest.TestCase):
 
 class RefsTest(unittest.TestCase):
     def test_schema_refs_found(self):
-        paths = dict(refs.schema_refs(schema.load_schema('enemy')))
+        paths = {p: ks for p, ks, _ in refs.schema_refs(schema.load_schema('enemy'))}
         self.assertEqual(paths['weapons[].class'], ['weapon_class'])
         self.assertEqual(paths['attached[].enemy'], ['enemy'])
 
     def test_unknown_reference_reported(self):
         e = {**GOOD, 'faction': 'nope', 'weapons': [{'class': 'zzz'}], 'attached': [{'enemy': 'en_t'}, {'enemy': 'en_missing'}]}
-        bad = refs.check_refs('enemy', [e], {'enemy': {'en_t'}, 'faction': {'hizakura'}}, [('faction', ['faction'], {'none'})])
+        bad = refs.check_refs('enemy', [e], {'enemy': {'en_t'}, 'faction': {'hizakura'}})
         got = sorted((b['path'], b['value']) for b in bad)
         self.assertEqual(got, [('attached[1].enemy', 'en_missing'), ('faction', 'nope'), ('weapons[0].class', 'zzz')])
-        ok = refs.check_refs('enemy', [GOOD], {'enemy': {'en_t'}}, [('faction', ['faction'], {'none'})])
+        ok = refs.check_refs('enemy', [GOOD], {'enemy': {'en_t'}})
         self.assertEqual(ok, [])
+
+    def test_extra_values_allowed(self):
+        """欄位表的 x-cpp.extra（不在內容裡也可以填的值）不算查不到；v0.1.9 E2d 加了 extra 之後匯入少了 170 個敵人"""
+        self.assertEqual(refs.check_refs('enemy', [{**GOOD, 'faction': 'none', 'defeat': 'arrest'}], {'enemy': {'en_t'}}), [])
+
+    def test_pack_defeat_event_exists(self):
+        content = {'enemy': [{'id': 'a', 'defeat': 'df_x'}, {'id': 'b', 'defeat': 'df_y'}, {'id': 'c', 'defeat': 'arrest'}], 'defeat_event': [{'id': 'df_x'}]}
+        self.assertEqual(pack_checks.enemy_defeat(content), ['敵人 b 的戰敗事件 df_y 不在包裡'])
 
     def test_builtin_ids_read_from_engine_index(self):
         self.assertIn('melee', builtin.ids_of('weapon_class'))

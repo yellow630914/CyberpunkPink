@@ -92,6 +92,7 @@ def load_json(path: str) -> dict:
 
 
 FACTIONS = load_json(os.path.join(HERE, 'dict', 'factions.json'))['entries']
+DISTRICT_IDS = {e['id'] for e in load_json(os.path.join(HERE, 'dict', 'districts.json'))['districts'].values()}
 DISTRICT_DICT = load_json(os.path.join(HERE, 'dict', 'districts.json'))
 
 
@@ -498,9 +499,9 @@ def check_skeletons(items: list[dict]) -> tuple[list[dict], list[dict], list[dic
             rejected.append({'ref': it['ref'], 'line': it['line'], 'heading': it['heading'], 'problems': problems})
             continue
         out.append({'ref': it['ref'], **sk})
-    # 引用檢查：lore_entry 的欄位表沒有 x-cpp.ref，這裡仍照工具的 check_refs 跑一次（探針複本）
+    # 引用檢查：照工具的 check_refs 跑一次（探針複本）。區在更後面才轉，id 用字典的定案清單
     probes = [dict(skeleton_of(it), id=f"lore_probe_{it['seq']}", uid=it['seq'], content='x') for it in items if it['disposition'] == 'entry']
-    ref_bad += refs_mod.check_refs('lore_entry', probes, {'lore_entry': {p['id'] for p in probes}})
+    ref_bad += refs_mod.check_refs('lore_entry', probes, {'lore_entry': {p['id'] for p in probes}, 'district': DISTRICT_IDS})
     return out, rejected, ref_bad
 
 
