@@ -6,7 +6,16 @@
     "group": "系列",
     "label": "系列",
     "edit": "form",
-    "order": 32
+    "order": 32,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "members", "journal", "done_when"],
+      "more": [
+        { "label": "分段", "keys": ["sections"] },
+        { "label": "其他", "keys": ["visible_when", "tags", "bind"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "required": [

@@ -6,7 +6,8 @@
     "group": "簾後館",
     "label": "夜",
     "edit": "form",
-    "order": 100
+    "order": 100,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

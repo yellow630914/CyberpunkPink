@@ -6,7 +6,8 @@
     "group": "技能樹",
     "label": "路數",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

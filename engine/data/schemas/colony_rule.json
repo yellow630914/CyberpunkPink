@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "殖民地規則",
     "edit": "form",
-    "order": 12
+    "order": 12,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

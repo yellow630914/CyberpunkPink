@@ -6,7 +6,16 @@
     "group": "夜課",
     "label": "體位",
     "edit": "form",
-    "order": 210
+    "order": 210,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "people", "roles", "links", "mult", "tag", "unlocked_by"],
+      "more": [
+        { "label": "主動權", "keys": ["initiative_drift", "drift", "per_round"] },
+        { "label": "其他", "keys": ["text", "tags", "requires"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

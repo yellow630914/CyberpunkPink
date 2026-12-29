@@ -389,7 +389,7 @@ describe('畫面：匯入視窗與報告（StPanel.vue）', () => {
     await ws.stImportFile('a.json', MINI)
     const h = await render(pinia, StPanel)
     expect(h).toContain('data-st-failed')
-    expect(h).toMatch(/Worker/)
+    expect(h).toMatch(/這個瀏覽器/)
   })
 })
 

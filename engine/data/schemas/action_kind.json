@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "行動種類",
     "edit": "form",
-    "order": 2
+    "order": 2,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "attr", "dc", "minutes", "max_minutes", "desc"],
+      "more": [
+        { "label": "其他", "keys": ["hint_note", "skill", "hint", "chain", "owner"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

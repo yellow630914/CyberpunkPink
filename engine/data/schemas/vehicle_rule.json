@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "載具規則",
     "edit": "form",
-    "order": 69
+    "order": 69,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "sell_mult", "district_mult", "no_drive", "repair_mult", "mod_slots"],
+      "more": [
+        { "label": "其他", "keys": ["sell_round", "call_ability", "repair_at", "mod_discounts"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

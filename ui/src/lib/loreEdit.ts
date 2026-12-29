@@ -1,6 +1,7 @@
 import type { Promptset } from '@engine/src'
 import { applyOverrides, readEntry } from '@engine/src/features/lore'
 import type { LoreEntry, LoreMode } from '@engine/src/features/lore'
+import { textHas } from '../i18n/script'
 
 /**
  * 世界書的編輯（PROMPTS 第 9 節；engine/src/features/lore/README.md）：只整理與改提示詞組的 `lore`，條目的格式、讀法、覆寫怎麼疊全是引擎的（applyOverrides、readEntry）。
@@ -66,6 +67,12 @@ export function loreRows(base: ReadonlyArray<Rec>, set: Pick<Promptset, 'lore'>)
     const fields = world && ov ? Object.keys(ov).filter((k) => k !== 'uid' && k !== 'id').flatMap((k) => (k === 'extensions' && isRec(ov.extensions) && isRec(ov.extensions.cpp) ? Object.keys(ov.extensions.cpp) : k === 'disable' ? [] : [k])) : []
     return { id: entry.id, uid: entry.uid, entry, origin: world ? 'world' : 'added', changed: world && !!ov, fields }
   }).sort((a, b) => a.entry.order - b.entry.order || a.uid - b.uid)
+}
+
+/** 找條目：名稱、關鍵字、內容。比對和世界編輯器找人的是同一把（原文對不上再比繁簡同一個寫法）；空的是全部。 */
+export function findLore(rows: readonly LoreRow[], query: string): LoreRow[] {
+  const q = query.trim().toLowerCase()
+  return q === '' ? [...rows] : rows.filter((r) => [r.entry.name, r.id, r.entry.content, ...r.entry.key].some((x) => textHas(x.toLowerCase(), q)))
 }
 
 /** 世界裡這一筆原本的樣子（讀成 LoreEntry）。 */

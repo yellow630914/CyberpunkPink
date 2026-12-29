@@ -6,7 +6,15 @@
     "group": "SKIN",
     "label": "SKIN",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "style", "style_value", "exposure", "cut", "price", "adult"],
+      "more": [
+        { "label": "其他", "keys": ["forms", "real_twin"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

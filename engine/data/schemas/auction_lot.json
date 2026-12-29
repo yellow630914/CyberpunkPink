@@ -6,7 +6,15 @@
     "group": "拍賣行",
     "label": "拍品",
     "edit": "form",
-    "order": 91
+    "order": 91,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "kind", "part", "blueprint", "item", "contract", "effects", "market", "npc"],
+      "more": [
+        { "label": "其他", "keys": ["desc", "cert", "houses", "weight", "once", "needs", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

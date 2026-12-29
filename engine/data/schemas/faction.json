@@ -6,7 +6,15 @@
     "group": "勢力",
     "label": "勢力",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "short", "class", "business", "look", "culture", "voice"],
+      "more": [
+        { "label": "描述（給 AI 看的）", "keys": ["history", "creed", "leader", "inside", "hold", "rival_notes"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

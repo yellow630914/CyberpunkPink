@@ -6,7 +6,8 @@
     "group": "未登錄零件的選項表",
     "label": "未登錄零件的預設清單",
     "edit": "form",
-    "order": 110
+    "order": 110,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

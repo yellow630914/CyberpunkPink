@@ -41,6 +41,8 @@
   - `group`：UI 15.2.2 那一列的名字。`label`：種類的中文名。`order`：同一類裡的順序。
   - `edit`：`form`（表單，也能切 JSON）、`json`、`readonly`、`hidden`。只有 `form` 產生表單模型。
   - `prefix`：id 的前綴（例子的 id 要照它）；沒有固定前綴的不寫。`title`：清單上顯示哪一欄，預設 `name`（沒有 `name` 欄位時，那一筆寫了 `name` 就顯示它，否則是 `id`）。
+  - `tier`：`common`（編輯器平常就列）或 `advanced`（收進「進階」；規則表全部是）。每一張都要寫。
+  - `layout`：最外層的欄位哪些常用、其餘怎麼分組，見下面「分層」。
 - `properties` 一定有 `id`（字串、必填）。
 
 ## 名稱（M7-names）
@@ -64,9 +66,28 @@
 | `order` | 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） |
 | `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
 | `onlyWhen` | **只在條件成立時寫**：不成立時寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」就兩個都寫同一個條件 |
+| `layout` | 這一格物件底下的欄位哪些常用、其餘怎麼分組（只寫在有 `properties` 的那一格），見下面「分層」 |
+| `check` | 這一格是檢定，表單給基本功、屬性、難度三格（`FormField.check`；讀寫用 `readCheck`、`writeCheck`）：`tuple` 是 `[基本功, 屬性, 難度]`、`[基本功, 難度]`（要配 `type: array`），`object` 是 `{ skill, attr, dc, … }`（要有這三個欄位） |
+| `late` | `true`，要配 `lenient`：`validate` 沒擋，但是內容全部載入之後還會查、寫錯那一筆進不了遊戲；表單不標「只提醒」 |
 | `desc` | 布林。**描述欄位**（給 AI 的事實；DATA 1.4 節、dev/adr/0036、M7-context-core）：世界編輯器放在「描述（給 AI 看的）」一組。欄位表標的描述欄位要和程式登記的描述欄位（`k.prompts.desc` 的 `fields`）一樣，一致性測試比對（M7-context-features） |
 | `suggest` | 正整數。**建議字數**：世界編輯器顯示字數，超過時提醒、不擋（list 的是每一句的字數）。描述欄位的**上限**也只提醒（M7-plan 9.41 W10）：數字以程式登記的 `DescField.max` 為準（`NPC_DESC_FIELDS`、`FACTION_DESC_FIELDS`、`GamePrompts.describers()`），編輯器照它提醒。JSON Schema 的 `maxLength` 寫**硬上限** 4,000（`DESC_HARD_MAX`；list 寫在 `items.maxLength`，不寫 `maxItems`）：超過才算載入錯誤，而且只丟那一欄 |
 | `listSuggest` | 正整數。**陣列的描述欄位**（台詞、認識的人）的**建議筆數**：世界編輯器顯示「N／建議 K 句」，超過時提醒、不擋（M7-engine-followups-6）。要和程式登記的 `DescField.list.suggest` 一樣，一致性測試比對；句數的上限只在程式登記（`DescField.list.max`），欄位表不寫 `maxItems`。不是陣列的欄位不寫 |
+
+## 分層（`layout`；v0.1.9 E2a）
+
+```json
+"layout": {
+  "common": ["title", "kind", "text", "at", "requires"],
+  "more": [
+    { "label": "現實戰鬥", "when": { "kind": ["combat"] }, "keys": ["combat"] },
+    { "label": "條件與期限", "keys": ["allies", "deadline", "wait_for"] }
+  ]
+}
+```
+
+- 每一個欄位剛好出現一次；`required` 的在 `common`（`id`、`uid` 自動產生，收在「編號」）。超過 10 個欄位的物件一定要分，`common` 最多 10 格（必填更多的照必填）；欄位少的不寫，全部都是常用。
+- 組名寫給玩家看的短中文。`when` 的寫法同下面的「條件」，看同一個物件的兄弟欄位：成立時那一組和常用的一起攤開。**只管顯示**：不成立時寫了不算錯，寫過的照樣看得到。
+- 讀它的程式：`FormModel.layout`、`FormField.layout`，交給 `splitFields(fields, layout, 目前的值)`，回傳現在攤開的 `shown` 與收著的 `more`。
 
 ## 條件（`requiredWhen`、`onlyWhen`）
 
@@ -127,7 +148,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 
 欄位表描述一種**內容**；參數表描述一種**效果或條件**的參數，給世界編輯器的子編輯器（效果的列表、條件的樹）畫表單。
 
-- 一種一個檔：`engine/data/schemas/params/<of>/<kind>.json`，`of` 是 `effect`（事件、任務、委託的效果，`k.effects`）、`battle`（戰鬥的效果，`k.battle`，鍵是 `op`）、`condition`（條件，`k.conditions`）；再加進 `engine/data/schemas/params/index.ts` 的 `PARAM_TABLES`（cpp-data 寫，工單 dev/work/M7-data-params.md）。
+- 一種一個檔：`engine/data/schemas/params/<of>/<kind>.json`，`of` 是 `effect`（事件、任務、委託的效果，`k.effects`）、`battle`（戰鬥的效果，`k.battle`，鍵是 `op`）、`condition`（條件，`k.conditions`）、`outcome`（只有事件與戰敗事件的選項結果能寫的指示：開戰、接事件、開活動；`features/director` 自己管，`outcomeKinds` 把它們和 `effect` 併成一份清單）；再加進 `engine/data/schemas/params/index.ts` 的 `PARAM_TABLES`（cpp-data 寫，工單 dev/work/M7-data-params.md）。
 - **validate 照舊是唯一的真相**（效果的 `validate`、條件的 `validate`、戰鬥效果的 `problems`）：參數表只給表單用，遊戲載入時不讀。
 - 讀它的程式：`studio/schema` 的 `kindCatalog(k, paramIndex(PARAM_TABLES))`（種類以 kernel 的登錄表為準；有參數表的才有 `fields`、`blank`）、`paramTableProblems`（格式檢查，meta-schema 是 `PARAM_TABLE_META`）。
 
@@ -148,7 +169,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 }
 ```
 
-- 最外層只有 `of`、`kind`（和檔名一樣；小寫英文、數字、底線，可以用點分段，例 `drone.act`）、`label`（中文名）、`help`、`description`、`type`（固定 `object`）、`properties`、`required`、`additionalProperties`、`$defs`、`examples`。
+- 最外層只有 `of`、`kind`（和檔名一樣；小寫英文、數字、底線，可以用點分段，例 `drone.act`）、`label`（中文名）、`help`、`common`（常用的種類在選單裡的順序，1 起；少用的不寫）、`layout`（參數超過 10 格時的分層）、`description`、`type`（固定 `object`）、`properties`、`required`、`additionalProperties`、`$defs`、`examples`。
 - `properties` 底下每一格和欄位表的欄位**同一套寫法與檢查**（關鍵字、`x-cpp`、條件、三個共用的 `$ref`、`$defs`）。
 - **不寫分辨的鍵**：效果與條件的 `kind`、戰鬥效果的 `op` 是種類本身，不放進 `properties`（子編輯器自己加）。
 - `examples`：至少一筆，寫成**完整的一筆**（含 `kind` 或 `op`），照參數表要合格，也要過得了 kernel 的檢查（驗收測試 `engine/tests/pending/M7-data-params.test.ts`）。
@@ -186,7 +207,16 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 {
   "kind": "vehicle",
   "description": "載具的型號（DATA 7.6、ITEMS 14.3）：在城裡是快速移動與後車廂，在戰鬥裡是叫來的掩體。一個型號一筆；二手車行與改裝版是另一筆。",
-  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "x-cpp": {
+    "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90, "tier": "advanced",
+    "layout": {
+      "common": ["name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"],
+      "more": [
+        { "label": "其他", "keys": ["seats", "mech_carry", "traits", "on_call", "effects", "hackable"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
+  },
   "type": "object",
   "properties": {
     "id": {

@@ -6,7 +6,21 @@
     "group": "敵人",
     "label": "敵人",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "desc", "faction", "rank", "grades", "kind", "mode", "position", "weapons"],
+      "more": [
+        { "label": "招式與裝備", "keys": ["signature", "constructs", "quick", "cyber", "deck", "sync", "admin"] },
+        { "label": "數值", "keys": ["mods", "attrs", "skills", "strength", "copy"] },
+        { "label": "打倒之後", "keys": ["defeat", "loot", "cash", "capture", "angel"] },
+        { "label": "照別的敵人改", "keys": ["base", "branch", "named"] },
+        { "label": "內海", "keys": ["color", "persona", "fragment", "form_a", "form_b", "forms", "neutral"] },
+        { "label": "機甲與附屬", "keys": ["mech", "hull", "overlay", "attached", "humanoid"] },
+        { "label": "其他", "keys": ["ai", "traits", "tags", "culture", "adult"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -806,7 +820,13 @@
       "x-cpp": {
         "label": "修正",
         "help": "制式數字之上的加減。",
-        "order": 20
+        "order": 20,
+        "layout": {
+          "common": ["hp", "load", "armor", "evade", "attack"],
+          "more": [
+            { "label": "其他", "keys": ["ap", "layers", "sensitivity", "sink", "guard", "ram"] }
+          ]
+        }
       }
     },
     "attrs": {
@@ -1226,7 +1246,13 @@
         },
         "x-cpp": {
           "label": "一筆掉落",
-          "help": "照種類寫：{ item, chance, qty?, top?, needs? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: dissect }、{ mech_scrap, chance? }、{ sediment, chance }、{ text }；一筆只能寫其中一種。"
+          "help": "照種類寫：{ item, chance, qty?, top?, needs? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: dissect }、{ mech_scrap, chance? }、{ sediment, chance }、{ text }；一筆只能寫其中一種。",
+          "layout": {
+            "common": ["item", "text", "chance", "qty"],
+            "more": [
+              { "label": "別的東西", "keys": ["construct", "credential", "blueprint", "mech_scrap", "sediment", "parts", "top", "needs"] }
+            ]
+          }
         }
       },
       "x-cpp": {

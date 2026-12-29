@@ -6,7 +6,15 @@
     "group": "區與街區",
     "label": "街區",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "district", "map", "exits", "facilities", "look"],
+      "more": [
+        { "label": "其他", "keys": ["faction", "net_zone", "reef", "mods"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -611,7 +619,13 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "常駐修正",
-        "help": "這一塊街區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。街區的不收 fame_mult（豔名照區記）。沒有就不寫，不能寫空的。"
+        "help": "這一塊街區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。街區的不收 fame_mult（豔名照區記）。沒有就不寫，不能寫空的。",
+        "layout": {
+          "common": ["events", "checks", "trade", "goods", "work_mult"],
+          "more": [
+            { "label": "其他", "keys": ["live_audience", "reach_mult", "angel_bill", "travel_mult", "scan"] }
+          ]
+        }
       }
     },
     "look": {

@@ -6,7 +6,15 @@
     "group": "委託模板",
     "label": "中間人",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "npc", "district", "block", "kinds", "cut"],
+      "more": [
+        { "label": "其他", "keys": ["min_rep", "backer"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

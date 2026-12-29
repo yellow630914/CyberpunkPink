@@ -1,7 +1,7 @@
 {
   "kind": "vehicle",
   "description": "載具的型號（DATA 7.6、ITEMS 14.3）：在城裡是快速移動與後車廂，在戰鬥裡是叫來的掩體。一個型號一筆；二手車行與改裝版是另一筆。",
-  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90, "tier": "advanced", "layout": {"common": ["name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"], "more": [{"label": "其他", "keys": ["seats", "mech_carry", "traits", "on_call", "effects", "hackable"]}, {"label": "編號", "keys": ["id"]}]} },
   "type": "object",
   "properties": {
     "id": {

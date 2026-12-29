@@ -6,7 +6,15 @@
     "group": "直播目標與亮點模板",
     "label": "直播模板",
     "edit": "form",
-    "order": 31
+    "order": 31,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "scope", "highlights", "goals"],
+      "more": [
+        { "label": "其他", "keys": ["max_from", "risk", "trace_round", "blocks", "start_heat"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -210,7 +218,13 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "亮點的上限",
-        "help": "{ 事件: 最多幾次 }；事件要是亮點的種類。"
+        "help": "{ 事件: 最多幾次 }；事件要是亮點的種類。",
+        "layout": {
+          "common": ["crit", "overload_foe", "foe_down", "battle_won", "stage_done", "scene_act"],
+          "more": [
+            { "label": "其他", "keys": ["ally_down", "battle_lost", "branch", "scene_end", "layer_done"] }
+          ]
+        }
       }
     },
     "goals": {

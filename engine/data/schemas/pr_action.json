@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "公關行動",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "輿論規則",
     "edit": "form",
-    "order": 49
+    "order": 49,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "rounds", "open_hand", "draw", "hand_max", "ep_base", "voice_max"],
+      "more": [
+        { "label": "計分", "keys": ["empty_def", "foe_def_base", "wind_max", "big_gap", "cells"] },
+        { "label": "牌", "keys": ["grade_fuel", "line_cred", "army", "fake", "mute", "shift", "sweeps", "deck", "generic"] },
+        { "label": "人手與花費", "keys": ["ep_paths", "ep_cap_max", "desk_max", "bring_max", "outsource", "bribe", "visit"] },
+        { "label": "其他", "keys": ["short_rounds", "round_minutes", "pr_by_difficulty", "fame", "self", "after"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

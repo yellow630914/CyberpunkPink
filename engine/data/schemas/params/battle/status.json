@@ -243,5 +243,11 @@
         "dc": 12
       }
     }
-  ]
+  ],
+  "layout": {
+    "common": ["who", "status", "turns", "stacks", "save"],
+    "more": [
+      { "label": "其他", "keys": ["if", "until", "data", "turn_start", "aim"] }
+    ]
+  }
 }

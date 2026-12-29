@@ -6,7 +6,20 @@
     "group": "固定 NPC",
     "label": "固定 NPC",
     "edit": "form",
-    "order": 100
+    "order": 100,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "gender", "age", "kind", "occupation", "faction", "home", "personality"],
+      "more": [
+        { "label": "描述（給 AI 看的）", "keys": ["appearance", "outfit", "background", "work", "wants", "fears", "leanings", "hook", "lines", "pitch", "knows", "secret", "adult_notes"] },
+        { "label": "出沒與生活", "keys": ["haunts", "wealth", "guard", "stream_ok"] },
+        { "label": "能力與裝備", "keys": ["paths", "attrs", "skills", "kit", "bridge_bp", "deck_bp"] },
+        { "label": "性格數值", "keys": ["persona", "tendencies", "bridge", "sink"] },
+        { "label": "和主角的關係", "keys": ["affinity_template", "affinity_gates", "affinity_template_if", "line"] },
+        { "label": "其他", "keys": ["nick", "body", "flags", "rogue_ai", "product", "note"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -40,6 +53,7 @@
         "runner",
         "staff"
       ],
+      "default": "citizen",
       "x-cpp": {
         "label": "身分類",
         "help": "街坊、行者、職員。",
@@ -48,7 +62,9 @@
           "runner": "行者",
           "staff": "職員"
         },
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "requiredWhen": [{ "nick": "present" }, { "gender": "present" }, { "body": "present" }, { "faction": "present" }, { "occupation": "present" }, { "guard": "present" }, { "wealth": "present" }, { "home": "present" }, { "haunts": "present" }, { "persona": "present" }, { "tendencies": "present" }, { "bridge": "present" }, { "sink": "present" }, { "paths": "present" }, { "flags": "present" }, { "kit": "present" }, { "bridge_bp": "present" }, { "deck_bp": "present" }],
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "age": {
@@ -77,7 +93,8 @@
           "trans_f": "跨性別女",
           "futa": "扶他"
         },
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "body": {
@@ -94,7 +111,8 @@
           "fem": "陰柔",
           "andro": "中性"
         },
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "faction": {
@@ -154,7 +172,8 @@
       "x-cpp": {
         "label": "住處",
         "help": "{ district, block? }",
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "haunts": {
@@ -254,7 +273,8 @@
         "label": "出沒表",
         "help": "每筆 { district, block?, facility?, time?, weekday?, weight? }。",
         "widget": "json",
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "persona": {
@@ -325,7 +345,8 @@
       "x-cpp": {
         "label": "傾向",
         "help": "{ axes, tags }",
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "bridge": {
@@ -380,7 +401,8 @@
       "x-cpp": {
         "label": "橋",
         "help": "四項橋參數；寫 null 是沒有橋。",
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "sink": {
@@ -453,7 +475,8 @@
             "runner"
           ]
         },
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "flags": {
@@ -522,7 +545,8 @@
             "x-cpp": {
               "label": "東西",
               "help": "物品、構裝、快駭程式，或武器、護甲設計圖的 id。",
-              "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+              "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+              "late": true
             }
           },
           "qty": {
@@ -615,7 +639,8 @@
       "x-cpp": {
         "label": "好感度的門檻",
         "help": "整串直接寫（優先於模板）；由小到大。",
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "affinity_template_if": {
@@ -652,7 +677,8 @@
         "label": "好感度模板的條件",
         "help": "第一個條件成立的換掉 affinity_template。",
         "widget": "json",
-        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
+        "late": true
       }
     },
     "note": {

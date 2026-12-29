@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "暗礁規則",
     "edit": "form",
-    "order": 51
+    "order": 51,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

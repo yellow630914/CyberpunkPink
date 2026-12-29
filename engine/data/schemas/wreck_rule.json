@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "沉船規則",
     "edit": "form",
-    "order": 70
+    "order": 70,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -437,7 +438,13 @@
       },
       "x-cpp": {
         "label": "region",
-        "help": "net_region 的那一筆（沉船帶）。archive_table 沒寫就由 ship.debris 的前五列導出"
+        "help": "net_region 的那一筆（沉船帶）。archive_table 沒寫就由 ship.debris 的前五列導出",
+        "layout": {
+          "common": ["id", "name", "map_kind", "size", "carve", "pressure", "dc", "layer"],
+          "more": [
+            { "label": "其他", "keys": ["sight", "oneway", "fragile", "loops", "pursuit", "handled", "cover", "unplug_trace"] }
+          ]
+        }
       }
     },
     "trace": {

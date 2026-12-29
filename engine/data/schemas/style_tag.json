@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "服裝的風格",
     "edit": "form",
-    "order": 58
+    "order": 58,
+    "tier": "advanced"
   },
   "type": "object",
   "required": [

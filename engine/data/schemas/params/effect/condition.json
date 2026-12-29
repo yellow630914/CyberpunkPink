@@ -2,6 +2,7 @@
   "of": "effect",
   "kind": "condition",
   "label": "暫時狀態",
+  "common": 13,
   "help": "給（或拿掉）一個暫時狀態：狀態表裡的名字或 id，或 habit:<傾向>。同一個狀態再得一次只重算時間。寫了 vs 就只對那個人的檢定算。",
   "description": "出處：EVENTS 2.4、2.4.1 節；dev/work/M7-engine-B.md；欄位照 engine/src/features/condition/effect.ts 的檢查函式。",
   "type": "object",
@@ -144,5 +145,12 @@
       "id": "cd_whisper",
       "vs": "npc_lian"
     }
-  ]
+  ],
+  "layout": {
+    "common": ["id", "hours", "days", "until", "end"],
+    "more": [
+      { "label": "改掉內容", "keys": ["skills", "amount", "effects", "once"] },
+      { "label": "其他", "keys": ["vs"] }
+    ]
+  }
 }

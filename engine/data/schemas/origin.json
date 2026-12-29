@@ -6,7 +6,16 @@
     "group": "出身與生命軌跡",
     "label": "出身",
     "edit": "form",
-    "order": 130
+    "order": 130,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "line", "home", "residence", "perk", "skill_bonus", "status", "favor", "roster"],
+      "more": [
+        { "label": "開局的東西", "keys": ["kit_free", "start_vehicle", "fixer", "fame", "tendency"] },
+        { "label": "其他", "keys": ["class_note", "lifepath_extra", "suggested"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

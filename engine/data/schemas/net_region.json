@@ -6,7 +6,17 @@
     "group": "子網的節點與主題",
     "label": "網內的區",
     "edit": "form",
-    "order": 32
+    "order": 32,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "map_kind", "size", "carve", "pressure", "dc", "layer", "look"],
+      "more": [
+        { "label": "壓力", "keys": ["pursuit", "sink", "unplug_trace"] },
+        { "label": "地圖", "keys": ["sight", "oneway", "fragile", "loops", "cover", "safe", "trap", "puzzle"] },
+        { "label": "其他", "keys": ["handled", "commission", "archive_table", "affixes", "temper"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -374,6 +384,12 @@
         "onlyWhen": {
           "pressure": [
             "sink"
+          ]
+        },
+        "layout": {
+          "common": ["enter", "layer", "step", "battle", "pleasure_mult", "hit_cap", "unplug"],
+          "more": [
+            { "label": "其他", "keys": ["layer_deep", "deep_from", "lock"] }
           ]
         }
       }
@@ -1121,7 +1137,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "詞條的效果",
-        "help": "只收封閉的鍵（見各欄位）。"
+        "help": "只收封閉的鍵（見各欄位）。",
+        "layout": {
+          "common": ["foe_plus", "foe_minus", "gate_dc", "trace_start", "check_mod", "layer_plus"],
+          "more": [
+            { "label": "放什麼", "keys": ["patrol_plus", "archive_plus", "archive_minus", "trap_minus", "white_plus"] },
+            { "label": "特殊", "keys": ["no_patrol", "trap_marked", "all_pink", "first_ambush", "hot_spot", "oneway"] }
+          ]
+        }
       }
     }
   },

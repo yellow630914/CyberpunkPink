@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "聲音規則",
     "edit": "form",
-    "order": 5.4
+    "order": 5.4,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "fade_ms", "defaults", "max_voices"],
+      "more": [
+        { "label": "其他", "keys": ["max_beat_cues", "max_report_cues", "night_segments", "decode_cache_mb", "override_cap_mb"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

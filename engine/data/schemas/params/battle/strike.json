@@ -136,5 +136,11 @@
       "op": "strike",
       "dice": 2
     }
-  ]
+  ],
+  "layout": {
+    "common": ["who", "dice", "type", "hit", "range"],
+    "more": [
+      { "label": "其他", "keys": ["if", "pierce", "cover_mult", "natural", "label", "traits"] }
+    ]
+  }
 }

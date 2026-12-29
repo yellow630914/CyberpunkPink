@@ -209,5 +209,11 @@
         "street"
       ]
     }
-  ]
+  ],
+  "layout": {
+    "common": ["type", "quality", "title", "involves"],
+    "more": [
+      { "label": "其他", "keys": ["forged", "exclusive", "origin", "pov", "tags", "consent"] }
+    ]
+  }
 }

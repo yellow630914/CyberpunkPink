@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "夜課規則",
     "edit": "form",
-    "order": 45
+    "order": 45,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "媒體規則",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "quality", "draw", "trust", "risk", "uses"],
+      "more": [
+        { "label": "剪輯與上傳", "keys": ["cut", "forge", "upload", "grade_default", "source_type", "fresh_days", "old_days"] },
+        { "label": "賣與談條件", "keys": ["sell", "deal", "keep", "consent"] },
+        { "label": "其他", "keys": ["fame_step", "pov", "cam"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -273,7 +283,13 @@
         }
       },
       "x-cpp": {
-        "label": "quality"
+        "label": "quality",
+        "layout": {
+          "common": ["base", "rec_steps", "skill_steps", "skills", "highlight"],
+          "more": [
+            { "label": "其他", "keys": ["hq", "old", "lost", "retreat", "cap_base", "cap_max"] }
+          ]
+        }
       }
     },
     "draw": {

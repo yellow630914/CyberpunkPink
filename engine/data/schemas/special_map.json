@@ -6,7 +6,15 @@
     "group": "地圖",
     "label": "地圖",
     "edit": "form",
-    "order": 5
+    "order": 5,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "size", "sheets"],
+      "more": [
+        { "label": "用在哪裡", "keys": ["fits", "district_weight", "max_maps", "indoor"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -367,7 +375,13 @@
               ],
               "x-cpp": {
                 "label": "一個標記",
-                "help": "版面上的一個標記格（E、T、G、C、F……）：id 照「由上到下、由左到右」編號，例：E1、T2；網內的小寫標記是 g1、a1。"
+                "help": "版面上的一個標記格（E、T、G、C、F……）：id 照「由上到下、由左到右」編號，例：E1、T2；網內的小寫標記是 g1、a1。",
+                "layout": {
+                  "common": ["id", "at", "mark", "name", "kind", "need"],
+                  "more": [
+                    { "label": "其他", "keys": ["post", "rogue_door", "rogue_spot", "colony_rest", "colony_stall"] }
+                  ]
+                }
               }
             },
             "x-cpp": {
@@ -666,7 +680,15 @@
         ],
         "x-cpp": {
           "label": "一張圖",
-          "help": "DATA 9.3：一格一個字元的版面、圖例、區塊，與標記、遭遇點、連接格一筆一筆列出來。版面上畫的每個標記都要列在 cells（遭遇點列在 spots），反過來也一樣。"
+          "help": "DATA 9.3：一格一個字元的版面、圖例、區塊，與標記、遭遇點、連接格一筆一筆列出來。版面上畫的每個標記都要列在 cells（遭遇點列在 spots），反過來也一樣。",
+          "layout": {
+            "common": ["id", "name", "size", "layout", "zones", "zone_names", "cells"],
+            "more": [
+              { "label": "圖例與連接", "keys": ["legend", "links"] },
+              { "label": "戰鬥", "keys": ["spots", "controls", "patrols", "scout"] },
+              { "label": "光線", "keys": ["dark", "sight", "see_all", "indoor"] }
+            ]
+          }
         }
       },
       "x-cpp": {

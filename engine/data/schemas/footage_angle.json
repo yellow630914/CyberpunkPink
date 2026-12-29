@@ -6,7 +6,8 @@
     "group": "剪輯角度",
     "label": "剪輯角度",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

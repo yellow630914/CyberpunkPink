@@ -6,7 +6,20 @@
     "group": "設計圖",
     "label": "設計圖",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "desc", "brand", "grade", "price", "legal", "require", "stock", "optional"],
+      "more": [
+        { "label": "武器", "when": {"kind": ["weapon"]}, "keys": ["class", "carry", "fx"] },
+        { "label": "護甲", "when": {"kind": ["armor"]}, "keys": ["armor", "covers", "weight_class", "conceal", "conceal_add", "quick"] },
+        { "label": "義體", "when": {"kind": ["cyberware"]}, "keys": ["slot", "invasiveness", "sink_cost", "effects"] },
+        { "label": "義體的細節", "keys": ["needs_bridge", "bridge", "deck", "lock", "upkeep_weekly", "battle", "scene_parts", "tattoo", "look"] },
+        { "label": "建角與上架", "keys": ["creation", "creation_points", "available", "no_shelf"] },
+        { "label": "其他", "keys": ["size", "weight", "price_mult", "picky", "traits"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

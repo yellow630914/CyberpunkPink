@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "藥物規則",
     "edit": "form",
-    "order": 22
+    "order": 22,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "weekly_decay", "depend_at", "depend_days", "heavy_at", "heavy_days"],
+      "more": [
+        { "label": "其他", "keys": ["prebattle_minutes", "detox", "suppressant"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

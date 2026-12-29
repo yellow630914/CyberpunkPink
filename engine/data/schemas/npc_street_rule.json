@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "街上的路人與走動",
     "edit": "form",
-    "order": 49
+    "order": 49,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

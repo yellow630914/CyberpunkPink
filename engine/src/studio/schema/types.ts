@@ -60,6 +60,36 @@ export type FieldCond = Record<string, CondTest>
 /** requiredWhen、onlyWhen 的寫法：一個條件，或條件的陣列（其中一個成立就算：或）。 */
 export type FieldWhen = FieldCond | FieldCond[]
 
+/** 這一種內容給誰看（v0.1.9 E2a）：common 編輯器平常就列；advanced 收進「進階」（規則表全部是）。 */
+export const TIERS = ['common', 'advanced'] as const
+export type Tier = (typeof TIERS)[number]
+
+/** 「更多欄位」的一組。 */
+export interface LayoutGroup {
+  /** 組名（給玩家看的短中文） */
+  label: string
+  /** 同一格物件的欄位 */
+  keys: string[]
+  /**
+   * 選了哪一種才用得到（例：任務點的 `{ "kind": ["combat"] }`；寫法同 onlyWhen）：成立時這一組和常用欄位一起攤開，不成立時收著。
+   * 只管顯示：和 onlyWhen 不同，條件不成立時寫了不算錯，寫過的照樣顯示。
+   */
+  when?: FieldWhen
+}
+
+/** 一格物件的欄位怎麼分（v0.1.9 E2a）：common 一開始就看得到，其餘在 more 的某一組；每一個欄位剛好出現一次。沒寫＝欄位少，全部都是常用。 */
+export interface FieldLayout {
+  common: string[]
+  more: LayoutGroup[]
+}
+
+/** 編號一類自動產生的欄位：列在 required 也收在「更多」。 */
+export const AUTO_KEYS: readonly string[] = ['id', 'uid']
+
+/** 檢定那一格的寫法（v0.1.9 E2a；checks.ts）：tuple 是 `[基本功, 屬性, 難度]`、`[基本功, 難度]`；object 是 `{ skill, attr, dc, … }`。 */
+export const CHECK_FORMS = ['tuple', 'object'] as const
+export type CheckForm = (typeof CHECK_FORMS)[number]
+
 /** 欄位的 x-cpp。 */
 export interface FieldMeta {
   /** 表單上的名字 */
@@ -101,6 +131,12 @@ export interface FieldMeta {
    * 只寫在物件的欄位上。一欄「只在 X 時寫、那時必填」就 requiredWhen 與 onlyWhen 都寫同一個條件。
    */
   onlyWhen?: FieldWhen
+  /** 這一格物件底下的欄位哪些常用、其餘怎麼分組（只寫在有 properties 的那一格） */
+  layout?: FieldLayout
+  /** 這一格是檢定：表單給基本功、屬性、難度三格（checks.ts） */
+  check?: CheckForm
+  /** 配 lenient：validate 沒擋，但是內容全部載入之後還會查，寫錯那一筆照樣進不了遊戲。表單不標「只提醒」 */
+  late?: true
 }
 
 /** 種類的 x-cpp（最外層）。 */
@@ -117,6 +153,10 @@ export interface KindMeta {
   title?: string
   /** 同一類裡的順序 */
   order: number
+  /** 常用還是進階；沒寫算進階 */
+  tier?: Tier
+  /** 最外層的欄位哪些常用、其餘怎麼分組；沒寫是全部常用（編號除外） */
+  layout?: FieldLayout
 }
 
 /** enum、const 的值（null 是 M7-schema-fix 加的：可以寫 null 的欄位用 enum 列出時要列 null）。 */
@@ -176,11 +216,14 @@ export interface EntryProblem {
 // ---------------------------------------------------------------------------------------------------------------------
 // 參數表（M7-engine-followups 第 5 項；格式見 engine/schemas/README.md「參數表」）：一種效果或條件的參數欄位，給之後的子編輯器產生表單。
 
-/** 參數表屬於哪一張登錄表：effect 事件的效果（k.effects）、battle 戰鬥的效果（k.battle）、condition 條件（k.conditions）。 */
-export const PARAM_OF = ['effect', 'battle', 'condition'] as const
+/**
+ * 參數表屬於哪一張登錄表：effect 事件的效果（k.effects）、battle 戰鬥的效果（k.battle）、condition 條件（k.conditions）；
+ * outcome 是只有事件與戰敗事件的選項結果能寫的指示（開戰、接下一件事件、開活動；事件的執行器自己管，不在登錄表；v0.1.9 E2a）。
+ */
+export const PARAM_OF = ['effect', 'battle', 'condition', 'outcome'] as const
 export type ParamOf = (typeof PARAM_OF)[number]
 /** 分辨種類的鍵：效果與條件寫 kind，戰鬥的效果寫 op（參數表的 properties 不寫它）。 */
-export const PARAM_DISCRIMINATOR: Readonly<Record<ParamOf, 'kind' | 'op'>> = { effect: 'kind', battle: 'op', condition: 'kind' }
+export const PARAM_DISCRIMINATOR: Readonly<Record<ParamOf, 'kind' | 'op'>> = { effect: 'kind', battle: 'op', condition: 'kind', outcome: 'kind' }
 
 /**
  * 一種效果或條件的參數表：欄位表的「一格物件」（properties、required、additionalProperties、$defs，每一格的寫法和欄位表一樣），加上
@@ -192,6 +235,10 @@ export interface ParamTable {
   kind: string
   label?: string
   help?: string
+  /** 常用的種類在選單裡的順序（1 起）；沒寫是少用的 */
+  common?: number
+  /** 參數多的種類：哪些常用、其餘怎麼分組 */
+  layout?: FieldLayout
   description?: string
   type: 'object'
   properties: Record<string, FieldNode>

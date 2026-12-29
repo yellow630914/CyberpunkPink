@@ -6,7 +6,20 @@
     "group": "技能樹",
     "label": "技能",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "text", "kind", "path", "category", "tier", "layer"],
+      "more": [
+        { "label": "效果", "keys": ["use", "meat", "net", "opinion"] },
+        { "label": "預備", "when": {"kind": ["prep"]}, "keys": ["prep"] },
+        { "label": "日常", "when": {"kind": ["daily"]}, "keys": ["daily"] },
+        { "label": "學習", "keys": ["after", "cap", "xp", "cells"] },
+        { "label": "敵人的招牌行動", "keys": ["enemy", "ai"] },
+        { "label": "其他", "keys": ["stats"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -364,7 +377,15 @@
       "x-cpp": {
         "label": "花費",
         "help": "直接寫一組，或照戰場分成 meat、net、opinion 三組（分組時不能再直接寫別的鍵）。",
-        "readonly": true
+        "readonly": true,
+        "layout": {
+          "common": ["ap", "per_turn", "per_fight", "meat", "net", "opinion"],
+          "more": [
+            { "label": "花別的", "keys": ["ram", "ram_all_min", "weapon_ram", "admin", "cash", "favor", "edit", "either"] },
+            { "label": "次數", "keys": ["per_commission", "per_war", "cooldown", "first_round", "not_first_round"] },
+            { "label": "其他", "keys": ["group", "slot", "note"] }
+          ]
+        }
       }
     },
     "meat": {
@@ -605,7 +626,13 @@
               "prep"
             ]
           }
-        ]
+        ],
+        "layout": {
+          "common": ["effects", "need", "reacts", "mods", "when"],
+          "more": [
+            { "label": "其他", "keys": ["pending", "text", "stance", "on", "if_mark", "open"] }
+          ]
+        }
       }
     },
     "prep": {
@@ -3121,7 +3148,14 @@
       },
       "x-cpp": {
         "label": "條件",
-        "help": "目標與自己要符合的條件。"
+        "help": "目標與自己要符合的條件。",
+        "layout": {
+          "common": ["bridged", "cyber", "status", "rank", "no_rank", "tag"],
+          "more": [
+            { "label": "數值", "keys": ["afterglow", "afterglow_max", "hp_max_pct", "hp_min_pct", "load_max_pct", "load_min_pct"] },
+            { "label": "其他", "keys": ["wounded", "no_tag", "persona", "cache_tag", "implant_off", "status_kind", "overloaded", "net_broken", "any"] }
+          ]
+        }
       }
     },
     "when": {
@@ -3468,7 +3502,15 @@
       },
       "x-cpp": {
         "label": "時機條件",
-        "help": "什麼時候才成立；能寫的鍵看用在哪裡（meat.when 只有前十一個；mods.when 與 ai.when 多幾個）。"
+        "help": "什麼時候才成立；能寫的鍵看用在哪裡（meat.when 只有前十一個；mods.when 與 ai.when 多幾個）。",
+        "layout": {
+          "common": ["wield", "hull", "stance", "node_taken", "wounded", "first_round"],
+          "more": [
+            { "label": "自己", "keys": ["mag_min", "hull_idle", "slot", "sync_min", "sync_max", "flow_min", "in_cover", "not_spotted", "hp_max_pct", "hp_min_pct", "load_max_pct", "load_min_pct"] },
+            { "label": "對手", "keys": ["other_exposed", "other_cyber", "other_status", "other_status_kind", "other_contract", "other_tag", "other_attacked_me", "other_overloaded", "other_hp_max_pct", "other_hp_min_pct", "other_load_max_pct", "other_load_min_pct"] },
+            { "label": "時機與目標", "keys": ["target_near", "target_hp_below", "first_attack", "turn_use"] }
+          ]
+        }
       }
     },
     "mods": {
@@ -3609,7 +3651,13 @@
         },
         "x-cpp": {
           "label": "一筆修正",
-          "help": "修正的一筆。"
+          "help": "修正的一筆。",
+          "layout": {
+            "common": ["kind", "value", "when", "who", "tags"],
+            "more": [
+              { "label": "其他", "keys": ["to", "tags_any", "min", "per_fight", "per_turn", "vs_source", "armor_cap"] }
+            ]
+          }
         },
         "required": [
           "kind"
@@ -3873,7 +3921,15 @@
         }
       },
       "x-cpp": {
-        "label": "一組花費"
+        "label": "一組花費",
+        "layout": {
+          "common": ["ap", "ram", "per_turn", "per_fight"],
+          "more": [
+            { "label": "花別的", "keys": ["ram_all_min", "weapon_ram", "admin", "cash", "favor", "edit", "either"] },
+            { "label": "次數", "keys": ["per_commission", "per_war", "cooldown", "first_round", "not_first_round"] },
+            { "label": "其他", "keys": ["group", "slot", "note"] }
+          ]
+        }
       }
     },
     "column": {
@@ -4050,7 +4106,13 @@
           },
           "x-cpp": {
             "label": "攻擊",
-            "help": "用手上武器打的方式。"
+            "help": "用手上武器打的方式。",
+            "layout": {
+              "common": ["hit", "dice", "aimed", "spend", "suppress"],
+              "more": [
+                { "label": "其他", "keys": ["min_mag", "at", "free_mag", "any_weapon", "each_weapon", "cover_double"] }
+              ]
+            }
           }
         },
         "apply": {
@@ -4459,7 +4521,13 @@
           },
           "x-cpp": {
             "label": "反應",
-            "help": "反應能做的（照 trigger.on 分）。"
+            "help": "反應能做的（照 trigger.on 分）。",
+            "layout": {
+              "common": ["evade", "hit", "prevent", "damage", "flash", "negate"],
+              "more": [
+                { "label": "其他", "keys": ["redirect", "reach", "no_wound", "keep_turn", "dc", "pierce", "then_move", "keep_link", "adv", "on_miss", "jack_out"] }
+              ]
+            }
           }
         },
         "evade": {
@@ -5502,7 +5570,22 @@
           }
         }
       },
-      "description": "一欄戰場的效果（meat 與 net 同一套）"
+      "description": "一欄戰場的效果（meat 與 net 同一套）",
+      "x-cpp": {
+        "layout": {
+          "common": ["target", "do", "mods", "picks", "trigger", "react", "needs"],
+          "more": [
+            { "label": "觸發與條件", "keys": ["when", "range", "on_hit", "on_start", "on_give_ap", "pending", "text", "tags", "action_tags"] },
+            { "label": "攻擊與施加", "keys": ["attack", "apply", "tease", "lure", "evade", "choose"] },
+            { "label": "行動點與花費", "keys": ["cost", "weapon_cost", "give_ap", "action", "free_move", "pool"] },
+            { "label": "姿態", "keys": ["do_on", "do_off", "stance_rounds", "stance_picks", "decay"] },
+            { "label": "改別的東西", "keys": ["alter", "slots", "sync_cap", "unique", "instinct", "trace", "admin", "ransom"] },
+            { "label": "隊友與指揮", "keys": ["call", "remote_call", "command", "link", "link_full", "link_gear", "on_link_overload", "on_link_hit", "flow", "flow_bonus", "song"] },
+            { "label": "機甲", "keys": ["hull_load_max", "hull_hp", "hull_turns"] },
+            { "label": "面具與戰鬥外", "keys": ["mask", "masked", "out", "out_mods"] }
+          ]
+        }
+      }
     }
   }
 }

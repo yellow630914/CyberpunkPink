@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "商店類型",
     "edit": "form",
-    "order": 57
+    "order": 57,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "catalog", "buys", "grade_max", "cash", "shop_mult"],
+      "more": [
+        { "label": "其他", "keys": ["part_list", "scan_registered", "scan_permit", "temper", "black", "platform"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

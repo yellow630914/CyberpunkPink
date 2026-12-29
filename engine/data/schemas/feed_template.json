@@ -7,7 +7,16 @@
     "label": "動態牆的路人模板",
     "edit": "form",
     "prefix": "ft_",
-    "order": 80
+    "order": 80,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "on", "as", "text"],
+      "more": [
+        { "label": "什麼時候用", "keys": ["where", "requires", "weight"] },
+        { "label": "其他", "keys": ["tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

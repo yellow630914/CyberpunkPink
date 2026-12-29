@@ -7,7 +7,15 @@
     "label": "指南",
     "edit": "form",
     "prefix": "g_",
-    "order": 10
+    "order": 10,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "category", "title", "summary", "trigger", "pages"],
+      "more": [
+        { "label": "其他", "keys": ["tags", "order"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

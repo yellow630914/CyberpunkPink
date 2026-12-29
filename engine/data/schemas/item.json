@@ -7,7 +7,19 @@
     "label": "物品",
     "edit": "form",
     "prefix": "it_",
-    "order": 40
+    "order": 40,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "desc", "category", "grade", "price", "size", "legal", "tags"],
+      "more": [
+        { "label": "穿戴", "when": {"category": ["clothing", "accessory"]}, "keys": ["covers", "style", "exposure", "conceal", "long", "armor", "see_through", "acc_exposure", "expires_days", "style_pick"] },
+        { "label": "使用", "when": {"category": ["consumable", "drug", "tool"]}, "keys": ["use", "uses", "consumable"] },
+        { "label": "效果", "keys": ["effects", "battle_use", "on_subdue"] },
+        { "label": "器材", "keys": ["camera", "drone"] },
+        { "label": "其他", "keys": ["weight", "available", "comes_with"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -606,7 +618,14 @@
       "x-cpp": {
         "label": "戰鬥中使用",
         "help": "從快取格拿出來用（EQUIPMENT 4.1 節）。三種寫法：use 本身（ap、target、effects，每個戰場照 modes 用）；use 本身加 meat／net 那一層的覆蓋；只寫 meat／net（use 本身的 ap、target、effects 都不寫，沒寫的那一層用不了）。讀的人經核心的 itemUseFor（0km-FU2，dev/adr/0128）。",
-        "order": 12
+        "order": 12,
+        "layout": {
+          "common": ["ap", "target", "effects", "modes"],
+          "more": [
+            { "label": "分戰場寫", "keys": ["meat", "net"] },
+            { "label": "其他", "keys": ["ap_other", "range", "needs", "tag_required"] }
+          ]
+        }
       }
     },
     "effects": {

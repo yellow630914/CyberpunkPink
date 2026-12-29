@@ -6,7 +6,15 @@
     "group": "構裝與快駭",
     "label": "調校",
     "edit": "form",
-    "order": 83
+    "order": 83,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "effects", "cons", "price"],
+      "more": [
+        { "label": "其他", "keys": ["requires", "tags", "flags", "scene", "target"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "additionalProperties": false,

@@ -6,7 +6,8 @@
     "group": "拍賣行",
     "label": "競標者",
     "edit": "form",
-    "order": 92
+    "order": 92,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

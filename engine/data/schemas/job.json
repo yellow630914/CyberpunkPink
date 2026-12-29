@@ -6,7 +6,16 @@
     "group": "打工",
     "label": "打工",
     "edit": "form",
-    "order": 80
+    "order": 80,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "facility", "district", "employer", "check", "wage", "pay", "stages"],
+      "more": [
+        { "label": "其他時段與算法", "keys": ["kinds", "days", "modes", "cut", "wage_formula"] },
+        { "label": "其他", "keys": ["employer_role", "uniform", "perks"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -264,8 +273,8 @@
           "x-cpp": {
             "label": "屬性",
             "labels": {
-              "body": "體魄",
-              "reflex": "反射",
+              "body": "體格",
+              "reflex": "反應",
               "tech": "技術",
               "intellect": "智識",
               "resolve": "意志",
@@ -300,7 +309,8 @@
       ],
       "x-cpp": {
         "label": "檢定",
-        "help": "沒寫就是不擲（當成功）。"
+        "help": "沒寫就是不擲（當成功）。",
+        "check": "object"
       }
     },
     "wage": {
@@ -621,8 +631,8 @@
                     "x-cpp": {
                       "label": "屬性",
                       "labels": {
-                        "body": "體魄",
-                        "reflex": "反射",
+                        "body": "體格",
+                        "reflex": "反應",
                         "tech": "技術",
                         "intellect": "智識",
                         "resolve": "意志",
@@ -657,7 +667,8 @@
                 ],
                 "x-cpp": {
                   "label": "檢定",
-                  "help": "{ attr, skill?, dc }：沒寫就是不擲（當成功）。"
+                  "help": "{ attr, skill?, dc }：沒寫就是不擲（當成功）。",
+                  "check": "object"
                 }
               },
               {

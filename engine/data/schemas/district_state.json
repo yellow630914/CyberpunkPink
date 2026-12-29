@@ -6,7 +6,17 @@
     "group": "區與街區",
     "label": "區域狀態",
     "edit": "form",
-    "order": 15
+    "order": 15,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "text", "days", "districts", "weight", "events", "checks", "trade"],
+      "more": [
+        { "label": "倍率", "keys": ["hostility_mult", "work_mult", "travel_mult", "malware_mult", "clean_fee", "fame_mult", "live_audience", "reach_mult", "angel_bill", "weights"] },
+        { "label": "街上的變化", "keys": ["scan", "sink_check", "power_out", "no_drive", "shops", "bridges", "goods"] },
+        { "label": "其他", "keys": ["tags", "vars", "exclusive", "ai"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

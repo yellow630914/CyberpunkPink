@@ -6,7 +6,8 @@
     "group": "簾後館",
     "label": "表",
     "edit": "form",
-    "order": 101
+    "order": 101,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

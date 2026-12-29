@@ -6,7 +6,8 @@
     "group": "子網的節點與主題",
     "label": "詞條",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -235,7 +236,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "詞條的效果",
-        "help": "只收封閉的鍵（見各欄位）。"
+        "help": "只收封閉的鍵（見各欄位）。",
+        "layout": {
+          "common": ["foe_plus", "foe_minus", "gate_dc", "trace_start", "check_mod", "layer_plus"],
+          "more": [
+            { "label": "放什麼", "keys": ["patrol_plus", "archive_plus", "archive_minus", "trap_minus", "white_plus"] },
+            { "label": "特殊", "keys": ["no_patrol", "trap_marked", "all_pink", "first_ambush", "hot_spot", "oneway"] }
+          ]
+        }
       }
     }
   }

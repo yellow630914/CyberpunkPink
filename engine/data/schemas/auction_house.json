@@ -6,7 +6,8 @@
     "group": "拍賣行",
     "label": "拍賣行",
     "edit": "form",
-    "order": 90
+    "order": 90,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

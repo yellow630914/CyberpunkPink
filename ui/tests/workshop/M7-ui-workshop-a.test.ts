@@ -132,7 +132,9 @@ describe('1 載入、任務樹', () => {
   it('樹的畫面：每個鍵一列；改過的有點', async () => {
     const { ws, pinia } = await setup({ act: false })
     ws.edit((s) => withSection(s, 'narrate', 'role', '我改的'))
+    ws.setAdvanced(true) // 其餘的任務收在「進階」（v0.1.9 E3）
     const h = await render(pinia, TaskTree)
+    ws.setAdvanced(false)
     expect(h).toContain('data-key="narrate"')
     expect(count(h, /data-key="/g)).toBe(ws.groups.flatMap((x) => x.keys).length)
     expect(h).toContain('data-changed-dot')
@@ -142,10 +144,11 @@ describe('1 載入、任務樹', () => {
 describe('2 任務頁', () => {
   it('每一段一個編輯框（看得到預設與我改的）；硬規則開關沒有 H5，只有一行「全員成年」；前段與後段自訂', async () => {
     const { ws, pinia } = await setup({ act: false })
+    ws.edit((s) => withPrePost(withSection(s, 'narrate', 'role', '我改的'), 'narrate', 'pre', '前段')) // 改過才打開（v0.1.9 E3）
     const h = await render(pinia, TaskPage, { tkey: 'narrate' })
     for (const sec of ['role', 'framework', 'direction', 'execution', 'negative']) expect(h).toContain(`data-section="${sec}"`)
-    expect(h).toContain('預設') // 左邊預設
     expect(h).toContain('我改的')
+    expect(h).toContain('data-section-compare') // 要比對才打開預設
     expect(count(h, /data-hard-id="/g)).toBe(SWITCHABLE_HARD.length)
     expect(h).not.toContain('data-hard-id="H5"')
     expect(h).toMatch(/data-h5[^>]*>.*全員成年.*沒有開關/)
@@ -502,11 +505,11 @@ describe('7 預覽', () => {
   })
   it('沒有最近的輸入：說原因，不丟錯', async () => {
     const { ws, pinia } = await setup({ act: false })
-    ws.selectTask('narrate')
+    ws.selectTask('prompt_review') // 沒有紀錄、也沒有樣本的任務（有樣本的用樣本排，v0.1.9 E3）
     expect(ws.preview.ok).toBe(false)
     const h = await render(pinia, PreviewPane)
     expect(h).toContain('data-preview-empty')
-    expect(h).toContain('沒有輸入可以排')
+    expect(h).toContain('排不出預覽')
   })
 })
 
@@ -534,7 +537,6 @@ describe('8 變數字典與檢查', () => {
     expect(ws.counts.error).toBeGreaterThan(0)
     const h = await render(pinia, CheckPane)
     expect(h).toContain('data-code="unknown_var"')
-    expect(h).toContain('data-count-error')
     // 點一條
     const v = ws.problems.find((p) => p.code === 'volatile_in_pre')!
     ws.jumpTo(v)
@@ -573,7 +575,7 @@ describe('9 整頁', () => {
     expect(h).toContain('和預設比較')
     expect(h).toContain('提示詞組與匯入')
     expect(h).toContain('清單')
-    expect(h).toContain('data-head-counts')
+    expect(h).not.toContain('data-head-counts') // 沒有錯就不寫（v0.1.9 E3）
     ws.top = 'compare'
     expect(await render(pinia, AiWorkshopScreen)).toContain('data-compare-page')
     ws.top = 'sets'

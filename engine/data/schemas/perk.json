@@ -6,7 +6,15 @@
     "group": "特質",
     "label": "特質",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "desc", "category", "cost", "flaw", "checks", "effects"],
+      "more": [
+        { "label": "其他", "keys": ["stats", "grant", "adult", "tags", "provisional"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

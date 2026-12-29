@@ -6,7 +6,17 @@
     "group": "頻道節目",
     "label": "頻道節目",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "skills", "slots", "cost", "accepts", "min_quality", "materials"],
+      "more": [
+        { "label": "成人檔", "keys": ["adult_accepts", "adult_needs_media", "adult_sizes"] },
+        { "label": "開放與設備", "keys": ["requires", "gear", "venue", "tickets"] },
+        { "label": "其他", "keys": ["cred_affected", "scoop", "tags", "material_bonus", "on_grade"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

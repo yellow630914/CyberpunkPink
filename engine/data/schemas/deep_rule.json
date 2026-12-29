@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "深海規則",
     "edit": "form",
-    "order": 21
+    "order": 21,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "fragment_share", "axis_share", "dream_foe", "bosses", "states"],
+      "more": [
+        { "label": "沉溺", "keys": ["calm_at", "down_sink", "habit_days", "colony_sink", "sediment"] },
+        { "label": "其他", "keys": ["region", "float_layer1", "grade_by_depth", "terrain"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -358,7 +367,13 @@
       },
       "x-cpp": {
         "label": "region",
-        "help": "net_region 的那一筆（深海）；資料只寫改了的欄位，sink、layer 往下合併一層"
+        "help": "net_region 的那一筆（深海）；資料只寫改了的欄位，sink、layer 往下合併一層",
+        "layout": {
+          "common": ["id", "name", "map_kind", "size", "carve", "pressure", "dc", "layer"],
+          "more": [
+            { "label": "其他", "keys": ["sight", "loops", "cover", "handled", "sink", "archive_table"] }
+          ]
+        }
       }
     },
     "fragment_share": {
@@ -826,7 +841,13 @@
       },
       "x-cpp": {
         "label": "八種地形的數字",
-        "help": "八種地形的數字（M6-deep-seas）"
+        "help": "八種地形的數字（M6-deep-seas）",
+        "layout": {
+          "common": ["tether_hit", "warm_load", "silent_hit", "shape_sink", "mirror_share"],
+          "more": [
+            { "label": "其他", "keys": ["warm_cooling_pct", "silent_sight", "silent_far", "silent_exit_load", "shape_limit", "shape_marks", "wardrobe_value", "wardrobe_check", "wardrobe_sink", "wardrobe_styles", "wardrobe_skills", "wardrobe_tags", "mirror_roll", "mirror_foe"] }
+          ]
+        }
       }
     }
   },

@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "NPC 日子規則",
     "edit": "form",
-    "order": 47
+    "order": 47,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -206,7 +207,14 @@
         }
       },
       "x-cpp": {
-        "label": "memory"
+        "label": "memory",
+        "layout": {
+          "common": ["limit", "recent", "recall", "text_max"],
+          "more": [
+            { "label": "合併", "keys": ["bucket_days", "score"] },
+            { "label": "什麼要記", "keys": ["gig_actions", "gig_bad_tags", "netrun_bad", "social_up", "deal_actions", "downtime_actions", "bill_prefix", "bill_bad"] }
+          ]
+        }
       }
     },
     "life": {

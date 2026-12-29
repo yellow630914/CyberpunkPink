@@ -6,7 +6,17 @@
     "group": "商店",
     "label": "店",
     "edit": "form",
-    "order": 120
+    "order": 120,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "type", "district", "block", "facility", "owner"],
+      "more": [
+        { "label": "賣什麼", "keys": ["fixed", "fixed_products", "fixed_constructs", "fixed_skins", "fixed_quickhacks", "brand", "showcase"] },
+        { "label": "營業", "keys": ["open", "requires", "backer"] },
+        { "label": "其他", "keys": ["order_days", "reserve_dc", "warranty", "bug_die", "launder"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

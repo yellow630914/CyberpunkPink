@@ -9,10 +9,11 @@ import { defaultPromptsets, freshSetId, freshSetName, readActive, writeActive } 
 import { taskChanged } from '../lib/promptEdit'
 import type { Cat, Jump, SetRow, SharedSub } from '../lib/workshopView'
 import type { TaskLabel } from '../lib/workshopView'
-import { exportFileName, jumpOf, jumpOfBlock, taskLabel, treeGroups, treeKeys } from '../lib/workshopView'
+import { changedCats, exportFileName, jumpOf, jumpOfBlock, taskLabel, treeGroups, treeKeys } from '../lib/workshopView'
+import { readShownAll, writeShownAll } from '../lib/shownAll'
 import type { UsageStorage } from '../lib/usageStore'
 import { defaultUsage } from '../lib/usageStore'
-import { baseEntry, loreRows, withLoreEdit, withLoreName, withNewLore, withoutAddedLore, withoutLoreOverride } from '../lib/loreEdit'
+import { baseEntry, findLore, loreRows, withLoreEdit, withLoreName, withNewLore, withoutAddedLore, withoutLoreOverride } from '../lib/loreEdit'
 import type { LoreEdit } from '../lib/loreEdit'
 import { ST_IMPORT_TIMEOUT_MS, makeStWorker, runStImport } from '../lib/stImport'
 import type { StWorkerLike } from '../lib/stImport'
@@ -37,7 +38,7 @@ export type StRunState =
 
 /** 預覽的結果：排好的請求，或為什麼排不出來。 */
 export type PreviewResult =
-  | { ok: true; view: PreviewView & { preview: PromptPreview }; label: string; count: number }
+  | { ok: true; view: PreviewView & { preview: PromptPreview }; label: string; count: number; /** 沒有最近的紀錄，用樣本排的 */ sample?: boolean }
   | { ok: false; why: string }
 
 /** 匯入之後的報告（先跑一次檢查，只提醒）。 */
@@ -272,13 +273,32 @@ export const useWorkshop = defineStore('workshop', () => {
     return null
   }
 
+  /** 被沒存的改動擋下來、正在問的那一件事（存下來再換／丟掉／留著） */
+  const pendingLeave = shallowRef<(() => Promise<string | null>) | null>(null)
+  /** 做一件會換組的事：有沒存的改動就先問（回 'asked'），其餘照它自己的結果（原因，或 null 成功） */
+  async function attempt(fn: () => Promise<string | null>): Promise<string | null> {
+    pendingLeave.value = null
+    const why = await fn()
+    if (why === null || why !== leaveBlock()) return why
+    pendingLeave.value = fn
+    return 'asked'
+  }
+  async function leaveWith(how: 'save' | 'drop' | 'keep'): Promise<string | null> {
+    const fn = pendingLeave.value
+    pendingLeave.value = null
+    if (!fn || how === 'keep') return null
+    if (how === 'save') save()
+    else revert()
+    return fn()
+  }
+
   // ---- 匯入與匯出 ----
   /** 匯入一份 JSON（照原樣用，只清結構）；回傳錯誤，或 null 成功（報告在 importReport）。匯入之後先跑一次檢查，只提醒、不擋、不換回預設。 */
   async function importText(text: string): Promise<string | null> {
-    const why = leaveBlock()
-    if (why) return why
     let raw: unknown
     try { raw = JSON.parse(text) } catch { return '這不是一份 JSON。' }
+    const why = leaveBlock()
+    if (why) return why
     const r = sanitizePromptset(raw)
     r.set.name = freshSetName(names(), r.set.name)
     const id = newId()
@@ -318,6 +338,13 @@ export const useWorkshop = defineStore('workshop', () => {
   const chainId = ref('')
   /** 和預設比較只看這一個任務（提示詞組的鍵；空的是全部） */
   const cmpTask = ref('')
+
+  /** 左欄的「進階」與「模型與路由」的全部任務：打開過就記在這個瀏覽器 */
+  const advanced = ref(readShownAll('workshop'))
+  const routeAll = ref(readShownAll('workshop.route'))
+  function setAdvanced(on: boolean): void { advanced.value = on; writeShownAll('workshop', on) }
+  function setRouteAll(on: boolean): void { routeAll.value = on; writeShownAll('workshop.route', on) }
+  const taskQuery = ref('')
 
   const groups = computed(() => treeGroups(ctx.value))
   /** 一個鍵（任務 id、`text:<槽>`、`intent:<id>`）的名字與分組：引擎給的（PromptsCtx.targets） */
@@ -363,32 +390,42 @@ export const useWorkshop = defineStore('workshop', () => {
   const counts = computed(() => problemCounts(problems.value))
   /** 有改過的鍵、有錯的鍵、有沒處理的衝突的鍵（樹上的點） */
   const changedKeys = computed(() => new Set(Object.keys(draft.value.tasks).filter((k) => taskChanged(draft.value, k))))
+  const changedCat = computed(() => changedCats(draft.value))
   const errorKeys = computed(() => new Set(problems.value.filter((p) => p.level === 'error' && p.task).map((p) => p.task!)))
   const conflictKeys = computed(() => new Set(compare.value.open.filter((r) => r.task).map((r) => r.task!)))
 
   // ---- 預覽 ----
   // 顯示實際送出的內容（0ks-engine）：AI 的輸出語言是簡體時，每一塊與請求照服務商那一層的轉法（i18n/outputScript.ts）轉成簡體
-  const preview = computed<PreviewResult>(() => {
-    const key = selected.value
-    const lang = settings.s.language
+  interface PreviewInput { input: unknown; label: string; source?: { task: string; chain: string; step: string } }
+  function previewFrom(key: string, inputs: readonly PreviewInput[]): PreviewResult {
     const task = taskIdOf(key)
-    const inputs = eng.prompts.recent(task)
-    if (inputs.length === 0) return { ok: false, why: '最近五樓還沒有這個任務跑過的紀錄，沒有輸入可以排。做一次有這個任務的行動（AI 要開著）之後這裡會出現；樣本情境在試跑那張（第 24 張）補。' }
+    const lang = settings.s.language
     let firstError = ''
-    let fallback: PreviewResult | null = null
+    let other = false
     const n = Math.min(inputs.length, 12)
     for (let i = 0; i < n; i++) {
-      const at = (pick.value + i) % inputs.length
-      const rec = inputs[at]!
+      const it = inputs[(pick.value + i) % inputs.length]!
       try {
-        const view = toOutputPreview(eng.prompts.preview(task, rec.input, { promptset: draft.value, ...(adult.value ? { adult: true } : {}) }, { task, chain: rec.chain, step: rec.step }), lang)
-        const res: PreviewResult = { ok: true, view, label: `第 ${rec.floor} 樓之後的 ${rec.template}／${rec.step}`, count: inputs.length }
-        if (view.target === key) return res
-        fallback ??= res
+        const view = toOutputPreview(eng.prompts.preview(task, it.input, { promptset: draft.value, ...(adult.value ? { adult: true } : {}) }, it.source), lang)
+        if (view.target === key) return { ok: true, view, label: it.label, count: inputs.length }
+        other = true
       } catch (e) { firstError ||= (e as Error).message }
     }
-    if (fallback) return { ok: false, why: `最近的輸入都是別的${key.startsWith('text:') ? '文字槽' : '判讀'}的，沒有「${key}」的。` }
+    if (other) return { ok: false, why: `最近的紀錄都是別的${key.startsWith('text:') ? '文字槽' : '判讀'}的，沒有「${label(key).name}」的。` }
     return { ok: false, why: `這份輸入排不出請求：${firstError || '不合這個任務'}` }
+  }
+  /** 先用最近五樓的紀錄；沒有這個任務的，就用樣本（和試跑同一份），標明是樣本 */
+  const preview = computed<PreviewResult>(() => {
+    const key = selected.value
+    const task = taskIdOf(key)
+    const names = new Map(eng.prompts.chains().map((t) => [t.chain, t.name] as const))
+    const recent = eng.prompts.recent(task).map((rec): PreviewInput => ({ input: rec.input, label: `第 ${rec.floor} 樓之後的「${names.get(rec.template) ?? rec.template}」`, source: { task, chain: rec.chain, step: rec.step } }))
+    const real = recent.length > 0 ? previewFrom(key, recent) : null
+    if (real?.ok) return real
+    const samples = samplesOf(task).map((x): PreviewInput => ({ input: x.input, label: x.name }))
+    const sample = samples.length > 0 ? previewFrom(key, samples) : null
+    if (sample?.ok) return { ...sample, sample: true }
+    return real ?? { ok: false, why: '最近沒有做過用到它的行動，也沒有樣本，排不出預覽。' }
   })
   /** 預覽看得出來的問題（預算超出） */
   const previewProblemList = computed<PromptProblem[]>(() => (preview.value.ok ? previewProblems(preview.value.view) : []))
@@ -550,7 +587,11 @@ export const useWorkshop = defineStore('workshop', () => {
   const loreAdult = ref(false)
   const loreBase = computed(() => { void eng.state; return eng.prompts.loreEntries() })
   const loreList = computed(() => loreRows(loreBase.value, draft.value))
-  const loreSel = computed(() => loreList.value.find((r) => r.id === loreSelId.value) ?? loreList.value[0] ?? null)
+  const loreSel = computed(() => loreList.value.find((r) => r.id === loreSelId.value) ?? null)
+  const loreQuery = ref('')
+  /** 只看這一組改過、新增的 */
+  const loreMine = ref(false)
+  const loreShown = computed(() => findLore(loreList.value, loreQuery.value).filter((r) => !loreMine.value || r.changed || r.origin === 'added' || r.id === loreSelId.value))
   /** 預覽時每一條的狀態與字數、預算：用這個任務最近的輸入或樣本排一份請求（引擎的預覽）。 */
   const lorePreview = computed<PreviewResult>(() => {
     const task = loreTask.value
@@ -569,7 +610,9 @@ export const useWorkshop = defineStore('workshop', () => {
   function addLore(): void {
     const r = withNewLore(draft.value, loreBase.value)
     draft.value = r.set
+    loreQuery.value = ''
     loreSelId.value = r.id
+    focus.value = `lore-${r.id}`
   }
   /** 世界裡的條目：恢復成世界包的樣子；新增的條目：刪掉。 */
   function resetLore(id: string): void {
@@ -602,7 +645,7 @@ export const useWorkshop = defineStore('workshop', () => {
     stCancelNow = null
     if (run.kind === 'ok') stRun.value = { phase: 'done', file, result: run.result }
     else if (run.kind === 'timeout') stRun.value = { phase: 'failed', file, kind: 'timeout', ms: run.ms, why: `超過 ${Math.round(run.ms / 1000)} 秒沒有完成，已經中止；檔案可能太大或太複雜。沒有任何東西放進提示詞組。` }
-    else if (run.kind === 'unsupported') stRun.value = { phase: 'failed', file, kind: 'unsupported', why: '這個瀏覽器不能開 Worker，沒辦法在背景匯入。沒有任何東西放進提示詞組。' }
+    else if (run.kind === 'unsupported') stRun.value = { phase: 'failed', file, kind: 'unsupported', why: '這個瀏覽器不能在背景匯入。沒有任何東西放進提示詞組。' }
     else stRun.value = { phase: 'failed', file, kind: 'error', why: `匯入出錯了：${run.why}。沒有任何東西放進提示詞組。` }
   }
   /** 收掉正在跑的匯入（沒有就什麼都不做） */
@@ -644,13 +687,13 @@ export const useWorkshop = defineStore('workshop', () => {
 
   return {
     sets, activeId, saved, draft, notes, dirty, storageKind, storageNote, loaded, importReport, ctx, defaultsVersion,
-    load, flush, useStorage, edit, save, revert, leaveBlock, create, duplicate, rename, switchTo, remove, importText, exportText, download,
-    top, cat, sub, side, taskKey, focus, adult, pick, chainId, cmpTask, groups, label, selected, selectTask, jump, jumpTo,
+    load, flush, useStorage, edit, save, revert, leaveBlock, create, duplicate, rename, switchTo, remove, importText, exportText, download, pendingLeave, attempt, leaveWith,
+    top, cat, sub, side, taskKey, focus, adult, pick, chainId, cmpTask, advanced, routeAll, setAdvanced, setRouteAll, taskQuery, changedCat, groups, label, selected, selectTask, jump, jumpTo,
     resolve, showUnchanged, compare, choose, applyMerge, problems, counts, changedKeys, errorKeys, conflictKeys, preview, previewProblemList, vars, setRows,
     sourceNameOf, usage, usageLoaded, usageNote, usageScope, usageSummary, USAGE_KEEP_DAYS, useUsageStorage, loadUsage, addUsage, flushUsage, collectRun, setUsageScope,
     trialPick, trialState, trialSourceList, runTrialNow, cancelTrial, clearTrial,
     reviewState, runReviewNow, cancelReview, jumpBlock,
     stAck, stRun, stOpen, useStWorker, stTooBig, stImportFile, stCancel, stDismiss, stApply, stEntry, stText, stRestore, stOn,
-    loreSelId, loreTask, loreAdult, loreBase, loreList, loreSel, lorePreview, editLore, renameLore, addLore, resetLore, loreBaseOf,
+    loreSelId, loreTask, loreAdult, loreBase, loreList, loreSel, loreQuery, loreMine, loreShown, lorePreview, editLore, renameLore, addLore, resetLore, loreBaseOf,
   }
 })

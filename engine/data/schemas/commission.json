@@ -6,7 +6,18 @@
     "group": "委託副本",
     "label": "委託副本",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "main", "scale", "grade", "target_faction", "district", "stages", "links"],
+      "more": [
+        { "label": "誰委託的", "keys": ["employer", "client", "who", "target"] },
+        { "label": "條件與報酬", "keys": ["conditions", "advance", "modifiers", "mod_fx"] },
+        { "label": "輸了與輿論", "keys": ["defeat_event", "opinion_setup", "stream_goals"] },
+        { "label": "其他", "keys": ["place", "series"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -376,7 +387,15 @@
             "additionalProperties": false,
             "x-cpp": {
               "label": "連動的效果",
-              "help": "只收下面這些鍵。"
+              "help": "只收下面這些鍵。",
+              "layout": {
+                "common": ["stage", "foes_minus", "skip_explore", "alert_start", "trace_start"],
+                "more": [
+                  { "label": "遭遇", "keys": ["encounter_half", "near_core"] },
+                  { "label": "警戒與追蹤", "keys": ["alert_frozen", "trace_half"] },
+                  { "label": "入口", "keys": ["gate_open", "lace_down", "controls"] }
+                ]
+              }
             }
           },
           "major_only": {
@@ -644,7 +663,14 @@
             "x-cpp": {
               "label": "一筆",
               "help": "輿論開場的一列（核心 opinionOpenProblems；M7-engine-C）：至少寫一個加減。",
-              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。"
+              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。",
+              "layout": {
+                "common": ["link", "voice", "wind", "cells", "add_card"],
+                "more": [
+                  { "label": "對手", "keys": ["opponent_pr_first_round", "opponent_pr_per_round", "opponent_voice", "opponent_cells", "opponent_cost", "strength"] },
+                  { "label": "其他", "keys": ["stage"] }
+                ]
+              }
             }
           },
           "x-cpp": {
@@ -1152,7 +1178,15 @@
         ],
         "additionalProperties": false,
         "x-cpp": {
-          "label": "一個詞條的效果"
+          "label": "一個詞條的效果",
+          "layout": {
+            "common": ["id", "stage", "checks", "alert_start", "foes_minus"],
+            "more": [
+              { "label": "遭遇", "keys": ["extra_encounter", "reinforce", "attack"] },
+              { "label": "警戒與追蹤", "keys": ["alert_rise", "trace_start", "trace_rise"] },
+              { "label": "輿論", "keys": ["opinion"] }
+            ]
+          }
         }
       },
       "x-cpp": {
@@ -1685,7 +1719,14 @@
         "encounter"
       ],
       "x-cpp": {
-        "label": "現實面"
+        "label": "現實面",
+        "layout": {
+          "common": ["map", "branches", "encounter", "goal", "gives"],
+          "more": [
+            { "label": "遭遇的細節", "keys": ["encounter_who", "encounter_name", "encounter_why", "post"] },
+            { "label": "其他", "keys": ["sheet", "record"] }
+          ]
+        }
       }
     },
     "branch_net": {
@@ -1937,7 +1978,14 @@
         "branches"
       ],
       "x-cpp": {
-        "label": "內海面"
+        "label": "內海面",
+        "layout": {
+          "common": ["layer", "branches", "encounter", "objective", "goal", "gives"],
+          "more": [
+            { "label": "遭遇與設施", "keys": ["encounter_who", "facility", "controls"] },
+            { "label": "其他", "keys": ["lace", "locked_by", "record"] }
+          ]
+        }
       }
     },
     "branch_opinion": {

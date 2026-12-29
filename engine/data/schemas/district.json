@@ -6,7 +6,18 @@
     "group": "區與街區",
     "label": "區",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "grade", "blocks", "factions", "summary", "look", "rulers"],
+      "more": [
+        { "label": "描述（給 AI 看的）", "keys": ["customs", "street", "landmarks"] },
+        { "label": "走路與地圖", "keys": ["step_minutes", "map_x", "map_y"] },
+        { "label": "物價與治安", "keys": ["price_mult", "security", "mods"] },
+        { "label": "其他", "keys": ["style", "net"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -470,7 +481,13 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "常駐修正",
-        "help": "這一區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。沒有就不寫，不能寫空的。"
+        "help": "這一區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。沒有就不寫，不能寫空的。",
+        "layout": {
+          "common": ["events", "checks", "trade", "goods", "work_mult"],
+          "more": [
+            { "label": "其他", "keys": ["fame_mult", "live_audience", "reach_mult", "angel_bill", "travel_mult", "scan"] }
+          ]
+        }
       }
     },
     "net": {

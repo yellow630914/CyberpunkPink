@@ -6,7 +6,15 @@
     "group": "固定子網",
     "label": "固定子網",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "region", "grade", "map", "faction", "requires"],
+      "more": [
+        { "label": "其他", "keys": ["foes", "trace", "route"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

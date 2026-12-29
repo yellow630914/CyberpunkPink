@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "工藝規則",
     "edit": "form",
-    "order": 15
+    "order": 15,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "dc", "minutes", "attr", "skills", "makers"],
+      "more": [
+        { "label": "難度的加減", "keys": ["brand_step", "seam_step", "overspec_step", "bridge_step", "reject_sink"] },
+        { "label": "拆解與換零件", "keys": ["salvage_base", "salvage_per_skill", "salvage_max", "salvage_minutes", "swap_minutes", "swap_shop_ratio"] },
+        { "label": "自己做", "keys": ["self_home_level", "workshop_bonus", "home_workshop"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

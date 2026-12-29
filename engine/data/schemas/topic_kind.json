@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "議題類型",
     "edit": "form",
-    "order": 63
+    "order": 63,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

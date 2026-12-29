@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "名冊規則",
     "edit": "form",
-    "order": 53
+    "order": 53,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "cap_base", "party_max", "recruit_base", "loyalty_start", "fee_base"],
+      "more": [
+        { "label": "招募", "keys": ["face_path", "face_tree", "cap_per_face", "tagalong_max", "recruit_affinity_step", "recruit_per_tier", "recruit_think_margin"] },
+        { "label": "忠誠與離開", "keys": ["loyalty_rescued", "loyalty_introduced", "idle_weeks", "idle_delta", "down_delta", "unpaid_delta", "leave_at", "leave_chance", "low_loyalty_min", "low_loyalty_max", "trust"] },
+        { "label": "出場費", "keys": ["fee_spread", "fee_low_rep", "fee_low_loyalty"] },
+        { "label": "可靠度與沉溺", "keys": ["reliability_min", "reliability_max", "sink_away_at", "pc_sunk_at", "pc_sunk_leave", "follow_affinity", "follow_sink", "see_skills", "see_base", "see_per_affinity", "see_per_hide"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

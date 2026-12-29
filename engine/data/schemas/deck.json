@@ -6,7 +6,15 @@
     "group": "構裝與快駭",
     "label": "甲板",
     "edit": "form",
-    "order": 80
+    "order": 80,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "grade", "slots", "firewall", "legal", "price"],
+      "more": [
+        { "label": "其他", "keys": ["ram", "cooling", "brand", "sink_cost", "invasiveness"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

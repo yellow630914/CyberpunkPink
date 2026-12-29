@@ -190,10 +190,10 @@ const toTask = (key: string): void => ws.selectTask(key)
     <button type="button" class="btn sm" :class="{ 'is-unavailable': !anyChanged }" :aria-disabled="!anyChanged || undefined" data-reset-all @click="anyChanged && resetAll()">全部恢復預設</button>
   </h3>
 
-  <p class="setgrp">預處理與分鏡<Hint>規則是兩個 AI 任務（image_prompt、storyboard），在任務頁和其他任務一起改。最後一句由引擎固定接上，不在任何段落底下，沒有開關。</Hint></p>
-  <div class="kv"><span>預處理（image_prompt）</span><button type="button" class="btn sm" data-goto-task="image_prompt" @click="toTask('image_prompt')">到任務頁改規則</button></div>
-  <div class="kv"><span>分鏡（storyboard）</span><button type="button" class="btn sm" data-goto-task="storyboard" @click="toTask('storyboard')">到任務頁改規則</button></div>
-  <div class="locked" data-h5><b>{{ IMAGE_H5_RULE }}</b><span class="k">引擎固定接在兩個任務的規則最後，沒有開關</span></div>
+  <p class="setgrp">預處理與分鏡<Hint>規則是兩個 AI 任務，在任務頁和其他任務一起改。最後固定接上一句，沒有開關。</Hint></p>
+  <div class="kv"><span>預處理</span><button type="button" class="btn sm" data-goto-task="image_prompt" @click="toTask('image_prompt')">到任務頁改規則</button></div>
+  <div class="kv"><span>分鏡</span><button type="button" class="btn sm" data-goto-task="storyboard" @click="toTask('storyboard')">到任務頁改規則</button></div>
+  <div class="locked" data-h5><b>{{ IMAGE_H5_RULE }}</b><span class="k">固定接在兩個任務的規則最後，沒有開關</span></div>
 
   <p class="setgrp" data-sec="styles">畫風預設<span v-if="mark('style') || mark('styles')" class="tag" data-changed>改過</span></p>
   <div v-for="(s, i) in cur.styles" :key="s.id" class="img-style" :class="{ on: cur.style === s.id }" :data-style="s.id">
@@ -223,7 +223,7 @@ const toTask = (key: string): void => ws.selectTask(key)
   <p v-if="factKeys.length === 0" class="empty-note">沒有符合的鍵。</p>
   <div class="go"><input v-model="newKey" class="inp" placeholder="新增一個事實的鍵（例：look.body.hair）" aria-label="新增事實的鍵" @keydown.enter="addKey"><button type="button" class="btn sm" data-add-key @click="addKey">新增鍵</button></div>
 
-  <p class="setgrp">固定接上的標籤<Hint>照人物資料固定接在人物的提示詞後面，不靠預處理。年齡段是「年齡在 min 以上時接」；引擎只收它認得的段。</Hint></p>
+  <p class="setgrp">固定接上的標籤<Hint>照人物資料固定接在人物的提示詞後面，不靠預處理。年齡段是「年齡在 min 以上時接」；認不得的段不收。</Hint></p>
   <label class="fld"><span>成年的體型<span v-if="mark('tags.body')" class="tag">改過</span></span><input :value="cur.tags.body" class="inp" data-body @change="set('tags.body', ($event.target as HTMLInputElement).value)"></label>
   <div v-for="(b, i) in cur.tags.age" :key="i" class="setrow" data-age-band>
     <input :value="b.min" type="number" class="inp nm" :aria-label="`年齡段 ${i + 1} 的起點`" @input="onAgeInput" @change="onAgeChange(i, $event)">
@@ -273,7 +273,7 @@ const toTask = (key: string): void => ws.selectTask(key)
   </div>
   <div class="go"><button type="button" class="btn sm" data-add-writing @click="addWriting()">新增寫法</button><button v-if="mark('writings')" type="button" class="btn sm" @click="reset('writings')">恢復預設</button></div>
 
-  <p class="setgrp" data-sec="sizes">尺寸<Hint>立繪與插圖各一組，是「提示詞組」這一層的預設。服務自己有尺寸（設定的「生圖來源」頁）時，那個服務照自己的；ComfyUI 設定組有寬高時，照設定組的（立繪、插圖各一組）。服務不支援的尺寸，引擎取最接近的並提醒。</Hint></p>
+  <p class="setgrp" data-sec="sizes">尺寸<Hint>立繪與插圖各一組，是「提示詞組」這一層的預設。服務自己有尺寸（設定的「生圖來源」頁）時，那個服務照自己的；ComfyUI 設定組有寬高時，照設定組的（立繪、插圖各一組）。服務不支援的尺寸，取最接近的並提醒。</Hint></p>
   <div v-for="s in (['portrait', 'scene'] as const)" :key="s" class="setrow" :data-size="s">
     <span class="nm">{{ s === 'portrait' ? '立繪' : '插圖' }}<span v-if="mark(`sizes.${s}`)" class="tag">改過</span></span>
     <span class="img-size"><input :value="cur.sizes[s].w" type="number" min="1" class="inp" :aria-label="`${s}寬`" @change="set(`sizes.${s}`, { ...cur.sizes[s], w: num($event) })"><span>×</span><input :value="cur.sizes[s].h" type="number" min="1" class="inp" :aria-label="`${s}高`" @change="set(`sizes.${s}`, { ...cur.sizes[s], h: num($event) })"></span>

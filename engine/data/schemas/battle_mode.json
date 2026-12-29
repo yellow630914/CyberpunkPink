@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "戰鬥模式",
     "edit": "form",
-    "order": 8
+    "order": 8,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "layer", "tracks", "overload", "afterglow", "armor_on_load", "cover_names", "cover_word"],
+      "more": [
+        { "label": "其他", "keys": ["numbers", "guard_stat", "flash_pool", "attr_as", "decay_stat", "leave"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -390,7 +398,13 @@
       },
       "x-cpp": {
         "label": "只寫和預設不同的數字",
-        "help": "只寫和預設不同的數字；鍵和 BattleNumbers 一樣"
+        "help": "只寫和預設不同的數字；鍵和 BattleNumbers 一樣",
+        "layout": {
+          "common": ["apRegen", "evadeBase", "critMargin", "aimedHit", "coverBonus", "coverHp", "rankDamage", "subdueDc", "fleeDc"],
+          "more": [
+            { "label": "其他", "keys": ["apAmbushed", "aiMaxSteps", "rangeStep", "longAtFront", "emptyCoverMult", "aimCover", "darkEvade", "decayBase", "pierceOverflow", "hpPct"] }
+          ]
+        }
       }
     },
     "guard_stat": {

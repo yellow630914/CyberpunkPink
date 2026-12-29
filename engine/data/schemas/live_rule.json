@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "直播規則",
     "edit": "form",
-    "order": 34
+    "order": 34,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "goal_heat", "viewers", "tiers", "slot", "consent"],
+      "more": [
+        { "label": "熱度與訂閱", "keys": ["heat_subs", "heat_tips", "views_div", "fame_step", "exposure_step"] },
+        { "label": "成人場景", "keys": ["adult_cap", "adult_scene", "adult_rounds_per_hour", "scene_heat"] },
+        { "label": "其他", "keys": ["highlight_keep", "log_keep", "first_person", "trace_round", "buzz"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -612,7 +622,13 @@
       },
       "x-cpp": {
         "label": "時段直播的規則表",
-        "help": "時段直播的規則表（slotrules.ts；M5-live-slot）"
+        "help": "時段直播的規則表（slotrules.ts；M5-live-slot）",
+        "layout": {
+          "common": ["kinds", "dc", "gain", "hour_heat", "hour_tips", "cap"],
+          "more": [
+            { "label": "其他", "keys": ["pop_div", "digits_base", "gear_cap", "custom", "steady", "bold", "niche", "fame_gain", "text_max"] }
+          ]
+        }
       }
     },
     "first_person": {

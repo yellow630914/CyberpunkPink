@@ -6,7 +6,8 @@
     "group": "稱呼與傾向的選項",
     "label": "好感度模板",
     "edit": "form",
-    "order": 160
+    "order": 160,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

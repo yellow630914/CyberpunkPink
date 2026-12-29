@@ -6,7 +6,16 @@
     "group": "零件",
     "label": "零件",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "type", "material", "brand", "grade", "price", "legal", "cells", "stats", "weight", "size", "state"],
+      "more": [
+        { "label": "效果", "keys": ["traits", "affinity", "drawback", "effects", "fx", "bridge"] },
+        { "label": "其他", "keys": ["desc", "style_tag", "no_shelf"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

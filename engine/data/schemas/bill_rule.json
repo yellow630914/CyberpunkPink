@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "帳單規則",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "debt_week", "debt_rate", "debt_pay", "grace_max_days"],
+      "more": [
+        { "label": "債", "keys": ["debt_faction", "debt_hostility", "debt_rates", "debt_pay_default", "interest_order"] },
+        { "label": "其他", "keys": ["extra_order", "tweak_ratio", "max_catch_up"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

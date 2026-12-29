@@ -144,6 +144,14 @@ function programAction(e: QuickhackEntry, order: number): BattleActionDef {
   if (e.target !== 'self') def.targets = (v, u) => targetsOf(v, u, e)
   // 對付機甲的程式要玩家選模式或武器（picks 宣告；選項用 for 對到目標）
   if (mechOp) def.picks = (v, u) => mechPicks(mechOp, v, u)
+  // AI（敵方的潛網者、玩家開自動戰鬥時）：要選的東西挑第一個對這個目標成立的；不給的話這一步會被 preflightMech 擋下（v0.1.9 H2）
+  if (mechOp && e.target === 'foe') {
+    def.aiPick = (v, u, t) => {
+      const p = t ? mechPicks(mechOp, v, u)[0] : undefined
+      const o = p?.options.find((x) => !x.blocks.length && (!x.for || x.for.some((y) => 'unit' in y && y.unit === t!.id)))
+      return p && o ? { [p.key]: o.value } : null
+    }
+  }
   // 敵方的潛網者：2.4 ＋ 目標的義體數 × 0.3（ENEMIES 4.3 節）。只有對一個敵人用的程式列
   if (e.target === 'foe') def.aiScore = (_v, _u, t) => (t ? 2.4 + cyberCount(t) * 0.3 : null)
   // 範圍的程式（現形 IV：who: 'area'；0km-W6）：現在跑的這一級用到範圍才列「波及哪一格」（pick.also；目標在邊上不用選、在中間要選）

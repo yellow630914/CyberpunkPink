@@ -6,7 +6,17 @@
     "group": "交通",
     "label": "交通規則",
     "edit": "form",
-    "order": 51
+    "order": 51,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "taxi_base", "taxi_per_km", "taxi_minutes", "km", "no_taxi"],
+      "more": [
+        { "label": "時段", "keys": ["peak", "night", "passengers"] },
+        { "label": "走路", "keys": ["walk_steps_per_block", "walk_step_minutes", "walk_max_blocks", "platform_minutes"] },
+        { "label": "其他", "keys": ["taxi_same_km", "taxi_default_km", "anywhere"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

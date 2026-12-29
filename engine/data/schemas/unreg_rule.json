@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "未登錄規則",
     "edit": "form",
-    "order": 66
+    "order": 66,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "cells", "lines", "price", "sources", "options"],
+      "more": [
+        { "label": "其他", "keys": ["legal", "shape", "types", "refund", "text"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

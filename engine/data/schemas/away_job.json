@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "外出的工作",
     "edit": "form",
-    "order": 6
+    "order": 6,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

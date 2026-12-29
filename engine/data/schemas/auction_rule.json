@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "拍賣規則",
     "edit": "form",
-    "order": 5
+    "order": 5,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "reserve_pct", "step_pct", "step_min", "budget", "fee_pct"],
+      "more": [
+        { "label": "競價", "keys": ["rounds_max", "raise_max", "interest", "min_minutes"] },
+        { "label": "規矩", "keys": ["preview", "ref", "ban_days", "cred_dirty"] },
+        { "label": "其他", "keys": ["grades", "fake"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

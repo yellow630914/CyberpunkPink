@@ -6,7 +6,16 @@
     "group": "地點",
     "label": "要地",
     "edit": "form",
-    "order": 60
+    "order": 60,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "grade", "owner", "map", "floors", "entries"],
+      "more": [
+        { "label": "描述（給 AI 看的）", "keys": ["summary", "look"] },
+        { "label": "其他", "keys": ["guards", "memory", "reinforce"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -140,7 +149,8 @@
                 ],
                 "x-cpp": {
                   "label": "抵抗檢定",
-                  "help": "每進這一層擲一次。"
+                  "help": "每進這一層擲一次。",
+                  "check": "object"
                 }
               },
               "fail": {

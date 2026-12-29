@@ -6,7 +6,7 @@ import { useEngine } from '../../stores/engine'
 import { useSettings } from '../../stores/settings'
 import ModelSourceEditor from '../ModelSourceEditor.vue'
 import Hint from '../Hint.vue'
-import { ALL_TASKS, EFFORT_NAME, MAX_TOKENS_RANGE, PARAM_LABEL, TASK_EFFORTS, TEMPERATURE_RANGE, numberOf, paramCount, paramFields, routeRows, routeSmallTo, smallTasks, withParam } from '../../lib/routeView'
+import { ALL_TASKS, EFFORT_NAME, MAX_TOKENS_RANGE, PARAM_LABEL, TASK_EFFORTS, TEMPERATURE_RANGE, numberOf, paramCount, paramFields, routeRows, routeSet, routeSmallTo, smallTasks, withParam } from '../../lib/routeView'
 import type { ParamField } from '../../lib/routeView'
 
 /**
@@ -38,6 +38,11 @@ const SIZE_NAME: Record<string, string> = { L: '大', M: '中', S: '小' }
 const smallPick = ref('')
 const smalls = computed(() => smallTasks(ws.ctx))
 function routeSmall(): void { st.s.taskSource = routeSmallTo(st.s.taskSource, ws.ctx, smallPick.value) }
+/** 平常只列有自己設定的任務；「顯示全部」按過就記住 */
+const listed = computed(() => (ws.routeAll ? rows.value : rows.value.filter((r) => routeSet(r, st.s.taskParams))))
+/** 有自己設定的有幾列（「全部任務」那一列也算） */
+const setCount = computed(() => rows.value.filter((r) => routeSet(r, st.s.taskParams)).length + (paramCount(st.s.taskParams, ALL_TASKS) > 0 ? 1 : 0))
+const openTasks = ref(ws.routeAll || setCount.value > 0)
 const shared = computed(() => paramFields(null))
 </script>
 
@@ -46,10 +51,10 @@ const shared = computed(() => paramFields(null))
     <h3>模型與路由<Hint data-route-how>服務商、金鑰與連線測試、成人路由在上面；下面每個任務一列，選來源、備用和參數。和設定的「AI 來源」是同一份。</Hint></h3>
     <ModelSourceEditor :main-routes="false" />
 
-    <p class="setgrp">每個任務的來源與參數<Hint title="每個任務">來源沒指定的用預設（判定與寫正文用「主力」，其餘小任務用「便宜的小模型」）。備用的是主要來源連線失敗（逾時、網路、太多請求、服務暫時不行）之後換用的；被拒絕、金鑰錯、請求錯不換，成人路由沒有備用。參數一欄一欄蓋掉「全部任務」那一列；留空就是不送。Anthropic 的來源不顯示溫度（現在的 Claude 模型不收）。</Hint></p>
+    <details class="fold" :open="openTasks" data-route-tasks @toggle="openTasks = ($event.target as HTMLDetailsElement).open"><summary>每個任務的來源與參數<span v-if="setCount" class="tag hot">已改 {{ setCount }}</span> <Hint title="每個任務">來源沒指定的用預設（判定與寫正文用「主力」，其餘小任務用「便宜的小模型」）。備用的是主要來源連線失敗（逾時、網路、太多請求、服務暫時不行）之後換用的；被拒絕、金鑰錯、請求錯不換，成人路由沒有備用。參數一欄一欄蓋掉「全部任務」那一列；留空就是不送。Anthropic 的來源不顯示溫度（現在的 Claude 模型不收）。</Hint></summary>
 
     <div class="rr small" data-route-small-row>
-      <span class="nm"><b>把小任務都指到</b><small>{{ smalls.length }} 個小任務（判讀、獎勵這類）；選空白是全部改回預設</small></span>
+      <span class="nm"><b>把小任務都指到</b><small>{{ smalls.length }} 個（判讀、獎勵這類）</small></span>
       <span class="rt-src">
         <select v-model="smallPick" class="inp" aria-label="小任務的來源" data-route-small-src>
           <option value="">預設</option>
@@ -61,7 +66,7 @@ const shared = computed(() => paramFields(null))
 
     <div class="rt" data-route-table>
       <div class="rr all" data-route-row="*">
-        <span class="nm"><b>全部任務</b><small>沒有另外設定的任務用這一列的參數</small></span>
+        <span class="nm"><b>全部任務</b></span>
         <span class="pm">
           <label v-for="f in shared" :key="f" class="pf"><small>{{ PARAM_LABEL[f] }}</small>
             <select v-if="f === 'effort'" class="inp" :value="paramOf(ALL_TASKS, f)" :aria-label="`全部任務的${PARAM_LABEL[f]}`" :data-param="f" @change="setParam(ALL_TASKS, f, ($event.target as HTMLSelectElement).value)">
@@ -71,8 +76,8 @@ const shared = computed(() => paramFields(null))
           </label>
         </span>
       </div>
-      <div v-for="r in rows" :key="r.id" class="rr" :class="{ chg: paramCount(st.s.taskParams, r.id) > 0 || !!r.source || !!r.fallback }" :data-route-row="r.id">
-        <span class="nm"><b>{{ r.name }}<small v-if="r.size" class="tag" data-route-size>{{ SIZE_NAME[r.size] }}</small></b><small class="mono">{{ r.id }}・{{ r.group }}</small></span>
+      <div v-for="r in listed" :key="r.id" class="rr" :class="{ chg: paramCount(st.s.taskParams, r.id) > 0 || !!r.source || !!r.fallback }" :data-route-row="r.id">
+        <span class="nm"><b>{{ r.name }}<small v-if="r.size" class="tag" data-route-size>{{ SIZE_NAME[r.size] }}</small></b><small :title="r.id">{{ r.group }}</small></span>
         <span class="rt-src">
           <select class="inp" :value="r.source" :aria-label="`${r.name}的來源`" data-route-src @change="setRoute('taskSource', r.id, ($event.target as HTMLSelectElement).value)">
             <option value="">預設（{{ r.defaultSource }}）</option>
@@ -91,9 +96,11 @@ const shared = computed(() => paramFields(null))
             <input v-else class="inp" type="number" :min="RANGE[f][0]" :max="RANGE[f][1]" :step="f === 'temperature' ? 0.1 : 1" :value="paramOf(r.id, f)" placeholder="不指定" :aria-label="`${r.name}的${PARAM_LABEL[f]}`" :data-param="f" @change="setParam(r.id, f, ($event.target as HTMLInputElement).value)">
           </label>
         </span>
-        <small v-if="r.adultKey" class="ad">走成人路由時用「成人路由」的來源（{{ r.adultKey }}），沒有備用。</small>
+        <small v-if="r.adultKey" class="ad">走成人路由時用「成人路由」的來源，沒有備用。</small>
       </div>
     </div>
+    <div class="go left"><button type="button" class="btn sm" :aria-expanded="ws.routeAll" data-route-all @click="ws.setRouteAll(!ws.routeAll)">{{ ws.routeAll ? '只列改過的' : `顯示全部 ${rows.length} 個任務` }}</button></div>
+    </details>
   </div>
 </template>
 

@@ -6,7 +6,24 @@
     "group": "構裝與快駭",
     "label": "構裝",
     "edit": "form",
-    "order": 81
+    "order": 81,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "class", "desc", "grade", "brand", "price", "legal", "slots"],
+      "more": [
+        { "label": "花費", "when": {"class": ["weapon", "tool"]}, "keys": ["ram"] },
+        { "label": "武器", "when": {"class": ["weapon"]}, "keys": ["archetype", "type", "dice", "range", "cover_mult", "on_attack"] },
+        { "label": "防護", "when": {"class": ["defense"]}, "keys": ["guard"] },
+        { "label": "工具", "when": {"class": ["tool"]}, "keys": ["ap", "target", "do", "adjacent"] },
+        { "label": "管理行動", "when": {"class": ["hack"]}, "keys": ["admin"] },
+        { "label": "構裝體", "when": {"class": ["body"]}, "keys": ["durability", "guard_bonus", "weapon", "needs", "repair_fee", "repair_coef", "on_activate"] },
+        { "label": "一直生效的修正", "keys": ["passive", "mods", "mod_tags", "mods_always", "gear_mods", "min_gear", "vs", "subnet", "watched"] },
+        { "label": "時機", "keys": ["start_status", "on_turn_start", "on_overload"] },
+        { "label": "高等級", "keys": ["advanced", "ultimate"] },
+        { "label": "其他", "keys": ["series", "traits", "unit_tags", "area", "gate_pass", "jam_immune", "jam_turns", "jam_count", "vs_overlay", "trace_half"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -610,7 +627,15 @@
         "label": "進階（II 級以上）",
         "help": "{ do?, mods?, … }（或 null）：基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
         "widget": "json",
-        "order": 22
+        "order": 22,
+        "layout": {
+          "common": ["do", "mods", "on_attack", "on_turn_start", "start_status"],
+          "more": [
+            { "label": "修正的條件", "keys": ["mod_tags", "mods_always", "gear_mods", "vs", "subnet", "watched"] },
+            { "label": "時機", "keys": ["on_overload", "on_activate"] },
+            { "label": "其他", "keys": ["unit_tags", "area", "jam_immune", "jam_turns", "jam_count", "vs_overlay", "trace_half"] }
+          ]
+        }
       }
     },
     "ultimate": {
@@ -889,7 +914,15 @@
         "label": "終極（IV 級以上）",
         "help": "{ do?, mods?, … }（或 null）：基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
         "widget": "json",
-        "order": 23
+        "order": 23,
+        "layout": {
+          "common": ["do", "mods", "on_attack", "on_turn_start", "start_status"],
+          "more": [
+            { "label": "修正的條件", "keys": ["mod_tags", "mods_always", "gear_mods", "vs", "subnet", "watched"] },
+            { "label": "時機", "keys": ["on_overload", "on_activate"] },
+            { "label": "其他", "keys": ["unit_tags", "area", "jam_immune", "jam_turns", "jam_count", "vs_overlay", "trace_half"] }
+          ]
+        }
       }
     },
     "durability": {
@@ -1052,7 +1085,13 @@
         "label": "武器",
         "help": "構裝體用：寫一件武器構裝的 id，或內嵌 { name, dice, type, ram, range?, archetype?, cover_mult?, traits? }。",
         "widget": "json",
-        "order": 26
+        "order": 26,
+        "layout": {
+          "common": ["name", "dice", "type", "ram", "range"],
+          "more": [
+            { "label": "其他", "keys": ["archetype", "cover_mult", "traits", "do", "area"] }
+          ]
+        }
       }
     },
     "needs": {

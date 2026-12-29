@@ -6,7 +6,15 @@
     "group": "構裝與快駭",
     "label": "機甲武器",
     "edit": "form",
-    "order": 85
+    "order": 85,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "class", "grade", "dice", "type", "range", "cover_mult", "price"],
+      "more": [
+        { "label": "其他", "keys": ["kind", "brand", "far", "mag", "traits", "pierce", "ap", "legal", "desc"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "additionalProperties": false,

@@ -6,7 +6,18 @@
     "group": "事件",
     "label": "事件",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "category", "scope", "triggers", "where", "requires", "cast", "text", "options"],
+      "more": [
+        { "label": "多久出現一次", "keys": ["weight", "weight_mods", "repeat_days", "when", "guarantee_once", "chain_only"] },
+        { "label": "多段與分版本", "keys": ["stages", "versions", "fallback"] },
+        { "label": "通知", "keys": ["blocking", "effects", "feed", "later"] },
+        { "label": "內容篩選", "keys": ["tags", "adult"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -784,7 +795,15 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "一筆延遲的結果",
-        "help": "after_hours 與 at 二選一；life、feed、state、flags、event、effects 至少要寫一個（欄位表寫不出「至少一個」，格式由 later 效果在載入之後查）。"
+        "help": "after_hours 與 at 二選一；life、feed、state、flags、event、effects 至少要寫一個（欄位表寫不出「至少一個」，格式由 later 效果在載入之後查）。",
+        "layout": {
+          "common": ["npc", "after_hours", "at", "life", "feed", "event"],
+          "more": [
+            { "label": "旗標與狀態", "keys": ["flags", "state"] },
+            { "label": "每幾天重複", "keys": ["repeat_days", "effects"] },
+            { "label": "其他", "keys": ["requires", "tags"] }
+          ]
+        }
       }
     },
     "feed": {
@@ -988,7 +1007,8 @@
           "x-cpp": {
             "label": "檢定",
             "help": "[基本功, 屬性, 難度] 或 [基本功, 難度]；難度是 easy、normal、hard、extreme、legendary、mythic，或 1～40 的整數。",
-            "widget": "json"
+            "widget": "json",
+            "check": "tuple"
           }
         },
         "outcomes": {
@@ -1083,7 +1103,15 @@
         "text"
       ],
       "x-cpp": {
-        "label": "一個選項"
+        "label": "一個選項",
+        "layout": {
+          "common": ["text", "need", "check", "outcomes"],
+          "more": [
+            { "label": "選完之後", "keys": ["ends", "flags", "feed", "later"] },
+            { "label": "成人場景", "keys": ["adult_scene"] },
+            { "label": "編號與其他", "keys": ["id", "show_locked"] }
+          ]
+        }
       }
     },
     "stage": {

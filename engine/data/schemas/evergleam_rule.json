@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "永晝園規則",
     "edit": "form",
-    "order": 25
+    "order": 25,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "layers", "doors", "stay", "defeat", "foes"],
+      "more": [
+        { "label": "其他", "keys": ["region", "bells", "calm_at", "sediment"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -420,7 +428,13 @@
       },
       "x-cpp": {
         "label": "region",
-        "help": "net_region 的那一筆（永晝園）；資料只寫改了的欄位，sink、layer 往下合併一層"
+        "help": "net_region 的那一筆（永晝園）；資料只寫改了的欄位，sink、layer 往下合併一層",
+        "layout": {
+          "common": ["id", "name", "map_kind", "size", "carve", "pressure", "dc", "layer"],
+          "more": [
+            { "label": "其他", "keys": ["sight", "loops", "cover", "handled", "sink", "archive_table"] }
+          ]
+        }
       }
     },
     "layers": {

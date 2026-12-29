@@ -6,7 +6,16 @@
     "group": "遭遇",
     "label": "遭遇",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "grade", "cover", "foes", "faction", "kind"],
+      "more": [
+        { "label": "場地", "keys": ["field", "nodes"] },
+        { "label": "其他", "keys": ["escapable", "ambush", "traits"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

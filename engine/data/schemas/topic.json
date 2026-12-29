@@ -6,7 +6,15 @@
     "group": "輿論戰的議題",
     "label": "輿論戰的議題",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "kind", "scores", "involves", "category", "rounds"],
+      "more": [
+        { "label": "其他", "keys": ["grade", "target_cell", "your_start", "on_end"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

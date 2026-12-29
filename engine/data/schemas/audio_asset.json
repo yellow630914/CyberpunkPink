@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "聲音的對照",
     "edit": "form",
-    "order": 5.2
+    "order": 5.2,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

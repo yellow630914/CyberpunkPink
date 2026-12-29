@@ -176,7 +176,14 @@ export function whenHolds(when: FieldWhen, obj: Record<string, unknown>): boolea
 /** 條件寫成給人看的句子：「「壓力條」是 沉溺（sink）」、「沒寫「模式」、沒寫「公式型時薪」」；或的用「，或」接。node 是那個物件那一格（找兄弟的中文名）。 */
 export function whenText(root: SchemaRoot, node: FieldNode, when: FieldWhen): string {
   const props = node.properties ?? {}
-  return whenList(when)
+  // 「這幾格寫了任何一格」（人物的身分類）：格子多的時候只舉前三格
+  const list = whenList(when)
+  const single = list.map((cond) => Object.entries(cond)).filter((e) => e.length === 1 && e[0]![1] === 'present').map((e) => e[0]![0])
+  if (list.length > 4 && single.length === list.length) {
+    const names = single.slice(0, 3).map((key) => `「${(props[key] ? resolveNode(root, props[key]).meta.label : undefined) ?? key}」`)
+    return `寫了${names.join('')}等 ${single.length} 格的任何一格`
+  }
+  return list
     .map((cond) =>
       Object.entries(cond)
         .map(([key, test]) => {

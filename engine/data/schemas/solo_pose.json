@@ -6,7 +6,16 @@
     "group": "夜課",
     "label": "單人姿勢",
     "edit": "form",
-    "order": 220
+    "order": 220,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "reach", "hand_only", "mult", "link_pace", "upkeep"],
+      "more": [
+        { "label": "節奏", "keys": ["faster_cut", "slower_pace", "drop_half"] },
+        { "label": "其他", "keys": ["no_dice_minus", "both_links"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

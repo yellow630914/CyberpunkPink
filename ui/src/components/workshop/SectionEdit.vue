@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useWorkshop } from '../../stores/workshop'
 import { sectionText, withSection } from '../../lib/promptEdit'
-import { secId } from '../../lib/workshopView'
+import { secId, sectionName } from '../../lib/workshopView'
 
-/** 一段任務規則（PROMPTS 2.3、13.4）：左邊預設、右邊我改的，可以恢復預設。寫進哪裡是 lib/promptEdit.ts，對不對是引擎的檢查。 */
+/**
+ * 一段任務規則（PROMPTS 2.3、13.4）：沒改過的收成一列；打開只有能改的那一格，要比對才看預設。可以恢復預設。
+ * 寫進哪裡是 lib/promptEdit.ts，對不對是引擎的檢查。檢查、比較跳過來時自己打開。
+ */
 const props = defineProps<{ tkey: string; section: string; def: string | undefined }>()
 const ws = useWorkshop()
-const NAMES: Record<string, string> = { role: '角色', framework: '框架', execution: '執行', negative: '不要做', direction: '寫法指令', bystanders: '在場的人', scene: '場景', forced: '強制的情況' }
 const mine = computed(() => sectionText(ws.draft, props.tkey, props.section))
 const changed = computed(() => mine.value !== undefined)
+const id = computed(() => secId(props.tkey, props.section))
+const open = ref(changed.value || ws.focus === id.value)
+const both = ref(false)
+watch(() => ws.focus, (f) => { if (f === id.value) open.value = true })
 function input(e: Event): void {
   const v = (e.target as HTMLTextAreaElement).value
   // 寫得和預設一模一樣就等於沒改
@@ -18,16 +24,18 @@ function input(e: Event): void {
 </script>
 
 <template>
-  <div :id="secId(tkey, section)" class="sec" :class="{ chg: changed }" :data-section="section">
+  <div :id="id" class="sec" :class="{ chg: changed, shut: !open }" :data-section="section">
     <div class="sech">
-      <b>{{ NAMES[section] ?? section }}</b><small class="mono">{{ section }}</small>
+      <b :title="section">{{ sectionName(section) }}</b>
       <span v-if="changed" class="tag hot" data-changed>已改</span>
       <span class="grow" />
-      <button type="button" class="btn sm" :class="{ 'is-unavailable': !changed }" :aria-disabled="!changed || undefined" data-restore @click="changed && ws.edit((s) => withSection(s, tkey, section, null))">恢復預設</button>
+      <button v-if="changed" type="button" class="btn sm" data-restore @click="ws.edit((s) => withSection(s, tkey, section, null))">恢復預設</button>
+      <button v-if="open" type="button" class="btn sm" :aria-pressed="both" data-section-compare @click="both = !both">{{ both ? '收起預設' : '看預設' }}</button>
+      <button type="button" class="btn sm" :aria-expanded="open" :aria-label="`${sectionName(section)}：${open ? '收起' : '改'}`" data-section-open @click="open = !open">{{ open ? '收起' : '改' }}</button>
     </div>
-    <div class="two">
-      <div><small class="lab">預設</small><pre class="defp" :class="{ empty: def === undefined }">{{ def ?? '預設資料沒有這一段，送出時用程式裡的退路文字。' }}</pre></div>
-      <label><small class="lab">我改的</small><textarea class="inp" rows="8" :value="mine ?? def ?? ''" :aria-label="`${NAMES[section] ?? section}（我改的）`" @input="input" /></label>
+    <div v-if="open" :class="{ two: both }">
+      <pre v-if="both" class="defp" :class="{ empty: def === undefined }" data-section-default>{{ def ?? '這一段沒有預設的文字。' }}</pre>
+      <textarea class="inp" rows="8" :value="mine ?? def ?? ''" :aria-label="sectionName(section)" data-section-text @input="input" />
     </div>
   </div>
 </template>

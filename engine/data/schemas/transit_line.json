@@ -6,7 +6,15 @@
     "group": "交通",
     "label": "交通線",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "kind", "stops", "minutes_per_stop", "wait", "fare", "pay"],
+      "more": [
+        { "label": "其他", "keys": ["scan", "faction", "night", "loop", "map"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "打工規則",
     "edit": "form",
-    "order": 69
+    "order": 69,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "hours", "degree_mult", "affinity_per_hour", "fame_adult"],
+      "more": [
+        { "label": "其他", "keys": ["fumble_affinity", "partner_affinity", "affinity_scale"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

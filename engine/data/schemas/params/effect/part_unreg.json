@@ -160,5 +160,11 @@
       "source": "reward",
       "grade": 2
     }
-  ]
+  ],
+  "layout": {
+    "common": ["type", "material", "grade", "brand", "want"],
+    "more": [
+      { "label": "其他", "keys": ["source", "quirk", "from", "request", "hold", "once", "once_note", "who", "ready_minutes"] }
+    ]
+  }
 }

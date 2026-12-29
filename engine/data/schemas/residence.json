@@ -6,7 +6,16 @@
     "group": "住處",
     "label": "住處",
     "edit": "form",
-    "order": 70
+    "order": 70,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "block", "level", "rent", "buy", "conceal", "comfort"],
+      "more": [
+        { "label": "租與付款", "keys": ["cash_ok", "pay", "requires", "start"] },
+        { "label": "其他", "keys": ["facility", "max_level", "shop_ok", "garage", "layouts"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

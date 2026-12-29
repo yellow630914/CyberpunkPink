@@ -7,7 +7,8 @@
     "label": "夜課共鳴",
     "edit": "form",
     "order": 200,
-    "title": "name"
+    "title": "name",
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -544,7 +545,15 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "效果",
-        "help": "場景開始時照每個人開到的階生效；只能寫這幾種。"
+        "help": "場景開始時照每個人開到的階生效；只能寫這幾種。",
+        "layout": {
+          "common": ["per_round", "once", "opening", "rules"],
+          "more": [
+            { "label": "契合", "keys": ["first_link_fit", "end_fit", "link_bonus", "keep_extra_links"] },
+            { "label": "感載與克制", "keys": ["tease_flat", "restrain_dice", "load_cap", "tease_exposure"] },
+            { "label": "其他", "keys": ["free_switch", "reveal"] }
+          ]
+        }
       }
     }
   },

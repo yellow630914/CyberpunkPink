@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "店面種類",
     "edit": "form",
-    "order": 56
+    "order": 56,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "fitting", "base", "check", "stages"],
+      "more": [
+        { "label": "其他", "keys": ["weekly", "rewards", "note", "manager", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

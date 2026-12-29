@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "裝備規則",
     "edit": "form",
-    "order": 28
+    "order": 28,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "carry_base", "carry_per_body", "carry_per_level"],
+      "more": [
+        { "label": "超重", "keys": ["over_evade", "over_stealth", "over_move_ap"] },
+        { "label": "穿著", "keys": ["unified_min", "unified_bonus", "underwear_visible", "naked"] },
+        { "label": "染色", "keys": ["dye_shop_price", "dye_shop_minutes", "dye_self_minutes"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

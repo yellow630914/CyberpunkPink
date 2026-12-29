@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "線索規則",
     "edit": "form",
-    "order": 73
+    "order": 73,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "cells", "empty_pct", "board_pct", "fixer_price"],
+      "more": [
+        { "label": "其他", "keys": ["ask_per_day", "informant_pct", "bridge_pct", "expire_note"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "required": [

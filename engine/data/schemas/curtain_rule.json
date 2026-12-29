@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "簾後館規則",
     "edit": "form",
-    "order": 17
+    "order": 17,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "tiers", "runs_per_night", "max_party", "acts", "act_defs"],
+      "more": [
+        { "label": "會員", "keys": ["invite_days", "interview_retry_days", "interview_minutes", "fee_grace_weeks", "fee_order", "companion_fee", "refuse", "taste_min", "clause"] },
+        { "label": "場熱與打賞", "keys": ["heat", "tips", "tips_edges", "stub_value", "order_stubs", "live_tips_mult", "feature_bonus"] },
+        { "label": "這一趟", "keys": ["encore", "shortcut", "tables", "region", "checks", "fall"] },
+        { "label": "其他", "keys": ["upgrade_clears", "culture_own", "book", "board"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -508,7 +519,13 @@
       },
       "x-cpp": {
         "label": "場熱的漲跌",
-        "help": "場熱的漲跌（CYBERSPACE 8.8 節「場熱」）"
+        "help": "場熱的漲跌（CYBERSPACE 8.8 節「場熱」）",
+        "layout": {
+          "common": ["order_done", "order_refuse", "highlight", "down", "rest"],
+          "more": [
+            { "label": "其他", "keys": ["highlight_cap", "over_per", "over_pen", "explore_per", "explore_pen", "live", "scene", "book", "line_crit", "sponsor", "encore"] }
+          ]
+        }
       }
     },
     "tips": {
@@ -1376,7 +1393,13 @@
       },
       "x-cpp": {
         "label": "這一區的生成規則",
-        "help": "這一區的生成規則（net_region 的欄位；預設加上資料蓋掉的）。開那一趟時整筆放在 setup.region，再加上 safe: true、pressure: 'none'"
+        "help": "這一區的生成規則（net_region 的欄位；預設加上資料蓋掉的）。開那一趟時整筆放在 setup.region，再加上 safe: true、pressure: 'none'",
+        "layout": {
+          "common": ["id", "name", "map_kind", "size", "carve", "pressure", "dc", "layer"],
+          "more": [
+            { "label": "其他", "keys": ["sight", "safe", "cover", "handled"] }
+          ]
+        }
       }
     },
     "live_tips_mult": {

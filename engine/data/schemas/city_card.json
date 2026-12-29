@@ -6,7 +6,8 @@
     "group": "城市事件卡",
     "label": "城市事件卡",
     "edit": "form",
-    "order": 70
+    "order": 70,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

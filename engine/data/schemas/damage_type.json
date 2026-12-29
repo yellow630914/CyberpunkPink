@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "傷害類型",
     "edit": "form",
-    "order": 19
+    "order": 19,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

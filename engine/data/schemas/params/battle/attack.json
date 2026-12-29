@@ -231,5 +231,11 @@
       "dice": 2,
       "type": "physical"
     }
-  ]
+  ],
+  "layout": {
+    "common": ["who", "hit", "dice", "type", "aimed", "tags"],
+    "more": [
+      { "label": "其他", "keys": ["if", "damage", "pierce", "spend", "cover_shift", "cover_mult_min", "no_cover", "no_wound", "auto_crit", "armor_mult", "as", "label", "cover_mult", "adv"] }
+    ]
+  }
 }

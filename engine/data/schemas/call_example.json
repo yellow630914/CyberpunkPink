@@ -7,7 +7,8 @@
     "label": "稱呼範例",
     "edit": "form",
     "prefix": "call_",
-    "order": 170
+    "order": 170,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

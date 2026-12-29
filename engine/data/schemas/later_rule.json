@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "延後規則",
     "edit": "form",
-    "order": 32
+    "order": 32,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

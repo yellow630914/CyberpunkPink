@@ -65,7 +65,7 @@ describe('任務鏈分頁：用在哪', () => {
     expect(h).toContain('沒有指定的都走這一條')
     ws.chainId = 'narrated'
     h = strip(await render(pinia, ChainsPage))
-    expect(h).toContain('沒有登記路由的報告')
+    expect(h).toContain('沒有指定鏈的報告')
     // 路由接上之後，move 有報告 action，原樣顯示（含前綴的寫法）
     expect(chains).toContain('move')
     const move = e.prompts.chainUses('move')
@@ -89,7 +89,7 @@ describe('任務鏈分頁：用在哪', () => {
       const u = e.prompts.chainUses(t.chain)
       ws.chainId = t.chain
       const h = strip(await render(pinia, ChainsPage))
-      expect(h, t.chain).toContain({ draft: '功能算好的結果', action: '玩家的行動', null: '引擎自己叫的' }[String(u.takes) as 'draft' | 'action' | 'null'])
+      expect(h, t.chain).toContain({ draft: '功能算好的結果', action: '玩家的行動', null: '遊戲自己叫的' }[String(u.takes) as 'draft' | 'action' | 'null'])
       for (const k of u.kinds) expect(h, `${t.chain}/${k.id}`).toContain(k.name)
     }
     expect(e.prompts.chainUses('battle_end').takes).toBeNull()

@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "社群規則",
     "edit": "form",
-    "order": 59
+    "order": 59,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "minutes", "e", "fame", "reach", "weekly"],
+      "more": [
+        { "label": "其他", "keys": ["channel", "likes_pct", "comments_pct", "gain_pct", "fame_week_cap", "ai_followers", "posts_keep", "max_catch_up", "feed", "texts", "take"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

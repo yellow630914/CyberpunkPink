@@ -6,7 +6,20 @@
     "group": "規則表",
     "label": "場景規則",
     "edit": "form",
-    "order": 54
+    "order": 54,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "ap_regen", "fit_start", "init_base", "cost", "bands", "time"],
+      "more": [
+        { "label": "開場的主動權", "keys": ["init_docility_div", "nature_init", "role_init"] },
+        { "label": "感載", "keys": ["load_base", "load_div", "glow_bonus", "sink", "sink_cap"] },
+        { "label": "行動", "keys": ["dominate", "yield", "tease", "tease_far", "restrain_base", "upper_drift", "talk_dc", "talk_fit", "talk_goal", "position_tag_fit", "match_bonus"] },
+        { "label": "對方", "keys": ["partner_restrain_at", "partner_gear_down_at", "partner_weights", "partner_connect", "quit_fit", "quit_rounds"] },
+        { "label": "目的與高潮", "keys": ["climax_init_self", "climax_init_cause", "first_bonus", "goal_done_at", "goal_stall_per_round", "goal_please_per_climax", "goal_footage_per_climax"] },
+        { "label": "其他", "keys": ["skip", "skip_mult", "skip_goal", "multi_dice_minus", "other_circle", "solo", "deep_chance", "tendency_per_axis", "relate_range", "fame_watched"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

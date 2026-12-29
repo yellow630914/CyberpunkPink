@@ -20,7 +20,7 @@ const templates = computed(() => eng.prompts.chains())
 const current = computed(() => templates.value.find((t) => t.chain === ws.chainId) ?? templates.value[0])
 const steps = computed(() => (current.value ? stepsOf(current.value, (task) => ws.label(task).name) : []))
 const uses = computed(() => (current.value ? eng.prompts.chainUses(current.value.chain) : { actions: [], kinds: [], any: false, takes: null }))
-const TAKES = { draft: '功能算好的結果', action: '玩家的行動', none: '引擎自己叫的' } as const
+const TAKES = { draft: '功能算好的結果', action: '玩家的行動', none: '遊戲自己叫的' } as const
 function pick(x: ChainStep): void {
   if (x.task) ws.selectTask(x.task)
 }
@@ -38,13 +38,13 @@ const RECORD_NAMES: Record<string, string> = { sexRecord: '記下性經歷', tod
 
 <template>
   <div data-chains>
-    <h3>任務鏈・總覽<Hint>鏈的清單與每一步都是引擎登記的：步驟照依賴排，程式、AI、套用三種顏色。調整只能錦上添花（開關選用的步驟）；主幹不能拿掉。</Hint></h3>
-    <p class="setgrp">引擎登記的鏈（{{ templates.length }} 條）<Hint>這一頁只列引擎已經登記的鏈；其餘還沒做的鏈做好之後自動出現在這裡。</Hint></p>
+    <h3>任務鏈・總覽<Hint>AI 做一件事要走哪幾步。步驟照先後排，程式、AI、套用三種顏色。可以開關選用的步驟，主幹不能拿掉。</Hint></h3>
+    <p class="setgrp">{{ templates.length }} 條鏈</p>
     <div class="chips"><button v-for="t in templates" :key="t.chain" type="button" class="tag chainbtn" :class="{ hot: current?.chain === t.chain }" :data-chain="t.chain" @click="ws.chainId = t.chain">{{ chainLabel(t) }}</button></div>
     <template v-if="current">
-      <p class="note mt">{{ chainLabel(current) }} <span class="mono">{{ current.chain }}</span>・{{ current.steps.length }} 步</p>
+      <p class="note mt" :title="current.chain">{{ chainLabel(current) }}・{{ current.steps.length }} 步</p>
       <p class="note" data-uses>
-        <template v-if="uses.any">用在哪：{{ current.chain === 'free_action' ? '沒有寫鏈的行動' : '沒有登記路由的報告' }}，沒有指定的都走這一條。</template>
+        <template v-if="uses.any">用在哪：{{ current.chain === 'free_action' ? '沒有寫鏈的行動' : '沒有指定鏈的報告' }}，沒有指定的都走這一條。</template>
         <template v-else-if="uses.actions.length || uses.kinds.length">
           用在哪：<span v-if="uses.actions.length" data-uses-actions>報告 <span class="mono">{{ uses.actions.join('、') }}</span></span><span v-if="uses.actions.length && uses.kinds.length">；</span><span v-if="uses.kinds.length" data-uses-kinds>行動 {{ uses.kinds.map((k) => k.name).join('、') }}</span>
         </template>
@@ -58,7 +58,7 @@ const RECORD_NAMES: Record<string, string> = { sexRecord: '記下性經歷', tod
           <button v-if="x.task" type="button" class="btn sm" :data-to-task="x.task" @click="pick(x)">到「{{ ws.label(x.task).name }}」的頁</button></li>
       </ol>
     </template>
-    <p v-else class="empty-note">引擎還沒有登記任務鏈。</p>
+    <p v-else class="empty-note">還沒有任務鏈。</p>
 
     <p class="setgrp">開關<Hint>和設定共用同一組值：這裡改的就是設定裡的那一格。「關掉」的意思是那一步改由程式照規則結算。</Hint></p>
     <div class="grid2" style="--col-min: 300px">

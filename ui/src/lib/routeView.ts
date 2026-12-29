@@ -44,6 +44,9 @@ export function routeRows(ctx: Pick<PromptsCtx, 'tasks' | 'targets'>, s: RouteSe
   }))
 }
 
+/** 這一列有沒有自己的設定（來源、備用、任何一格參數）。 */
+export const routeSet = (r: Pick<RouteRow, 'id' | 'source' | 'fallback'>, params: ParamsTable): boolean => r.source !== '' || r.fallback !== '' || paramCount(params, r.id) > 0
+
 /** 小任務（size 是 S）的 id，照任務註冊的順序（PROMPTS 2.13：一鍵指到便宜的來源）。 */
 export function smallTasks(ctx: Pick<PromptsCtx, 'tasks'>): string[] {
   return [...ctx.tasks].filter(([, t]) => t.size === 'S').map(([id]) => id)

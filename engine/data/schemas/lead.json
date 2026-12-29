@@ -7,7 +7,17 @@
     "label": "線索",
     "edit": "form",
     "prefix": "l_",
-    "order": 36
+    "order": 36,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "hint", "kind", "event", "effects", "where", "truth"],
+      "more": [
+        { "label": "怎麼得知", "keys": ["source", "requires", "random", "weight", "expires"] },
+        { "label": "得知與過期之後", "keys": ["on_known", "on_found", "on_expire"] },
+        { "label": "其他", "keys": ["series", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "required": [

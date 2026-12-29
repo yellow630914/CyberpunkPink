@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "醫療規則",
     "edit": "form",
-    "order": 41
+    "order": 41,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "aid", "heal_price", "heal_minutes_per_10", "wound_price"],
+      "more": [
+        { "label": "手術與休養", "keys": ["wound_recovery_minutes", "wound_effects", "recovery_effects", "treated_minutes", "surgery_minutes"] },
+        { "label": "其他", "keys": ["self_minutes", "self_requires", "district_price", "own_clinic_mult"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

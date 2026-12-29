@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "同步規則",
     "edit": "form",
-    "order": 62
+    "order": 62,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

@@ -6,7 +6,16 @@
     "group": "委託模板",
     "label": "委託類型",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "main", "stages", "extra", "branches", "brief", "gives"],
+      "more": [
+        { "label": "主面的設定", "keys": ["decisive", "net", "opinion"] },
+        { "label": "其他", "keys": ["who", "employers", "stream_goals"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -694,7 +703,13 @@
             "x-cpp": {
               "label": "一筆",
               "help": "輿論開場的一列（核心 opinionOpenProblems；M7-engine-C）：至少寫一個加減。",
-              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。"
+              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。",
+              "layout": {
+                "common": ["link", "voice", "wind", "cells", "add_card"],
+                "more": [
+                  { "label": "對手", "keys": ["opponent_pr_first_round", "opponent_pr_per_round", "opponent_voice", "opponent_cells", "opponent_cost", "strength"] }
+                ]
+              }
             }
           },
           "x-cpp": {

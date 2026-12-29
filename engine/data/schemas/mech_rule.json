@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "機甲規則",
     "edit": "form",
-    "order": 39
+    "order": 39,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "activate_ap", "release_ap", "hatch_ap", "charge_ap", "part", "upkeep_base"],
+      "more": [
+        { "label": "戰鬥", "keys": ["armor_cap", "break_load", "ally_max", "fist", "em_step", "em_cap", "backlash_min", "backlash_max", "full_ap", "full_backlash", "heavy_turns", "hatch_dc", "advanced", "eject_chance", "elite_hp"] },
+        { "label": "駕駛與副駕", "keys": ["pilot", "pilot_path", "formation", "formation_name", "copilot_skill", "copilot_ap", "copilot_fire_ap", "twin_seat_ap"] },
+        { "label": "修理與保養", "keys": ["repair_base", "repair_per", "upkeep_rate", "upkeep_order", "owed_cut", "owed_max", "rack_mult", "shop_mult", "factory_mult", "hours_per_20", "fail_hours", "check_dc", "overhaul", "upgrade", "patch", "refit_minutes", "plate_hp", "cap_mult"] },
+        { "label": "其他", "keys": ["spirit_brands", "spirit_rate", "spirit_order", "aux", "overspec_trait", "locked_brands", "reframe_sell", "reframe_minutes", "routes"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -1059,7 +1070,13 @@
             }
           },
           "x-cpp": {
-            "label": "auction"
+            "label": "auction",
+            "layout": {
+              "common": ["start_mult", "skill", "dc", "days", "max_open"],
+              "more": [
+                { "label": "其他", "keys": ["max_discount", "hostility", "bid_step", "rival_cap_min", "rival_cap_max", "rival_chance", "max_rounds"] }
+              ]
+            }
           }
         },
         "pay": {

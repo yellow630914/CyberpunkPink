@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "成人規則",
     "edit": "form",
-    "order": 33
+    "order": 33,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "default_bridge", "band_size", "axis_max", "axis_threshold"],
+      "more": [
+        { "label": "橋", "keys": ["tolerance_per_layer", "craving_threshold", "craving_divisor", "gear_cap", "over_scale"] },
+        { "label": "豔名", "keys": ["fame_step", "fame_penalty", "fame_week_cap"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

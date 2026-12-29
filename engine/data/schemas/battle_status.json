@@ -6,7 +6,19 @@
     "group": "種類表",
     "label": "戰鬥狀態",
     "edit": "form",
-    "order": 9
+    "order": 9,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "kind", "until", "turns", "lose_turn", "mods"],
+      "more": [
+        { "label": "回合與疊層", "keys": ["turn_start", "once", "save", "stacks_max", "per_stack", "on_max", "opposite", "charges"] },
+        { "label": "觸發的效果", "keys": ["on_end", "on_turn_start", "on_attacked", "on_hit_taken", "on_missed"] },
+        { "label": "行動的限制", "keys": ["no_move", "hold_slot", "no_regen", "no_tags", "cannot_target_source", "breaks_on"] },
+        { "label": "特殊", "keys": ["guard", "hijack", "taunt", "stealth"] },
+        { "label": "其他", "keys": ["cleansed_by", "tags", "mod_tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

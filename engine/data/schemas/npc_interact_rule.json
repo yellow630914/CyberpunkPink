@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "NPC 互動規則",
     "edit": "form",
-    "order": 46
+    "order": 46,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "affinity_step", "chat", "gift", "ask", "intimidate"],
+      "more": [
+        { "label": "其他", "keys": ["favor", "hostility", "home_mod", "fame_step", "tendency", "seduce", "steal", "read", "fixer_flags", "far_kinds", "msg"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

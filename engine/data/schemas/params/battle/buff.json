@@ -335,5 +335,11 @@
         }
       ]
     }
-  ]
+  ],
+  "layout": {
+    "common": ["who", "name", "turns", "until", "mods"],
+    "more": [
+      { "label": "其他", "keys": ["id", "if", "on_end", "mask", "hull", "kind", "shared"] }
+    ]
+  }
 }

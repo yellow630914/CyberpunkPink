@@ -6,7 +6,16 @@
     "group": "地點",
     "label": "任務區域",
     "edit": "form",
-    "order": 61
+    "order": 61,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "grade", "map", "entrance", "light", "refresh", "encounters", "caches"],
+      "more": [
+        { "label": "開啟條件", "keys": ["requires"] },
+        { "label": "其他", "keys": ["traps", "rotate", "flood", "gen"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -242,8 +251,8 @@
                 "x-cpp": {
                   "label": "屬性",
                   "labels": {
-                    "body": "體魄",
-                    "reflex": "反射",
+                    "body": "體格",
+                    "reflex": "反應",
                     "tech": "技術",
                     "intellect": "智識",
                     "resolve": "意志",
@@ -274,7 +283,8 @@
             ],
             "x-cpp": {
               "label": "檢定",
-              "help": "{ attr, skill, dc? }。"
+              "help": "{ attr, skill, dc? }。",
+              "check": "object"
             }
           },
           "fail": {

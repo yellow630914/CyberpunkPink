@@ -6,7 +6,18 @@
     "group": "事件",
     "label": "事件範圍",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "triggers", "cooldown_hours", "repeat_days", "daily_cap"],
+      "more": [
+        { "label": "擲檢定", "keys": ["roller", "dc_plus"] },
+        { "label": "被擋下時", "keys": ["priority", "lost", "defer_hours"] },
+        { "label": "委託進行中", "keys": ["in_commission", "unique_in_commission"] },
+        { "label": "其他", "keys": ["events_as", "daily_roll", "satisfaction_mult", "queue_max", "fight"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

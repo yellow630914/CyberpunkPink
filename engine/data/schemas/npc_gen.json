@@ -6,7 +6,16 @@
     "group": "固定 NPC",
     "label": "生成的名單",
     "edit": "form",
-    "order": 110
+    "order": 110,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "citizens", "runners", "occupations", "factions", "names", "haunts"],
+      "more": [
+        { "label": "比例", "keys": ["runner_factions", "gender", "paths", "styles"] },
+        { "label": "其他", "keys": ["beast", "call_ah"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

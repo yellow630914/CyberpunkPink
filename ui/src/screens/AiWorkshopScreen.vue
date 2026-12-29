@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Tabs from '../components/Tabs.vue'
@@ -20,20 +20,23 @@ import ImagePane from '../components/workshop/ImagePane.vue'
 import LogPane from '../components/workshop/LogPane.vue'
 import { useWorkshop, type Side } from '../stores/workshop'
 import { useUi } from '../stores/ui'
+import { useEngine } from '../stores/engine'
 import { useGuides } from '../lib/useGuides'
 import { CAT_NAMES } from '../lib/workshopView'
 import '../styles/workshop.css'
 
 /**
- * AI 工坊（PROMPTS 第 2 節、樣稿 docs/mockups/ai-workshop.html）。和世界編輯器同一套殼：左樹、中編輯、右預覽與變數與檢查。
+ * AI 工坊（PROMPTS 第 2 節、樣稿 docs/mockups/ai-workshop.html）。和世界編輯器同一套殼：左樹、中編輯、右預覽與變數與檢查；桌機三欄各自捲，頂列一直看得到。
+ * 第一眼只放常用的（減量方案）：沒改時沒有「存下來」與「還原」，沒有錯就不寫錯誤的數字；不能改的東西收在「?」。Ctrl+S 存。
  * 只編排：提示詞組存在瀏覽器、切換時交給引擎（stores/workshop.ts）；預覽、比較、變數字典、檢查都是引擎 studio/prompts 的純函式。
  * 和設定共用同一個 settings store（PROMPTS 2.14 節）：設定裡也有的項目標「設定裡也有」。
- * M7-ui-workshop-b：模型與路由（每個任務的來源、備用、參數）、試跑（任務頁）、用量、請 AI 看一下（檢查欄）、世界書接引擎；生圖還是舊的示意版（第 37 張）。
+ * M7-ui-workshop-b：模型與路由（每個任務的來源、備用、參數）、試跑（任務頁）、用量、請 AI 看一下（檢查欄）、世界書接引擎、生圖。
  */
 const route = useRoute()
 const router = useRouter()
 const ws = useWorkshop()
 const ui = useUi()
+const eng = useEngine()
 useGuides().triggerUi('ai')
 
 const pane = ref<'tree' | 'edit' | 'side'>('edit')
@@ -62,9 +65,28 @@ watch(() => ws.focus, async (id) => {
 })
 
 function save(): void {
+  if (!ws.dirty) return
   ws.save()
-  const c = ws.counts
-  ui.toast(`存下來了；提示詞組存在這個瀏覽器，所有存檔共用。檢查：錯誤 ${c.error}、警告 ${c.warning}、提醒 ${c.info}（只提醒，不擋）。`)
+  const n = ws.counts.error
+  ui.toast(n ? `存下來了。檢查有 ${n} 個錯誤（只提醒，不擋）。` : '存下來了。')
+}
+function onKey(e: KeyboardEvent): void {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); save() }
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+/** 錯誤的數字點下去：開右欄的檢查（那一頁沒有右欄就回任務頁） */
+function toCheck(): void {
+  ws.top = 'shop'
+  if (!hasSide.value) ws.cat = 'task'
+  ws.side = 'check'
+  pane.value = 'side'
+}
+/** 回到設定：沒有局時設定開在標題畫面上。先等換完頁（換頁會關掉對話框）再開 */
+async function toSettings(): Promise<void> {
+  await router.push(eng.hasCharacter ? '/' : '/title')
+  await nextTick()
+  ui.openRoot('settings', { tab: 'ai' })
 }
 function revert(): void {
   ws.revert()
@@ -76,22 +98,23 @@ function revert(): void {
   <div class="aw">
     <StatusBar back bare title="AI 工坊" />
     <header class="topbar">
-      <b data-set-name>提示詞組「{{ ws.draft.name }}」</b>
-      <span v-if="ws.dirty" class="tag warn" data-dirty>有還沒存的改動</span>
-      <span class="tag" :class="{ warn: ws.counts.error }" data-head-counts>檢查：錯誤 {{ ws.counts.error }}、警告 {{ ws.counts.warning }}、提醒 {{ ws.counts.info }}</span>
-      <span v-if="ws.compare.counts.open" class="tag warn" data-head-open>{{ ws.compare.counts.open }} 處衝突沒處理</span>
+      <b data-set-name>提示詞組「{{ ws.draft.name }}」</b><Hint title="不能改的">全員成年、由內容篩選產生的內容界線、輸出格式與工具定義都鎖住；其他硬規則可以各自關掉。任務的清單與任務鏈的主幹由遊戲決定。遊戲的內容在世界編輯器裡改，這裡只管它們怎麼送給 AI。</Hint>
+      <button v-if="ws.counts.error" type="button" class="tag warn chainbtn" data-head-counts @click="toCheck">{{ ws.counts.error }} 個錯誤</button>
+      <button v-if="ws.compare.counts.open" type="button" class="tag warn chainbtn" data-head-open @click="ws.top = 'compare'">{{ ws.compare.counts.open }} 處衝突沒處理</button>
       <span class="grow" />
-      <button type="button" class="btn sm" @click="router.push('/'); ui.openRoot('settings', { tab: 'ai' })">回到設定</button>
-      <button type="button" class="btn sm" :class="{ 'is-unavailable': !ws.dirty }" :aria-disabled="!ws.dirty || undefined" data-revert @click="ws.dirty && revert()">還原</button>
-      <button type="button" class="btn sm pri" :class="{ 'is-unavailable': !ws.dirty }" :aria-disabled="!ws.dirty || undefined" data-save @click="ws.dirty && save()">存下來</button>
+      <template v-if="ws.dirty">
+        <span class="tag warn" data-dirty>還沒存</span>
+        <button type="button" class="btn sm" data-revert @click="revert()">還原</button>
+        <button type="button" class="btn sm pri" title="Ctrl+S" data-save @click="save()">存下來</button>
+      </template>
+      <button type="button" class="btn sm" data-to-settings @click="toSettings">回到設定</button>
       <Tabs v-model="ws.top" :tabs="[{ id: 'shop', label: '工坊' }, { id: 'compare', label: '和預設比較', dot: ws.compare.counts.open > 0 }, { id: 'sets', label: '提示詞組與匯入' }]" />
     </header>
-    <div class="lockline frame"><span class="lk">LOCK</span><b>有些東西在這裡看得到，但是不能改。</b><Hint>全員成年（H5）、由內容篩選產生的內容界線、輸出格式、工具定義與退路都鎖住；其他硬規則（H1～H4、H6～H17）可以各自關掉。任務的清單與任務鏈的主幹由遊戲決定，不能新增任務。遊戲的內容在世界編輯器裡改，這裡只管它們怎麼送給 AI。</Hint></div>
 
     <template v-if="ws.top === 'shop'">
       <div class="panes"><Tabs v-model="pane" :tabs="hasSide ? PANES : PANES.slice(0, 2)" /></div>
-      <div class="cols" :data-pane="pane">
-        <div class="panel cut pad c-tree" :class="{ show: pane === 'tree' }"><TaskTree /></div>
+      <div class="cols" :class="{ noside: !hasSide }" :data-pane="pane">
+        <div class="panel cut pad c-tree" :class="{ show: pane === 'tree' }"><TaskTree @pick="pane = 'edit'" /></div>
         <section class="panel cut pad ed c-edit" :class="{ show: pane === 'edit' }" aria-label="編輯區">
           <TaskPage v-if="ws.cat === 'task'" :tkey="ws.selected" />
           <ChainsPage v-else-if="ws.cat === 'chains'" />

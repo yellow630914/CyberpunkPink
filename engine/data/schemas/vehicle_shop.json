@@ -6,7 +6,8 @@
     "group": "構裝與快駭",
     "label": "修車廠的貨架",
     "edit": "form",
-    "order": 92
+    "order": 92,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

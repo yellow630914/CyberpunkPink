@@ -6,7 +6,16 @@
     "group": "出身與生命軌跡",
     "label": "生命軌跡",
     "edit": "form",
-    "order": 230
+    "order": 230,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "table", "text", "result"],
+      "more": [
+        { "label": "誰抽得到", "keys": ["origins", "needs_bridge", "weight", "tags"] },
+        { "label": "其他", "keys": ["texts"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -400,7 +409,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "結果",
-        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge、partner_from 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。"
+        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge、partner_from 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。",
+        "layout": {
+          "common": ["effects", "npc", "goal", "clue"],
+          "more": [
+            { "label": "關係", "keys": ["hostility", "partner_from", "series"] },
+            { "label": "身體與傾向", "keys": ["tendency", "axis", "sex_record", "bridge"] }
+          ]
+        }
       }
     }
   },

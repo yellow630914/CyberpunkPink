@@ -6595,3 +6595,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5118 | 指南頁自己寫的圖優先，內建的圖只配描述沒改過的那一頁，沒有圖就不畫框 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
 | 5119 | 指南的圖點一下放大，關掉只關放大的圖 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
 | 5120 | 指南示意圖的檔名、寬度、大小有檢查，清單和資料夾一致 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
+| 5121 | 編輯器表單的每一個欄位不是常用就在某一組裡，剛好一次；必填的在常用 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5122 | 寫了不合種類的內容照樣看得到、不刪 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5123 | 表單攤開的加收起來的就是全部欄位；只在條件成立時寫、又沒填的才藏 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5124 | 核心包每一個檢定都讀得懂，寫回去一字不差 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5125 | 即時檢查說缺身分類的時候，剛好是載入時整筆不收的時候 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5126 | 自動戰鬥預設關、不存，換場、讀檔、離開或打完就關；開著視窗時先等；代打的一步不成立就停下來還給玩家 | v0.1.9 H2 | `ui/tests/battle/fix-v019-H2-auto.test.ts` |
+| 5127 | 程式替玩家打時，對機甲的程式要選的東西自己挑得出來 | v0.1.9 H2 | `engine/tests/features/M6-mech-counter.test.ts` |
+| 5128 | 自動戰鬥時已啟動的己方機甲由機甲 AI 打；沒啟動的不替玩家啟動 | v0.1.9 H2 | `engine/tests/features/M6-mech-gaps.test.ts` |
+| 5129 | 工坊先列常用的，其餘收進「進階」；改過、有錯、正在看的一定看得到 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
+| 5130 | 任務頁先放能寫的那一格，預設文字要按了才並排 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
+| 5131 | 提示詞組有沒存的改動時換組先問；刪掉要按兩次 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |

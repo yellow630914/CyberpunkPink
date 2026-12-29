@@ -4,6 +4,7 @@
 //   kind 和檔名一樣；有必填的 id；$ref 指得到、$defs 都有人用、不繞圈；required 都在 properties 裡；下限不大於上限；pattern 編得過；
 //   enum 不重複、和 type 對得上；labels 的鍵都在 enum 裡；widget 和格式對得上；效果與條件寫了 dialect；default 與每一格的 examples 自己合格；
 //   requiredWhen、onlyWhen 只寫在物件的欄位上、看的是同一個物件裡別的欄位、值那一格收得下、條件必填的不再列在 required（M7-schema-fix）；
+//   layout 每一個欄位剛好出現一次、必填的在常用（編號除外）；check 和格式對得上；late 要配 lenient（v0.1.9 E2a）；
 //   editorRequired 只寫在物件的欄位上、那一欄要列在同一格的 required（M7-names）；
 //   最外層的 examples：每一筆照欄位表合格、id 有 prefix、第一筆只寫必填的（含條件成立的條件必填）、
 //   第二筆起合起來每一個欄位都寫到、條件必填的有一筆在條件成立時寫了、只在條件成立時寫的有一筆條件不成立（coverageProblems）；title 是有的欄位。
@@ -13,8 +14,8 @@ import { isRecord } from '../../core'
 import META_JSON from '../../../schemas/field-table.schema.json'
 import type { SchemaRoot } from './check'
 import { checkEntry, checkNode, childPath, defOf, resolveNode, show, typeOk, typesOf, whenHolds, whenList } from './check'
-import type { EntryProblem, FieldMeta, FieldNode, FieldTable, ParamTable, Primitive } from './types'
-import { DIALECTS, PARAM_DISCRIMINATOR, PARAM_OF, SCHEMA_KEYWORDS } from './types'
+import type { EntryProblem, FieldLayout, FieldMeta, FieldNode, FieldTable, FieldWhen, ParamTable, Primitive } from './types'
+import { AUTO_KEYS, DIALECTS, PARAM_DISCRIMINATOR, PARAM_OF, SCHEMA_KEYWORDS } from './types'
 import { pathText, walkEntry } from './walk'
 
 /** meta-schema（engine/schemas/field-table.schema.json）。 */
@@ -127,6 +128,38 @@ function whenProblems(table: FieldTable, n: FieldNode, path: string): EntryProbl
   return out
 }
 
+/** 分組的條件看的是同一個物件裡的欄位、寫的值那一格收得下。 */
+function groupWhenProblems(table: FieldTable, props: Record<string, FieldNode>, when: FieldWhen, path: string): EntryProblem[] {
+  const out: EntryProblem[] = []
+  for (const cond of whenList(when)) {
+    if (Object.keys(cond).length === 0) out.push({ path, msg: 'when 的條件是空的（至少寫一個欄位）。' })
+    for (const [k, test] of Object.entries(cond)) {
+      if (!(k in props)) out.push({ path, msg: `when 看的 ${k} 不是同一個物件裡的欄位。` })
+      else if (Array.isArray(test)) for (const v of test) for (const pr of checkNode(table, props[k]!, v)) out.push({ path, msg: `when 寫 ${k} 是 ${show(v)}，可是那一欄不收這個值：${pr.msg}` })
+    }
+  }
+  return out
+}
+
+/** layout：每一個欄位剛好出現一次、沒有不存在的欄位、必填的在常用（編號一類自動產生的除外）。 */
+function layoutProblems(table: FieldTable, n: Pick<FieldNode, 'properties' | 'required'>, layout: FieldLayout, path: string): EntryProblem[] {
+  if (!n.properties) return [{ path, msg: 'layout 只寫在有 properties 的那一格。' }]
+  const props = n.properties
+  const out: EntryProblem[] = []
+  const seen = new Set<string>()
+  for (const key of [...layout.common, ...layout.more.flatMap((g) => g.keys)]) {
+    if (!(key in props)) out.push({ path, msg: `layout 寫的 ${key} 不是這一格的欄位。` })
+    else if (seen.has(key)) out.push({ path, msg: `layout 的 ${key} 寫了兩次。` })
+    seen.add(key)
+  }
+  const missing = Object.keys(props).filter((key) => !seen.has(key))
+  if (missing.length > 0) out.push({ path, msg: `layout 漏了：${missing.join('、')}（不是常用就要在某一組裡）。` })
+  const buried = (n.required ?? []).filter((key) => seen.has(key) && !layout.common.includes(key) && !AUTO_KEYS.includes(key) && !layout.more.some((g) => g.when !== undefined && g.keys.includes(key)))
+  if (buried.length > 0) out.push({ path, msg: `必填的要在常用：${buried.join('、')}。` })
+  for (const g of layout.more) if (g.when !== undefined) out.push(...groupWhenProblems(table, props, g.when, childPath(path, g.label)))
+  return out
+}
+
 /** 一格自己的語意問題（不含它底下的格；eachNode 會再走到）。 */
 function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<string>): EntryProblem[] {
   const out: EntryProblem[] = []
@@ -162,6 +195,10 @@ function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<s
     out.push({ path: at('x-cpp'), msg: 'editorRequired 只寫在物件的欄位上（properties 底下那一格；不寫在 $defs、items、oneOf 的分支）。' })
   }
   out.push(...whenProblems(table, n, path))
+  if (meta.layout !== undefined) out.push(...layoutProblems(table, n, meta.layout, childPath(at('x-cpp'), 'layout')))
+  if (meta.check === 'tuple' && !typesOf(n).includes('array')) out.push({ path: at('x-cpp'), msg: 'check: tuple 要配 type: array。' })
+  if (meta.check === 'object' && !['skill', 'attr', 'dc'].every((key) => n.properties?.[key] !== undefined)) out.push({ path: at('x-cpp'), msg: 'check: object 要有 skill、attr、dc 三個欄位。' })
+  if (meta.late !== undefined && meta.lenient === undefined) out.push({ path: at('x-cpp'), msg: 'late 要配 lenient（validate 沒擋、載入之後才查的欄位）。' })
   const pairs: Array<[keyof FieldNode, keyof FieldNode]> = [['minimum', 'maximum'], ['minLength', 'maxLength'], ['minItems', 'maxItems']]
   for (const [lo, hi] of pairs) {
     const a = n[lo], b = n[hi]
@@ -287,6 +324,8 @@ export function fieldTableProblems(table: unknown, name?: string): EntryProblem[
   const title = t['x-cpp'].title
   if (title !== undefined && !(title in t.properties)) out.push({ path: 'x-cpp.title', msg: `title 寫的 ${title} 不是這一種的欄位。` })
 
+  if (t['x-cpp'].layout !== undefined) out.push(...layoutProblems(t, t, t['x-cpp'].layout, 'x-cpp.layout'))
+
   // 每一格
   const used = new Set<string>()
   const { examples: _examples, 'x-cpp': _kindMeta, ...rootNode } = t
@@ -321,10 +360,12 @@ export const PARAM_TABLE_META: FieldNode & SchemaRoot = {
   type: 'object',
   $defs: FIELD_TABLE_META.$defs,
   properties: {
-    of: { enum: [...PARAM_OF], 'x-cpp': { label: '哪一種登錄表（effect 事件的效果、battle 戰鬥的效果、condition 條件）' } },
+    of: { enum: [...PARAM_OF], 'x-cpp': { label: '哪一種登錄表（effect 事件的效果、battle 戰鬥的效果、condition 條件、outcome 事件結果的指示）' } },
     kind: { type: 'string', pattern: '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$', 'x-cpp': { label: '種類（效果與條件的 kind、戰鬥效果的 op）' } },
     label: { type: 'string', minLength: 1 },
     help: { type: 'string' },
+    common: { type: 'integer', minimum: 1 },
+    layout: { $ref: '#/$defs/layout' },
     description: { type: 'string' },
     type: { const: 'object' },
     properties: { type: 'object', additionalProperties: { $ref: '#/$defs/node' } },
@@ -354,7 +395,8 @@ export function paramTableProblems(table: unknown, name?: string): EntryProblem[
   if (disc in t.properties) out.push({ path: `properties.${disc}`, msg: `不寫 ${disc}：那是種類本身（${t.kind}），子編輯器自己加。` })
   const asTable = t as unknown as FieldTable
   const used = new Set<string>()
-  const { examples: _ex, of: _of, kind: _kind, label: _label, help: _help, ...rootNode } = t
+  const { examples: _ex, of: _of, kind: _kind, label: _label, help: _help, layout, ...rootNode } = t
+  if (layout !== undefined) out.push(...layoutProblems(asTable, t, layout, 'layout'))
   out.push(...nodeProblems(asTable, rootNode as FieldNode, '', used))
   eachNode(asTable, (n, path) => out.push(...nodeProblems(asTable, n, path, used)))
   for (const k of Object.keys(t.$defs ?? {})) if (!used.has(k)) out.push({ path: childPath('$defs', k), msg: `$defs 的 ${k} 沒有人用。` })
