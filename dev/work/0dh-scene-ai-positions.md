@@ -1,6 +1,6 @@
 # 0dh：給 AI 的體位候選改成「可以換的體位」（0cp 的外殼那一半）
 
-來源：dev/work/0cp-pose-player-only.md 第五節「要請外殼那張單接的」；dev/待修清單.md「工單排隊」0dh；docs/log/DECISIONS.md 2026-12-10（使用者裁決，取代「場景要所有人都會同一個體位」）：體位會不會只在玩家主動使用時檢查，NPC 不限制體位。
+來源：dev/work/0cp-pose-player-only.md 第五節「要請外殼那張單接的」；dev/待修清單-已完成.md「工單排隊」0dh；docs/log/DECISIONS.md 2026-12-10（使用者裁決，取代「場景要所有人都會同一個體位」）：體位會不會只在玩家主動使用時檢查，NPC 不限制體位。
 執行：cpp-architect（外殼 L7 與預設提示詞；總指揮指定設計與實作同一張）。不打真的 API；真 AI 重驗交給測試 session。
 
 - 狀態：完成（待總指揮驗收、提交）

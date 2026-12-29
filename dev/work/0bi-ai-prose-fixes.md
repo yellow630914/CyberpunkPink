@@ -1,6 +1,6 @@
 # 0bi：真 AI 回歸 0aw 之後剩下的三項（#28 睡覺正文、scene_gate 字數、flirt 的性質與目的）
 
-來源：dev/待修清單.md「測試 session 回歸 8915a65」。上一輪的改法在 dev/work/0aw-ai-followups.md。執行：cpp-feature。不打真的 API；真 AI 重驗交給測試 session。
+來源：dev/待修清單-已完成.md「測試 session 回歸 8915a65」。上一輪的改法在 dev/work/0aw-ai-followups.md。執行：cpp-feature。不打真的 API；真 AI 重驗交給測試 session。
 
 - 改動的路徑：
   - `engine/src/features/rest/ops.ts`（喘口氣、睡一覺的結果句）、`engine/src/features/sites/areaRun.ts`（營地睡一覺的摘要）、`engine/src/features/colony/ferry.ts`（渡口長休的摘要）。

@@ -1,6 +1,6 @@
 # 0bo：寫正文時 `<results>` 是空的、正文殘留請求標籤與後設回答
 
-來源：dev/待修清單.md「測試 session 長局第一輪」的 L1（報告 dev/reports/0s-campaign-2026-12-09.md，在分支 claude/0s-real-ai）。執行：cpp-feature。不打真的 API；真 AI 重驗交給測試 session。
+來源：dev/待修清單-已完成.md「測試 session 長局第一輪」的 L1（報告 dev/reports/0s-campaign-2026-12-09.md，在分支 claude/0s-real-ai）。執行：cpp-feature。不打真的 API；真 AI 重驗交給測試 session。
 
 - 改動的路徑：
   - `engine/src/shell/ai/freeAction.ts`（`NO_RESULTS`、`numbered`、`inputJson`、`checkProse`、`META_ERROR`）。
