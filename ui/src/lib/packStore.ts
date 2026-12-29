@@ -92,6 +92,8 @@ export interface PackPrefs {
   active?: string
   /** 開新局勾了哪些包，照疊的順序（只存 id） */
   selected?: string[]
+  /** 世界編輯器上次看的種類 */
+  kind?: string
 }
 
 export function readPrefs(): PackPrefs {
@@ -103,6 +105,7 @@ export function readPrefs(): PackPrefs {
     const o = v as Record<string, unknown>
     return {
       ...(typeof o.active === 'string' ? { active: o.active } : {}),
+      ...(typeof o.kind === 'string' ? { kind: o.kind } : {}),
       ...(Array.isArray(o.selected) ? { selected: o.selected.filter((x): x is string => typeof x === 'string') } : {}),
     }
   } catch { return {} }

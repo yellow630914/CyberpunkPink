@@ -4,7 +4,7 @@
 import type { ContentEntry, ContentPack, WorldPack } from '../../core'
 import { WORLDPACK_FORMAT, clone, isId, isRecord, packInfo } from '../../core'
 import type { FieldTable } from '../schema'
-import { blankEntry, checkEntry, checkNode } from '../schema'
+import { blankEntry, checkEntry, checkNode, resolveNode, widgetOf } from '../schema'
 import type { EntryStatus, WorldContext, WorldEntry, WorldLayer, WorldView } from './types'
 
 const kindKey = (kind: string, id: string): string => `${kind}/${id}`
@@ -128,13 +128,39 @@ export function takenIds(view: WorldView, kind: string): Set<string> {
   return out
 }
 
+/** 編輯器按「新增」（v0.1.9 E1）。 */
+export interface NewEntryOptions {
+  /** 給了就照它取代號：`<前綴><tag>`，不用 `<prefix>new` 或範例的代號。前綴是欄位表的 prefix，沒有就試 `<種類>_`、範例代號的前綴；已經有了就接 `_2` */
+  tag?: string
+}
+
+/** 這一格是玩家要自己寫的文字（名稱、內文）：範例的字不留在新的一筆裡。有固定選項、引用、格式的格子不算。 */
+function ownWords(table: FieldTable, key: string, nameKey: string | undefined): boolean {
+  const raw = table.properties?.[key]
+  if (!raw || key === 'id') return false
+  if (key === nameKey) return true
+  const { node, meta } = resolveNode(table, raw)
+  return meta.ref === undefined && node.enum === undefined && node.const === undefined && node.pattern === undefined && widgetOf(table, raw) === 'longtext'
+}
+
 /**
  * 按「新增」：空白的一筆（schema 的 blankEntry）。id 是 `<prefix>new`；已經有了就接 `_2`、`_3`。
  * 欄位表本身合格時產生的那一筆通過 checkEntry（blankEntry 的保證；換掉 id 之後還不過就退回 blankEntry 原本的 id）。
+ * 給了 tag（編輯器）：代號另外取，名稱與內文留空（範例的字拿掉），所以那幾格要玩家寫了才通過檢查。
  */
-export function newEntry(table: FieldTable, taken: ReadonlySet<string> = new Set()): Record<string, unknown> {
+export function newEntry(table: FieldTable, taken: ReadonlySet<string> = new Set(), o: NewEntryOptions = {}): Record<string, unknown> {
   const blank = blankEntry(table)
   const base = typeof blank.id === 'string' ? blank.id : 'new'
+  if (o.tag !== undefined) {
+    const example = /^[a-z0-9]+_/.exec(base)?.[0] ?? ''
+    const heads = table['x-cpp']?.prefix !== undefined ? [table['x-cpp'].prefix] : [`${table.kind}_`, example]
+    const head = heads.find((h) => idFits(table, `${h}${o.tag}`))
+    const nameKey = nameKeyOf(table)
+    const out: Record<string, unknown> = { ...blank, id: uniqueId(head === undefined ? base : `${head}${o.tag}`, taken, (x) => idFits(table, x)) }
+    for (const [key, v] of Object.entries(out)) if (typeof v === 'string' && ownWords(table, key, nameKey)) out[key] = ''
+    if (nameKey !== undefined && out[nameKey] === undefined) out[nameKey] = ''
+    return out
+  }
   const id = uniqueId(base, taken, (x) => idFits(table, x))
   if (id === base) return blank
   const out = { ...blank, id }

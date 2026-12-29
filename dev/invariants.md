@@ -6606,3 +6606,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5129 | 工坊先列常用的，其餘收進「進階」；改過、有錯、正在看的一定看得到 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
 | 5130 | 任務頁先放能寫的那一格，預設文字要按了才並排 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
 | 5131 | 提示詞組有沒存的改動時換組先問；刪掉要按兩次 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
+| 5132 | 沒寫明是哪一筆的提醒歸得到人：空的玩家包沒有任何「其他地方」；玩家蓋掉內建而產生的提醒算玩家的 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5133 | 試載入的問題帶得出位置，訊息照舊 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5134 | 整句就是名字的搜尋結果排在只是含這幾個字的前面，繁簡不分 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5135 | 編輯器新增的一筆自動編號、不重複，名稱與內文是空的 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5136 | 任何換掉草稿的路都先問；沒改過就不問 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-guard.test.ts` |
+| 5137 | 「存下來」先寫進包、檢查後跑，結果和同步的一樣 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5138 | 有錯的一筆點得到那一格，位置寫成表單上的名字 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5139 | 自己包裡的在清單最前、打字篩得到、跳過去的那一筆一定在清單上 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5140 | 表單裡有寫壞的 JSON 格就不能存，也算沒存的東西 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |

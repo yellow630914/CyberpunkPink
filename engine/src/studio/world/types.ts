@@ -58,6 +58,8 @@ export interface WorldProblem {
   source: ProblemSource
   /** 欄位的位置（`traits[1].x`；整筆是空字串；只有欄位表的問題與年齡有） */
   path: string
+  /** 試載入的問題照訊息拆出來的位置（problemAt；拆不出來沒有這一欄）。path 照舊是空的，msg 也照舊寫著位置 */
+  at?: string
   /** 給玩家看的完整句子 */
   msg: string
   kind?: string

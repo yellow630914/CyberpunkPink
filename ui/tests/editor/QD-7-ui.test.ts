@@ -194,9 +194,10 @@ describe('不變式 3801：還沒存的那一筆在清單上顯示標題，不�
     const row = h.slice(h.indexOf('data-row-new'))
     expect(row).toContain('午夜的珍本')
     expect(row.slice(0, row.indexOf('data-row-new-title') + 200)).toContain('午夜的珍本')
-    // id 還是在第二行（小字）
+    // id 在滑過的提示（v0.1.9 E1：每一列只留名字與狀態）
     expect(row).toContain('oth_midnight_rare_book')
     ed.openDraft('quest', json({ ...quest, title: '' }) as never)
+    ed.confirmDrop()
     const h2 = await render(pinia, EntryList)
     const t = h2.slice(h2.indexOf('data-row-new-title'))
     expect(t.slice(0, t.indexOf('</b>'))).toContain('oth_midnight_rare_book')

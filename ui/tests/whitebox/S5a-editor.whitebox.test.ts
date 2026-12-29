@@ -150,8 +150,8 @@ describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的�
   it('S5a-14：在上面換一個包、匯入一個包時，有還沒存的新一筆要先問，不可以直接丟掉', async () => {
     const ed = await open(await browser(pack('mine'), pack('other')))
     ed.setKind('item'); ed.add(); ed.setField(['name'], '寫到一半')
-    await ed.open('other') // 畫面的下拉直接呼叫這個（WorldEditorScreen 的 data-switch-pack）
-    expect(editorScreen).toContain('@change="ed.open(')
+    await ed.open('other') // 頂端的世界包選單直接呼叫這個（WorldEditorScreen 的 data-switch-pack）
+    expect(editorScreen).toContain('ed.open(r.id)')
     expect(ed.draft ?? (ed.pendingDrop ? { name: '寫到一半' } : null)).toMatchObject({ name: '寫到一半' })
   })
 
@@ -160,7 +160,7 @@ describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的�
     const ed = await open(st)
     ed.select('item', 'it_mine'); ed.setField(['name'], '寫到一半')
     expect(await ed.open('other')).toBe(false)
-    expect(ed.pendingDrop).not.toBeNull(); expect(ed.pendingPack).toBe(true)
+    expect(ed.pendingDrop).not.toBeNull()
     ed.keepDraft()
     expect([ed.packId, ed.draft!.name]).toEqual(['mine', '寫到一半'])
     expect(await ed.create('新的')).toBe('')

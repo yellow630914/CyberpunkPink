@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { createSSRApp } from 'vue'
+import { createSSRApp, h } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { FakeProvider, designerErrorLines, designerPeopleGroups, editOutline, startDesign } from '@engine/src'
@@ -18,6 +18,7 @@ import { memoryUsage } from '../../src/lib/usageStore'
 import { memoryPromptsets } from '../../src/lib/promptStore'
 import { mountHeadless } from '../helpers/headlessMount'
 import { DRAFT, PACK } from '../commission/fixtures'
+import UnsavedConfirm from '../../src/components/editor/UnsavedConfirm.vue'
 import EntryList from '../../src/components/editor/EntryList.vue'
 import QuestDesignPanel from '../../src/components/editor/QuestDesignPanel.vue'
 
@@ -84,7 +85,11 @@ describe('不變式 3816：沒存的新一筆要被換掉時先問', () => {
     if (other) {
       expect(ed.guard(() => ed.select(other.kind, other.id))).toBe(false)
       expect(ed.draft?.id).toBe('oth_unsaved')
-      expect(await render(pinia, EntryList)).toContain('data-unsaved-confirm')
+      // v0.1.9 E1：確認只有畫面層的一個浮層（host），面板裡掛的不畫
+      expect(ed.asking).toBe(true)
+      const asked = await renderToString(createSSRApp({ render: () => h(UnsavedConfirm, { host: true }) }).use(pinia).use(mkRouter()))
+      for (const x of ['data-unsaved-save', 'data-unsaved-yes', 'data-unsaved-no']) expect(asked).toContain(x)
+      expect(await render(pinia, UnsavedConfirm)).not.toContain('data-unsaved-yes')
       ed.keepDraft()
       expect(ed.draft?.id).toBe('oth_unsaved')
       expect(ed.guard(() => ed.select(other.kind, other.id))).toBe(false)

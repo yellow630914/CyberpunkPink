@@ -114,6 +114,7 @@ describe('不變式 3772：AI 起草的任務線放進編輯器是「新增，�
     expect(h).toContain('AI 起草時留下的')
     expect(h).toContain('DRAFT_NOTE_1 這一條是程式寫的')
     ed.openDraft('quest', json(QUEST))
+    ed.confirmDrop() // 還沒存的先問（v0.1.9 E1）
     expect(await render(pinia, CheckPanel)).not.toContain('AI 起草時留下的')
   })
 })

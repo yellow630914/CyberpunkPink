@@ -14,7 +14,7 @@ const folders = computed(() => {
   for (const r of ed.seriesRows) by.set(r.kind, [...(by.get(r.kind) ?? []), r])
   return [...by.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([kind, rows]) => ({ kind, name: kindName(kind), rows }))
 })
-const go = (r: { id: string; derived: boolean }): void => ed.select(r.derived ? 'quest' : 'series', r.id)
+const go = (r: { id: string; derived: boolean }): boolean => ed.select(r.derived ? 'quest' : 'series', r.id)
 </script>
 
 <template>

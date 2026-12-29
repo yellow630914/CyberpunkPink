@@ -529,6 +529,7 @@ describe('NPC 的日子（npc_life）', () => {
     const m = mountHeadless(NpcLifeReach, {}, [pinia])
     m.unmount()
     ed.select('npc', npc)
+    ed.confirmDrop() // 改到一半的先問（v0.1.9 E1）
     expect(ed.sel).toEqual({ kind: 'npc', id: npc })
   })
 })
