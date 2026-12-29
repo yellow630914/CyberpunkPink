@@ -13,8 +13,8 @@ const set = (p: Partial<SeriesEventDraft>): void => emit('change', { ...props.dr
 const setOption = (i: number, p: Partial<SeriesOption>): void => set({ options: props.draft.options.map((o, j) => (j === i ? { ...o, ...p } : o)) })
 /** 沒有檢定時失敗那一邊是空的 */
 const setSkill = (i: number, o: SeriesOption, skill: string): void => setOption(i, skill === '' ? { check: { skill: '', dc: 0 }, fail: [] } : { check: { skill, dc: o.check.dc || 10 } })
-/** 「先不要」（v0.1.8 S5）：一件最多一個，另外要有別的選項；照線索遇到的只有一次機會，沒有它。已經勾上的一定拿得掉 */
-const canLater = (o: SeriesOption): boolean => o.later === true || (!props.lead && props.draft.options.length > 1 && !props.draft.options.some(x => x.later))
+/** 「先不要」（v0.1.8 S5）：一件最多一個，另外要有別的選項。已經勾上的一定拿得掉 */
+const canLater = (o: SeriesOption): boolean => o.later === true || (props.draft.options.length > 1 && !props.draft.options.some(x => x.later))
 /** 新的一格照前一格的樣子（有沒有成人場景那一格跟著） */
 function add(): void {
   const scene = props.draft.options[0]?.scene

@@ -6,7 +6,16 @@
     "group": "地點",
     "label": "任務區域",
     "edit": "form",
-    "order": 61
+    "order": 61,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "grade", "map", "entrance", "light", "refresh", "encounters", "caches"],
+      "more": [
+        { "label": "開啟條件", "keys": ["requires"] },
+        { "label": "其他", "keys": ["traps", "rotate", "flood", "gen"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -77,8 +86,7 @@
         "facility"
       ],
       "x-cpp": {
-        "label": "街上的入口",
-        "help": "{ block, facility }。"
+        "label": "街上的入口"
       }
     },
     "requires": {
@@ -91,8 +99,8 @@
       },
       "x-cpp": {
         "label": "開啟條件",
-        "help": "條件（{ kind, … }）或條件的陣列；不成立進不去。",
-        "widget": "json"
+        "help": "不成立進不去。",
+        "cond": "either"
       }
     },
     "light": {
@@ -160,7 +168,7 @@
       ],
       "x-cpp": {
         "label": "重擺",
-        "help": "{ mode, days? }：離開之後怎麼處理。"
+        "help": "離開之後怎麼處理。"
       }
     },
     "encounters": {
@@ -204,13 +212,12 @@
           "foes"
         ],
         "x-cpp": {
-          "label": "要先打一場",
-          "help": "{ foes, faction?, cover? }。"
+          "label": "要先打一場"
         }
       },
       "x-cpp": {
         "label": "遭遇",
-        "help": "{ 鍵: { foes, faction?, cover? } }：版面上 M 的 kind 對到這裡的鍵。",
+        "help": "版面上 M 的 kind 對到這裡的鍵。",
         "widget": "json"
       }
     },
@@ -242,8 +249,8 @@
                 "x-cpp": {
                   "label": "屬性",
                   "labels": {
-                    "body": "體魄",
-                    "reflex": "反射",
+                    "body": "體格",
+                    "reflex": "反應",
                     "tech": "技術",
                     "intellect": "智識",
                     "resolve": "意志",
@@ -274,7 +281,7 @@
             ],
             "x-cpp": {
               "label": "檢定",
-              "help": "{ attr, skill, dc? }。"
+              "check": "object"
             }
           },
           "fail": {
@@ -303,7 +310,7 @@
       },
       "x-cpp": {
         "label": "陷阱",
-        "help": "{ 鍵: { name?, check?, fail, fight? } }：版面上 P 的 kind 對到這裡的鍵。",
+        "help": "版面上 P 的 kind 對到這裡的鍵。",
         "widget": "json"
       }
     },
@@ -326,8 +333,7 @@
               "give"
             ],
             "x-cpp": {
-              "label": "固定給",
-              "help": "{ give }。"
+              "label": "固定給"
             }
           },
           {
@@ -374,8 +380,7 @@
               "table"
             ],
             "x-cpp": {
-              "label": "照權重擲一次",
-              "help": "{ table: [{ weight, give }] }。"
+              "label": "照權重擲一次"
             }
           }
         ],
@@ -386,7 +391,7 @@
       },
       "x-cpp": {
         "label": "藏貨",
-        "help": "{ 鍵: { give } 或 { table } }：版面上 L 的 kind 對到這裡的鍵。",
+        "help": "版面上 L 的 kind 對到這裡的鍵。",
         "widget": "json"
       }
     },

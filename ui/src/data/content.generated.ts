@@ -621,7 +621,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "編隊",
     "cost": "",
     "weight": "1 格",
-    "real": "同時連得住的無人機 +1 台；多的這一台只能是護盾型、偵察型或醫療型。",
+    "real": "同時連得住的無人機 +1 台；多的這一台只能是護盾型或偵察型。",
     "net": "—",
     "opinion": "—",
     "icon": "sk_pilot_ab79a0",

@@ -69,7 +69,7 @@ export function slotItemOf(p: ViewPiece | BodyBag, icon?: string): SlotItem {
 
 export const STATUS_NAME: Record<PieceStatus, string> = { ready: '生效中', recovering: '休養中', off: '沒有生效' }
 /** 不生效的原因（off.why）。 */
-export const OFF_NAME: Record<string, string> = { lock: '授權鎖鎖住', broken: '壞了' }
+export const OFF_NAME: Record<string, string> = { lock: '授權鎖鎖住', broken: '壞了', wound: '重創失效', debt: '欠債被鎖住' }
 
 /** 一件的狀態文字：休養中寫到什麼時候；不生效寫原因；鎖有期限的寫到什麼時候（時間字串由呼叫的人傳進來）。 */
 export function statusText(p: ViewPiece): string {

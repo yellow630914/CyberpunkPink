@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "傷害類型",
     "edit": "form",
-    "order": 19
+    "order": 19,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -34,7 +35,8 @@
         "load"
       ],
       "x-cpp": {
-        "label": "打哪一條"
+        "label": "打哪一條",
+        "labels": {"hp": "生命", "load": "感載"}
       }
     },
     "armor": {

@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "外出的工作",
     "edit": "form",
-    "order": 6
+    "order": 6,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -54,7 +55,8 @@
       ],
       "x-cpp": {
         "label": "pay",
-        "help": "錢（整件事全額，還沒扣出場費、還沒乘結果）"
+        "help": "錢（整件事全額，還沒扣出場費、還沒乘結果）",
+        "labels": {"gig": "照件", "work": "照打工", "none": "沒有", "collect": "收回來的"}
       }
     },
     "brings": {

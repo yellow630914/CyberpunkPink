@@ -47,6 +47,8 @@ export interface DesignerProblem {
 
 /** 一次設計的全部狀態（純資料，可以 JSON 化；函式都回新的一份，不改傳進來的）。 */
 export interface QuestDesign {
+  /** 上次放進世界包的那一筆的 id（v0.1.9 E4）：之後組出來的沿用它，再放一次是更新同一筆。前綴和現在的線的種類對不上就照新的取。沒放過沒有這一格；草稿不存它，讀回來時介面照放過的那一筆補 */
+  id?: string
   settings: DesignerSettings
   /** 照玩家選的區切好的目錄（startDesign 切；之後每一階段都用同一份） */
   catalog: DesignerCatalog

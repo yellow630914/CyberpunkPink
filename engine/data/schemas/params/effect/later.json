@@ -350,5 +350,13 @@
       "npc": "npc_lian",
       "life": "她後來搬去了別區。"
     }
-  ]
+  ],
+  "layout": {
+    "common": ["npc", "after_hours", "at", "life", "feed", "event"],
+    "more": [
+      { "label": "旗標與狀態", "keys": ["flags", "state"] },
+      { "label": "每幾天重複", "keys": ["repeat_days", "effects"] },
+      { "label": "其他", "keys": ["requires", "tags"] }
+    ]
+  }
 }

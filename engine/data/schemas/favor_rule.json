@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "人情規則",
     "edit": "form",
-    "order": 26
+    "order": 26,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

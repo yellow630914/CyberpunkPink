@@ -1,5 +1,5 @@
-// 參數表的索引（dev/work/M7-data-params.md；格式見 engine/schemas/README.md「參數表」）：效果、戰鬥效果、條件各一種一張。
-// 照資料夾（effect、battle、condition）、檔名排序，一個檔一行 import。validate 照舊是唯一的真相，參數表只給世界編輯器的子編輯器畫表單。
+// 參數表的索引（dev/work/M7-data-params.md；格式見 engine/schemas/README.md「參數表」）：效果、戰鬥效果、條件、事件結果的指示各一種一張。
+// 照資料夾（effect、battle、condition、outcome）、檔名排序，一個檔一行 import。validate 照舊是唯一的真相，參數表只給世界編輯器的子編輯器畫表單。
 import type { ParamTable } from '../../../src/studio'
 import effectAddiction from './effect/addiction.json'
 import effectAffinity from './effect/affinity.json'
@@ -383,6 +383,9 @@ import conditionWatched from './condition/watched.json'
 import conditionWearing from './condition/wearing.json'
 import conditionWorksHere from './condition/works_here.json'
 import conditionWounded from './condition/wounded.json'
+import outcomeChain from './outcome/chain.json'
+import outcomeFight from './outcome/fight.json'
+import outcomeStart from './outcome/start.json'
 
 export const PARAM_TABLES: ParamTable[] = [
   effectAddiction as ParamTable,
@@ -767,4 +770,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionWearing as ParamTable,
   conditionWorksHere as ParamTable,
   conditionWounded as ParamTable,
+  outcomeChain as ParamTable,
+  outcomeFight as ParamTable,
+  outcomeStart as ParamTable,
 ]

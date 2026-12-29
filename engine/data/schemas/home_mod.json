@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "住處改造",
     "edit": "form",
-    "order": 29
+    "order": 29,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

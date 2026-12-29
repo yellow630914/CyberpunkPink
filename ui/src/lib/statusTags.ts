@@ -22,8 +22,8 @@ export function statusTagsOf(view: Pick<WorldView, 'kinds'>): string[] {
 
 export interface SelectorOption { value: string; label: string }
 
-/** 選擇子的下拉：核心的種類，加上 `tag:<字>`（只列出現過的記號）；label 是中文名，記號沒有中文名照字顯示（引擎的 statusSelectorName） */
+/** 選擇子的下拉：核心的種類，加上 `tag:<字>`（只列出現過的記號）；label 是中文名，記號是世界自己取的字，連 `tag:` 照原字 */
 export function selectorOptions(tags: readonly string[]): SelectorOption[] {
   const kinds = [...BATTLE_STATUS_KINDS, ...STATUS_DERIVED_KINDS]
-  return [...kinds, ...tags.map((t) => `${STATUS_TAG_PREFIX}${t}`)].map((value) => ({ value, label: `${statusSelectorName(value)}（${value}）` }))
+  return [...kinds, ...tags.map((t) => `${STATUS_TAG_PREFIX}${t}`)].map((value) => ({ value, label: value.startsWith(STATUS_TAG_PREFIX) ? value : statusSelectorName(value) }))
 }

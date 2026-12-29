@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "探索規則",
     "edit": "form",
-    "order": 72
+    "order": 72,
+    "tier": "advanced"
   },
   "type": "object",
   "required": [

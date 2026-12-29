@@ -40,7 +40,7 @@ import type { OptionPay } from './pay'
 import { stagePays } from './pay'
 import { chainTargetOf } from './chainTarget'
 import type { EventEntry, ScopeEntry } from './model'
-import { castPresent, requiresOk, versionsOpen } from './model'
+import { answerFlags, castPresent, requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillNames, fillPronounsIn, fillSeam, inheritTags, isSeam, pronounKey, pronounOfGender, seamEffects } from './seams'
@@ -882,7 +882,19 @@ interface Finish {
   option: string
   degree: Degree | null
   flags: string[]
+  /** 選的那個選項什麼都不做（「先不要」） */
+  blank?: boolean
 }
+
+/** 這件事件記得「答過了沒有」（answerFlags）而且還沒答過。 */
+const unanswered = (state: Pick<GameState, 'flags'>, entry: EventBodyFields): boolean => {
+  const flags = answerFlags(entry as unknown as EventEntry)
+  return flags.length > 0 && !flags.some((key) => state.flags[key] === true)
+}
+
+/** 這個選項什麼都不做：每一種成功程度都沒有結果，也沒有場景、旗標與之後才發生的事。 */
+const isBlank = (o: OptionDef): boolean =>
+  Object.values(o.outcomes ?? {}).every((list) => !list?.length) && ['adult_scene', 'feed', 'later'].every((key) => (o as unknown as Record<string, unknown>)[key] === undefined) && !o.flags?.length
 
 interface CloseBase {
   timeline: TimelineBeat[]
@@ -903,6 +915,8 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
   const result: Record<string, unknown> = {
     event: l.open.event, option: fin.option, flags: fin.flags, stage: l.open.stage, version: l.open.version, ...(fin.degree ? { degree: fin.degree } : {}),
     ...(launched.length > 0 ? { launch: launched } : {}),
+    // 還沒答過就收掉（「先不要」「做別的」）：之後還會遇到，帶著當初的觸發點（代號）；線索看 lead 知道是哪一條（v0.1.9 H1）
+    ...((fin.blank || fin.option === FREE_OPTION) && unanswered(state, l.entry) ? { later: { ...l.open.tokens } } : {}),
   }
   const end = endActivity(k, { state, kind: EVENT_ACTIVITY, id: l.open.id, origin: l.open.origin, outcome: fin.degree ?? (fin.option === FREE_OPTION ? FREE_OPTION : 'done'), result })
   const lines = [...base.lines, ...end.lines]
@@ -995,7 +1009,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: joinSentences([summary, ...lines]), ...(who ? { actor: who } : {}), launch, ...clamps, ...(after ? { after } : {}) }
 
   if (closing) {
-    return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])] })
+    return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])], ...(isBlank(o) ? { blank: true } : {}) })
   }
   // 換下一段
   // 這個選項開了成人場景（4502）：下一段等場景做完；臨時的登場角色留給下一段（npcs 收場景時看 origin.ext.event_open）

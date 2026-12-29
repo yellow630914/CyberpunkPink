@@ -7,7 +7,16 @@
     "label": "動態牆的路人模板",
     "edit": "form",
     "prefix": "ft_",
-    "order": 80
+    "order": 80,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "on", "as", "text"],
+      "more": [
+        { "label": "什麼時候用", "keys": ["where", "requires", "weight"] },
+        { "label": "其他", "keys": ["tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -104,7 +113,7 @@
       },
       "x-cpp": {
         "label": "觸發點帶的條件",
-        "help": "選填：{ 鍵: 值或值的陣列 }，逐鍵比報告帶的任一個觸發點的 where（值換成字串比；例 { \"won\": \"true\" }）；報告沒有觸發點時，寫了這一欄的模板對不上。",
+        "help": "逐鍵比報告帶的任一個觸發點的 where（值換成字串比；例 { \"won\": \"true\" }）；報告沒有觸發點時，寫了這一欄的模板對不上。",
         "widget": "json",
         "order": 5
       }

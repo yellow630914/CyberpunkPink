@@ -6,7 +6,16 @@
     "group": "城市的大事",
     "label": "城市的大事",
     "edit": "form",
-    "order": 35
+    "order": 35,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "text", "days", "districts", "states", "start"],
+      "more": [
+        { "label": "預告", "keys": ["notice", "announce_days", "soon_flags"] },
+        { "label": "其他", "keys": ["cooldown_days", "opinion_card", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -137,7 +146,7 @@
             },
             "x-cpp": {
               "label": "變數",
-              "help": "選填：{ 變數名: 選項 id }，要是這一種狀態有的變數；沒寫的照種子擲。",
+              "help": "要是這一種狀態有的變數；沒寫的照種子擲。",
               "widget": "json",
               "order": 2
             }

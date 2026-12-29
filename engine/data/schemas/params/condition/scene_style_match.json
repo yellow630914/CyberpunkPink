@@ -27,5 +27,6 @@
     {
       "kind": "scene_style_match"
     }
-  ]
+  ],
+  "layout": {"common": [], "more": [{"label": "其他", "keys": ["vs", "text"]}]}
 }

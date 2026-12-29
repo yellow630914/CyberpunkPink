@@ -6,7 +6,15 @@
     "group": "零件",
     "label": "怪癖",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "kind", "effects", "applies", "pool"],
+      "more": [
+        { "label": "其他", "keys": ["stats", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -114,7 +122,6 @@
       },
       "x-cpp": {
         "label": "數值",
-        "help": "{ 數字的名字: 數字 }。",
         "widget": "json",
         "order": 6
       }

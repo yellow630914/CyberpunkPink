@@ -125,7 +125,7 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['Space'], name: '戰鬥：結束回合；委託副本（主畫面）：原地等一格' },
   { keys: ['Tab', 'Shift+Tab'], name: '戰鬥：換目標（選目標的時候）' },
   { keys: ['Enter'], name: '戰鬥：對選中的目標執行' },
-  { keys: ['Esc'], name: '戰鬥：取消選目標' },
+  { keys: ['Esc'], name: '戰鬥：取消選目標；自動戰鬥中是停下來' },
 ]
 /** 對話框 → 顯示用的鍵（工具列的提示）。 */
 export const KEY_OF: Record<string, string> = { ...Object.fromEntries(Object.entries(DIALOG_KEYS).map(([k, d]) => [d, k.toUpperCase()])), home: 'H', city: 'M', people: 'R' }

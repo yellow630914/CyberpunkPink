@@ -24,8 +24,8 @@ const people = computed(() => e.home.people(props.base))
           <li v-for="r in comfortRows(comfort)" :key="r.key">{{ r.label }} <b>{{ r.value }}</b></li>
         </ul>
         <p>床 {{ comfort.beds }} 張、睡這裡的 {{ comfort.sleepers }} 位（含你）。</p>
-        <p v-if="comfort.tier">現在：{{ comfort.tier.name }}。{{ comfort.tier.effect_text }}。</p>
-        <p v-if="comfort.next" data-comfort-next>下一段：{{ comfort.next.tier.name }}，要 {{ comfort.next.tier.at }}，還差 {{ comfort.next.missing }}（{{ comfort.next.tier.effect_text }}）。</p>
+        <p v-if="comfort.tier">現在：{{ comfort.tier.name }}。{{ comfort.tier.effect_text }}</p>
+        <p v-if="comfort.next" data-comfort-next>下一段：{{ comfort.next.tier.name }}，要 {{ comfort.next.tier.at }}，還差 {{ comfort.next.missing }}。{{ comfort.next.tier.effect_text }}</p>
         <p v-else>已經是最高的一段。</p>
       </Hint>
     </div>

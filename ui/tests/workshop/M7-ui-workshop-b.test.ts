@@ -148,6 +148,7 @@ describe('1 模型與路由', () => {
   })
   it('路由頁：頂端是來源與連線測試、成人路由；下面每個任務一列有來源、備用、參數；主要五個任務的舊表不重複出現', async () => {
     const { pinia, ws } = await setup({ act: false })
+    ws.setRouteAll(true) // 預設只列改過的（v0.1.9 E3）
     const h = await render(pinia, RoutePage)
     expect(h).toContain('data-model-sources')
     expect(h).toContain('data-adult-routes')

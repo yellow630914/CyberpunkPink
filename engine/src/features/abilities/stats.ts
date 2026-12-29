@@ -2,7 +2,8 @@
 // - 戰鬥外也算的三個（欄的 slots、unique、sync_cap）：經 provider 加到別的功能定義的數值——deck_slots（構裝槽）、deck_slots_reserved（被專屬構裝佔掉的槽）、
 //   sync_cap_bonus（同步檔位的上限，核心的 syncCapOf 讀）。provider 掛在那個數值上，數值沒有人定義就沒有人問，不會出事；
 //   sync_cap_bonus 是核心讀、誰要加誰定義：沒有別人定義時這個功能在 ready 定義（基本 0）。
-// - net_trace_start（這個功能定義）：預備好（prep.net.trace_start）、scope 是 commission、而且綁在進行中的那一件委託上的預備合計；沒有進行中的委託、沒綁、綁別件都是 0。
+// - net_trace_start（這個功能定義）：預備好（prep.net.trace_start）、scope 是 commission、而且綁在進行中的那一件委託上（或還沒綁）的預備合計；沒有進行中的委託、綁別件都是 0。
+//   還沒綁的（任務線自己開的委託不在手上的清單裡，預備時說不出是哪一件；v0.1.9 H1）由進行中的這一件的第一段潛入帶進去，那一刻綁上（door.ts）。
 //   進行中的委託看核心活動登錄表裡 kind 是 commission 的那一段（id 是委託的 id，和預備的綁定同一個鍵），不讀別的功能的 state.ext。
 // - flow_tier（這個功能定義）：主播的導流階，媒體的功能（M5）加 provider 之前是 0。
 // - master_tier（這個功能定義；M3-skill-net-a）：這個角色主控（潛網者那一棵樹，路數 id 是 MASTER_PATH）的樹階，0 是沒有主控。主角（有自己的學習紀錄）：橋裡裝著那棵樹的招牌才算，
@@ -64,7 +65,7 @@ export function traceStartOf(k: Pick<Kernel, 'content' | 'activity'>, state: Gam
   if (commission === undefined) return 0
   let sum = 0
   for (const p of abilitiesOf(state, actor).prepared ?? []) {
-    if (p.scope !== 'commission' || p.key !== commission) continue
+    if (p.scope !== 'commission' || (p.key !== undefined && p.key !== commission)) continue
     sum += abilityEntry(k, p.id)?.prep?.net?.trace_start ?? 0
   }
   return sum

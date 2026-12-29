@@ -6,7 +6,16 @@
     "group": "遭遇",
     "label": "遭遇",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "grade", "cover", "foes", "faction", "kind"],
+      "more": [
+        { "label": "場地", "keys": ["field", "nodes"] },
+        { "label": "其他", "keys": ["escapable", "ambush", "traits"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -176,7 +185,6 @@
       },
       "x-cpp": {
         "label": "場地的旗標",
-        "help": "{ 名字: 布林、數字或字串 }。",
         "widget": "json",
         "order": 9
       }
@@ -219,7 +227,7 @@
       },
       "x-cpp": {
         "label": "網內的節點",
-        "help": "內海用：[{ kind, name? }]。",
+        "help": "內海用。",
         "widget": "json",
         "order": 11
       }

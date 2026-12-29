@@ -190,9 +190,8 @@ describe('對話畫面與互動選單（引擎的 interactions）', () => {
     // 灰掉的按鈕不設 disabled：點了說原因（aria-disabled）
     const dom = await html(pinia, TalkDialog, { npcId: 'npc_mid' })
     expect(dom).toMatch(/data-do="npc_intimidate"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-do="npc_intimidate"/)
-    // 先擋住：還沒有開放的幾項灰掉並寫「還沒有開放。」
-    expect(text).toContain('還沒有開放。')
-    for (const name of ['關係線', '邀約', '採訪']) expect(text).toContain(name)
+    // 永遠按不了的假項目拿掉（v0.1.9 H7）：任務的話題自己會列在選單上，約見面在傳訊
+    for (const name of ['還沒有開放。', '關係線', '邀約', '採訪']) expect(text).not.toContain(name)
     // 請教改接引擎的 npc_consult（M4-ui-followups）：沒有東西可教的人不列，也不再有灰掉的假項目
     expect(text).not.toContain('請教')
   })

@@ -25,7 +25,8 @@
         "requiredWhen": {
           "id": "absent"
         },
-        "help": "日常的種類（例：surgery、dissect、workshop、unlock）。"
+        "help": "日常的種類（例：surgery、dissect、workshop、unlock）。",
+        "extra": {"surgery": "動手術", "dissect": "解剖", "unlock": "開鎖", "workshop": "工坊", "studio": "工作室", "live": "直播", "forge": "鍛造", "handshake": "握手會", "sing": "唱歌"}
       }
     },
     "who": {

@@ -26,7 +26,7 @@ function varInput(k: string, e: Event): void {
   <div data-blocks>
     <p class="setgrp">共用區塊<Hint title="共用區塊">城市常駐條目每個任務都帶，字數預算 1,500，超過只警告、不截。</Hint></p>
     <div v-for="k in blockKeys" :id="`shared-${k}`" :key="k" class="sec" :class="{ chg: ws.draft.shared[k] !== undefined }" :data-shared="k">
-      <div class="sech"><b>{{ NAMES[k] ?? k }}</b><small class="mono">{{ k }}</small><span v-if="ws.draft.shared[k] !== undefined" class="tag hot">已改</span><span class="grow" />
+      <div class="sech"><b :title="k">{{ NAMES[k] ?? k }}</b><span v-if="ws.draft.shared[k] !== undefined" class="tag hot">已改</span><span class="grow" />
         <button type="button" class="btn sm" :class="{ 'is-unavailable': ws.draft.shared[k] === undefined }" @click="ws.draft.shared[k] !== undefined && ws.edit((s) => withShared(s, k, null))">恢復預設</button></div>
       <div class="two">
         <div><small class="lab">預設</small><pre class="defp" :class="{ empty: ws.ctx.defaults.shared[k] === undefined }">{{ ws.ctx.defaults.shared[k] ?? '預設資料沒有這一塊。' }}</pre></div>

@@ -6,7 +6,16 @@
     "group": "種類表",
     "label": "暫時狀態",
     "edit": "form",
-    "order": 17
+    "order": 17,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "text", "duration", "effects", "once", "battle_status"],
+      "more": [
+        { "label": "得到與結束", "keys": ["on_gain", "on_end", "again"] },
+        { "label": "其他", "keys": ["approx", "ai", "tags", "param"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "additionalProperties": false,
@@ -214,7 +223,8 @@
       "x-cpp": {
         "label": "帶參數",
         "help": "只有習慣那一列：habit:<傾向標籤>。",
-        "order": 13
+        "order": 13,
+        "labels": {"tendency_tag": "傾向"}
       }
     }
   },

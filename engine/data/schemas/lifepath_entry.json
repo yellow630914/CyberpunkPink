@@ -6,7 +6,16 @@
     "group": "出身與生命軌跡",
     "label": "生命軌跡",
     "edit": "form",
-    "order": 230
+    "order": 230,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "table", "text", "result"],
+      "more": [
+        { "label": "誰抽得到", "keys": ["origins", "needs_bridge", "weight", "tags"] },
+        { "label": "其他", "keys": ["texts"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -71,8 +80,9 @@
       },
       "x-cpp": {
         "label": "依出身換說法",
-        "help": "{ 出身 id: 一句話 }；只換文字，不換結果。",
-        "widget": "json"
+        "help": "只換文字，不換結果。",
+        "widget": "json",
+        "keys": {"ref": "origin"}
       }
     },
     "origins": {
@@ -185,8 +195,7 @@
           ],
           "additionalProperties": false,
           "x-cpp": {
-            "label": "有關係的人",
-            "help": "{ role, faction_from?, affinity?, hostility?, roster? }"
+            "label": "有關係的人"
           }
         },
         "hostility": {
@@ -247,7 +256,7 @@
           "minItems": 1,
           "x-cpp": {
             "label": "傾向",
-            "help": "{ tag, state? } 的陣列，至少一筆；只有性經歷與潛在性癖兩張表能寫。",
+            "help": "至少一筆；只有性經歷與潛在性癖兩張表能寫。",
             "widget": "json"
           }
         },
@@ -260,8 +269,9 @@
           },
           "x-cpp": {
             "label": "軸",
-            "help": "{ 軸: 加幾級（1～5） }；只有性經歷與潛在性癖兩張表能寫。",
-            "widget": "json"
+            "help": "只有性經歷與潛在性癖兩張表能寫。",
+            "widget": "json",
+            "keys": {"labels": {"relation": "關係", "sense": "感官", "body": "身體", "costume": "扮相"}}
           }
         },
         "sex_record": {
@@ -310,8 +320,9 @@
           },
           "x-cpp": {
             "label": "橋參數",
-            "help": "{ 參數: 加減（不為 0、±10 以內） }；只有性經歷那張表能寫。",
-            "widget": "json"
+            "help": "只有性經歷那張表能寫。",
+            "widget": "json",
+            "keys": {"labels": {"sensitivity": "敏感", "tolerance": "耐受", "craving": "慾求", "docility": "順從"}}
           }
         },
         "clue": {
@@ -336,8 +347,9 @@
               },
               "x-cpp": {
                 "label": "依出身換說法",
-                "help": "{ 出身 id: 一句話 }；沒有這個出身的用上一格。",
-                "widget": "json"
+                "help": "沒有這個出身的用上一格。",
+                "widget": "json",
+                "keys": {"ref": "origin"}
               }
             },
             "lead": {
@@ -357,7 +369,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "附一則線索",
-            "help": "{ text, texts?, lead? }；每張表都能寫（CHARACTER 第 3 節「那件事」附一則線索；dev/adr/0085）。"
+            "help": "每張表都能寫（CHARACTER 第 3 節「那件事」附一則線索；dev/adr/0085）。"
           }
         },
         "partner_from": {
@@ -400,7 +412,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "結果",
-        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge、partner_from 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。"
+        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge、partner_from 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。",
+        "layout": {
+          "common": ["effects", "npc", "goal", "clue"],
+          "more": [
+            { "label": "關係", "keys": ["hostility", "partner_from", "series"] },
+            { "label": "身體與傾向", "keys": ["tendency", "axis", "sex_record", "bridge"] }
+          ]
+        }
       }
     }
   },

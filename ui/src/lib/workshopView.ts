@@ -19,12 +19,42 @@ export const treeGroups = (ctx: Pick<PromptsCtx, 'targets'>): TreeGroup[] => pro
 /** 一個鍵的所有鍵（樹的順序）。 */
 export const treeKeys = (ctx: Pick<PromptsCtx, 'targets'>): string[] => treeGroups(ctx).flatMap((g) => g.keys)
 
+/** 左欄平常就看得到的任務（只是放在哪裡，不是規則）：玩家最常想改的幾個。其餘的在「進階」。 */
+export const COMMON_TASKS: readonly string[] = ['narrate', 'judge', 'scene_turn', 'image_prompt']
+
+/** 任務規則每一段的中文名；沒有名字的照代號顯示。 */
+const SECTION_NAMES: Record<string, string> = {
+  role: '角色', framework: '框架', execution: '執行', negative: '不要做', direction: '寫法指令', bystanders: '在場的人', scene: '場景', forced: '強制的情況',
+  story: '玩家讀過的內容', next: '還沒發生的事', net: '網內的地點', stay: '沒有去成的地方', fixer: '中間人的名字', wear: '現在的穿著',
+  places: '提到的地方', pronoun: '主角的人稱', goods: '物品與標價', outcomes: '每一種結果', general: '通則',
+  outline: '大綱', plan: '系列大綱', nodes: '任務點', rewards: '報酬', series: '在系列裡的任務', person: '人物', events: '事件', rewrite: '重寫', adult: '成人場景', adult_person: '成人的人物',
+}
+export const sectionName = (section: string): string => SECTION_NAMES[section] ?? section
+
+/** 這一組改過哪幾類（左欄的記號）：文風、共用的提示詞、世界書、生圖。任務另外照鍵算。 */
+export function changedCats(set: Promptset): Set<TreeCat> {
+  const has = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : typeof v === 'object' && v !== null ? Object.keys(v).length > 0 : v !== undefined && v !== null)
+  const out = new Set<TreeCat>()
+  if (has(set.styles)) out.add('style')
+  if ([set.hard, set.shared, set.vars, set.custom, set.regex, set.imported].some(has) || set.clean !== undefined) out.add('shared')
+  if (has(set.lore)) out.add('lore')
+  if (has(set.image)) out.add('image')
+  return out
+}
+
 // ---- 共用的提示詞頁的分頁 ----
 export type SharedSub = 'hard' | 'style' | 'blocks' | 'custom' | 'regex' | 'st'
 export const SHARED_SUBS: Array<[SharedSub, string]> = [['hard', '硬規則'], ['style', '文風'], ['blocks', '共用區塊'], ['custom', '自訂條目'], ['regex', '正則與輸出清理'], ['st', '酒館預設']]
 
 export type Cat = 'task' | 'chains' | 'shared' | 'lore' | 'image' | 'route' | 'usage' | 'log'
 export const CAT_NAMES: Array<[Cat, string]> = [['task', '任務'], ['chains', '任務鏈'], ['shared', '共用的提示詞'], ['lore', '世界書'], ['image', '生圖'], ['route', '模型與路由'], ['usage', '用量'], ['log', '紀錄與回報']]
+
+/** 左欄的一列：文風是「共用的提示詞」的一頁，單獨放一列 */
+export type TreeCat = Exclude<Cat, 'task'> | 'style'
+export const TREE_NAMES: Record<TreeCat, string> = { ...(Object.fromEntries(CAT_NAMES) as Record<Cat, string>), style: '文風' }
+/** 平常看得到的，與收在「進階」裡的 */
+export const TREE_TOP: readonly TreeCat[] = ['route', 'lore']
+export const TREE_MORE: readonly TreeCat[] = ['shared', 'chains', 'image', 'usage', 'log']
 
 /** 檢查的一條點下去要跳到哪裡（頁、任務、分頁，與要捲到的那一段的 DOM id）。 */
 export interface Jump { cat: Cat | 'compare'; key?: string; sub?: SharedSub; focus?: string; side?: 'preview' | 'vars' | 'check' }

@@ -97,7 +97,8 @@
         "label": "件數",
         "help": "至少幾件；沒寫是 1。"
       }
-    }
+    },
+    "text": {"type": "string", "x-cpp": {"label": "不成立時的一句", "help": "「不能用」的原因；沒寫照預設的一句。"}}
   },
   "required": [],
   "examples": [
@@ -118,5 +119,7 @@
         "banned"
       ]
     }
-  ]
+  ],
+  "common": 5,
+  "layout": {"common": ["id", "tag", "legal", "min"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

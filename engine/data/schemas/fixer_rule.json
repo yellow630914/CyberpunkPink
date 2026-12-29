@@ -6,7 +6,19 @@
     "group": "規則表",
     "label": "中間人規則",
     "edit": "form",
-    "order": 27
+    "order": 27,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "pay_cred", "pay_favor", "haggle_dc_base", "scout_minutes", "intel_per_grade", "aux_max"],
+      "more": [
+        { "label": "交涉", "keys": ["haggle_success", "haggle_critical", "hostility_cred", "hostile_budget", "hostile_alert"] },
+        { "label": "踩點", "keys": ["scout_dc_base", "scout_dc_per_grade", "scout_hard_from", "scout_hard_plus", "scout_alert"] },
+        { "label": "街頭信譽", "keys": ["rating_bonus", "rep_same", "rep_higher", "rep_lower", "rep_top", "rep_failed", "rep_abandon", "rep_abandon_early"] },
+        { "label": "借人與分紅", "keys": ["borrow_base", "borrow_mult", "fee_cap", "boss_shares", "bond_dc_base", "bond_affinity_step", "bond_loyalty", "trip_affinity", "trip_loyalty", "favor_done", "favor_top"] },
+        { "label": "內海與輿論", "keys": ["trace_start", "net_layers", "net_branch_skills", "opinion"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -442,7 +454,8 @@
             "pattern": "\\S",
             "enum": [
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"core": "核心"}}
           },
           "x-cpp": {
             "label": "1"
@@ -458,7 +471,8 @@
               "staff",
               "control",
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"guest": "訪客層", "staff": "員工層", "control": "控制層", "core": "核心"}}
           },
           "x-cpp": {
             "label": "2"
@@ -474,7 +488,8 @@
               "staff",
               "control",
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"guest": "訪客層", "staff": "員工層", "control": "控制層", "core": "核心"}}
           },
           "x-cpp": {
             "label": "3"
@@ -490,7 +505,8 @@
               "staff",
               "control",
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"guest": "訪客層", "staff": "員工層", "control": "控制層", "core": "核心"}}
           },
           "x-cpp": {
             "label": "4"
@@ -820,7 +836,13 @@
         }
       },
       "x-cpp": {
-        "label": "opinion"
+        "label": "opinion",
+        "layout": {
+          "common": ["strength", "rounds", "presets", "kind_scores", "kind_types"],
+          "more": [
+            { "label": "其他", "keys": ["large_plus", "short_minus", "strength_min", "strength_max", "short_rounds", "scout_open", "stream_goals"] }
+          ]
+        }
       }
     }
   },

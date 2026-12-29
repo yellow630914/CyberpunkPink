@@ -835,8 +835,8 @@ const standAt = (g: TG, block: string, fac: string) => { g.commit(arrive(g.k, g.
 const stockIds = (g: TG, shop: string) => stockOf(g.k, g.state, shop).map((r) => r.item).sort()
 
 describe('M7-economy-gaps 七：規則與格式（1672）', () => {
-  it('預設值：黑市（浮動 0.3、收贓 0.3、信譽一階、好感 20、IV 級一半、帶路用小人情）、月台市（×1.5、人情 300／1,500）、長期折扣（親密度 40、5%／10%、30 分鐘）、六個洗錢據點（0ik：多一個緋櫻銀行網內分行的兌換窗口）', () => {
-    expect(DEFAULT_TRADE_RULES.black).toEqual({ fluctuate: 0.3, fence_ratio: 0.3, rep_min: 1, favor_min: 20, named_share: 0.5, escort: { size: 'small' } })
+  it('預設值：黑市（浮動 0.3、收贓 0.5、信譽一階、好感 20、IV 級一半、帶路用小人情）、月台市（×1.5、人情 300／1,500）、長期折扣（親密度 40、5%／10%、30 分鐘）、六個洗錢據點（0ik：多一個緋櫻銀行網內分行的兌換窗口）', () => {
+    expect(DEFAULT_TRADE_RULES.black).toEqual({ fluctuate: 0.3, fence_ratio: 0.5, rep_min: 1, favor_min: 20, named_share: 0.5, escort: { size: 'small' } })
     expect(DEFAULT_TRADE_RULES.platform).toEqual({ cash_mult: 1.5, favor_small: 300, favor_mid: 1500 })
     expect(DEFAULT_TRADE_RULES.long).toEqual({ affinity_min: 40, success: 0.05, critical: 0.1, minutes: 30 })
     expect(Object.keys(DEFAULT_TRADE_RULES.launder).sort()).toEqual(['avenue_bank', 'doujin_market', 'fortune_ship', 'own_shop', 'pier_stall', 'street42'])
@@ -1001,7 +1001,7 @@ describe('M7-economy-gaps 七：黑市看得到什麼、浮動、收贓（1674�
     expect(quote(flat.k, flat.state, 's_black', 'i_pistol', 'buy').steps.some((s) => s.id === 'black_swing')).toBe(false)
   })
 
-  it('收贓：違禁品、有授權鎖的、別人登記過的、剛拆下來的都收，價錢是目錄價 × 0.3（再乘浮動）、不看一般的 buys、不算收購遞減；普通的東西照一般收購比例', () => {
+  it('收贓：違禁品、有授權鎖的、別人登記過的、剛拆下來的都收，價錢是目錄價 × 0.5（再乘浮動）、不看一般的 buys、不算收購遞減；普通的東西照一般收購比例', () => {
     const g = makeTrade()
     setRep(g, 55)
     setM(g, 'favor', 'f_alpha', 50)
@@ -1013,7 +1013,7 @@ describe('M7-economy-gaps 七：黑市看得到什麼、浮動、收贓（1674�
     const swing = swingMult(g.k, g.state, entry, 'i_hot')
     const qh = quote(g.k, g.state, 's_black', 'i_hot', 'sell')
     expect(qh.steps.map((s) => s.id)).toEqual(['catalog', 'fence', 'black_swing'].filter((id) => id !== 'black_swing' || swing !== 1))
-    expect(qh.price).toBe(Math.round(Math.round(400 * 0.3) * swing))
+    expect(qh.price).toBe(Math.round(Math.round(400 * 0.5) * swing))
     const plain = quote(g.k, g.state, 's_black', 'i_pistol', 'sell')
     expect(plain.steps.some((s) => s.id === 'fence')).toBe(false)
     expect(plain.steps.some((s) => s.id === 'ratio')).toBe(true)

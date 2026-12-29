@@ -6,7 +6,18 @@
     "group": "區與街區",
     "label": "區",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "grade", "blocks", "factions", "summary", "look", "rulers"],
+      "more": [
+        { "label": "描述（給 AI 看的）", "keys": ["customs", "street", "landmarks"] },
+        { "label": "走路與地圖", "keys": ["step_minutes", "map_x", "map_y"] },
+        { "label": "物價與治安", "keys": ["price_mult", "security", "mods"] },
+        { "label": "其他", "keys": ["style", "net"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -57,7 +68,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"label": "一筆", "ref": "block"}
       },
       "minItems": 1,
       "x-cpp": {
@@ -70,7 +82,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"label": "一筆", "ref": "faction"}
       },
       "x-cpp": {
         "label": "勢力",
@@ -150,7 +163,8 @@
                 },
                 "x-cpp": {
                   "label": "事件類型",
-                  "order": 2
+                  "order": 2,
+                  "extra": {"favor": "人情", "trouble": "麻煩", "opportunity": "機會", "rumor": "傳聞", "trade": "買賣", "desire": "慾望"}
                 }
               },
               "tags": {
@@ -247,7 +261,8 @@
                     "intellect",
                     "resolve",
                     "charm"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}}
                 },
                 "x-cpp": {
                   "label": "屬性",
@@ -259,7 +274,8 @@
                 "minItems": 1,
                 "items": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "\\S",
+                  "x-cpp": {"extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區"}}
                 },
                 "x-cpp": {
                   "label": "檢定標籤",
@@ -359,8 +375,9 @@
           "x-cpp": {
             "label": "類別的行情",
             "widget": "json",
-            "help": "{ 貿易類別: 倍率 }：買與賣都乘（不收 $變數）。",
-            "order": 9
+            "help": "買與賣都乘（不收 $變數）。",
+            "order": 9,
+            "keys": {"labels": {"food": "食物", "daily": "日用", "medicine": "藥", "ammo": "彈藥", "weapon": "武器", "apparel": "護甲與服裝", "mech": "機械義體與零件", "bio": "生體件", "electronics": "電子", "fuel": "燃料", "luxury": "奢侈品", "material": "素材與帶子", "furniture": "家具", "adult": "成人道具"}}
           }
         },
         "goods": {
@@ -388,7 +405,8 @@
                     "register",
                     "permit",
                     "banned"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}}
                 },
                 "x-cpp": {
                   "label": "合法性",
@@ -426,7 +444,8 @@
                     "blueprint",
                     "cargo",
                     "misc"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"weapon": "武器", "armor": "護甲", "clothing": "服裝", "accessory": "飾品", "consumable": "消耗品", "drug": "藥", "ammo": "彈藥", "tool": "工具", "part": "零件", "blueprint": "設計圖", "cargo": "貨物", "misc": "雜物"}}
                 },
                 "x-cpp": {
                   "label": "物品類別",
@@ -470,7 +489,13 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "常駐修正",
-        "help": "這一區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。沒有就不寫，不能寫空的。"
+        "help": "這一區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。沒有就不寫，不能寫空的。",
+        "layout": {
+          "common": ["events", "checks", "trade", "goods", "work_mult"],
+          "more": [
+            { "label": "其他", "keys": ["fame_mult", "live_audience", "reach_mult", "angel_bill", "travel_mult", "scan"] }
+          ]
+        }
       }
     },
     "net": {

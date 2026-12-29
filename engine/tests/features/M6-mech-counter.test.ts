@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { BattleInput, BattleRun, BattleTarget, BattleUnit, ContentPack } from '../../src'
-import { BattleBlocked, battleAct, battleOptions, beginTurn, hullBlock, performAction, pickProblems, startRound } from '../../src'
+import { BattleBlocked, aiStep, battleAct, battleOptions, beginTurn, hullBlock, performAction, pickProblems, startRound } from '../../src'
 import { advance } from '../../src/core/battle/turn'
 import { combatFeature } from '../../src/features/combat'
 import { enemiesFeature } from '../../src/features/enemies'
@@ -754,4 +754,22 @@ describe('程式的界線', () => {
     expect(importsOf(src('mech/counter.ts')).some((f) => /hack|commission/.test(f))).toBe(false)
     expect(bare(src('mech/counter.ts'))).not.toMatch(/ext\.hack|state\.ext/)
   })
+})
+
+// ---- 不變式 5127：自動戰鬥（v0.1.9 H2；dev/work/v019-plan.md） ----
+it.each([['mech_link', 'en_valk'], ['mech_link', 'en_paladin'], ['mech_lock_gun', 'en_sword']])('不變式 5127：程式替玩家打時，%s 對 %s 要選的東西自己補上，不會被擋下來卡住', (slot, id) => {
+  const a = world([id], { allies: [hacker({ weapon: null, weapons: [], ext: { ...HACKER.ext, deck: { ...HACKER.ext.deck, slots: [slot] } } })] })
+  const run = a.run()
+  startMech(a, a.foe(1))
+  a.k.battle.actionsFor('meat')
+  let used = false
+  for (let i = 0; i < 12 && !used; i++) {
+    const u = run.unit('a1')
+    rich(u)
+    u.pools.ram!.now = 60
+    a.battle.aiSteps = 0
+    aiStep(run, u)
+    used = run.beats.some((b) => (b.data as Rec | undefined)?.hack === slot)
+  }
+  expect(used).toBe(true)
 })

@@ -88,7 +88,9 @@
         "edit": { "enum": ["form", "json", "readonly", "hidden"] },
         "prefix": { "type": "string", "pattern": "^[a-z][a-z0-9]*_$", "description": "id 的前綴，例 vh_" },
         "title": { "type": "string", "minLength": 1, "description": "清單上顯示哪一欄；沒寫是 name" },
-        "order": { "type": "number" }
+        "order": { "type": "number" },
+        "tier": { "enum": ["common", "advanced"], "description": "common 平常就列；advanced 收進「進階」（規則表全部是）" },
+        "layout": { "$ref": "#/$defs/layout" }
       },
       "required": ["category", "group", "label", "edit", "order"],
       "additionalProperties": false
@@ -117,8 +119,56 @@
         "onlyWhen": { "$ref": "#/$defs/when", "description": "只在條件成立時寫：條件不成立時寫了算錯，表單把它藏起來" },
         "desc": { "type": "boolean", "description": "這一欄是描述欄位（給 AI 的事實；DATA 1.4 節、M7-context-core）：世界編輯器放在「描述（給 AI 看的）」一組。要和程式登記的描述欄位（k.prompts.desc）一樣" },
         "suggest": { "type": "integer", "minimum": 1, "description": "建議字數（編輯器提醒，不擋；list 的是每一句）。描述欄位的上限也只提醒（以程式登記的 DescField.max 為準）；maxLength 寫硬上限 4000（DESC_HARD_MAX；list 寫在 items.maxLength），超過才算載入錯誤、只丟那一欄" },
-        "listSuggest": { "type": "integer", "minimum": 1, "description": "陣列的描述欄位（台詞、認識的人）的建議筆數（編輯器提醒「N／建議 K 句」，不擋；M7-engine-followups-6）。要和程式登記的 DescField.list.suggest 一樣；句數的上限照舊只在程式登記（DescField.list.max），不寫 maxItems" }
+        "listSuggest": { "type": "integer", "minimum": 1, "description": "陣列的描述欄位（台詞、認識的人）的建議筆數（編輯器提醒「N／建議 K 句」，不擋；M7-engine-followups-6）。要和程式登記的 DescField.list.suggest 一樣；句數的上限照舊只在程式登記（DescField.list.max），不寫 maxItems" },
+        "layout": { "$ref": "#/$defs/layout" },
+        "keys": {
+          "type": "object",
+          "description": "名字對到一個值的物件（additionalProperties 是一格）的名字怎麼來：ref 是哪幾種內容的 id，labels 是固定的幾個名字與中文。只給表單選用，不多擋",
+          "properties": {
+            "ref": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }] },
+            "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+            "values": {
+              "type": "object",
+              "description": "值是什麼看名字的：名字 → 那個值引用哪一種（ref）、有哪些已知的字（extra）",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "ref": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }] },
+                  "extra": { "type": "object", "additionalProperties": { "type": "string" } }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "check": { "enum": ["tuple", "object"], "description": "這一格是檢定：表單給基本功、屬性、難度三格。tuple 是 [基本功, 屬性, 難度]，object 是 { skill, attr, dc }" },
+        "extra": { "type": "object", "additionalProperties": { "type": "string" }, "description": "配 ref：不在內容裡也可以寫的值與名字（例：沒有勢力的 none）；選單列得出來，不算查不到。不配 ref（寫字的格子）：已知的字與名字，沒列的照收、照原字顯示" },
+        "cond": { "enum": ["story", "one", "list", "either", "flags", "gate"], "description": "這一格是條件：表單先選種類再填格子。one 一個條件、list 一串、either 一個或一串；flags、gate 另收 { flags, flags_any, flags_none }，gate 再收 relation_event。用 cpp:requires 的不寫（照 dialect）" },
+        "late": { "enum": [true], "description": "配 lenient：validate 沒擋，但載入之後還會查，寫錯那一筆照樣進不了遊戲；表單不標「只提醒」" }
       },
+      "additionalProperties": false
+    },
+    "layout": {
+      "type": "object",
+      "description": "一格物件的欄位怎麼分：common 一開始就看得到，其餘在 more 的某一組；每一個欄位剛好出現一次",
+      "properties": {
+        "common": { "$ref": "#/$defs/names" },
+        "more": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "when": { "$ref": "#/$defs/when", "description": "選了哪一種才用得到：成立時和常用欄位一起攤開。只管顯示，不成立時寫了不算錯" },
+              "keys": { "$ref": "#/$defs/names" }
+            },
+            "required": ["label", "keys"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["common", "more"],
       "additionalProperties": false
     },
     "when": {

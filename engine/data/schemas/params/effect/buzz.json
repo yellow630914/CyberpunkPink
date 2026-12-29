@@ -134,5 +134,11 @@
       "npc": "npc_lian",
       "heat": 1
     }
-  ]
+  ],
+  "layout": {
+    "common": ["text", "npc", "faction", "pc", "heat", "district"],
+    "more": [
+      { "label": "其他", "keys": ["fake", "adult", "tags", "ref", "from", "asked"] }
+    ]
+  }
 }

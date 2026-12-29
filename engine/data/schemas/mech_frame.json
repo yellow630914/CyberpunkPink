@@ -6,7 +6,16 @@
     "group": "構裝與快駭",
     "label": "機甲骨架",
     "edit": "form",
-    "order": 84
+    "order": 84,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "grade", "durability", "armor_bonus", "ap_bonus", "duration", "hardpoints", "backlash"],
+      "more": [
+        { "label": "價錢與牌子", "keys": ["price", "frame_price", "brand", "legal", "repair_coef"] },
+        { "label": "其他", "keys": ["kind", "sync_cap", "series", "stock", "traits", "links"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "additionalProperties": false,
@@ -52,9 +61,10 @@
       "type": "string",
       "x-cpp": {
         "label": "牌子",
-        "help": "牌子的 id；引擎收下、不查。",
         "lenient": "validate 收下 brand、不查值。",
-        "order": 4
+        "order": 4,
+        "ref": "faction",
+        "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"}
       }
     },
     "grade": {

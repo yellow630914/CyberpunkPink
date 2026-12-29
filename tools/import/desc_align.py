@@ -33,7 +33,7 @@ SWAPS: list[tuple[str, str, str, str, str]] = [
     ('blueprint', 'wpn_homemade_neural_gun_v1', '做工粗，偶爾會卡彈。', '做工粗。', '沒有卡彈機制'),
     ('blueprint', 'wpn_homemade_neural_gun_v2', '做工粗，偶爾會卡彈。', '做工粗。', '沒有卡彈機制'),
     # ---- 工單 0mg（dev/reports/verify/V-C10.md；每一筆註解是條目編號） ----
-    ('item', 'it_fake_id', '一次性／淺層／深層', '用來冒充別人的一份假身分。', 'C10-010：效果欄的內部分級不是說明'),
+    ('item', 'it_fake_id', '淺層的假身分', '用來冒充別人的一份假身分。', 'C10-010：效果欄的內部分級不是說明'),
     ('item', 'acc_guild_bronze_badge', '只賣給公會的人。', '', 'C10-011：服飾店抽得到'),
     ('item', 'acc_tokkou_armband', '只有特攻姬認的人拿得到。', '', 'C10-011：服飾店抽得到'),
     ('item', 'it_toy_tentacle_gel', '每週營養劑 20', '每次用出花營養劑 20', 'C10-012：mount.upkeep_per_use 每用出一次收一次'),

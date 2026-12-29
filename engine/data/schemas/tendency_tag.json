@@ -6,7 +6,8 @@
     "group": "稱呼與傾向的選項",
     "label": "傾向標籤",
     "edit": "form",
-    "order": 170
+    "order": 170,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

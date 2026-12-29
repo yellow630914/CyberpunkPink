@@ -7,7 +7,7 @@ import commissionScreen from '../../src/screens/CommissionScreen.vue?raw'
 import guidesSrc from '../../src/lib/useGuides.ts?raw'
 import mainScreen from '../../src/screens/MainScreen.vue?raw'
 import unsaved from '../../src/components/editor/UnsavedConfirm.vue?raw'
-import design from '../../src/components/editor/QuestDesignPanel.vue?raw'
+import editorScreen from '../../src/screens/WorldEditorScreen.vue?raw'
 import saveDialog from '../../src/dialogs/SaveDialog.vue?raw'
 import settingsDialog from '../../src/dialogs/SettingsDialog.vue?raw'
 import titleScreen from '../../src/screens/TitleScreen.vue?raw'
@@ -45,9 +45,9 @@ describe('0lc-D 其餘項（原始碼）', () => {
   it('4284 右欄只在他身上有事可做時才叫玩家點他', () => {
     expect(mainScreen).toMatch(/const hostActs = e\.people\.nearby\(\)\.near\.some\(p => p\.id === c\.host\.id\)/)
   })
-  it('4285 放進編輯器的確認出現時捲到看得見', () => {
-    expect(unsaved).toContain('scrollIntoView')
-    expect(design).toContain('<UnsavedConfirm reveal />')
+  it('4285 放進編輯器的確認一定看得見：畫面層的浮層，不在會捲走的面板裡（v0.1.9 E1）', () => {
+    expect(unsaved).toContain('<Overlay v-if="host && ed.asking"')
+    expect(editorScreen).toContain('<UnsavedConfirm host />')
   })
   it('4286 存檔框、設定的角色名讀引擎的主角（標題畫面的那張卡拿掉了，使用者 2026-12-20）', () => {
     for (const src of [saveDialog, settingsDialog]) expect(src).toContain('eng.pc?.name')

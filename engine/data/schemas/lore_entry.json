@@ -6,7 +6,15 @@
     "group": "世界書",
     "label": "世界書條目",
     "edit": "form",
-    "order": 300
+    "order": 300,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "key", "content", "comment", "constant"],
+      "more": [
+        { "label": "其他", "keys": ["keysecondary", "order", "disable", "extensions"] },
+        { "label": "編號", "keys": ["id", "uid"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -171,7 +179,8 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "x-cpp": {"label": "一筆", "ref": "district"}
               },
               "x-cpp": {
                 "label": "區",

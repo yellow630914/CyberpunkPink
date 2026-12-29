@@ -6,7 +6,8 @@
     "group": "子網的節點與主題",
     "label": "設施類型",
     "edit": "form",
-    "order": 31
+    "order": 31,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

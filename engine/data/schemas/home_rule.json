@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "住處規則",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "upgrades", "limits", "uses", "tiers", "slots_default"],
+      "more": [
+        { "label": "買賣與房租", "keys": ["buy_weeks", "fee_ratio", "sell_ratio", "deposit_weeks", "lock_weeks", "rent_order", "rent_creditor"] },
+        { "label": "搬家與安全屋", "keys": ["move_self_hours", "move_hired_hours", "move_hired_each", "safe_max", "conceal_max", "fake_id_conceal"] },
+        { "label": "舒適", "keys": ["set_size", "set_bonus", "crowd_each", "bedroom_bonus"] },
+        { "label": "其他", "keys": ["store_bonus", "hidden_slots", "people", "shop"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -369,7 +380,8 @@
                 "decor",
                 "charger",
                 "tank"
-              ]
+              ],
+              "x-cpp": {"labels": {"bed": "床", "workbench": "工作台", "surgery": "手術台", "netpod": "潛艙", "stream": "直播間", "storage": "倉庫", "safe": "保險櫃", "restraint": "拘束架", "mechrack": "機甲架", "kitchen": "廚房", "seat": "座位", "decor": "擺設", "charger": "充電座", "tank": "養護槽"}}
             },
             "x-cpp": {
               "label": "家具的功能",
@@ -384,7 +396,8 @@
             ],
             "x-cpp": {
               "label": "房間要有這個旗標",
-              "help": "房間要有這個旗標（garage）"
+              "help": "房間要有這個旗標（garage）",
+              "labels": {"garage": "車庫"}
             }
           },
           "need": {
@@ -990,7 +1003,16 @@
       },
       "x-cpp": {
         "label": "people",
-        "help": "住戶、家務、訪客、上門（M5-home-people）"
+        "help": "住戶、家務、訪客、上門（M5-home-people）",
+        "layout": {
+          "common": ["lodge_level", "cohabit_level", "cohabit_affinity", "ask_affinity", "bring_dc", "visit_hours"],
+          "more": [
+            { "label": "留宿與同居", "keys": ["lodge_loyalty", "lodge_leave", "lodge_week", "cohabit_dc", "cohabit_step", "cohabit_lover", "cohabit_leave", "cohabit_ask_off", "cohabit_day", "cohabit_week_max", "cohabit_comfort", "warm_check", "fed_hp"] },
+            { "label": "做家務與帶人回來", "keys": ["guest_affinity", "ask_dc", "ask_per", "bring_per", "bring_style"] },
+            { "label": "訪客", "keys": ["visit_gain", "visit_comfort_tier", "visit_comfort_bonus", "visit_base", "visit_conceal", "visit_double", "visit_expose_mult", "visit_expose_clear", "dropin_affinity", "dropin_pct"] },
+            { "label": "闖空門與看門", "keys": ["burgle_n", "burgle_dc", "burgle_watch", "burgle_bonus", "guard_favor", "hack_pct", "reflash_cost", "debt_arrears"] }
+          ]
+        }
       }
     },
     "shop": {
@@ -1211,7 +1233,13 @@
       },
       "x-cpp": {
         "label": "三級一樓選的店面種類",
-        "help": "三級一樓選的店面種類（升級時選的；開店的時候照它，shop.open 可以改選；M5-shop）"
+        "help": "三級一樓選的店面種類（升級時選的；開店的時候照它，shop.open 可以改選；M5-shop）",
+        "layout": {
+          "common": ["upkeep", "dc", "mult", "shift_hours", "stage_mult"],
+          "more": [
+            { "label": "其他", "keys": ["shift_bonus", "shift_bonus_max", "hours", "resident_extra", "degree_reward", "hired_bonus", "franchise_cut", "black_clinic", "partner_affinity"] }
+          ]
+        }
       }
     },
     "rent_creditor": {

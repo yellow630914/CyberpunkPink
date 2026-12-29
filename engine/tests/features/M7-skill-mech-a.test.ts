@@ -657,7 +657,7 @@ describe('2600 when.other_tag、other_attacked_me、turn_use（K11、K12、K14�
     expect(whenBlocks(run, u, { other_tag: 'lace:' }, a.foe(1))).toEqual([])
     expect(whenBlocks(run, u, { other_tag: ['lace:white', 'lace:pink'] }, a.foe(1))).toEqual([])
     expect(whenBlocks(run, u, { other_tag: 'lace:white' }, a.foe(1))).toHaveLength(1)
-    expect(whenBlocks(run, u, { other_tag: 'lace:' }, a.foe(2))).toEqual(['對手要帶著「lace:」標籤才能用。'])
+    expect(whenBlocks(run, u, { other_tag: 'lace:' }, a.foe(2))).toEqual(['對手要是蕾絲才能用。'])
     expect(sum(run.mods('damage', u, a.foe(1)))).toBe(1)
     expect(sum(run.mods('damage', u, a.foe(2)))).toBe(0)
   })

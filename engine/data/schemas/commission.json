@@ -6,7 +6,18 @@
     "group": "委託副本",
     "label": "委託副本",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "main", "scale", "grade", "target_faction", "district", "stages", "links"],
+      "more": [
+        { "label": "誰委託的", "keys": ["employer", "client", "who", "target"] },
+        { "label": "條件與報酬", "keys": ["conditions", "advance", "modifiers", "mod_fx"] },
+        { "label": "輸了與輿論", "keys": ["defeat_event", "opinion_setup", "stream_goals"] },
+        { "label": "其他", "keys": ["place", "series"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -33,7 +44,8 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "類型",
-        "help": "類型的 id（commission_type 的 id；暗殺、竊密……）。"
+        "help": "類型的 id（commission_type 的 id；暗殺、竊密……）。",
+        "ref": "commission_type"
       }
     },
     "main": {
@@ -106,7 +118,8 @@
       "x-cpp": {
         "label": "目標勢力",
         "help": "勢力的 id（沒有目標寫 none）。",
-        "ref": "faction"
+        "ref": "faction",
+        "extra": {"none": "沒有勢力"}
       }
     },
     "district": {
@@ -140,14 +153,16 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "委託人",
-        "help": "id（字串）。"
+        "help": "id（字串）。",
+        "ref": ["fixer", "npc", "faction"]
       }
     },
     "conditions": {
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"extra": {"no_kill": "不准動實彈", "no_trace": "不准留痕跡", "no_exposure": "不准曝光", "alive": "要活的、要完好", "intact": "東西要完整", "no_collateral": "不准傷到旁人", "make_it_public": "要做給人看", "no_copy": "不准留副本", "on_record": "全程錄下來", "client_rules": "照客人的規矩", "imprint_untouched": "不准傷到那片印記", "bs_unaltered": "不在黑泉的人面前顯露改造"}}
       },
       "x-cpp": {
         "label": "條件",
@@ -167,7 +182,7 @@
       "type": "object",
       "properties": {
         "pct": { "type": "integer", "minimum": 0, "maximum": 100, "x-cpp": { "label": "預付（%）", "help": "任務線內嵌的委託接下時預付的比例（預設 30）。" } },
-        "flags": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 }, "x-cpp": { "label": "旗標的預付", "help": "{ 任務線旗標: 預付 % }：旗標成立時用它（多個取最大）。" } }
+        "flags": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 }, "x-cpp": { "label": "旗標的預付", "help": "旗標成立時用它（多個取最大）。" } }
       },
       "required": ["pct"],
       "additionalProperties": false,
@@ -376,7 +391,15 @@
             "additionalProperties": false,
             "x-cpp": {
               "label": "連動的效果",
-              "help": "只收下面這些鍵。"
+              "help": "只收下面這些鍵。",
+              "layout": {
+                "common": ["stage", "foes_minus", "skip_explore", "alert_start", "trace_start"],
+                "more": [
+                  { "label": "遭遇", "keys": ["encounter_half", "near_core"] },
+                  { "label": "警戒與追蹤", "keys": ["alert_frozen", "trace_half"] },
+                  { "label": "入口", "keys": ["gate_open", "lace_down", "controls"] }
+                ]
+              }
             }
           },
           "major_only": {
@@ -398,7 +421,8 @@
       },
       "x-cpp": {
         "label": "連動",
-        "help": "{ 連動的 id: { type, name, effect? } }；沒有連動就寫空物件。"
+        "help": "沒有連動就寫空物件。",
+        "keys": {"ref": "commission_link", "labels": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}}
       }
     },
     "modifiers": {
@@ -470,7 +494,9 @@
                 "pattern": "\\S",
                 "x-cpp": {
                   "label": "連動",
-                  "help": "links 的鍵，或 op_major、op_minor、op_lost。"
+                  "help": "links 的鍵，或 op_major、op_minor、op_lost。",
+                  "ref": "commission_link",
+                  "extra": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}
                 }
               },
               "stage": {
@@ -528,7 +554,7 @@
                       "wall": "牆報",
                       "whisper": "街上的耳語",
                       "relay": "地下轉播站",
-                      "murmur": "街上的耳語（whisper 的別名）"
+                      "murmur": "街上的耳語（舊寫法）"
                     }
                   }
                 },
@@ -611,7 +637,7 @@
                       "wall": "牆報",
                       "whisper": "街上的耳語",
                       "relay": "地下轉播站",
-                      "murmur": "街上的耳語（whisper 的別名）"
+                      "murmur": "街上的耳語（舊寫法）"
                     }
                   }
                 },
@@ -633,7 +659,7 @@
                 },
                 "x-cpp": {
                   "label": "對手行動的花費",
-                  "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                  "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
                 }
               }
             },
@@ -644,7 +670,14 @@
             "x-cpp": {
               "label": "一筆",
               "help": "輿論開場的一列（核心 opinionOpenProblems；M7-engine-C）：至少寫一個加減。",
-              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。"
+              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。",
+              "layout": {
+                "common": ["link", "voice", "wind", "cells", "add_card"],
+                "more": [
+                  { "label": "對手", "keys": ["opponent_pr_first_round", "opponent_pr_per_round", "opponent_voice", "opponent_cells", "opponent_cost", "strength"] },
+                  { "label": "其他", "keys": ["stage"] }
+                ]
+              }
             }
           },
           "x-cpp": {
@@ -698,7 +731,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "勢力",
-            "ref": "faction"
+            "ref": "faction",
+            "extra": {"none": "沒有勢力"}
           }
         }
       },
@@ -719,8 +753,7 @@
           "series",
           "quest"
         ],
-        "help": "選填：這件委託屬於哪個系列（series 的 id；任務線內嵌的委託寫那條任務線的 id）。系列只是分組，不改變委託能不能出現。",
-        "widget": "text"
+        "help": "選填：這件委託屬於哪個系列（series 的 id；任務線內嵌的委託寫那條任務線的 id）。系列只是分組，不改變委託能不能出現。"
       }
     },
     "mod_fx": {
@@ -1031,7 +1064,7 @@
                       "wall": "牆報",
                       "whisper": "街上的耳語",
                       "relay": "地下轉播站",
-                      "murmur": "街上的耳語（whisper 的別名）"
+                      "murmur": "街上的耳語（舊寫法）"
                     }
                   }
                 },
@@ -1114,7 +1147,7 @@
                       "wall": "牆報",
                       "whisper": "街上的耳語",
                       "relay": "地下轉播站",
-                      "murmur": "街上的耳語（whisper 的別名）"
+                      "murmur": "街上的耳語（舊寫法）"
                     }
                   }
                 },
@@ -1136,7 +1169,7 @@
                 },
                 "x-cpp": {
                   "label": "對手行動的花費",
-                  "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                  "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
                 }
               }
             },
@@ -1152,7 +1185,15 @@
         ],
         "additionalProperties": false,
         "x-cpp": {
-          "label": "一個詞條的效果"
+          "label": "一個詞條的效果",
+          "layout": {
+            "common": ["id", "stage", "checks", "alert_start", "foes_minus"],
+            "more": [
+              { "label": "遭遇", "keys": ["extra_encounter", "reinforce", "attack"] },
+              { "label": "警戒與追蹤", "keys": ["alert_rise", "trace_start", "trace_rise"] },
+              { "label": "輿論", "keys": ["opinion"] }
+            ]
+          }
         }
       },
       "x-cpp": {
@@ -1227,7 +1268,9 @@
               "basic": "absent",
               "scouted": "absent",
               "cash": "absent"
-            }
+            },
+            "ref": "commission_link",
+            "extra": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}
           }
         },
         "scouted": {
@@ -1293,7 +1336,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "x-cpp": {"extra": {"doujin": "同人圈", "tape": "帶子街", "fanclub": "應援圈", "sakura": "緋櫻映畫", "kaleido": "萬華鏡", "nightingale": "夜鶯直播", "wall": "牆報", "whisper": "街上的耳語", "relay": "地下轉播站", "murmur": "街上的耳語（舊寫法）"}}
           },
           "x-cpp": {
             "label": "多佔的格子",
@@ -1382,7 +1426,8 @@
               "kind": [
                 "scene"
               ]
-            }
+            },
+            "extra": {"info": "套話", "please": "取悅", "obey": "讓對方聽話", "stall": "拖住對方", "footage": "拿素材"}
           }
         },
         "nature": {
@@ -1390,7 +1435,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "場景的性質",
-            "help": "mutual、trade、work、contract、forced。"
+            "help": "mutual、trade、work、contract、forced。",
+            "extra": {"mutual": "兩情相悅", "trade": "交易", "work": "工作", "contract": "契約", "forced": "被迫", "captive": "俘虜"}
           }
         },
         "alt": {
@@ -1482,7 +1528,7 @@
           },
           "x-cpp": {
             "label": "整筆或蓋上去的欄位",
-            "help": "{ id, strength?, named? }；整筆寫要有 actions（原樣帶過去）。"
+            "help": "整筆寫要有 actions（原樣帶過去）。"
           }
         }
       ],
@@ -1500,7 +1546,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "路的 id",
-            "help": "同一面裡不能重複。"
+            "help": "同一面裡不能重複。",
+            "extra": {"assault": "正面強攻", "stealth": "潛進去", "talk": "交涉"}
           }
         },
         "kind": {
@@ -1667,7 +1714,9 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "做完給的連動",
-            "help": "links 的鍵。"
+            "help": "links 的鍵。",
+            "ref": "commission_link",
+            "extra": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}
           }
         },
         "record": {
@@ -1685,7 +1734,14 @@
         "encounter"
       ],
       "x-cpp": {
-        "label": "現實面"
+        "label": "現實面",
+        "layout": {
+          "common": ["map", "branches", "encounter", "goal", "gives"],
+          "more": [
+            { "label": "遭遇的細節", "keys": ["encounter_who", "encounter_name", "encounter_why", "post"] },
+            { "label": "其他", "keys": ["sheet", "record"] }
+          ]
+        }
       }
     },
     "branch_net": {
@@ -1696,7 +1752,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "路的 id",
-            "help": "同一面裡不能重複。"
+            "help": "同一面裡不能重複。",
+            "extra": {"assault": "正面強攻", "stealth": "潛進去", "talk": "交涉"}
           }
         },
         "kind": {
@@ -1857,7 +1914,9 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "被哪個連動鎖住",
-            "help": "隔離區：沒拿到這個連動時這一面列著但選不了；要有某個更早的階段會給它。"
+            "help": "隔離區：沒拿到這個連動時這一面列著但選不了；要有某個更早的階段會給它。",
+            "ref": "commission_link",
+            "extra": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}
           }
         },
         "branches": {
@@ -1920,7 +1979,9 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "做完給的連動",
-            "help": "links 的鍵。"
+            "help": "links 的鍵。",
+            "ref": "commission_link",
+            "extra": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}
           }
         },
         "record": {
@@ -1937,7 +1998,14 @@
         "branches"
       ],
       "x-cpp": {
-        "label": "內海面"
+        "label": "內海面",
+        "layout": {
+          "common": ["layer", "branches", "encounter", "objective", "goal", "gives"],
+          "more": [
+            { "label": "遭遇與設施", "keys": ["encounter_who", "facility", "controls"] },
+            { "label": "其他", "keys": ["lace", "locked_by", "record"] }
+          ]
+        }
       }
     },
     "branch_opinion": {
@@ -1948,7 +2016,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "路的 id",
-            "help": "同一面裡不能重複。"
+            "help": "同一面裡不能重複。",
+            "extra": {"assault": "正面強攻", "stealth": "潛進去", "talk": "交涉"}
           }
         },
         "kind": {
@@ -2071,7 +2140,9 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "做完給的連動",
-            "help": "links 的鍵。輿論面：小勝以上才給。"
+            "help": "links 的鍵。輿論面：小勝以上才給。",
+            "ref": "commission_link",
+            "extra": {"op_major": "輿論大勝", "op_minor": "輿論小勝", "op_lost": "輿論敗"}
           }
         },
         "record": {

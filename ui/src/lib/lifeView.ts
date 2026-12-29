@@ -293,7 +293,7 @@ export const ratePct = pctText
 
 /** 沒有第 3 層圖標的東西退回第 2 層：只是顯示用的對照（不是規則） */
 const CATEGORY_ICON: Record<string, string> = {
-  weapon: 'ic-carry_main', armor: 'ic-slot_armor', clothing: 'ic-slot_top', accessory: 'ic-acc_neck', consumable: 'ic-consumable', ammo: 'ic-consumable', tool: 'ic-tool', part: 'ic-cargo',
+  weapon: 'ic-carry_main', armor: 'ic-slot_armor', clothing: 'ic-slot_top', accessory: 'ic-acc_neck', consumable: 'ic-consumable', ammo: 'ic-ammo', tool: 'ic-tool', part: 'ic-cargo',
   blueprint: 'ic-tool', cargo: 'ic-cargo', toy: 'ic-fac_furniture', misc: 'ic-fac_furniture',
   // 背包另外有圖的幾類（gearView 的 iconOf），貨架照樣
   drug: 'ic-drug', skin: 'ic-skin', construct: 'ic-net_tool', quickhack: 'ic-net_tool', deck: 'ic-cw_brain',

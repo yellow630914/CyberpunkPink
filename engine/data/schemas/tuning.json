@@ -6,7 +6,15 @@
     "group": "構裝與快駭",
     "label": "調校",
     "edit": "form",
-    "order": 83
+    "order": 83,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "effects", "cons", "price"],
+      "more": [
+        { "label": "其他", "keys": ["requires", "tags", "flags", "scene", "target"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "additionalProperties": false,
@@ -99,8 +107,7 @@
           },
           "additionalProperties": false,
           "x-cpp": {
-            "label": "軸的最低等級",
-            "help": "{ 軸: 最低等級 }。"
+            "label": "軸的最低等級"
           }
         },
         "tag": {
@@ -197,8 +204,8 @@
           },
           "x-cpp": {
             "label": "敏感度",
-            "help": "{ 部位: 數字 }。",
-            "widget": "json"
+            "widget": "json",
+            "keys": {"labels": {"mouth": "口", "hand_l": "左手", "hand_r": "右手", "chest": "胸", "front": "私處", "back": "後庭", "legs": "腿足", "addon": "加裝", "toy": "道具", "tail": "尾", "tentacle": "觸手"}}
           }
         }
       },

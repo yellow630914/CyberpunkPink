@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "店面種類",
     "edit": "form",
-    "order": 56
+    "order": 56,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "fitting", "base", "check", "stages"],
+      "more": [
+        { "label": "其他", "keys": ["weekly", "rewards", "note", "manager", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -57,7 +65,8 @@
             "charm"
           ],
           "x-cpp": {
-            "label": "attr"
+            "label": "attr",
+            "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
           }
         },
         "skill": {
@@ -138,7 +147,8 @@
             },
             "x-cpp": {
               "label": "這個條件成立就不做",
-              "help": "這個條件成立就不做（人偶館：蜜糖會好感 40 以上，或接受加盟）"
+              "help": "這個條件成立就不做（人偶館：蜜糖會好感 40 以上，或接受加盟）",
+              "cond": "one"
             }
           }
         },
@@ -231,7 +241,7 @@
                 "type": "object",
                 "x-cpp": {
                   "label": "extra",
-                  "widget": "json"
+                  "cond": "one"
                 }
               }
             },

@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "頻道規則",
     "edit": "form",
-    "order": 11
+    "order": 11,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "start_subs", "level_at", "seats", "churn", "tiers", "grades"],
+      "more": [
+        { "label": "收入", "keys": ["ad", "tip_rate", "plug_cred", "flow_cred", "quota_pct", "over_step", "overdraw"] },
+        { "label": "製作", "keys": ["material", "gear", "dc", "producer", "source", "slot_minutes", "paths"] },
+        { "label": "其他", "keys": ["name_max", "reco_growth", "ai_subs", "max_catch_up", "log_keep", "wage", "expose", "cap"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

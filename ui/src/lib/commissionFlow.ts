@@ -18,6 +18,9 @@ export const COMMISSION_TABS: readonly CommissionTab[] = [
   { id: 'settle', label: '4 結算' },
 ]
 
+/** 主畫面的委託條（還沒出發：接案、踩點、召集、副本）點第幾格到委託頁的哪一頁；沒有這一頁、手上沒有委託時照委託頁自己決定（null） */
+export const stripTab = (index: number, hasJob: boolean): CommissionTab['id'] | null => (hasJob ? (['take', 'scout', 'call'] as const)[index] ?? null : null)
+
 /** 舊存檔、舊連結的 `/commission?tab=run` 導回主畫面（副本模式在那裡）；其餘是 null（留在委託頁） */
 export const tabRedirect = (tab: unknown): string | null => (tab === 'run' ? '/' : null)
 

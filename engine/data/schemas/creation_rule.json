@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "建角規則",
     "edit": "form",
-    "order": 16
+    "order": 16,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "attr_array", "attr_free", "attr_max", "attr_min", "skill_points", "skill_max", "perk_points", "perk_max", "flaw_max", "min_age", "start_money"],
+      "more": [
+        { "label": "起始裝備", "keys": ["gear_points", "gear_point_price", "gear_grade_max", "gear_kinds", "gear_point_cash", "start_cash_share"] },
+        { "label": "起始義體", "keys": ["cyber_point_cash", "cyber_point_price", "cyber_install_mult"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

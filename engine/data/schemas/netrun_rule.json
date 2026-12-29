@@ -6,7 +6,20 @@
     "group": "規則表",
     "label": "竄網規則",
     "edit": "form",
-    "order": 44
+    "order": 44,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "t1", "t2", "t3", "decay", "encounter"],
+      "more": [
+        { "label": "追蹤與定位", "keys": ["locate_rounds", "gate_t1_dc", "unpinned_rounds", "download_trace", "admin_trace", "fail_trace", "wipe", "blind_spot_chance", "blind_spot_trace", "blind_spot_delay"] },
+        { "label": "巡邏", "keys": ["patrol", "patrol_every", "patrol_route", "patrol_t1"] },
+        { "label": "檢定與技能", "keys": ["sneak_skills", "talk_skills", "admin_skills", "hack_skills", "master_path"] },
+        { "label": "花多久", "keys": ["download_turns", "plant_turns", "round_minutes"] },
+        { "label": "離開之後", "keys": ["lose_max", "keep_days", "revisit_trace", "located_foe_plus", "leave_hostility", "leave_hostility_max", "located_hostility", "backdoor_clear", "dig_archive_plus"] },
+        { "label": "其他", "keys": ["load_mult"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -119,7 +132,8 @@
               "minion",
               "elite",
               "boss"
-            ]
+            ],
+            "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
           },
           "x-cpp": {
             "label": "plain"
@@ -134,7 +148,8 @@
               "minion",
               "elite",
               "boss"
-            ]
+            ],
+            "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
           },
           "x-cpp": {
             "label": "guard"
@@ -149,7 +164,8 @@
               "boss",
               "minion",
               "elite"
-            ]
+            ],
+            "x-cpp": {"labels": {"boss": "首領", "minion": "雜兵", "elite": "菁英"}}
           },
           "x-cpp": {
             "label": "boss"
@@ -164,7 +180,8 @@
               "boss",
               "minion",
               "elite"
-            ]
+            ],
+            "x-cpp": {"labels": {"boss": "首領", "minion": "雜兵", "elite": "菁英"}}
           },
           "x-cpp": {
             "label": "boss_1"
@@ -297,7 +314,8 @@
             "minion",
             "elite",
             "boss"
-          ]
+          ],
+          "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
         }
       },
       "x-cpp": {

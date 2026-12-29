@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -44,6 +44,8 @@ import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
  * 下拉選單為主，自由輸入為輔。年齡是硬界線：低於 18 時「下一步」不能按。
  */
 const router = useRouter()
+/** 從世界編輯器「用這個包開新局」過來：先停在「世界」，把那一個包勾上 */
+const bring = useRoute()?.query.pack
 const g = useGame()
 const e = useEngine()
 const st = useSettings()
@@ -62,7 +64,7 @@ function replaceInto<T extends object>(target: T, src: Record<string, unknown>):
   for (const k of Object.keys(target)) delete (target as Record<string, unknown>)[k]
   Object.assign(target, src)
 }
-const stepIdx = ref(restored ? Math.min(restored.stepIdx, STEPS.length - 1) : 0)
+const stepIdx = ref(restored && !bring ? Math.min(restored.stepIdx, STEPS.length - 1) : 0)
 const step = computed(() => STEPS[stepIdx.value].id)
 /** 第 N 步的編號：和上方分頁的數字一樣（世界、內容篩選在編號之前，不編號；0ap U3） */
 const stepLabel = computed(() => (typeof step.value === 'number' ? `第 ${step.value} 步／共 10 步・${STEPS[stepIdx.value].name}` : `${STEPS[stepIdx.value].name}（開始建角之前）`))
@@ -94,6 +96,7 @@ const preview = shallowRef<{ report?: LoadReport; error?: string }>({})
 const rowOf = (id: string) => playerRows(preview.value.report ?? { packs: [], warnings: [], rounds: 1 }).find(r => r.id === id)
 const entriesOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
 async function loadBag(): Promise<void> {
+  await ed.flush()
   await ed.refreshList().catch(() => undefined)
   bag.value = new Map((await ed.storedPacks()).map(p => [p.id, p]))
   const want = readPrefs().selected ?? []
@@ -128,7 +131,11 @@ async function importPack(ev: Event): Promise<void> {
   ui.toast(r.ok ? `匯入了「${r.pack.name}」。` : `匯入了「${r.pack.name}」，有 ${r.problems.length} 個問題：${r.problems[0]!.msg}`, r.ok ? 'info' : 'warn')
 }
 const skippedNote = computed(() => (preview.value.report ? excludedTotal(preview.value.report) : 0))
-onMounted(() => { e.pickWorld(worldKind.value); void loadBag() })
+onMounted(async () => {
+  e.pickWorld(worldKind.value)
+  await loadBag()
+  if (typeof bring === 'string' && bag.value.has(bring) && !chosen.value.includes(bring)) toggle(bring)
+})
 // 離開畫面沒有開局：把原本那一局換回來（開局成功時引擎已放手）
 onBeforeUnmount(() => e.releaseWorld())
 

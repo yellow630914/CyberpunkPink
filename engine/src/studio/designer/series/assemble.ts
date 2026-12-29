@@ -116,7 +116,7 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
   }
 
   const eventEntry = (x: SeriesPlanItem, draft: SeriesEventDraft): ContentEntry => {
-    // 照線索遇到的只有一次機會：不限時段，也沒有「先不要」
+    // 照線索遇到的不限時段
     const once = x.moment === 'lead'
     const cast: Rec[] = [...new Set(x.who)].map((npc, i) => ({ role: 'abcdefgh'[i], npc }))
     /** 場景的對象是哪一位；不在登場的人裡就補一位（沒有指名的，同一種性別算同一位）。 */
@@ -133,7 +133,7 @@ export function assembleSeries(view: WorldView, design: SeriesDesign): { ids: Se
     ]
     const optionOf = (o: SeriesOption, i: number): Rec => {
       // 先不要：不立旗標、不揭線索。事件還開著，隔一天條件成立時再保證遇到（導演的 answerFlags；和「做別的」同一條路）
-      if (o.later === true && !once) return { id: `o${i + 1}`, text: o.text, outcomes: { any: [] } }
+      if (o.later === true) return { id: `o${i + 1}`, text: o.text, outcomes: { any: [] } }
       const checked = o.check.skill !== '', cost = optionCost(o)
       return {
         id: `o${i + 1}`, text: o.text,

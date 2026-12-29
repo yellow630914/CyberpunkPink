@@ -6,7 +6,15 @@
     "group": "SKIN",
     "label": "SKIN",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "style", "style_value", "exposure", "cut", "price", "adult"],
+      "more": [
+        { "label": "其他", "keys": ["forms", "real_twin"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -59,7 +67,9 @@
         "label": "風格",
         "help": "風格標籤（字串），或 { tag, value }（寫成 { tag, value } 時不用再寫 style_value）。",
         "widget": "json",
-        "order": 2
+        "order": 2,
+        "ref": "style_tag",
+        "extra": {"custom": "自訂"}
       }
     },
     "style_value": {
@@ -84,7 +94,8 @@
         "label": "暴露度",
         "help": "0～3 的整數；空白 SKIN 寫 custom。",
         "widget": "json",
-        "order": 4
+        "order": 4,
+        "extra": {"custom": "自訂"}
       }
     },
     "cut": {
@@ -146,7 +157,6 @@
       },
       "x-cpp": {
         "label": "樣子",
-        "help": "{ id, name } 的陣列。",
         "widget": "json",
         "order": 7
       }

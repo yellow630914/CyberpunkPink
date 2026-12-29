@@ -63,14 +63,14 @@ const TABS = [
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 /** soon：開關還沒有效果（照 2026-12-09 使用者裁決標「尚未提供」並停用；設定欄保留，存檔不動） */
 const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string; soon?: boolean }> = [
-  { k: 'useAi', name: '使用 AI', hint: '關掉時每一步都走程式的退路：判定照骰值與參考 DC，正文換成戰報，遊戲照樣能玩完。' },
+  { k: 'useAi', name: '使用 AI', hint: '關掉時每一步都由遊戲照規則算：判定照骰子，正文換成戰報，遊戲照樣能玩完。' },
   { k: 'judgeFree', name: '判定：自由行動', hint: '自由行動的結果交給 AI 判定；關掉時照骰值。' },
   { k: 'judgeShift', name: '判定：打工的一班', hint: '尚未提供：現在打工的一班照程式擲骰與小費結算，AI 只寫正文與算關係。', soon: true },
   { k: 'judgeEvent', name: '判定：事件的「我要做別的」', hint: '事件裡自己寫的選項交給 AI 判定。' },
   { k: 'narrate', name: '敘事', hint: '交易與戰鬥的正文。' },
   { k: 'polish', name: '潤色', hint: '正文寫完後再潤一次；比較慢。' },
   { k: 'partAi', name: '未登錄零件的名字交給 AI', hint: '拿到未登錄零件時，名字、說明與怪癖那一句交給 AI 寫（框架與數字永遠是程式的）；關掉時用預設清單的文字，同樣的零件照樣能拿到。' },
-  { k: 'clampRequested', name: '玩家要求的結果也夾值', hint: '你在自由行動裡要求的結果，也照規則夾在允許的範圍裡。' },
+  { k: 'clampRequested', name: '玩家要求的結果也照上限', hint: '你在自由行動裡要求的結果，也照規則留在允許的範圍裡。' },
 ]
 const FILTER_LIST: ReadonlyArray<{ k: FilterKey; name: string; hint: string }> = FILTER_ROWS
 /** 一局進行中：這一頁讀寫這一局存檔的內容篩選（引擎的 rules 變更），不動設定裡的預設；沒有局時（標題畫面）改的是下一局建角的預設 */

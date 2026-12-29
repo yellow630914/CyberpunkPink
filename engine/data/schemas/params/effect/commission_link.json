@@ -67,7 +67,7 @@
                 "wall": "牆報",
                 "whisper": "街上的耳語",
                 "relay": "地下轉播站",
-                "murmur": "街上的耳語（whisper 的別名）"
+                "murmur": "街上的耳語（舊寫法）"
               }
             }
           },
@@ -150,7 +150,7 @@
                 "wall": "牆報",
                 "whisper": "街上的耳語",
                 "relay": "地下轉播站",
-                "murmur": "街上的耳語（whisper 的別名）"
+                "murmur": "街上的耳語（舊寫法）"
               }
             }
           },

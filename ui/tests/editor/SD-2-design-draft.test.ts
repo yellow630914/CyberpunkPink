@@ -85,7 +85,7 @@ describe('不變式 4924：需求與稿存在瀏覽器：關掉面板、重新�
     expect(json(c.ed.designForm)).toEqual({ request: '找回一箱貨。', prefix: 'fx', districts: ['hive'], people: ['npc_xiaomai'], adult: true, tags: ['female_partner'] })
   })
 
-  it('跑好的稿：重新整理之後大綱、任務點、報酬都在，直接放得進編輯器；存下來之後草稿清掉', async () => {
+  it('跑好的稿：重新整理之後大綱、任務點、報酬都在，直接放得進世界包；放進去之後稿還在（v0.1.9 E4）', async () => {
     const b = browser()
     const a = await b.open()
     const p = a.panel()
@@ -98,14 +98,12 @@ describe('不變式 4924：需求與稿存在瀏覽器：關掉面板、重新�
     const c = await b.open()
     const p2 = c.panel()
     for (const k of ['outline', 'nodes', 'rewards', 'status'] as const) expect(c.ed.design![k], k).toEqual(was[k])
-    p2.s.openIt()
-    expect(c.ed.draft).toEqual(was.quest)
-    expect(c.ed.design).not.toBeNull() // 還沒存下來，稿留著
-    c.ed.save()
-    expect(c.ed.design).toBeNull()
-    expect(c.ed.designForm.request).toBe('')
+    p2.s.place()
+    expect(c.ed.pack.content!.quest).toEqual([was.quest])
+    expect(c.ed.design).not.toBeNull()
+    expect(c.ed.designForm.request).toBe('找回一箱貨。')
     await c.ed.flushDesign()
-    expect(b.rows.size).toBe(0)
+    expect(b.rows.size).toBe(1)
     p2.close()
   })
 
@@ -245,7 +243,7 @@ describe('不變式 4897：任務點與報酬在面板看得到、改得了；�
     p.close()
   })
 
-  it('改過之後：放進編輯器的是改過的；有錯先列出來，再按一次照樣放', async () => {
+  it('改過之後：放進世界包的是改過的；有錯先列出來，再按一次照樣放', async () => {
     const { ed, panel, pinia } = await browser().open()
     const p = panel()
     fill(p.s)
@@ -258,12 +256,11 @@ describe('不變式 4897：任務點與報酬在面板看得到、改得了；�
     const rewards = json(ed.design!.rewards!)
     rewards[0]!.effects = [{ kind: 'item', who: '', amount: 0, item: 'no_such_item', qty: 1 }]
     ed.design = p.s.editRewards(ed.design!, rewards)
-    p.s.openIt()
-    expect(ed.isNew).toBe(false)
+    p.s.place()
+    expect(ed.pack.content?.quest ?? []).toEqual([])
     expect(p.s.issuesOf('rewards').join()).toContain('no_such_item')
-    p.s.openIt()
-    expect(ed.isNew).toBe(true)
-    expect((ed.draft as Rec).nodes[0].text).toBe('玩家改過的字')
+    p.s.place()
+    expect((ed.pack.content!.quest![0] as Rec).nodes[0].text).toBe('玩家改過的字')
     p.close()
   })
 

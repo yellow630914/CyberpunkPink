@@ -7,7 +7,17 @@
     "label": "線索",
     "edit": "form",
     "prefix": "l_",
-    "order": 36
+    "order": 36,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "hint", "kind", "event", "effects", "where", "truth"],
+      "more": [
+        { "label": "怎麼得知", "keys": ["source", "requires", "random", "weight", "expires"] },
+        { "label": "得知與過期之後", "keys": ["on_known", "on_found", "on_expire"] },
+        { "label": "其他", "keys": ["series", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "required": [
@@ -277,7 +287,8 @@
       "x-cpp": {
         "label": "系列",
         "help": "選填：這一條屬於哪一條系列線（series 的 id）。有 series 的線索不進隨機池、不佔格子，由系列自己用效果 clue 給。",
-        "order": 10
+        "order": 10,
+        "ref": "series"
       }
     },
     "random": {
@@ -338,7 +349,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}}
       },
       "x-cpp": {
         "label": "題材標籤",

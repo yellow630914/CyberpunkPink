@@ -55,5 +55,6 @@
       "kind": "district_state",
       "state": "gang_war"
     }
-  ]
+  ],
+  "layout": {"common": ["state", "tag", "district"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

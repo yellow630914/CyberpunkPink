@@ -7,7 +7,15 @@
     "label": "夜課技能",
     "edit": "form",
     "order": 190,
-    "title": "name"
+    "title": "name",
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "branch", "tier", "tag", "requires", "scene", "deep"],
+      "more": [
+        { "label": "其他", "keys": ["tags", "insight", "filters", "outside"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -111,7 +119,7 @@
           },
           "x-cpp": {
             "label": "橋的條件",
-            "help": "{ 參數_min | 參數_max: 數字 }；參數是 sensitivity、tolerance、craving、docility。",
+            "help": "參數是 sensitivity、tolerance、craving、docility。",
             "widget": "json"
           }
         },
@@ -177,8 +185,7 @@
           },
           "additionalProperties": false,
           "x-cpp": {
-            "label": "經驗",
-            "help": "{ times?, partners?, service_times?, favorite?, bodies?, look_mismatch? }"
+            "label": "經驗"
           }
         },
         "conditions": {
@@ -188,15 +195,13 @@
           },
           "x-cpp": {
             "label": "其他條件",
-            "help": "條件的陣列：{ kind, ... }。",
-            "widget": "json"
+            "cond": "list"
           }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
-        "label": "學習的條件",
-        "help": "{ bridge?, experience?, conditions? }"
+        "label": "學習的條件"
       }
     },
     "deep": {
@@ -507,7 +512,7 @@
                     "x-cpp": {
                       "label": "條件",
                       "help": "對方是 vs。",
-                      "widget": "json"
+                      "cond": "list"
                     }
                   },
                   "fit": {
@@ -536,7 +541,6 @@
           },
           "x-cpp": {
             "label": "用出去的當下",
-            "help": "{ my_load, their_load, fit, initiative }",
             "onlyWhen": [
               {
                 "use": "absent"
@@ -637,8 +641,6 @@
           },
           "x-cpp": {
             "label": "要有的東西",
-            "help": "條件的陣列：{ kind, ... }。",
-            "widget": "json",
             "onlyWhen": [
               {
                 "use": "absent"
@@ -653,7 +655,8 @@
                   "item"
                 ]
               }
-            ]
+            ],
+            "cond": "list"
           }
         },
         "double": {
@@ -1193,7 +1196,8 @@
                   "skill",
                   "item",
                   "switch"
-                ]
+                ],
+                "x-cpp": {"labels": {"dominate": "主導", "yield": "順從", "tease": "挑逗", "restrain": "束縛", "talk": "說話", "skill": "技能", "item": "道具", "switch": "換手"}}
               },
               "x-cpp": {
                 "label": "開著時不能做的行動"
@@ -1243,12 +1247,12 @@
           "x-cpp": {
             "label": "可以放在對象身上",
             "help": "對象要符合這些條件（vs 是放的人）。",
-            "widget": "json",
             "onlyWhen": {
               "use": [
                 "stance"
               ]
-            }
+            },
+            "cond": "list"
           }
         },
         "rules": {
@@ -1258,7 +1262,7 @@
           },
           "x-cpp": {
             "label": "規則數字",
-            "help": "{ 規則的路徑: 加減 }，只能是這個人自己用的規則數字。",
+            "help": "只能是這個人自己用的規則數字。",
             "widget": "json",
             "onlyWhen": {
               "use": [
@@ -1387,7 +1391,6 @@
           ],
           "x-cpp": {
             "label": "曝露度的加成",
-            "help": "{ per, max }",
             "onlyWhen": {
               "use": [
                 "passive"
@@ -1474,7 +1477,8 @@
                     "init_extreme",
                     "watched",
                     "style_match"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"bind_link": "綁定連結", "contract_partner": "對象是契約人", "init_extreme": "開場就到極限", "watched": "有人在看", "style_match": "風格相合"}}
                 },
                 "x-cpp": {
                   "label": "條件",
@@ -1548,7 +1552,7 @@
                 "x-cpp": {
                   "label": "場景的條件",
                   "help": "對每一個對象各判斷一次（vs 是那個對象）。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               }
             },
@@ -1632,7 +1636,7 @@
                 "x-cpp": {
                   "label": "場景的條件",
                   "help": "建立連接時判斷（vs 是對象）。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               }
             },
@@ -1779,7 +1783,7 @@
                   "x-cpp": {
                     "label": "場景的條件",
                     "help": "開場時判斷（vs 是對方）。",
-                    "widget": "json"
+                    "cond": "list"
                   }
                 }
               },
@@ -1834,7 +1838,7 @@
                     "x-cpp": {
                       "label": "場景的條件",
                       "help": "開場時判斷（vs 是對方）。",
-                      "widget": "json"
+                      "cond": "list"
                     }
                   }
                 },
@@ -1893,7 +1897,7 @@
                 "x-cpp": {
                   "label": "條件",
                   "help": "vs 是觸發的那個人或行動的對象。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               },
               "effect": {
@@ -1972,7 +1976,16 @@
       },
       "x-cpp": {
         "label": "場景",
-        "help": "DATA 3.1 的 scene：use 是用法（沒寫是連接）。連接寫部位、當下與連接的數值；被動寫共鳴的鍵加觸發、部位的加成；其他用法照各自的鍵（dev/adr/0050、dev/work/M7-night-skills.md）。"
+        "help": "DATA 3.1 的 scene：use 是用法（沒寫是連接）。連接寫部位、當下與連接的數值；被動寫共鳴的鍵加觸發、部位的加成；其他用法照各自的鍵（dev/adr/0050、dev/work/M7-night-skills.md）。",
+        "layout": {
+          "common": ["use", "ap", "my_part", "their_part", "on_use", "link", "effect", "needs"],
+          "more": [
+            { "label": "連接", "keys": ["as_part", "positions", "match_bonus", "double", "targets", "once_per_target", "their_next_restrain", "mark", "favorite", "part_bonus"] },
+            { "label": "說話與反應", "keys": ["at", "to", "talk_fit", "goal_add", "pick", "self_ok", "while", "on_target"] },
+            { "label": "一直生效", "keys": ["rules", "on", "talk_link", "focus", "free_switch", "first_link_fit", "end_fit", "keep_extra_links", "tease_flat", "restrain_dice", "load_cap", "tease_exposure", "reveal", "per_round", "link_bonus", "once", "opening"] },
+            { "label": "限制", "keys": ["limit", "solo"] }
+          ]
+        }
       },
       "additionalProperties": false
     },
@@ -2313,7 +2326,15 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "效果",
-        "help": "至少寫一項。"
+        "help": "至少寫一項。",
+        "layout": {
+          "common": ["my_load", "their_load", "fit", "init", "goal", "fx"],
+          "more": [
+            { "label": "連著的人", "keys": ["linked_load", "linked_fit", "circle_fit"] },
+            { "label": "反應", "keys": ["cancel", "halve", "take_switch"] },
+            { "label": "其他", "keys": ["climax_init", "next_dominate_dice", "afterglow", "restrain_full", "any_part", "extra_part", "reveal"] }
+          ]
+        }
       }
     }
   },

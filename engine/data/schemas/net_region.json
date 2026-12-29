@@ -6,7 +6,17 @@
     "group": "子網的節點與主題",
     "label": "網內的區",
     "edit": "form",
-    "order": 32
+    "order": 32,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "map_kind", "size", "carve", "pressure", "dc", "layer", "look"],
+      "more": [
+        { "label": "壓力", "keys": ["pursuit", "sink", "unplug_trace"] },
+        { "label": "地圖", "keys": ["sight", "oneway", "fragile", "loops", "cover", "safe", "trap", "puzzle"] },
+        { "label": "其他", "keys": ["handled", "commission", "archive_table", "affixes", "temper"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -324,7 +334,8 @@
                   "type": "string",
                   "const": "grade",
                   "x-cpp": {
-                    "label": "照等級"
+                    "label": "照等級",
+                    "labels": {"grade": "照級數"}
                   }
                 },
                 {
@@ -374,6 +385,12 @@
         "onlyWhen": {
           "pressure": [
             "sink"
+          ]
+        },
+        "layout": {
+          "common": ["enter", "layer", "step", "battle", "pleasure_mult", "hit_cap", "unplug"],
+          "more": [
+            { "label": "其他", "keys": ["layer_deep", "deep_from", "lock"] }
           ]
         }
       }
@@ -436,8 +453,7 @@
         ],
         "additionalProperties": false,
         "x-cpp": {
-          "label": "一列",
-          "help": "{ max, dc?, load?, sink?, blocked? }"
+          "label": "一列"
         }
       },
       "x-cpp": {
@@ -543,7 +559,7 @@
           ],
           "x-cpp": {
             "label": "逐格",
-            "help": "{ ally, foe } 各四格（0～2）。"
+            "help": "各四格（0～2）。"
           }
         }
       ],
@@ -886,7 +902,6 @@
       },
       "x-cpp": {
         "label": "檔案庫的表",
-        "help": "{ weight, name, give } 的陣列。",
         "widget": "json"
       }
     },
@@ -910,8 +925,9 @@
       },
       "x-cpp": {
         "label": "勢力的調性",
-        "help": "{ 勢力 id: 詞條的效果 }：自己去挖那家企業的子網時一律套用；效果只收詞條 fx 的那一組鍵。",
-        "widget": "json"
+        "help": "自己去挖那家企業的子網時一律套用；效果只收詞條 fx 的那一組鍵。",
+        "widget": "json",
+        "keys": {"ref": "faction"}
       }
     },
     "trap": {
@@ -938,8 +954,7 @@
       },
       "additionalProperties": false,
       "x-cpp": {
-        "label": "陷阱",
-        "help": "{ alarm, loop_load }。"
+        "label": "陷阱"
       }
     },
     "look": {
@@ -1121,7 +1136,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "詞條的效果",
-        "help": "只收封閉的鍵（見各欄位）。"
+        "help": "只收封閉的鍵（見各欄位）。",
+        "layout": {
+          "common": ["foe_plus", "foe_minus", "gate_dc", "trace_start", "check_mod", "layer_plus"],
+          "more": [
+            { "label": "放什麼", "keys": ["patrol_plus", "archive_plus", "archive_minus", "trap_minus", "white_plus"] },
+            { "label": "特殊", "keys": ["no_patrol", "trap_marked", "all_pink", "first_ambush", "hot_spot", "oneway"] }
+          ]
+        }
       }
     }
   },

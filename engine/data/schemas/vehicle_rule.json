@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "載具規則",
     "edit": "form",
-    "order": 69
+    "order": 69,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "sell_mult", "district_mult", "no_drive", "repair_mult", "mod_slots"],
+      "more": [
+        { "label": "其他", "keys": ["sell_round", "call_ability", "repair_at", "mod_discounts"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -59,9 +67,10 @@
       },
       "x-cpp": {
         "label": "各區的倍率",
-        "help": "{ 區的 id: 正數 }：那一區的行駛費用倍率。",
+        "help": "那一區的行駛費用倍率。",
         "widget": "json",
-        "readonly": true
+        "readonly": true,
+        "keys": {"ref": "district"}
       }
     },
     "no_drive": {
@@ -103,7 +112,7 @@
       },
       "x-cpp": {
         "label": "不能開進的區",
-        "help": "{ 類: [區的 id] }；類是 motorcycle、car、hover。"
+        "help": "類是 motorcycle、car、hover。"
       }
     },
     "call_ability": {
@@ -177,7 +186,7 @@
       },
       "x-cpp": {
         "label": "改裝折扣",
-        "help": "每一筆 { when, mult }：條件成立時改裝價乘 mult。",
+        "help": "條件成立時改裝價乘 mult。",
         "widget": "json"
       }
     }

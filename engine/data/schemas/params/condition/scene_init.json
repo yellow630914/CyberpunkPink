@@ -50,5 +50,6 @@
       "kind": "scene_init",
       "max": 49
     }
-  ]
+  ],
+  "layout": {"common": ["min", "max"], "more": [{"label": "其他", "keys": ["vs", "text"]}]}
 }

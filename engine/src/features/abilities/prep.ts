@@ -21,6 +21,7 @@ import { holdingOf } from './stats'
 import type { AbilityEntry, AbilityState, PreparedEntry } from './types'
 import { commissionKeyOf, useOf } from './use'
 import { broughtPrep, dataOf, tierIn } from './unitdata'
+import { isDoor } from './door'
 import { abilityEntry } from './outside'
 import { openOf } from './opinion'
 
@@ -86,6 +87,9 @@ const ownOnly = (ab: AbilityEntry): boolean =>
 
 /** 這個預備要不要先說算在哪一件委託：有每件委託次數的，與改那一趟追蹤度起始值的。 */
 export const prepForJob = (ab: AbilityEntry): boolean => useOf(ab).per_commission !== undefined || (ab.prep?.net?.trace_start !== undefined && ab.prep.scope === 'commission')
+
+/** 可以不指定、留給下一件委託嗎：沒有每件委託次數的後門（沒綁的由下一件委託的第一段潛入帶進去，door.ts）。 */
+export const prepNextJob = (ab: AbilityEntry): boolean => prepForJob(ab) && useOf(ab).per_commission === undefined
 
 /** 隊上別人已經備好同一個、而且用得在同一件委託上：是誰（沒有是 undefined）。 */
 const readyBy = (state: GameState, actor: ActorId, id: string, commission: string | undefined): ActorId | undefined =>
@@ -255,7 +259,7 @@ const nextOf = (into: PrepInto[]): string => {
 /**
  * 這個人現在準備好的預備（照記下的順序）：名字、提示、會用在哪裡、綁的委託、選的人、剩多久。純函式。
  * 剩多久照用掉的規則（prep.ts 的 bringPrep、end.ts、opinion.ts 的 usedPrep）：
- *   next_battle：下一場用掉；commission 還沒綁：下一場帶進去並綁在那件委託上；綁在現在這件：這件委託的每一場都有效；綁在別件：現在用不上。
+ *   next_battle：下一場用掉；commission 還沒綁：下一場帶進去並綁在那件委託上（後門是下一件委託的第一段潛入，door.ts）；綁在現在這件：這件委託的每一場都有效；綁在別件：現在用不上。
  *   現在沒有進行中的委託時，綁的是還沒出發的那一件：寫它那一件裡都有效。
  *   選了人的戰鬥外修正（out_mods）在用掉之前一直有效。
  */
@@ -272,7 +276,7 @@ export function prepView(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
     const left = p.scope === 'next_battle'
       ? `下一場${next}用掉${out}。`
       : key === null
-        ? `下一場${next}帶進去，之後同一件委託的每一場都有效${out}。`
+        ? isDoor(k, p) ? '下一件委託的第一段潛入帶進去。' : `下一場${next}帶進去，之後同一件委託的每一場都有效${out}。`
         : keyNow
           ? `這件委託結束之前的每一場${next}都有效${out}。`
           : now

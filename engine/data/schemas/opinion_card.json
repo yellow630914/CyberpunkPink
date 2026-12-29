@@ -6,7 +6,15 @@
     "group": "輿論戰的牌",
     "label": "輿論戰的牌",
     "edit": "form",
-    "order": 60
+    "order": 60,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "kind", "cost", "voice", "wind", "means"],
+      "more": [
+        { "label": "其他", "keys": ["basic", "inside", "fake"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

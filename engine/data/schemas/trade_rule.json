@@ -6,7 +6,20 @@
     "group": "規則表",
     "label": "交易規則",
     "edit": "form",
-    "order": 64
+    "order": 64,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "buy_ratio", "discount_cap", "list_size", "categories", "market_scale"],
+      "more": [
+        { "label": "折扣與漲價", "keys": ["favor_bands", "favor_discounts", "keeper_per_point", "keeper_cap", "long", "hostility_markups", "hostility_refuse_at", "dirty_hostility"] },
+        { "label": "上架", "keys": ["part_list_size", "licence_list_size", "cargo_stock", "stock_by_tag", "stock_by_category", "stock_default"] },
+        { "label": "分類與行情", "keys": ["category_by_tag", "category_by_category", "category_default", "market_min", "market_max"] },
+        { "label": "收購", "keys": ["sell_area_slope", "cargo_ratio", "decay_step", "decay_max", "decay_recover"] },
+        { "label": "殺價", "keys": ["bargain_dc", "bargain_affinity_step", "bargain_fame_min", "bargain_tendency_bonus", "bargain_pressure_hostility", "bargain_results"] },
+        { "label": "特別的店", "keys": ["black", "platform", "launder"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -652,7 +665,7 @@
           "maximum": 1,
           "x-cpp": {
             "label": "收贓的收購比例",
-            "help": "黑市收違禁品、鎖著的戰利品、別人登記過的東西、剛拆下來的義體的收購比例（0.3）",
+            "help": "黑市收違禁品、鎖著的戰利品、別人登記過的東西、剛拆下來的義體的收購比例（0.5）",
             "readonly": true
           }
         },
@@ -1100,7 +1113,7 @@
       },
       "black": {
         "fluctuate": 0.3,
-        "fence_ratio": 0.3,
+        "fence_ratio": 0.5,
         "rep_min": 1,
         "favor_min": 20,
         "named_share": 0.5,

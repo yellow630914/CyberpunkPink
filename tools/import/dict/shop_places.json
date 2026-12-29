@@ -161,7 +161,7 @@
     "b_oldport_night_market/F7": {"fixed": ["cargo_doujinshi_crate"], "basis": "ITEMS 5.3：同人夜市進貨；櫻町好賣"},
     "b_oldport_warehouse/F8": {"fixed": ["cargo_starbelle_surplus_barrel_crate"], "basis": "ITEMS 5.3：舊港的熔爐，武器便宜（−20%）；櫻町（+20%）好賣"},
     "b_oldport_warehouse/F1": {"fixed": ["cargo_stripper_used_cyber_crate"], "basis": "ITEMS 5.3：冷庫買拆體客的二手義體"},
-    "b_oldport_night_market/F1": {"fixed": ["cargo_black_tape_roll", "cargo_redline_box"], "basis": "ITEMS 5.3：違禁：夜市碼頭的黑市買黑帶與紅線"},
+    "b_oldport_night_market/F1": {"fixed": ["cargo_black_tape_roll", "cargo_redline_box", "it_fake_id"], "basis": "ITEMS 5.3：違禁：夜市碼頭的黑市買黑帶與紅線；LIFE 2.3：夜市做得到淺層假身分（v0.1.9 H7；只靠每天抽貨大約一個月才見得到一次）"},
     "b_under_bookstreet/F2": {"fixed": ["cargo_wall_ash_pack"], "basis": "ITEMS 5.3：違禁：牆灰只有地下層中層的倉庫有"}
   },
   "quickhacks": {

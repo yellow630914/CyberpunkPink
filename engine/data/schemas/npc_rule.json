@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "NPC 規則",
     "edit": "form",
-    "order": 48
+    "order": 48,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "age", "gender", "wealth", "persona", "names"],
+      "more": [
+        { "label": "身體與能力", "keys": ["andro_chance", "guard", "bridge", "stats", "paths", "cyber"] },
+        { "label": "其他", "keys": ["tendency", "haunt_count", "name_tries", "templates", "figure", "looks"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

@@ -1,11 +1,12 @@
 /* AI 工坊（screens/AiWorkshopScreen.vue 與 components/workshop/）共用的樣式；全部掛在 .aw 底下，顏色與間距只用設計代幣。 */
 .aw { min-height: 100vh; display: flex; flex-direction: column; }
 .aw .grow { flex: 1; min-width: 0; }
-.aw .topbar { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--line); flex-wrap: wrap; }
-.aw .frame { margin: var(--space-3) var(--space-4) 0; }
+.aw .topbar { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--line); flex-wrap: wrap; position: sticky; top: 0; z-index: 5; background: var(--bg-term); }
 .aw .cols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
+.aw .cols.noside { grid-template-columns: 250px minmax(0, 1000px); }
 .aw .cols > * { min-width: 0; }
-.aw .one { padding: var(--space-4); max-width: 1000px; }
+.aw .one { padding: var(--space-4); }
+.aw .one > * { max-width: 1000px; }
 .aw .panes { display: none; padding: var(--space-3) var(--space-3) 0; }
 .aw .inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); font: 500 var(--fs-ui) var(--font); }
 .aw textarea.inp { font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.5; resize: vertical; }
@@ -16,9 +17,19 @@
 .aw .note { font-size: var(--fs-fine); color: var(--ink-3); line-height: 1.6; margin: 0 0 var(--space-3); }
 .aw .ed h3, .aw .pagehead h3 { margin: 0; font-size: var(--fs-section); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .aw .ed h3 small, .aw .pagehead small { color: var(--ink-3); font-size: var(--fs-sm); }
+.aw .ed h3 { margin-bottom: var(--space-4); }
+.aw .ed .pagehead h3 { margin-bottom: 0; }
 .aw .pagehead { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .aw .locked { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-4); margin: var(--space-3) 0; background: repeating-linear-gradient(135deg, var(--bg-2) 0 8px, var(--bg-1) 8px 12px); font-size: var(--fs-ui); }
 .aw .locked .k { font-size: var(--fs-fine); color: var(--ink-3); }
+
+/* 收著的一段：一行標題，點開才有內容 */
+.aw .fold { margin-top: var(--space-4); }
+.aw .fold > summary { cursor: pointer; padding: var(--space-3); background: var(--bg-2); font-weight: 800; font-size: var(--fs-ui); overflow-wrap: anywhere; }
+.aw .fold > summary small, .aw .fold > summary .tag { margin-left: var(--space-3); }
+.aw .fold > summary small { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 500; }
+.aw .fold > summary small.warn-t { color: var(--warn); }
+.aw .fold[open] > summary { margin-bottom: var(--space-3); }
 
 /* 左邊的樹 */
 .aw .tree { display: grid; gap: var(--space-2); }
@@ -31,6 +42,8 @@
 
 /* 一段任務規則：左預設、右我改的 */
 .aw .sec { margin-bottom: var(--space-4); padding: var(--space-3); background: var(--bg-1); }
+.aw .sec.shut { margin-bottom: var(--space-2); }
+.aw .sec.shut .sech { margin-bottom: 0; }
 .aw .sec.chg { box-shadow: inset 3px 0 0 var(--a); }
 .aw .sech { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-2); }
 .aw .sech small { color: var(--ink-3); font-size: var(--fs-tiny); }
@@ -84,14 +97,20 @@
 .aw .clist li.apply b { color: var(--ok); }
 .aw .chainbtn { border: 0; cursor: pointer; font-family: inherit; }
 
-@media (max-width: 1200px) { .aw .cols { grid-template-columns: 220px minmax(0, 1fr); } .aw .cols > .c-side { grid-column: 1 / -1; } }
+/* 桌機：頂列固定，三欄各自捲 */
+@media (min-width: 1201px) {
+  .aw { height: 100dvh; min-height: 0; }
+  .aw .cols { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .aw .cols > *, .aw .one { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+  .aw .one { flex: 1; }
+}
+@media (max-width: 1200px) { .aw .cols, .aw .cols.noside { grid-template-columns: 220px minmax(0, 1fr); } .aw .cols > .c-side { grid-column: 1 / -1; } }
 @media (max-width: 720px) {
   .aw .panes { display: block; }
-  .aw .cols { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
+  .aw .cols, .aw .cols.noside { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
   .aw .c-tree, .aw .c-edit, .aw .c-side { display: none; }
   .aw .c-tree.show, .aw .c-edit.show, .aw .c-side.show { display: block; grid-column: auto; }
   .aw .tree { max-height: none; }
-  .aw .frame { margin-left: var(--space-3); margin-right: var(--space-3); }
   .aw .one { padding: var(--space-3); }
   .aw .two, .aw .cmp-three { grid-template-columns: minmax(0, 1fr); }
   .aw .cflow { display: none; }

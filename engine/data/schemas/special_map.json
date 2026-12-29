@@ -6,7 +6,15 @@
     "group": "地圖",
     "label": "地圖",
     "edit": "form",
-    "order": 5
+    "order": 5,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "size", "sheets"],
+      "more": [
+        { "label": "用在哪裡", "keys": ["fits", "district_weight", "max_maps", "indoor"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -34,7 +42,8 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "種類",
-        "help": "模板的種類：block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area、facility（店裡），或委託副本的模板（office_small、club……）。"
+        "help": "模板的種類：block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area、facility（店裡），或委託副本的模板（office_small、club……）。",
+        "extra": {"block": "街區", "bridge": "橋接區", "subnet": "子網", "maze": "迷宮", "wreck": "沉船帶", "deep": "深海", "evergleam": "永晝園", "home": "住處", "ride": "路上", "site": "要地", "area": "區域", "facility": "店裡", "quest": "任務", "office_small": "小辦公室", "office_floor": "辦公樓層", "server_room": "機房", "lab": "小型實驗室", "warehouse": "倉庫", "cold_store": "冷庫", "club": "夜店、俱樂部", "doll_house": "人偶館", "clinic": "診所", "mansion": "宅邸", "studio": "片場、攝影棚", "container_yard": "碼頭貨櫃區", "apartment": "公寓", "parking": "停車場", "hotel": "旅館", "casino": "賭場、賭船", "shop_street": "商店街一段", "convenience": "超商", "factory": "工廠", "rooftop": "屋頂與天台", "subway": "地鐵月台與隧道", "sewer": "排水道", "venue": "live house、劇場後台", "checkpoint": "檢查哨、崗哨", "maid_cafe": "女僕咖啡廳", "company_dorm": "社宅", "service_level": "塔的服務層", "dive_parlor": "潛艙店", "yacht": "遊艇", "truck_stop": "驛站與休息站"}
       }
     },
     "size": {
@@ -66,15 +75,17 @@
       },
       "x-cpp": {
         "label": "各區的權重",
-        "help": "{ 區 id: 權重 }：委託副本的模板。",
-        "widget": "json"
+        "help": "委託副本的模板。",
+        "widget": "json",
+        "keys": {"ref": "district"}
       }
     },
     "fits": {
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"extra": {"assassinate": "暗殺", "sabotage": "破壞", "seize": "奪取（實體）", "poach": "挖角／綁架", "escort": "護送", "rescue": "救援", "collect": "討債／回收", "honeypot": "蜜罐", "entertain": "接待", "hunt_drowned": "獵溺", "steal_data": "竊密（資料）", "erase": "抹除", "tamper": "竄改", "mind": "心智", "salvage": "網內打撈", "smear": "抹黑", "expose": "爆料", "firefight": "滅火", "promote": "造勢／洗白"}}
       },
       "x-cpp": {
         "label": "適合的委託",
@@ -238,7 +249,7 @@
             },
             "x-cpp": {
               "label": "圖例",
-              "help": "{ 字元: 格子的種類 }：蓋掉預設的圖例（COMMISSION_MAPS 1.1）。furniture 不能寫在版面上。",
+              "help": "蓋掉預設的圖例（COMMISSION_MAPS 1.1）。furniture 不能寫在版面上。",
               "widget": "json"
             }
           },
@@ -260,7 +271,6 @@
             },
             "x-cpp": {
               "label": "區塊的名字",
-              "help": "{ 字母: 名字 }。",
               "widget": "json"
             }
           },
@@ -310,7 +320,8 @@
                   "pattern": "\\S",
                   "x-cpp": {
                     "label": "種類",
-                    "help": "入口的種類（window、back、front……）；任務區域的 M、P、L 用它對到區資料 encounters、traps、caches 的鍵。"
+                    "help": "入口的種類（window、back、front……）；任務區域的 M、P、L 用它對到區資料 encounters、traps、caches 的鍵。",
+                    "extra": {"window": "窗戶", "back": "後門", "front": "正門", "freight_lift": "貨梯", "stairs": "樓梯間", "vent": "通風管", "coolant": "冷卻管線", "cable_trench": "線槽", "cargo": "卸貨口", "roof": "屋頂", "underground": "地下", "side": "側門", "freezer_door": "冷凍庫門", "delivery": "交貨", "gear_door": "器材口", "staff": "員工通道", "chip_room_back": "晶片室的後門", "ambulance": "救護車位", "garage": "車庫", "garden": "花園", "servant": "僕人門", "sea_cave": "海蝕洞", "gap": "縫隙", "quay": "碼頭", "swim": "水路", "elevator": "電梯", "wall": "外牆", "neighbor": "隔壁戶", "driveway": "車道", "cart": "清潔車", "fire_escape": "逃生梯", "anchor": "錨鏈", "street_end": "街的盡頭", "alley": "後巷", "pipe": "管線", "aircar": "浮空車降落點", "rope_bridge": "繩橋", "tunnel_end": "隧道的一端", "vent_shaft": "通風井", "manhole": "人孔", "catwalk": "貓道", "outfall": "排水口", "audience": "觀眾入口", "loading": "裝卸口", "stage_door": "後台門", "road_end": "道路的一端", "culvert": "排水涵洞", "staff_join": "應徵進去", "boiler": "鍋爐間", "commute": "通勤人潮", "balcony": "陽台", "maint_shaft": "維修井", "line_hatch": "線路的維修口", "dive": "潛水", "boat": "小艇", "gangway": "舷梯", "highway": "公路", "convoy": "車隊", "wasteland": "荒地", "seam": "接縫", "current": "海流", "exit": "出口", "landmark": "地標", "force": "強行進入", "service": "檢修門", "shaft": "豎井", "member": "會員入口", "register": "報名處", "market": "買賣的門", "water": "入水點", "prop": "道具箱", "automaton": "機關人偶", "scav": "拆體客", "wire": "感測器", "relic": "遺物", "maze_gate": "深處的缺口", "junk": "廢棄物", "knocker": "敲打的東西", "slope": "斜坡", "front_door": "大門", "side_door": "邊門", "ramp": "坡道", "trench": "戰壕", "service_hatch": "檢修口", "pit_shaft": "機坑", "shell_ladder": "外殼的梯子", "pit": "坑", "waste": "廢棄物出口", "escort": "有人帶路", "invited": "受邀的入口", "freight": "運貨口", "skybridge": "空橋", "maintenance": "維修通道", "engineer": "工程師的入口", "island": "島", "member_gate": "會員掃描門", "auctioned": "被拍賣的入口", "old_pass": "舊門禁", "transfer": "轉送車", "shuttle": "接駁船", "own_boat": "自己的船", "invite": "邀請", "tanker": "油罐車", "shift_bus": "班車", "old_badge": "舊識別證", "troupe": "團員證", "supply": "補給車", "enlist": "招募", "church": "教堂", "wine": "酒桶", "nightfeast": "夜宴社", "slip": "濕滑的地方", "contraband": "走私品", "smuggler": "走私者", "yard": "場子深處", "mover": "會動的東西", "collapse": "坍塌", "part": "零件", "exit_road": "路的出口", "fuel": "油桶", "drifter": "流浪的人", "sandpit": "流沙坑", "stash": "藏貨", "wreck": "殘骸", "hill_door": "山壁的門", "crate": "物資箱", "tokko": "特攻姬", "turret": "砲台", "armory": "武器庫", "shaft_door": "豎井的門", "locker": "置物櫃", "cleaner": "清潔機", "fan": "風扇", "drone": "無人機", "laser": "雷射柵", "relay": "轉播站", "back_door": "後面的門", "favor": "靠好感", "guided": "有人領路", "welcomed": "受歡迎的入口", "cat_mouth": "貓道的入口", "fakemark": "假記號", "offering": "供品", "lost": "迷路的人", "sluice_mouth": "水閘口", "drift": "漂來的東西", "drowned": "溺感者", "sluice": "水閘", "chute_mouth": "投口", "rats": "鼠群", "gate": "閘門", "tunnel": "暗道", "clam_stall": "蚌殼市的攤", "notice_board": "牆報", "login": "登入點", "street": "通往街上", "ferry": "渡船", "cash_exchange": "換現金的地方", "skin_shop": "SKIN 店", "construct_store": "構裝店"}
                   }
                 },
                 "need": {
@@ -326,7 +337,8 @@
                   "pattern": "\\S",
                   "x-cpp": {
                     "label": "流竄 AI 的門",
-                    "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。"
+                    "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。",
+                    "ref": "rogue_ai"
                   }
                 },
                 "post": {
@@ -334,7 +346,8 @@
                   "pattern": "\\S",
                   "x-cpp": {
                     "label": "服務點",
-                    "help": "設施的小地圖：這一點站的是誰。現在只有 host（顧店的人）；只寫在 N 上。"
+                    "help": "設施的小地圖：這一點站的是誰。現在只有 host（顧店的人）；只寫在 N 上。",
+                    "extra": {"host": "顧店的人"}
                   }
                 },
                 "rogue_spot": {
@@ -367,7 +380,13 @@
               ],
               "x-cpp": {
                 "label": "一個標記",
-                "help": "版面上的一個標記格（E、T、G、C、F……）：id 照「由上到下、由左到右」編號，例：E1、T2；網內的小寫標記是 g1、a1。"
+                "help": "版面上的一個標記格（E、T、G、C、F……）：id 照「由上到下、由左到右」編號，例：E1、T2；網內的小寫標記是 g1、a1。",
+                "layout": {
+                  "common": ["id", "at", "mark", "name", "kind", "need"],
+                  "more": [
+                    { "label": "其他", "keys": ["post", "rogue_door", "rogue_spot", "colony_rest", "colony_stall"] }
+                  ]
+                }
               }
             },
             "x-cpp": {
@@ -410,7 +429,8 @@
                   "x-cpp": {
                     "label": "遮蔽配置",
                     "help": "dense、medium、sparse、one_sided，或 { ally: [8 格], foe: [8 格] } 逐格寫。",
-                    "widget": "json"
+                    "widget": "json",
+                    "extra": {"dense": "密", "medium": "中等", "sparse": "疏", "one_sided": "只有一邊有"}
                   }
                 },
                 "field": {
@@ -490,7 +510,8 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "pattern": "\\S"
+                    "pattern": "\\S",
+                    "x-cpp": {"extra": {"light": "燈", "safe_lock": "保險櫃的鎖", "door": "門", "camera": "監視器", "sound": "音響"}}
                   },
                   "x-cpp": {
                     "label": "裝置",
@@ -623,7 +644,6 @@
             },
             "x-cpp": {
               "label": "偵查",
-              "help": "[{ reveal, at }]。",
               "widget": "json"
             }
           },
@@ -666,7 +686,15 @@
         ],
         "x-cpp": {
           "label": "一張圖",
-          "help": "DATA 9.3：一格一個字元的版面、圖例、區塊，與標記、遭遇點、連接格一筆一筆列出來。版面上畫的每個標記都要列在 cells（遭遇點列在 spots），反過來也一樣。"
+          "help": "DATA 9.3：一格一個字元的版面、圖例、區塊，與標記、遭遇點、連接格一筆一筆列出來。版面上畫的每個標記都要列在 cells（遭遇點列在 spots），反過來也一樣。",
+          "layout": {
+            "common": ["id", "name", "size", "layout", "zones", "zone_names", "cells"],
+            "more": [
+              { "label": "圖例與連接", "keys": ["legend", "links"] },
+              { "label": "戰鬥", "keys": ["spots", "controls", "patrols", "scout"] },
+              { "label": "光線", "keys": ["dark", "sight", "see_all", "indoor"] }
+            ]
+          }
         }
       },
       "x-cpp": {

@@ -575,14 +575,15 @@ describe('預備（prep.net）', () => {
     }
   }
 
-  it('預備好並綁到委託甲：net_trace_start 是 −15；沒綁、綁的是別件、沒有進行中的委託都是 0', () => {
+  it('預備好並綁到委託甲：net_trace_start 是 −15；還沒綁的由進行中的這一件帶進去，也是 −15（v0.1.9 H1）；綁的是別件、沒有進行中的委託都是 0', () => {
     const bound = playNet([], { pc: owner([{ id: 'sk_prep', scope: 'commission', key: 'jobA' }]).pc })
     expect(traceStart(bound, 'jobA')).toBe(-15)
     expect(traceStart(bound, 'jobB')).toBe(0)
     expect(traceStart(bound, null)).toBe(0)
     expect(traceStartOf(bound.k, bound.state, 'pc')).toBe(0)
     const unbound = playNet([], { pc: owner([{ id: 'sk_prep', scope: 'commission' }]).pc })
-    expect(traceStart(unbound, 'jobA')).toBe(0)
+    expect(traceStart(unbound, 'jobA')).toBe(-15)
+    expect(traceStart(unbound, null)).toBe(0)
     // 沒預備、預備的是現實的：0
     expect(traceStart(playNet([], { pc: owner([]).pc }), 'jobA')).toBe(0)
     expect(traceStart(playNet([], { pc: owner([{ id: 'sk_prep_meat', scope: 'next_battle' }]).pc }), 'jobA')).toBe(0)

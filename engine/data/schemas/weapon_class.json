@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "武器類別",
     "edit": "form",
-    "order": 68
+    "order": 68,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "dice", "type", "range", "cover_mult", "pierce", "traits", "attr", "skill"],
+      "more": [
+        { "label": "其他", "keys": ["far", "mag", "ap", "area"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -47,7 +55,8 @@
         "pleasure"
       ],
       "x-cpp": {
-        "label": "type"
+        "label": "type",
+        "labels": {"physical": "物理", "thermal": "熱", "em": "電磁", "neural": "神經", "pleasure": "快感"}
       }
     },
     "range": {

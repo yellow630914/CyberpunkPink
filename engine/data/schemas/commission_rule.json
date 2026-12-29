@@ -6,7 +6,22 @@
     "group": "規則表",
     "label": "委託規則",
     "edit": "form",
-    "order": 13
+    "order": 13,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "stage_minutes", "dc_base", "dc_per_grade", "encounters", "reward_range", "scales_by_tier"],
+      "more": [
+        { "label": "警戒與增援", "keys": ["stealth_fail_alert", "check_fail_alert", "reinforce_count", "hard_alert", "hard_grade_up", "leak_alert", "pressure_at"] },
+        { "label": "輔助面", "keys": ["aux_pressure", "aux_rest", "aux_injured_days", "aux_skills", "aux_bonus"] },
+        { "label": "歷練點", "keys": ["xp_small", "xp_medium", "xp_large"] },
+        { "label": "敵對", "keys": ["hostility_base", "hostility_per_assault", "hostility_max", "aftermath"] },
+        { "label": "評價", "keys": ["rating_links", "rating_alert", "rating_peak", "rating_trace_peak"] },
+        { "label": "內海", "keys": ["net_alert", "net_alert_at", "net_hostility_step", "net_hostility_max", "net_located_hostility", "net_watchers", "net_watcher_hostility"] },
+        { "label": "輿論", "keys": ["op_lost_alert", "op_lost_hostility", "op_enemy_hostility", "op_bribe_favor", "op_done_major_subs_pct", "op_done_major_cred", "op_done_minor_subs_pct", "op_done_minor_cred"] },
+        { "label": "其他", "keys": ["condition_names", "quest_pay"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -613,7 +628,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["meat", "net", "opinion"]
+              "enum": ["meat", "net", "opinion"],
+              "x-cpp": {"labels": {"meat": "現實", "net": "內海", "opinion": "輿論"}}
             },
             "minItems": 1,
             "x-cpp": {
@@ -625,7 +641,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["corp", "street", "public"]
+              "enum": ["corp", "street", "public"],
+              "x-cpp": {"labels": {"corp": "企業", "street": "街頭", "public": "公家"}}
             },
             "minItems": 1,
             "x-cpp": {

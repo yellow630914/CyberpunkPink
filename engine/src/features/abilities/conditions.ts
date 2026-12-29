@@ -31,6 +31,14 @@ const RANK_NAME: Record<UnitRank, string> = { minion: '雜兵', elite: '精英',
 const list = (v: string | string[]): string[] => (Array.isArray(v) ? v : [v])
 const orJoin = (v: string[]): string => v.join('或')
 
+/** 武器種類給玩家看的名字（weapon_class 的 name）；查不到的（純特徵、世界包自訂）照原字。 */
+export const weaponKindName = (view: Pick<BattleView, 'k'>, id: string): string => view.k.content.get<{ id: string; name?: string }>('weapon_class', id)?.name ?? id
+/** 控制節點的種類給玩家看的名字；不認得的照原字。 */
+const NODE_NAME: Record<string, string> = { door: '防爆門', light: '燈光' }
+/** 單位標籤給玩家看的說法（接在「對…用」「要是…」後面）；不認得的寫「帶著「<字>」標籤的對象」。 */
+const TAG_NAME: Record<string, string> = { lace: '蕾絲', 'lace:': '蕾絲', 'lace:white': '白蕾絲', 'lace:pink': '粉蕾絲', 'lace:black': '黑蕾絲', persona: '有人格的蕾絲', linked: '同步中的隊友' }
+const tagPhrase = (tag: string): string => TAG_NAME[tag] ?? `帶著「${tag}」標籤的對象`
+
 function statusName(view: Pick<BattleView, 'k'>, id: string): string {
   return statusRuleOf(view.k.content, id)?.name ?? id
 }
@@ -100,7 +108,7 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   const weapon = wielded(u)
   if (w.wield !== undefined) {
     const want = list(w.wield)
-    if (!weapon || !want.some((x) => weapon.class === x || weapon.traits.includes(x))) out.push(`手上要拿著${orJoin(want)}類的武器才能用。`)
+    if (!weapon || !want.some((x) => weapon.class === x || weapon.traits.includes(x))) out.push(`手上要拿著${orJoin(want.map((x) => weaponKindName(view, x)))}類的武器才能用。`)
   }
   if (w.mag_min !== undefined && (weapon?.mag?.now ?? 0) < w.mag_min) out.push(`彈匣裡要有 ${w.mag_min} 格以上才能用。`)
   if (w.hull === true && !u.hull) out.push('要在機甲狀態才能用。')
@@ -116,7 +124,7 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   }
   if (w.node_taken !== undefined) {
     const kind = w.node_taken === true ? undefined : w.node_taken
-    if (!view.battle.nodes.some((n) => n.taken && (!kind || n.kind === kind))) out.push(kind ? `要先接管${kind}類的控制節點才能用。` : '要先接管一個控制節點才能用。')
+    if (!view.battle.nodes.some((n) => n.taken && (!kind || n.kind === kind))) out.push(kind ? `要先接管一個控制節點（${NODE_NAME[kind] ?? kind}）才能用。` : '要先接管一個控制節點才能用。')
   }
   if (w.first_round && view.battle.round !== 1) out.push('只能在第一回合用。')
   if (w.wounded && !isWounded(u)) out.push('自己要是重傷（生命低於一半）才能用。')
@@ -156,7 +164,7 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   // 對手的標籤、這一回合攻擊過自己、過載過（M7-skill-mech-a K11、K12、K10）
   if (w.other_tag !== undefined) {
     const want = list(w.other_tag)
-    if (!(other && want.some((x) => tagMatches(other.tags, x)))) out.push(`對手要帶著「${want.join('」或「')}」標籤才能用。`)
+    if (!(other && want.some((x) => tagMatches(other.tags, x)))) out.push(`對手要是${orJoin(want.map(tagPhrase))}才能用。`)
   }
   if (w.other_attacked_me && !(other && other.uses[attackedKey(u.id)] === view.battle.round)) out.push('對手這一回合要攻擊過自己才能用。')
   if (w.other_overloaded !== undefined && !(other && overloadedIn(other, view.battle.round, w.other_overloaded))) out.push(`對手${SPAN_NAME[w.other_overloaded]}要過載過才能用。`)
@@ -194,10 +202,10 @@ export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undef
   if (n.wounded && !isWounded(t)) out.push(`${t.name}要是重傷（生命低於一半）才能用。`)
   if (n.afterglow !== undefined && t.layers < n.afterglow) out.push(`${t.name}要疊著 ${n.afterglow} 層以上的餘韻才能用（現在 ${t.layers} 層）。`)
   if (n.afterglow_max !== undefined && t.layers > n.afterglow_max) out.push(n.afterglow_max === 0 ? `${t.name}身上不能有餘韻才能用（現在 ${t.layers} 層）。` : `${t.name}的餘韻要在 ${n.afterglow_max} 層以下才能用（現在 ${t.layers} 層）。`)
-  if (n.tag !== undefined && !t.tags.includes(n.tag)) out.push(`${t.name}要帶著「${n.tag}」標籤才能用。`)
+  if (n.tag !== undefined && !t.tags.includes(n.tag)) out.push(`只能對${tagPhrase(n.tag)}用。`)
   if (n.no_tag !== undefined) {
     const bad = list(n.no_tag).find((tag) => t.tags.includes(tag))
-    if (bad !== undefined) out.push(`不能對帶著「${bad}」標籤的${t.name}用。`)
+    if (bad !== undefined) out.push(`不能對${tagPhrase(bad)}用。`)
   }
   // 有人格：化身，或帶 persona 標籤的蕾絲；沒有 persona 的蕾絲與程式沒有
   if (n.persona && !hasPersona(t)) out.push(`${t.name}沒有人格（只有化身與帶人格的蕾絲才行）。`)

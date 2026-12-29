@@ -6,7 +6,15 @@
     "group": "輿論戰的對手",
     "label": "輿論戰的對手",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "faction", "desc", "start", "cell_priority", "actions", "once", "signature"],
+      "more": [
+        { "label": "其他", "keys": ["strength", "mimic", "capture", "capture_when", "first_capture"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -379,7 +387,13 @@
               "additionalProperties": false,
               "x-cpp": {
                 "label": "行動的花費",
-                "help": "某個行動的花費改成幾點（行動 → 公關點）。"
+                "help": "某個行動的花費改成幾點（行動 → 公關點）。",
+                "layout": {
+                  "common": ["release", "deny", "counter", "takedown", "chase"],
+                  "more": [
+                    { "label": "其他", "keys": ["mute", "lawyer", "bribe", "visit", "fuel", "line", "guard", "shift", "army", "host"] }
+                  ]
+                }
               }
             },
             "lawyer_ep": {

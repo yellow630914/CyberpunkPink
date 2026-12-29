@@ -35,6 +35,7 @@ import { registerActions, registerBattle } from './battle'
 import { registerCreation } from './creation'
 import { registerCondition } from './daily'
 import { registerDailyStats } from './dailystat'
+import { registerDoor } from './door'
 import { checkAbilities, registerKinds } from './kinds'
 import { registerHull } from './hull'
 import { hideAnswer, registerLoadout } from './loadout'
@@ -79,7 +80,7 @@ export type { FacilityTeach, LessonOpts, TeachFrom, TeachOption, TeachPay, Teach
 export { CAPACITY_ACTION } from './warn'
 export { holdingOf, statValue } from './stats'
 export { NO_BRIDGE_ABILITY } from './creation'
-export { prep, prepBlock, prepForJob, prepList, prepView } from './prep'
+export { prep, prepBlock, prepForJob, prepList, prepNextJob, prepView } from './prep'
 export type { PrepInput, PrepInto, PrepView } from './prep'
 export { defaultAlloc, fitAlloc, allocOf } from './instinct'
 export { CATEGORIES, CATEGORY_NAME } from './types'
@@ -110,6 +111,7 @@ export const abilitiesFeature: Feature = {
     registerOpinion(k)
     registerXp(k)
     registerStats(k)
+    registerDoor(k)
     registerCondition(k)
     // 場景結束的觸發（daily.on: 'scene_end'；M7-DD7，GNS-1）
     registerSceneEnd(k)

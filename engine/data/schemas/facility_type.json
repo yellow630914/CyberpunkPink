@@ -6,7 +6,18 @@
     "group": "設施",
     "label": "設施種類",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "functions", "hours", "map", "staff"],
+      "more": [
+        { "label": "做東西與改裝", "keys": ["craft", "dye", "unreg_desk", "construct_shop", "construct_factory", "mech_service", "avatar", "tuning"] },
+        { "label": "住宿與治療", "keys": ["sleep", "clinic", "therapy", "bodywork", "detox"] },
+        { "label": "工作與表演", "keys": ["edit", "stage", "arena", "board", "auction"] },
+        { "label": "內海", "keys": ["dive", "reef_chart"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

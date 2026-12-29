@@ -77,6 +77,8 @@ describe('一致性測試抓得到弄壞的欄位表', () => {
   it('(d) 欄位表寫必填、validate 其實沒擋：紅；寫了 lenient 就不算', () => {
     const t = vehicle()
     t.required.push('seats')
+    t['x-cpp'].layout.common.push('seats') // 必填的要在常用（v0.1.9 E2a）
+    t['x-cpp'].layout.more[0].keys = t['x-cpp'].layout.more[0].keys.filter((x: string) => x !== 'seats')
     t.examples[0].seats = 1
     expect(run('vehicle', t)).toEqual([expect.stringMatching(/^vehicle（d） examples\[0\]\.seats：拿掉這個必填的欄位，validate 沒有擋/)])
     t.properties.seats['x-cpp'].lenient = '測試：validate 不擋沒寫 seats。'

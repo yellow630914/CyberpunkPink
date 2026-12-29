@@ -109,6 +109,30 @@ export function blankField(root: SchemaRoot, field: FieldNode | FormField, o: Bl
   return value
 }
 
+/** 下一個編號：同伴裡最大的數字加 1（`3` → `4`、`o2` → `o3`）；都沒有數字就用筆數加 1。避開已經有的。 */
+function nextId(taken: readonly string[]): string {
+  const nums = taken.map((id) => /^(.*?)(\d+)$/.exec(id)).filter((m): m is RegExpExecArray => m !== null)
+  const last = nums[nums.length - 1]
+  const head = last?.[1] ?? ''
+  let n = Math.max(last ? 0 : taken.length, ...nums.filter((m) => m[1] === head).map((m) => Number(m[2]))) + 1
+  while (taken.includes(`${head}${n}`)) n++
+  return `${head}${n}`
+}
+
+/**
+ * 清單「加一筆」（v0.1.9 E2a）：blankField 的空白值，加上接著編的 id（任務點、選項、結局、地圖的圖與標記）。
+ * item 是 FormField.item，siblings 是清單裡已經有的。id 不是必填、別筆也都沒寫的不編；id 是引用、固定選項，或編出來的不合格式的照舊。
+ */
+export function blankItem(root: SchemaRoot, item: FormField, siblings: readonly unknown[] = []): unknown {
+  const value = blankField(root, item)
+  const id = item.fields?.find((f) => f.key === 'id')
+  if (!isRecord(value) || !id || id.ref !== undefined || id.options !== undefined || !typesOf(id.node).includes('string')) return value
+  const taken = siblings.map((s) => (isRecord(s) ? s.id : undefined)).filter((x): x is string => typeof x === 'string' && x !== '')
+  if (!id.required && taken.length === 0) return value
+  const next = nextId(taken)
+  return checkNode(root, id.node, next).length === 0 ? { ...value, id: next } : value
+}
+
 /** 問題的路徑（`traits[1].x`、`name`）最前面那一個鍵。 */
 const headKey = (path: string): string => /^[^.[]*/.exec(path)![0]
 

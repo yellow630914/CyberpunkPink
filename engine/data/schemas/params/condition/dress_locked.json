@@ -57,5 +57,6 @@
         "ct_a"
       ]
     }
-  ]
+  ],
+  "layout": {"common": ["id", "prefix", "except"], "more": [{"label": "其他", "keys": ["actor"]}]}
 }

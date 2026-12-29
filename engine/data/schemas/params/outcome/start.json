@@ -1,0 +1,41 @@
+{
+  "of": "outcome",
+  "kind": "start",
+  "label": "開輿論戰或臨檢",
+  "help": "馬上開一場輿論戰或一次臨檢掃描。",
+  "description": "出處：EVENTS 第 5 節；欄位照 engine/src/features/director/body.ts 的 directiveProblems。只有事件與戰敗事件的選項結果能寫，任務與委託的效果不收。能開的活動在 event_rule 的 startable。",
+  "type": "object",
+  "properties": {
+    "activity": {
+      "type": "string",
+      "minLength": 1,
+      "default": "scan",
+      "x-cpp": {
+        "label": "哪一種",
+        "help": "scan 是臨檢掃描，opinion 是輿論戰。"
+      }
+    },
+    "setup": {
+      "type": "object",
+      "x-cpp": {
+        "label": "設定",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "activity"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "start",
+      "activity": "scan",
+      "setup": {
+        "point": "transit_gate",
+        "name": "閘門掃描",
+        "strength": 2
+      }
+    }
+  ]
+}

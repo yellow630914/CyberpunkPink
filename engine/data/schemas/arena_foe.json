@@ -6,7 +6,8 @@
     "group": "設施",
     "label": "擂台的常客",
     "edit": "form",
-    "order": 31
+    "order": 31,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

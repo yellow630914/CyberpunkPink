@@ -51,7 +51,8 @@
         "label": "至多",
         "help": "有級數的身體欄位的選項。"
       }
-    }
+    },
+    "text": {"type": "string", "x-cpp": {"label": "不成立時的一句", "help": "「不能用」的原因；沒寫照預設的一句。"}}
   },
   "required": [
     "field"
@@ -66,5 +67,6 @@
       ],
       "who": "npc_lian"
     }
-  ]
+  ],
+  "layout": {"common": ["field", "who", "value", "min", "max"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

@@ -117,8 +117,10 @@ describe('清單：分頁與分組', () => {
     ed.scope = 'pack'
     expect(ed.page.total).toBe(0)
     ed.select(kind, firstOf(kind))
+    expect(ed.scope).toBe('all') // 選了篩掉的一筆就回到全部，清單上看得到它（v0.1.9 E1）
     ed.setField(['name'], 'X')
     ed.save()
+    ed.scope = 'pack'
     expect(ed.page.total).toBe(1)
     expect(ed.page.items[0]!.status).toBe('override')
     ed.scope = 'errors'
@@ -128,12 +130,18 @@ describe('清單：分頁與分組', () => {
     expect(ed.page.total).toBe(1)
     expect(ed.page.items[0]!.errors).toBeGreaterThan(0)
   })
-  it('清單畫出每一筆的名字、id 與狀態，超過一批有「載入更多」', async () => {
+  it('清單每一列只有名字與要注意的狀態（內建的不標；id 在提示裡），超過一批有「載入更多」；自己包裡的排最前（v0.1.9 E1）', async () => {
     ed.setKind(bigKind().kind)
     const out = await html(EntryList)
     expect(out.match(/ data-row /g)).toHaveLength(PAGE_SIZE)
     expect(out).toContain('data-more')
-    expect(out).toContain('內建')
+    expect(out).not.toContain('內建')
+    const last = ed.view.kinds[ed.kind]!.at(-1)!.id
+    ed.select(ed.kind, last)
+    ed.setField(['name'], '改過的')
+    ed.save()
+    expect(ed.page.items[0]!.id).toBe(last)
+    expect((await html(EntryList)).match(/class="gh[^>]*>[^<]*/g)!.map(x => x.split('>')[1])).toEqual(['這個世界包', '內建'])
   })
 })
 
@@ -176,7 +184,11 @@ describe('表單產生', () => {
     expect(whenHolds(f.onlyWhen!, ed.draft!)).toBe(true)
     out = await formHtml()
     expect(out).toContain(`data-path="${f.key}"`)
-    expect(out).toContain(f.whenText!)
+    // 平常收在說明裡（滑過去看得到），全部顯示才寫出來
+    expect(out).not.toContain(f.whenText!)
+    ed.setShowAll(true)
+    expect(await formHtml()).toContain(f.whenText!)
+    ed.setShowAll(false)
     // 必填的標記：條件必填的欄位在條件成立時出現「＊」
     if (f.requiredWhen) expect(out).toMatch(new RegExp(`data-path="${f.key}"[^>]*>\\s*<label[^>]*>\\s*<span>${f.label}<b class="req"`))
   })
@@ -321,14 +333,19 @@ describe('存下來、還原、複製、新增', () => {
     ed.copy()
     expect(ed.sel!.id).not.toBe(copyId)
   })
-  it('新增：空白的一筆（引擎的 newEntry）通過即時檢查，存下來是「新增」', () => {
+  it('新增：空白的一筆（引擎的 newEntry）名字空著、還沒動過不列錯；寫了名字、存下來是「新增」（v0.1.9 E1）', () => {
     const t = Object.values(ed.tables).find(x => x['x-cpp'].edit === 'form' && x['x-cpp'].category !== 'rules')!
     ed.setCategory(t['x-cpp'].category)
     ed.setKind(t.kind)
     expect(ed.add()).toBe(true)
     expect(ed.isNew).toBe(true)
-    expect(ed.draft!.id).toBe(`${t['x-cpp'].prefix ?? ''}new`)
-    expect(ed.quick.filter(p => p.level === 'error')).toEqual([])
+    const taken = ed.draft!.id
+    expect(ed.view.kinds[t.kind]!.some(e => e.id === taken)).toBe(false)
+    expect(ed.draft![ed.model!.title]).toBe('')
+    expect(ed.selfProblems).toEqual([])
+    ed.setField([ed.model!.title], '寫好的名字')
+    // 還會列的只有空著、等玩家寫的字
+    for (const p of ed.quick.filter(x => x.level === 'error')) expect(ed.draft![p.path], p.msg).toBe('')
     ed.save()
     ed.scope = 'pack'
     const first = ed.page.items.find(i => i.status === 'new')!

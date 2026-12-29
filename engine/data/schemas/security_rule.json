@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "保全規則",
     "edit": "form",
-    "order": 55
+    "order": 55,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "hostility_bands", "favor_bands", "decay_weekly", "bribe_per_point"],
+      "more": [
+        { "label": "收買與消退", "keys": ["decay_quiet", "bribe_step", "bribe_max"] },
+        { "label": "掃描", "keys": ["found_banned", "found_permit", "readers"] },
+        { "label": "假身分", "keys": ["caught_hostility", "fake_dc_base", "fake_dc_per_strength", "fake_recorded_bonus"] },
+        { "label": "沉溺與義體", "keys": ["sink_notice", "sink_stop", "sink_hostility", "sink_see", "cyber_fine", "cyber_lock_hours", "cyber_hostility"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

@@ -103,13 +103,13 @@ describe('不變式 5040：事件的「先不要」選了等於還沒遇過，�
   const input = (plan: SeriesPlan, keys = ['meet']) => ({ stage: 'events' as const, settings: SETTINGS, catalog: sd6.seriesCatalog(worldView(), SETTINGS), plan, keys, quests: [] })
   const errorsOf = (e: SeriesEventDraft, plan = PLAN): string => { const r = checkSeriesEvents({ events: [e] }, input(plan, [e.key])); return r.ok ? '' : r.errors.join('\n') }
 
-  it('檢查：最多一個、不能只有它、不帶檢定與效果、線索那一件不能有；舊的稿沒有這一格照收', () => {
+  it('檢查：最多一個、不能只有它、不帶檢定與效果；線索那一件也可以有（v0.1.9 H1）；舊的稿沒有這一格照收', () => {
     expect(errorsOf(withLater())).toBe('')
     expect(errorsOf(eventDraft('meet'))).toBe('')
     expect(errorsOf({ ...withLater(), options: [LATER, { ...LATER, text: '改天' }] })).toContain('最多一個')
     expect(errorsOf({ ...withLater(), options: [LATER] })).toContain('不能只有')
     expect(errorsOf({ ...withLater(), options: [eventDraft('meet').options[1]!, { ...LATER, success: [{ kind: 'cash', who: '', amount: 5, item: '', qty: 0 }] }] })).toContain('先不要')
-    expect(errorsOf({ ...withLater({ hint: '有人看過他。' }), key: 'old' })).toContain('一次機會')
+    expect(errorsOf({ ...withLater({ hint: '有人看過他。' }), key: 'old' })).toBe('')
   })
 
   it('接線：不立旗標、不揭線索；選了之後當天再走過去不會再跳，隔一天還會遇到，後面那幾件沒開', () => {

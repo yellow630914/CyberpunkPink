@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "公關行動",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -57,7 +58,8 @@
             "war"
           ],
           "x-cpp": {
-            "label": "per"
+            "label": "per",
+            "labels": {"turn": "一回合", "war": "一場輿論戰"}
           }
         },
         "n": {

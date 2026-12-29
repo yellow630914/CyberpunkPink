@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { PathKey } from '@engine/src'
 import { pathText } from '@engine/src'
+import RefInput from './RefInput.vue'
 import { useEditor } from '../../stores/editor'
 
 /**
@@ -21,8 +22,8 @@ const rows = computed<Row[]>(() => (Array.isArray(props.value) ? props.value.fil
 const KNOWN = ['who', 'as', 'text', 'delay_hours', 'adult']
 const AS: Array<[string, string]> = [['party', '當事人（自己發）'], ['witness', '路人目擊']]
 const MAX_TEXT = 300
-const whoOptions = computed(() => ['passerby', '$a', '$b', ...(props.self ? ['$self'] : []), ...ed.idsOf(['npc'])])
-const listId = computed(() => `dl-feed-${pathText(props.at)}`)
+/** 不是固定 NPC 的：路人、這件事的兩位、這位自己 */
+const whoExtra = computed(() => [{ id: 'passerby', name: '路人' }, { id: '$a', name: '$a' }, { id: '$b', name: '$b' }, ...(props.self ? [{ id: '$self', name: '自己' }] : [])])
 
 const rowPath = (i: number): string => (Array.isArray(props.value) ? pathText([...props.at, i]) : pathText(props.at))
 const problems = (i: number) => {
@@ -44,6 +45,7 @@ function patch(i: number, key: string, v: unknown): void {
 }
 const num = (raw: string): number | undefined => (raw.trim() === '' ? undefined : Number(raw))
 function add(): void { commit([...rows.value, { who: props.self ? '$self' : '$a', as: 'party', text: '' }]) }
+defineExpose({ add })
 function remove(i: number): void { commit(rows.value.filter((_, j) => j !== i)) }
 function move(i: number, d: -1 | 1): void {
   const a = [...rows.value]; const j = i + d
@@ -55,7 +57,6 @@ function move(i: number, d: -1 | 1): void {
 
 <template>
   <div class="feedlist" data-feed-list>
-    <datalist :id="listId"><option v-for="o in whoOptions" :key="o" :value="o" /></datalist>
     <div v-for="(r, i) in rows" :key="i" class="post" data-feed-row>
       <div class="top">
         <b class="n">第 {{ i + 1 }} 則</b>
@@ -66,7 +67,7 @@ function move(i: number, d: -1 | 1): void {
       </div>
       <div class="grid">
         <label class="c"><span>發文的人</span>
-          <input class="inp mono" type="text" :list="listId" :readonly="readonly" :value="typeof r.who === 'string' ? r.who : ''" data-feed-who @change="patch(i, 'who', ($event.target as HTMLInputElement).value)">
+          <RefInput :value="r.who" :kinds="['npc']" :extra="whoExtra" label="發文的人" :readonly="readonly" data-feed-who @commit="patch(i, 'who', $event)" />
         </label>
         <label class="c"><span>身分</span>
           <select class="inp" :disabled="readonly" :value="typeof r.as === 'string' ? r.as : ''" data-feed-as @change="patch(i, 'as', ($event.target as HTMLSelectElement).value)">
@@ -85,7 +86,6 @@ function move(i: number, d: -1 | 1): void {
       <small v-if="extras(r).length" class="k">另有 {{ extras(r).join('、') }}（原樣保留；要改請用 JSON 分頁）。</small>
       <small v-for="p in problems(i)" :key="p.msg" class="msg" :class="{ warn: p.level === 'warning' }">{{ p.msg }}</small>
     </div>
-    <div v-if="!rows.length" class="empty-note">（沒有貼文）</div>
     <div v-if="!readonly" class="go left"><button type="button" class="btn sm" data-feed-add @click="add">加一則貼文</button></div>
   </div>
 </template>

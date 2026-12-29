@@ -1,5 +1,5 @@
 // M7-data-params 的驗收（dev/work/M7-data-params.md；engine/schemas/README.md「參數表」；不變式 1473）。
-// 每一種事件的效果、戰鬥的效果、條件各一張參數表（engine/data/schemas/params/<of>/<kind>.json），世界編輯器的子編輯器照它畫表單。
+// 每一種事件的效果、戰鬥的效果、條件、事件結果的指示（of 是 outcome；v0.1.9 E2a）各一張參數表（engine/data/schemas/params/<of>/<kind>.json），世界編輯器的子編輯器照它畫表單。
 // M7-engine-followups-2 第 6 項：例子在「有內容的世界」裡驗（CORE_PACK 加 PARAM_WORLD（./paramWorld.ts），EffectCtx 帶 content）；
 // 例子引用的內容 id（拍賣行、店、設計圖、街區、機甲骨架……）要在 CORE_PACK 或 PARAM_WORLD 裡，新的就一起加進 PARAM_WORLD（engine/schemas/README.md「參數表」）。
 // 要執行時的狀態才過得了的種類（STATEFUL：那個人要正派在外面、手上要有委託）只准剩下那一句。
@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 import type { EffectCtx, ParamOf, ParamTable } from '../../src'
 import { CONDITION_GROUPS, PARAM_DISCRIMINATOR, PARAM_OF, kindCatalog, paramIndex, paramTableProblems } from '../../src'
 import { allFeatures } from '../../src/features'
+import { DIRECTIVES, eventBodyProblems } from '../../src/features/director/body'
 import { makeGame } from '../../src/testkit'
 import { CORE_PACK } from '../../data'
 import { PARAM_WORLD } from './paramWorld'
@@ -39,6 +40,10 @@ const STATEFUL: Record<string, RegExp> = {
   'effect:condition': /vs：查不到 \S+ 這個角色$/,
 }
 
+/** 事件結果的指示（開戰、接事件、開活動）：放進一件事件的選項裡，照事件載入時的檢查（chain 的對象另外在 fix-v019-e2a 驗）。 */
+const directiveProblems = (k: ReturnType<typeof worldGame>['k'], ex: unknown): string[] =>
+  eventBodyProblems(k, { text: '一句話。', options: [{ id: 'a', text: '好', outcomes: { any: [ex] } }] } as never, 'load')
+
 const fullGame = () => makeGame({ features: allFeatures(), content: [CORE_PACK] } as never).game
 const worldGame = () => makeGame({ features: allFeatures(), content: [CORE_PACK, PARAM_WORLD] } as never).game
 
@@ -56,7 +61,7 @@ describe('M7-data-params：效果與條件的參數表', () => {
     const g = fullGame()
     const have = new Set(readTables().map((t) => `${t.of}:${t.name}`))
     const cat = kindCatalog(g.k)
-    const want = [...cat.effects.map((x) => `effect:${x.kind}`), ...cat.battle.map((x) => `battle:${x.kind}`), ...cat.conditions.map((x) => `condition:${x.kind}`)]
+    const want = [...cat.effects.map((x) => `effect:${x.kind}`), ...cat.battle.map((x) => `battle:${x.kind}`), ...cat.conditions.map((x) => `condition:${x.kind}`), ...DIRECTIVES.map((x) => `outcome:${x}`)]
     const missing = want.filter((k) => !have.has(k))
     expect(missing, `還沒有參數表的種類（${missing.length} 種）`).toEqual([])
     const extra = [...have].filter((k) => !want.includes(k))
@@ -75,7 +80,7 @@ describe('M7-data-params：效果與條件的參數表', () => {
       expect(examples.length, `${t.file}：要有至少一個例子`).toBeGreaterThan(0)
       for (const ex of examples) {
         expect(ex[PARAM_DISCRIMINATOR[t.of]], t.file).toBe(t.name)
-        const problems = t.of === 'effect' ? g.k.effects.validate([ex], ctx) : t.of === 'condition' ? g.k.conditions.validate(ex) : g.k.battle.effectProblems([ex])
+        const problems = t.of === 'effect' ? g.k.effects.validate([ex], ctx) : t.of === 'condition' ? g.k.conditions.validate(ex) : t.of === 'outcome' ? directiveProblems(g.k, ex) : g.k.battle.effectProblems([ex])
         const allowed = STATEFUL[`${t.of}:${t.name}`]
         expect(problems.filter((p) => !allowed?.test(p)), `${t.file}：${JSON.stringify(ex)}`).toEqual([])
       }

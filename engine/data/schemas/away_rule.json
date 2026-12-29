@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "外出規則",
     "edit": "form",
-    "order": 7
+    "order": 7,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "dc_base", "dc_per_grade", "money", "gig", "work"],
+      "more": [
+        { "label": "可靠度與出事", "keys": ["reliability_low", "reliability_default", "trouble", "aux_bonus", "face"] },
+        { "label": "入帳", "keys": ["collect_per_grade", "pool", "order"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -274,7 +283,8 @@
         "cash"
       ],
       "x-cpp": {
-        "label": "收入進哪一種錢"
+        "label": "收入進哪一種錢",
+        "labels": {"cred": "信用點", "cash": "現金"}
       }
     },
     "order": {

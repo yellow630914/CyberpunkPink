@@ -87,7 +87,10 @@ export function useBattle(opts: BattleOpts) {
   const view = computed(() => (battle.value && options.value && mode.value ? battleView(battle.value, options.value, mode.value, nameOf, (id) => engine.mechOf(id), engine.statusRule, engine.tokensOf) : null))
   const net = computed(() => (isNet.value ? engine.netBattle() : null))
   const netUnit = computed(() => netUnitOf(net.value, options.value))
-  const myTurn = computed(() => options.value?.waiting === 'player')
+  /** 自動戰鬥（v0.1.9 H2）：玩家這一方也由引擎走（battleNext 的 anyone），和敵人的回合同一條路。只活在這一頁、這一場，不存 */
+  const auto = ref(false)
+  /** 輪到玩家自己下指令；自動戰鬥開著時不算（圓環、按鍵、結束回合都停用） */
+  const myTurn = computed(() => options.value?.waiting === 'player' && !auto.value)
   const over = computed(() => options.value?.waiting === 'over')
   const cur = computed(() => (battle.value && options.value?.current ? battle.value.units[options.value.current] ?? null : null))
   const ring = computed(() => (options.value ? ringOf(options.value) : null))
@@ -168,20 +171,41 @@ export function useBattle(opts: BattleOpts) {
     if (isNet.value && !engine.live.view().on) for (const x of danmakuOf(liveEventsOf(reports, engine.battle))) danmaku?.(x.text, x.kind)
   }
 
-  // ---- 敵人的回合：等的是 AI 就每隔一小段時間走一步 ----
+  // ---- 敵人的回合：等的是 AI 就每隔一小段時間走一步；自動戰鬥開著時玩家這一方也走這裡 ----
   let timer: ReturnType<typeof setTimeout> | null = null
+  /** 開著對話框、選單、指南，或正在判定時，不替玩家出手；關掉之後接著打（下面的 watch） */
+  const autoHeld = computed(() => ui.stack.length > 0 || ui.layers.length > 0 || ui.menuOpen || !!engine.judgeWhy)
+  const autoStep = (): boolean => auto.value && !autoHeld.value && options.value?.waiting === 'player'
   function scheduleAi(): void {
-    if (timer || options.value?.waiting !== 'ai') return
+    if (timer || (options.value?.waiting !== 'ai' && !autoStep())) return
     timer = setTimeout(() => {
       timer = null
-      if (options.value?.waiting !== 'ai') return
-      const r = engine.battleNext()
-      if (r.status === 'refused') { hint.value = (r.reasons ?? []).join('\n'); return }
+      const mine = options.value?.waiting !== 'ai'
+      if (mine && !autoStep()) return
+      let r: BattleStepResult
+      try { r = engine.battleNext(mine ? { anyone: true } : undefined) } catch (e) { auto.value = false; throw e }
+      // 代打的這一步不成立：停下來，照原因還給玩家
+      if (r.status === 'refused') { auto.value = false; hint.value = (r.reasons ?? []).join('\n'); return }
       after(r)
     }, opts.fast() ? 0 : 650)
   }
+  function setAuto(on: boolean): void {
+    if (on === auto.value || (on && (!engine.inBattle || over.value))) return
+    auto.value = on
+    hint.value = ''
+    if (!on) return
+    resetSel()
+    skillOpen.value = false
+    stay()
+    if (mobile.value) void nextTick(() => showEl(part('.bt-top'), 'start'))
+    scheduleAi()
+  }
+  watch(autoHeld, (held) => { if (!held) scheduleAi() })
+  watch(over, (o) => { if (o) auto.value = false })
   // 不是從這一頁換的局（讀檔、存檔視窗的重來與回到階段開始）：換了一場就重建紀錄；讀進來的局沒有戰鬥就離開，不停在空的戰鬥頁
   watch(() => [engine.battle?.steps[0] ?? null, engine.loadSeq] as const, ([id, load], [, was]) => {
+    // 換了一場、讀了檔：自動戰鬥停下來，要玩家自己再按（這個 watch 每一步都會進來，要自己比）
+    if (id !== shownBattle || load !== was) auto.value = false
     // 讀檔之後戰鬥的 id 可能和原本那一場一樣（讀回同一場的前面）：照讀進來的重建，不留讀檔前的紀錄（v0.1.7 E-12c）
     if (id && (id !== shownBattle || load !== was)) { resetSel(); lines.value = []; hint.value = ''; restoreLines(); scheduleAi() }
     else if (!id && load !== was && !engine.pendingDefeat) leave()
@@ -263,6 +287,7 @@ export function useBattle(opts: BattleOpts) {
 
   function resetSel(): void { selId.value = null; chosenTarget.value = null; picked.value = {} }
   function submit(input: BattleInput): void {
+    if (auto.value) return
     if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
     const r = engine.battleAct(input)
     if (r.status === 'refused') { hint.value = (r.reasons ?? []).join('\n'); return }
@@ -360,6 +385,7 @@ export function useBattle(opts: BattleOpts) {
     if (e.key === ' ' && el?.closest?.('.hold, select')) return
     if (e.key === 'Enter' && !selId.value && el?.closest?.('button, [role="button"], a')) return
     if (e.key === 'Enter' && el?.closest?.('[data-unit], [data-slot], [data-cell]')) return
+    if (auto.value && e.key === 'Escape' && !autoHeld.value && !isTyping(e.target)) { e.preventDefault(); setAuto(false); return }
     const a = combatKey(e, { typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || ui.layers.length > 0, targeting: !!selId.value })
     if (!a) return
     if (a.type === 'cycle' && !selId.value) return
@@ -410,6 +436,7 @@ export function useBattle(opts: BattleOpts) {
     if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
     const err = engine.retryBattle()
     if (err) { hint.value = err; return }
+    auto.value = false
     hint.value = ''
     // 不從戰鬥來的戰敗（輿論戰被帶走）：回去之後沒有戰鬥，輿論面由 store 再開一次，畫面會自己換過去
     if (!engine.inBattle) return
@@ -443,7 +470,7 @@ export function useBattle(opts: BattleOpts) {
 
   return {
     route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, proseOn, restoreLines, settling, mobile, noKeys, wrap, layout, traceBump, bindDanmaku,
-    battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
+    battle, options, mode, isNet, view, net, netUnit, mech, auto, setAuto, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
     selId, selAction, flow, hit, unitHit, slotHit, fallenHit, tapFallen, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,
     resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel,

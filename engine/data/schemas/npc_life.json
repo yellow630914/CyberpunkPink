@@ -6,7 +6,15 @@
     "group": "NPC 自己的日子",
     "label": "NPC 的日子",
     "edit": "form",
-    "order": 140
+    "order": 140,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "who", "p", "requires", "result", "cooldown_days"],
+      "more": [
+        { "label": "其他", "keys": ["tags", "intimate"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -128,8 +136,8 @@
       },
       "x-cpp": {
         "label": "條件",
-        "help": "一個條件、一串條件，或 { flags, flags_any, flags_none }；字串 $self 換成那個人的 id。",
-        "widget": "json"
+        "help": "人物那一格寫 $self 是「那個人自己」。",
+        "cond": "flags"
       }
     },
     "tags": {
@@ -252,8 +260,7 @@
             "hours"
           ],
           "x-cpp": {
-            "label": "狀態",
-            "help": "{ name, hours }"
+            "label": "狀態"
           }
         },
         "effects": {
@@ -289,8 +296,7 @@
             "event"
           ],
           "x-cpp": {
-            "label": "長出一件事件",
-            "help": "{ event, p? }"
+            "label": "長出一件事件"
           }
         },
         "flag": {
@@ -324,7 +330,6 @@
           ],
           "x-cpp": {
             "label": "打工",
-            "help": "{ cash }",
             "requiredWhen": {
               "promote": "present"
             }
@@ -411,8 +416,7 @@
             "id"
           ],
           "x-cpp": {
-            "label": "狀況",
-            "help": "{ id, days?, wealth_max? }"
+            "label": "狀況"
           }
         },
         "sink": {
@@ -456,7 +460,6 @@
           ],
           "x-cpp": {
             "label": "沉溺",
-            "help": "{ min, gain, max }",
             "requiredWhen": {
               "near_sink": "present"
             }
@@ -498,8 +501,7 @@
             "attr_max"
           ],
           "x-cpp": {
-            "label": "裝義體",
-            "help": "{ attr_max }"
+            "label": "裝義體"
           }
         },
         "leave": {
@@ -519,7 +521,15 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "結果",
-        "help": "近況、貼文、狀態、效果、長出事件、旗標，另有內建列用的 job、promote、condition、sink、near_sink、implant、leave。日子的列不動計數器、不推進任務。"
+        "help": "近況、貼文、狀態、效果、長出事件、旗標，另有內建列用的 job、promote、condition、sink、near_sink、implant、leave。日子的列不動計數器、不推進任務。",
+        "layout": {
+          "common": ["news", "feed", "effects", "state"],
+          "more": [
+            { "label": "接著發生", "keys": ["spawn", "flag", "leave"] },
+            { "label": "工作", "keys": ["job", "promote"] },
+            { "label": "身體", "keys": ["condition", "sink", "near_sink", "implant"] }
+          ]
+        }
       }
     }
   },

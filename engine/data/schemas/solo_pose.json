@@ -6,7 +6,16 @@
     "group": "夜課",
     "label": "單人姿勢",
     "edit": "form",
-    "order": 220
+    "order": 220,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "reach", "hand_only", "mult", "link_pace", "upkeep"],
+      "more": [
+        { "label": "節奏", "keys": ["faster_cut", "slower_pace", "drop_half"] },
+        { "label": "其他", "keys": ["no_dice_minus", "both_links"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -66,8 +75,8 @@
       },
       "x-cpp": {
         "label": "連接的節奏",
-        "help": "{ 部位: 加多少 }",
-        "widget": "json"
+        "widget": "json",
+        "keys": {"labels": {"mouth": "口", "hand_l": "左手", "hand_r": "右手", "chest": "胸", "front": "私處", "back": "後庭", "legs": "腿足", "addon": "加裝", "toy": "道具", "tail": "尾", "tentacle": "觸手"}}
       }
     },
     "upkeep": {
@@ -94,8 +103,7 @@
         }
       },
       "x-cpp": {
-        "label": "每回合固定的",
-        "help": "{ load?, pace?, link? }"
+        "label": "每回合固定的"
       }
     },
     "faster_cut": {

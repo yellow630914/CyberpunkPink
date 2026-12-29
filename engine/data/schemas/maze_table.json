@@ -6,7 +6,8 @@
     "group": "迷宮館與永晝園",
     "label": "迷宮館的表",
     "edit": "form",
-    "order": 21
+    "order": 21,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

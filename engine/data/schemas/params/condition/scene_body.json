@@ -44,5 +44,6 @@
       "kind": "scene_body",
       "is": "mismatch"
     }
-  ]
+  ],
+  "layout": {"common": ["is"], "more": [{"label": "其他", "keys": ["vs", "text"]}]}
 }

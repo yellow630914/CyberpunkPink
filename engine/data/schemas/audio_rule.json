@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "聲音規則",
     "edit": "form",
-    "order": 5.4
+    "order": 5.4,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "fade_ms", "defaults", "max_voices"],
+      "more": [
+        { "label": "其他", "keys": ["max_beat_cues", "max_report_cues", "night_segments", "decode_cache_mb", "override_cap_mb"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -18,7 +26,8 @@
       "description": "規則表只有一筆：default",
       "x-cpp": {
         "label": "id",
-        "order": 0
+        "order": 0,
+        "labels": {"default": "預設"}
       }
     },
     "name": {
@@ -74,7 +83,8 @@
           "afternoon",
           "prime",
           "late"
-        ]
+        ],
+        "x-cpp": {"labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "晚間", "late": "深夜"}}
       },
       "x-cpp": {
         "label": "算夜晚的時段",

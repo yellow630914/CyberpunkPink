@@ -2,12 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import RewriteWish from './RewriteWish.vue'
+import DesignAiGate from './DesignAiGate.vue'
 import SeriesItems from './SeriesItems.vue'
 import SeriesOutline from './SeriesOutline.vue'
 import SeriesPlace from './SeriesPlace.vue'
 import SeriesWho from './SeriesWho.vue'
 import SeriesWish from './SeriesWish.vue'
-import { SERIES_PLAN_KEY } from '@engine/src'
+import { QUEST_DESIGNER_TASK, SERIES_DESIGNER_TASK, SERIES_PLAN_KEY } from '@engine/src'
 import { useEditor } from '../../stores/editor'
 import { useSeriesDesign } from '../../stores/seriesDesign'
 import { STALE_NAME } from '../../lib/designView'
@@ -96,6 +97,7 @@ watch(() => s.step, () => showTop(root.value), { flush: 'post' })
       </template>
     </fieldset>
 
+    <DesignAiGate v-if="s.step < 5" :tasks="[SERIES_DESIGNER_TASK, QUEST_DESIGNER_TASK]" :adult="s.form.adult && s.form.tags.length > 0" />
     <div class="acts foot">
       <ReasonButton v-if="s.step === 2 && s.isNew" free sm :pri="!s.person" :reason="s.busyReason ?? s.wishReason" data-series-write-person @go="s.writePerson()">{{ s.person ? '重寫人物' : '寫人物' }}</ReasonButton>
       <ReasonButton v-if="s.step === 3" free sm :pri="!hasPlan" :reason="s.busyReason ?? s.formReason" data-series-plan @go="s.writePlan()">{{ hasPlan ? '重寫大綱' : '寫大綱' }}</ReasonButton>

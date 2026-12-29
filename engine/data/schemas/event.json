@@ -6,7 +6,18 @@
     "group": "事件",
     "label": "事件",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "category", "scope", "triggers", "where", "requires", "cast", "text", "options"],
+      "more": [
+        { "label": "多久出現一次", "keys": ["weight", "weight_mods", "repeat_days", "when", "guarantee_once", "chain_only"] },
+        { "label": "多段與分版本", "keys": ["stages", "versions", "fallback"] },
+        { "label": "通知", "keys": ["blocking", "effects", "feed", "later"] },
+        { "label": "內容篩選", "keys": ["tags", "adult"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -83,8 +94,9 @@
       },
       "x-cpp": {
         "label": "觸發點帶的條件",
-        "help": "{ 鍵: 值或值的陣列 }：值是字串、數字或 true／false；對觸發點的 where 與主角所在的位置，陣列是任一個。",
-        "widget": "json"
+        "help": "值是字串、數字或 true／false；對觸發點的 where 與主角所在的位置，陣列是任一個。",
+        "widget": "json",
+        "keys": {"labels": {"region": "內海的哪一帶", "site": "要地", "axis": "群落的主題", "facility": "設施", "district": "區", "block": "街區", "marker": "設施的編號", "kind": "種類", "job": "工作", "mode": "做法", "stage": "第幾階段", "won": "打贏了", "enemy": "敵人", "period": "尖峰或夜間", "what": "發生了什麼事", "from": "從哪裡", "floor": "哪一層", "face": "哪一面", "layer": "永晝園的哪一層", "fixed": "固定子網", "passing_ai": "有流竄 AI 路過", "debt": "欠著錢", "visit": "去過哪個勢力的地方", "tags": "帶的詞條", "map": "地圖", "faction": "勢力", "sheet": "地圖的哪一張", "trace": "追蹤度跨過", "last": "最後一段", "order": "指令的種類", "holder": "持約人是哪一種", "relation": "契約關係", "rule": "哪一條規矩", "at": "警告還是違反", "penalty": "懲罰", "own_shop": "自己的店", "npc": "人物", "field": "身體哪一項", "dir": "變大或變小", "to": "變成", "day": "第幾天", "shop": "店的種類", "depth": "深度", "with": "一起的人", "employer": "雇主", "zone": "園區"}, "values": {"region": {"extra": {"avenue": "公開大道", "subnet": "子網", "paradise": "粉紅樂園", "reef": "暗礁", "wreck": "沉船帶", "deep": "深海", "maze": "迷宮", "atoll": "企業環礁"}}, "site": {"ref": ["site", "net_site"]}, "axis": {"extra": {"relation": "關係", "sense": "感官", "body": "身體", "look": "外表"}}, "facility": {"ref": "facility_type"}, "district": {"ref": "district"}, "block": {"ref": "block"}, "kind": {"extra": {"light_rail": "輕軌", "metro": "地鐵", "ferry": "渡船", "course": "療程", "surgery": "手術", "assassinate": "暗殺", "sabotage": "破壞", "seize": "奪取（實體）", "poach": "挖角／綁架", "escort": "護送", "rescue": "救援", "collect": "討債／回收", "honeypot": "蜜罐", "entertain": "接待", "hunt_drowned": "獵溺", "steal_data": "竊密（資料）", "erase": "抹除", "tamper": "竄改", "mind": "心智", "salvage": "網內打撈", "smear": "抹黑", "expose": "爆料", "firefight": "滅火", "promote": "造勢／洗白"}}, "job": {"ref": "job"}, "enemy": {"ref": "enemy"}, "period": {"extra": {"peak": "尖峰", "night": "夜間"}}, "what": {"extra": {"debt": "欠債", "arrested": "被捕", "injured": "受傷", "near_sink": "快要沉溺"}}, "from": {"ref": "block", "extra": {"vulva": "女性的", "penis": "男性的", "both": "兩種都有"}}, "to": {"extra": {"vulva": "女性的", "penis": "男性的", "both": "兩種都有"}}, "face": {"extra": {"meat": "現實", "net": "內海", "opinion": "輿論"}}, "visit": {"ref": "faction"}, "faction": {"ref": "faction"}, "map": {"ref": "special_map"}, "tags": {"ref": "commission_modifier"}, "npc": {"ref": ["npc", "npc_gen"]}, "field": {"extra": {"bust_size": "胸圍", "waist_size": "腰圍", "hip_size": "臀圍", "thigh_size": "大腿", "thigh_tone": "大腿的結實", "foot_size": "腳的大小", "foot_arch": "足弓", "hand_size": "手的大小", "finger_length": "手指長度", "face_gender": "臉的性別感", "bust_shape": "胸型", "waist_shape": "腰型", "hip_shape": "臀型", "face_shape": "臉型", "organs": "生殖器"}}, "dir": {"extra": {"up": "變大", "down": "變小"}}, "order": {"extra": {"errand": "跑腿", "modify": "改造", "serve": "侍奉", "work": "工作", "report": "報到", "lend": "出借"}}, "holder": {"extra": {"gang": "幫派", "person": "個人", "eden": "伊甸園", "corp": "企業"}}, "relation": {"extra": {"formal": "正式", "partner": "夥伴", "lover": "戀人", "intense": "激烈", "play": "玩樂"}}, "rule": {"extra": {"curfew": "宵禁", "zone": "禁區", "dress": "服裝"}}, "at": {"extra": {"warn": "快要違反", "broken": "違反了"}}, "penalty": {"extra": {"lock": "上鎖", "load": "感載", "expose": "公開"}}, "own_shop": {"extra": {"doll": "人偶館", "relay": "轉播站", "workshop": "工坊"}}, "shop": {"extra": {"bar": "酒吧", "clinic": "診所", "doll": "人偶館", "relay": "轉播站", "workshop": "工坊"}}, "mode": {"extra": {"chip": "插晶片", "awake": "清醒"}}, "zone": {"ref": "evergleam_zone"}}}
       }
     },
     "when": {
@@ -245,7 +257,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}}
       },
       "x-cpp": {
         "label": "內容標籤",
@@ -336,7 +349,7 @@
       "minItems": 1,
       "x-cpp": {
         "label": "分段",
-        "help": "多段的事件：每一段是 { text?, options } 或 { inherit, … }。",
+        "help": "多段的事件，一段一張。",
         "onlyWhen": {
           "options": "absent",
           "versions": "absent"
@@ -371,7 +384,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "分版本",
-        "help": "分版本的事件：default 一定要有，另外只有 masc、yuri。default 是 { text, stages } 或 { text, options }；masc、yuri 沒寫的沿用 default（text、段落），cast 照 role 蓋，requires 另外要成立（dev/adr/0056 第一節）。",
+        "help": "照主角與對象分版本的事件：預設版一定要有，其他版本沒寫的沿用預設版。",
         "onlyWhen": {
           "options": "absent",
           "stages": "absent"
@@ -437,8 +450,7 @@
       ],
       "x-cpp": {
         "label": "條件",
-        "help": "一個條件，或條件的陣列（全部成立才算）。",
-        "widget": "json"
+        "cond": "either"
       }
     },
     "feedPost": {
@@ -529,7 +541,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}}
           },
           "x-cpp": {
             "label": "內容標籤",
@@ -674,7 +687,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "狀況",
-            "help": "選填：給對象一個狀況，例：{ name: 外出, hours: 12 }。"
+            "help": "給對象一個狀況（例：外出 12 小時）。"
           }
         },
         "flags": {
@@ -773,7 +786,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}}
           },
           "x-cpp": {
             "label": "內容標籤",
@@ -784,7 +798,15 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "一筆延遲的結果",
-        "help": "after_hours 與 at 二選一；life、feed、state、flags、event、effects 至少要寫一個（欄位表寫不出「至少一個」，格式由 later 效果在載入之後查）。"
+        "help": "after_hours 與 at 二選一；life、feed、state、flags、event、effects 至少要寫一個（欄位表寫不出「至少一個」，格式由 later 效果在載入之後查）。",
+        "layout": {
+          "common": ["npc", "after_hours", "at", "life", "feed", "event"],
+          "more": [
+            { "label": "旗標與狀態", "keys": ["flags", "state"] },
+            { "label": "每幾天重複", "keys": ["repeat_days", "effects"] },
+            { "label": "其他", "keys": ["requires", "tags"] }
+          ]
+        }
       }
     },
     "feed": {
@@ -837,7 +859,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "判定",
-            "help": "ai 是交給 AI 判定要不要進；fixed 是一定進。"
+            "help": "ai 是交給 AI 判定要不要進；fixed 是一定進。",
+            "extra": {"ai": "由 AI 判定要不要進", "fixed": "一定進"}
           }
         },
         "nature": {
@@ -845,7 +868,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "性質",
-            "help": "mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫。"
+            "help": "mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫。",
+            "extra": {"mutual": "兩情相悅", "trade": "交易", "work": "工作", "contract": "契約", "forced": "被迫", "captive": "俘虜"}
           }
         },
         "role": {
@@ -853,7 +877,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "主角的身分",
-            "help": "guest、worker、holder、bound、none。"
+            "help": "guest、worker、holder、bound、none。",
+            "extra": {"guest": "客人", "worker": "工作的人", "holder": "持約人", "bound": "契約人", "none": "沒有"}
           }
         },
         "goal": {
@@ -861,7 +886,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "另外的目的",
-            "help": "none、info、please、obey、stall、footage。"
+            "help": "none、info、please、obey、stall、footage。",
+            "extra": {"none": "沒有", "info": "套話", "please": "取悅", "obey": "讓對方聽話", "stall": "拖住對方", "footage": "拿素材"}
           }
         },
         "solo": {
@@ -916,7 +942,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "起始的體位",
-            "help": "不寫就由程式照人數與性質挑一個基本的。"
+            "help": "不寫就由程式照人數與性質挑一個基本的。",
+            "ref": "position"
           }
         }
       },
@@ -988,7 +1015,8 @@
           "x-cpp": {
             "label": "檢定",
             "help": "[基本功, 屬性, 難度] 或 [基本功, 難度]；難度是 easy、normal、hard、extreme、legendary、mythic，或 1～40 的整數。",
-            "widget": "json"
+            "widget": "json",
+            "check": "tuple"
           }
         },
         "outcomes": {
@@ -1036,7 +1064,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "結果",
-            "help": "每一組是效果的陣列：效果 { kind, … }，或指示 { kind: fight | chain | start | move }（一組最多一個指示）。"
+            "help": "每一種結果各寫幾筆效果。開戰、接下一件、開活動、移動這幾種，一種結果最多一筆。"
           }
         },
         "adult_scene": {
@@ -1083,7 +1111,15 @@
         "text"
       ],
       "x-cpp": {
-        "label": "一個選項"
+        "label": "一個選項",
+        "layout": {
+          "common": ["text", "need", "check", "outcomes"],
+          "more": [
+            { "label": "選完之後", "keys": ["ends", "flags", "feed", "later"] },
+            { "label": "成人場景", "keys": ["adult_scene"] },
+            { "label": "編號與其他", "keys": ["id", "show_locked"] }
+          ]
+        }
       }
     },
     "stage": {
@@ -1127,7 +1163,7 @@
           },
           "x-cpp": {
             "label": "換角色",
-            "help": "只能和 inherit 一起寫：{ 被換的角色: 換成的角色 }，例 { \"a\": \"b\" } 是 $a 換成 $b（{ \"a\": \"b\", \"b\": \"a\" } 是對調）；只換繼承來的正文與選項，這一段自己寫的 text、options、adult_scene 不換。鍵與值都要是 cast 的 role 或 pc。",
+            "help": "要和「繼承」一起寫：把繼承來的正文與選項裡的角色換成另一位（例：a 換成 b；兩項對寫就是對調）。這一段自己寫的不換。角色寫登場角色的代號或 pc。",
             "widget": "json",
             "onlyWhen": {
               "inherit": "present"
@@ -1280,14 +1316,14 @@
           "type": "object",
           "x-cpp": {
             "label": "主角認識的人",
-            "help": "主角認識的人的條件；格式由 npcs 功能解讀。",
-            "widget": "json",
+            "help": "從主角認識的人裡挑一個；都不寫就是任何一個。",
             "onlyWhen": {
               "npc": "absent",
               "gen": "absent",
               "trigger": "absent"
             }
-          }
+          },
+          "properties": {"stage": {"type": "string", "enum": ["foe", "wary", "stranger", "familiar", "close", "dear", "bond"], "x-cpp": {"label": "至少多熟", "labels": {"foe": "仇", "wary": "嫌", "stranger": "生", "familiar": "熟", "close": "交心", "dear": "親近", "bond": "羈絆"}, "lenient": "known 的篩選在挑人的時候才讀（features/npcs/index.ts 的 knownPool），載入時不逐值檢查。" }}, "district": {"type": "string", "x-cpp": {"label": "住在哪一區", "ref": "district"}}, "faction": {"type": "string", "x-cpp": {"label": "勢力", "ref": "faction"}}, "kind": {"type": ["string", "array"], "items": {"type": "string", "enum": ["citizen", "runner", "staff"], "x-cpp": {"labels": {"citizen": "街坊", "runner": "行者", "staff": "職員"}, "lenient": "known 的篩選在挑人的時候才讀（features/npcs/index.ts 的 knownPool），載入時不逐值檢查。" }}, "x-cpp": {"label": "身分類"}}, "requires": {"type": ["object", "array"], "items": {"type": "object"}, "x-cpp": {"label": "其他條件", "help": "對每一個候選人各問一次。", "cond": "either"}}}
         },
         "gen": {
           "type": "object",
@@ -1372,7 +1408,7 @@
           "minItems": 1,
           "x-cpp": {
             "label": "分段",
-            "help": "一段一段的陣列；和 options 二選一；兩個都不寫是整份段落用 default 的（只換 text、cast 時這樣寫）。要改某一段的幾個選項，寫 { inherit: 'default.stages.N', patch, more }。",
+            "help": "一段一張；和選項二選一，兩個都不寫就用預設版的。要改某一段的幾個選項，繼承寫 default.stages.N，再寫改了哪些。",
             "onlyWhen": {
               "options": "absent"
             }
@@ -1495,9 +1531,7 @@
         },
         {
           "role": "b",
-          "known": {
-            "name": "老朋友"
-          }
+          "known": {"stage": "familiar", "district": "sakuramachi", "faction": "hizakura", "kind": ["citizen"], "requires": {"kind": "affinity", "key": "$x", "min": 10}}
         },
         {
           "role": "c",

@@ -122,14 +122,15 @@ function placeGrade(cat: FoeCatalog, settings: DesignerSettings, p: DesignerPlac
   return grades.length > 0 ? Math.max(...grades) : undefined
 }
 
-/** 給了 catalog 時，那一區的等級比敵人的範圍低，foes 就寫那一區的等級（v0.1.8 S4；不寫的話遊戲照敵人範圍的最低一級打）。 */
+/** keep 是放過世界包的 id：前綴對得上就沿用，不取新的。給了 catalog 時，那一區的等級比敵人的範圍低，foes 就寫那一區的等級（v0.1.8 S4；不寫的話遊戲照敵人範圍的最低一級打）。 */
 export function assembleQuest(
   parts: { settings: DesignerSettings; outline: DesignerOutline; nodes: readonly DesignerNode[]; rewards: readonly DesignerSlotReward[]; catalog?: FoeCatalog },
   taken: ReadonlySet<string>,
+  keep?: string,
 ): ContentEntry {
   const { settings, outline, nodes, rewards, catalog } = parts
   const adult = Array.isArray(settings.tags) && settings.tags.length > 0
-  const id = uniqueId(`${settings.prefix}_${outline.slug}`, taken)
+  const id = keep?.startsWith(`${settings.prefix}_`) ? keep : uniqueId(`${settings.prefix}_${outline.slug}`, taken)
   const nodeIdOf = new Map(outline.beats.map((b, i) => [b.key, String(i + 1)]))
   const flagOf = (key: string): string => `${id}_${nodeIdOf.get(key) ?? key}`
   // 有別的點在 after 指到它的點才立旗標；沒有的是葉子

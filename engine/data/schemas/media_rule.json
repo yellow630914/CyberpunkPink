@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "媒體規則",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "quality", "draw", "trust", "risk", "uses"],
+      "more": [
+        { "label": "剪輯與上傳", "keys": ["cut", "forge", "upload", "grade_default", "source_type", "fresh_days", "old_days"] },
+        { "label": "賣與談條件", "keys": ["sell", "deal", "keep", "consent"] },
+        { "label": "其他", "keys": ["fame_step", "pov", "cam"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -43,7 +53,8 @@
             "daily"
           ],
           "x-cpp": {
-            "label": "battle"
+            "label": "battle",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "scene": {
@@ -58,7 +69,8 @@
             "daily"
           ],
           "x-cpp": {
-            "label": "scene"
+            "label": "scene",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "event": {
@@ -74,7 +86,8 @@
           ],
           "x-cpp": {
             "label": "同一件事的鍵",
-            "help": "同一件事的鍵：同一件事有幾個鏡頭就各記一則，共用同一個鍵（多機位看它）。舊存檔沒有的由來源推"
+            "help": "同一件事的鍵：同一件事有幾個鏡頭就各記一則，共用同一個鍵（多機位看它）。舊存檔沒有的由來源推",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "stage": {
@@ -89,7 +102,8 @@
             "daily"
           ],
           "x-cpp": {
-            "label": "stage"
+            "label": "stage",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "stage:net": {
@@ -104,7 +118,8 @@
             "daily"
           ],
           "x-cpp": {
-            "label": "stage:net"
+            "label": "stage:net",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "live": {
@@ -120,7 +135,8 @@
           ],
           "x-cpp": {
             "label": "能不能開直播",
-            "help": "能不能開直播（監視器含針孔不能）"
+            "help": "能不能開直播（監視器含針孔不能）",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "quest": {
@@ -135,7 +151,8 @@
             "daily"
           ],
           "x-cpp": {
-            "label": "任務點做完"
+            "label": "任務點做完",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         }
       },
@@ -273,7 +290,13 @@
         }
       },
       "x-cpp": {
-        "label": "quality"
+        "label": "quality",
+        "layout": {
+          "common": ["base", "rec_steps", "skill_steps", "skills", "highlight"],
+          "more": [
+            { "label": "其他", "keys": ["hq", "old", "lost", "retreat", "cap_base", "cap_max"] }
+          ]
+        }
       }
     },
     "draw": {
@@ -593,7 +616,8 @@
             "daily"
           ],
           "x-cpp": {
-            "label": "type"
+            "label": "type",
+            "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
           }
         },
         "quality_min": {
@@ -791,7 +815,8 @@
               "daily"
             ],
             "x-cpp": {
-              "label": "類型"
+              "label": "類型",
+              "labels": {"battle": "戰鬥", "scandal": "醜聞", "crime": "犯罪", "intimate": "私密", "celebrity": "名人", "daily": "日常"}
             }
           },
           "x-cpp": {

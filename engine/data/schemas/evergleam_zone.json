@@ -6,7 +6,8 @@
     "group": "迷宮館與永晝園",
     "label": "永晝園區",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -171,7 +172,7 @@
           ],
           "x-cpp": {
             "label": "走路沉溺",
-            "help": "{ every, add }：每 every 個探索回合沉溺 +add。"
+            "help": "每 every 個探索回合沉溺 +add。"
           }
         },
         "spotlight": {

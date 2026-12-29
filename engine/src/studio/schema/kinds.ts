@@ -11,7 +11,8 @@ import { blankField } from './blank'
 import type { SchemaRoot } from './check'
 import type { FormField } from './form'
 import { fieldsOfNode } from './form'
-import type { FieldNode, ParamOf, ParamTable } from './types'
+import { layoutOf } from './layout'
+import type { FieldLayout, FieldNode, ParamOf, ParamTable } from './types'
 import { PARAM_DISCRIMINATOR } from './types'
 
 /** 條件的結構：all、any 帶 of（條件的陣列），not 帶 of（一個條件）。 */
@@ -39,6 +40,10 @@ export interface KindInfo {
   params: ParamTable | null
   /** 參數的表單（照參數表；沒有參數表是 null）。路徑從參數算起（`amount`、`values`） */
   fields: FormField[] | null
+  /** 有 fields 就有：哪些常用、其餘怎麼分組（splitFields 用；v0.1.9 E2a） */
+  layout: FieldLayout | null
+  /** 常用的種類在選單裡的順序（1 起）；沒有這一欄是少用的，收在後面 */
+  common?: number
   /** 新增一筆時的起手值：分辨的鍵（kind 或 op）加上參數表的必填與有 default 的參數（blankField 的規則）；沒有參數表只有分辨的鍵 */
   blank: Record<string, unknown>
 }
@@ -50,6 +55,8 @@ export interface KindCatalog {
   battle: KindInfo[]
   /** 條件（cpp:requires 的 condition；all、any、not 見 CONDITION_GROUPS） */
   conditions: KindInfo[]
+  /** 事件與戰敗事件的選項結果能寫的（outcomeKinds） */
+  outcomes: KindInfo[]
 }
 
 /** kindCatalog 讀的登錄表（Game.k、或 studio 自己建的 kernel 都行）。 */
@@ -64,6 +71,7 @@ function infoOf(of: ParamOf, kind: string, owner: string, params: ParamTables, a
   const usable = table !== undefined && table.of === of && table.kind === kind ? table : null
   const disc = PARAM_DISCRIMINATOR[of]
   let fields: FormField[] | null = null
+  let layout: FieldLayout | null = null
   let blank: Record<string, unknown> = { [disc]: kind }
   if (usable) {
     const root = usable as unknown as SchemaRoot
@@ -72,12 +80,13 @@ function infoOf(of: ParamOf, kind: string, owner: string, params: ParamTables, a
       ...(usable.additionalProperties !== undefined ? { additionalProperties: usable.additionalProperties } : {}),
     }
     fields = fieldsOfNode(root, node)
+    layout = layoutOf(node, usable.layout)
     const b = blankField(root, node)
     blank = { [disc]: kind, ...(b !== null && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {}) }
   }
   return {
     of, kind, owner, ...(ai !== undefined ? { ai } : {}), label: usable?.label ?? kind, ...(usable?.help !== undefined ? { help: usable.help } : {}),
-    params: usable, fields, blank,
+    ...(usable?.common !== undefined ? { common: usable.common } : {}), params: usable, fields, layout, blank,
   }
 }
 
@@ -96,9 +105,22 @@ export function conditionKinds(k: Pick<KindSource, 'conditions'>, params: ParamT
   return k.conditions.list().map((d) => infoOf('condition', d.kind, d.owner, params))
 }
 
+/** 常用的在前（照 common），其餘照原本的順序。 */
+export const commonFirst = (list: readonly KindInfo[]): KindInfo[] =>
+  [...list].sort((a, b) => (a.common ?? Number.MAX_SAFE_INTEGER) - (b.common ?? Number.MAX_SAFE_INTEGER))
+
+/**
+ * 事件與戰敗事件的選項結果（critical、success、fail、fumble、any）能寫的種類：事件的效果，加上只有這裡能寫的指示
+ * （開戰、接下一件事件、開活動；事件的執行器自己管，不在登錄表，種類照 of 是 outcome 的參數表）。常用的在前。
+ */
+export function outcomeKinds(k: Pick<KindSource, 'effects'>, params: ParamTables = {}): KindInfo[] {
+  const own = Object.values(params).filter((t) => t.of === 'outcome').map((t) => infoOf('outcome', t.kind, 'director', params))
+  return commonFirst([...effectKinds(k, params), ...own])
+}
+
 /** 三張登錄表的種類一次列出。 */
 export function kindCatalog(k: KindSource, params: ParamTables = {}): KindCatalog {
-  return { effects: effectKinds(k, params), battle: battleEffectKinds(k, params), conditions: conditionKinds(k, params) }
+  return { effects: effectKinds(k, params), battle: battleEffectKinds(k, params), conditions: conditionKinds(k, params), outcomes: outcomeKinds(k, params) }
 }
 
 /** 把一串參數表排成索引（鍵 paramKey）；同一個鍵寫了兩次，後面的蓋前面的。 */

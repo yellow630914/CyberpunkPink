@@ -6,7 +6,17 @@
     "group": "區與街區",
     "label": "區域狀態",
     "edit": "form",
-    "order": 15
+    "order": 15,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "text", "days", "districts", "weight", "events", "checks", "trade"],
+      "more": [
+        { "label": "倍率", "keys": ["hostility_mult", "work_mult", "travel_mult", "malware_mult", "clean_fee", "fame_mult", "live_audience", "reach_mult", "angel_bill", "weights"] },
+        { "label": "街上的變化", "keys": ["scan", "sink_check", "power_out", "no_drive", "shops", "bridges", "goods"] },
+        { "label": "其他", "keys": ["tags", "vars", "exclusive", "ai"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -124,7 +134,7 @@
       "x-cpp": {
         "label": "變數",
         "widget": "json",
-        "help": "{ 變數: [可選的值] }。每週隨機時每個變數擲一個值；效果 district_state 可以指定。trade 的鍵與 shops 的 faction 用 $變數 引用。",
+        "help": "每週隨機時每個變數擲一個值；效果 district_state 可以指定。trade 的鍵與 shops 的 faction 用 $變數 引用。",
         "order": 7
       }
     },
@@ -154,8 +164,9 @@
       "x-cpp": {
         "label": "隨機權重的倍率",
         "widget": "json",
-        "help": "{ 狀態的 id: 倍率 }：這個狀態進行中時，那一區每週隨機抽其他狀態的權重乘上它（城市的大事用）。",
-        "order": 10
+        "help": "這個狀態進行中時，那一區每週隨機抽其他狀態的權重乘上它（城市的大事用）。",
+        "order": 10,
+        "keys": {"ref": "district_state"}
       }
     },
     "hostility_mult": {
@@ -296,8 +307,9 @@
       "x-cpp": {
         "label": "類別的行情",
         "widget": "json",
-        "help": "{ 貿易類別 或 $變數: 倍率 }：買與賣都乘（交易規則的 categories 裡的類別）。",
-        "order": 41
+        "help": "買與賣都乘（交易規則的 categories 裡的類別）。",
+        "order": 41,
+        "keys": {"labels": {"food": "食物", "daily": "日用", "medicine": "藥", "ammo": "彈藥", "weapon": "武器", "apparel": "護甲與服裝", "mech": "機械義體與零件", "bio": "生體件", "electronics": "電子", "fuel": "燃料", "luxury": "奢侈品", "material": "素材與帶子", "furniture": "家具", "adult": "成人道具"}}
       }
     },
     "goods": {
@@ -325,7 +337,8 @@
                 "register",
                 "permit",
                 "banned"
-              ]
+              ],
+              "x-cpp": {"labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}}
             },
             "x-cpp": {
               "label": "合法性",
@@ -363,7 +376,8 @@
                 "blueprint",
                 "cargo",
                 "misc"
-              ]
+              ],
+              "x-cpp": {"labels": {"weapon": "武器", "armor": "護甲", "clothing": "服裝", "accessory": "飾品", "consumable": "消耗品", "drug": "藥", "ammo": "彈藥", "tool": "工具", "part": "零件", "blueprint": "設計圖", "cargo": "貨物", "misc": "雜物"}}
             },
             "x-cpp": {
               "label": "物品類別",
@@ -586,7 +600,8 @@
                 "intellect",
                 "resolve",
                 "charm"
-              ]
+              ],
+              "x-cpp": {"labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}}
             },
             "x-cpp": {
               "label": "屬性",
@@ -629,7 +644,8 @@
             },
             {
               "type": "string",
-              "const": "all"
+              "const": "all",
+              "x-cpp": {"labels": {"all": "全部"}}
             }
           ],
           "x-cpp": {

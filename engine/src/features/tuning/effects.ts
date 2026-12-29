@@ -12,7 +12,7 @@
 import type { Condition, Effect, EffectStepCtx, Kernel } from '../../core'
 
 import type { TuningEntry, TuningExt } from './model'
-import { KIND, MAX_LOCK_DAYS, MINUTES_PER_DAY, OWNER, SWAP_DC, TUNING_CONDITION, TUNING_EFFECT, TUNING_FUSE_EFFECT, TUNING_REMOVE_EFFECT, entryOf, hasBridge, installedIds, looseSlot, nameOfActor, nowOf, readExt, tuningRules } from './model'
+import { KIND, MAX_LOCK_DAYS, MINUTES_PER_DAY, OWNER, SWAP_DC, TUNING_CONDITION, TUNING_EFFECT, TUNING_FUSE_EFFECT, TUNING_REMOVE_EFFECT, entryOf, hasBridge, installedIds, keeperName, looseSlot, nameOfActor, nowOf, readExt, tuningRules } from './model'
 import { extChange, floorLiftAfter, targetProblem } from './install'
 
 interface TuningEffect extends Effect { id: string; locked_by?: string; days?: number; target?: string }
@@ -101,7 +101,7 @@ export function installEffects(k: Kernel): void {
     },
     describe(e, ctx) {
       const name = entryOf(k, e.id)?.name ?? e.id
-      const who = e.locked_by !== undefined ? nameOfActor(ctx.state, e.locked_by) : ''
+      const who = e.locked_by !== undefined ? keeperName(k, ctx.state, e.locked_by) : ''
       const target = forced(k, ctx, e)?.target
       const to = target !== undefined ? `，對象是${nameOfActor(ctx.state, target)}` : ''
       return e.locked_by !== undefined ? `調校被裝了上去：${name}（鑰匙在${who}手上${to}）` : `調校被裝了上去：${name}${to ? `（${to.slice(1)}）` : ''}`

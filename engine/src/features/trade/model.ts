@@ -188,7 +188,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   bargain_results: {
     critical: { mult: 0.8, affinity: 2 }, success: { mult: 0.9, affinity: 0 }, fail: { mult: 1, affinity: 0 }, fumble: { mult: 1.1, affinity: -3 },
   },
-  black: { fluctuate: 0.3, fence_ratio: 0.3, rep_min: 1, favor_min: 20, named_share: 0.5, escort: { size: 'small' } },
+  black: { fluctuate: 0.3, fence_ratio: 0.5, rep_min: 1, favor_min: 20, named_share: 0.5, escort: { size: 'small' } },
   platform: { cash_mult: 1.5, favor_small: 300, favor_mid: 1500 },
   long: { affinity_min: 40, success: 0.05, critical: 0.1, minutes: 30 },
   launder: {

@@ -2,7 +2,7 @@
 // 已搬到 ui/tests/editor（QD-5 做完）。
 // 依賴 QD-1、QD-2（引擎的任務與 studio 的編排）。
 //
-// 規格：組好的一筆用 openDraft 打開成「新增，還沒存」的草稿（isNew、lastSave 是 null），玩家按「存下來」才寫進包；草稿附的話列在檢查的最上面。
+// 規格：組好的一筆在設計面板按「放進世界包」才寫進包（v0.1.9 E4）。
 // 跑 AI 只經過 useEngine().prompts.design（不改遊戲狀態）；面板的元素帶 data-*。引擎用真的（FakeProvider、PROMPT_DEFAULTS），畫面用伺服器端渲染。
 
 import { describe, expect, it, vi } from 'vitest'
@@ -19,7 +19,6 @@ import { useWorkshop } from '../../src/stores/workshop'
 import { memoryUsage } from '../../src/lib/usageStore'
 import { memoryPromptsets } from '../../src/lib/promptStore'
 import { DRAFT, PACK } from '../commission/fixtures'
-import CheckPanel from '../../src/components/editor/CheckPanel.vue'
 import EntryList from '../../src/components/editor/EntryList.vue'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -78,43 +77,19 @@ const QUEST = {
 const inPack = (ed: Rec, id: string): boolean => ((ed.pack.content.quest ?? []) as Rec[]).some((q) => q.id === id)
 const studio = (name: string) => need<(...a: unknown[]) => any>(engineSrc, name, 'QD-2')
 
-describe('不變式 3772：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）', () => {
-  it('openDraft：切到任務線、選取那一筆、isNew、lastSave 是 null、草稿是深拷貝；包裡還沒有', async () => {
+describe('不變式 3772：AI 起草的任務線按「放進世界包」才寫進包；放進去的是另一份，之後改稿不會動到它', () => {
+  it('放之前包裡沒有；放了多一筆、內容一樣；清單上選得到，改稿不影響包裡那一份', async () => {
     const { ed } = await setup()
-    const openDraft = need<(k: string, e: unknown, n?: string[]) => boolean>(ed, 'openDraft', 'QD-5')
-    const entry = json(QUEST)
-    expect(openDraft('quest', entry, ['任務點 2 的 requires 是程式寫的。'])).toBe(true)
-    expect(ed.kind).toBe('quest')
-    expect(ed.sel).toEqual({ kind: 'quest', id: 'oth_qd5_test' })
-    expect(ed.isNew).toBe(true)
-    expect(ed.lastSave).toBeNull()
-    expect(ed.dirty).toBe(true)
-    expect(ed.draft).toEqual(QUEST)
-    entry.title = '改掉傳進去的那一份'
-    expect((ed.draft as Rec).title).toBe('被偷的貨')
-    expect(need<string[]>(ed, 'draftNotes', 'QD-5')).toEqual(['任務點 2 的 requires 是程式寫的。'])
-    expect(need<boolean>(ed, 'designOpen', 'QD-5')).toBe(false)
+    expect(ed.placeDesign()).toBe(false)
+    ed.design = { ...engineSrc.startDesign(ed.view, SETTINGS as never), quest: json(QUEST) as never }
     expect(inPack(ed, 'oth_qd5_test')).toBe(false)
-  })
-
-  it('存下來才寫進包；存了之後草稿附的話清掉', async () => {
-    const { ed } = await setup()
-    need<(k: string, e: unknown, n?: string[]) => boolean>(ed, 'openDraft', 'QD-5')('quest', json(QUEST), ['一條話'])
-    const r = ed.save()
-    expect(r).not.toBeNull()
+    expect(ed.placeDesign()).toBe(true)
     expect(inPack(ed, 'oth_qd5_test')).toBe(true)
-    expect(ed.isNew).toBe(false)
-    expect(ed.draftNotes).toEqual([])
-  })
-
-  it('檢查的最上面列「AI 起草時留下的」；沒有附話時不列', async () => {
-    const { ed, pinia } = await setup()
-    need<(k: string, e: unknown, n?: string[]) => boolean>(ed, 'openDraft', 'QD-5')('quest', json(QUEST), ['DRAFT_NOTE_1 這一條是程式寫的'])
-    const h = await render(pinia, CheckPanel)
-    expect(h).toContain('AI 起草時留下的')
-    expect(h).toContain('DRAFT_NOTE_1 這一條是程式寫的')
-    ed.openDraft('quest', json(QUEST))
-    expect(await render(pinia, CheckPanel)).not.toContain('AI 起草時留下的')
+    ed.select('quest', 'oth_qd5_test')
+    expect([ed.isNew, ed.dirty]).toEqual([false, false])
+    expect(ed.draft).toEqual(QUEST)
+    ed.design = { ...ed.design!, quest: { ...json(QUEST), title: '改過的稿' } as never }
+    expect((ed.pack.content.quest as Rec[]).find((q) => q.id === 'oth_qd5_test')!.title).toBe('被偷的貨')
   })
 })
 
@@ -159,10 +134,10 @@ describe('面板與入口（UI 15.2.4）', () => {
     ed.designOpen = true
     const h = await render(pinia, await panel())
     for (const d of ['data-design-request', 'data-design-prefix', 'data-design-district', 'data-design-adult', 'data-design-outline']) expect(h, d).toContain(d)
-    for (const d of ['data-design-tags', 'data-design-open', 'data-design-cancel', 'data-design-beat']) expect(h, d).not.toContain(d)
+    for (const d of ['data-design-tags', 'data-design-place', 'data-design-cancel', 'data-design-beat']) expect(h, d).not.toContain(d)
   })
 
-  it('跑完之後：大綱每一點一列、三個階段的狀態、「放進編輯器」', async () => {
+  it('跑完之後：大綱每一點一列、三個階段的狀態、「放進世界包」', async () => {
     const { e, ed, pinia } = await setup()
     const design = need<Rec>(e.prompts, 'design', 'QD-5')
     const d = await design.rest(ed.ctx, ed.packId, await design.outline(studio('startDesign')(ed.view, SETTINGS)))
@@ -172,6 +147,6 @@ describe('面板與入口（UI 15.2.4）', () => {
     const count = (attr: string) => (h.match(new RegExp(`${attr}(?=[\\s=>/])`, 'g')) ?? []).length
     expect(count('data-design-beat')).toBe(d.outline.beats.length)
     expect(count('data-design-stage')).toBe(3)
-    expect(h).toContain('data-design-open')
+    expect(h).toContain('data-design-place')
   })
 })

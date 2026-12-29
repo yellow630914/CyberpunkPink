@@ -6,7 +6,8 @@
     "group": "屬性與基本功",
     "label": "屬性",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

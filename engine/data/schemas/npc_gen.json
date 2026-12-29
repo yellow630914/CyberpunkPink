@@ -6,7 +6,16 @@
     "group": "固定 NPC",
     "label": "生成的名單",
     "edit": "form",
-    "order": 110
+    "order": 110,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "citizens", "runners", "occupations", "factions", "names", "haunts"],
+      "more": [
+        { "label": "比例", "keys": ["runner_factions", "gender", "paths", "styles"] },
+        { "label": "其他", "keys": ["beast", "call_ah"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -240,7 +249,8 @@
                 "afternoon",
                 "prime",
                 "late"
-              ]
+              ],
+              "x-cpp": {"label": "時段", "labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "黃金時段", "late": "深夜"}}
             },
             "x-cpp": {
               "label": "時段",
@@ -257,8 +267,8 @@
             "maximum": 6,
             "items": {
               "type": "integer",
-              "minimum": 0,
-              "maximum": 6
+              "enum": [0, 1, 2, 3, 4, 5, 6],
+              "x-cpp": {"label": "星期", "labels": {"0": "週一", "1": "週二", "2": "週三", "3": "週四", "4": "週五", "5": "週六", "6": "週日"}}
             },
             "x-cpp": {
               "label": "星期",
@@ -282,7 +292,8 @@
                 "citizen",
                 "runner",
                 "staff"
-              ]
+              ],
+              "x-cpp": {"labels": {"citizen": "市民", "runner": "行者", "staff": "員工"}}
             },
             "x-cpp": {
               "label": "給哪幾種人",

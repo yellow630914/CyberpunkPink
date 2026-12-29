@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "身體療程規則",
     "edit": "form",
-    "order": 71
+    "order": 71,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "faction", "favor", "refuse_hostility", "course", "surgery", "receptor"],
+      "more": [
+        { "label": "其他", "keys": ["companion", "garage"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -182,7 +190,7 @@
           },
           "x-cpp": {
             "label": "好感折扣",
-            "help": "[{ favor, mult }]，照好感由低到高；取好感不超過現在的最後一條，乘完捨去到整數（只用在療程，手術不打折）。",
+            "help": "照好感由低到高；取好感不超過現在的最後一條，乘完捨去到整數（只用在療程，手術不打折）。",
             "widget": "json"
           }
         }
@@ -293,7 +301,8 @@
               "femboy",
               "trans_f",
               "futa"
-            ]
+            ],
+            "x-cpp": {"labels": {"female": "女性", "male": "男性", "femboy": "偽娘", "trans_f": "跨性別女性", "futa": "扶她"}}
           },
           "x-cpp": {
             "label": "要驗受體的性別",

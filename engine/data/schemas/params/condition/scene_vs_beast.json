@@ -27,5 +27,6 @@
     {
       "kind": "scene_vs_beast"
     }
-  ]
+  ],
+  "layout": {"common": [], "more": [{"label": "其他", "keys": ["vs", "text"]}]}
 }

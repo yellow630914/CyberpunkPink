@@ -43,7 +43,7 @@ const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: ()
 bt.bindDanmaku((text, kind) => dm.value?.push(text, kind))
 const {
   engine, hint, skillOpen, lines, proseOf, proseOn, settling, mobile, noKeys, layout, traceBump,
-  battle, options, isNet, view, net, mech, myTurn, over, cur, ring, place, cellOf,
+  battle, options, isNet, view, net, mech, auto, setAuto, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
   selId, selAction, flow, hit, unitHit, slotHit, fallenHit, tapFallen, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
   resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel, afterBattle,
@@ -118,9 +118,10 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>
         </template>
         <LiveGo v-if="!isNet" />
+        <button v-if="!over" type="button" class="btn sm" :class="{ pri: auto }" :aria-pressed="auto" data-auto @click="setAuto(!auto)">{{ auto ? '停止自動' : '自動戰鬥' }}</button>
         <HoldButton class="sm" :reason="engine.judgeWhy ?? engine.live.retryBlock()" data-restart @fire="retry()" @hint="(t) => ui.toast(t)">重新開始</HoldButton>
         <Hint v-if="isNet" title="內海戰鬥">內海戰鬥的版面和現實戰鬥相同，但卡片上只有感載一條，遮蔽換成防火牆。攻擊要花 RAM；同步檔位每回合換一次，越深檢定越高、受到的感載也越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎值是 0），只有技能、甲板的散熱、休息點與腳本能把它降下來。追蹤度隨回合往上，超過刻度時對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷掉，要到狀態結束才回復。長按拔線會讓這個人登出；人在沉溺的區域時，要先過一次意志檢定，沒過就留在戰鬥裡。全隊都拔線就是撤退。<span class="by-key">鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</span></Hint>
-        <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅色是生命、粉色是感載，圓點是餘韻（疊滿之後再過載就會倒下）。<span class="by-key">鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</span>脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
+        <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子上方是那一格的遮蔽。卡片上紅色是生命、粉色是感載，圓點是餘韻（疊滿之後再過載就會倒下）。<span class="by-key">鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</span>脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
         <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
         <div class="bt-order" aria-label="先攻條" style="flex-basis: 100%">
           <span v-for="o in view.order" :key="o.id" class="bt-chip" :class="{ e: o.side === 'foe', now: o.now, gone: !!o.out, pinned: o.out === 'pinned' }" :title="o.out ? outLabel(o.out) : undefined" :data-out="o.out || undefined" :data-delayed="o.delayed ? '1' : undefined">{{ nameOf(o) }}<small v-if="o.out === 'pinned' || o.out === 'jacked_out'">　{{ outLabel(o.out) }}</small><small v-if="o.delayed" class="dly" title="這一輪他延後行動，排在最後。" data-delayed-mark>　延後中</small></span>
@@ -211,14 +212,16 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
         <section class="panel cut bt-actp" :data-phase="myTurn ? 'player' : over ? 'over' : 'enemy'">
           <ActionRing :items="ringItems" :selected="selId" :off="!myTurn" :skill-open="skillOpen" ram-label @act="chooseAction" @skill="skillOpen = !skillOpen" />
           <div class="bt-side">
-            <div v-if="cur" class="bt-who"><span class="k">現在</span><b>{{ cur.side === 'foe' ? '敵・' : '' }}{{ nameOf(cur) }}</b><span class="t-fine">第 {{ cur.slot }} 格</span><span v-if="myTurn" class="t-fine" data-ap>行動點 {{ cur.ap.now }}／{{ cur.ap.max }}<template v-if="cur.pools.ram">・RAM {{ cur.pools.ram.now }}／{{ cur.pools.ram.max }}</template><small class="mono" data-ap-regen title="每個回合開始回的行動點（COMBAT_SYSTEM 1.2 節）；上限另外算。">每回合回 {{ cur.ap.regen }}</small></span></div>
+            <div v-if="cur" class="bt-who"><span class="k">現在</span><b>{{ cur.side === 'foe' ? '敵・' : '' }}{{ nameOf(cur) }}</b><span class="t-fine">第 {{ cur.slot }} 格</span><span v-if="myTurn" class="t-fine" data-ap>行動點 {{ cur.ap.now }}／{{ cur.ap.max }}<template v-if="cur.pools.ram">・RAM {{ cur.pools.ram.now }}／{{ cur.pools.ram.max }}</template><small class="mono" data-ap-regen title="每個回合開始回的行動點；上限另外算。">行動點每回合回 {{ cur.ap.regen }}</small></span></div>
             <div v-if="view.distances.length" class="t-fine" data-distances>距離：{{ view.distances.map((d) => `${d.name} ${d.distance}`).join('・') }}</div>
-            <NetSync v-if="gears" :panel="gears" @shift="shiftTo" />
+            <NetSync v-if="gears && !auto" :panel="gears" @shift="shiftTo" />
             <MechPanel v-if="mech" :panel="mech" :icon="iconOf" @act="(id) => { const a = options?.actions.find((x) => x.id === id); if (a) runAction(a) }" @shift="shiftMech" />
-            <NetAdmin v-if="admin" :panel="admin" :selected="selId" @pick="chooseAction" />
-            <div v-if="ring" class="bt-btns">
+            <NetAdmin v-if="admin && !auto" :panel="admin" :selected="selId" @pick="chooseAction" />
+            <div v-if="ring || (mobile && auto)" class="bt-btns">
+              <!-- 手機：上面那一顆在操作圓環、看紀錄時捲出畫面，這裡再放一顆 -->
+              <button v-if="mobile && !over" type="button" class="btn" :class="{ pri: auto }" :aria-pressed="auto" data-auto-row @click="setAuto(!auto)">{{ auto ? '停止自動' : '自動戰鬥' }}</button>
               <template v-for="a in systemActions" :key="a.id">
-                <HoldButton v-if="a.hold" :reason="!myTurn ? '現在不是你的回合。' : reasonOf(a)" :desc="a.desc" :data-action="a.id" @fire="fire(a)" @hint="(t) => (hint = t)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<small v-if="a.cost.ap">{{ a.cost.ap }}</small></HoldButton>
+                <HoldButton v-if="a.hold" :reason="auto ? '自動戰鬥中，先停下來。' : !myTurn ? '現在不是你的回合。' : reasonOf(a)" :desc="a.desc" :data-action="a.id" @fire="fire(a)" @hint="(t) => (hint = t)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<small v-if="a.cost.ap">{{ a.cost.ap }}</small></HoldButton>
                 <button v-else type="button" class="btn" :class="{ pri: a.id === END_TURN, 'is-unavailable': !myTurn || !a.ok || !!engine.judgeWhy }" :aria-disabled="!myTurn || !a.ok || engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? undefined" :data-action="a.id"
                   @click="a.id === END_TURN ? (myTurn && (a.ok ? submit({ action: a.id }) : (hint = reasonOf(a) ?? ''))) : runAction(a)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<kbd v-if="a.id === END_TURN">Space</kbd></button>
               </template>

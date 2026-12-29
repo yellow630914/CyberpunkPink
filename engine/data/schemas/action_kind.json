@@ -6,7 +6,15 @@
     "group": "種類表",
     "label": "行動種類",
     "edit": "form",
-    "order": 2
+    "order": 2,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "attr", "dc", "minutes", "max_minutes", "desc"],
+      "more": [
+        { "label": "其他", "keys": ["hint_note", "skill", "hint", "chain", "owner"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -45,7 +53,8 @@
       ],
       "x-cpp": {
         "label": "要擲的才有",
-        "help": "要擲的才有：屬性、基本功、DC（已加存檔難度的偏移）、你的檢定加值與成功（含大成功）的機率；用人情不擲"
+        "help": "要擲的才有：屬性、基本功、DC（已加存檔難度的偏移）、你的檢定加值與成功（含大成功）的機率；用人情不擲",
+        "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
       }
     },
     "dc": {
@@ -61,7 +70,8 @@
       ],
       "x-cpp": {
         "label": "dc",
-        "help": "送禮的 DC 比基準低多少（6.1 節：−2，所以寫 −2）"
+        "help": "送禮的 DC 比基準低多少（6.1 節：−2，所以寫 −2）",
+        "labels": {"easy": "簡單", "normal": "普通", "hard": "困難", "extreme": "極難", "legendary": "傳說", "mythic": "神話"}
       }
     },
     "minutes": {

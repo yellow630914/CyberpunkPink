@@ -8,7 +8,7 @@ import { createSSRApp, h as vh } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { AiRequest, FormField, PreviewRow, ProviderSource, UsageRecord } from '@engine/src'
-import { FakeProvider, MAX_CACHE_BREAKPOINTS, SCENE_KIND_NAMES, formModel, taskLoreOf } from '@engine/src'
+import { DESC_GROUP_LABEL, FakeProvider, MAX_CACHE_BREAKPOINTS, SCENE_KIND_NAMES, formModel, taskLoreOf } from '@engine/src'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { buildAnthropicBody } from '../../src/ai/providers/anthropic'
 import { buildOpenAiBody } from '../../src/ai/providers/openai'
@@ -16,7 +16,7 @@ import { buildGeminiBody } from '../../src/ai/providers/gemini'
 import { withRecipe, withTaskLore } from '../../src/lib/promptEdit'
 import { layerSections, breakMark, sceneMark, REBUILT_NOTE } from '../../src/lib/previewLayers'
 import { recipeRows, toggledFields, tunesOf } from '../../src/lib/recipeView'
-import { DESC_GROUP_NOTE, descCountOf, splitFields } from '../../src/lib/descView'
+import { DESC_GROUP_NOTE, descCountOf } from '../../src/lib/descView'
 import { useEngine } from '../../src/stores/engine'
 import { useWorkshop } from '../../src/stores/workshop'
 import { memoryPromptsets } from '../../src/lib/promptStore'
@@ -109,15 +109,13 @@ const fields = (name: string): FormField[] => formModel(FIELD_TABLES[name]!)!.fi
 describe('2237 世界編輯器：描述一組', () => {
   it('描述欄位照 descGroup 放在一組，其餘在一般的；不是描述的種類沒有這一組', () => {
     const m = formModel(FIELD_TABLES.npc!)!
-    const s = splitFields(m)
-    expect(s.label).toBe('描述（給 AI 看的）')
-    expect(s.desc.map((f) => f.key)).toEqual(m.descGroup!.keys)
-    expect(s.desc.length).toBeGreaterThanOrEqual(10)
-    expect(s.plain.some((f) => f.desc)).toBe(false)
-    expect(s.plain.length + s.desc.length).toBe(m.fields.length)
+    const g = m.layout.more.find((x) => x.label === DESC_GROUP_LABEL)!
+    const desc = m.fields.filter((f) => f.desc).map((f) => f.key)
+    expect(desc).toEqual(m.descGroup!.keys)
+    expect(desc.length).toBeGreaterThanOrEqual(10)
+    expect(desc.filter((k) => !g.keys.includes(k) && !m.layout.common.includes(k))).toEqual([])
     expect(DESC_GROUP_NOTE).toContain('短、清楚、乾淨的事實')
-    const flat = splitFields(formModel(FIELD_TABLES.item!)!)
-    expect(flat.desc).toEqual([])
+    expect(formModel(FIELD_TABLES.item!)!.layout.more.some((x) => x.label === DESC_GROUP_LABEL)).toBe(false)
   })
   it('字數超過建議時提醒、不擋；list 每一句各自計數；下限內不提醒', () => {
     const f = fields('npc').find((x) => x.key === 'appearance')!

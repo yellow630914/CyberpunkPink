@@ -17,7 +17,7 @@ import { failText } from '../lib/lifeView'
 import { bagEntries, withOtherKinds } from '../lib/gearView'
 import { giftEntries } from '../lib/wearers'
 import ItemInfo from '../components/ItemInfo.vue'
-import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, contractWithYou, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
+import { CATEGORY_NAME, markTag, READ_CATEGORIES, affinityBar, contractWithYou, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
 /**
@@ -251,7 +251,6 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <span v-if="r.chanceText" class="ch mono" data-chance>{{ r.chanceText }}</span>
               <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : r.kind === 'npc_ask_big' ? '談做法' : ASK_PLAIN.has(r.kind) ? '請' : '做' }}</ReasonButton>
             </div>
-            <div v-for="n in UNOPENED_ACTIONS" :key="n" class="irow off"><span class="in"><b>{{ n }}</b><small class="why">{{ UNOPENED }}</small></span><ReasonButton sm :reason="UNOPENED">做</ReasonButton></div>
           </div>
           <div v-else-if="pane === 'gift'" class="gifts" data-gifts>
             <div v-for="s in stack" :key="s.id" class="gift" role="button" tabindex="0" :aria-pressed="gift === s.id" :class="{ on: gift === s.id }" :data-item="s.id" @click="gift = s.id" @keydown.enter="gift = s.id">

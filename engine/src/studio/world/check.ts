@@ -11,10 +11,11 @@ import type { LoadReport } from '../../shell/packs'
 import { loadWorld, packWarnings } from '../../shell/packs'
 import type { FieldTable } from '../schema'
 import type { EntryProblem } from '../schema'
-import { checkEntry, resolveNode } from '../schema'
+import { checkEntry, pathText, resolveNode, valueAt } from '../schema'
+import type { PathKey } from '../schema'
 import { deadFailWarnings } from './endings'
-import type { WorldContext, WorldProblem, WorldView } from './types'
-import { buildView, entriesOf, findEntry, kindsOfPack, nameKeyOf, withEntry } from './view'
+import type { WorldContext, WorldEntry, WorldProblem, WorldView } from './types'
+import { buildView, entriesOf, findEntry, kindsOfPack, nameKeyOf, winnerOf, withEntry } from './view'
 
 /**
  * 出身的白給（kit_free）每一項的 id 要是物品（item）或 SKIN（skin）（FIX-wear 0f；dev/adr/0077）：
@@ -139,6 +140,61 @@ function alreadyReported(mine: readonly WorldProblem[] | undefined, msg: string)
   return mine.some((p) => p.source === 'schema' && p.level === 'error' && p.path !== '' && p.path === field)
 }
 
+/** 訊息開頭的「種類/id：」（種類的 validate 與引用檢查都這樣寫）。 */
+const ENTRY_HEAD = /^[a-z0-9_]+\/[^：]*：\s*/
+const PATH_HEAD = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\]|\.[A-Za-z_][A-Za-z0-9_]*)*/
+/** 「引用了不存在的 npc/x」「勢力 x 不存在」：不存在的是誰 */
+const REF_MISSING = /不存在的 [a-z0-9_]+\/([A-Za-z0-9_.:-]+)|([A-Za-z0-9_.:-]+) 不存在/
+
+/** 第一個值剛好是這串字的格子（引用斷掉的是哪一格）；id 自己不算。 */
+function leafPath(v: unknown, want: string, at: PathKey[] = []): PathKey[] | undefined {
+  if (v === want) return at
+  const kids: Array<[PathKey, unknown]> = Array.isArray(v) ? v.map((x, i) => [i, x]) : isRecord(v) ? Object.entries(v) : []
+  for (const [key, x] of kids) {
+    if (at.length === 0 && key === 'id') continue
+    const hit = at.length < 32 ? leafPath(x, want, [...at, key]) : undefined
+    if (hit) return hit
+  }
+  return undefined
+}
+
+/**
+ * 試載入的訊息說的是哪一格（v0.1.9 E1；編輯器點了錯誤跳過去）：「種類/id：」後面寫的位置、開頭的欄位名，或引用不到的那個 id 所在的格子。
+ * 只收這一筆或欄位表裡真的有的欄位，走到有寫的地方為止；拆不出來是 undefined。
+ */
+export function problemAt(table: FieldTable | undefined, entry: ContentEntry, msg: string): string | undefined {
+  const body = msg.replace(ENTRY_HEAD, '')
+  const ref = REF_MISSING.exec(body)
+  const byRef = ref ? leafPath(entry, (ref[1] ?? ref[2])!) : undefined
+  if (byRef) return pathText(byRef)
+  const raw = PATH_HEAD.exec(body)?.[0]
+  if (raw === undefined) return undefined
+  const keys: PathKey[] = [...raw.matchAll(/\[(\d+)\]|[A-Za-z_][A-Za-z0-9_]*/g)].map((m) => (m[1] !== undefined ? Number(m[1]) : m[0]))
+  const head = keys[0] as string
+  if (entry[head] === undefined && table?.properties?.[head] === undefined) return undefined
+  let n = 1
+  for (; n < keys.length; n++) {
+    const here = valueAt(entry, keys.slice(0, n))
+    const next = keys[n]!
+    if (typeof next === 'number' ? !(Array.isArray(here) && next < here.length) : !isRecord(here)) break
+  }
+  return pathText(keys.slice(0, n))
+}
+
+/**
+ * 沒有寫明是哪一筆的提醒（「quirk/x（名字）：…」「要地 x（名字）…」）是在說誰：訊息裡第一個對得上世界內容的 id，同名的先看玩家的包寫的（v0.1.9 E1）。
+ * 歸得到，編輯器才分得出是玩家的包的還是內建的。
+ */
+function warningOwner(byId: ReadonlyMap<string, readonly WorldEntry[]>, msg: string): { kind: string; id: string; pack: string } | undefined {
+  for (const [word] of msg.matchAll(/[a-z][a-z0-9_]{2,}/g)) {
+    const list = byId.get(word)
+    if (!list) continue
+    const e = list.find((x) => !winnerOf(x).builtin) ?? list[0]!
+    return { kind: e.kind, id: e.id, pack: winnerOf(e).pack }
+  }
+  return undefined
+}
+
 function pushTo(byEntry: Record<string, WorldProblem[]>, all: WorldProblem[], p: WorldProblem): void {
   all.push(p)
   if (p.pack !== undefined && p.kind !== undefined && p.id !== undefined) (byEntry[entryKey(p.pack, p.kind, p.id)] ??= []).push(p)
@@ -200,7 +256,9 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
             if (msg.includes(AGE_DUP) && wanted(row.id) && x.op === 'set') continue
             // 欄位表已經報過同一個欄位的錯（試載入的訊息開頭是「種類/id：欄位 …」）：不再報第二次（0ik⑩：一筆 3 個錯不能算成 6 個）
             if (x.op === 'set' && wanted(row.id) && alreadyReported(byEntry[entryKey(row.id, x.kind, x.id)], msg)) continue
-            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
+            const e = x.op === 'set' ? findEntry(view, x.kind, x.id)?.layers.find((l) => l.pack === row.id)?.entry : undefined
+            const at = e ? problemAt(ctx.tables[x.kind], e, msg) : undefined
+            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', ...(at !== undefined ? { at } : {}), msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
           }
         }
         if (row.status === 'rejected') {
@@ -216,8 +274,11 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
           }
         }
       }
+      const byId = new Map<string, WorldEntry[]>()
+      for (const list of Object.values(view.kinds)) for (const e of list) byId.set(e.id, [...(byId.get(e.id) ?? []), e])
       for (const w2 of packWarnings(w.k)) {
-        pushTo(byEntry, problems, { level: 'warning', source: 'warning', path: '', msg: w2.msg, ...(w2.kind !== undefined ? { kind: w2.kind } : {}), ...(w2.id !== undefined ? { id: w2.id } : {}), ...(w2.pack !== undefined ? { pack: w2.pack } : {}) })
+        const own = w2.pack !== undefined && w2.kind !== undefined && w2.id !== undefined ? { kind: w2.kind, id: w2.id, pack: w2.pack } : warningOwner(byId, w2.msg) ?? {}
+        pushTo(byEntry, problems, { level: 'warning', source: 'warning', path: '', msg: w2.msg, ...(w2.kind !== undefined ? { kind: w2.kind } : {}), ...own })
       }
     } catch (e) {
       loadError = e instanceof Error ? e.message : String(e)
@@ -267,9 +328,12 @@ export function checkEntryInPack(ctx: WorldContext, packId: string, kind: string
   const usable = isRecord(entry) && typeof entry.id === 'string' && entry.id !== ''
   if (!(opts.trial ?? true) || !usable) return { self: quick.map((p) => ({ ...p, kind, pack: packId })), elsewhere: [], hasErrors: errorCount(quick) > 0 }
   const e = entry as ContentEntry
-  const ctx2 = withEntry(ctx, packId, kind, e)
-  const w = checkWorld(ctx2, { schema: [packId] })
-  const isMine = (p: WorldProblem): boolean => p.kind === kind && p.id === e.id && (p.pack === packId || p.pack === undefined)
+  return entryCheckOf(checkWorld(withEntry(ctx, packId, kind, e), { schema: [packId] }), packId, kind, e.id)
+}
+
+/** 從一次整組世界檢查挑出某一筆的「這一件」與「這個世界包的其他地方」（已經查過整組的就不用再查一次；v0.1.9 E1）。 */
+export function entryCheckOf(w: WorldCheck, packId: string, kind: string, id: string): EntryCheck {
+  const isMine = (p: WorldProblem): boolean => p.kind === kind && p.id === id && (p.pack === packId || p.pack === undefined)
   const self = w.problems.filter((p) => isMine(p) && p.op !== 'remove')
   const elsewhere = w.problems.filter((p) => !isMine(p) && (p.pack === packId || (p.pack === undefined && p.kind === undefined)))
   return { self, elsewhere, hasErrors: errorCount(self) > 0 }

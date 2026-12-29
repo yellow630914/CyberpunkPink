@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "迷宮規則",
     "edit": "form",
-    "order": 38
+    "order": 38,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "brackets", "layers", "rating", "max_party", "rest_load"],
+      "more": [
+        { "label": "其他", "keys": ["puzzle_load", "load_mult", "mimic", "chip", "faction", "solve", "mimic_foes", "live"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -94,7 +102,8 @@
                   "minion",
                   "elite",
                   "boss"
-                ]
+                ],
+                "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
               },
               "x-cpp": {
                 "label": "守閘門的那一場的組合",
@@ -169,7 +178,8 @@
                   "minion",
                   "elite",
                   "boss"
-                ]
+                ],
+                "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
               },
               "x-cpp": {
                 "label": "守閘門的那一場的組合",
@@ -440,7 +450,8 @@
           "minion",
           "elite",
           "boss"
-        ]
+        ],
+        "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
       },
       "x-cpp": {
         "label": "mimic_foes",

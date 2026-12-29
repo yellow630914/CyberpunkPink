@@ -8,7 +8,7 @@ import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, QUEST_D
 import { gradeText, segmentClock } from '../../shell/ai/designerParts'
 import type { GameState, TextFold } from '../../core'
 import { GENDER_LABELS, SEGMENT_IDS, type GenderId, type SegmentId } from '../../core/types'
-import { NPC_DESC_FIELDS, gateHolds, textHas } from '../../core'
+import { NPC_DESC_FIELDS, gateHolds, textHas, textIndexOf } from '../../core'
 import type { WorldView } from '../world/types'
 import { findEntry, winnerOf } from '../world/view'
 import { pressedGrade } from './assemble'
@@ -379,6 +379,19 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings, sta
     items: itemRows(view, maxGrade),
     boardTextMax,
   }
+}
+
+/**
+ * 玩家沒選區時用哪一區（v0.1.9 E4；只寫需求就送得出去）：需求裡寫了名字的區，照出現的先後最多 DESIGNER_DISTRICTS_MAX 個；沒寫就是 here（主角現在的區）；
+ * 再沒有就是世界裡第一個區。選了就照玩家選的。fold 同 designerPeopleGroups。
+ */
+export function designerDistrictsOr(view: WorldView, chosen: readonly string[], request: string, here?: string, fold?: TextFold): string[] {
+  if (chosen.length > 0) return [...chosen]
+  const all = winners(view, 'district')
+  const named = all.map((d) => ({ id: str(d.id), at: str(d.name) === '' ? -1 : textIndexOf(request, str(d.name), fold) })).filter((d) => d.at >= 0).sort((a, b) => a.at - b.at)
+  if (named.length > 0) return named.slice(0, DESIGNER_DISTRICTS_MAX).map((d) => d.id)
+  const first = all.find((d) => d.id === here) ?? all[0]
+  return first ? [str(first.id)] : []
 }
 
 /** 設定的格式問題（一條一句）。只看格式與查得到，不看需求寫了什麼。 */

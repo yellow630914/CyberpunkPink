@@ -6,7 +6,8 @@
     "group": "直播目標與亮點模板",
     "label": "直播目標",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "技能規則",
     "edit": "form",
-    "order": 1
+    "order": 1,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "loadout_minutes", "loadout_facility_types", "respec_price_per_xp", "respec_minutes"],
+      "more": [
+        { "label": "經驗", "keys": ["xp_home_share", "skill_xp_per_level", "skill_free_max"] },
+        { "label": "老師", "keys": ["teach", "tutor"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

@@ -6,7 +6,8 @@
     "group": "稱呼與傾向的選項",
     "label": "好感度模板",
     "edit": "form",
-    "order": 160
+    "order": 160,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -50,7 +51,8 @@
                 "const": "relation_event",
                 "x-cpp": {
                   "label": "要一件關係事件",
-                  "help": "效果 gate_clear 清掉這道。"
+                  "help": "效果 gate_clear 清掉這道。",
+                  "labels": {"relation_event": "發生過那件關係事件"}
                 }
               },
               {
@@ -110,8 +112,8 @@
             ],
             "x-cpp": {
               "label": "要什麼才能超過",
-              "help": "\"relation_event\"、{ flags, flags_any, flags_none } 或一個條件；每次問都現算。",
-              "widget": "json"
+              "help": "可以是一件關係事件、旗標，或一個條件；每次問都現算。",
+              "cond": "gate"
             }
           },
           "note": {

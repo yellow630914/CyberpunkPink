@@ -6,7 +6,19 @@
     "group": "種類表",
     "label": "戰鬥狀態",
     "edit": "form",
-    "order": 9
+    "order": 9,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "desc", "kind", "until", "turns", "lose_turn", "mods"],
+      "more": [
+        { "label": "回合與疊層", "keys": ["turn_start", "once", "save", "stacks_max", "per_stack", "on_max", "opposite", "charges"] },
+        { "label": "觸發的效果", "keys": ["on_end", "on_turn_start", "on_attacked", "on_hit_taken", "on_missed"] },
+        { "label": "行動的限制", "keys": ["no_move", "hold_slot", "no_regen", "no_tags", "cannot_target_source", "breaks_on"] },
+        { "label": "特殊", "keys": ["guard", "hijack", "taunt", "stealth"] },
+        { "label": "其他", "keys": ["cleansed_by", "tags", "mod_tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -55,7 +67,8 @@
         "next_hit"
       ],
       "x-cpp": {
-        "label": "until"
+        "label": "until",
+        "labels": {"own_turn_end": "自己的回合結束", "own_turn_start": "自己的回合開始", "source_turn_start": "施放者的回合開始", "source_turn_end": "施放者的回合結束", "battle_end": "戰鬥結束", "next_overload": "下一次過載", "next_attack": "下一次攻擊", "next_hit_taken": "下一次被打中", "next_attacked": "下一次被攻擊", "next_hit": "下一次打中"}
       }
     },
     "turns": {
@@ -78,7 +91,8 @@
       ],
       "x-cpp": {
         "label": "種類",
-        "help": "種類：control（控制：首領有控制保護）、debuff、buff、wound（重創的輕的那一級）、mark"
+        "help": "種類：control（控制：首領有控制保護）、debuff、buff、wound（重創的輕的那一級）、mark",
+        "labels": {"control": "控制", "debuff": "減益", "buff": "增益", "wound": "傷勢", "mark": "標記"}
       }
     },
     "mods": {
@@ -272,7 +286,8 @@
             "charm"
           ],
           "x-cpp": {
-            "label": "屬性"
+            "label": "屬性",
+            "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
           }
         },
         "skill": {

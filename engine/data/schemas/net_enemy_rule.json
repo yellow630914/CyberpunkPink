@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "內海敵人規則",
     "edit": "form",
-    "order": 42
+    "order": 42,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

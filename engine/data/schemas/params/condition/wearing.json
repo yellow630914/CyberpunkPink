@@ -150,5 +150,11 @@
       "slot": "upper",
       "tag": "casual"
     }
-  ]
+  ],
+  "layout": {
+    "common": ["item", "style", "tag", "slot", "empty"],
+    "more": [
+      { "label": "其他", "keys": ["min", "max", "layer", "actor", "all", "any"] }
+    ]
+  }
 }

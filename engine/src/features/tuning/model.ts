@@ -357,6 +357,12 @@ export const entryOf = (k: Pick<Kernel, 'content'>, id: string): TuningEntry | u
 
 export const nameOfActor = (state: Pick<GameState, 'actors'>, id: ActorId): string => state.actors[id]?.name ?? id
 
+/** 鑰匙在誰手上：拿鑰匙的可以是角色、還沒進隊的人物、勢力（id 換成名字），或本來就是一句名字（照舊）。 */
+export function keeperName(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, by: string): string {
+  const named = (kind: string): string | undefined => (k.content.hasKind(kind) ? k.content.get<{ id: string; name?: string }>(kind, by)?.name : undefined)
+  return state.actors[by]?.name ?? named('npc') ?? named('faction') ?? by
+}
+
 /** 這個人有橋嗎（用條件 has_bridge 問；沒有人註冊就當沒有）。 */
 export function hasBridge(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, actor: ActorId): boolean {
   if (!state.actors[actor] || !k.conditions.kinds().includes(HAS_BRIDGE)) return false

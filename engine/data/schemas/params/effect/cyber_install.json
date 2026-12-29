@@ -31,7 +31,8 @@
       ],
       "x-cpp": {
         "label": "部位",
-        "help": "要對得上設計圖的部位。"
+        "help": "要對得上設計圖的部位。",
+        "labels": {"bridge": "橋", "brain": "腦", "eye": "眼", "ear_throat": "耳與喉", "torso": "軀幹", "skin": "皮膚", "arm_l": "左臂", "arm_r": "右臂", "leg_l": "左腿", "leg_r": "右腿", "intimate": "私密"}
       }
     },
     "side": {

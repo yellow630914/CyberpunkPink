@@ -3,7 +3,7 @@
 // 所以這裡用資料夾 glob 讀 JSON；引擎補了公開出口之後換成它、刪掉這個檔。
 import type { ParamTable } from '@engine/src'
 
-const files = import.meta.glob('@engine/data/schemas/params/{effect,battle,condition}/*.json', { eager: true, import: 'default' }) as Record<string, ParamTable>
+const files = import.meta.glob('@engine/data/schemas/params/{effect,battle,condition,outcome}/*.json', { eager: true, import: 'default' }) as Record<string, ParamTable>
 
 /** 照路徑排序的全部參數表（和引擎的 PARAM_TABLES 同一批檔案） */
 export const PARAM_TABLE_LIST: ParamTable[] = Object.keys(files).sort().map((p) => files[p]!)

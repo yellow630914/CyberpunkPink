@@ -7,7 +7,8 @@
     "label": "夜課共鳴",
     "edit": "form",
     "order": 200,
-    "title": "name"
+    "title": "name",
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -74,7 +75,7 @@
           },
           "x-cpp": {
             "label": "規則數字",
-            "help": "{ 規則的路徑: 加減 }，只能是這個人自己用的規則數字。",
+            "help": "只能是這個人自己用的規則數字。",
             "widget": "json"
           }
         },
@@ -176,7 +177,8 @@
                     "init_extreme",
                     "watched",
                     "style_match"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"bind_link": "綁定連結", "contract_partner": "對象是契約人", "init_extreme": "開場就到極限", "watched": "有人在看", "style_match": "風格相合"}}
                 },
                 "x-cpp": {
                   "label": "條件",
@@ -250,7 +252,7 @@
                 "x-cpp": {
                   "label": "場景的條件",
                   "help": "對每一個對象各判斷一次（vs 是那個對象）。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               }
             },
@@ -329,7 +331,7 @@
                 "x-cpp": {
                   "label": "場景的條件",
                   "help": "建立連接時判斷（vs 是對象）。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               }
             },
@@ -478,7 +480,7 @@
               "x-cpp": {
                 "label": "場景的條件",
                 "help": "開場時判斷（vs 是對方）。",
-                "widget": "json"
+                "cond": "list"
               }
             }
           },
@@ -536,15 +538,22 @@
             "max"
           ],
           "x-cpp": {
-            "label": "曝露度的加成",
-            "help": "{ per, max }"
+            "label": "曝露度的加成"
           }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
         "label": "效果",
-        "help": "場景開始時照每個人開到的階生效；只能寫這幾種。"
+        "help": "場景開始時照每個人開到的階生效；只能寫這幾種。",
+        "layout": {
+          "common": ["per_round", "once", "opening", "rules"],
+          "more": [
+            { "label": "契合", "keys": ["first_link_fit", "end_fit", "link_bonus", "keep_extra_links"] },
+            { "label": "感載與克制", "keys": ["tease_flat", "restrain_dice", "load_cap", "tease_exposure"] },
+            { "label": "其他", "keys": ["free_switch", "reveal"] }
+          ]
+        }
       }
     }
   },

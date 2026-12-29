@@ -1,0 +1,29 @@
+{
+  "of": "outcome",
+  "kind": "chain",
+  "label": "接下一件事件",
+  "help": "馬上接另一件事件；只能接一層。",
+  "common": 7,
+  "description": "出處：EVENTS 第 5 節；欄位照 engine/src/features/director/body.ts 的 directiveProblems。只有事件與戰敗事件的選項結果能寫，任務與委託的效果不收。",
+  "type": "object",
+  "properties": {
+    "event": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "事件",
+        "ref": "event"
+      }
+    }
+  },
+  "required": [
+    "event"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "chain",
+      "event": "ev_next"
+    }
+  ]
+}

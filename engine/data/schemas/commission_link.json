@@ -6,7 +6,8 @@
     "group": "委託模板",
     "label": "委託連動",
     "edit": "form",
-    "order": 70
+    "order": 70,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

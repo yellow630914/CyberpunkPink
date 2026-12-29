@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "效果上限",
     "edit": "form",
-    "order": 23
+    "order": 23,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

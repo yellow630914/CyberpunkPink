@@ -176,7 +176,7 @@
     },
     "black": {
       "fluctuate": 0.3,
-      "fence_ratio": 0.3,
+      "fence_ratio": 0.5,
       "rep_min": 1,
       "favor_min": 20,
       "named_share": 0.5,

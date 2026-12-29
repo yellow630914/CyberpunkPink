@@ -6,7 +6,8 @@
     "group": "敵人",
     "label": "敵人的特徵",
     "edit": "form",
-    "order": 30
+    "order": 30,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

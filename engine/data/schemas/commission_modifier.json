@@ -6,7 +6,15 @@
     "group": "委託模板",
     "label": "委託詞條",
     "edit": "form",
-    "order": 60
+    "order": 60,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "text", "effect", "applies", "weight"],
+      "more": [
+        { "label": "其他", "keys": ["kind", "on", "face", "excludes"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -939,7 +947,7 @@
                     },
                     "x-cpp": {
                       "label": "對手行動的花費",
-                      "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                      "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
                     }
                   }
                 },
@@ -955,7 +963,15 @@
             ],
             "additionalProperties": false,
             "x-cpp": {
-              "label": "另一個階段的效果"
+              "label": "另一個階段的效果",
+              "layout": {
+                "common": ["stage", "checks", "alert_start", "alert_rise", "reinforce"],
+                "more": [
+                  { "label": "遭遇", "keys": ["attached", "foes_plus", "foes_minus", "foes_add", "extra_encounter", "attack"] },
+                  { "label": "追蹤", "keys": ["trace_start", "trace_rise"] },
+                  { "label": "輿論", "keys": ["opinion"] }
+                ]
+              }
             }
           },
           "minItems": 1,
@@ -1119,7 +1135,7 @@
               },
               "x-cpp": {
                 "label": "對手行動的花費",
-                "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
               }
             }
           },
@@ -1133,7 +1149,16 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "機制效果",
-        "help": "沒有機制效果就寫空物件。"
+        "help": "沒有機制效果就寫空物件。",
+        "layout": {
+          "common": ["stage", "checks", "alert_start", "alert_rise", "reinforce"],
+          "more": [
+            { "label": "鎖定與附帶", "keys": ["lock_face", "attached", "also"] },
+            { "label": "遭遇", "keys": ["foes_plus", "foes_minus", "foes_add", "extra_encounter", "attack"] },
+            { "label": "追蹤", "keys": ["trace_start", "trace_rise"] },
+            { "label": "輿論", "keys": ["opinion"] }
+          ]
+        }
       }
     },
     "kind": {

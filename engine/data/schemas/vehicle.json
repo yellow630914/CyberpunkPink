@@ -1,7 +1,7 @@
 {
   "kind": "vehicle",
   "description": "載具的型號（DATA 7.6、ITEMS 14.3）：在城裡是快速移動與後車廂，在戰鬥裡是叫來的掩體。一個型號一筆；二手車行與改裝版是另一筆。",
-  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90, "tier": "advanced", "layout": {"common": ["name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"], "more": [{"label": "其他", "keys": ["seats", "mech_carry", "traits", "on_call", "effects", "hackable"]}, {"label": "編號", "keys": ["id"]}]} },
   "type": "object",
   "properties": {
     "id": {
@@ -15,7 +15,7 @@
     },
     "brand": {
       "type": "string", "pattern": "\\S", "description": "牌子的 id（不能是空的）",
-      "x-cpp": { "label": "牌子", "help": "牌子的 id，例：hizakura。", "order": 3 }
+      "x-cpp": { "label": "牌子", "order": 3, "ref": "faction", "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"} }
     },
     "grade": { "type": "integer", "minimum": 1, "maximum": 3, "x-cpp": { "label": "等級", "order": 4 } },
     "price": { "type": "integer", "minimum": 1, "x-cpp": { "label": "買價", "help": "正整數；賣回價、修理費都從它算。", "order": 5 } },

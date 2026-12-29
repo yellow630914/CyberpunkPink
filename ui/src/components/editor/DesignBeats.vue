@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DesignerBeat, DesignerOutline } from '@engine/src'
-import { BEAT_KIND_NAME as KIND_NAMES } from '../../lib/designView'
+import { BEAT_KIND_NAME as KIND_NAMES, timesLine } from '../../lib/designView'
 import TimeChips from './TimeChips.vue'
 
 /** 任務大綱的每一點（QD-5、SD-7）：標題、種類、說明、限哪些時段，接在好幾點後面的選全部或任一，上移下移、刪掉。改了就交回一份新的大綱；後面的稿怎麼標是引擎的（editOutline）。 */
@@ -35,11 +35,11 @@ function move(i: number, by: -1 | 1): void {
       <option v-for="k in BEAT_KINDS" :key="k" :value="k">{{ KIND_NAMES[k] }}</option>
     </select>
     <textarea class="inp gist" rows="2" :value="b.gist" aria-label="這一點要做什麼" @change="setBeat(i, 'gist', ($event.target as HTMLTextAreaElement).value)" />
-    <div class="more"><span class="k">只在哪些時段（不選就都可以）</span><TimeChips :time="b.time ?? []" @change="change(list => { list[i]!.time = $event })" /></div>
     <label v-if="b.after.length > 1" class="more"><span class="k">接在{{ titles(b.after) }}後面</span>
       <select class="inp" :value="b.need ?? 'all'" data-f="need" @change="change(list => { list[i]!.need = ($event.target as HTMLSelectElement).value as 'all' | 'any' })"><option value="all">全部做完才開</option><option value="any">做完任一個就開</option></select>
     </label>
     <span class="acts">
+      <details class="when"><summary>時段：{{ timesLine(b.time) || '都可以' }}</summary><TimeChips :time="b.time ?? []" @change="change(list => { list[i]!.time = $event })" /></details>
       <button type="button" class="btn sm" aria-label="上移" :aria-disabled="i === 0 ? 'true' : undefined" @click="move(i, -1)">↑</button>
       <button type="button" class="btn sm" aria-label="下移" :aria-disabled="i === outline.beats.length - 1 ? 'true' : undefined" @click="move(i, 1)">↓</button>
       <button type="button" class="btn sm" aria-label="刪掉" @click="drop(i)">刪</button>
@@ -51,7 +51,9 @@ function move(i: number, by: -1 | 1): void {
 .inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); font: 600 var(--fs-ui) var(--font); }
 .beat { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-2); align-items: start; padding: var(--space-3); background: var(--bg-2); }
 .beat .gist { grid-column: 2 / -1; resize: vertical; }
-.beat .acts { grid-column: 2 / -1; display: flex; gap: var(--space-2); }
+.beat .acts { grid-column: 2 / -1; display: flex; gap: var(--space-2); align-items: start; }
+.beat .when { flex: 1; min-width: 0; padding: var(--space-2) 0; font-size: var(--fs-sm); }
+.beat .when summary { cursor: pointer; color: var(--ink-3); }
 .beat .more { grid-column: 2 / -1; display: grid; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 @media (--bp-phone) { .beat { grid-template-columns: minmax(0, 1fr); } .beat .gist, .beat .acts, .beat .more { grid-column: auto; } }
 </style>

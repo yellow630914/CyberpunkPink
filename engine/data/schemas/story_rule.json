@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "劇情規則",
     "edit": "form",
-    "order": 61
+    "order": 61,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "prefixes", "rep_tiers", "retry_hours", "urgent_days"],
+      "more": [
+        { "label": "其他", "keys": ["board_text_max", "legend_hint", "log_max", "counter_log_max"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -55,7 +63,8 @@
               "legend"
             ],
             "x-cpp": {
-              "label": "line"
+              "label": "line",
+              "labels": {"origin": "出身", "path": "路數", "fixer": "中間人", "partner": "夥伴", "rogue": "流竄", "faction": "勢力", "other": "其他", "bond": "羈絆", "legend": "傳說"}
             }
           },
           "name": {

@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "甲板規則",
     "edit": "form",
-    "order": 20
+    "order": 20,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "grade_bonus", "swap_minutes", "ram_regen", "carry_slots"],
+      "more": [
+        { "label": "其他", "keys": ["script_extra", "cap_construct_grade", "body_repair"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

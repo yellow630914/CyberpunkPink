@@ -6,7 +6,17 @@
     "group": "規則表",
     "label": "任務區域規則",
     "edit": "form",
-    "order": 3
+    "order": 3,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "trap_dc", "trap_check", "dark_dc", "rest_minutes"],
+      "more": [
+        { "label": "光線", "keys": ["light_if", "light_sight", "lit_sight"] },
+        { "label": "營地", "keys": ["camp_minutes", "camp_rate", "camp_gap_hours"] },
+        { "label": "其他", "keys": ["keep_away", "alarm_step_minutes"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -63,7 +73,8 @@
             "charm"
           ],
           "x-cpp": {
-            "label": "attr"
+            "label": "attr",
+            "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
           }
         },
         "skill": {

@@ -6,7 +6,15 @@
     "group": "固定子網",
     "label": "固定子網",
     "edit": "form",
-    "order": 40
+    "order": 40,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "region", "grade", "map", "faction", "requires"],
+      "more": [
+        { "label": "其他", "keys": ["foes", "trace", "route"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -125,14 +133,12 @@
           ],
           "additionalProperties": false,
           "x-cpp": {
-            "label": "一個遭遇點",
-            "help": "{ foes, gate? }。"
+            "label": "一個遭遇點"
           }
         }
       },
       "x-cpp": {
         "label": "遭遇",
-        "help": "{ 圖的 id: { f 標記的 id: { foes, gate? } } }。",
         "widget": "json"
       }
     },
@@ -154,8 +160,7 @@
       },
       "x-cpp": {
         "label": "進入條件",
-        "help": "條件（{ kind, … }）或條件的陣列。",
-        "widget": "json"
+        "cond": "either"
       }
     },
     "route": {
@@ -195,7 +200,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "前面接一段生成的路線",
-        "help": "{ from, region, layers }：只有群落那個入口給。"
+        "help": "只有群落那個入口給。"
       }
     }
   },

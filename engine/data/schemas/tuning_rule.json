@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "調校規則",
     "edit": "form",
-    "order": 65
+    "order": 65,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

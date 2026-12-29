@@ -30,6 +30,8 @@ export const MAX_CATCH_UP = 3
 export interface ScopeEntry extends ContentEntry {
   /** 觸發點 → 擲中的機率（0～1） */
   triggers: Record<string, number>
+  /** 觸發點 → 編輯器選單上的名字（v0.1.9 E2d；沒寫的顯示原字）。只給編輯器看 */
+  trigger_names?: Record<string, string>
   cooldown_hours?: number
   repeat_days?: number
   daily_cap?: number

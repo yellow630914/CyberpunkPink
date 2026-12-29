@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "暗礁規則",
     "edit": "form",
-    "order": 51
+    "order": 51,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -166,7 +167,8 @@
                   "each"
                 ],
                 "x-cpp": {
-                  "label": "who"
+                  "label": "who",
+                  "labels": {"party": "隊伍一起擲", "each": "每個人各擲"}
                 }
               },
               "attr": {
@@ -266,7 +268,8 @@
                 "give_item",
                 "fight",
                 "pay"
-              ]
+              ],
+              "x-cpp": {"labels": {"give_item": "交出東西", "fight": "打", "pay": "付錢"}}
             },
             "x-cpp": {
               "label": "二選一",

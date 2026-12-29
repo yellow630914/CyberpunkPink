@@ -15,6 +15,8 @@ npm run test:push # 每次推送那一層：和上游比，只跑改到的檔直
 npm run test:nightly  # 每晚那一層＝npm test；test:manual 是手動那一層（tests/pending）
 npm run build     # 從文件產生內容＋抽圖標＋型別檢查＋建置到 ui/dist/
 npm run content   # 只重新產生 src/data/content.generated.ts
+npm run guide-images        # 只重新產生指南示意圖的清單 src/data/guideImages.generated.ts（dev、build 會先跑；開著 dev 時加了圖要自己跑一次）
+npm run guide-images:check  # 檢查 public/guide/ 的圖：檔名、寬度、大小、清單有沒有過期，列出還缺哪幾頁（-- --dir <資料夾> 檢查別的資料夾）
 npm run preview   # 在本機看建置結果
 ```
 
@@ -64,7 +66,8 @@ npm run preview   # 在本機看建置結果
 **第三版**（現實與內海戰鬥的規則在引擎；輿論戰的舊 Demo（`lib/combat/opinion.ts` 等）已經拿掉，畫面接 `features/opinion`（M5-ui-opinion））：
 
 - **三個戰場重做成元件**：現實戰鬥（`#/combat`：兩排四格、先攻條、行動圓環、遮蔽、監視、制伏、要活的、長按的脫離與投降、敵人的 AI、急救噴劑、戰鬥剛開始可以開直播：頂列、目標小窗、彈幕、收播的結算卡）、內海戰鬥（`#/netcombat`，內海皮：RAM、防火牆、同步檔位、餘韻、追蹤度與增援、管理行動、彈幕、拔線）、輿論戰（`#/opinion`：棋盤、手牌、帶風向與追擊、佔領、六個時段；對手有一般的公關、萬華鏡、緋櫻、第一手的潔絲）。舊的 `#/demo/*` 路由與 `public/legacy/` 的檔案已刪（0cy）。子網的蕾絲、巡邏，地點裡的遭遇，委託的每一段都連到新的畫面。
-- **戰鬥的鍵**：1～9 按行動圓環的九格、空白鍵結束回合、Tab 換目標、Enter 確定、Esc 取消；輿論戰 1～5 出牌。
+- **自動戰鬥**（v0.1.9 H2）：`useBattle` 的 `auto`／`setAuto`，只活在這一頁這一場；和敵人的回合同一個 `scheduleAi`，輪到玩家時呼叫 `battleNext({ anyone: true })`。換場、讀檔、重來、這一步被引擎擋下都會關；有視窗或在判定時先等。
+- **戰鬥的鍵**：1～9 按行動圓環的九格、空白鍵結束回合、Tab 換目標、Enter 確定、Esc 取消（自動戰鬥中是停下來）；輿論戰 1～5 出牌。
 - **委託**（`#/commission`，全頁）：接案（簡報、談判、怎麼付）、踩點（未知清單、七種手段、次數）、召集（隊伍、技能配置、分帳、輔助面）、副本（壓力條、階段軌、選面、輔助結算、分支、進入這一段、里程碑、連動、喘口氣、撤退、快照）。
 - **對話框**：中間人的店、直播、素材與剪片（`components/media/`：紀錄、素材庫、剪片、發布、在場的鏡頭；狀態在 `lib/useCutDraft.ts`）、機甲整備、診所（義體與調校）、修車廠（買車，城市地圖可以自己開車）、自訂難度（BALANCE 7.3 節）。
 - **家園**：（舊的假資料版本在 M5-ui-home 拿掉，見文末「家園接引擎」）**子網**：巡邏（你走一步牠走一步、遭遇、斷路）。
@@ -107,12 +110,13 @@ npm run preview   # 在本機看建置結果
 
 `screens/WorldEditorScreen.vue` 只編排，資料與草稿在 `stores/editor.ts`，元件在 `components/editor/`。引擎的 `studio`（`engine/src/studio/schema`、`world`）全是純函式，從 `@engine/src` 根匯入；欄位表是 `@engine/data/schemas` 的 `FIELD_TABLES`，世界是 `[RULES_PACK, BASE_PACK]` 加正在編的那一個玩家包（預設 id `mine`；存在瀏覽器，見文末「世界包存在瀏覽器」）。
 
-- **頁簽**：一級內容／匯入與匯出；二級十類加規則表（`tabCounts`，紅點是有錯的筆數）；三級種類；右邊「全部／只看這個世界包／只看有錯的」。沒有欄位表的種類（D9「之後」）歸在最後一個大類「之後」，只給 JSON 檢視，不能存、不能新增。
-- **清單**：`listEntries`，一次 50 筆，「載入更多」再加一批；有分組欄位（`groupable`）才給「依區／勢力／等級」。
-- **編輯區**：表單照 `formModel` 畫（`FieldRow` 遞迴：group 畫底下的欄位、list 畫每一筆；條件不成立的 `onlyWhen` 欄位藏起來、條件必填的欄位用 `whenHolds` 即時標必填並寫 `whenText`；可以清成空的欄位多「清成空」；唯讀往下傳；ref 欄位用 id 清單提示）。JSON 分頁打字能解析就換草稿，不能解析記原因、不動草稿。「存下來」先 `checkEntryInPack` 再 `putEntry`（有錯也可以存，用提示說有幾個錯）；「還原」回到上一次存的樣子；「複製一份」`copyEntry`；「新增」`newEntry`。打字時用 `checkEntryQuick`（欄位表與年齡）。
-- **右欄**：「檢查」分這一件與這個世界包的其他地方（改到一半是即時檢查，存下來之後是試載入的結果）；「用在哪」是 `usageOf`（讀什麼、寫什麼、它引用的、誰引用我、later、feed、讀了卻沒人寫的旗標），編輯到一半的樣子也算進去；「差異」是草稿和內建（前面的版本）逐欄比（`diffEntries`），每一欄可以單獨還原（`revertField`），也能整筆還原成內建（`dropEntry`）。
+- **頁簽與種類**：一級內容／匯入與匯出。種類由清單頂端的 `KindPicker` 選（v0.1.9 E2b）：常用的列出來、其餘收在「進階」（`kindRows`，照欄位表的 `tier`）。沒有欄位表的種類（D9「之後」）只給 JSON 檢視，不能存、不能新增。
+- **清單**：`listEntries`，一次 50 筆，「載入更多」再加一批，自己包裡的在最前；上面的格子篩這份清單（`listQuery`）、下拉切「全部／只看這個世界包／只看有錯的」；有分組欄位（`groupable`）才給「依區／勢力／等級」。
+- **編輯區**：表單照 `formModel` 畫（v0.1.9 E2b）：`FieldGroup` 是一格物件（先看到引擎 `splitFields` 說要攤開的，其餘收在「更多欄位」；最外層也是它），`FieldRow` 是一格，`ItemList` 一串（欄位多的一筆一張卡）、`MapList` 名字對到一個值、`EffectList` 一串效果、`CondList` 條件（種類由 `lib/condKinds.ts` 交給引擎排）、`CheckRow` 檢定、`RefInput` 引用、`PlainInput` 一個值或一串；讀不懂的用 `JsonBox`（給 `path` 就會告訴 store 寫壞了、不能存）。表單包在 `FormHints` 裡：「?」不佔 Tab，F1 看說明（`lib/formHints.ts`）。收合、標題與重點的算法在 `lib/formShow.ts`；換一筆靠 `ed.opened` 當 key 重來。JSON 分頁打字能解析就換草稿，不能解析記原因、不動草稿。「存下來」（Ctrl+S）是 `saveSoon`：先寫進包、馬上提示，整組檢查下一拍才跑，有錯就帶到第一個錯的那一格；「還原」回到上一次存的樣子；「複製一份」`copyEntry`；「新增」`newEntry`。打字時用 `checkEntryQuick`（欄位表與年齡）。
+- **換掉還沒存的一筆先問**（v0.1.9 E1）：問在 store 的換筆動作裡（`guard`；select、setKind、setCategory、add、copy、placeDesign、open、create、commitImport），元件直接叫就好；確認框只有畫面層的 `UnsavedConfirm host` 一個。跳到某一格叫 `goField(path)`，畫面照 `data-path` 找那一格。
+- **右欄**（桌機平常收著，標題列的「檢查」打開）：「檢查」分這一件與這個世界包的其他地方（改到一半是即時檢查，存下來之後是試載入的結果）；「用在哪」是 `usageOf`（讀什麼、寫什麼、它引用的、誰引用我、later、feed、讀了卻沒人寫的旗標），編輯到一半的樣子也算進去；「差異」是草稿和內建（前面的版本）逐欄比（`diffEntries`），每一欄可以單獨還原（`revertField`），也能整筆還原成內建（`dropEntry`）。
 - **⌘K**（Ctrl+K）：`searchWorld`，Enter 或點一筆跳過去（會換大類與種類）。
-- **手機**：窄螢幕（720px 以下）三欄改成「清單／編輯／檢查」三個頁簽。
+- **手機**：窄螢幕（720px 以下）三欄改成「清單／編輯／檢查」三個頁簽；整頁一個畫面高，各欄自己捲。
 - 測試：`tests/editor/M7-ui-editor.test.ts`（用真的基本世界與欄位表；畫面用伺服器端渲染看 HTML）。舊的假欄位表 `lib/schemas.ts`、`lib/worldCheck.ts`、`data/editor.ts`、`components/SchemaForm.vue` 已刪。
 
 ## 發文的後果與閒話（M7-post-ui，2026-12-04）

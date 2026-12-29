@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "街上的路人與走動",
     "edit": "form",
-    "order": 49
+    "order": 49,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -169,7 +170,8 @@
                     "afternoon",
                     "prime",
                     "late"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "晚間", "late": "深夜"}}
                 },
                 "minItems": 1,
                 "x-cpp": {
@@ -239,7 +241,8 @@
                 "afternoon",
                 "prime",
                 "late"
-              ]
+              ],
+              "x-cpp": {"labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "晚間", "late": "深夜"}}
             },
             "minItems": 1,
             "x-cpp": {

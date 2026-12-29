@@ -52,5 +52,6 @@
       "tag": "pain",
       "deep": true
     }
-  ]
+  ],
+  "layout": {"common": ["tag", "deep"], "more": [{"label": "其他", "keys": ["vs", "text"]}]}
 }

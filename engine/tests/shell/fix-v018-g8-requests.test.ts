@@ -7,6 +7,7 @@ import { allFeatures } from '../../src/features'
 import { formFieldsOf, goodReply, inputOf, intentFieldsOf, sectionOf, sentLimits } from '../../src/shell/ai/fakeProvider'
 import { NARRATE_MODES } from '../../src/shell/ai/freeAction'
 import { genderWho } from '../../src/shell/ai/people'
+import { nameSaid } from '../../src/core'
 import { makeGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -67,5 +68,13 @@ describe('性別那幾行：一般的「大家」不算提到叫大家的人', (
     const who = (scan: string): string[] => genderWho(g.k, g.state, { who: [], scan })
     expect(who('大家都在等你。')).not.toContain('npc_unison')
     expect(who('「大家」在等你。')).toContain('npc_unison')
+  })
+  it('不變式 5115：英文名要是單獨的字，欄位名裡的不算；一個字的名字是別的詞的一部分不算（r55 F3：Min、燈）', () => {
+    const who = (scan: string): string[] => genderWho(g.k, g.state, { who: [], scan })
+    expect(who('{"maxMinutes":240,"Minutes":3}')).not.toContain('npc_min')
+    expect(who('Min 在櫃台後面。')).toContain('npc_min')
+    for (const t of ['監看燈亮著', '號碼燈一格一格跳', '頭頂的路燈']) expect(nameSaid(t, '燈')).toBe(false)
+    expect(nameSaid('燈抬頭看你。', '燈')).toBe(true)
+    expect(nameSaid('路燈下，燈在等你。', '燈')).toBe(true)
   })
 })

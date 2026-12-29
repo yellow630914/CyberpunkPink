@@ -105,12 +105,12 @@ describe('不變式 5049：時段、先不要、全部或任一都可以改', ()
     const draft = { key: 'a', text: '正文', hint: '', options } as unknown as SeriesEventDraft
     return render(pinia, SeriesEvent, { draft, lead, catalog: seriesCatalog(useEditor().view, { request: '一', districts: ['hive'], person: '', quests: 1, events: 1, tags: [] }) })
   }
-  it('先不要：一件最多一個；勾了就沒有檢定與結果；線索那一件沒有', async () => {
+  it('先不要：一件最多一個；勾了就沒有檢定與結果；線索那一件也有（v0.1.9 H1）', async () => {
     const free = await event([option(), option()])()
     expect([count(free, 'data-f="later"'), count(free, 'data-f="skill"')]).toEqual([2, 2])
     const one = await event([option(), option({ later: true })])()
     expect([count(one, 'data-f="later"'), count(one, 'data-f="skill"')]).toEqual([1, 1])
-    expect(count(await event([option(), option()], true)(), 'data-f="later"')).toBe(0)
+    expect(count(await event([option(), option()], true)(), 'data-f="later"')).toBe(2)
   })
 
   it('任務點：每一點都能限時段；接在兩點後面的才有全部或任一', async () => {

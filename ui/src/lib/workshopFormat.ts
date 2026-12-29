@@ -12,7 +12,7 @@ export const fmtCost = (c: number | undefined): string => (c === undefined ? '�
 export const kindText = (k: AiErrorKind): string => aiErrorText(k)
 
 export const TRIAL_STATUS: Record<string, { name: string; tone: 'ok' | 'warn' | 'bad' | 'dim' }> = {
-  done: { name: '通過', tone: 'ok' }, fallback: { name: '用了退路', tone: 'warn' }, failed: { name: '失敗', tone: 'bad' }, cancelled: { name: '已取消', tone: 'dim' }, invalid: { name: '輸入不合這個任務', tone: 'bad' },
+  done: { name: '通過', tone: 'ok' }, fallback: { name: '沒用 AI 的結果', tone: 'warn' }, failed: { name: '失敗', tone: 'bad' }, cancelled: { name: '已取消', tone: 'dim' }, invalid: { name: '輸入不合這個任務', tone: 'bad' },
 }
 
 /** 一個值顯示成文字（物件縮排；文字原樣）。 */

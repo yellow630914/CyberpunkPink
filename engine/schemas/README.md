@@ -41,6 +41,8 @@
   - `group`：UI 15.2.2 那一列的名字。`label`：種類的中文名。`order`：同一類裡的順序。
   - `edit`：`form`（表單，也能切 JSON）、`json`、`readonly`、`hidden`。只有 `form` 產生表單模型。
   - `prefix`：id 的前綴（例子的 id 要照它）；沒有固定前綴的不寫。`title`：清單上顯示哪一欄，預設 `name`（沒有 `name` 欄位時，那一筆寫了 `name` 就顯示它，否則是 `id`）。
+  - `tier`：`common`（編輯器平常就列）或 `advanced`（收進「進階」；規則表全部是）。每一張都要寫。
+  - `layout`：最外層的欄位哪些常用、其餘怎麼分組，見下面「分層」。
 - `properties` 一定有 `id`（字串、必填）。
 
 ## 名稱（M7-names）
@@ -56,7 +58,7 @@
 | `label`、`help` | 表單上的名字與一句說明 |
 | `widget` | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件）。沒寫照格式推（型別先拿掉 `null`；有 `null` 的表單另外標「可以清成 null」）：`cpp:effects`→effects、`cpp:requires`→requires、`cpp:text`→longtext、有 `ref` 的陣列→list、字串的陣列→tags、有 `ref`→ref、`enum`→enum、`oneOf` 或多種型別→json、布林→toggle、數字→number、字串→text、有 `properties` 的物件→group、只有 `null`→json |
 | `ref` | 值是哪一個（或哪幾個）種類的 id；一致性測試會查這些種類存在 |
-| `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡） |
+| `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡）；內建的每一個值都要有名字，`true`／`false`／`null` 沒寫就是 是／否／沒有（v0.1.9 E2d） |
 | `readonly` | 唯讀（Q3 的 (a)：規則表裡的數字欄）。底下的欄位跟著唯讀 |
 | `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位：**寫原因**。一致性測試的 (d)、(e)、(g)、(h) 略過它與它底下的每一格 |
 | `editorRequired` | 布林。**只在編輯器要求必填**：這一欄列在同一格的 `required`（表單標必填），但 `validate` 不擋沒寫的（遊戲照樣收）。一致性測試的 (d) 拿掉它時不和 `validate` 比（(e)、(g)、(h) 照跑）；`checkEntry` 沒寫它不算錯，給了 `CheckOptions.soft` 就放進去，世界編輯器報成提醒。只寫在物件的欄位上，而且那一欄要列在 `required`。用在每一種內容的名稱（M7-names）；`validate` 本來就擋的欄位不用寫 |
@@ -64,9 +66,31 @@
 | `order` | 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） |
 | `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
 | `onlyWhen` | **只在條件成立時寫**：不成立時寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」就兩個都寫同一個條件 |
+| `layout` | 這一格物件底下的欄位哪些常用、其餘怎麼分組（只寫在有 `properties` 的那一格），見下面「分層」 |
+| `keys` | 名字對到一個值的物件（`additionalProperties` 是一格；例：基本功、行情）的名字怎麼來：`{ "ref": "skill" }` 是那一種內容的 id，`{ "labels": { "food": "食物" } }` 是固定的幾個名字。只給表單選名字、寫中文（`FormField.map`），不多擋；不寫就自己打名字（v0.1.9 E2b）。值是什麼看名字的（事件的 `where`）再寫 `values`：`{ "block": { "ref": "block" }, "layer": { "extra": { "meat": "現實" } } }`（v0.1.9 E2d） |
+| `extra` | 配 `ref`：不在內容裡也可以寫的值與名字（`{ "none": "沒有勢力" }`）；選單列得出來，「用在哪」不算查不到（v0.1.9 E2c）。不配 `ref`、寫在寫字的格子（清單寫在 `items`）：沒有固定清單的字裡，已知的那幾個與名字；沒列的字照收、照原字顯示，不算查不到（v0.1.9 E2d） |
+| `cond` | 這一格是條件，表單先選種類再填格子（`FormField.cond`；讀寫用 `readConds`、`addCond`、`putCond`、`dropCond`、`joinConds`、`flipCond`，種類用 `condKinds`）：`one` 一個條件、`list` 一串、`either` 一個或一串，`flags` 另收 `{ flags, flags_any, flags_none }`，`gate`（親密度門檻）再多收字串 `relation_event`。用 `cpp:requires` 的不寫，照 `dialect`（v0.1.9 E2c） |
+| `check` | 這一格是檢定，表單給基本功、屬性、難度三格（`FormField.check`；讀寫用 `readCheck`、`writeCheck`）：`tuple` 是 `[基本功, 屬性, 難度]`、`[基本功, 難度]`（要配 `type: array`），`object` 是 `{ skill, attr, dc, … }`（要有這三個欄位） |
+| `late` | `true`，要配 `lenient`：`validate` 沒擋，但是內容全部載入之後還會查、寫錯那一筆進不了遊戲；表單不標「只提醒」 |
 | `desc` | 布林。**描述欄位**（給 AI 的事實；DATA 1.4 節、dev/adr/0036、M7-context-core）：世界編輯器放在「描述（給 AI 看的）」一組。欄位表標的描述欄位要和程式登記的描述欄位（`k.prompts.desc` 的 `fields`）一樣，一致性測試比對（M7-context-features） |
 | `suggest` | 正整數。**建議字數**：世界編輯器顯示字數，超過時提醒、不擋（list 的是每一句的字數）。描述欄位的**上限**也只提醒（M7-plan 9.41 W10）：數字以程式登記的 `DescField.max` 為準（`NPC_DESC_FIELDS`、`FACTION_DESC_FIELDS`、`GamePrompts.describers()`），編輯器照它提醒。JSON Schema 的 `maxLength` 寫**硬上限** 4,000（`DESC_HARD_MAX`；list 寫在 `items.maxLength`，不寫 `maxItems`）：超過才算載入錯誤，而且只丟那一欄 |
 | `listSuggest` | 正整數。**陣列的描述欄位**（台詞、認識的人）的**建議筆數**：世界編輯器顯示「N／建議 K 句」，超過時提醒、不擋（M7-engine-followups-6）。要和程式登記的 `DescField.list.suggest` 一樣，一致性測試比對；句數的上限只在程式登記（`DescField.list.max`），欄位表不寫 `maxItems`。不是陣列的欄位不寫 |
+
+## 分層（`layout`；v0.1.9 E2a）
+
+```json
+"layout": {
+  "common": ["title", "kind", "text", "at", "requires"],
+  "more": [
+    { "label": "現實戰鬥", "when": { "kind": ["combat"] }, "keys": ["combat"] },
+    { "label": "條件與期限", "keys": ["allies", "deadline", "wait_for"] }
+  ]
+}
+```
+
+- 每一個欄位剛好出現一次；`required` 的在 `common`（`id`、`uid` 自動產生，收在「編號」）。超過 10 個欄位的物件一定要分，`common` 最多 10 格（必填更多的照必填）；欄位少的不寫，全部都是常用。
+- 組名寫給玩家看的短中文。`when` 的寫法同下面的「條件」，看同一個物件的兄弟欄位：成立時那一組和常用的一起攤開。**只管顯示**：不成立時寫了不算錯，寫過的照樣看得到。
+- 讀它的程式：`FormModel.layout`、`FormField.layout`，交給 `splitFields(fields, layout, 目前的值)`，回傳現在攤開的 `shown` 與收著的 `more`。
 
 ## 條件（`requiredWhen`、`onlyWhen`）
 
@@ -127,7 +151,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 
 欄位表描述一種**內容**；參數表描述一種**效果或條件**的參數，給世界編輯器的子編輯器（效果的列表、條件的樹）畫表單。
 
-- 一種一個檔：`engine/data/schemas/params/<of>/<kind>.json`，`of` 是 `effect`（事件、任務、委託的效果，`k.effects`）、`battle`（戰鬥的效果，`k.battle`，鍵是 `op`）、`condition`（條件，`k.conditions`）；再加進 `engine/data/schemas/params/index.ts` 的 `PARAM_TABLES`（cpp-data 寫，工單 dev/work/M7-data-params.md）。
+- 一種一個檔：`engine/data/schemas/params/<of>/<kind>.json`，`of` 是 `effect`（事件、任務、委託的效果，`k.effects`）、`battle`（戰鬥的效果，`k.battle`，鍵是 `op`）、`condition`（條件，`k.conditions`）、`outcome`（只有事件與戰敗事件的選項結果能寫的指示：開戰、接事件、開活動；`features/director` 自己管，`outcomeKinds` 把它們和 `effect` 併成一份清單）；再加進 `engine/data/schemas/params/index.ts` 的 `PARAM_TABLES`（cpp-data 寫，工單 dev/work/M7-data-params.md）。
 - **validate 照舊是唯一的真相**（效果的 `validate`、條件的 `validate`、戰鬥效果的 `problems`）：參數表只給表單用，遊戲載入時不讀。
 - 讀它的程式：`studio/schema` 的 `kindCatalog(k, paramIndex(PARAM_TABLES))`（種類以 kernel 的登錄表為準；有參數表的才有 `fields`、`blank`）、`paramTableProblems`（格式檢查，meta-schema 是 `PARAM_TABLE_META`）。
 
@@ -148,7 +172,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 }
 ```
 
-- 最外層只有 `of`、`kind`（和檔名一樣；小寫英文、數字、底線，可以用點分段，例 `drone.act`）、`label`（中文名）、`help`、`description`、`type`（固定 `object`）、`properties`、`required`、`additionalProperties`、`$defs`、`examples`。
+- 最外層只有 `of`、`kind`（和檔名一樣；小寫英文、數字、底線，可以用點分段，例 `drone.act`）、`label`（中文名）、`help`、`common`（常用的種類在選單裡的順序，1 起；少用的不寫）、`layout`（參數超過 10 格時的分層）、`description`、`type`（固定 `object`）、`properties`、`required`、`additionalProperties`、`$defs`、`examples`。
 - `properties` 底下每一格和欄位表的欄位**同一套寫法與檢查**（關鍵字、`x-cpp`、條件、三個共用的 `$ref`、`$defs`）。
 - **不寫分辨的鍵**：效果與條件的 `kind`、戰鬥效果的 `op` 是種類本身，不放進 `properties`（子編輯器自己加）。
 - `examples`：至少一筆，寫成**完整的一筆**（含 `kind` 或 `op`），照參數表要合格，也要過得了 kernel 的檢查（驗收測試 `engine/tests/pending/M7-data-params.test.ts`）。
@@ -186,7 +210,16 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 {
   "kind": "vehicle",
   "description": "載具的型號（DATA 7.6、ITEMS 14.3）：在城裡是快速移動與後車廂，在戰鬥裡是叫來的掩體。一個型號一筆；二手車行與改裝版是另一筆。",
-  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "x-cpp": {
+    "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90, "tier": "advanced",
+    "layout": {
+      "common": ["name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"],
+      "more": [
+        { "label": "其他", "keys": ["seats", "mech_carry", "traits", "on_call", "effects", "hackable"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
+  },
   "type": "object",
   "properties": {
     "id": {
@@ -200,7 +233,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
     },
     "brand": {
       "type": "string", "pattern": "\\S", "description": "牌子的 id（不能是空的）",
-      "x-cpp": { "label": "牌子", "help": "牌子的 id，例：hizakura。", "order": 3 }
+      "x-cpp": { "label": "牌子", "order": 3, "ref": "faction", "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"} }
     },
     "grade": { "type": "integer", "minimum": 1, "maximum": 3, "x-cpp": { "label": "等級", "order": 4 } },
     "price": { "type": "integer", "minimum": 1, "x-cpp": { "label": "買價", "help": "正整數；賣回價、修理費都從它算。", "order": 5 } },

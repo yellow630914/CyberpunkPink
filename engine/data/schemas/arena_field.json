@@ -6,7 +6,15 @@
     "group": "設施",
     "label": "競技場的場地",
     "edit": "form",
-    "order": 32
+    "order": 32,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "text", "mode", "cover", "nodes"],
+      "more": [
+        { "label": "其他", "keys": ["field", "soft", "facilities", "grades", "weight", "tags"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -112,7 +120,7 @@
           ],
           "x-cpp": {
             "label": "逐格",
-            "help": "{ ally, foe } 各四格（0 暴露、1 半掩體、2 掩體）。"
+            "help": "各四格（0 暴露、1 半掩體、2 掩體）。"
           }
         }
       ],
@@ -134,7 +142,7 @@
       },
       "x-cpp": {
         "label": "場地的旗標",
-        "help": "選填：{ 名字: 布林、數字或字串 }，例 { dark: true }；safe 由擂台自己加。",
+        "help": "例 { dark: true }；safe 由擂台自己加。",
         "widget": "json",
         "order": 5
       }
@@ -169,7 +177,7 @@
       },
       "x-cpp": {
         "label": "網內的節點",
-        "help": "選填，網內用：[{ kind, name? }]。",
+        "help": "網內用。",
         "widget": "json",
         "order": 6
       }

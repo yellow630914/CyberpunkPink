@@ -6,7 +6,15 @@
     "group": "固定 NPC",
     "label": "名字池",
     "edit": "form",
-    "order": 120
+    "order": 120,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "given_f", "given_m", "family", "factions"],
+      "more": [
+        { "label": "其他", "keys": ["given", "order", "call_ah", "call_family"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

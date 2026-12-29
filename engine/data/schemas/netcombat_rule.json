@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "內海戰鬥規則",
     "edit": "form",
-    "order": 43
+    "order": 43,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "ap", "refill", "trace", "admin"],
+      "more": [
+        { "label": "其他", "keys": ["jam_wall_mult", "sync_shifts", "shift_split", "admin_full", "burn_minutes", "repair", "crowd", "body"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -522,7 +530,13 @@
       },
       "x-cpp": {
         "label": "admin",
-        "help": "管理行動七種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts）"
+        "help": "管理行動七種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts）",
+        "layout": {
+          "common": ["wall", "breach", "cut", "seize", "crack"],
+          "more": [
+            { "label": "其他", "keys": ["wipe", "mark", "rewrite", "scramble", "trace", "fail_trace"] }
+          ]
+        }
       }
     },
     "crowd": {

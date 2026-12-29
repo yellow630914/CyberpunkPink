@@ -6,7 +6,15 @@
     "group": "固定子網",
     "label": "網內入口",
     "edit": "form",
-    "order": 41
+    "order": 41,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "kind", "need", "setup", "block", "desc"],
+      "more": [
+        { "label": "其他", "keys": ["marker", "colony", "when"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

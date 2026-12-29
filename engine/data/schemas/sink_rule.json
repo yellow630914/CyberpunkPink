@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "沉溺規則",
     "edit": "form",
-    "order": 58
+    "order": 58,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "bands", "over_step", "decay", "therapy"],
+      "more": [
+        { "label": "其他", "keys": ["watchers", "hide_step", "afterglow_carry"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

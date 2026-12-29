@@ -97,6 +97,10 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
             <button v-else type="button" class="btn sm" data-rename @click="startRename(r.id, r.name)">改名</button>
             <button type="button" class="btn sm" :class="{ danger: askDelete === r.id }" data-delete @click="del(r.id)">{{ askDelete === r.id ? '再按一次刪掉' : '刪除' }}</button>
           </span>
+          <details v-if="r.id === ed.packId && ed.packEntries.length" class="inside" data-pack-entries>
+            <summary>裡面的 {{ ed.packEntries.length }} 筆</summary>
+            <button v-for="e in ed.packEntries" :key="`${e.kind}/${e.id}`" type="button" class="erow" :title="e.id" data-pack-entry @click="ed.select(e.kind, e.id)"><span class="tag">{{ e.kindLabel }}</span><b>{{ e.title }}</b><span v-if="e.errors" class="tag bad">有錯</span></button>
+          </details>
         </li>
         <li v-if="!ed.stored.length" class="empty-note" data-empty>瀏覽器裡還沒有存起來的世界包。{{ ed.storageKind === 'memory' ? '（這個環境存不了，只放在記憶體。）' : '' }}</li>
       </ul>
@@ -159,6 +163,10 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
 .pinfo small { color: var(--ink-3); overflow-wrap: anywhere; }
 .pn { overflow-wrap: anywhere; }
 .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.inside { flex: 1 1 100%; min-width: 0; }
+.inside summary { cursor: pointer; font-size: var(--fs-sm); }
+.erow { display: flex; gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-2) 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font-family: inherit; }
+.erow b { min-width: 0; overflow-wrap: anywhere; }
 .newrow { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .inp { min-width: 0; flex: 1 1 200px; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); font: 600 var(--fs-ui) var(--font); box-sizing: border-box; }
 .inp.code { width: 100%; font: 500 var(--fs-sm)/1.5 var(--mono); resize: vertical; }

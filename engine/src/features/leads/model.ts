@@ -6,7 +6,7 @@
 //     where?: { district?, block?, cell?: [x, y] }, truth?, source?, expires?（得知後幾天）, series?, random?, weight?, requires?, on_known?, on_found?, on_expire?, tags? }
 //   random: true 進隨機池（要寫 where.district）；沒寫 random 的（含系列的）不佔格；series 與 random 不能同時寫。
 // 規則表 lead_rule（owner leads，可蓋，id default）：cells、empty_pct、board_pct、fixer_price、ask_per_day、informant_pct、bridge_pct、expire_note。
-// 狀態 state.ext.leads：{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked?: 日 }；線索池不存（pool.ts 是純函式）。
+// 狀態 state.ext.leads：{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked?: 日, again?: { [id]: 日 } }；線索池不存（pool.ts 是純函式）。
 
 import type { Condition, ContentEntry, Effect, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
@@ -195,6 +195,8 @@ export interface LeadsState {
   done: Record<string, number>
   gone: Record<string, number>
   asked: number | null
+  /** 走到過、那件事件還沒答過的（選了「先不要」「做別的」）：上一次是哪一天（日子照作息算）；隔一天走到才再遇到。沒有的時候沒有這個欄位 */
+  again?: Record<string, number>
 }
 
 export const blankLeads = (): LeadsState => ({ known: {}, done: {}, gone: {}, asked: null })
@@ -210,6 +212,8 @@ export function readLeads(state: Pick<GameState, 'ext'>): LeadsState {
     if (isRecord(m)) for (const [id, v] of Object.entries(m)) if (isSafeInt(v)) out[key][id] = v
   }
   if (isSafeInt(r.asked)) out.asked = r.asked
+  const again = isRecord(r.again) ? Object.entries(r.again).filter((x): x is [string, number] => isSafeInt(x[1])) : []
+  if (again.length > 0) out.again = Object.fromEntries(again)
   return out
 }
 

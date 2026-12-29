@@ -1,6 +1,6 @@
 # 0cw：開局的幾則日誌合成一份開場白；出身線的 door 開頭補找你的人
 
-來源：使用者 2026-12-10（docs/log/DECISIONS.md 2026-12-10「開局的連續日誌合成一份開場白」；dev/待修清單.md「工單排隊」0cw）：開局時連續跳出的好幾則日誌（建角完成、到家、出身線門口相遇等）合成一份開場白，交給 AI 寫一段開場正文；AI 關或失敗時照現在的日誌顯示（退路）。另外出身線的 `door` 開頭補 `start.npc`：蜂巢與企業 `npc_lian`、車族 `npc_mara`、歡場 `npc_monroe`、舊港 `npc_lubo`、櫻町 `npc_chihaya`、地下 `npc_eliza_varga`。
+來源：使用者 2026-12-10（docs/log/DECISIONS.md 2026-12-10「開局的連續日誌合成一份開場白」；dev/待修清單-已完成.md「工單排隊」0cw）：開局時連續跳出的好幾則日誌（建角完成、到家、出身線門口相遇等）合成一份開場白，交給 AI 寫一段開場正文；AI 關或失敗時照現在的日誌顯示（退路）。另外出身線的 `door` 開頭補 `start.npc`：蜂巢與企業 `npc_lian`、車族 `npc_mara`、歡場 `npc_monroe`、舊港 `npc_lubo`、櫻町 `npc_chihaya`、地下 `npc_eliza_varga`。
 執行：cpp-architect（總指揮指定：設計與實作同一張）。不打真的 API；真 AI 重驗交給測試 session。
 
 - 狀態：完成（待總指揮驗收、提交；正式包待總指揮重建）

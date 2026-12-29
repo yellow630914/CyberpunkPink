@@ -289,6 +289,10 @@ for _id, _what in (('it_headlamp', '頭燈'), ('it_burner_phone', '拋棄號')):
 # 背包裡有帶 `license` 標籤的東西，security 的 hasLicense 與 trade 的許可類買賣（shop_type.scan_permit）都認；沒有新機制。
 _put('it_net_permit', f'{SEC_CONS} 日用品表列 it_net_permit（網內許可證）；SITES 13.6 貞網局的許可申請窗口；標籤 license（security hasLicense 的約定；0ij）', tags=['license'], trade_category='daily')
 
+# ---- 假身分（LIFE 2.3 節；5.2 節日用品表「假身分」；v0.1.9 H7）----
+# security 的 FAKE_TAG：掃橋的「用假身分」、事件的 need、住處的登記都認標籤 fake_id。等級照 security/model.ts：1 一次性、2 淺層、3 深層；這一件是 II 級＝淺層。
+_put('it_fake_id', f'{SEC_CONS} 日用品表列 it_fake_id（假身分）；LIFE 2.3；標籤 fake_id（security/model.ts 的 FAKE_TAG）；II 級＝淺層，價錢 2,000', tags=['fake_id'])
+
 # ---- 工具（6 節工具表；0ic）----
 # 工具放在背包裡就算（ITEMS 6「工具放在背包，用的時候自動算」）：寫成 item.effects，由 gear/passive.ts 的 toolPassives 給隊上每個人（背包是整隊共用的）。
 # 為什麼用 effects 而不是另開機制：和 0em／0ep 的被動效果同一套（五種、best 同類只算最高），不新增效果種類、不動檢定本身。

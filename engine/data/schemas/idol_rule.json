@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "偶像規則",
     "edit": "form",
-    "order": 31
+    "order": 31,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "path", "tiers", "uses_per_tier", "handshake", "live"],
+      "more": [
+        { "label": "其他", "keys": ["far", "weekly", "open", "army", "concert_bonus", "sing", "signed", "ask", "errand", "looks"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {

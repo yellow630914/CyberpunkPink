@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "競技場規則",
     "edit": "form",
-    "order": 4
+    "order": 4,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -55,7 +56,8 @@
             "neural"
           ],
           "x-cpp": {
-            "label": "type"
+            "label": "type",
+            "labels": {"neural": "神經"}
           }
         }
       },

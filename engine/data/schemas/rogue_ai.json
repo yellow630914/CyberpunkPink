@@ -6,7 +6,8 @@
     "group": "流竄 AI",
     "label": "流竄 AI",
     "edit": "form",
-    "order": 180
+    "order": 180,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -169,7 +170,6 @@
           ],
           "x-cpp": {
             "label": "成人場景的行動",
-            "help": "{ kind }",
             "requiredWhen": {
               "free": "absent"
             }

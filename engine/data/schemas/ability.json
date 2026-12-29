@@ -6,7 +6,20 @@
     "group": "技能樹",
     "label": "技能",
     "edit": "form",
-    "order": 50
+    "order": 50,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "text", "kind", "path", "category", "tier", "layer"],
+      "more": [
+        { "label": "效果", "keys": ["use", "meat", "net", "opinion"] },
+        { "label": "預備", "when": {"kind": ["prep"]}, "keys": ["prep"] },
+        { "label": "日常", "when": {"kind": ["daily"]}, "keys": ["daily"] },
+        { "label": "學習", "keys": ["after", "cap", "xp", "cells"] },
+        { "label": "敵人的招牌行動", "keys": ["enemy", "ai"] },
+        { "label": "其他", "keys": ["stats"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -295,7 +308,8 @@
           "type": "string",
           "x-cpp": {
             "label": "組",
-            "help": "要和 per_turn 一起寫。"
+            "help": "要和 per_turn 一起寫。",
+            "extra": {"tease": "誘惑攻擊"}
           }
         },
         "slot": {
@@ -364,7 +378,15 @@
       "x-cpp": {
         "label": "花費",
         "help": "直接寫一組，或照戰場分成 meat、net、opinion 三組（分組時不能再直接寫別的鍵）。",
-        "readonly": true
+        "readonly": true,
+        "layout": {
+          "common": ["ap", "per_turn", "per_fight", "meat", "net", "opinion"],
+          "more": [
+            { "label": "花別的", "keys": ["ram", "ram_all_min", "weapon_ram", "admin", "cash", "favor", "edit", "either"] },
+            { "label": "次數", "keys": ["per_commission", "per_war", "cooldown", "first_round", "not_first_round"] },
+            { "label": "其他", "keys": ["group", "slot", "note"] }
+          ]
+        }
       }
     },
     "meat": {
@@ -375,7 +397,7 @@
       ],
       "x-cpp": {
         "label": "現實",
-        "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
+        "help": "這個技能在這個戰場的效果；沒有效果就清成空。哪些格用得到看技能的種類。",
         "readonly": true,
         "requiredWhen": [
           {
@@ -405,7 +427,7 @@
       ],
       "x-cpp": {
         "label": "內海",
-        "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
+        "help": "這個技能在這個戰場的效果；沒有效果就清成空。哪些格用得到看技能的種類。",
         "readonly": true,
         "requiredWhen": [
           {
@@ -444,14 +466,14 @@
           },
           "x-cpp": {
             "label": "效果",
-            "help": "輿論戰的效果，每一筆 { kind, amount, … }。"
+            "help": "輿論戰的效果，一筆一個。"
           }
         },
         "need": {
           "type": "object",
           "x-cpp": {
             "label": "條件",
-            "widget": "json"
+            "cond": "one"
           }
         },
         "reacts": {
@@ -464,8 +486,7 @@
             }
           },
           "x-cpp": {
-            "label": "反應",
-            "help": "[{ on, effects, limit?, if_mark? }]。"
+            "label": "反應"
           }
         },
         "when": {
@@ -498,7 +519,7 @@
           },
           "x-cpp": {
             "label": "修正",
-            "help": "輿論戰的修正，每一筆 { kind, amount, … }。"
+            "help": "輿論戰的修正，一筆一個。"
           }
         },
         "stance": {
@@ -518,7 +539,8 @@
           },
           "x-cpp": {
             "label": "觸發點",
-            "help": "反應用。一個觸發點的名字，或幾個（任何一個發生都觸發，例：掮客的擋）。"
+            "help": "反應用。一個觸發點的名字，或幾個（任何一個發生都觸發，例：掮客的擋）。",
+            "extra": {"foe.release": "對手發稿時", "foe.deny": "對手否認時", "foe.counter": "對手反爆料時", "foe.mute": "對手降流時", "foe.lawyer": "對手寄律師函時", "foe.takedown": "對手下架你的牌時", "foe.takedown_done": "你的牌被下架之後", "foe.capture": "對手搶格子時", "foe.capture_last": "對手要搶走你最後一格時", "cell.lost": "你的格子被搶走時", "turn.start": "每回合開始時"}
           }
         },
         "if_mark": {
@@ -592,7 +614,7 @@
       },
       "x-cpp": {
         "label": "輿論",
-        "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
+        "help": "這個技能在這個戰場的效果；沒有效果就清成空。哪些格用得到看技能的種類。",
         "readonly": true,
         "requiredWhen": [
           {
@@ -605,7 +627,13 @@
               "prep"
             ]
           }
-        ]
+        ],
+        "layout": {
+          "common": ["effects", "need", "reacts", "mods", "when"],
+          "more": [
+            { "label": "其他", "keys": ["pending", "text", "stance", "on", "if_mark", "open"] }
+          ]
+        }
       }
     },
     "prep": {
@@ -699,8 +727,7 @@
             }
           },
           "x-cpp": {
-            "label": "當下結算的效果",
-            "help": "每一筆 { kind, … }。"
+            "label": "當下結算的效果"
           }
         },
         "target": {
@@ -734,7 +761,8 @@
                 "type": "string",
                 "pattern": "\\S",
                 "x-cpp": {
-                  "label": "衍生數值"
+                  "label": "衍生數值",
+                  "extra": {"max_hp": "生命上限", "load_cap": "感載上限", "sink_floor": "沉溺的下限", "ram_max": "RAM 上限", "afterglow_cap": "承受層數", "net_load_decay": "內海感載消退", "cyber_count": "義體件數", "bridge_sensitivity": "敏感度", "bridge_tolerance": "耐受", "bridge_craving": "慾求", "bridge_docility": "馴化", "surgery_sink_pct": "手術的沉溺成本％", "carry_cap": "負重", "addiction_gain": "每劑的成癮", "aux_roll": "輔助面擲骰", "away_roll": "派工擲骰", "roster_cap": "名冊容量", "opinion_first_edit": "輿論戰第一回合的編輯點", "mech_hull_battle": "這一場的機體耐久", "mech_turns_bonus": "機甲持續回合", "mech_backlash_pct": "機甲回灌％", "rest_heal_pct": "休息回的生命％", "rest_load_away_pct": "不在自己床上睡時退的感載％", "scene_fit_start": "開場契合", "scene_lead": "開場主動權", "sink_gain": "沉溺每次的上升", "income_pct.black_market": "黑市的收入％", "income_pct.live": "直播的收入％", "income_pct.pleasure": "歡場的收入％", "income_pct.trade": "買賣的收入％", "income_pct.work": "打工的收入％"}
                 }
               },
               "amount": {
@@ -798,7 +826,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "日常的種類",
-            "help": "例：surgery、dissect、workshop、unlock。"
+            "help": "例：surgery、dissect、workshop、unlock。",
+            "extra": {"surgery": "動手術", "dissect": "解剖", "unlock": "開鎖", "workshop": "工坊", "studio": "工作室", "live": "直播", "forge": "鍛造", "handshake": "握手會", "sing": "唱歌"}
           }
         },
         "text": {
@@ -1171,7 +1200,7 @@
           },
           "x-cpp": {
             "label": "給衍生數值",
-            "help": "每一項是數字，或 { amount?, per_tier?, min?, max? }。"
+            "help": "每一項寫一個數字就好；要照階加多少時才用 JSON 寫。"
           }
         },
         "on": {
@@ -1289,7 +1318,8 @@
             "type": "string",
             "pattern": "\\S",
             "x-cpp": {
-              "label": "衍生數值"
+              "label": "衍生數值",
+              "extra": {"max_hp": "生命上限", "load_cap": "感載上限", "sink_floor": "沉溺的下限", "ram_max": "RAM 上限", "afterglow_cap": "承受層數", "net_load_decay": "內海感載消退", "cyber_count": "義體件數", "bridge_sensitivity": "敏感度", "bridge_tolerance": "耐受", "bridge_craving": "慾求", "bridge_docility": "馴化", "surgery_sink_pct": "手術的沉溺成本％", "carry_cap": "負重", "addiction_gain": "每劑的成癮", "aux_roll": "輔助面擲骰", "away_roll": "派工擲骰", "roster_cap": "名冊容量", "opinion_first_edit": "輿論戰第一回合的編輯點", "mech_hull_battle": "這一場的機體耐久", "mech_turns_bonus": "機甲持續回合", "mech_backlash_pct": "機甲回灌％", "rest_heal_pct": "休息回的生命％", "rest_load_away_pct": "不在自己床上睡時退的感載％", "scene_fit_start": "開場契合", "scene_lead": "開場主動權", "sink_gain": "沉溺每次的上升", "income_pct.black_market": "黑市的收入％", "income_pct.live": "直播的收入％", "income_pct.pleasure": "歡場的收入％", "income_pct.trade": "買賣的收入％", "income_pct.work": "打工的收入％"}
             }
           },
           "amount": {
@@ -2922,7 +2952,8 @@
           },
           "x-cpp": {
             "label": "狀態",
-            "help": "狀態的 id（字串，或字串的陣列）。"
+            "help": "狀態的 id（字串，或字串的陣列）。",
+            "ref": "battle_status"
           }
         },
         "no_rank": {
@@ -2994,7 +3025,8 @@
         "tag": {
           "type": "string",
           "x-cpp": {
-            "label": "標籤"
+            "label": "標籤",
+            "extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀", "lace:": "任何顏色的蕾絲"}
           }
         },
         "no_tag": {
@@ -3008,7 +3040,8 @@
           },
           "x-cpp": {
             "label": "不能帶的標籤",
-            "help": "字串，或字串的陣列：帶著任何一個就不行。"
+            "help": "字串，或字串的陣列：帶著任何一個就不行。",
+            "extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀", "lace:": "任何顏色的蕾絲"}
           }
         },
         "persona": {
@@ -3121,7 +3154,14 @@
       },
       "x-cpp": {
         "label": "條件",
-        "help": "目標與自己要符合的條件。"
+        "help": "目標與自己要符合的條件。",
+        "layout": {
+          "common": ["bridged", "cyber", "status", "rank", "no_rank", "tag"],
+          "more": [
+            { "label": "數值", "keys": ["afterglow", "afterglow_max", "hp_max_pct", "hp_min_pct", "load_max_pct", "load_min_pct"] },
+            { "label": "其他", "keys": ["wounded", "no_tag", "persona", "cache_tag", "implant_off", "status_kind", "overloaded", "net_broken", "any"] }
+          ]
+        }
       }
     },
     "when": {
@@ -3138,7 +3178,8 @@
           },
           "x-cpp": {
             "label": "手上的武器",
-            "help": "武器類型（字串，或字串的陣列）。"
+            "help": "武器類型（字串，或字串的陣列）。",
+            "ref": "weapon_class"
           }
         },
         "mag_min": {
@@ -3165,7 +3206,8 @@
           "type": "string",
           "x-cpp": {
             "label": "姿態",
-            "help": "姿態技能的 id。"
+            "help": "姿態技能的 id。",
+            "ref": "ability"
           }
         },
         "slot": {
@@ -3188,7 +3230,8 @@
           ],
           "x-cpp": {
             "label": "控制節點",
-            "help": "true 或控制節點的種類。"
+            "help": "true 或控制節點的種類。",
+            "extra": {"door": "門", "light": "燈", "camera": "監視器", "true": "任何一個"}
           }
         },
         "wounded": {
@@ -3273,7 +3316,8 @@
           "type": "string",
           "x-cpp": {
             "label": "對方的狀態",
-            "help": "狀態的 id。"
+            "help": "狀態的 id。",
+            "ref": "battle_status"
           }
         },
         "other_contract": {
@@ -3408,7 +3452,8 @@
           },
           "x-cpp": {
             "label": "對手的標籤",
-            "help": "只有 mods.when 與 ai.when：對手帶著這個標籤（陣列是任何一個；結尾是冒號的比對開頭：lace: 是任何一種蕾絲）。M7-skill-mech-a K11。"
+            "help": "只有 mods.when 與 ai.when：對手帶著這個標籤（陣列是任何一個；結尾是冒號的比對開頭：lace: 是任何一種蕾絲）。M7-skill-mech-a K11。",
+            "extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀", "lace:": "任何顏色的蕾絲"}
           }
         },
         "other_attacked_me": {
@@ -3444,7 +3489,8 @@
               "pattern": "\\S",
               "x-cpp": {
                 "label": "組",
-                "help": "use.group 的組名；沒有組的寫技能 id。"
+                "help": "use.group 的組名；沒有組的寫技能 id。",
+                "extra": {"tease": "誘惑攻擊"}
               }
             },
             "min": {
@@ -3468,7 +3514,15 @@
       },
       "x-cpp": {
         "label": "時機條件",
-        "help": "什麼時候才成立；能寫的鍵看用在哪裡（meat.when 只有前十一個；mods.when 與 ai.when 多幾個）。"
+        "help": "什麼時候才成立；能寫的鍵看用在哪裡（meat.when 只有前十一個；mods.when 與 ai.when 多幾個）。",
+        "layout": {
+          "common": ["wield", "hull", "stance", "node_taken", "wounded", "first_round"],
+          "more": [
+            { "label": "自己", "keys": ["mag_min", "hull_idle", "slot", "sync_min", "sync_max", "flow_min", "in_cover", "not_spotted", "hp_max_pct", "hp_min_pct", "load_max_pct", "load_min_pct"] },
+            { "label": "對手", "keys": ["other_exposed", "other_cyber", "other_status", "other_status_kind", "other_contract", "other_tag", "other_attacked_me", "other_overloaded", "other_hp_max_pct", "other_hp_min_pct", "other_load_max_pct", "other_load_min_pct"] },
+            { "label": "時機與目標", "keys": ["target_near", "target_hp_below", "first_attack", "turn_use"] }
+          ]
+        }
       }
     },
     "mods": {
@@ -3481,7 +3535,8 @@
             "pattern": "\\S",
             "x-cpp": {
               "label": "種類",
-              "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
+              "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。",
+              "extra": {"hit": "命中", "hit_against": "被命中", "evade": "迴避", "dice": "傷害骰", "damage": "傷害", "pierce": "穿甲", "armor": "護甲", "crit_margin": "要害門檻", "save": "豁免", "initiative": "先攻", "ap_regen": "行動點回復", "ram_regen": "RAM 回復", "load_dealt_pct": "造成的感載％", "load_taken_pct": "受到的感載％", "hp_dealt_pct": "造成的生命傷害％", "hp_taken_pct": "受到的生命傷害％", "decay": "感載消退", "move_ap": "換位行動點", "action_ap": "行動點花費", "action_ram": "RAM 花費", "heal_dealt": "造成的回復", "vent_dealt": "造成的排感載", "ai_target_pct": "被挑中的機率％", "see_dark": "夜視", "firewall": "防火牆", "wound_grade": "重創級數", "overlay_hp": "重疊物的耐久", "overlay_armor": "重疊物的護甲", "overlay_evade": "重疊物的迴避", "overlay_cap": "重疊物的上限", "overlay_backlash": "重疊物被擊落的反噬", "hull_backlash": "機體回灌", "cover_level": "遮蔽級數", "admin_uses": "管理行動次數", "refill": "回填", "trace_round": "每回合追蹤度", "trace_hack": "快駭的追蹤度", "trace_admin": "管理行動追蹤度", "sync_cap": "同步檔位上限", "sync_shifts": "換檔次數", "hit_adv": "命中的優勢", "hit_adv_against": "被打的優勢", "resist": "抵抗", "cover_taken_pct": "造的遮蔽受到的傷害％", "no_tether": "不被扣線", "damage_taken": "受到的傷害", "crit_margin_against": "被打的要害門檻", "instinct_points": "直覺點數", "instinct_cap": "直覺點數上限", "instinct_free": "重分配直覺不花行動點", "call_uses": "叫人次數", "call_hit": "叫人開火的命中", "aim_all": "每次射擊都算瞄準", "no_wound": "受到的重創變一般命中", "damage_roll": "多擲的傷害", "give_ap_cap": "給行動點的上限", "tease_hit": "挑逗的命中", "tease_bonus": "挑逗多的感載", "use_extra": "多用幾次", "remote_uses": "遠端次數", "no_flash": "過載不閃斷", "ram_free": "退回花掉的 RAM", "no_pin": "不被釘住", "link_relief": "分擔時少受幾點", "turn_extra": "每回合多幾次", "cash_pct": "花錢％", "cooldown_cut": "冷卻縮短", "dealt_bonus": "打中多的傷害", "hull_share": "溢出的感載分給隊友％"}
             }
           },
           "value": {
@@ -3527,7 +3582,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "\\S",
+              "x-cpp": {"extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀"}}
             },
             "x-cpp": {
               "label": "標籤"
@@ -3537,7 +3593,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "\\S",
+              "x-cpp": {"extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀"}}
             },
             "x-cpp": {
               "label": "標籤（任一）",
@@ -3609,15 +3666,20 @@
         },
         "x-cpp": {
           "label": "一筆修正",
-          "help": "修正的一筆。"
+          "help": "修正的一筆。",
+          "layout": {
+            "common": ["kind", "value", "when", "who", "tags"],
+            "more": [
+              { "label": "其他", "keys": ["to", "tags_any", "min", "per_fight", "per_turn", "vs_source", "armor_cap"] }
+            ]
+          }
         },
         "required": [
           "kind"
         ]
       },
       "x-cpp": {
-        "label": "修正",
-        "help": "每一筆 { kind, value 或 to, … }。"
+        "label": "修正"
       }
     },
     "outmod": {
@@ -3627,7 +3689,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "x-cpp": {"extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀"}}
           },
           "x-cpp": {
             "label": "標籤",
@@ -3643,7 +3706,8 @@
             "help": "基本功的 id；tags 與 skill 至少寫一個。",
             "requiredWhen": {
               "tags": "absent"
-            }
+            },
+            "ref": "skill"
           }
         },
         "value": {
@@ -3824,7 +3888,8 @@
           "type": "string",
           "x-cpp": {
             "label": "組",
-            "help": "要和 per_turn 一起寫。"
+            "help": "要和 per_turn 一起寫。",
+            "extra": {"tease": "誘惑攻擊"}
           }
         },
         "slot": {
@@ -3873,7 +3938,15 @@
         }
       },
       "x-cpp": {
-        "label": "一組花費"
+        "label": "一組花費",
+        "layout": {
+          "common": ["ap", "ram", "per_turn", "per_fight"],
+          "more": [
+            { "label": "花別的", "keys": ["ram_all_min", "weapon_ram", "admin", "cash", "favor", "edit", "either"] },
+            { "label": "次數", "keys": ["per_commission", "per_war", "cooldown", "first_round", "not_first_round"] },
+            { "label": "其他", "keys": ["group", "slot", "note"] }
+          ]
+        }
       }
     },
     "column": {
@@ -3899,7 +3972,7 @@
           ],
           "x-cpp": {
             "label": "目標",
-            "labels": {}
+            "labels": {"enemy": "敵方一個人", "ally": "一位隊友", "self": "自己", "ally_slot": "我方的一格", "enemy_slot": "敵方的一格", "none": "不選目標", "ally_or_self": "自己或一位隊友", "near": "自己或相鄰的隊友", "downed_near": "相鄰倒下的隊友", "foe_slot": "敵方的一格（空的也可以）", "own_overlay": "自己的一台重疊物", "foe_overlay": "敵方的一台重疊物", "any_slot": "任何一方的一格", "foe_any": "敵方的人或一台重疊物", "pinned_near": "相鄰被釘住的隊友"}
           }
         },
         "attack": {
@@ -3924,7 +3997,8 @@
               ],
               "x-cpp": {
                 "label": "花彈匣",
-                "help": "'all' 或 1 以上的整數。"
+                "help": "'all' 或 1 以上的整數。",
+                "extra": {"all": "全部"}
               }
             },
             "min_mag": {
@@ -3941,7 +4015,7 @@
               ],
               "x-cpp": {
                 "label": "骰數",
-                "labels": {}
+                "labels": {"spent_minus_1": "花掉的點數減一"}
               }
             },
             "suppress": {
@@ -3954,14 +4028,16 @@
                   ],
                   "x-cpp": {
                     "label": "DC",
-                    "help": "'spent' 或正數。"
+                    "help": "'spent' 或正數。",
+                    "extra": {"spent": "花掉的點數"}
                   }
                 },
                 "skill": {
                   "type": "string",
                   "x-cpp": {
                     "label": "基本功",
-                    "help": "基本功的 id。"
+                    "help": "基本功的 id。",
+                    "ref": "skill"
                   }
                 },
                 "area": {
@@ -3972,7 +4048,7 @@
                   ],
                   "x-cpp": {
                     "label": "範圍",
-                    "labels": {}
+                    "labels": {"adjacent": "相鄰的格子", "row": "整排"}
                   }
                 },
                 "dc_bonus": {
@@ -4005,7 +4081,7 @@
               },
               "x-cpp": {
                 "label": "壓制",
-                "help": "壓制：{ dc, skill, area?, dc_bonus? }，或姿態的 { auto: true, per_turn? }。"
+                "help": "把對手壓在原地：寫難度與基本功；姿態的壓制只寫自動。"
               }
             },
             "at": {
@@ -4015,7 +4091,7 @@
               ],
               "x-cpp": {
                 "label": "在誰那邊",
-                "labels": {}
+                "labels": {"attacker": "打過來的人"}
               }
             },
             "free_mag": {
@@ -4050,7 +4126,13 @@
           },
           "x-cpp": {
             "label": "攻擊",
-            "help": "用手上武器打的方式。"
+            "help": "用手上武器打的方式。",
+            "layout": {
+              "common": ["hit", "dice", "aimed", "spend", "suppress"],
+              "more": [
+                { "label": "其他", "keys": ["min_mag", "at", "free_mag", "any_weapon", "each_weapon", "cover_double"] }
+              ]
+            }
           }
         },
         "apply": {
@@ -4063,7 +4145,8 @@
                 "pattern": "\\S",
                 "x-cpp": {
                   "label": "狀態",
-                  "help": "狀態的 id。"
+                  "help": "狀態的 id。",
+                  "ref": "battle_status"
                 }
               },
               "until": {
@@ -4080,7 +4163,7 @@
                 ],
                 "x-cpp": {
                   "label": "持續到",
-                  "labels": {}
+                  "labels": {"own_turn_end": "自己的回合結束", "own_turn_start": "自己的回合開始", "source_turn_start": "施放者的回合開始", "source_turn_end": "施放者的回合結束", "battle_end": "戰鬥結束", "next_overload": "下一次過載", "next_attack": "下一次攻擊", "next_hit_taken": "下一次被打中"}
                 }
               }
             },
@@ -4092,8 +4175,7 @@
             ]
           },
           "x-cpp": {
-            "label": "施加狀態",
-            "help": "[{ status, until? }]。"
+            "label": "施加狀態"
           }
         },
         "free_move": {
@@ -4152,7 +4234,8 @@
               "type": "string",
               "pattern": "\\S",
               "x-cpp": {
-                "label": "武器特性"
+                "label": "武器特性",
+                "extra": {"recording": "內建錄影", "unhackable": "不能被駭", "smart": "智慧", "pull": "拉近", "push": "推開", "backup": "備用武器", "license_lock": "授權鎖", "upkeep": "要保養", "data_return": "資料回傳", "hackable": "可以被駭", "quirk": "一個怪癖", "aimed": "瞄準"}
               }
             },
             "ap": {
@@ -4199,21 +4282,23 @@
               ],
               "x-cpp": {
                 "label": "什麼事",
-                "labels": {}
+                "labels": {"attacked": "被攻擊時", "hit": "被打中時", "after": "攻擊結算之後", "hp_half": "生命剩一半", "hp_below": "生命低於幾％", "overload": "過載時", "checked": "做檢定時", "out_before": "要倒下之前", "damaged": "受到傷害之前"}
               }
             },
             "who": {
               "type": "string",
               "x-cpp": {
                 "label": "誰",
-                "help": "照 on 分（self、adjacent、ally……）。damaged（受到一筆傷害之前）：self、adjacent、ally、self_or_ally、linked。"
+                "help": "照 on 分（self、adjacent、ally……）。damaged（受到一筆傷害之前）：self、adjacent、ally、self_or_ally、linked。",
+                "extra": {"self": "自己", "adjacent": "相鄰的隊友", "near": "自己或相鄰的隊友", "ally": "隊友", "self_or_ally": "自己或隊友", "own_overlay": "自己的重疊物", "with_own_overlay": "有自己重疊物的人", "foe_by_self": "被自己打的敵人", "linked": "接上的人"}
               }
             },
             "if": {
               "type": "string",
               "x-cpp": {
                 "label": "條件",
-                "help": "照 on 分；checked 是檢定的標籤。"
+                "help": "照 on 分；checked 是檢定的標籤。",
+                "extra": {"wound": "造成重創", "crit": "打中要害", "miss": "沒打中", "hit": "打中", "melee": "近戰", "bridged": "對方有橋", "hack": "快駭的檢定", "pin": "釘住的檢定"}
               }
             },
             "by": {
@@ -4247,7 +4332,8 @@
               "type": "string",
               "x-cpp": {
                 "label": "標籤",
-                "help": "這一擊帶著這個標籤才算。"
+                "help": "這一擊帶著這個標籤才算。",
+                "extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀", "lace:": "任何顏色的蕾絲"}
               }
             },
             "pct": {
@@ -4272,7 +4358,8 @@
                   "em",
                   "neural",
                   "pleasure"
-                ]
+                ],
+                "x-cpp": {"labels": {"physical": "物理", "thermal": "熱", "em": "電磁", "neural": "神經", "pleasure": "快感"}}
               },
               "x-cpp": {
                 "label": "傷害類型",
@@ -4282,7 +4369,8 @@
           },
           "x-cpp": {
             "label": "觸發",
-            "help": "舊的字串寫法 ally_attacked、ally_attacked_adjacent，或 { on, who, if?, by?, tag? }。"
+            "help": "舊的字串寫法 ally_attacked、ally_attacked_adjacent，或 { on, who, if?, by?, tag? }。",
+            "extra": {"ally_attacked": "隊友被攻擊時", "ally_attacked_adjacent": "相鄰的隊友被攻擊時"}
           }
         },
         "react": {
@@ -4313,7 +4401,7 @@
               ],
               "x-cpp": {
                 "label": "轉向",
-                "labels": {}
+                "labels": {"overlay": "自己的一台重疊物"}
               }
             },
             "reach": {
@@ -4358,7 +4446,8 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "pattern": "\\S"
+                    "pattern": "\\S",
+                    "x-cpp": {"extra": {"down": "倒下", "burnout": "過載昏倒", "subdued": "被制伏", "pinned": "被釘住"}}
                   },
                   "x-cpp": {
                     "label": "方式",
@@ -4410,7 +4499,7 @@
                   ],
                   "x-cpp": {
                     "label": "RAM",
-                    "labels": {}
+                    "labels": {"half": "回一半", "before": "回到之前", "full": "回滿"}
                   }
                 },
                 "end": {
@@ -4459,7 +4548,13 @@
           },
           "x-cpp": {
             "label": "反應",
-            "help": "反應能做的（照 trigger.on 分）。"
+            "help": "反應能做的（照 trigger.on 分）。",
+            "layout": {
+              "common": ["evade", "hit", "prevent", "damage", "flash", "negate"],
+              "more": [
+                { "label": "其他", "keys": ["redirect", "reach", "no_wound", "keep_turn", "dc", "pierce", "then_move", "keep_link", "adv", "on_miss", "jack_out"] }
+              ]
+            }
           }
         },
         "evade": {
@@ -4520,7 +4615,7 @@
                 ],
                 "x-cpp": {
                   "label": "選項",
-                  "labels": {}
+                  "labels": {"shot": "開火", "cover_up": "躲進遮蔽", "cover_down": "離開遮蔽", "heal": "治療", "vent": "排感載"}
                 }
               },
               "x-cpp": {
@@ -4534,7 +4629,7 @@
               ],
               "x-cpp": {
                 "label": "每場",
-                "labels": {}
+                "labels": {"half_tier_up": "樹階的一半（進位）"}
               }
             },
             "ap": {
@@ -4566,8 +4661,7 @@
             }
           },
           "x-cpp": {
-            "label": "叫人",
-            "help": "{ options, per_fight, ap }。"
+            "label": "叫人"
           }
         },
         "instinct": {
@@ -4594,7 +4688,7 @@
                 ],
                 "x-cpp": {
                   "label": "項",
-                  "labels": {}
+                  "labels": {"initiative": "先攻", "hit": "命中", "evade": "迴避"}
                 }
               },
               "x-cpp": {
@@ -4701,7 +4795,7 @@
                 ],
                 "x-cpp": {
                   "label": "種類",
-                  "labels": {}
+                  "labels": {"foe": "敵方一個人", "ally": "一位隊友", "ally_slot": "我方的一格", "foe_slot": "敵方的一格", "choice": "幾個做法選一個", "drone": "自己的一台無人機", "foe_overlay": "敵方的一台重疊物", "bench": "沒上場的人"}
                 }
               },
               "required": {
@@ -4744,7 +4838,8 @@
               "path": {
                 "type": "string",
                 "x-cpp": {
-                  "label": "路數"
+                  "label": "路數",
+                  "ref": "path"
                 }
               },
               "for_choice": {
@@ -4766,8 +4861,7 @@
             ]
           },
           "x-cpp": {
-            "label": "選擇",
-            "help": "[{ key, label, kind, required, for_choice? }]。"
+            "label": "選擇"
           }
         },
         "do": {
@@ -4893,15 +4987,14 @@
             ]
           },
           "x-cpp": {
-            "label": "二選一",
-            "help": "[{ key, label, do, when?, needs?, use?, side? }]。"
+            "label": "二選一"
           }
         },
         "mods": {
           "$ref": "#/$defs/mods",
           "x-cpp": {
             "label": "修正",
-            "help": "被動與姿態用；每一筆 { kind, value 或 to, … }。"
+            "help": "被動與姿態用。"
           }
         },
         "do_on": {
@@ -5099,7 +5192,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "x-cpp": {"extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀"}}
           },
           "x-cpp": {
             "label": "標籤"
@@ -5113,7 +5207,8 @@
           },
           "x-cpp": {
             "label": "行動標籤",
-            "help": "這個技能的行動多帶的標籤。"
+            "help": "這個技能的行動多帶的標籤。",
+            "extra": {"flee": "逃跑", "steal": "偷竊", "target:authority": "對象是企業或市警", "target:street": "對象是街頭勢力", "target:corp": "對象是企業", "target:public": "對象是公家", "trade": "買賣", "lace": "對手是蕾絲", "lace:pink": "對手是粉蕾絲", "lace:black": "對手是黑蕾絲", "lace:white": "對手是白蕾絲", "sync:deep": "同步檔位深以上", "cyber:work": "動義體的工作", "repair": "修理", "first_aid": "急救", "unlock": "開鎖", "net": "在內海", "live": "直播", "write": "發稿", "footage": "挑素材與剪片", "stage": "舞台", "rumor": "打聽", "scene": "成人場景", "watched": "有人在看", "scan": "被掃描", "hurt": "重傷", "provoked": "被挑釁", "resist_lure": "抵抗誘惑", "resist_lace": "抵抗蕾絲", "resist_control": "抵抗控制", "resist_contract": "抵抗契約", "position:束縛": "體位：束縛", "tease": "誘惑攻擊", "carry": "帶潛", "mech": "開著機甲", "lure": "被流竄 AI 蠱惑", "hack": "快駭", "audience:1": "觀眾一級以上", "audience:2": "觀眾二級以上", "place:hive": "在蜂巢", "place:oldport": "在舊港", "place:kabuki42": "在四十二番街", "place:sakuramachi": "在櫻町", "place:rustbelt": "在鏽帶", "place:under": "在地下層", "place:glass_shore": "在玻璃岸", "place:crown": "在冠冕區", "overclock": "超頻", "dissect": "解剖", "admin": "管理行動", "admin:breach": "拆牆", "admin:wall": "造牆", "admin:cut": "斷路", "admin:seize": "奪取", "admin:wipe": "清除", "drone_link": "無人機連線", "copilot_link": "副駕連線", "swap": "換位", "net_swap": "網內換位", "aimed": "瞄準過的", "resist:suppressed": "抵抗壓制", "item:medical": "醫療物品", "medical": "醫療", "heal": "治療", "dismantle": "拆解", "subdue": "制伏", "other": "其他", "hack:device": "快駭：裝置", "hack:neural": "快駭：神經", "hack:control": "快駭：控制", "hack:cyberware": "快駭：義體", "hack:support": "快駭：支援", "net_break": "打破構裝", "drone": "無人機", "pin": "釘住", "persona": "化身", "linked": "接上的人", "quickhack": "快駭", "infiltrate": "潛入", "perform": "表演", "persuade": "說服", "soothe": "安撫", "negotiate": "交涉", "pleasure": "快感", "melee": "近戰", "sk_gunner_aimed_shot": "要害射擊", "sk_fixer_proxy": "代理", "sk_medic_scalpel": "手術刀"}
           }
         },
         "pool": {
@@ -5188,8 +5283,7 @@
             ]
           },
           "x-cpp": {
-            "label": "改別的技能",
-            "help": "[{ ability, set, as_pick? }]。"
+            "label": "改別的技能"
           }
         },
         "ransom": {
@@ -5249,7 +5343,7 @@
           "$ref": "#/$defs/tease",
           "x-cpp": {
             "label": "誘惑攻擊",
-            "help": "基本的誘惑攻擊寫 {}。"
+            "help": "基本的誘惑攻擊不用再填別的。"
           }
         },
         "out": {
@@ -5381,7 +5475,7 @@
                 ],
                 "x-cpp": {
                   "label": "選項",
-                  "labels": {}
+                  "labels": {"hack": "快駭", "wall": "築牆", "vent": "排感載"}
                 }
               },
               "x-cpp": {
@@ -5502,7 +5596,22 @@
           }
         }
       },
-      "description": "一欄戰場的效果（meat 與 net 同一套）"
+      "description": "一欄戰場的效果（meat 與 net 同一套）",
+      "x-cpp": {
+        "layout": {
+          "common": ["target", "do", "mods", "picks", "trigger", "react", "needs"],
+          "more": [
+            { "label": "觸發與條件", "keys": ["when", "range", "on_hit", "on_start", "on_give_ap", "pending", "text", "tags", "action_tags"] },
+            { "label": "攻擊與施加", "keys": ["attack", "apply", "tease", "lure", "evade", "choose"] },
+            { "label": "行動點與花費", "keys": ["cost", "weapon_cost", "give_ap", "action", "free_move", "pool"] },
+            { "label": "姿態", "keys": ["do_on", "do_off", "stance_rounds", "stance_picks", "decay"] },
+            { "label": "改別的東西", "keys": ["alter", "slots", "sync_cap", "unique", "instinct", "trace", "admin", "ransom"] },
+            { "label": "隊友與指揮", "keys": ["call", "remote_call", "command", "link", "link_full", "link_gear", "on_link_overload", "on_link_hit", "flow", "flow_bonus", "song"] },
+            { "label": "機甲", "keys": ["hull_load_max", "hull_hp", "hull_turns"] },
+            { "label": "面具與戰鬥外", "keys": ["mask", "masked", "out", "out_mods"] }
+          ]
+        }
+      }
     }
   }
 }

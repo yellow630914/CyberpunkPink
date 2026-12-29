@@ -19,17 +19,17 @@ function add(): void {
 
 <template>
   <div data-custom>
-    <p class="setgrp">自訂條目<Hint title="自訂條目">前段放在快取段裡，每次都會變的變數放前段會讓快取失效（檢查會提醒）；後段排在這一次的資料之後。</Hint></p>
+    <p class="setgrp">自訂條目<Hint title="自訂條目">前段適合放不常改的；每次都會變的變數放前段，花的錢會變多（檢查會提醒）；後段排在這一次的資料之後。</Hint></p>
     <p v-if="ws.draft.custom.length === 0" class="empty-note">還沒有自訂條目。</p>
     <div v-for="c in ws.draft.custom" :id="`custom-${c.id}`" :key="c.id" class="sec chg" :data-custom-id="c.id">
       <div class="sech">
-        <b>{{ c.name }}</b><small class="mono">{{ c.id }}</small><span v-if="c.adult" class="tag">成人向</span><span class="grow" />
+        <b :title="c.id">{{ c.name }}</b><span v-if="c.adult" class="tag">成人向</span><span class="grow" />
         <button type="button" class="switch" role="switch" :class="{ on: c.on }" :aria-checked="c.on" :aria-label="`${c.name}開關`" @click="ws.edit((s) => withCustom(s, c.id, { on: !c.on }))" />
         <button type="button" class="btn sm" @click="ws.edit((s) => withoutCustom(s, c.id))">刪掉</button>
       </div>
       <label class="fld"><span>名字</span><input class="inp" :value="c.name" @input="ws.edit((s) => withCustom(s, c.id, { name: ($event.target as HTMLInputElement).value }))"></label>
       <div class="setrow"><span class="nm">位置</span>
-        <span class="segs"><button v-for="[v, n] in ([['system', '前段（instructions）'], ['end', '後段（notes）']] as const)" :key="v" type="button" :class="{ on: c.position === v }" @click="ws.edit((s) => withCustom(s, c.id, { position: v }))">{{ n }}</button></span></div>
+        <span class="segs"><button v-for="[v, n] in ([['system', '前段'], ['end', '後段']] as const)" :key="v" type="button" :class="{ on: c.position === v }" @click="ws.edit((s) => withCustom(s, c.id, { position: v }))">{{ n }}</button></span></div>
       <div class="setrow"><span class="nm">成人向<Hint>只在成人路由送。</Hint></span><button type="button" class="switch" role="switch" :class="{ on: !!c.adult }" :aria-checked="!!c.adult" aria-label="成人向" @click="ws.edit((s) => withCustom(s, c.id, { adult: !c.adult }))" /></div>
       <details class="fld"><summary>目標任務：{{ c.tasks.length ? `${c.tasks.length} 個` : '全部' }}<Hint>沒有勾任何一個就是全部任務；勾了才只送給那幾個。</Hint></summary>
         <div class="chips mt"><button v-for="k in keys()" :key="k" type="button" class="tag chainbtn" :class="{ hot: c.tasks.includes(k) }" :aria-pressed="c.tasks.includes(k)" @click="toggleTask(c.id, k, c.tasks)">{{ ws.label(k).name }}</button></div></details>

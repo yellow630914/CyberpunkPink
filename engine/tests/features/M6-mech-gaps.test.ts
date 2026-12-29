@@ -215,7 +215,7 @@ describe('己方的殘響接手（W106）：啟動擲到 1，機師的下一個�
     expect(peekAi(foe).takeover_used).toBeUndefined()
   })
 
-  it('核心的 AI 在接手的那一回合會換檔、充能主砲（ai.ts 放寬看 u.autopilot）；接手以外的己方機甲 AI 不碰', () => {
+  it('核心的 AI 在接手的那一回合會換檔、充能主砲（ai.ts 放寬看 u.autopilot）；玩家開自動戰鬥時（v0.1.9 H2）同一套，沒啟動的不替他啟動', () => {
     const g = rig({ mechs: [unit({ frame: 'mf_gunner_1', echo: true, mounts: { weapons: ['mw_cannon', 'mw_blade'], plates: [null, null], aux: [null] } })] }).g
     const f = fight(g)
     const a1 = f.ally(1)
@@ -230,11 +230,17 @@ describe('己方的殘響接手（W106）：啟動擲到 1，機師的下一個�
     }
     expect(charged).toBe(true)
     expect(a1.hull).toBeDefined()
-    // 沒有接手的回合：mech 的 AI 不碰己方的機甲（不會自己充能）
+    // 沒有接手的回合：玩家的人只有自動戰鬥（battleAuto 的 anyone）會走到 ai.step，這時照樣由機甲的 AI 換檔、用主砲（不變式 5128）
     f.battle.turn = f.battle.order.indexOf('a1')
     advance(run)
     expect(a1.control).toBe('player')
-    expect(f.run().k.battle.emit('ai.step', { run: f.run(), unit: a1 })).toBe(false)
+    expect(f.run().k.battle.emit('ai.step', { run: f.run(), unit: a1 })).toBe(true)
+    // 啟動永遠是玩家按的：機甲還沒啟動時不替他啟動
+    const g2 = rig({ mechs: [unit({ frame: 'mf_gunner_1', mounts: { weapons: ['mw_cannon', 'mw_blade'], plates: [null, null], aux: [null] } })] }).g
+    const f2 = fight(g2)
+    f2.battle.round = 3
+    expect(f2.run().k.battle.emit('ai.step', { run: f2.run(), unit: f2.ally(1) })).toBe(false)
+    expect(f2.ally(1).hull).toBeUndefined()
   })
 })
 

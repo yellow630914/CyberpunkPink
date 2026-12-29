@@ -1,0 +1,153 @@
+{
+  "of": "outcome",
+  "kind": "fight",
+  "label": "開戰",
+  "help": "打一場。只選勢力就好，敵人照所在的地方湊。",
+  "common": 6,
+  "layout": {
+    "common": [
+      "faction",
+      "ranks",
+      "on_win"
+    ],
+    "more": [
+      {
+        "label": "指定敵人與場地",
+        "keys": [
+          "foes",
+          "grade",
+          "cover"
+        ]
+      }
+    ]
+  },
+  "description": "出處：EVENTS 第 5 節；欄位照 engine/src/features/director/body.ts 的 directiveProblems。只有事件與戰敗事件的選項結果能寫，任務與委託的效果不收。",
+  "type": "object",
+  "properties": {
+    "faction": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "哪個勢力的人",
+        "ref": "faction"
+      }
+    },
+    "ranks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "enum": [
+          "minion",
+          "elite",
+          "boss"
+        ],
+        "x-cpp": {
+          "label": "位階",
+          "labels": {
+            "minion": "雜兵",
+            "elite": "精英",
+            "boss": "頭目"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "幾個敵人、多強",
+        "help": "一格一個敵人；不寫照所在的地方。",
+        "onlyWhen": {
+          "foes": "absent"
+        }
+      }
+    },
+    "on_win": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "打贏了才給",
+        "dialect": "event"
+      }
+    },
+    "foes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "x-cpp": {
+              "label": "怎麼來",
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "from"
+        ],
+        "x-cpp": {
+          "label": "敵人"
+        }
+      },
+      "x-cpp": {
+        "label": "指定敵人",
+        "help": "和戰鬥的敵人同一種寫法；寫了就不看位階與等級。"
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "敵人等級",
+        "help": "不寫照所在的地方。",
+        "onlyWhen": {
+          "foes": "absent"
+        }
+      }
+    },
+    "cover": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "遮蔽",
+        "help": "遮蔽配置的名字，或逐格的寫法。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "fight",
+      "faction": "chrome",
+      "ranks": [
+        "minion",
+        "minion",
+        "elite"
+      ],
+      "on_win": [
+        {
+          "kind": "cash",
+          "amount": 500
+        }
+      ]
+    },
+    {
+      "kind": "fight",
+      "grade": 2,
+      "cover": "open"
+    },
+    {
+      "kind": "fight",
+      "foes": [
+        {
+          "from": "enemy_pick",
+          "faction": "chrome",
+          "rank": "elite"
+        }
+      ]
+    }
+  ]
+}

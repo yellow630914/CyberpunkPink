@@ -6,7 +6,8 @@
     "group": "規則表",
     "label": "標記規則",
     "edit": "form",
-    "order": 37
+    "order": 37,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

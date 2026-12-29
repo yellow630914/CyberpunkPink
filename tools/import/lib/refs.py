@@ -13,16 +13,17 @@ from typing import Any, Iterable, Optional
 from . import builtin, schema
 
 
-def schema_refs(table: dict) -> list[tuple[str, list[str]]]:
-    """欄位表裡所有 x-cpp.ref：[(路徑樣式, [種類…])]。路徑用 a.b[].c。"""
-    out: list[tuple[str, list[str]]] = []
+def schema_refs(table: dict) -> list[tuple[str, list[str], set[str]]]:
+    """欄位表裡所有 x-cpp.ref：[(路徑樣式, [種類…], x-cpp.extra 的值)]。路徑用 a.b[].c。extra 是不在內容裡也可以填的值（例：沒有勢力寫 none）。"""
+    out: list[tuple[str, list[str], set[str]]] = []
 
     def walk(n: Any, p: str) -> None:
         if not isinstance(n, dict):
             return
-        ref = (n.get('x-cpp') or {}).get('ref')
+        meta = n.get('x-cpp') or {}
+        ref = meta.get('ref')
         if ref is not None:
-            out.append((p, ref if isinstance(ref, list) else [ref]))
+            out.append((p, ref if isinstance(ref, list) else [ref], set(meta.get('extra') or {})))
         for k, v in (n.get('properties') or {}).items():
             walk(v, f'{p}.{k}' if p else k)
         if isinstance(n.get('items'), dict):
@@ -67,7 +68,7 @@ def check_refs(kind: str, entries: list[dict], pack_ids: dict[str, set[str]], ex
     """entries 是 kind 這一種的筆；pack_ids 是這一批包裡各種類的 id（含 kind 自己）。
     extra：[(欄位路徑, [種類…], 額外允許的值)]。回傳查不到的引用。"""
     table = schema.load_schema(kind)
-    rules = [(p, ks, set()) for p, ks in schema_refs(table)] + list(extra or [])
+    rules = schema_refs(table) + list(extra or [])
     bad: list[dict] = []
     for e in entries:
         for path, kinds, allow in rules:

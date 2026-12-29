@@ -1,7 +1,7 @@
 {
   "kind": "quest",
   "description": "特殊任務的一條線（DATA 第 14 節；STORY_QUESTS、QUESTS）：開頭、任務點、結局、互斥與可以錯過的點。條件寫成任務線的鍵值物件（14.5），效果寫成陣列或 { kind }（14.6）。",
-  "x-cpp": { "category": "quests", "group": "特殊任務", "label": "特殊任務", "edit": "form", "title": "title", "order": 10 },
+  "x-cpp": { "category": "quests", "group": "特殊任務", "label": "特殊任務", "edit": "form", "title": "title", "order": 10, "tier": "common", "layout": {"common": ["title", "summary", "line", "start", "nodes", "endings"], "more": [{"label": "篩選", "keys": ["tags"]}, {"label": "其他", "keys": ["exclusive", "missable", "repeatable"]}, {"label": "編號", "keys": ["id"]}]} },
   "type": "object",
   "properties": {
     "id": {
@@ -28,7 +28,7 @@
     "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" }, "x-cpp": { "label": "任務點", "help": "順序只用來展示；至少一個任務點的結果要寫 complete（線走得完）。", "order": 6 } },
     "endings": {
       "type": "array", "items": { "$ref": "#/$defs/ending" },
-      "x-cpp": { "label": "結局", "help": "只有一個結局的線可以不寫，視為 { id: done }。", "order": 7 }
+      "x-cpp": { "label": "結局", "help": "只有一個結局的線可以不寫。", "order": 7 }
     },
     "exclusive": {
       "type": "array", "items": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/flag" }, "x-cpp": { "label": "一組互斥的旗標" } },
@@ -75,7 +75,7 @@
     "allies": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "\\S", "description": "人的 id" }, "x-cpp": { "label": "隊友在場", "ref": "npc", "help": "全部在隊上才出現。" } },
     "counters": {
       "type": "object", "additionalProperties": { "type": "integer", "minimum": -2, "maximum": 2, "x-cpp": { "label": "推多少" } },
-      "x-cpp": { "label": "計數器", "help": "{ 計數器 id: ±1～2 }，不能是 0；每次的變動最多 2（DATA 14.8）。", "widget": "json" }
+      "x-cpp": { "label": "計數器", "help": "每一項加減 1 或 2，不能是 0。", "widget": "json", "keys": {"ref": "counter"} }
     },
     "outcome": {
       "type": "object",
@@ -95,7 +95,7 @@
         "retry": { "type": "boolean", "x-cpp": { "label": "可以再試", "help": "只有任務點與選項的失敗讀：照付代價（旗標、效果），任務點不算做完，之後可以再做；勾了就不要寫 complete、xp、counters。檢定沒寫花多少時間時補 retry_hours。" } }
       },
       "additionalProperties": false,
-      "x-cpp": { "label": "結果" }
+      "x-cpp": { "label": "結果", "layout": {"common": ["text", "effects", "set_flags", "xp", "complete"], "more": [{"label": "其他", "keys": ["counters", "feed", "later", "text_if", "retry"]}]} }
     },
     "reward": {
       "type": "object",
@@ -128,14 +128,14 @@
         "close": { "type": "boolean", "x-cpp": { "label": "關掉這一點" } }
       },
       "additionalProperties": false,
-      "x-cpp": { "label": "期限到了的結果" }
+      "x-cpp": { "label": "期限到了的結果", "layout": {"common": ["text", "effects", "set_flags", "close", "complete"], "more": [{"label": "其他", "keys": ["counters", "xp", "feed", "later"]}]} }
     },
     "extra": {
       "type": "object",
       "properties": {
         "requires": { "$ref": "#/$defs/requires" },
         "tags": {
-          "type": "array", "items": { "type": "string", "pattern": "\\S" },
+          "type": "array", "items": { "type": "string", "pattern": "\\S", "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}} },
           "x-cpp": { "label": "標籤", "help": "標籤被關掉時這一筆略過。", "lenient": "validate 只查是字串的陣列，不查是不是認得的標籤（任務點、選項、線的 tags 才查）。" }
         },
         "set_flags": { "$ref": "#/$defs/flags", "x-cpp": { "label": "立起旗標" } },
@@ -151,7 +151,7 @@
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話" } }
       },
       "additionalProperties": false,
-      "x-cpp": { "label": "隊友的反應", "help": "結算完之後，requires 成立的每一筆再套一次（success、fail 兩支都套）。" }
+      "x-cpp": { "label": "隊友的反應", "help": "結算完之後，requires 成立的每一筆再套一次（success、fail 兩支都套）。", "layout": {"common": ["requires", "text", "effects", "set_flags", "xp"], "more": [{"label": "其他", "keys": ["counters", "feed", "later", "complete", "tags"]}]} }
     },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" }, "x-cpp": { "label": "隊友的反應" } },
     "textIf": {
@@ -168,7 +168,7 @@
       },
       "x-cpp": {
         "label": "條件分支的字",
-        "help": "[{ requires, text }]：requires 成立的段落，照寫的順序接在「一句話」後面給玩家讀（沒有條件的字直接寫在「一句話」）。條件用同一套條件寫法（flags、flags_none、flags_any、counters……）；和 check.dc_if 一樣由寫的人保證互不矛盾。"
+        "help": "條件成立的段落照順序接在「一句話」後面給玩家讀；沒有條件的字直接寫在「一句話」。"
       }
     },
     "place": {
@@ -182,7 +182,7 @@
         "bridge": { "type": "string", "pattern": "\\S", "description": "橋接區（kind 是 bridge 的街區）的 id", "x-cpp": { "label": "橋接區", "ref": "block" } },
         "site": { "type": "string", "pattern": "\\S", "description": "要地的 id", "x-cpp": { "label": "要地", "ref": "site" } },
         "area": { "type": "string", "pattern": "\\S", "description": "任務區域的 id", "x-cpp": { "label": "任務區域", "ref": "area" } },
-        "net": { "type": "string", "pattern": "\\S", "description": "網內街區、固定子網或群落的 id", "x-cpp": { "label": "內海的地方" } },
+        "net": { "type": "string", "pattern": "\\S", "description": "網內街區、固定子網或群落的 id", "x-cpp": { "label": "內海的地方", "ref": ["net_site", "block", "net_map"] } },
         "npc": { "type": "string", "pattern": "\\S", "description": "人的 id", "x-cpp": { "label": "人", "ref": "npc" } },
         "facility": { "type": "string", "pattern": "\\S", "description": "那個街區 facilities 的鍵", "x-cpp": { "label": "設施" } },
         "floor": {
@@ -196,8 +196,20 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "地點",
-        "help": "{ where, <那一種的 id>, … }：block 可帶 facility；site、area、net 可帶 floor、marker（DATA 14.4）。",
-        "lenient": "載入（validate）只查是 { where: 字串, … }；where 的種類、id 查不查得到、多寫的鍵是功能在 ready 階段查（placeProblems）。"
+        "help": "在哪一種地方、是哪一個；街區可以再寫設施，要地、地區、內海可以再寫樓層與標記。",
+        "lenient": "載入（validate）只查是 { where: 字串, … }；where 的種類、id 查不查得到、多寫的鍵是功能在 ready 階段查（placeProblems）。",
+        "layout": {
+          "common": ["where"],
+          "more": [
+            { "label": "街區", "when": {"where": ["block"]}, "keys": ["block", "facility"] },
+            { "label": "橋接區", "when": {"where": ["bridge"]}, "keys": ["bridge"] },
+            { "label": "要地", "when": {"where": ["site"]}, "keys": ["site"] },
+            { "label": "任務區域", "when": {"where": ["area"]}, "keys": ["area"] },
+            { "label": "內海的地方", "when": {"where": ["net"]}, "keys": ["net"] },
+            { "label": "人", "when": {"where": ["npc"]}, "keys": ["npc"] },
+            { "label": "樓層與標記", "when": {"where": ["site", "area", "net"]}, "keys": ["floor", "marker"] }
+          ]
+        }
       }
     },
     "check": {
@@ -224,12 +236,12 @@
             { "type": "string", "enum": ["critical", "fumble"], "x-cpp": { "label": "一級", "labels": { "critical": "大成功", "fumble": "大失敗" } } },
             { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["critical", "fumble"], "x-cpp": { "labels": { "critical": "大成功", "fumble": "大失敗" } } }, "x-cpp": { "label": "幾級的陣列" } }
           ],
-          "x-cpp": { "label": "擲到哪一級走 alt", "help": "這一點或選項要寫了 alt 才導得過去。", "widget": "json" }
+          "x-cpp": { "label": "擲到哪一級走第三種結果", "help": "這一點或選項要寫了 alt 才導得過去。", "widget": "json" }
         }
       },
       "required": ["attr", "skill", "dc"],
       "additionalProperties": false,
-      "x-cpp": { "label": "檢定" }
+      "x-cpp": { "label": "檢定", "check": "object" }
     },
     "foes": {
       "type": "array", "minItems": 1,
@@ -301,7 +313,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "role": { "type": "string", "enum": ["a", "b", "c", "d"], "x-cpp": { "label": "代號", "help": "adult_scene 的 circles（或 with）裡寫 $a～$d；同一處不重複。" } },
+          "role": { "type": "string", "enum": ["a", "b", "c", "d"], "x-cpp": { "label": "代號", "help": "adult_scene 的 circles（或 with）裡寫 $a～$d；同一處不重複。", "labels": {"a": "角色$a", "b": "角色$b", "c": "角色$c", "d": "角色$d"} } },
           "gen": { "type": "object", "x-cpp": { "label": "怎麼生成", "help": "例：{ gender, occupation, wealth_min, age }。gender：一個性別或性別的陣列（被內容篩選關掉的拿掉；全被關掉時這一場不開，結果照給）；沒寫照這一區的比例、避開關掉的；occupation：職業文字；wealth_min：財富至少 0～5；age：18～75 或 [最少, 最多]。", "widget": "json" } }
         },
         "required": ["role"],
@@ -333,7 +345,7 @@
       },
       "required": ["label"],
       "additionalProperties": false,
-      "x-cpp": { "label": "選項", "help": "最多接一個動作（check、combat、netfight、opinion）。" }
+      "x-cpp": { "label": "選項", "help": "最多接一個動作（check、combat、netfight、opinion）。", "layout": {"common": ["label", "requires", "check", "success", "fail"], "more": [{"label": "一句話", "keys": ["text", "text_if"]}, {"label": "接別的動作", "keys": ["combat", "netfight", "opinion", "goes", "alt"]}, {"label": "結果之外", "keys": ["extra", "allies"]}, {"label": "成人場景", "keys": ["adult_scene", "cast", "tags"]}]} }
     },
     "variant": {
       "type": "object",
@@ -359,7 +371,7 @@
           },
           "required": ["kind", "from", "days", "on_expire"],
           "additionalProperties": false,
-          "x-cpp": { "label": "幾天之內 { kind: days, from, days, on_expire }" }
+          "x-cpp": { "label": "幾天之內" }
         },
         {
           "type": "object",
@@ -373,14 +385,14 @@
           },
           "required": ["kind", "event", "on_expire"],
           "additionalProperties": false,
-          "x-cpp": { "label": "城市大事之前 { kind: city_event, event, on_expire }" }
+          "x-cpp": { "label": "城市大事之前" }
         }
       ],
       "x-cpp": { "label": "期限", "help": "一條線最多一個任務點帶；傳奇線不寫。", "widget": "json" }
     },
     "onExpire": {
       "oneOf": [
-        { "type": "string", "const": "wait", "x-cpp": { "label": "wait（只標記、繼續等）" } },
+        { "type": "string", "const": "wait", "x-cpp": { "label": "wait（只標記、繼續等）", "labels": {"wait": "只標記、繼續等"} } },
         { "$ref": "#/$defs/expire" }
       ],
       "x-cpp": { "label": "期限到了", "widget": "json" }
@@ -395,7 +407,7 @@
           "x-cpp": {
             "label": "種類",
             "labels": { "story": "劇情", "check": "檢定", "choice": "選擇", "combat": "現實戰鬥", "netfight": "網內戰鬥", "opinion": "輿論戰", "commission": "委託副本" },
-            "help": "決定要寫哪一個動作的欄位：check 寫 check、choice 寫 options（2～4 個）、combat 寫 combat、netfight 寫 netfight、opinion 寫 opinion、commission 寫 commission 或 variants；choice 與寫了 variants 的 commission 以外都要寫 success。",
+            "help": "選了哪一種，底下就出現那一種要填的格子。",
             "order": 2
           }
         },
@@ -429,7 +441,7 @@
       },
       "required": ["id", "title", "kind"],
       "additionalProperties": false,
-      "x-cpp": { "label": "任務點" }
+      "x-cpp": { "label": "任務點", "layout": {"common": ["title", "kind", "text", "at", "requires"], "more": [{"label": "檢定", "when": {"kind": ["check"]}, "keys": ["check"]}, {"label": "選項", "when": {"kind": ["choice"]}, "keys": ["options"]}, {"label": "現實戰鬥", "when": {"kind": ["combat"]}, "keys": ["combat"]}, {"label": "網內戰鬥", "when": {"kind": ["netfight"]}, "keys": ["netfight"]}, {"label": "輿論戰", "when": {"kind": ["opinion"]}, "keys": ["opinion"]}, {"label": "委託", "when": {"kind": ["commission"]}, "keys": ["commission", "variants"]}, {"label": "成功的結果", "when": {"kind": ["story", "check", "combat", "netfight", "opinion", "commission"]}, "keys": ["success"]}, {"label": "失敗的結果", "when": {"kind": ["check", "combat", "netfight", "opinion", "commission"]}, "keys": ["fail"]}, {"label": "其他結果", "keys": ["alt", "extra", "feed", "later"]}, {"label": "條件與期限", "keys": ["allies", "deadline", "wait_for"]}, {"label": "戰鬥難度", "keys": ["grade", "key"]}, {"label": "成人場景與穿著", "keys": ["adult_scene", "cast", "dress", "tags"]}, {"label": "編號與備註", "keys": ["id", "text_if", "design_note"]}]} }
     },
     "ending": {
       "type": "object",
@@ -463,7 +475,7 @@
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind"],
-          "x-cpp": { "label": "auto：條件成立就開始" }
+          "x-cpp": { "label": "條件成立就開始" }
         },
         {
           "type": "object",
@@ -474,7 +486,7 @@
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind", "npc"],
-          "x-cpp": { "label": "npc：和那位 NPC 談那件事" }
+          "x-cpp": { "label": "和一個人談那件事" }
         },
         {
           "type": "object",
@@ -486,7 +498,7 @@
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind", "block"],
-          "x-cpp": { "label": "block：走進那個街區" }
+          "x-cpp": { "label": "走進某個街區" }
         },
         {
           "type": "object",
@@ -495,7 +507,7 @@
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind"],
-          "x-cpp": { "label": "event：由效果 start_quest 開" }
+          "x-cpp": { "label": "由事件的效果開始" }
         },
         {
           "type": "object",
@@ -507,7 +519,7 @@
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind", "text"],
-          "x-cpp": { "label": "board：貼上牆報（district 或 block 寫一個）" }
+          "x-cpp": { "label": "貼在牆報上（區或街區寫一個）" }
         },
         {
           "type": "object",
@@ -517,30 +529,30 @@
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind", "rogue"],
-          "x-cpp": { "label": "rogue：流竄 AI 開口或敲門" }
+          "x-cpp": { "label": "流竄 AI 開口或敲門" }
         },
         {
           "type": "object",
           "properties": {
             "kind": { "type": "string", "const": "bond", "x-cpp": { "label": "種類" } },
             "weight": { "type": "integer", "minimum": 1, "x-cpp": { "label": "權重", "help": "沒寫是 4。" } },
-            "where": { "type": "object", "x-cpp": { "label": "觸發的地方", "help": "同事件的 where（{ 鍵: 值 }）。", "widget": "json" } },
-            "when": { "type": "object", "x-cpp": { "label": "觸發的時間", "help": "同事件的 when（{ time?, weekday? }）。", "widget": "json" } },
+            "where": { "type": "object", "x-cpp": { "label": "觸發的地方", "help": "和事件的「觸發點帶的條件」一樣。", "widget": "json" } },
+            "when": { "type": "object", "x-cpp": { "label": "觸發的時間", "help": "和事件的「時間」一樣。", "widget": "json" } },
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind"],
-          "x-cpp": { "label": "bond：bond 觸發點擲到時" }
+          "x-cpp": { "label": "相處時碰上" }
         },
         {
           "type": "object",
           "properties": {
             "kind": { "type": "string", "const": "door", "x-cpp": { "label": "種類" } },
             "text": { "$ref": "cpp:text", "x-cpp": { "label": "出門那一幕的字", "help": "沒寫用線的 summary。" } },
-            "npc": { "type": "string", "pattern": "\\S", "description": "固定 NPC 的 id（選填；0cn）", "x-cpp": { "label": "找你的人", "help": "堵在門口的人或託人來找你的人；接下來時寫正文的請求把他列為對象（people），不列成路人。" } },
+            "npc": { "type": "string", "pattern": "\\S", "description": "固定 NPC 的 id（選填；0cn）", "x-cpp": { "label": "找你的人", "ref": "npc", "help": "堵在門口的人或託人來找你的人；接下來時寫正文的請求把他列為對象（people），不列成路人。" } },
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind"],
-          "x-cpp": { "label": "door：走出家門（home.exit）時彈出開頭那一幕" }
+          "x-cpp": { "label": "走出家門時" }
         }
       ],
       "x-cpp": { "label": "開頭", "help": "八種開頭各有自己要寫的欄位（DATA 14.3）。", "widget": "json" }

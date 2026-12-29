@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { PromptProblem } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
-import { LEVEL_NAME } from '../../lib/workshopView'
+import { LEVEL_NAME, sectionName } from '../../lib/workshopView'
 import { kindText } from '../../lib/workshopFormat'
 import ReasonButton from '../ReasonButton.vue'
 import Hint from '../Hint.vue'
@@ -15,18 +15,29 @@ const by = (l: (typeof LEVELS)[number]): PromptProblem[] => all.value.filter((p)
 const rv = computed(() => ws.reviewState)
 const rres = computed(() => rv.value.result)
 const reviewWhy = computed(() => (rv.value.running ? '正在看。' : null))
-const where = (p: PromptProblem): string => [p.task ? ws.label(p.task).name : '', p.section ?? '', p.path].filter(Boolean).join('／')
+const where = (p: PromptProblem): string => [p.task ? ws.label(p.task).name : '', p.section ? sectionName(p.section) : ''].filter(Boolean).join('／') || p.path
 </script>
 
 <template>
   <div class="pv" data-checks>
-    <p class="h">檢查<Hint>只提醒、不擋存檔：每一條都有位置，點下去跳到那一段。「請 AI 看一下」讓 AI 讀你改過的提示詞，只提建議，不擋、不改。</Hint></p>
-    <div class="chips"><span class="tag" :class="{ warn: ws.counts.error }" data-count-error>錯誤 {{ ws.counts.error }}</span><span class="tag" data-count-warning>警告 {{ ws.counts.warning }}</span><span class="tag" data-count-info>提醒 {{ ws.counts.info }}</span></div>
+    <p v-if="all.length === 0" class="empty-note">沒有問題。<Hint>只提醒、不擋存檔：每一條都有位置，點下去跳到那一段。「請 AI 看一下」讓 AI 讀你改過的提示詞，只提建議，不擋、不改。</Hint></p>
+    <template v-if="ws.notes.length">
+      <p class="setgrp">這一組有幾處沒收進來</p>
+      <div v-for="(n, i) in ws.notes" :key="i" class="iss info" data-note><span>{{ n }}</span></div>
+    </template>
+    <template v-for="l in LEVELS" :key="l">
+      <template v-if="by(l).length">
+        <p class="setgrp">{{ LEVEL_NAME[l] }}（{{ by(l).length }}）</p>
+        <button v-for="(p, i) in by(l)" :key="i" type="button" class="iss" :class="l" :data-code="p.code" @click="ws.jumpTo(p)">
+          <span class="where" :title="`${p.code}・${p.path}`">{{ where(p) }}</span><span>{{ p.message }}</span>
+        </button>
+      </template>
+    </template>
     <div class="rev" data-review>
-      <p class="setgrp">請 AI 看一下<Hint title="請 AI 看一下">讀你改過、新增的文字塊和現在有效的硬規則，找矛盾、模糊、互相打架的地方。只建議：不擋存檔、不自動改。結果一條一條列在下面，點一條跳到那一段。</Hint></p>
       <div class="go left">
         <ReasonButton free sm :reason="reviewWhy" @go="ws.runReviewNow()"><span data-review-run>{{ rv.running ? '看的時候…' : '請 AI 看一下' }}</span></ReasonButton>
         <button v-if="rv.running" type="button" class="btn sm" data-review-cancel @click="ws.cancelReview()">取消</button>
+        <Hint title="請 AI 看一下">讀你改過、新增的文字塊和現在有效的硬規則，找矛盾、模糊、互相打架的地方。只建議：不擋存檔、不自動改。結果一條一條列在下面，點一條跳到那一段。</Hint>
       </div>
       <template v-if="rres">
         <p v-if="rres.status === 'empty'" class="empty-note" data-review-empty>你還沒有改過任何文字塊，沒有東西可以看。</p>
@@ -44,19 +55,6 @@ const where = (p: PromptProblem): string => [p.task ? ws.label(p.task).name : ''
         </template>
       </template>
     </div>
-    <template v-if="ws.notes.length">
-      <p class="setgrp">引擎收這一組時的提醒</p>
-      <div v-for="(n, i) in ws.notes" :key="i" class="iss info" data-note><span>{{ n }}</span></div>
-    </template>
-    <p v-if="all.length === 0" class="empty-note">沒有問題。</p>
-    <template v-for="l in LEVELS" :key="l">
-      <template v-if="by(l).length">
-        <p class="setgrp">{{ LEVEL_NAME[l] }}（{{ by(l).length }}）</p>
-        <button v-for="(p, i) in by(l)" :key="i" type="button" class="iss" :class="l" :data-code="p.code" @click="ws.jumpTo(p)">
-          <span class="where">{{ p.code }}・{{ where(p) }}</span><span>{{ p.message }}</span>
-        </button>
-      </template>
-    </template>
   </div>
 </template>
 

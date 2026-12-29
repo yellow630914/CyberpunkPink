@@ -6,7 +6,16 @@
     "group": "地點",
     "label": "要地",
     "edit": "form",
-    "order": 60
+    "order": 60,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "district", "grade", "owner", "map", "floors", "entries"],
+      "more": [
+        { "label": "描述（給 AI 看的）", "keys": ["summary", "look"] },
+        { "label": "其他", "keys": ["guards", "memory", "reinforce"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -115,7 +124,8 @@
                       "charm"
                     ],
                     "x-cpp": {
-                      "label": "屬性"
+                      "label": "屬性",
+                      "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
                     }
                   },
                   "skill": {
@@ -140,7 +150,8 @@
                 ],
                 "x-cpp": {
                   "label": "抵抗檢定",
-                  "help": "每進這一層擲一次。"
+                  "help": "每進這一層擲一次。",
+                  "check": "object"
                 }
               },
               "fail": {
@@ -238,7 +249,7 @@
                 ],
                 "x-cpp": {
                   "label": "從街上",
-                  "help": "{ block, facility }：街區與設施的標記。"
+                  "help": "街區與設施的標記。"
                 }
               },
               {
@@ -278,8 +289,7 @@
                   "at"
                 ],
                 "x-cpp": {
-                  "label": "從別的要地",
-                  "help": "{ site, floor, at }。"
+                  "label": "從別的要地"
                 }
               }
             ],
@@ -318,7 +328,7 @@
             ],
             "x-cpp": {
               "label": "落腳",
-              "help": "{ floor, at }：落在哪一層、哪一個 E 標記。"
+              "help": "落在哪一層、哪一個 E 標記。"
             }
           },
           "requires": {
@@ -331,8 +341,8 @@
             },
             "x-cpp": {
               "label": "進入條件",
-              "help": "條件（{ kind, … }）或條件的陣列；不成立進不去。",
-              "widget": "json"
+              "help": "不成立進不去。",
+              "cond": "either"
             }
           },
           "fight": {
@@ -374,8 +384,7 @@
               "foes"
             ],
             "x-cpp": {
-              "label": "要先打一場",
-              "help": "{ foes, faction?, cover? }。"
+              "label": "要先打一場"
             }
           },
           "alarm_minutes": {
@@ -436,14 +445,12 @@
             "foes"
           ],
           "x-cpp": {
-            "label": "一個崗",
-            "help": "{ foes, faction? }。"
+            "label": "一個崗"
           }
         }
       },
       "x-cpp": {
         "label": "守衛",
-        "help": "{ 圖的 id: { G 標記的 id: { foes, faction? } } }。",
         "widget": "json"
       }
     },
@@ -499,7 +506,7 @@
       ],
       "x-cpp": {
         "label": "警報後的增援",
-        "help": "{ foes, faction?, cover? }：警報時間到了，在玩家站的那一格開打。"
+        "help": "警報時間到了，在玩家站的那一格開打。"
       }
     },
     "summary": {

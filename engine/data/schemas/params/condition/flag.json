@@ -44,5 +44,7 @@
       "key": "met_nana",
       "eq": true
     }
-  ]
+  ],
+  "common": 1,
+  "layout": {"common": ["key"], "more": [{"label": "其他", "keys": ["eq", "text"]}]}
 }

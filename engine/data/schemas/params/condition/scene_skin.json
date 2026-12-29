@@ -19,5 +19,6 @@
     {
       "kind": "scene_skin"
     }
-  ]
+  ],
+  "layout": {"common": [], "more": [{"label": "其他", "keys": ["text"]}]}
 }

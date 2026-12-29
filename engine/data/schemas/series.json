@@ -6,7 +6,16 @@
     "group": "系列",
     "label": "系列",
     "edit": "form",
-    "order": 32
+    "order": 32,
+    "tier": "common",
+    "layout": {
+      "common": ["name", "kind", "members", "journal", "done_when"],
+      "more": [
+        { "label": "分段", "keys": ["sections"] },
+        { "label": "其他", "keys": ["visible_when", "tags", "bind"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "required": [
@@ -231,7 +240,7 @@
             "additionalProperties": false,
             "x-cpp": {
               "label": "發出的人",
-              "help": "只給委託成員寫：{ fixer } 或 { npc }。沒寫就不是從這個系列發出的（例：任務線自己開的委託）。",
+              "help": "只給委託寫：中間人或 NPC 挑一個。沒寫就不是從這個系列發出的（例：任務線自己開的委託）。",
               "order": 2
             }
           },
@@ -280,8 +289,7 @@
         ],
         "additionalProperties": false,
         "x-cpp": {
-          "label": "成員",
-          "help": "{ type, id, issuer?, requires?, on_done?, on_fail?, ai_hook? }"
+          "label": "成員"
         }
       },
       "x-cpp": {
@@ -324,8 +332,7 @@
         ],
         "additionalProperties": false,
         "x-cpp": {
-          "label": "一段",
-          "help": "{ title, members }"
+          "label": "一段"
         }
       },
       "x-cpp": {
@@ -374,7 +381,6 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "備忘錄",
-        "help": "選填：{ title, summary, sections? }",
         "order": 5
       }
     },
@@ -400,7 +406,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}}
       },
       "x-cpp": {
         "label": "題材標籤",
@@ -428,7 +435,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "綁人",
-        "help": "選填，生活系列：{ role }。這組的事件的 $<role> 綁到建角時（series_start）綁的那一位；事件的 requires 寫 series { id, bound: true } 才不會在沒綁人時出現。",
+        "help": "生活系列用：這組事件裡的這個角色，就是建角時綁的那一位。",
         "order": 9
       }
     }

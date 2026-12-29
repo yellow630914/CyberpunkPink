@@ -6,7 +6,15 @@
     "group": "規則表",
     "label": "社群規則",
     "edit": "form",
-    "order": 59
+    "order": 59,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "minutes", "e", "fame", "reach", "weekly"],
+      "more": [
+        { "label": "其他", "keys": ["channel", "likes_pct", "comments_pct", "gain_pct", "fame_week_cap", "ai_followers", "posts_keep", "max_catch_up", "feed", "texts", "take"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -497,7 +505,8 @@
                 ],
                 "x-cpp": {
                   "label": "unit",
-                  "help": "report 是整份報告一則貼文；beat 是每一拍（tag 對得上的）一則"
+                  "help": "report 是整份報告一則貼文；beat 是每一拍（tag 對得上的）一則",
+                  "labels": {"report": "一則報導", "beat": "一條消息"}
                 }
               },
               "beat": {
@@ -525,7 +534,8 @@
                   "npc"
                 ],
                 "x-cpp": {
-                  "label": "as"
+                  "label": "as",
+                  "labels": {"acquaintance": "認識的人", "celebrity": "名人", "rumor": "傳言", "witness": "目擊的人", "party": "隊友", "npc": "固定的人物"}
                 }
               },
               "text": {
@@ -900,7 +910,8 @@
               "slam"
             ],
             "x-cpp": {
-              "readonly": true
+              "readonly": true,
+              "labels": {"praise": "誇", "share": "轉發", "slam": "罵"}
             }
           },
           "x-cpp": {

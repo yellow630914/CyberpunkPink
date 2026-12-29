@@ -5246,7 +5246,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3769 | QD-2：三個階段照順序跑；函式回新的一份、不改傳進來的；請求紀錄累積。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
 | 3770 | QD-2：每階段自動重試 2 次之後交給玩家；AI 關著照實說；取消留著之前的稿。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
 | 3771 | QD-2：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
-| 3772 | QD-5：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
+| 3772 | QD-5：AI 起草的任務線按「放進世界包」才寫進包；放進去的是另一份，之後改稿不會動到它（v0.1.9 E4 改）。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
 | 3773 | QD-5：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
 | 3774 | 0kf：感載上升和扣血分開記（卡上不冒負數）。 | 0kf | engine/tests/features/0kf-fx.test.ts |
 | 3775 | 0kf：打到遮蔽／防火牆，線索記被打的那一格。 | 0kf | engine/tests/features/0kf-fx.test.ts |
@@ -5275,7 +5275,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3798 | QD-7：失敗與有問題時面板顯示錯誤、有「請 AI 再修一次」；技術細節收起來。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
 | 3799 | QD-7：取消的字照有沒有稿；重跑時舊的字清掉。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
 | 3800 | QD-7：點名名單只列已選區的人，有搜尋框。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
-| 3801 | QD-7：還沒存的那一筆在清單上顯示標題，不是 id。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3801 | QD-7：還沒存的那一筆在清單上顯示標題，沒寫標題時寫「未命名」，不寫 id。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
 | 3802 | 0kh：沒指定來源時，預設的名字不存在就退回判定用的來源，再退回第一個接得上的來源，不指到不存在的名字。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
 | 3803 | 0kh：文字模型來源的 where 與 name 一致：成人路由有指定寫「成人路由」；沒指定退回一般的，要寫退回一般的哪一列。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
 | 3804 | 0kh：runTask 回 fallback 時，現在的來源真的用不上才說「還沒設定好」；用得上就照實說「這一次沒有成功」。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
@@ -6398,7 +6398,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4921 | 敵對值夠高的勢力，週一擲中就一定上門；討債、回收員或有人來搜的那一次不疊；每個選項都走得完，企業的抵帳委託不給錢、做完才減敵對 | docs/log/DECISIONS.md 2026-12-26（F20） | `engine/tests/features/fix-v017-f20.pack.test.ts` |
 | 4922 | 討債與勢力上門等玩家在自己的住處才跳，在委託裡擲中的也排著；下一次週結還沒碰到就作廢，不累積；沒有住處的人不會永遠排著 | docs/systems/DOWNTIME.md 7.10（F22） | `engine/tests/features/fix-v017-f22.pack.test.ts` |
 | 4923 | 否認花 2 點；最難的 12 場任務輿論戰強度是 1；任務寫死的內海敵人照進場人數縮減（同 4794）；霜與回聲感載是 base 的八成 | docs/log/DECISIONS.md 2026-12-26（F17、F21） | `engine/tests/features/fix-v017-f17-odds.test.ts` |
-| 4924 | 單條任務設計的需求與稿存在瀏覽器：關掉面板、重新整理都還在；一個世界包一份 | dev/work/quest-designer-v2.md SD-2 | `ui/tests/editor/SD-2-design-draft.test.ts` |
+| 4924 | 單條任務設計的需求與稿存在瀏覽器：關掉面板、重新整理都還在；一個世界包一份；放進世界包之後稿還在（v0.1.9 E4） | dev/work/quest-designer-v2.md SD-2 | `ui/tests/editor/SD-2-design-draft.test.ts` |
 | 4925 | 已經在用的世界包改了內容，可以套進現在這一局：讀得到新內容，別的視窗收掉、設定留著 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
 | 4926 | 事件或任務點的視窗開著時不換包：說原因，包與狀態都不動 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
 | 4927 | 新內容有套不上的筆：先列出來、什麼都不換，再按一次才套；改了選擇就重新來過 | dev/work/quest-designer-v2.md SD-3 | `ui/tests/editor/sd3-pack-swap.test.ts` |
@@ -6588,3 +6588,55 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5111 | 留在內海外面的隊友，場景層不帶他的人物設定 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
 | 5112 | 地點概況同一句只送一次 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
 | 5113 | 人就在這一塊時說得出他在哪 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
+| 5114 | 委託條點哪一格就開委託頁的哪一頁 | v0.1.8 | `ui/tests/commission/fix-v018-strip.test.ts` |
+| 5115 | 照名字找人只有一份比對：英文名前後不能接英文數字，一個字的名字是別的詞的一部分不算 | v0.1.8 | `engine/tests/shell/fix-v018-g8-requests.test.ts` |
+| 5116 | 沒綁的後門由下一件委託的第一段潛入帶進去、綁上，做完就清掉；一個後門不給兩段用 | v0.1.9 H1 | `engine/tests/features/fix-v019-h1.test.ts` |
+| 5117 | 照線索走到的事件還沒答過（先不要、做別的），線索不算做完，隔一天再遇到；找到時的效果只給一次 | v0.1.9 H1 | `engine/tests/features/fix-v019-h1.test.ts` |
+| 5118 | 指南頁自己寫的圖優先，內建的圖只配描述沒改過的那一頁，沒有圖就不畫框 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
+| 5119 | 指南的圖點一下放大，關掉只關放大的圖 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
+| 5120 | 指南示意圖的檔名、寬度、大小有檢查，清單和資料夾一致 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
+| 5121 | 編輯器表單的每一個欄位不是常用就在某一組裡，剛好一次；必填的在常用 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5122 | 寫了不合種類的內容照樣看得到、不刪 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5123 | 表單攤開的加收起來的就是全部欄位；只在條件成立時寫、又沒填的才藏 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5124 | 核心包每一個檢定都讀得懂，寫回去一字不差 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5125 | 即時檢查說缺身分類的時候，剛好是載入時整筆不收的時候 | v0.1.9 E2a | `engine/tests/data/fix-v019-e2a.test.ts` |
+| 5126 | 自動戰鬥預設關、不存，換場、讀檔、離開或打完就關；開著視窗時先等；代打的一步不成立就停下來還給玩家 | v0.1.9 H2 | `ui/tests/battle/fix-v019-H2-auto.test.ts` |
+| 5127 | 程式替玩家打時，對機甲的程式要選的東西自己挑得出來 | v0.1.9 H2 | `engine/tests/features/M6-mech-counter.test.ts` |
+| 5128 | 自動戰鬥時已啟動的己方機甲由機甲 AI 打；沒啟動的不替玩家啟動 | v0.1.9 H2 | `engine/tests/features/M6-mech-gaps.test.ts` |
+| 5129 | 工坊先列常用的，其餘收進「進階」；改過、有錯、正在看的一定看得到 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
+| 5130 | 任務頁先放能寫的那一格，預設文字要按了才並排 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
+| 5131 | 提示詞組有沒存的改動時換組先問；刪掉要按兩次 | v0.1.9 E3 | `ui/tests/workshop/v019-E3-workshop.test.ts` |
+| 5132 | 沒寫明是哪一筆的提醒歸得到人：空的玩家包沒有任何「其他地方」；玩家蓋掉內建而產生的提醒算玩家的 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5133 | 試載入的問題帶得出位置，訊息照舊 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5134 | 整句就是名字的搜尋結果排在只是含這幾個字的前面，繁簡不分 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5135 | 編輯器新增的一筆自動編號、不重複，名稱與內文是空的 | v0.1.9 E1 | `engine/tests/studio/fix-v019-e1.test.ts` |
+| 5136 | 任何換掉草稿的路都先問；沒改過就不問 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-guard.test.ts` |
+| 5137 | 「存下來」先寫進包、檢查後跑，結果和同步的一樣 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5138 | 有錯的一筆點得到那一格，位置寫成表單上的名字 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5139 | 自己包裡的在清單最前、打字篩得到、跳過去的那一筆一定在清單上 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5140 | 表單裡有寫壞的 JSON 格就不能存，也算沒存的東西 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5141 | 技能做不到的原因寫中文名，不寫代號 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5142 | 調校的鑰匙在誰手上寫名字 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5143 | 假身分買得到、用得上 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5144 | 說自己有授權鎖的設計圖，裝上去真的會掛 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5145 | 畫面上的狀態寫給玩家看的話，不寫代號 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5146 | 舒適度的說明只有一個句號 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5147 | 側欄的內容再長也不把欄撐寬 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5148 | 正式包的每一件物品都有自己那一類的圖示 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5149 | 說明和現在的畫面、內容對得上 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5150 | 後門的委託選單多一項「下一件委託」：選它時不綁，留給下一件委託的第一段潛入；情報網沒有這一項；一件都沒有時沒有選單 | v0.1.9 H7 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |
+| 5151 | formModel 給的每一種畫法都收得下正式包現有的值：名字對到一個值的、一個或一串的、清單、一組欄位，讀寫不改內容 | v0.1.9 E2b | `engine/tests/data/fix-v019-e2b.test.ts` |
+| 5152 | 表單收起來的欄位一個都沒有少：攤開的加上「更多欄位」找得到的，等於欄位表裡現在能寫的每一格 | v0.1.9 E2b | `ui/tests/editor/fix-v019-e2b-form.test.ts` |
+| 5153 | 打開任何一筆、什麼都沒改，內容一個字也不變；讀不懂的留 JSON 格 | v0.1.9 E2b | `ui/tests/editor/fix-v019-e2b-form.test.ts` |
+| 5154 | 正式包與規則包每一格條件（欄位表標成條件的）都讀得成一條一列；每一條讀寫的位置拿到的就是原本的值，整格原樣組回去一字不變 | v0.1.9 E2c | `engine/tests/studio/fix-v019-e2c.test.ts` |
+| 5155 | 任務線只有最後一步寫「結束」（success.complete 是 true）時，加、拿掉、換順序、複製任務點之後照舊只有最後一步寫；別的寫法一概不動 | v0.1.9 E2c | `engine/tests/studio/fix-v019-e2c.test.ts` |
+| 5156 | 編輯器的表單裡「?」不在 Tab 的順序裡、移過去不自己彈；其他畫面的「?」照舊 | v0.1.9 E2c | `ui/tests/editor/fix-v019-e2c-cond.test.ts` |
+| 5157 | 起草的一條再放一次，還是同一筆 | v0.1.9 E4 | `engine/tests/studio/fix-v019-e4-designer.test.ts` |
+| 5158 | 沒選區也送得出去 | v0.1.9 E4 | `engine/tests/studio/fix-v019-e4-designer.test.ts` |
+| 5159 | 單條起草放進世界包之後，稿留著、改了再放是更新同一筆 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
+| 5160 | 起草面板第一眼只有需求與送出 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
+| 5161 | AI 不能用時，起草面板一打開就看得到，旁邊就是解決的按鈕 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
+| 5162 | 編輯器與 AI 工坊互相連過去，有沒存的先問 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
+| 5163 | 欄位表與參數表的固定選項，每一個值都有中文名 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts` |
+| 5164 | 內建事件範圍的每一個觸發點都有名字；沒寫名字的顯示原字 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts` |
+| 5165 | 表單上的名字只是顯示：存的仍是代號；不認得的字照收，不標「找不到」 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts`、`ui/tests/editor/fix-v019-e2d-names.test.ts` |

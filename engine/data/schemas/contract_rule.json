@@ -6,7 +6,16 @@
     "group": "規則表",
     "label": "契約規則",
     "edit": "form",
-    "order": 14
+    "order": 14,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "kind_weights", "deadline_hours", "satisfaction", "overdue", "buyout"],
+      "more": [
+        { "label": "指令", "keys": ["order_minutes", "order_places", "resist"] },
+        { "label": "其他", "keys": ["person_weights", "docility_every", "income_keep", "debt_monthly", "crossed_out_mult", "keep_records", "holder"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -650,7 +659,8 @@
             "day_end"
           ],
           "x-cpp": {
-            "label": "work"
+            "label": "work",
+            "labels": {"segment": "一個時段", "day_end": "這一天結束"}
           }
         },
         "report": {
@@ -661,7 +671,8 @@
             "day_end"
           ],
           "x-cpp": {
-            "label": "report"
+            "label": "report",
+            "labels": {"segment": "一個時段", "day_end": "這一天結束"}
           }
         },
         "lend": {

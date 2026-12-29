@@ -6,7 +6,8 @@
     "group": "種類表",
     "label": "議題類型",
     "edit": "form",
-    "order": 63
+    "order": 63,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {
@@ -38,7 +39,8 @@
         "label": "side",
         "requiredWhen": {
           "layout": "present"
-        }
+        },
+        "labels": {"attack": "進攻", "defend": "防守"}
       }
     },
     "layout": {
@@ -57,7 +59,8 @@
         },
         "onlyWhen": {
           "scores": "absent"
-        }
+        },
+        "labels": {"street": "街道", "main_two": "兩條幹道", "whitewash": "洗白"}
       }
     },
     "wind": {

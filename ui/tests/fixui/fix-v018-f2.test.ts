@@ -134,6 +134,13 @@ describe('不變式 5106：選了對象之後用不上的用法灰掉、寫原�
     expect(rows('a3')).toEqual([['vent', null], ['fix', '喬沒有破損的構裝。']])
     expect(rows('a2')).toEqual([['vent', null], ['fix', null], ['other', null]])
   })
+  it('還沒選目標、誰都用不上的：先灰掉，寫每個人的原因；有人用得上就亮著', () => {
+    const none = structuredClone(picks) as unknown as Array<{ options: Array<Record<string, unknown>> }>
+    Object.assign(none[0]!.options[1]!, { for: [], off: [{ target: { unit: 'a2' }, blocks: ['雷沒有破損的構裝。'] }, { target: { unit: 'a3' }, blocks: ['喬沒有破損的構裝。'] }] })
+    const view = (p: unknown): Array<string | null> => pickFlow({ id: 'x', name: 'x', picks: p, targets: [], target: 'ally', ok: true, blocks: [] } as never, { target: null, pick: {} }).picks[0]!.options.map((o) => o.reason)
+    expect(view(none)).toEqual([null, '雷沒有破損的構裝。\n喬沒有破損的構裝。', null])
+    expect(view(picks)).toEqual([null, null, null])
+  })
 })
 
 describe('不變式 5107：紀錄上展開的小選單，回退之後收起來', () => {

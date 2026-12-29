@@ -39,7 +39,7 @@ function addTag(): void {
     <p class="setgrp">正文正則<Hint title="正文正則">作用在寫正文的輸出（或玩家的輸入）。內建的兩條（刪思考標籤、換 net 標記）只能停用，停用時檢查會警告。編不過的正則檢查會標出來。</Hint></p>
     <div v-for="r in rows()" :id="`regex-${r.id}`" :key="r.id" class="sec" :class="{ chg: !r.builtin }" :data-regex-id="r.id">
       <div class="sech">
-        <b>{{ r.name ?? r.id }}</b><small class="mono">{{ r.id }}</small><span v-if="r.builtin" class="tag">內建，只能停用</span><span class="grow" />
+        <b :title="r.id">{{ r.name ?? r.id }}</b><span v-if="r.builtin" class="tag">內建，只能停用</span><span class="grow" />
         <button type="button" class="switch" role="switch" :class="{ on: r.on }" :aria-checked="r.on" :aria-label="`${r.name ?? r.id}開關`" @click="r.builtin ? ws.edit((s) => withBuiltinRegex(s, r.builtin!, !r.on)) : ws.edit((s) => withRegex(s, r.id, { on: !r.on }))" />
         <button v-if="!r.builtin" type="button" class="btn sm" @click="ws.edit((s) => withoutRegex(s, r.id))">刪掉</button>
       </div>
@@ -62,9 +62,13 @@ function addTag(): void {
     <div v-for="(t, i) in cleans()" :key="t.tag" class="setrow" :class="{ off: !t.on }" :data-clean="t.tag">
       <span class="nm mono">&lt;{{ t.tag }}&gt;</span>
       <span class="segs"><button type="button" :class="{ on: t.mode === 'strip' }" @click="setClean(i, { mode: 'strip' })">整段剝掉</button><button type="button" :class="{ on: t.mode === 'unwrap' }" @click="setClean(i, { mode: 'unwrap' })">只剝標籤</button></span>
-      <span class="stepper"><button type="button" class="switch" role="switch" :class="{ on: t.on }" :aria-checked="t.on" :aria-label="`${t.tag}開關`" @click="setClean(i, { on: !t.on })" />
+      <span class="ends"><button type="button" class="switch" role="switch" :class="{ on: t.on }" :aria-checked="t.on" :aria-label="`${t.tag}開關`" @click="setClean(i, { on: !t.on })" />
         <button type="button" class="btn sm" :aria-label="`刪掉${t.tag}`" @click="ws.edit((s) => withClean(s, ws.ctx.defaults, cleans().filter((x) => x.tag !== t.tag)))">刪掉</button></span>
     </div>
     <div class="setrow"><label class="nm" for="clean-new">新增標籤</label><input id="clean-new" v-model="newTag" class="inp" placeholder="例如 options" @keydown.enter="addTag"><button type="button" class="btn sm" @click="addTag">加上</button></div>
   </div>
 </template>
+
+<style scoped>
+.ends { display: inline-flex; align-items: center; gap: var(--space-3); }
+</style>

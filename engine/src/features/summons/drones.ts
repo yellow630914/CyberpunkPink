@@ -146,7 +146,7 @@ export function capBlock(view: BattleView, u: BattleUnit, kind: string): string 
   // 多工連結多出來的那一台只給支援型：這一台不是支援型、而支援型還放得下
   const support = capOf(view, u, ['support'])
   if (!SUPPORT_KINDS.includes(kind) && support > cap && n < support) {
-    return net ? `內海裡同時連得住 ${cap} 個守衛程式，已經放滿了；多出來的那一個只能是護盾型、偵察型或醫療型。` : `同步 ${sync} 級連得住 ${cap} 台，已經放滿了；多出來的那一台只能是護盾型、偵察型或醫療型。`
+    return net ? `內海裡同時連得住 ${cap} 個守衛程式，已經放滿了；多出來的那一個只能是護盾型或偵察型。` : `同步 ${sync} 級連得住 ${cap} 台，已經放滿了；多出來的那一台只能是護盾型或偵察型。`
   }
   return capSentence(view, u, cap)
 }

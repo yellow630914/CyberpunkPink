@@ -187,8 +187,10 @@ export function scanEntry(view: WorldView, table: FieldTable | undefined, entry:
       if (ref === undefined) return
       const kinds = Array.isArray(ref) ? ref : [ref]
       const at = pathText(step.at)
-      if (isStr(step.value)) add(at, kinds, step.value)
-      else if (Array.isArray(step.value)) step.value.forEach((x, i) => isStr(x) && add(`${at}[${i}]`, kinds, x))
+      const free = step.meta.extra ?? {}
+      const named = (x: unknown): x is string => isStr(x) && !Object.hasOwn(free, x)
+      if (named(step.value)) add(at, kinds, step.value)
+      else if (Array.isArray(step.value)) step.value.forEach((x, i) => named(x) && add(`${at}[${i}]`, kinds, x))
     })
   }
   return s.out

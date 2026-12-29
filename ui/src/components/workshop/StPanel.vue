@@ -46,7 +46,7 @@ async function onFile(e: Event): Promise<void> {
 function apply(): void {
   const r = ws.stApply()
   if (!r.ok) return
-  ui.toast(`${r.replaced ? `換掉了原本匯入的「${r.replaced}」。` : ''}放進這一組了；按「存下來」才會存進瀏覽器、交給引擎。`)
+  ui.toast(`${r.replaced ? `換掉了原本匯入的「${r.replaced}」。` : ''}放進這一組了；按「存下來」才會生效。`)
 }
 const applyText = computed(() => (result.value?.kind === 'worldbook' ? '放進世界書' : '放進這一組'))
 const replaceNote = computed(() => {

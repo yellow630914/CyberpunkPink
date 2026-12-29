@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { createSSRApp } from 'vue'
+import { createSSRApp, h } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { FakeProvider, designerErrorLines, designerPeopleGroups, editOutline, startDesign } from '@engine/src'
@@ -18,6 +18,7 @@ import { memoryUsage } from '../../src/lib/usageStore'
 import { memoryPromptsets } from '../../src/lib/promptStore'
 import { mountHeadless } from '../helpers/headlessMount'
 import { DRAFT, PACK } from '../commission/fixtures'
+import UnsavedConfirm from '../../src/components/editor/UnsavedConfirm.vue'
 import EntryList from '../../src/components/editor/EntryList.vue'
 import QuestDesignPanel from '../../src/components/editor/QuestDesignPanel.vue'
 
@@ -77,14 +78,18 @@ describe('不變式 3815：點名名單固定高度、照區分組、搜尋比�
 describe('不變式 3816：沒存的新一筆要被換掉時先問', () => {
   it('點左邊別筆：先出現確認，按丟掉才換；按留著草稿還在', async () => {
     const { ed, pinia } = await setup()
-    expect(ed.openDraft('quest', QUEST as never)).toBe(true)
+    ed.setKind('quest'); ed.add(); ed.setJson(JSON.stringify(QUEST))
     expect(ed.isNew).toBe(true)
     const m = mountHeadless(EntryList, {}, [pinia, mkRouter()])
     const other = ed.page.items.find(i => i.id !== 'oth_unsaved')
     if (other) {
       expect(ed.guard(() => ed.select(other.kind, other.id))).toBe(false)
       expect(ed.draft?.id).toBe('oth_unsaved')
-      expect(await render(pinia, EntryList)).toContain('data-unsaved-confirm')
+      // v0.1.9 E1：確認只有畫面層的一個浮層（host），面板裡掛的不畫
+      expect(ed.asking).toBe(true)
+      const asked = await renderToString(createSSRApp({ render: () => h(UnsavedConfirm, { host: true }) }).use(pinia).use(mkRouter()))
+      for (const x of ['data-unsaved-save', 'data-unsaved-yes', 'data-unsaved-no']) expect(asked).toContain(x)
+      expect(await render(pinia, UnsavedConfirm)).not.toContain('data-unsaved-yes')
       ed.keepDraft()
       expect(ed.draft?.id).toBe('oth_unsaved')
       expect(ed.guard(() => ed.select(other.kind, other.id))).toBe(false)
@@ -94,22 +99,16 @@ describe('不變式 3816：沒存的新一筆要被換掉時先問', () => {
     }
     m.unmount()
   })
-  it('起草下一份放進編輯器：有未存的先問；沒有未存的直接放', async () => {
+  it('起草的一條放進世界包：正在寫、還沒存的那一筆不動，稿也留著（v0.1.9 E4）', async () => {
     const { ed, pinia } = await setup()
     const m = mountHeadless(QuestDesignPanel, {}, [pinia, mkRouter()])
     const s = m.setup()
-    const d = startDesign(ed.view, SETTINGS)
-    ed.design = { ...d, quest: { ...QUEST, id: 'oth_second' } as never }
-    expect(ed.openDraft('quest', QUEST as never)).toBe(true)
-    s.openIt()
-    expect(ed.draft?.id).toBe('oth_unsaved')
+    ed.design = { ...startDesign(ed.view, SETTINGS), quest: { ...QUEST, id: 'oth_second' } as never }
+    ed.setKind('quest'); ed.add(); ed.setJson(JSON.stringify(QUEST))
+    s.place()
+    expect([ed.draft?.id, ed.isNew]).toEqual(['oth_unsaved', true])
+    expect(ed.pack.content!.quest!.map(q => q.id)).toEqual(['oth_second'])
     expect(ed.design).not.toBeNull()
-    ed.confirmDrop()
-    expect(ed.draft?.id).toBe('oth_second')
-    // SD-2：放進編輯器還沒存，設計的稿留著；存下來才清掉
-    expect(ed.design).not.toBeNull()
-    ed.save()
-    expect(ed.design).toBeNull()
     m.unmount()
   })
 })

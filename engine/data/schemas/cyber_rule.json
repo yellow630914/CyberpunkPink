@@ -6,7 +6,18 @@
     "group": "規則表",
     "label": "義體規則",
     "edit": "form",
-    "order": 18
+    "order": 18,
+    "tier": "advanced",
+    "layout": {
+      "common": ["name", "slots", "surgeons", "surgery_minutes", "recovery_minutes", "upkeep_weekly"],
+      "more": [
+        { "label": "自己動刀", "keys": ["self_requires", "self_skill", "self_dc", "home_surgery_max"] },
+        { "label": "橋", "keys": ["bridge_fee_mult", "bridge_recovery_minutes", "bridge_swap_sink"] },
+        { "label": "修理與授權", "keys": ["repair_fee", "repair_dc", "repair_home_level", "forge_dc_bonus", "forge_fee", "crack_dc_bonus", "crack_hostility", "unlock_bonus", "subscription_rate"] },
+        { "label": "其他", "keys": ["remove_fee_mult", "bio_recovery_mult", "mixed_sink_mult", "cap_min", "deck_sink_default", "pump_doses", "set_bonus", "used_malware"] },
+        { "label": "編號", "keys": ["id"] }
+      ]
+    }
   },
   "type": "object",
   "properties": {
@@ -565,7 +576,8 @@
       ],
       "x-cpp": {
         "label": "home_surgery_max",
-        "help": "在家的診療室自己動刀最高做到哪一級侵入度（家園有裝才看；DOWNTIME 7.4：一般以下，也就是 surface、light、invasive）；診所不限"
+        "help": "在家的診療室自己動刀最高做到哪一級侵入度（家園有裝才看；DOWNTIME 7.4：一般以下，也就是 surface、light、invasive）；診所不限",
+        "labels": {"surface": "表面", "light": "輕", "invasive": "侵入", "heavy": "重", "extreme": "極限"}
       }
     }
   },

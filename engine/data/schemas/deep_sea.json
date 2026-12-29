@@ -6,7 +6,8 @@
     "group": "深海與海域",
     "label": "海域",
     "edit": "form",
-    "order": 10
+    "order": 10,
+    "tier": "advanced"
   },
   "type": "object",
   "properties": {

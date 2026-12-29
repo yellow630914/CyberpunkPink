@@ -125,5 +125,11 @@
       "state": "gang_war",
       "days": 2
     }
-  ]
+  ],
+  "layout": {
+    "common": ["state", "district", "hours", "days", "end"],
+    "more": [
+      { "label": "其他", "keys": ["blocks", "vars", "why", "source", "asked"] }
+    ]
+  }
 }

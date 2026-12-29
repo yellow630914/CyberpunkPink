@@ -146,7 +146,7 @@ describe('特質的被動效果與 grant 編輯元件', () => {
     expect(o1.match(/data-passive-row/g)).toHaveLength(2)
     expect(o1).toContain('data-passive-per-every'); expect(o1).toContain('data-passive-layer')
     const o2 = await html(FieldRow, { field: grant, at: ['grant'], value: [{ kind: 'owed', who: 'npc_lian', size: 'small' }], parent: {} })
-    expect(o2).toContain('data-grant-list'); expect(o2).toContain('data-grant-row'); expect(o2).toContain('data-grant-kind')
+    expect(o2).toContain('data-effect-list'); expect(o2).toContain('data-effect-row'); expect(o2).toContain('data-effect-kind')
     expect(o2).toContain('owed')
   })
 })
