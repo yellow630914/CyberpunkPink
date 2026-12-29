@@ -70,15 +70,16 @@ function helpers(p) {
 }
 
 async function shootOne(s) {
-  const ctx = await browser.newContext({ viewport: { width: s.width ?? 1280, height: s.height ?? 860 }, deviceScaleFactor: 2 })
+  const ctx = await browser.newContext({ viewport: { width: s.width ?? 1280, height: s.height ?? 860 }, deviceScaleFactor: 2, ...(s.state ? { storageState: resolve(D, s.state) } : {}) })
   await ctx.addInitScript(() => { try { localStorage.setItem('cpp-ai-v1', JSON.stringify({ ai: 0 })); localStorage.setItem('cpp-ui-settings-v1', JSON.stringify({ guidePopups: false })); for (const [k, v] of Object.entries(window.__gsLS ?? {})) localStorage.setItem(k, v) } catch { } })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)))
   const h = helpers(p)
   try {
+    if (s.url) { await p.goto(GAME + s.url); await p.waitForTimeout(2500) } else {   // s.url：不讀檔，直接開某一頁（例如編輯器；配 s.state 帶進世界包）
     await p.goto(GAME + '#/title'); await p.waitForTimeout(1200)
     await p.getByText('匯入存檔', { exact: true }).first().click(); await p.waitForTimeout(800)
     await p.locator('input[type=file]').first().setInputFiles(prepSave(s)); await p.waitForTimeout(800)
-    await p.locator('[data-import-go]').click(); await p.waitForTimeout(3500)
+    await p.locator('[data-import-go]').click(); await p.waitForTimeout(3500) }
     // 讀檔後跳出的事件／提示，一律先關（可用 s.keepPopups 保留）
     if (!s.keepPopups) for (const n of ['現在不管', '知道了']) { const b = p.getByRole('button', { name: n, exact: true }).filter({ visible: true }); if (await b.count()) { await b.first().click(); await p.waitForTimeout(600) } }
     if (s.prep) await s.prep(h)

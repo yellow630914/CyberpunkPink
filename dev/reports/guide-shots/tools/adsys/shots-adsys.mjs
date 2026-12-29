@@ -30,6 +30,8 @@ const clear = async (h) => {
     if (!hit) return
   }
 }
+// 編輯器：打開種類選單，點一個種類（按鈕字可能帶筆數，例如「事件 1」）
+const edKind = async (h, k) => { await h.click('button.now', 800); await h.p.locator('button').filter({ hasText: new RegExp('^' + k + '\\s*\\d*$') }).filter({ visible: true }).first().click(); await h.wait(1200) }
 const charTab = async (h, tab) => { await h.key('c', 1300); await h.p.getByRole('tab', { name: tab, exact: true }).click(); await h.wait(1000) }
 // 元素框（不捲動）
 const box = (h, fn, arg) => h.p.evaluate(fn, arg)
@@ -178,9 +180,9 @@ export const shots = [
     frames: async (h) => [await box(h, () => { const e = [...document.querySelectorAll('.chainbar')].pop().querySelector('.cs.fallback'); const b = e.getBoundingClientRect(); return { x: b.x - 4, y: b.y - 4, width: b.width + 8, height: b.height + 8 } })],
   },
   {
-    id: 'g_ai-3', save: D30, height: 820, how: '設定→提示詞→文風「編輯」進 AI 工坊（共用的提示詞→硬規則）：左欄任務與分頁、中間編輯區、右邊預覽；截狀態列以下整頁。沒有設定任何 AI 來源，畫面上沒有金鑰或網址',
-    prep: async (h) => { await h.p.goto(h.p.url().split('#')[0] + '#/workshop?cat=shared'); await h.wait(2500) },
-    target: async (h) => { const s = await h.rect('header.status'); return { x: 0, y: s.y + s.height, width: 1280, height: 820 - s.y - s.height } },
+    id: 'g_ai-3', url: '#/workshop', height: 760, how: '標題→AI 工坊→常用任務「寫正文」：左欄文風、常用任務、模型與路由、世界書、進階；中間是寫正文的編輯區（後段自訂、前段自訂、試跑、任務規則）；右欄預覽（一般路由、送出的內容與各段字數）。截狀態列以下到「任務規則」那一行；沒有設定 AI 來源，畫面上沒有金鑰或網址',
+    prep: async (h) => { await h.btn('寫正文', 1500) },
+    target: async (h) => { const s = await h.rect('header.status'); const t = await h.rect({ text: '任務規則', tag: '*', scroll: false }); return { x: 0, y: s.y + s.height, width: 1280, height: t.y + t.height + 14 - s.y - s.height } },
   },
   // ── g_save（存檔、回退與內容篩選）──
   {
@@ -207,19 +209,21 @@ export const shots = [
     target: async (h) => { const r = await h.rect(dlg); return { x: r.x, y: r.y, width: r.width, height: 640 } },
   },
   // ── g_editor（世界編輯器）──
+  // 用 saves/editor-state.json（瀏覽器的 localStorage＋IndexedDB）帶進「我的世界包」：自己新增的 NPC 霓芽、有檢定的事件「停在三點的錶」、
+  // 用 AI 起草（本機轉接、假回覆）放進包的特殊任務「停在三點的錶」。不讀存檔，直接開 #/editor。viewport 760 寬時右欄移到表單下面。
   {
-    id: 'g_editor-1', save: D30, height: 860, how: '標題畫面→世界編輯器，物品→零件，點第一筆「標準晶片-100」：左清單、中間表單、右邊檢查；截狀態列以下整頁',
-    prep: async (h) => { await h.p.goto(h.p.url().split('#')[0] + '#/editor'); await h.wait(2500); await h.p.locator('.we .lv2 button', { hasText: /^物品/ }).first().click(); await h.wait(1200); await h.p.getByText('標準晶片-100', { exact: true }).first().click(); await h.wait(1500) },
-    target: async (h) => { const s = await h.rect('header.status'); return { x: 0, y: s.y + s.height, width: 1280, height: 860 - s.y - s.height } },
+    id: 'g_editor-1', url: '#/editor', state: 'saves/editor-state.json', width: 760, height: 720, how: '世界編輯器（760 寬）：左邊種類選單（固定 NPC）與清單（「這個世界包」裡自己新增的霓芽、底下內建），中間是霓芽的表單（名字、性別、年齡、身分類、職業、勢力、住處、性格、更多欄位）',
+    prep: async (h) => { await edKind(h, '固定 NPC'); await h.p.locator('.lst').getByText('霓芽', { exact: true }).first().click(); await h.wait(1500) },
+    target: async (h) => { const s = await h.rect('header.status'); const f = await box(h, () => { const e = document.querySelector('.c-side').previousElementSibling; const b = e.getBoundingClientRect(); return { b: b.bottom } }); return { x: 0, y: s.y + s.height, width: 760, height: Math.min(f.b + 6, 720) - s.y - s.height } },
   },
   {
-    id: 'g_editor-2', save: D30, how: '世界編輯器頂端：內容／計數器／匯入與匯出，十一類的二級頁籤（標著筆數），與物品底下的種類',
-    prep: async (h) => { await h.p.goto(h.p.url().split('#')[0] + '#/editor'); await h.wait(2500); await h.p.locator('.we .lv2 button', { hasText: /^物品/ }).first().click(); await h.wait(1200) },
-    target: async (h) => { const s = await h.rect('header.status'); const l3 = await h.rect('.we .lv3'); return { x: 0, y: s.y + s.height, width: 1280, height: l3.y + l3.height - s.y - s.height + 4 } },
+    id: 'g_editor-2', url: '#/editor', state: 'saves/editor-state.json', width: 760, height: 900, how: '世界編輯器：點左上的種類鈕打開種類選單：世界、人物、物品、技能、敵人、事件、任務各一排，自己的包有內容的種類標著筆數（固定 NPC 1、事件 1、特殊任務 1），最下面「進階 ▸」',
+    prep: async (h) => { await edKind(h, '特殊任務'); await h.click('button.now', 900) },
+    target: '.kp', pad: 6,
   },
   {
-    id: 'g_editor-3', save: D30, height: 900, how: '世界編輯器，物品→零件→標準晶片-100，右欄：檢查／用在哪／差異三頁，這一件的問題與世界包其他地方的提醒',
-    prep: async (h) => { await h.p.goto(h.p.url().split('#')[0] + '#/editor'); await h.wait(2500); await h.p.locator('.we .lv2 button', { hasText: /^物品/ }).first().click(); await h.wait(1200); await h.p.getByText('標準晶片-100', { exact: true }).first().click(); await h.wait(1500) },
-    target: async (h) => { const r = await h.rect('.cols .c-side'); return { x: r.x - 4, y: r.y - 4, width: r.width + 8, height: Math.min(700, 900 - r.y) } },
+    id: 'g_editor-3', url: '#/editor', state: 'saves/editor-state.json', width: 760, height: 1000, how: '世界編輯器，特殊任務→AI 起草的「停在三點的錶」：按表單右上的「檢查」打開右欄（760 寬時在表單下面），切到「檢查」：系列／檢查／用在哪／差異四頁，這一件的提醒「失敗的結局「找不到零件」沒有任何任務點走得到」',
+    prep: async (h) => { await edKind(h, '特殊任務'); await h.p.locator('.lst').getByText('停在三點的錶', { exact: true }).first().click(); await h.wait(1500); await h.p.locator('.c-edit').getByRole('button', { name: '檢查', exact: true }).click(); await h.wait(900); await box(h, () => document.querySelector('.c-side').scrollIntoView({ block: 'start' })); await h.wait(500); await h.p.locator('.c-side').getByRole('tab', { name: '檢查', exact: true }).click(); await h.wait(900) },
+    target: async (h) => { const r = await box(h, () => { const e = document.querySelector('.c-side'); e.scrollIntoView({ block: 'start' }); const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } }); return { x: r.x - 4, y: r.y - 4, width: r.width + 8, height: Math.min(r.height + 8, 1000 - r.y) } },
   },
 ]

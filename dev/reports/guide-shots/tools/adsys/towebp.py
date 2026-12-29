@@ -1,5 +1,6 @@
 # 用法：python3 towebp.py <out.webp> <h|v> <part.png>...；多張就並排（h）或上下（v）拼起來，間隔 16 px
 import sys, json, os
+MAX = int(os.environ.get('MAXKB', '120')) * 1024  # 每張上限（KB），預設 120
 from PIL import Image
 out, layout, parts = sys.argv[1], sys.argv[2], sys.argv[3:]
 ims = [Image.open(f).convert('RGB') for f in parts]
@@ -21,11 +22,11 @@ q = 90
 while True:
     im.save(out, 'WEBP', quality=q, method=6)
     sz = os.path.getsize(out)
-    if sz <= 120 * 1024 or q <= 30: break
+    if sz <= MAX or q <= 30: break
     q -= 5
-if sz > 120 * 1024:
+if sz > MAX:
     # 還是太大：再縮
-    while sz > 120 * 1024:
+    while sz > MAX:
         im = im.resize((int(im.width * 0.9), int(im.height * 0.9)), Image.LANCZOS)
         im.save(out, 'WEBP', quality=q, method=6); sz = os.path.getsize(out)
 print(json.dumps({'w': im.width, 'h': im.height, 'kb': round(sz / 1024, 1), 'q': q}))
