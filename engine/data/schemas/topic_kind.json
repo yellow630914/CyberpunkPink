@@ -39,7 +39,8 @@
         "label": "side",
         "requiredWhen": {
           "layout": "present"
-        }
+        },
+        "labels": {"attack": "進攻", "defend": "防守"}
       }
     },
     "layout": {
@@ -58,7 +59,8 @@
         },
         "onlyWhen": {
           "scores": "absent"
-        }
+        },
+        "labels": {"street": "街道", "main_two": "兩條幹道", "whitewash": "洗白"}
       }
     },
     "wind": {

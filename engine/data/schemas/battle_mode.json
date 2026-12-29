@@ -43,7 +43,8 @@
       ],
       "x-cpp": {
         "label": "layer",
-        "help": "報告的 timeline 標哪一層"
+        "help": "報告的 timeline 標哪一層",
+        "labels": {"meat": "現實", "net": "內海"}
       }
     },
     "tracks": {
@@ -54,7 +55,8 @@
         "enum": [
           "hp",
           "load"
-        ]
+        ],
+        "x-cpp": {"labels": {"hp": "生命", "load": "感載"}}
       },
       "x-cpp": {
         "label": "tracks",
@@ -70,7 +72,8 @@
       ],
       "x-cpp": {
         "label": "過載之後",
-        "help": "過載之後（感載歸零、疊一層餘韻、還沒倒下）：lose_turn 失去下一個回合（現實）；flash 閃斷，一池資源歸零、不失去回合（內海）"
+        "help": "過載之後（感載歸零、疊一層餘韻、還沒倒下）：lose_turn 失去下一個回合（現實）；flash 閃斷，一池資源歸零、不失去回合（內海）",
+        "labels": {"lose_turn": "跳過一回合", "flash": "閃斷"}
       }
     },
     "afterglow": {
@@ -442,7 +445,8 @@
             "charm"
           ],
           "x-cpp": {
-            "label": "body"
+            "label": "body",
+            "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
           }
         }
       },

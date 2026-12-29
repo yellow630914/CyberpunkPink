@@ -19,7 +19,8 @@
       "description": "規則表只有一筆：default",
       "x-cpp": {
         "label": "id",
-        "order": 0
+        "order": 0,
+        "labels": {"default": "預設"}
       }
     },
     "name": {

@@ -56,7 +56,8 @@
             "neural"
           ],
           "x-cpp": {
-            "label": "type"
+            "label": "type",
+            "labels": {"neural": "神經"}
           }
         }
       },

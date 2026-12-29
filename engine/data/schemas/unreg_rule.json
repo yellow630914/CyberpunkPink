@@ -173,7 +173,8 @@
             "banned"
           ],
           "x-cpp": {
-            "label": "1"
+            "label": "1",
+            "labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}
           }
         },
         "2": {
@@ -186,7 +187,8 @@
             "banned"
           ],
           "x-cpp": {
-            "label": "2"
+            "label": "2",
+            "labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}
           }
         },
         "3": {
@@ -199,7 +201,8 @@
             "banned"
           ],
           "x-cpp": {
-            "label": "3"
+            "label": "3",
+            "labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}
           }
         },
         "4": {
@@ -212,7 +215,8 @@
             "banned"
           ],
           "x-cpp": {
-            "label": "4"
+            "label": "4",
+            "labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}
           }
         }
       },
@@ -266,7 +270,8 @@
                 "weapon",
                 "armor",
                 "cyberware"
-              ]
+              ],
+              "x-cpp": {"labels": {"weapon": "武器", "armor": "護甲", "cyberware": "義體"}}
             },
             "x-cpp": {
               "label": "kinds",
@@ -320,7 +325,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值"}
                 }
               },
               "key": {
@@ -401,7 +407,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值"}
                 }
               },
               "key": {
@@ -482,7 +489,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值"}
                 }
               },
               "key": {
@@ -563,7 +571,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值"}
                 }
               },
               "key": {
@@ -652,7 +661,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值"}
                 }
               },
               "key": {
@@ -742,7 +752,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值", "affinity": "親和"}
                 }
               },
               "key": {
@@ -823,7 +834,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值"}
                 }
               },
               "key": {
@@ -905,7 +917,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值", "affinity": "親和"}
                 }
               },
               "key": {
@@ -987,7 +1000,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值", "affinity": "親和"}
                 }
               },
               "key": {
@@ -1000,7 +1014,8 @@
                   "media"
                 ],
                 "x-cpp": {
-                  "label": "key"
+                  "label": "key",
+                  "labels": {"meat": "現實", "net": "內海", "social": "社交", "media": "媒體"}
                 }
               },
               "amount": {
@@ -1075,7 +1090,8 @@
                 ],
                 "x-cpp": {
                   "label": "put",
-                  "help": "數字寫進零件的 stats 還是 affinity"
+                  "help": "數字寫進零件的 stats 還是 affinity",
+                  "labels": {"stats": "數值", "affinity": "親和"}
                 }
               },
               "key": {
@@ -1088,7 +1104,8 @@
                   "media"
                 ],
                 "x-cpp": {
-                  "label": "key"
+                  "label": "key",
+                  "labels": {"meat": "現實", "net": "內海", "social": "社交", "media": "媒體"}
                 }
               },
               "amount": {
@@ -1311,7 +1328,8 @@
                 "big"
               ],
               "x-cpp": {
-                "label": "size"
+                "label": "size",
+                "labels": {"small": "小", "mid": "中", "big": "大"}
               }
             }
           },

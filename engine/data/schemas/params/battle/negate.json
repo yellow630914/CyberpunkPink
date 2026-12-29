@@ -22,7 +22,8 @@
       ],
       "x-cpp": {
         "label": "什麼時候做",
-        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+        "help": "沒寫是一定做；看前一筆的結果與回合數。",
+        "labels": {"hit": "打中", "miss": "沒打中", "crit": "要害", "downed": "打倒", "overloaded": "打到過載", "ok": "前一個檢定成功", "fail": "前一個檢定失敗", "first_round": "第一回合", "not_first_round": "第一回合以外", "fumble": "大失敗"}
       }
     },
     "odds": {

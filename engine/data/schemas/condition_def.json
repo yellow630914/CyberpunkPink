@@ -223,7 +223,8 @@
       "x-cpp": {
         "label": "帶參數",
         "help": "只有習慣那一列：habit:<傾向標籤>。",
-        "order": 13
+        "order": 13,
+        "labels": {"tendency_tag": "傾向"}
       }
     }
   },

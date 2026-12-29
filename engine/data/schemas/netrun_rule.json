@@ -132,7 +132,8 @@
               "minion",
               "elite",
               "boss"
-            ]
+            ],
+            "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
           },
           "x-cpp": {
             "label": "plain"
@@ -147,7 +148,8 @@
               "minion",
               "elite",
               "boss"
-            ]
+            ],
+            "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
           },
           "x-cpp": {
             "label": "guard"
@@ -162,7 +164,8 @@
               "boss",
               "minion",
               "elite"
-            ]
+            ],
+            "x-cpp": {"labels": {"boss": "首領", "minion": "雜兵", "elite": "菁英"}}
           },
           "x-cpp": {
             "label": "boss"
@@ -177,7 +180,8 @@
               "boss",
               "minion",
               "elite"
-            ]
+            ],
+            "x-cpp": {"labels": {"boss": "首領", "minion": "雜兵", "elite": "菁英"}}
           },
           "x-cpp": {
             "label": "boss_1"
@@ -310,7 +314,8 @@
             "minion",
             "elite",
             "boss"
-          ]
+          ],
+          "x-cpp": {"labels": {"minion": "雜兵", "elite": "菁英", "boss": "首領"}}
         }
       },
       "x-cpp": {

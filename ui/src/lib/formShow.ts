@@ -41,10 +41,17 @@ export function primsOf(f: FormField): string[] {
 /** 打的字換成值：收數字就寫成數字，收是或否就寫成 true、false，其餘是字 */
 export function primFrom(raw: string, prims: readonly string[]): unknown {
   const t = raw.trim()
-  if (prims.includes('boolean') && (t === 'true' || t === 'false')) return t === 'true'
+  if (prims.includes('boolean') && ['true', 'false', '是', '否'].includes(t)) return t === 'true' || t === '是'
   if ((prims.includes('number') || prims.includes('integer')) && t !== '' && Number.isFinite(Number(t))) return Number(t)
   return t
 }
+/** 一格裡的一個值寫成字：是非寫「是、否」（v0.1.9 E2d） */
+export const primText = (v: unknown): string => (v === true ? '是' : v === false ? '否' : String(v))
+/** 開放字彙的名字（欄位表的 extra）：寫在這一格或清單的每一筆 */
+export const spareOf = (f: FormField): Array<{ id: string; name: string }> | undefined => (f.extra ?? f.item?.extra)?.map((o) => ({ id: String(o.value), name: o.label }))
+/** 固定那幾個字的名字：畫面寫名字，打名字或原字都收（狀態選擇子） */
+export const wordIn = (opts: readonly { id: string; name: string }[], v: string): string => opts.find((o) => o.id === v)?.name ?? v
+export const wordOut = (opts: readonly { id: string; name: string }[], t: string): string => opts.find((o) => o.id === t || o.name === t)?.id ?? t
 /** 填好的組直接攤開；底下一開始只有一兩格的不必多按一下 */
 export const isSmallGroup = (f: FormField, layout: FieldLayout | undefined): boolean =>
   f.widget === 'group' && !!f.fields && !!layout && splitFields(f.fields, layout, {}).shown.length <= 2
@@ -73,8 +80,12 @@ export function findMore(more: readonly MoreGroup[], q: string): MoreGroup[] {
 
 export type NameOf = (kinds: readonly string[], id: string) => string | null
 /** 名字對到一個值的物件：那個名字叫什麼 */
-export const keyLabel = (f: FormField, key: string, nameOf: NameOf): string =>
-  f.map?.options?.find((o) => o.value === key)?.label ?? (f.map?.ref ? nameOf(f.map.ref, key) : null) ?? key
+export const keyLabel = (f: FormField, key: string, nameOf: NameOf, value?: unknown): string => {
+  const own = recOf(value).name
+  return f.map?.options?.find((o) => o.value === key)?.label ?? (typeof own === 'string' && own ? own : null) ?? (f.map?.ref ? nameOf(f.map.ref, key) : null) ?? key
+}
+/** 值是什麼看名字的（欄位表的 keys.values）：那一個名字的值那一格 */
+export const valueField = (f: FormField, key: string): FormField => { const v = f.map!.values?.[key]; return v ? { ...f.map!.value, ...v } : f.map!.value }
 /** 只有 至少／最多／剛好 的一組：「20 以上」「10 以下」「5～10」；不是這種是空的 */
 export function rangeText(fields: readonly FormField[], v: Record<string, unknown>, nameOf: NameOf): string {
   const say = (k: string): string => { const f = fields.find((x) => x.key === k); return f && v[k] !== undefined ? valueText(f, v[k], nameOf) : '' }
@@ -91,7 +102,7 @@ function valueText(f: FormField | undefined, v: unknown, nameOf: NameOf): string
   if (typeof v === 'object' && f?.fields?.length && f.fields.every((x) => RANGE.includes(x.key))) return rangeText(f.fields, recOf(v), nameOf)
   if (typeof v === 'object') return f ? [cardHead(f, v, nameOf)].flatMap((h) => [h.title, ...h.notes]).filter(Boolean).join(' ') : ''
   if (typeof v === 'boolean') return v ? '是' : '否'
-  const opt = (f?.options ?? f?.item?.options)?.find((o) => o.value === v)?.label
+  const opt = (f?.options ?? f?.item?.options ?? f?.extra ?? f?.item?.extra)?.find((o) => o.value === v)?.label
   return opt ?? (f?.ref ? nameOf(f.ref, String(v)) : null) ?? String(v)
 }
 /** 收著的一列寫的重點（例：體格 10・反應 9…） */
@@ -99,7 +110,7 @@ export function summaryOf(f: FormField, value: unknown, nameOf: NameOf): string 
   const MAX = 6
   if (f.map) {
     const all = Object.entries(recOf(value))
-    const parts = all.slice(0, MAX).map(([k, v]) => `${keyLabel(f, k, nameOf)} ${valueText(f.map!.value, v, nameOf)}`.trim())
+    const parts = all.slice(0, MAX).map(([k, v]) => `${keyLabel(f, k, nameOf, v)} ${valueText(valueField(f, k), v, nameOf)}`.trim())
     return parts.join('・') + (all.length > MAX ? `…共 ${all.length} 項` : '')
   }
   if (Array.isArray(value) && f.node.maxItems !== 2) {
@@ -125,7 +136,7 @@ export function cardHead(item: FormField, value: unknown, nameOf: NameOf): { tit
   }
   if (!title) {
     used = fields.find((f) => f.widget === 'text' && text(v[f.key]))?.key ?? used
-    if (used) title ||= text(v[used])
+    if (used) title ||= valueText(byKey.get(used), v[used], nameOf)
   }
   const notes: string[] = []
   for (const f of fields) {

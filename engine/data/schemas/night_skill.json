@@ -1196,7 +1196,8 @@
                   "skill",
                   "item",
                   "switch"
-                ]
+                ],
+                "x-cpp": {"labels": {"dominate": "主導", "yield": "順從", "tease": "挑逗", "restrain": "束縛", "talk": "說話", "skill": "技能", "item": "道具", "switch": "換手"}}
               },
               "x-cpp": {
                 "label": "開著時不能做的行動"
@@ -1476,7 +1477,8 @@
                     "init_extreme",
                     "watched",
                     "style_match"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"bind_link": "綁定連結", "contract_partner": "對象是契約人", "init_extreme": "開場就到極限", "watched": "有人在看", "style_match": "風格相合"}}
                 },
                 "x-cpp": {
                   "label": "條件",

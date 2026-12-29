@@ -65,7 +65,8 @@
             "charm"
           ],
           "x-cpp": {
-            "label": "attr"
+            "label": "attr",
+            "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
           }
         },
         "skill": {

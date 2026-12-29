@@ -576,7 +576,8 @@
       ],
       "x-cpp": {
         "label": "home_surgery_max",
-        "help": "在家的診療室自己動刀最高做到哪一級侵入度（家園有裝才看；DOWNTIME 7.4：一般以下，也就是 surface、light、invasive）；診所不限"
+        "help": "在家的診療室自己動刀最高做到哪一級侵入度（家園有裝才看；DOWNTIME 7.4：一般以下，也就是 surface、light、invasive）；診所不限",
+        "labels": {"surface": "表面", "light": "輕", "invasive": "侵入", "heavy": "重", "extreme": "極限"}
       }
     }
   },

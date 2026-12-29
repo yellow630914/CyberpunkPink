@@ -334,7 +334,8 @@
                   "type": "string",
                   "const": "grade",
                   "x-cpp": {
-                    "label": "照等級"
+                    "label": "照等級",
+                    "labels": {"grade": "照級數"}
                   }
                 },
                 {

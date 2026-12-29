@@ -59,7 +59,8 @@
             "chores"
           ],
           "x-cpp": {
-            "label": "key"
+            "label": "key",
+            "labels": {"comfort": "舒適", "watch": "看守", "fed": "伙食", "guard": "護衛", "shop": "看店", "chores": "家務"}
           }
         },
         "value": {
@@ -147,7 +148,8 @@
       ],
       "x-cpp": {
         "label": "要什麼家具功能",
-        "help": "要什麼家具功能（廚房組 kitchen、充電座 charger）"
+        "help": "要什麼家具功能（廚房組 kitchen、充電座 charger）",
+        "labels": {"bed": "床", "workbench": "工作台", "surgery": "手術台", "netpod": "潛艙", "stream": "直播間", "storage": "倉庫", "safe": "保險櫃", "restraint": "拘束架", "mechrack": "機甲架", "kitchen": "廚房", "seat": "座位", "decor": "擺設", "charger": "充電座", "tank": "養護槽"}
       }
     },
     "wage_range": {

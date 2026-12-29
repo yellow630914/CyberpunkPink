@@ -67,7 +67,8 @@
         "next_hit"
       ],
       "x-cpp": {
-        "label": "until"
+        "label": "until",
+        "labels": {"own_turn_end": "自己的回合結束", "own_turn_start": "自己的回合開始", "source_turn_start": "施放者的回合開始", "source_turn_end": "施放者的回合結束", "battle_end": "戰鬥結束", "next_overload": "下一次過載", "next_attack": "下一次攻擊", "next_hit_taken": "下一次被打中", "next_attacked": "下一次被攻擊", "next_hit": "下一次打中"}
       }
     },
     "turns": {
@@ -90,7 +91,8 @@
       ],
       "x-cpp": {
         "label": "種類",
-        "help": "種類：control（控制：首領有控制保護）、debuff、buff、wound（重創的輕的那一級）、mark"
+        "help": "種類：control（控制：首領有控制保護）、debuff、buff、wound（重創的輕的那一級）、mark",
+        "labels": {"control": "控制", "debuff": "減益", "buff": "增益", "wound": "傷勢", "mark": "標記"}
       }
     },
     "mods": {
@@ -284,7 +286,8 @@
             "charm"
           ],
           "x-cpp": {
-            "label": "屬性"
+            "label": "屬性",
+            "labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}
           }
         },
         "skill": {

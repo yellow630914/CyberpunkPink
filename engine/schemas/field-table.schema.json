@@ -126,12 +126,24 @@
           "description": "名字對到一個值的物件（additionalProperties 是一格）的名字怎麼來：ref 是哪幾種內容的 id，labels 是固定的幾個名字與中文。只給表單選用，不多擋",
           "properties": {
             "ref": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }] },
-            "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+            "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+            "values": {
+              "type": "object",
+              "description": "值是什麼看名字的：名字 → 那個值引用哪一種（ref）、有哪些已知的字（extra）",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "ref": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }] },
+                  "extra": { "type": "object", "additionalProperties": { "type": "string" } }
+                },
+                "additionalProperties": false
+              }
+            }
           },
           "additionalProperties": false
         },
         "check": { "enum": ["tuple", "object"], "description": "這一格是檢定：表單給基本功、屬性、難度三格。tuple 是 [基本功, 屬性, 難度]，object 是 { skill, attr, dc }" },
-        "extra": { "type": "object", "additionalProperties": { "type": "string" }, "description": "配 ref：不在內容裡也可以寫的值與名字（例：沒有勢力的 none）；選單列得出來，不算查不到" },
+        "extra": { "type": "object", "additionalProperties": { "type": "string" }, "description": "配 ref：不在內容裡也可以寫的值與名字（例：沒有勢力的 none）；選單列得出來，不算查不到。不配 ref（寫字的格子）：已知的字與名字，沒列的照收、照原字顯示" },
         "cond": { "enum": ["story", "one", "list", "either", "flags", "gate"], "description": "這一格是條件：表單先選種類再填格子。one 一個條件、list 一串、either 一個或一串；flags、gate 另收 { flags, flags_any, flags_none }，gate 再收 relation_event。用 cpp:requires 的不寫（照 dialect）" },
         "late": { "enum": [true], "description": "配 lenient：validate 沒擋，但載入之後還會查，寫錯那一筆照樣進不了遊戲；表單不標「只提醒」" }
       },

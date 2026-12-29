@@ -170,7 +170,8 @@
                     "afternoon",
                     "prime",
                     "late"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "晚間", "late": "深夜"}}
                 },
                 "minItems": 1,
                 "x-cpp": {
@@ -240,7 +241,8 @@
                 "afternoon",
                 "prime",
                 "late"
-              ]
+              ],
+              "x-cpp": {"labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "晚間", "late": "深夜"}}
             },
             "minItems": 1,
             "x-cpp": {

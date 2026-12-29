@@ -374,7 +374,8 @@
             "down"
           ],
           "x-cpp": {
-            "label": "streamer"
+            "label": "streamer",
+            "labels": {"up": "進位", "down": "捨去"}
           }
         },
         "idol": {
@@ -385,7 +386,8 @@
             "down"
           ],
           "x-cpp": {
-            "label": "idol"
+            "label": "idol",
+            "labels": {"up": "進位", "down": "捨去"}
           }
         },
         "socialite": {
@@ -396,7 +398,8 @@
             "down"
           ],
           "x-cpp": {
-            "label": "socialite"
+            "label": "socialite",
+            "labels": {"up": "進位", "down": "捨去"}
           }
         },
         "fixer": {
@@ -407,7 +410,8 @@
             "down"
           ],
           "x-cpp": {
-            "label": "fixer"
+            "label": "fixer",
+            "labels": {"up": "進位", "down": "捨去"}
           }
         }
       },
@@ -951,7 +955,8 @@
                   "chase"
                 ],
                 "x-cpp": {
-                  "label": "do"
+                  "label": "do",
+                  "labels": {"release": "發布", "deny": "否認", "mute": "消音", "counter": "反擊", "lawyer": "律師函", "takedown": "下架", "chase": "追擊"}
                 }
               },
               "when": {

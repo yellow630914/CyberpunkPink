@@ -349,7 +349,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}}
       },
       "x-cpp": {
         "label": "題材標籤",

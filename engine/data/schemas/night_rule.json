@@ -71,7 +71,8 @@
             "costume"
           ],
           "x-cpp": {
-            "label": "relation"
+            "label": "relation",
+            "labels": {"relation": "關係", "sense": "感官", "body": "身體", "costume": "衣著"}
           }
         },
         "sense": {
@@ -84,7 +85,8 @@
             "costume"
           ],
           "x-cpp": {
-            "label": "sense"
+            "label": "sense",
+            "labels": {"sense": "感官", "relation": "關係", "body": "身體", "costume": "衣著"}
           }
         },
         "body": {
@@ -97,7 +99,8 @@
             "costume"
           ],
           "x-cpp": {
-            "label": "body"
+            "label": "body",
+            "labels": {"body": "身體", "relation": "關係", "sense": "感官", "costume": "衣著"}
           }
         },
         "costume": {
@@ -110,7 +113,8 @@
             "body"
           ],
           "x-cpp": {
-            "label": "costume"
+            "label": "costume",
+            "labels": {"costume": "衣著", "relation": "關係", "sense": "感官", "body": "身體"}
           }
         }
       },

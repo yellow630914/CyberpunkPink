@@ -14,6 +14,18 @@
       "npc_life": 0.5,
       "lead": 0
     },
+    "trigger_names": {
+      "enter_block": "走進一塊街區",
+      "walk": "在街區裡走動",
+      "enter_bridge": "走進橋接區",
+      "enter_facility": "走進一間店或設施",
+      "transit_stop": "公共交通停一站",
+      "auction_done": "拍賣會結束",
+      "cam_found_chance": "走進夾著攝影臂的地方",
+      "sleep_out": "露宿醒來",
+      "npc_life": "固定人物的日子",
+      "lead": "走到線索那一格"
+    },
     "cooldown_hours": 2,
     "repeat_days": 3,
     "daily_cap": 5,
@@ -26,6 +38,11 @@
       "transit_wait": 0.08,
       "transit_stop": 0.1,
       "transit_taxi": 0.15
+    },
+    "trigger_names": {
+      "transit_wait": "在月台等車",
+      "transit_stop": "公共交通停一站",
+      "transit_taxi": "搭計程車出發或抵達"
     },
     "time_mult": {
       "rush": 1.4,
@@ -44,6 +61,11 @@
       "open": 0.1,
       "rest": 0.2
     },
+    "trigger_names": {
+      "enter_floor": "進到要地或內海的一層",
+      "open": "開鎖或搜東西",
+      "rest": "休息醒來"
+    },
     "cooldown_hours": 1,
     "repeat_days": 7
   },
@@ -58,6 +80,14 @@
       "deep_sea": 1,
       "wall": 1
     },
+    "trigger_names": {
+      "enter_floor": "進到要地或內海的一層",
+      "open": "開鎖或搜東西",
+      "login": "登入內海",
+      "logout": "登出內海",
+      "deep_sea": "在深海進到一片海域",
+      "wall": "第一次穿過牆"
+    },
     "cooldown_hours": 1,
     "repeat_days": 3
   },
@@ -68,6 +98,11 @@
       "stage": 0.3,
       "pressure": 0.15,
       "trace": 1
+    },
+    "trigger_names": {
+      "stage": "委託的一個階段開始",
+      "pressure": "壓力條過 60",
+      "trace": "追蹤度過 30、60、90"
     },
     "events_as": {
       "pressure": "stage"
@@ -90,6 +125,17 @@
       "negotiate": 1,
       "home": 0.1,
       "daily": 0.1
+    },
+    "trigger_names": {
+      "order": "收到一條契約指令",
+      "holder_order": "持約人叫你做事",
+      "released": "解約之後",
+      "overdue": "指令過了期限",
+      "rule": "碰到契約的規矩",
+      "ask_order": "主動要指令",
+      "negotiate": "談契約",
+      "home": "回到據點",
+      "daily": "每天早上"
     },
     "priority": 2,
     "daily_roll": {
@@ -130,6 +176,14 @@
       "bill_recovery": 0,
       "npc_life": 0.5
     },
+    "trigger_names": {
+      "home": "回到據點",
+      "rest": "休息醒來",
+      "weekly": "每週結帳後",
+      "shop_trouble": "店面營收大失敗",
+      "bill_recovery": "帳單欠滿四週",
+      "npc_life": "固定人物的日子"
+    },
     "priority": 3,
     "cooldown_hours": 6,
     "repeat_days": 7,
@@ -155,6 +209,21 @@
       "daily": 0.1,
       "weekly": 1
     },
+    "trigger_names": {
+      "arena_result": "擂台打完",
+      "foe_sunk": "對手沉溺倒下",
+      "impulse": "沉溺每週的衝動",
+      "enter_block": "走進一塊街區",
+      "walk": "在街區裡走動",
+      "enter_bridge": "走進橋接區",
+      "enter_facility": "走進一間店或設施",
+      "transit_stop": "公共交通停一站",
+      "work": "打工做完一班",
+      "home": "回到據點",
+      "rest": "休息醒來",
+      "daily": "每天早上",
+      "weekly": "每週結帳後"
+    },
     "cooldown_hours": 4,
     "repeat_days": 5
   },
@@ -175,6 +244,20 @@
       "walk": 0.03,
       "enter_facility": 0.04
     },
+    "trigger_names": {
+      "login": "登入內海",
+      "enter_floor": "進到要地或內海的一層",
+      "rest": "休息醒來",
+      "kiss_choose": "妖精的吻替你做決定",
+      "colony": "走進 AI 的群落",
+      "evergleam_rest": "在永晝園留一會兒",
+      "colony_ai": "在渡口找流竄 AI 搭話",
+      "colony_stall": "在渡口看攤子",
+      "daily": "每天早上",
+      "enter_block": "走進一塊街區",
+      "walk": "在街區裡走動",
+      "enter_facility": "走進一間店或設施"
+    },
     "cooldown_hours": 24,
     "daily_cap": 1,
     "lost": "defer"
@@ -186,6 +269,10 @@
       "live_mid": 0.35,
       "live_secret": 1
     },
+    "trigger_names": {
+      "live_mid": "直播到一半",
+      "live_secret": "偷播開始"
+    },
     "repeat_days": 3
   },
   {
@@ -194,6 +281,10 @@
     "triggers": {
       "episode": 0.2,
       "channel_week": 0.3
+    },
+    "trigger_names": {
+      "episode": "頻道播出一集",
+      "channel_week": "頻道每週結算"
     }
   },
   {
@@ -201,6 +292,9 @@
     "name": "打工事件",
     "triggers": {
       "work": 0.15
+    },
+    "trigger_names": {
+      "work": "打工做完一班"
     },
     "repeat_days": 3
   },
@@ -212,6 +306,11 @@
       "transit_stop": 0.05,
       "stage": 0.01
     },
+    "trigger_names": {
+      "walk": "在街區裡走動",
+      "transit_stop": "公共交通停一站",
+      "stage": "委託的一個階段開始"
+    },
     "cooldown_hours": 72,
     "daily_cap": 1,
     "lost": "drop"
@@ -222,6 +321,10 @@
     "triggers": {
       "body_change": 0.5,
       "bodywork_day": 0.3
+    },
+    "trigger_names": {
+      "body_change": "身體療程長一級",
+      "bodywork_day": "療程中的每一天"
     },
     "repeat_days": 1,
     "daily_cap": 2,

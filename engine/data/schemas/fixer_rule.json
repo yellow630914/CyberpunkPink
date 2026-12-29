@@ -454,7 +454,8 @@
             "pattern": "\\S",
             "enum": [
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"core": "核心"}}
           },
           "x-cpp": {
             "label": "1"
@@ -470,7 +471,8 @@
               "staff",
               "control",
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"guest": "訪客層", "staff": "員工層", "control": "控制層", "core": "核心"}}
           },
           "x-cpp": {
             "label": "2"
@@ -486,7 +488,8 @@
               "staff",
               "control",
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"guest": "訪客層", "staff": "員工層", "control": "控制層", "core": "核心"}}
           },
           "x-cpp": {
             "label": "3"
@@ -502,7 +505,8 @@
               "staff",
               "control",
               "core"
-            ]
+            ],
+            "x-cpp": {"labels": {"guest": "訪客層", "staff": "員工層", "control": "控制層", "core": "核心"}}
           },
           "x-cpp": {
             "label": "4"

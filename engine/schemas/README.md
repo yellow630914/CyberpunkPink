@@ -58,7 +58,7 @@
 | `label`、`help` | 表單上的名字與一句說明 |
 | `widget` | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件）。沒寫照格式推（型別先拿掉 `null`；有 `null` 的表單另外標「可以清成 null」）：`cpp:effects`→effects、`cpp:requires`→requires、`cpp:text`→longtext、有 `ref` 的陣列→list、字串的陣列→tags、有 `ref`→ref、`enum`→enum、`oneOf` 或多種型別→json、布林→toggle、數字→number、字串→text、有 `properties` 的物件→group、只有 `null`→json |
 | `ref` | 值是哪一個（或哪幾個）種類的 id；一致性測試會查這些種類存在 |
-| `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡） |
+| `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡）；內建的每一個值都要有名字，`true`／`false`／`null` 沒寫就是 是／否／沒有（v0.1.9 E2d） |
 | `readonly` | 唯讀（Q3 的 (a)：規則表裡的數字欄）。底下的欄位跟著唯讀 |
 | `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位：**寫原因**。一致性測試的 (d)、(e)、(g)、(h) 略過它與它底下的每一格 |
 | `editorRequired` | 布林。**只在編輯器要求必填**：這一欄列在同一格的 `required`（表單標必填），但 `validate` 不擋沒寫的（遊戲照樣收）。一致性測試的 (d) 拿掉它時不和 `validate` 比（(e)、(g)、(h) 照跑）；`checkEntry` 沒寫它不算錯，給了 `CheckOptions.soft` 就放進去，世界編輯器報成提醒。只寫在物件的欄位上，而且那一欄要列在 `required`。用在每一種內容的名稱（M7-names）；`validate` 本來就擋的欄位不用寫 |
@@ -67,8 +67,8 @@
 | `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
 | `onlyWhen` | **只在條件成立時寫**：不成立時寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」就兩個都寫同一個條件 |
 | `layout` | 這一格物件底下的欄位哪些常用、其餘怎麼分組（只寫在有 `properties` 的那一格），見下面「分層」 |
-| `keys` | 名字對到一個值的物件（`additionalProperties` 是一格；例：基本功、行情）的名字怎麼來：`{ "ref": "skill" }` 是那一種內容的 id，`{ "labels": { "food": "食物" } }` 是固定的幾個名字。只給表單選名字、寫中文（`FormField.map`），不多擋；不寫就自己打名字（v0.1.9 E2b） |
-| `extra` | 配 `ref`：不在內容裡也可以寫的值與名字（`{ "none": "沒有勢力" }`）；選單列得出來，「用在哪」不算查不到（v0.1.9 E2c） |
+| `keys` | 名字對到一個值的物件（`additionalProperties` 是一格；例：基本功、行情）的名字怎麼來：`{ "ref": "skill" }` 是那一種內容的 id，`{ "labels": { "food": "食物" } }` 是固定的幾個名字。只給表單選名字、寫中文（`FormField.map`），不多擋；不寫就自己打名字（v0.1.9 E2b）。值是什麼看名字的（事件的 `where`）再寫 `values`：`{ "block": { "ref": "block" }, "layer": { "extra": { "meat": "現實" } } }`（v0.1.9 E2d） |
+| `extra` | 配 `ref`：不在內容裡也可以寫的值與名字（`{ "none": "沒有勢力" }`）；選單列得出來，「用在哪」不算查不到（v0.1.9 E2c）。不配 `ref`、寫在寫字的格子（清單寫在 `items`）：沒有固定清單的字裡，已知的那幾個與名字；沒列的字照收、照原字顯示，不算查不到（v0.1.9 E2d） |
 | `cond` | 這一格是條件，表單先選種類再填格子（`FormField.cond`；讀寫用 `readConds`、`addCond`、`putCond`、`dropCond`、`joinConds`、`flipCond`，種類用 `condKinds`）：`one` 一個條件、`list` 一串、`either` 一個或一串，`flags` 另收 `{ flags, flags_any, flags_none }`，`gate`（親密度門檻）再多收字串 `relation_event`。用 `cpp:requires` 的不寫，照 `dialect`（v0.1.9 E2c） |
 | `check` | 這一格是檢定，表單給基本功、屬性、難度三格（`FormField.check`；讀寫用 `readCheck`、`writeCheck`）：`tuple` 是 `[基本功, 屬性, 難度]`、`[基本功, 難度]`（要配 `type: array`），`object` 是 `{ skill, attr, dc, … }`（要有這三個欄位） |
 | `late` | `true`，要配 `lenient`：`validate` 沒擋，但是內容全部載入之後還會查、寫錯那一筆進不了遊戲；表單不標「只提醒」 |

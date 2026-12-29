@@ -607,7 +607,8 @@
                 "enum": [
                   "wall",
                   "node"
-                ]
+                ],
+                "x-cpp": {"labels": {"wall": "牆", "node": "節點"}}
               }
             },
             "cover_mult": {
@@ -894,7 +895,8 @@
                 "enum": [
                   "wall",
                   "node"
-                ]
+                ],
+                "x-cpp": {"labels": {"wall": "牆", "node": "節點"}}
               }
             },
             "cover_mult": {
@@ -1402,7 +1404,8 @@
             "enum": [
               "wall",
               "node"
-            ]
+            ],
+            "x-cpp": {"labels": {"wall": "牆", "node": "節點"}}
           }
         },
         "cover_mult": {

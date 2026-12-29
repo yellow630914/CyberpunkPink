@@ -283,7 +283,8 @@
         "cash"
       ],
       "x-cpp": {
-        "label": "收入進哪一種錢"
+        "label": "收入進哪一種錢",
+        "labels": {"cred": "信用點", "cash": "現金"}
       }
     },
     "order": {

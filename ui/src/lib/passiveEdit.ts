@@ -1,5 +1,6 @@
 import type { FormField } from '@engine/src'
-import { ATTR_IDS, MOD_KINDS, PASSIVE_KEYS, PASSIVE_LAYERS, PASSIVE_TRACKS } from '@engine/src'
+import { ATTR_IDS, MOD_KINDS, PASSIVE_KEYS, PASSIVE_LAYERS, PASSIVE_TRACKS, STAT_NAMES, modName } from '@engine/src'
+import { FIELD_TABLES } from '@engine/data/schemas'
 
 /**
  * 被動效果（特質、義體、藥……的 effects）的表單整理（M7-perk-stats；dev/adr/0041；core/rules/passive.ts）。
@@ -16,6 +17,20 @@ export const LAYER_NAME: Record<string, string> = { meat: '只在現實', net: '
 export const TRACK_NAME: Record<string, string> = { hp: '生命', load: '感載', sink: '沉溺', afterglow: '餘韻' }
 export const ATTRS: readonly string[] = ATTR_IDS
 export const MODS: readonly string[] = MOD_KINDS
+/** 選單：代號與名字（v0.1.9 E2d；名字是引擎的表，情境標籤用特質欄位表的那一份） */
+const named = (ids: readonly string[], name: (id: string) => string) => ids.map((id) => ({ id, name: name(id) }))
+const ATTR_LABELS = FIELD_TABLES.district!.properties!.mods!.properties!.checks!.items!.properties!.attrs!.items!['x-cpp']!.labels!
+export const ATTR_OPTS = named(ATTR_IDS, (a) => ATTR_LABELS[a] ?? a)
+export const MOD_OPTS = named(MOD_KINDS, modName)
+export const STAT_OPTS = Object.entries(STAT_NAMES).map(([id, name]) => ({ id, name }))
+const listOf = (label: string, more: Partial<FormField>): FormField => {
+  const node = { type: 'array', items: { type: 'string' } } as FormField['node']
+  const base = { path: label, required: false, readonly: false, order: 0 }
+  return { ...base, key: label, label, widget: 'tags', node, item: { ...base, key: '[]', label, widget: 'text', node: node.items!, ...more } }
+}
+export const SKILL_FIELD = listOf('基本功', { ref: ['skill'] })
+export const ATTR_FIELD = listOf('屬性', { extra: ATTR_OPTS.map((o) => ({ value: o.id, label: o.name })) })
+export const TAG_FIELD = listOf('情境標籤', { extra: Object.entries(FIELD_TABLES.perk!.properties!.checks!.properties!.tags!.items!['x-cpp']!.extra ?? {}).map(([value, label]) => ({ value, label })) })
 export const LAYERS: readonly string[] = PASSIVE_LAYERS
 export const TRACKS: readonly string[] = PASSIVE_TRACKS
 

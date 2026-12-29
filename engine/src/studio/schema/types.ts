@@ -101,6 +101,8 @@ export type CondForm = (typeof COND_FORMS)[number]
 export interface MapKeys {
   ref?: string | string[]
   labels?: Record<string, string>
+  /** 值是什麼看名字的（事件的 where：block 的值是街區、layer 的值是現實或內海）：名字 → 那個值引用哪一種、有哪些已知的字 */
+  values?: Record<string, { ref?: string | string[]; extra?: Record<string, string> }>
 }
 
 /** 欄位的 x-cpp。 */
@@ -112,7 +114,10 @@ export interface FieldMeta {
   widget?: Widget
   /** 引用哪一個或哪幾個內容種類（值是那一種的 id） */
   ref?: string | string[]
-  /** 配 ref：不在內容裡也可以寫的值與名字（例：沒有勢力的 none、沒有自己那筆勢力的牌子）；選單列得出來，不算查不到 */
+  /**
+   * 配 ref：不在內容裡也可以寫的值與名字（例：沒有勢力的 none、沒有自己那筆勢力的牌子）；選單列得出來，不算查不到。
+   * 不配 ref（寫字的格子或它的 items；v0.1.9 E2d）：沒有固定清單的字裡，已知的那幾個與名字；沒列的字照收、照原字顯示。
+   */
   extra?: Record<string, string>
   /** enum 每個值的中文名（鍵是值的字串） */
   labels?: Record<string, string>

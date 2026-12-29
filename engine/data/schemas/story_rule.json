@@ -63,7 +63,8 @@
               "legend"
             ],
             "x-cpp": {
-              "label": "line"
+              "label": "line",
+              "labels": {"origin": "出身", "path": "路數", "fixer": "中間人", "partner": "夥伴", "rogue": "流竄", "faction": "勢力", "other": "其他", "bond": "羈絆", "legend": "傳說"}
             }
           },
           "name": {

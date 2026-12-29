@@ -11,7 +11,8 @@
       "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
       "x-cpp": {
         "label": "落在誰身上",
-        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。",
+        "extra": {"target": "目標", "self": "自己", "allies": "全體隊友（含自己）", "others": "其他隊友", "adjacent": "相鄰的隊友", "near": "自己與相鄰的隊友", "foes": "全體敵人", "foes_bridged": "有橋的敵人", "foe_overlays": "敵方的每一台重疊物", "foe_overlay": "敵方的一台重疊物", "slot": "選的那一格", "area": "選的那一塊", "attacker": "打過來的人", "victim": "被打的人"}
       }
     },
     "if": {
@@ -30,7 +31,8 @@
       ],
       "x-cpp": {
         "label": "什麼時候做",
-        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+        "help": "沒寫是一定做；看前一筆的結果與回合數。",
+        "labels": {"hit": "打中", "miss": "沒打中", "crit": "要害", "downed": "打倒", "overloaded": "打到過載", "ok": "前一個檢定成功", "fail": "前一個檢定失敗", "first_round": "第一回合", "not_first_round": "第一回合以外", "fumble": "大失敗"}
       }
     },
     "which": {
@@ -41,7 +43,8 @@
         "all"
       ],
       "x-cpp": {
-        "label": "哪些"
+        "label": "哪些",
+        "labels": {"target": "被選的那一台", "same_slot": "同一格的", "all": "全部"}
       }
     },
     "max": {
@@ -60,7 +63,8 @@
         "battle_end"
       ],
       "x-cpp": {
-        "label": "到什麼時候"
+        "label": "到什麼時候",
+        "labels": {"own_turn_start": "自己的回合開始", "battle_end": "戰鬥結束"}
       }
     }
   },

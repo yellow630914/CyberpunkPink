@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { FieldLayout, FormField, PathKey } from '@engine/src'
-import { blankField, blankItem, isFilled, keepEnding, layoutFor, pathText, readCheck, readConds, whenHolds } from '@engine/src'
+import { blankField, blankItem, isFilled, keepEnding, layoutFor, pathText, readCheck, readConds, triggerName, whenHolds } from '@engine/src'
 import Hint from '../Hint.vue'
 import CheckRow from './CheckRow.vue'
 import CondList from './CondList.vue'
@@ -24,7 +24,8 @@ import { isGrantField, isPassiveField } from '../../lib/passiveEdit'
 import { SELECTOR_KEYS } from '../../lib/statusTags'
 import { NOTE_NOT_SENT, OVER_NOTE, descCountOf } from '../../lib/descView'
 import { condsText } from '../../lib/condKinds'
-import { isBig, isNarrowGroup, isPlain, isSmallGroup, isUnder, primsOf, recOf, summaryOf } from '../../lib/formShow'
+import { localRefs } from '../../lib/localRefs'
+import { isBig, isNarrowGroup, isPlain, isSmallGroup, isUnder, primsOf, recOf, spareOf, summaryOf, wordIn, wordOut } from '../../lib/formShow'
 
 /**
  * 表單的一格（照引擎 formModel 的 FormField 畫）。只編排：寫值走 store.setField，條件、必填、唯讀、哪些先看到都用引擎算好的。
@@ -53,9 +54,9 @@ const descCount = computed(() => {
   return descCountOf(f.value, props.value, df)
 })
 const isNull = computed(() => props.value === null)
-const tagText = computed(() => arr.value.map(String).join('、'))
+const tagText = computed(() => arr.value.map((x) => word(String(x))).join('、'))
 function setNumber(raw: string): void { set(raw === '' ? undefined : Number(raw)) }
-function setTags(raw: string): void { set(raw.split(/[,，、\n]/).map(x => x.trim()).filter(Boolean)) }
+function setTags(raw: string): void { set(raw.split(/[,，、\n]/).map(x => wordOut(words.value, x.trim())).filter(Boolean)) }
 function setEnum(raw: string): void { const o = f.value.options?.find(x => String(x.value) === raw); set(raw === '' ? undefined : o ? o.value : raw) }
 /** 空白值是引擎的 blankField（欄位表的 default、下限、必填的子欄位、條件必填；M7-engine-followups 第 4 項）；沒有欄位表（不該發生）就不動 */
 function blank(field: FormField, notNull = false): unknown { return ed.table ? blankField(ed.table, field, notNull ? { notNull } : {}) : undefined }
@@ -66,14 +67,15 @@ function setList(next: unknown[]): void { set(ed.kind === 'quest' && props.at.le
 /** 狀態選擇子的欄位（status_kind、other_status_kind、kinds）：下拉列種類與「這個世界的狀態裡出現過的記號」（GDD1-2 (a)）；寫別的字照樣收，只是下拉不列 */
 const isSelector = computed(() => SELECTOR_KEYS.includes(f.value.key) && (f.value.widget === 'tags' || f.value.widget === 'text'))
 const selListId = computed(() => `sl-${pathStr.value}`)
-/** 事件的觸發點：選的那個範圍收哪幾個，按一下就放進去、再按拿掉 */
-const picks = computed<string[]>(() => (f.value.key === 'triggers' && f.value.widget === 'tags' && typeof props.parent.scope === 'string' ? Object.keys(recOf(ed.entryOf(['event_scope'], props.parent.scope)?.triggers)) : []))
+/** 選擇子的種類顯示中文名；記號（tag:<字>）是世界自己取的，照原字 */
+const words = computed(() => (isSelector.value ? ed.selectorOptions.filter((o) => !o.value.startsWith('tag:')).map((o) => ({ id: o.value, name: o.label })) : []))
+const word = (v: string): string => wordIn(words.value, v)
+/** 事件的觸發點：選的那個範圍收哪幾個，按一下就放進去、再按拿掉；名字寫在那個範圍的 trigger_names */
+const scope = computed(() => (f.value.key === 'triggers' && f.value.widget === 'tags' && typeof props.parent.scope === 'string' ? ed.entryOf(['event_scope'], props.parent.scope) ?? undefined : undefined))
+const picks = computed<string[]>(() => Object.keys(recOf(scope.value?.triggers)))
 function flip(t: string): void { set(arr.value.includes(t) ? arr.value.filter(x => x !== t) : [...arr.value, t]) }
-/** 設施寫的是那個街區裡的編號（F1）：列出那個街區有哪些 */
-const facilities = computed(() => {
-  if (f.value.key !== 'facility' || f.value.widget !== 'text' || typeof props.parent.block !== 'string') return null
-  return Object.entries(recOf(ed.entryOf(['block'], props.parent.block)?.facilities)).map(([k, v]) => ({ id: k, name: String(recOf(v).name ?? k) }))
-})
+/** 寫的是別處自己取的編號（那個街區的設施、那張地圖的圖、這件委託的連動）：列出有哪些、叫什麼 */
+const local = computed(() => localRefs(f.value, props.parent, ed.kind, ed.draft, ed.entryOf))
 /** 結束這條線：不結束、唯一的結局、或這條線自己的哪一個結局 */
 const endings = computed(() => (ed.kind === 'quest' && f.value.key === 'complete' && f.value.widget === 'json'
   ? (Array.isArray(ed.draft?.endings) ? ed.draft.endings : []).map(recOf).filter((e) => typeof e.id === 'string').map((e) => ({ id: String(e.id), name: String(e.title || e.id) })) : null))
@@ -138,7 +140,9 @@ const leaf = computed(() => !(isCond.value || f.value.widget === 'group' || f.va
 const problems = computed(() => (leaf.value ? ed.selfProblems.filter((p) => isUnder(props.at, p.at ?? p.path)) : ed.problemsAt(pathStr.value)))
 const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6}$/.test(props.value))
 /** 不在內容裡也可以寫的（沒有勢力、沒有自己那筆勢力的牌子） */
-const spare = computed(() => f.value.extra?.map((o) => ({ id: String(o.value), name: o.label })))
+const spare = computed(() => { const own = spareOf(f.value); return own || local.value ? [...(local.value ?? []), ...(own ?? [])] : undefined })
+/** 一串字裡有引用、或有已知的字：一格一個，顯示名字 */
+const namedTags = computed(() => f.value.ref !== undefined || f.value.item?.ref !== undefined || spareOf(f.value) !== undefined || local.value !== null)
 const near = computed(() => (typeof props.parent.district === 'string' && f.value.key !== 'district' ? props.parent.district : undefined))
 </script>
 
@@ -180,16 +184,17 @@ const near = computed(() => (typeof props.parent.district === 'string' && f.valu
         <input :id="id" class="inp" type="text" :readonly="ro" :value="typeof value === 'string' ? value : ''" placeholder="#rrggbb" @change="set(($event.target as HTMLInputElement).value)">
       </div>
       <RefInput v-else-if="f.widget === 'ref' && (value === undefined || typeof value === 'string')" :id="id" :value="value" :kinds="f.ref" :extra="spare" :near="near" :label="f.label" :readonly="ro" @commit="set($event)" />
-      <RefInput v-else-if="facilities" :id="id" :value="value" :options="facilities" :label="f.label" :readonly="ro" @commit="set($event)" />
+      <RefInput v-else-if="f.widget === 'text' && spare && (value === undefined || typeof value === 'string')" :id="id" :value="value" :options="local ?? undefined" :extra="local ? spareOf(f) : spare" :label="f.label" :readonly="ro" @commit="set($event)" />
       <template v-else-if="f.widget === 'tags'">
         <div v-if="picks.length" class="chips" data-picks>
-          <button v-for="t in [...picks, ...arr.map(String).filter(x => !picks.includes(x))]" :key="t" type="button" class="tag chip" :class="{ hot: arr.includes(t) }" :aria-pressed="arr.includes(t)" @click="!ro && flip(t)">{{ t }}</button>
+          <button v-for="t in [...picks, ...arr.map(String).filter(x => !picks.includes(x))]" :key="t" type="button" class="tag chip" :class="{ hot: arr.includes(t) }" :aria-pressed="arr.includes(t)" :title="t" @click="!ro && flip(t)">{{ triggerName(scope, t) }}</button>
         </div>
+        <PlainInput v-else-if="namedTags" :id="id" :field="f" :value="value" :local="local ?? undefined" :readonly="ro" @commit="set($event)" />
         <input v-else :id="id" class="inp" type="text" :list="isSelector ? selListId : undefined" :readonly="ro" :value="tagText" placeholder="用逗號或頓號分開" @change="setTags(($event.target as HTMLInputElement).value)">
         <datalist v-if="isSelector" :id="selListId" data-selectors><option v-for="o in ed.selectorOptions" :key="o.value" :value="o.value">{{ o.label }}</option></datalist>
       </template>
-      <PlainInput v-else-if="isPlain(f) && !isOneMany" :id="id" :field="f" :value="value" :readonly="ro" @commit="set($event)" />
-      <MapList v-else-if="f.map && (value === undefined || !Array.isArray(value) && typeof value === 'object')" :field="f" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
+      <PlainInput v-else-if="isPlain(f) && !isOneMany && !endings" :id="id" :field="f" :value="value" :readonly="ro" @commit="set($event)" />
+      <MapList v-else-if="f.map && (value === undefined || !Array.isArray(value) && typeof value === 'object')" :field="f" :at="at" :value="value" :names="f.key === 'triggers' ? recOf(parent.trigger_names) : undefined" :readonly="ro" @commit="set($event)" />
       <FeedList v-else-if="isFeed" ref="inner" :at="at" :value="value" :readonly="ro" :self="ed.kind === 'npc_life'" @commit="set($event)" />
       <LaterList v-else-if="isLater" ref="inner" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
       <PassiveList v-else-if="isPassive" ref="inner" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
@@ -211,7 +216,7 @@ const near = computed(() => (typeof props.parent.district === 'string' && f.valu
       </template>
       <FieldGroup v-else-if="f.widget === 'group' && !Array.isArray(value)" :class="{ nest: !bare }" :fields="f.fields ?? []" :layout="layout" :at="at" :value="obj" :idle="!f.required && !filled" :also="ed.kind === 'npc_life' && f.key === 'result' ? ['flag'] : undefined" :readonly="ro" />
       <ItemList v-else-if="f.widget === 'list' && f.item && (value === undefined || Array.isArray(value))" :field="f" :at="at" :value="arr" :readonly="ro" :open-last="fresh" @commit="setList($event as unknown[])" @add="addItem" />
-      <input v-else-if="f.widget === 'text' && (value === undefined || typeof value !== 'object')" :id="id" class="inp" type="text" :list="isSelector ? selListId : undefined" :readonly="ro" :value="value === undefined ? '' : String(value)" @change="set(($event.target as HTMLInputElement).value)">
+      <input v-else-if="f.widget === 'text' && (value === undefined || typeof value !== 'object')" :id="id" class="inp" type="text" :list="isSelector ? selListId : undefined" :readonly="ro" :value="value === undefined ? '' : word(String(value))" @change="set(wordOut(words, ($event.target as HTMLInputElement).value))">
       <PlainInput v-else-if="wordy" :id="id" :field="f" :value="value" :readonly="ro" @commit="set($event)" />
       <JsonBox v-else :id="id" :path="pathStr" :value="value" :readonly="ro" :rows="4" @commit="set($event)" />
       <datalist v-if="isSelector && f.widget === 'text'" :id="selListId" data-selectors><option v-for="o in ed.selectorOptions" :key="o.value" :value="o.value">{{ o.label }}</option></datalist>

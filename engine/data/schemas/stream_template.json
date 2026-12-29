@@ -233,7 +233,8 @@
           "type": "string",
           "const": "host",
           "x-cpp": {
-            "label": "照主持人"
+            "label": "照主持人",
+            "labels": {"host": "照主持人"}
           }
         },
         {

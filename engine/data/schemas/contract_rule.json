@@ -659,7 +659,8 @@
             "day_end"
           ],
           "x-cpp": {
-            "label": "work"
+            "label": "work",
+            "labels": {"segment": "一個時段", "day_end": "這一天結束"}
           }
         },
         "report": {
@@ -670,7 +671,8 @@
             "day_end"
           ],
           "x-cpp": {
-            "label": "report"
+            "label": "report",
+            "labels": {"segment": "一個時段", "day_end": "這一天結束"}
           }
         },
         "lend": {

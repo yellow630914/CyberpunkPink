@@ -4,6 +4,7 @@ import type { FormField, PathKey } from '@engine/src'
 import { blankItem, pathText } from '@engine/src'
 import FieldRow from './FieldRow.vue'
 import { useEditor } from '../../stores/editor'
+import { withLocalNames } from '../../lib/localRefs'
 import { cardHead, isCard, isUnder, recOf, stepUnder } from '../../lib/formShow'
 
 /**
@@ -56,7 +57,7 @@ function copy(i: number): void {
   openOnly(ids.value[i + 1]!)
   emit('commit', [...props.value.slice(0, i + 1), v, ...props.value.slice(i + 1)])
 }
-const heads = computed(() => (cards.value && item.value ? props.value.map((v) => cardHead(item.value!, v, ed.nameOf)) : []))
+const heads = computed(() => (cards.value && item.value ? props.value.map((v) => cardHead(item.value!, withLocalNames(item.value!.fields ?? [], v, ed.kind, ed.draft, ed.entryOf), ed.nameOf)) : []))
 const bad = (i: number): boolean => ed.selfProblems.some((p) => p.level === 'error' && isUnder([...props.at, i], p.path || p.at || ''))
 </script>
 

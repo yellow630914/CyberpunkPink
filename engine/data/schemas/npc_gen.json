@@ -292,7 +292,8 @@
                 "citizen",
                 "runner",
                 "staff"
-              ]
+              ],
+              "x-cpp": {"labels": {"citizen": "市民", "runner": "行者", "staff": "員工"}}
             },
             "x-cpp": {
               "label": "給哪幾種人",

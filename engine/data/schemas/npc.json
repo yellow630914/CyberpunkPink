@@ -551,7 +551,8 @@
               "label": "東西",
               "help": "物品、構裝、快駭程式，或武器、護甲設計圖的 id。",
               "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
-              "late": true
+              "late": true,
+              "ref": ["item", "blueprint", "construct", "quickhack"]
             }
           },
           "qty": {

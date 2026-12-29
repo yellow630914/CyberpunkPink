@@ -135,7 +135,7 @@
       "properties": {
         "requires": { "$ref": "#/$defs/requires" },
         "tags": {
-          "type": "array", "items": { "type": "string", "pattern": "\\S" },
+          "type": "array", "items": { "type": "string", "pattern": "\\S", "x-cpp": {"extra": {"pc_unwilling": "主角非自願", "target_unwilling": "對象非自願", "contract_dom": "契約支配", "ntr": "NTR", "puppet_amnesia": "人偶晶片的失憶", "blacktape": "黑帶相關的任務", "intimate_body": "身體的私密描寫", "male_partner": "男性對象", "female_partner": "女性對象", "femboy_partner": "男娘與偽娘對象", "trans_partner": "TS 對象", "futa_partner": "扶他對象", "resist_lure": "抵抗誘惑", "resist_control": "抵抗控制", "old_net": "舊網", "lure": "被流竄 AI 蠱惑"}} },
           "x-cpp": { "label": "標籤", "help": "標籤被關掉時這一筆略過。", "lenient": "validate 只查是字串的陣列，不查是不是認得的標籤（任務點、選項、線的 tags 才查）。" }
         },
         "set_flags": { "$ref": "#/$defs/flags", "x-cpp": { "label": "立起旗標" } },
@@ -236,7 +236,7 @@
             { "type": "string", "enum": ["critical", "fumble"], "x-cpp": { "label": "一級", "labels": { "critical": "大成功", "fumble": "大失敗" } } },
             { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["critical", "fumble"], "x-cpp": { "labels": { "critical": "大成功", "fumble": "大失敗" } } }, "x-cpp": { "label": "幾級的陣列" } }
           ],
-          "x-cpp": { "label": "擲到哪一級走 alt", "help": "這一點或選項要寫了 alt 才導得過去。", "widget": "json" }
+          "x-cpp": { "label": "擲到哪一級走第三種結果", "help": "這一點或選項要寫了 alt 才導得過去。", "widget": "json" }
         }
       },
       "required": ["attr", "skill", "dc"],
@@ -313,7 +313,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "role": { "type": "string", "enum": ["a", "b", "c", "d"], "x-cpp": { "label": "代號", "help": "adult_scene 的 circles（或 with）裡寫 $a～$d；同一處不重複。" } },
+          "role": { "type": "string", "enum": ["a", "b", "c", "d"], "x-cpp": { "label": "代號", "help": "adult_scene 的 circles（或 with）裡寫 $a～$d；同一處不重複。", "labels": {"a": "角色$a", "b": "角色$b", "c": "角色$c", "d": "角色$d"} } },
           "gen": { "type": "object", "x-cpp": { "label": "怎麼生成", "help": "例：{ gender, occupation, wealth_min, age }。gender：一個性別或性別的陣列（被內容篩選關掉的拿掉；全被關掉時這一場不開，結果照給）；沒寫照這一區的比例、避開關掉的；occupation：職業文字；wealth_min：財富至少 0～5；age：18～75 或 [最少, 最多]。", "widget": "json" } }
         },
         "required": ["role"],
@@ -392,7 +392,7 @@
     },
     "onExpire": {
       "oneOf": [
-        { "type": "string", "const": "wait", "x-cpp": { "label": "wait（只標記、繼續等）" } },
+        { "type": "string", "const": "wait", "x-cpp": { "label": "wait（只標記、繼續等）", "labels": {"wait": "只標記、繼續等"} } },
         { "$ref": "#/$defs/expire" }
       ],
       "x-cpp": { "label": "期限到了", "widget": "json" }

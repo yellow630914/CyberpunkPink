@@ -337,7 +337,8 @@
                 "register",
                 "permit",
                 "banned"
-              ]
+              ],
+              "x-cpp": {"labels": {"free": "自由", "register": "登記", "permit": "許可", "banned": "違禁"}}
             },
             "x-cpp": {
               "label": "合法性",
@@ -375,7 +376,8 @@
                 "blueprint",
                 "cargo",
                 "misc"
-              ]
+              ],
+              "x-cpp": {"labels": {"weapon": "武器", "armor": "護甲", "clothing": "服裝", "accessory": "飾品", "consumable": "消耗品", "drug": "藥", "ammo": "彈藥", "tool": "工具", "part": "零件", "blueprint": "設計圖", "cargo": "貨物", "misc": "雜物"}}
             },
             "x-cpp": {
               "label": "物品類別",
@@ -598,7 +600,8 @@
                 "intellect",
                 "resolve",
                 "charm"
-              ]
+              ],
+              "x-cpp": {"labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}}
             },
             "x-cpp": {
               "label": "屬性",
@@ -641,7 +644,8 @@
             },
             {
               "type": "string",
-              "const": "all"
+              "const": "all",
+              "x-cpp": {"labels": {"all": "全部"}}
             }
           ],
           "x-cpp": {

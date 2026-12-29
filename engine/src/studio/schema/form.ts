@@ -88,7 +88,7 @@ export interface FormField {
   /** 陣列：一筆的模型；widget 是 json 而有 item 的是「一個值，或一串同樣的值」 */
   item?: FormField
   /** 名字對到一個值的物件（基本功、出口……；widget 照舊是 json）：名字從哪些內容或哪幾個固定的選，每個名字填一格 value */
-  map?: { ref?: string[]; options?: FormOption[]; value: FormField }
+  map?: { ref?: string[]; options?: FormOption[]; value: FormField; /** 值是什麼看名字的（x-cpp.keys.values） */ values?: Record<string, { ref?: string[]; extra?: FormOption[] }> }
 }
 
 export interface FormModel {
@@ -161,6 +161,7 @@ function formWidget(root: SchemaRoot, raw: FieldNode): Widget {
   return one[0] === 'string' && item.node.enum === undefined && item.meta.ref === undefined ? 'tags' : 'list'
 }
 
+const namesOf = (names: Record<string, string>): FormOption[] => Object.entries(names).map(([value, label]) => ({ value, label }))
 const refList = (meta: Pick<FieldMeta, 'ref'>): string[] | undefined => (meta.ref === undefined ? undefined : Array.isArray(meta.ref) ? [...meta.ref] : [meta.ref])
 
 /** requiredWhen、onlyWhen 寫成一句。 */
@@ -187,9 +188,9 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   else if (n.description !== undefined) f.help = n.description
   const ref = refList(meta)
   if (ref) f.ref = ref
-  if (meta.extra) f.extra = Object.entries(meta.extra).map(([value, label]) => ({ value, label }))
+  if (meta.extra) f.extra = namesOf(meta.extra)
   const values = n.enum ?? (n.const !== undefined ? [n.const] : undefined)
-  if (values) f.options = values.map((v) => ({ value: v, label: meta.labels?.[String(v)] ?? valueWords(v) }))
+  if (values) f.options = values.map((v) => ({ value: v, label: meta.labels?.[String(v)] ?? (v === null ? '沒有' : v === true ? '是' : v === false ? '否' : valueWords(v)) }))
   if (meta.dialect !== undefined) f.dialect = meta.dialect
   if (meta.lenient !== undefined && meta.late !== true) f.lenient = meta.lenient
   if (meta.editorRequired === true) f.editorRequired = true
@@ -224,7 +225,9 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
       if (n.oneOf === undefined && n.items && types.length === 2 && types.includes('array') && !types.includes('object')) f.item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
       if (types.length === 1 && types[0] === 'object' && isRecord(n.additionalProperties)) f.map = mapOf(root, n.additionalProperties, meta, path, depth + 1)
     }
-    if (n.items && (widget === 'list' || widget === 'tags')) f.item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
+    // 一串引用（ref 寫在清單那一格）：每一筆也是那一種
+    const one = n.items && ref && meta.extra === undefined && n.items.$ref === undefined && typesOf(n.items).includes('string') ? { ...n.items, 'x-cpp': { ref, ...n.items['x-cpp'] } } : n.items
+    if (one && (widget === 'list' || widget === 'tags')) f.item = fieldOf(root, '[]', `${path}[]`, one, true, depth + 1)
   }
   if (f.readonly) markReadonly(f)
   return f
@@ -234,7 +237,8 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
 function mapOf(root: SchemaRoot, value: FieldNode, meta: FieldMeta, path: string, depth: number): NonNullable<FormField['map']> {
   const ref = meta.keys && refList(meta.keys)
   const labels = meta.keys?.labels
-  return { ...(ref ? { ref } : {}), ...(labels ? { options: Object.entries(labels).map(([v, label]) => ({ value: v, label })) } : {}), value: fieldOf(root, '{}', `${path}.{}`, value, true, depth) }
+  const values = meta.keys?.values && Object.fromEntries(Object.entries(meta.keys.values).map(([k, v]) => { const r = refList(v); return [k, { ...(r ? { ref: r } : {}), ...(v.extra ? { extra: namesOf(v.extra) } : {}) }] }))
+  return { ...(ref ? { ref } : {}), ...(labels ? { options: namesOf(labels) } : {}), ...(values ? { values } : {}), value: fieldOf(root, '{}', `${path}.{}`, value, true, depth) }
 }
 
 /** oneOf 的每一支都是物件、都有 kind 的 const 才算；否則沒有。 */

@@ -13,12 +13,17 @@ const emit = defineEmits<{ (e: 'commit', v: string | undefined): void }>()
 const ed = useEditor()
 const MAX = 40
 const val = computed(() => (typeof props.value === 'string' ? props.value : ''))
-const fixed = computed<Opt[]>(() => [...(props.extra ?? []), ...(props.options ?? [])])
+/** NPC 的日子裡，條件與動態寫的那個人自己 */
+const SELF: Opt = { id: '$self', name: '那個人自己' }
+const fixed = computed<Opt[]>(() => {
+  const rows = [...(props.extra ?? []), ...(props.options ?? [])]
+  return ed.kind === 'npc_life' && props.kinds?.includes('npc') && !rows.some((o) => o.id === SELF.id) ? [SELF, ...rows] : rows
+})
 const known = computed(() => fixed.value.find((o) => o.id === val.value)?.name ?? (props.kinds ? ed.nameOf(props.kinds, val.value) : null))
 /** 同名的不只一筆時帶代號，才分得出來 */
 const labelOf = (o: Opt): string => (fixed.value.some((x) => x.id === o.id) || ed.refTo(props.kinds ?? [], o.name)?.id === o.id ? o.name : `${o.name}（${o.id}）`)
 const shown = computed(() => (known.value === null ? val.value : labelOf({ id: val.value, name: known.value })))
-const lost = computed(() => val.value !== '' && known.value === null && !val.value.startsWith('$'))
+const lost = computed(() => val.value !== '' && known.value === null && !val.value.startsWith('$') && !!(props.kinds?.length || props.options))
 
 const box = ref<HTMLInputElement | null>(null)
 const menu = ref<HTMLElement | null>(null)

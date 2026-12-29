@@ -380,7 +380,8 @@
                 "decor",
                 "charger",
                 "tank"
-              ]
+              ],
+              "x-cpp": {"labels": {"bed": "床", "workbench": "工作台", "surgery": "手術台", "netpod": "潛艙", "stream": "直播間", "storage": "倉庫", "safe": "保險櫃", "restraint": "拘束架", "mechrack": "機甲架", "kitchen": "廚房", "seat": "座位", "decor": "擺設", "charger": "充電座", "tank": "養護槽"}}
             },
             "x-cpp": {
               "label": "家具的功能",
@@ -395,7 +396,8 @@
             ],
             "x-cpp": {
               "label": "房間要有這個旗標",
-              "help": "房間要有這個旗標（garage）"
+              "help": "房間要有這個旗標（garage）",
+              "labels": {"garage": "車庫"}
             }
           },
           "need": {

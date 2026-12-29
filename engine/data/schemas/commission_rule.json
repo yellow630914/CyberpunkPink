@@ -628,7 +628,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["meat", "net", "opinion"]
+              "enum": ["meat", "net", "opinion"],
+              "x-cpp": {"labels": {"meat": "現實", "net": "內海", "opinion": "輿論"}}
             },
             "minItems": 1,
             "x-cpp": {
@@ -640,7 +641,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["corp", "street", "public"]
+              "enum": ["corp", "street", "public"],
+              "x-cpp": {"labels": {"corp": "企業", "street": "街頭", "public": "公家"}}
             },
             "minItems": 1,
             "x-cpp": {

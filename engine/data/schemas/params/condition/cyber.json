@@ -25,7 +25,8 @@
       ],
       "x-cpp": {
         "label": "部位",
-        "help": "部位 id（arm、leg 是左右都算）。"
+        "help": "部位 id（arm、leg 是左右都算）。",
+        "labels": {"bridge": "橋", "brain": "腦", "eye": "眼", "ear_throat": "耳與喉", "torso": "軀幹", "skin": "皮膚", "arm_l": "左臂", "arm_r": "右臂", "leg_l": "左腿", "leg_r": "右腿", "intimate": "私密", "arm": "手臂", "leg": "腿"}
       }
     },
     "bp": {

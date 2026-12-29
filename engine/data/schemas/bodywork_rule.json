@@ -301,7 +301,8 @@
               "femboy",
               "trans_f",
               "futa"
-            ]
+            ],
+            "x-cpp": {"labels": {"female": "女性", "male": "男性", "femboy": "偽娘", "trans_f": "跨性別女性", "futa": "扶她"}}
           },
           "x-cpp": {
             "label": "要驗受體的性別",

@@ -312,7 +312,8 @@
             "items": {
               "type": "string",
               "pattern": "\\S",
-              "description": "不能是空的"
+              "description": "不能是空的",
+              "x-cpp": {"extra": {"recording": "內建錄影", "unhackable": "不能被駭", "smart": "智慧", "pull": "拉近", "push": "推開", "backup": "備用武器", "license_lock": "授權鎖", "upkeep": "要保養", "data_return": "資料回傳", "hackable": "可以被駭", "quirk": "一個怪癖"}}
             },
             "x-cpp": {
               "label": "特性",
@@ -467,7 +468,8 @@
             "items": {
               "type": "string",
               "pattern": "\\S",
-              "description": "不能是空的"
+              "description": "不能是空的",
+              "x-cpp": {"extra": {"recording": "內建錄影", "unhackable": "不能被駭", "smart": "智慧", "pull": "拉近", "push": "推開", "backup": "備用武器", "license_lock": "授權鎖", "upkeep": "要保養", "data_return": "資料回傳", "hackable": "可以被駭", "quirk": "一個怪癖"}}
             },
             "x-cpp": {
               "label": "特性",
@@ -678,7 +680,8 @@
                 "bridged"
               ],
               "x-cpp": {
-                "label": "白色的時候"
+                "label": "白色的時候",
+                "labels": {"weakest": "最弱的", "overloaded": "過載的", "leader": "領頭的", "nearest": "最近的", "netrunner": "駭客", "bridged": "橋被接上的"}
               }
             },
             "pink": {
@@ -692,7 +695,8 @@
                 "bridged"
               ],
               "x-cpp": {
-                "label": "粉色的時候"
+                "label": "粉色的時候",
+                "labels": {"weakest": "最弱的", "overloaded": "過載的", "leader": "領頭的", "nearest": "最近的", "netrunner": "駭客", "bridged": "橋被接上的"}
               }
             },
             "black": {
@@ -706,7 +710,8 @@
                 "bridged"
               ],
               "x-cpp": {
-                "label": "黑色的時候"
+                "label": "黑色的時候",
+                "labels": {"weakest": "最弱的", "overloaded": "過載的", "leader": "領頭的", "nearest": "最近的", "netrunner": "駭客", "bridged": "橋被接上的"}
               }
             }
           },
@@ -1052,7 +1057,9 @@
         "label": "打倒之後",
         "help": "戰敗事件（或種類）的 id、陣列；inherit 照同場的主人、none 不打敗人、disconnect 斷線（或 { disconnect: true, sink?, deposit? }）；兩段寫 { event, then }。碎片不寫 pinned（寫 polluted）。",
         "widget": "json",
-        "order": 25
+        "order": 25,
+        "ref": "defeat_event",
+        "extra": {"inherit": "照同場的主人", "none": "不打敗人", "disconnect": "斷線", "arrest": "被捕審訊", "police": "市警拘留", "pinned": "扣線", "tuning": "強制調校", "bridge_lock": "鎖橋", "lab": "實驗室", "triage": "收容", "contract": "契約", "farm": "農場", "pow": "戰俘", "ransom": "贖金", "debt_work": "還債", "chrome": "熔爐", "stripped": "被拆", "unbridged": "拔橋", "lesson": "教訓", "exposed": "曝光", "drained": "被吸", "afterparty": "狂歡之後", "robbed": "被扒", "stranded": "丟包", "tinkered": "改好了", "handed_over": "交人", "fed": "照顧", "communion": "共融", "spread": "傳播", "quarantine": "隔離", "taken": "帶走", "polluted": "被改寫", "legend": "傳說", "duel": "決鬥", "recall": "召回", "exam": "檢查", "generic": "一般"}
       }
     },
     "adult": {
@@ -1146,7 +1153,9 @@
             "pattern": "\\S",
             "x-cpp": {
               "label": "沉積",
-              "help": "園區的 id：那個園區特有的東西（碎片用）。"
+              "help": "園區的 id：那個園區特有的東西（碎片用）。",
+              "ref": "evergleam_zone",
+              "extra": {"origin": "自己的來處"}
             }
           },
           "text": {
@@ -1290,7 +1299,8 @@
       "items": {
         "type": "string",
         "pattern": "\\S",
-        "description": "標籤"
+        "description": "標籤",
+        "x-cpp": {"extra": {"pleasure_foe": "快感型"}}
       },
       "x-cpp": {
         "label": "單位標籤",
@@ -2230,7 +2240,8 @@
       "x-cpp": {
         "label": "文化的標籤",
         "help": "簾後館擲文化用的標籤。",
-        "order": 44
+        "order": 44,
+        "extra": {"maze": "迷宮", "deep": "深海"}
       }
     },
     "copy": {
@@ -2258,7 +2269,8 @@
             "pleasure"
           ],
           "x-cpp": {
-            "label": "傷害類型改成"
+            "label": "傷害類型改成",
+            "labels": {"physical": "物理", "thermal": "熱", "em": "電磁", "neural": "神經", "pleasure": "快感"}
           }
         }
       },

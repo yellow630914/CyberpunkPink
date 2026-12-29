@@ -6637,3 +6637,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5160 | 起草面板第一眼只有需求與送出 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
 | 5161 | AI 不能用時，起草面板一打開就看得到，旁邊就是解決的按鈕 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
 | 5162 | 編輯器與 AI 工坊互相連過去，有沒存的先問 | v0.1.9 E4 | `ui/tests/editor/fix-v019-e4-design.test.ts` |
+| 5163 | 欄位表與參數表的固定選項，每一個值都有中文名 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts` |
+| 5164 | 內建事件範圍的每一個觸發點都有名字；沒寫名字的顯示原字 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts` |
+| 5165 | 表單上的名字只是顯示：存的仍是代號；不認得的字照收，不標「找不到」 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts`、`ui/tests/editor/fix-v019-e2d-names.test.ts` |

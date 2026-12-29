@@ -58,7 +58,8 @@
             "evergleam"
           ],
           "x-cpp": {
-            "label": "map_kind"
+            "label": "map_kind",
+            "labels": {"evergleam": "永晝園"}
           }
         },
         "size": {
@@ -108,7 +109,8 @@
             "sink"
           ],
           "x-cpp": {
-            "label": "pressure"
+            "label": "pressure",
+            "labels": {"sink": "沉溺"}
           }
         },
         "cover": {

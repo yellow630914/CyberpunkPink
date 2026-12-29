@@ -184,7 +184,8 @@
             "big"
           ],
           "x-cpp": {
-            "label": "favor"
+            "label": "favor",
+            "labels": {"small": "小", "mid": "中", "big": "大"}
           }
         },
         "affinity": {

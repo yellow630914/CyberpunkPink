@@ -177,7 +177,8 @@
                     "init_extreme",
                     "watched",
                     "style_match"
-                  ]
+                  ],
+                  "x-cpp": {"labels": {"bind_link": "綁定連結", "contract_partner": "對象是契約人", "init_extreme": "開場就到極限", "watched": "有人在看", "style_match": "風格相合"}}
                 },
                 "x-cpp": {
                   "label": "條件",

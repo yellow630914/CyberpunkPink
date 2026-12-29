@@ -26,7 +26,8 @@
       "description": "規則表只有一筆：default",
       "x-cpp": {
         "label": "id",
-        "order": 0
+        "order": 0,
+        "labels": {"default": "預設"}
       }
     },
     "name": {
@@ -82,7 +83,8 @@
           "afternoon",
           "prime",
           "late"
-        ]
+        ],
+        "x-cpp": {"labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "晚間", "late": "深夜"}}
       },
       "x-cpp": {
         "label": "算夜晚的時段",

@@ -59,7 +59,8 @@
           "bath",
           "specimen",
           "parade"
-        ]
+        ],
+        "x-cpp": {"labels": {"welcome": "迎賓", "bath": "浴場", "specimen": "標本", "parade": "遊行"}}
       },
       "x-cpp": {
         "label": "M6 開的園區",

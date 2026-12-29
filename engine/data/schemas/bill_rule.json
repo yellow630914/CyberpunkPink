@@ -91,7 +91,8 @@
             "cash"
           ],
           "x-cpp": {
-            "label": "rouge"
+            "label": "rouge",
+            "labels": {"cred": "信用點", "cash": "現金"}
           }
         }
       },
@@ -108,7 +109,8 @@
         "cash"
       ],
       "x-cpp": {
-        "label": "debt_pay_default"
+        "label": "debt_pay_default",
+        "labels": {"cred": "信用點", "cash": "現金"}
       }
     },
     "interest_order": {

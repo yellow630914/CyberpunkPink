@@ -51,7 +51,8 @@
                 "const": "relation_event",
                 "x-cpp": {
                   "label": "要一件關係事件",
-                  "help": "效果 gate_clear 清掉這道。"
+                  "help": "效果 gate_clear 清掉這道。",
+                  "labels": {"relation_event": "發生過那件關係事件"}
                 }
               },
               {

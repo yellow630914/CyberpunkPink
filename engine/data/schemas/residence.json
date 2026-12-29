@@ -94,7 +94,8 @@
       "x-cpp": {
         "label": "收現金",
         "help": "舊寫法：沒寫是只收帳戶、true 帳戶與現金都收、only 只收現金。有 pay 時看 pay。",
-        "widget": "enum"
+        "widget": "enum",
+        "labels": {"only": "只收現金"}
       }
     },
     "start": {

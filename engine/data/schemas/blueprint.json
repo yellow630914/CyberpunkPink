@@ -205,7 +205,8 @@
         "label": "原廠組合",
         "help": "鍵一定要是 require 或 optional 裡有的槽（validate 會擋）。目錄上的「一件成品」就是設計圖加它的原廠組合。",
         "widget": "json",
-        "order": 14
+        "order": 14,
+        "keys": {"labels": {"chip": "晶片", "neuron": "機械神經元", "software": "軟體", "plate": "板材", "actuator": "致動器", "sensor": "感測器", "power": "電源", "skin": "外皮", "barrel": "槍管", "action": "機構", "blade": "刃", "fiber": "纖維"}}
       }
     },
     "class": {
@@ -474,7 +475,8 @@
           "items": {
             "type": "string",
             "pattern": "\\S",
-            "description": "不能是空的"
+            "description": "不能是空的",
+            "x-cpp": {"extra": {"ear": "耳朵", "tail": "尾巴", "extra": "多出來的部位"}}
           },
           "x-cpp": {
             "label": "多出來的部位",
@@ -770,7 +772,8 @@
       "items": {
         "type": "string",
         "pattern": "\\S",
-        "description": "不能是空的"
+        "description": "不能是空的",
+        "x-cpp": {"extra": {"recording": "內建錄影", "unhackable": "不能被駭", "smart": "智慧", "pull": "拉近", "push": "推開", "backup": "備用武器", "license_lock": "授權鎖", "upkeep": "要保養", "data_return": "資料回傳", "hackable": "可以被駭", "quirk": "一個怪癖"}}
       },
       "x-cpp": {
         "label": "特性",
@@ -799,7 +802,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "零件類型",
-            "help": "槽收哪一類零件（chip、barrel、plate……）。"
+            "help": "槽收哪一類零件（chip、barrel、plate……）。",
+            "extra": {"chip": "晶片", "neuron": "機械神經元", "software": "軟體", "plate": "板材", "actuator": "致動器", "sensor": "感測器", "power": "電源", "skin": "外皮", "barrel": "槍管", "action": "機構", "blade": "刃", "fiber": "纖維"}
           }
         },
         "grade_min": {

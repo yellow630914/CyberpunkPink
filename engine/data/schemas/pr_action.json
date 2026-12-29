@@ -58,7 +58,8 @@
             "war"
           ],
           "x-cpp": {
-            "label": "per"
+            "label": "per",
+            "labels": {"turn": "一回合", "war": "一場輿論戰"}
           }
         },
         "n": {

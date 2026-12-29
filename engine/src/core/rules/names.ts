@@ -29,6 +29,8 @@ export const STAT_NAMES: Readonly<Record<string, string>> = {
   bench_anywhere: '工作台以外換零件', cyber_strip_anywhere: '不用工作台拆義體', sync_cap_max: '同步檔位的最高檔', aux_roll: '輔助面擲骰', away_roll: '派工擲骰', roster_cap: '名冊容量',
   footage_cap: '素材品質的上限', live_record_quality: '直播紀錄的品質', ep_bonus: '輿論戰每回合的編輯點', open_hand_bonus: '輿論戰的開場手牌', opinion_first_edit: '輿論戰第一回合的編輯點',
   mech_hull_bonus: '機體耐久', mech_hull_battle: '這一場的機體耐久', mech_turns_bonus: '機甲持續回合', mech_backlash_pct: '機甲回灌％',
+  // 特質用的（v0.1.9 E2d）
+  rest_heal_pct: '休息回的生命％', rest_load_away_pct: '不在自己床上睡時退的感載％', scene_fit_start: '開場契合', scene_lead: '開場主動權', sink_gain: '沉溺每次的上升',
   // 成品與零件的數值鍵
   damage: '傷害', hit: '命中', range_far: '遠射程', range_near: '近射程', sink: '沉溺', style: '風格', exposure: '曝露度', weight: '重量',
   mag: '彈匣', pierce: '穿透', conceal: '隱匿', evade: '迴避', capacity: '容量', suppress_dc: '壓制 DC',
@@ -48,3 +50,8 @@ const STAT_FAMILY_NAMES: ReadonlyArray<readonly [prefix: string, name: string]> 
 export const modName = (id: string): string => MOD_NAMES[id] ?? id
 /** 衍生數值或成品數值鍵的名字（沒有的用鍵本身）。 */
 export const statName = (id: string): string => STAT_NAMES[id] ?? STAT_FAMILY_NAMES.find(([prefix]) => id.startsWith(prefix))?.[1] ?? id
+/** 事件範圍的一個觸發點叫什麼（v0.1.9 E2d）：名字寫在那個範圍自己的 trigger_names；沒寫的用原字。 */
+export const triggerName = (scope: { trigger_names?: unknown; [k: string]: unknown } | undefined, point: string): string => {
+  const name = (scope?.trigger_names as Record<string, unknown> | undefined)?.[point]
+  return typeof name === 'string' && name !== '' ? name : point
+}

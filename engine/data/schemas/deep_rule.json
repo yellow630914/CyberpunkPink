@@ -59,7 +59,8 @@
             "deep"
           ],
           "x-cpp": {
-            "label": "map_kind"
+            "label": "map_kind",
+            "labels": {"deep": "深"}
           }
         },
         "size": {
@@ -109,7 +110,8 @@
             "sink"
           ],
           "x-cpp": {
-            "label": "pressure"
+            "label": "pressure",
+            "labels": {"sink": "沉溺"}
           }
         },
         "cover": {
@@ -540,7 +542,8 @@
                 ],
                 "x-cpp": {
                   "label": "首領固定是這一種",
-                  "help": "首領固定是這一種（鯨的歌：鯨落）"
+                  "help": "首領固定是這一種（鯨的歌：鯨落）",
+                  "labels": {"whale": "鯨", "vortex": "漩渦"}
                 }
               },
               "dream_rain": {

@@ -14,7 +14,7 @@
         { "label": "擲檢定", "keys": ["roller", "dc_plus"] },
         { "label": "被擋下時", "keys": ["priority", "lost", "defer_hours"] },
         { "label": "委託進行中", "keys": ["in_commission", "unique_in_commission"] },
-        { "label": "其他", "keys": ["events_as", "daily_roll", "satisfaction_mult", "queue_max", "fight"] },
+        { "label": "其他", "keys": ["trigger_names", "events_as", "daily_roll", "satisfaction_mult", "queue_max", "fight"] },
         { "label": "編號", "keys": ["id"] }
       ]
     }
@@ -52,6 +52,20 @@
       "x-cpp": {
         "label": "觸發點",
         "help": "觸發點是字串，機率 0～1。"
+      }
+    },
+    "trigger_names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "x-cpp": {
+          "label": "名字"
+        }
+      },
+      "x-cpp": {
+        "label": "觸發點的名字",
+        "help": "觸發點 → 編輯器選單上的名字；沒寫的顯示原字。只影響顯示。",
+        "lenient": "名字只給編輯器看，寫錯不影響遊戲。"
       }
     },
     "cooldown_hours": {
@@ -382,7 +396,7 @@
       "defer_hours": 6,
       "in_commission": true,
       "unique_in_commission": true,
-      "events_as": {
+      "trigger_names": { "enter_block": "走進一塊街區" }, "events_as": {
         "pressure": "stage"
       },
       "roller": "best",

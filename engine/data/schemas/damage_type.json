@@ -35,7 +35,8 @@
         "load"
       ],
       "x-cpp": {
-        "label": "打哪一條"
+        "label": "打哪一條",
+        "labels": {"hp": "生命", "load": "感載"}
       }
     },
     "armor": {

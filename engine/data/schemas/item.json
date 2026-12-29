@@ -152,7 +152,8 @@
       "items": {
         "type": "string",
         "pattern": "\\S",
-        "description": "標籤（不能是空的）"
+        "description": "標籤（不能是空的）",
+        "x-cpp": {"extra": {"drone": "無人機", "medical": "醫療", "throwable": "可以丟", "restraint": "拘束", "script": "腳本", "food": "食物", "light": "輕便", "license": "證照", "fake_id": "假身分", "medkit": "醫療包", "bondage_gear": "縛具", "acc:leg": "戴在腿上", "acc:neck": "戴在脖子上", "collar": "項圈", "remote": "遙控", "maid": "女僕", "chastity": "貞操", "cosplay": "角色扮演", "nurse": "護士", "magical_girl": "魔法少女", "vtuber": "虛擬主播", "key": "鑰匙", "furniture": "家具", "blueprint:cyberware": "設計圖：義體", "blueprint:doujin": "設計圖：同人", "blueprint:weapon": "設計圖：武器", "blueprint:armor": "設計圖：護甲", "tg_pamper": "溺愛", "tg_bigsis": "御姐", "tg_littlesis": "妹系", "tg_ntr": "奪與被奪", "tg_group": "群與融合", "tg_debt": "恩與債", "tg_bind": "束縛", "tg_pain": "痛", "tg_dom": "支配", "tg_sub": "服從", "tg_chaste": "禁慾", "tg_mark": "標記", "tg_voyeur": "窺視", "tg_exposure": "暴露", "tg_voice": "聲音", "tg_drug": "藥", "tg_outdoor": "野外", "tg_fantasy": "妄想", "tg_oral": "口與吞嚥", "tg_tentacle": "觸手", "tg_fetish": "戀物", "tg_beast": "獸", "tg_morph": "變形", "tg_genderfluid": "性別流動", "tg_curvy": "豐滿", "tg_doll": "人偶", "tg_cyborg": "半機娘"}}
       },
       "x-cpp": {
         "label": "標籤",
@@ -373,7 +374,8 @@
             "label": "使用的人要有的標籤",
             "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
             "order": 7,
-            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。",
+            "extra": {"quickhack": "快駭"}
           }
         },
         "meat": {
@@ -480,7 +482,8 @@
                 "label": "使用的人要有的標籤",
                 "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
                 "order": 7,
-                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。",
+                "extra": {"quickhack": "快駭"}
               }
             }
           },
@@ -599,7 +602,8 @@
                 "label": "使用的人要有的標籤",
                 "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
                 "order": 7,
-                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。",
+                "extra": {"quickhack": "快駭"}
               }
             }
           },
@@ -1254,7 +1258,8 @@
                   "intellect",
                   "resolve",
                   "charm"
-                ]
+                ],
+                "x-cpp": {"labels": {"body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力"}}
               },
               "x-cpp": {
                 "label": "屬性",
