@@ -143,7 +143,7 @@
       },
       "x-cpp": {
         "label": "衍生數值",
-        "help": "{ 衍生數值的 id: 不為 0 的數字 }，例：{ max_hp: 2 }。等於 effects 裡的 { stat: id, amount }；不能寫 ap_max、ap_regen、ram_regen、ep_bonus，也不能寫戰鬥修正（hit、evade、initiative……要寫在 effects 的 { mod }）。收入加成寫 income_pct.<場合>（black_market、live、pleasure、trade、work……）。",
+        "help": "一項加多少（例：max_hp 加 2），和寫在「被動效果」裡一樣。不能寫 ap_max、ap_regen、ram_regen、ep_bonus；命中、迴避、先攻寫在「被動效果」。收入加成寫 income_pct.<場合>（black_market、live、pleasure、trade、work……）。",
         "widget": "json"
       }
     },
@@ -181,7 +181,7 @@
       },
       "x-cpp": {
         "label": "取得時的效果",
-        "help": "取得這個特質的那一刻結算一次的效果陣列（內建來源、落在取得的人身上；拿掉不退回；core/rules/perkGrant.ts）。例：欠著人情 [{ kind: 'owed', who: 'npc_lian', size: 'small' }]。",
+        "help": "取得這個特質的那一刻結算一次，落在取得的人身上；拿掉不退回（例：欠下一個小人情）。",
         "widget": "json",
         "lenient": "validate 只查是 { kind, … } 的陣列；種類有沒有人註冊在 features/perks 的 ready 查，每一筆的欄位在結算時由那個效果查（套不上去寫進提醒、不擋）。"
       }

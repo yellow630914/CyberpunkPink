@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import type { FieldNode, PathKey } from '@engine/src'
-import { pathText } from '@engine/src'
+import { pathText, readConds } from '@engine/src'
 import Hint from '../Hint.vue'
+import CondList from './CondList.vue'
 import FeedList from './FeedList.vue'
 import JsonBox from './JsonBox.vue'
+import RefInput from './RefInput.vue'
 import { useEditor } from '../../stores/editor'
 
 /**
@@ -31,8 +33,12 @@ const slots = computed<Array<[string, string]>>(() => {
   return (node?.enum ?? SLOTS_FALLBACK).map(v => [String(v), labels[String(v)] ?? String(v)])
 })
 
-const npcList = computed(() => `dl-later-npc-${pathText(props.at)}`)
-const evList = computed(() => `dl-later-ev-${pathText(props.at)}`)
+const PAIR = [{ id: '$a', name: '$a' }, { id: '$b', name: '$b' }]
+/** 少用的幾格：填過的、這一次按出來的才看得到（0：第幾筆） */
+const RARE = ['flags', 'state', 'requires', 'repeat_days', 'feed']
+const opened = reactive(new Set<number>())
+const rare = (r: Row, i: number): boolean => ed.showAll || opened.has(i) || RARE.some(k => r[k] !== undefined)
+const rowAt = (i: number): PathKey[] => (Array.isArray(props.value) ? [...props.at, i] : [...props.at])
 const rowPath = (i: number): string => (Array.isArray(props.value) ? pathText([...props.at, i]) : pathText(props.at))
 const problems = (i: number) => {
   const p = rowPath(i)
@@ -83,18 +89,16 @@ function setState(i: number, key: 'name' | 'hours', v: unknown): void {
 }
 function setFlags(i: number, raw: string): void { set(i, 'flags', raw.split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean)) }
 function add(): void { commit([...rows.value, { after_hours: 4, life: '' }]) }
-function remove(i: number): void { commit(rows.value.filter((_, j) => j !== i)) }
+defineExpose({ add })
+function remove(i: number): void { opened.clear(); commit(rows.value.filter((_, j) => j !== i)) }
 const slotId = (r: Row): string => (typeof atOf(r).slot === 'string' ? (atOf(r).slot as string) : '')
 </script>
 
 <template>
   <div class="ll" data-later-list>
-    <datalist :id="npcList"><option value="$a" /><option value="$b" /><option v-for="o in ed.idsOf(['npc'])" :key="o" :value="o" /></datalist>
-    <datalist :id="evList"><option v-for="o in ed.idsOf(['event'])" :key="o" :value="o" /></datalist>
-    <p class="note">不經過 NPC 自己的日子的池子：專情的門檻、幾天擲一次與補擲上限管不到它<Hint>這是這件事「一定會發生」的後續，沒有機率（長出事件的 p 除外）。</Hint></p>
     <div v-for="(r, i) in rows" :key="i" class="item" data-later-row>
       <div class="top">
-        <b class="n">第 {{ i + 1 }} 個延遲結果</b><span class="grow" />
+        <b class="n">第 {{ i + 1 }} 個延遲結果</b><Hint>一定會發生，沒有機率（長出事件的機率除外）；不經過 NPC 自己的日子的池子，專情的門檻、幾天擲一次與補擲上限管不到它。</Hint><span class="grow" />
         <button v-if="!readonly" type="button" class="btn sm ghost" :aria-label="`拿掉第 ${i + 1} 個`" data-later-remove @click="remove(i)">拿掉</button>
       </div>
 
@@ -119,17 +123,17 @@ const slotId = (r: Row): string => (typeof atOf(r).slot === 'string' ? (atOf(r).
             </select>
           </label>
         </template>
-        <label class="c"><span>每幾天重排</span>
+        <label v-if="rare(r, i)" class="c"><span>每幾天重排</span>
           <input class="inp" type="number" min="1" max="365" step="1" :readonly="readonly" :value="typeof r.repeat_days === 'number' ? r.repeat_days : ''" placeholder="不重排" data-later-repeat @change="set(i, 'repeat_days', num(($event.target as HTMLInputElement).value))">
         </label>
       </div>
 
       <div class="grid">
         <label class="c"><span>對象 NPC</span>
-          <input class="inp mono" type="text" :list="npcList" :readonly="readonly" :value="typeof r.npc === 'string' ? r.npc : ''" data-later-npc @change="set(i, 'npc', ($event.target as HTMLInputElement).value)">
+          <RefInput :value="r.npc" :kinds="['npc']" :extra="PAIR" label="對象 NPC" :readonly="readonly" data-later-npc @commit="set(i, 'npc', $event)" />
         </label>
         <label class="c"><span>長出的事件</span>
-          <input class="inp mono" type="text" :list="evList" :readonly="readonly" :value="typeof eventOf(r).id === 'string' ? eventOf(r).id : ''" data-later-event @change="setEvent(i, 'id', ($event.target as HTMLInputElement).value)">
+          <RefInput :value="eventOf(r).id" :kinds="['event']" label="長出的事件" :readonly="readonly" data-later-event @commit="setEvent(i, 'id', $event)" />
         </label>
         <label class="c"><span>事件的機率 p</span>
           <input class="inp" type="number" min="0" max="1" step="any" :readonly="readonly" :value="typeof eventOf(r).p === 'number' ? eventOf(r).p : ''" placeholder="沒寫：1" data-later-p @change="setEvent(i, 'p', num(($event.target as HTMLInputElement).value))">
@@ -140,6 +144,7 @@ const slotId = (r: Row): string => (typeof atOf(r).slot === 'string' ? (atOf(r).
         <input class="inp" type="text" :readonly="readonly" :value="typeof r.life === 'string' ? r.life : ''" data-later-life @change="set(i, 'life', ($event.target as HTMLInputElement).value)">
       </label>
 
+      <template v-if="rare(r, i)">
       <div class="grid">
         <label class="c wide"><span>設的旗標<small class="k">用逗號或頓號分開；不能是 story: 開頭</small></span>
           <input v-if="!flagsAsObject(r)" class="inp mono" type="text" :readonly="readonly" :value="flagList(r).join('、')" data-later-flags @change="setFlags(i, ($event.target as HTMLInputElement).value)">
@@ -153,25 +158,28 @@ const slotId = (r: Row): string => (typeof atOf(r).slot === 'string' ? (atOf(r).
         </label>
       </div>
 
-      <div class="c"><span>到時間才檢查的條件<small class="k">不成立就整個作廢；格式同事件的條件</small></span>
-        <JsonBox :value="r.requires" :readonly="readonly" :rows="3" @commit="set(i, 'requires', $event)" />
+      <div class="c"><span>到時間才檢查的條件<small class="k">不成立就整個作廢</small></span>
+        <CondList v-if="readConds('flags', r.requires)" form="flags" :at="[...rowAt(i), 'requires']" :value="r.requires" :readonly="readonly" @commit="set(i, 'requires', $event)" />
+        <JsonBox v-else :path="`${rowPath(i)}.requires`" :value="r.requires" :readonly="readonly" :rows="3" @commit="set(i, 'requires', $event)" />
       </div>
 
       <div class="c"><span>貼文</span>
         <FeedList :at="[...at, i, 'feed']" :value="r.feed" :readonly="readonly" @commit="set(i, 'feed', $event)" />
       </div>
 
-      <small v-if="extras(r).length" class="k">另有 {{ extras(r).join('、') }}（原樣保留；要改請用 JSON 分頁）。</small>
+      </template>
+      <button v-else-if="!readonly" type="button" class="btn sm ghost more" data-later-more @click="opened.add(i)">更多 5 ▸</button>
+
+      <small v-if="extras(r).length && ed.showAll" class="k">另有 {{ extras(r).join('、') }}（原樣保留；要改請用 JSON 分頁）。</small>
       <small v-for="p in problems(i)" :key="p.msg" class="msg" :class="{ warn: p.level === 'warning' }">{{ p.msg }}</small>
     </div>
-    <div v-if="!rows.length" class="empty-note">（沒有延遲的結果）</div>
     <div v-if="!readonly" class="go left"><button type="button" class="btn sm" data-later-add @click="add">加一個延遲結果</button></div>
   </div>
 </template>
 
 <style scoped>
 .ll { display: grid; gap: var(--space-3); min-width: 0; }
-.note { margin: 0; font-size: var(--fs-fine); color: var(--warn); line-height: 1.6; }
+.more { justify-self: start; }
 .item { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-1); min-width: 0; box-shadow: inset 3px 0 0 var(--a); }
 .top { display: flex; gap: var(--space-3); align-items: center; }
 .n { font-size: var(--fs-sm); }

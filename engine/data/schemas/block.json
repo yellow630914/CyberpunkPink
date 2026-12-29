@@ -64,7 +64,7 @@
       "pattern": "^[a-z][a-z0-9_]*$",
       "x-cpp": {
         "label": "內海公開區",
-        "help": "寫了就是內海的公開區（港灣 harbor、大街 avenue、樂園島 paradise）：走進來與走動發 enter_floor { face: net, region: 這個值, district, block }，不發街頭的 enter_block、enter_bridge、walk。"
+        "help": "寫了就是內海的公開區：走進來與走動時發內海的事件，不發街頭的事件。"
       }
     },
     "faction": {
@@ -126,7 +126,7 @@
       },
       "x-cpp": {
         "label": "出口",
-        "help": "{ 標記 id: { to, arrive } }：標記是版面上的 E；不能同時是設施。",
+        "help": "標記是版面上的 E；不能同時是設施。",
         "widget": "json",
         "lenient": "「不能同時是設施」是跨表的規則：出口標記不能同時是這一張地圖的設施，要看版面與設施表才知道，欄位表寫不出來，由 validate 擋。"
       }
@@ -212,7 +212,7 @@
             },
             "x-cpp": {
               "label": "營業時間",
-              "help": "這一間的營業時間，蓋掉種類的 hours；{} 是全天，沒寫用種類的。時段與星期都要符合。"
+              "help": "這一間的營業時間；沒寫照這一種設施的。時段與星期都要符合，兩格都空著是全天。"
             }
           },
           "map": {
@@ -265,7 +265,7 @@
       },
       "x-cpp": {
         "label": "設施",
-        "help": "{ 標記 id: { type, name, npc?, open?, map?, staff?, bgm? } }：標記是版面上的 F。",
+        "help": "標記是版面上的 F。",
         "widget": "json"
       }
     },
@@ -508,8 +508,9 @@
           "x-cpp": {
             "label": "類別的行情",
             "widget": "json",
-            "help": "{ 貿易類別: 倍率 }：買與賣都乘（不收 $變數）。",
-            "order": 8
+            "help": "買與賣都乘（不收 $變數）。",
+            "order": 8,
+            "keys": {"labels": {"food": "食物", "daily": "日用", "medicine": "藥", "ammo": "彈藥", "weapon": "武器", "apparel": "護甲與服裝", "mech": "機械義體與零件", "bio": "生體件", "electronics": "電子", "fuel": "燃料", "luxury": "奢侈品", "material": "素材與帶子", "furniture": "家具", "adult": "成人道具"}}
           }
         },
         "goods": {

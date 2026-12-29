@@ -68,7 +68,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"label": "一筆", "ref": "block"}
       },
       "minItems": 1,
       "x-cpp": {
@@ -81,7 +82,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "\\S",
+        "x-cpp": {"label": "一筆", "ref": "faction"}
       },
       "x-cpp": {
         "label": "勢力",
@@ -370,8 +372,9 @@
           "x-cpp": {
             "label": "類別的行情",
             "widget": "json",
-            "help": "{ 貿易類別: 倍率 }：買與賣都乘（不收 $變數）。",
-            "order": 9
+            "help": "買與賣都乘（不收 $變數）。",
+            "order": 9,
+            "keys": {"labels": {"food": "食物", "daily": "日用", "medicine": "藥", "ammo": "彈藥", "weapon": "武器", "apparel": "護甲與服裝", "mech": "機械義體與零件", "bio": "生體件", "electronics": "電子", "fuel": "燃料", "luxury": "奢侈品", "material": "素材與帶子", "furniture": "家具", "adult": "成人道具"}}
           }
         },
         "goods": {

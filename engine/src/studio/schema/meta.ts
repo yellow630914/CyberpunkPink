@@ -15,7 +15,7 @@ import META_JSON from '../../../schemas/field-table.schema.json'
 import type { SchemaRoot } from './check'
 import { checkEntry, checkNode, childPath, defOf, resolveNode, show, typeOk, typesOf, whenHolds, whenList } from './check'
 import type { EntryProblem, FieldLayout, FieldMeta, FieldNode, FieldTable, FieldWhen, ParamTable, Primitive } from './types'
-import { AUTO_KEYS, DIALECTS, PARAM_DISCRIMINATOR, PARAM_OF, SCHEMA_KEYWORDS } from './types'
+import { AUTO_KEYS, COND_FORMS, DIALECTS, PARAM_DISCRIMINATOR, PARAM_OF, SCHEMA_KEYWORDS } from './types'
 import { pathText, walkEntry } from './walk'
 
 /** meta-schema（engine/schemas/field-table.schema.json）。 */
@@ -196,8 +196,12 @@ function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<s
   }
   out.push(...whenProblems(table, n, path))
   if (meta.layout !== undefined) out.push(...layoutProblems(table, n, meta.layout, childPath(at('x-cpp'), 'layout')))
+  if (meta.keys !== undefined && !(typesOf(n).includes('object') && isRecord(n.additionalProperties))) out.push({ path: at('x-cpp'), msg: 'keys 只寫在「名字對到一個值」的物件（additionalProperties 是一格）。' })
   if (meta.check === 'tuple' && !typesOf(n).includes('array')) out.push({ path: at('x-cpp'), msg: 'check: tuple 要配 type: array。' })
   if (meta.check === 'object' && !['skill', 'attr', 'dc'].every((key) => n.properties?.[key] !== undefined)) out.push({ path: at('x-cpp'), msg: 'check: object 要有 skill、attr、dc 三個欄位。' })
+  if (meta.extra !== undefined && meta.ref === undefined) out.push({ path: at('x-cpp'), msg: 'extra 要配 ref（不在內容裡也可以寫的值與名字）。' })
+  if (meta.cond !== undefined && !COND_FORMS.includes(meta.cond)) out.push({ path: at('x-cpp'), msg: `cond 要是 ${COND_FORMS.join('、')} 其中一個。` })
+  if (meta.cond !== undefined && n.$ref === 'cpp:requires') out.push({ path: at('x-cpp'), msg: '用 cpp:requires 的照 dialect，不寫 cond。' })
   if (meta.late !== undefined && meta.lenient === undefined) out.push({ path: at('x-cpp'), msg: 'late 要配 lenient（validate 沒擋、載入之後才查的欄位）。' })
   const pairs: Array<[keyof FieldNode, keyof FieldNode]> = [['minimum', 'maximum'], ['minLength', 'maxLength'], ['minItems', 'maxItems']]
   for (const [lo, hi] of pairs) {

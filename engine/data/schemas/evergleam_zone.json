@@ -172,7 +172,7 @@
           ],
           "x-cpp": {
             "label": "走路沉溺",
-            "help": "{ every, add }：每 every 個探索回合沉溺 +add。"
+            "help": "每 every 個探索回合沉溺 +add。"
           }
         },
         "spotlight": {

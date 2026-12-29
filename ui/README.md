@@ -110,11 +110,11 @@ npm run preview   # 在本機看建置結果
 
 `screens/WorldEditorScreen.vue` 只編排，資料與草稿在 `stores/editor.ts`，元件在 `components/editor/`。引擎的 `studio`（`engine/src/studio/schema`、`world`）全是純函式，從 `@engine/src` 根匯入；欄位表是 `@engine/data/schemas` 的 `FIELD_TABLES`，世界是 `[RULES_PACK, BASE_PACK]` 加正在編的那一個玩家包（預設 id `mine`；存在瀏覽器，見文末「世界包存在瀏覽器」）。
 
-- **頁簽**：一級內容／匯入與匯出；二級十類加規則表（`tabCounts`，紅點是有錯的筆數）；三級種類；超過 4 種用下拉，手機都用下拉（v0.1.9 E1）。沒有欄位表的種類（D9「之後」）歸在最後一個大類「之後」，只給 JSON 檢視，不能存、不能新增。
+- **頁簽與種類**：一級內容／匯入與匯出。種類由清單頂端的 `KindPicker` 選（v0.1.9 E2b）：常用的列出來、其餘收在「進階」（`kindRows`，照欄位表的 `tier`）。沒有欄位表的種類（D9「之後」）只給 JSON 檢視，不能存、不能新增。
 - **清單**：`listEntries`，一次 50 筆，「載入更多」再加一批，自己包裡的在最前；上面的格子篩這份清單（`listQuery`）、下拉切「全部／只看這個世界包／只看有錯的」；有分組欄位（`groupable`）才給「依區／勢力／等級」。
-- **編輯區**：表單照 `formModel` 畫（`FieldRow` 遞迴：group 畫底下的欄位、list 畫每一筆；條件不成立的 `onlyWhen` 欄位藏起來、條件必填的欄位用 `whenHolds` 即時標必填並寫 `whenText`；可以清成空的欄位多「清成空」；唯讀往下傳；ref 欄位用 id 清單提示）。JSON 分頁打字能解析就換草稿，不能解析記原因、不動草稿。「存下來」（Ctrl+S）是 `saveSoon`：先寫進包、馬上提示，整組檢查下一拍才跑，有錯就帶到第一個錯的那一格；「還原」回到上一次存的樣子；「複製一份」`copyEntry`；「新增」`newEntry`。打字時用 `checkEntryQuick`（欄位表與年齡）。
-- **換掉還沒存的一筆先問**（v0.1.9 E1）：問在 store 的換筆動作裡（`guard`；select、setKind、setCategory、add、copy、openDraft、placeDesign、open、create、commitImport），元件直接叫就好；確認框只有畫面層的 `UnsavedConfirm host` 一個。跳到某一格叫 `goField(path)`，畫面照 `data-path` 找那一格。
-- **右欄**：「檢查」分這一件與這個世界包的其他地方（改到一半是即時檢查，存下來之後是試載入的結果）；「用在哪」是 `usageOf`（讀什麼、寫什麼、它引用的、誰引用我、later、feed、讀了卻沒人寫的旗標），編輯到一半的樣子也算進去；「差異」是草稿和內建（前面的版本）逐欄比（`diffEntries`），每一欄可以單獨還原（`revertField`），也能整筆還原成內建（`dropEntry`）。
+- **編輯區**：表單照 `formModel` 畫（v0.1.9 E2b）：`FieldGroup` 是一格物件（先看到引擎 `splitFields` 說要攤開的，其餘收在「更多欄位」；最外層也是它），`FieldRow` 是一格，`ItemList` 一串（欄位多的一筆一張卡）、`MapList` 名字對到一個值、`EffectList` 一串效果、`CondList` 條件（種類由 `lib/condKinds.ts` 交給引擎排）、`CheckRow` 檢定、`RefInput` 引用、`PlainInput` 一個值或一串；讀不懂的用 `JsonBox`（給 `path` 就會告訴 store 寫壞了、不能存）。表單包在 `FormHints` 裡：「?」不佔 Tab，F1 看說明（`lib/formHints.ts`）。收合、標題與重點的算法在 `lib/formShow.ts`；換一筆靠 `ed.opened` 當 key 重來。JSON 分頁打字能解析就換草稿，不能解析記原因、不動草稿。「存下來」（Ctrl+S）是 `saveSoon`：先寫進包、馬上提示，整組檢查下一拍才跑，有錯就帶到第一個錯的那一格；「還原」回到上一次存的樣子；「複製一份」`copyEntry`；「新增」`newEntry`。打字時用 `checkEntryQuick`（欄位表與年齡）。
+- **換掉還沒存的一筆先問**（v0.1.9 E1）：問在 store 的換筆動作裡（`guard`；select、setKind、setCategory、add、copy、placeDesign、open、create、commitImport），元件直接叫就好；確認框只有畫面層的 `UnsavedConfirm host` 一個。跳到某一格叫 `goField(path)`，畫面照 `data-path` 找那一格。
+- **右欄**（桌機平常收著，標題列的「檢查」打開）：「檢查」分這一件與這個世界包的其他地方（改到一半是即時檢查，存下來之後是試載入的結果）；「用在哪」是 `usageOf`（讀什麼、寫什麼、它引用的、誰引用我、later、feed、讀了卻沒人寫的旗標），編輯到一半的樣子也算進去；「差異」是草稿和內建（前面的版本）逐欄比（`diffEntries`），每一欄可以單獨還原（`revertField`），也能整筆還原成內建（`dropEntry`）。
 - **⌘K**（Ctrl+K）：`searchWorld`，Enter 或點一筆跳過去（會換大類與種類）。
 - **手機**：窄螢幕（720px 以下）三欄改成「清單／編輯／檢查」三個頁簽；整頁一個畫面高，各欄自己捲。
 - 測試：`tests/editor/M7-ui-editor.test.ts`（用真的基本世界與欄位表；畫面用伺服器端渲染看 HTML）。舊的假欄位表 `lib/schemas.ts`、`lib/worldCheck.ts`、`data/editor.ts`、`components/SchemaForm.vue` 已刪。

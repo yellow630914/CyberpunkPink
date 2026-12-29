@@ -67,6 +67,9 @@
 | `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
 | `onlyWhen` | **只在條件成立時寫**：不成立時寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」就兩個都寫同一個條件 |
 | `layout` | 這一格物件底下的欄位哪些常用、其餘怎麼分組（只寫在有 `properties` 的那一格），見下面「分層」 |
+| `keys` | 名字對到一個值的物件（`additionalProperties` 是一格；例：基本功、行情）的名字怎麼來：`{ "ref": "skill" }` 是那一種內容的 id，`{ "labels": { "food": "食物" } }` 是固定的幾個名字。只給表單選名字、寫中文（`FormField.map`），不多擋；不寫就自己打名字（v0.1.9 E2b） |
+| `extra` | 配 `ref`：不在內容裡也可以寫的值與名字（`{ "none": "沒有勢力" }`）；選單列得出來，「用在哪」不算查不到（v0.1.9 E2c） |
+| `cond` | 這一格是條件，表單先選種類再填格子（`FormField.cond`；讀寫用 `readConds`、`addCond`、`putCond`、`dropCond`、`joinConds`、`flipCond`，種類用 `condKinds`）：`one` 一個條件、`list` 一串、`either` 一個或一串，`flags` 另收 `{ flags, flags_any, flags_none }`，`gate`（親密度門檻）再多收字串 `relation_event`。用 `cpp:requires` 的不寫，照 `dialect`（v0.1.9 E2c） |
 | `check` | 這一格是檢定，表單給基本功、屬性、難度三格（`FormField.check`；讀寫用 `readCheck`、`writeCheck`）：`tuple` 是 `[基本功, 屬性, 難度]`、`[基本功, 難度]`（要配 `type: array`），`object` 是 `{ skill, attr, dc, … }`（要有這三個欄位） |
 | `late` | `true`，要配 `lenient`：`validate` 沒擋，但是內容全部載入之後還會查、寫錯那一筆進不了遊戲；表單不標「只提醒」 |
 | `desc` | 布林。**描述欄位**（給 AI 的事實；DATA 1.4 節、dev/adr/0036、M7-context-core）：世界編輯器放在「描述（給 AI 看的）」一組。欄位表標的描述欄位要和程式登記的描述欄位（`k.prompts.desc` 的 `fields`）一樣，一致性測試比對（M7-context-features） |
@@ -230,7 +233,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
     },
     "brand": {
       "type": "string", "pattern": "\\S", "description": "牌子的 id（不能是空的）",
-      "x-cpp": { "label": "牌子", "help": "牌子的 id，例：hizakura。", "order": 3 }
+      "x-cpp": { "label": "牌子", "order": 3, "ref": "faction", "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"} }
     },
     "grade": { "type": "integer", "minimum": 1, "maximum": 3, "x-cpp": { "label": "等級", "order": 4 } },
     "price": { "type": "integer", "minimum": 1, "x-cpp": { "label": "買價", "help": "正整數；賣回價、修理費都從它算。", "order": 5 } },

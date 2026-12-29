@@ -66,6 +66,6 @@ export function patchRow(r: Row, key: string, v: unknown): Row {
 }
 
 /** 這一格是不是「被動效果」清單（欄位表的 label；義體、特質、零件、怪癖、狀態的 effects 都是）。欄位表沒有專用的 widget 時靠這個認。 */
-export const isPassiveField = (f: Pick<FormField, 'key' | 'widget' | 'label'>, depth: number): boolean => depth === 1 && f.key === 'effects' && f.widget === 'json' && f.label === '被動效果'
+export const isPassiveField = (f: Pick<FormField, 'key' | 'widget' | 'label'>, depth: number): boolean => depth === 1 && f.key === 'effects' && (f.widget === 'json' || f.widget === 'list') && f.label === '被動效果'
 /** 特質的「取得時的效果」（grant）。 */
-export const isGrantField = (f: Pick<FormField, 'key' | 'widget'>, kind: string, depth: number): boolean => depth === 1 && kind === 'perk' && f.key === 'grant' && f.widget === 'json'
+export const isGrantField = (f: Pick<FormField, 'key' | 'widget'>, kind: string, depth: number): boolean => depth === 1 && kind === 'perk' && f.key === 'grant' && (f.widget === 'json' || f.widget === 'list')

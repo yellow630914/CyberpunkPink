@@ -170,7 +170,6 @@
           ],
           "x-cpp": {
             "label": "成人場景的行動",
-            "help": "{ kind }",
             "requiredWhen": {
               "free": "absent"
             }

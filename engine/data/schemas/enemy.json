@@ -61,11 +61,12 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "勢力",
-        "help": "勢力的 id；沒有勢力寫 none。",
         "requiredWhen": {
           "base": "absent"
         },
-        "order": 3
+        "order": 3,
+        "ref": "faction",
+        "extra": {"none": "沒有勢力"}
       }
     },
     "branch": {
@@ -888,9 +889,9 @@
       },
       "x-cpp": {
         "label": "基本功",
-        "help": "{ 基本功的 id: 數字 }。",
         "widget": "json",
-        "order": 22
+        "order": 22,
+        "keys": {"ref": "skill"}
       }
     },
     "quick": {
@@ -1172,7 +1173,7 @@
             },
             "x-cpp": {
               "label": "零件",
-              "help": "義體用：{ 零件類型: 零件的 id }；沒寫用設計圖的 stock。",
+              "help": "義體用：每一種零件用哪一個；沒寫照設計圖的原廠組合。",
               "widget": "json"
             }
           },
@@ -1246,7 +1247,7 @@
         },
         "x-cpp": {
           "label": "一筆掉落",
-          "help": "照種類寫：{ item, chance, qty?, top?, needs? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: dissect }、{ mech_scrap, chance? }、{ sediment, chance }、{ text }；一筆只能寫其中一種。",
+          "help": "一筆只掉一種東西：物品、構裝、憑證、設計圖、機體廢料、沉積或一句話，挑一格寫，再寫機率。",
           "layout": {
             "common": ["item", "text", "chance", "qty"],
             "more": [
@@ -1681,8 +1682,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "流竄 AI",
-            "help": "流竄 AI（rogue_ai）的 id；只有原點可以是 null。",
-            "ref": "rogue_ai"
+            "help": "哪一位流竄 AI；只有原點可以空著。",
+            "ref": ["rogue_ai", "npc"]
           }
         },
         "axis": {
@@ -2000,8 +2001,8 @@
               },
               "x-cpp": {
                 "label": "招牌行動的名字",
-                "help": "{ 招牌行動的技能 id: { name, text? } }。",
-                "widget": "json"
+                "widget": "json",
+                "keys": {"ref": "ability"}
               }
             },
             "points_at": {
@@ -2096,8 +2097,8 @@
               },
               "x-cpp": {
                 "label": "招牌行動的名字",
-                "help": "{ 招牌行動的技能 id: { name, text? } }。",
-                "widget": "json"
+                "widget": "json",
+                "keys": {"ref": "ability"}
               }
             },
             "points_at": {
@@ -2207,8 +2208,8 @@
           },
           "x-cpp": {
             "label": "招牌行動的名字",
-            "help": "{ 招牌行動的技能 id: { name, text? } }。",
-            "widget": "json"
+            "widget": "json",
+            "keys": {"ref": "ability"}
           }
         }
       },

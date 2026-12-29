@@ -4,12 +4,13 @@ import { storeToRefs } from 'pinia'
 import Hint from '../Hint.vue'
 import {
   CONTENT_TAGS, CONTENT_TAG_INFO, DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES,
-  assembleDesign, designReady, designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems, editNodes, editOutline, editRewards, recutDesign, startDesign, winnerOf,
+  QUEST_DESIGNER_TASK, assembleDesign, designReady, designerDistrictsOr, designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems, editNodes, editOutline, editRewards, recutDesign, startDesign, winnerOf,
 } from '@engine/src'
 import type { DesignerRunOpts, DesignerSettings, DesignerStage, QuestDesign } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
-import UnsavedConfirm from './UnsavedConfirm.vue'
+import DesignAiGate from './DesignAiGate.vue'
 import DesignBeats from './DesignBeats.vue'
+import DesignFold from './DesignFold.vue'
 import DesignNodes from './DesignNodes.vue'
 import DesignRewards from './DesignRewards.vue'
 import RewriteWish from './RewriteWish.vue'
@@ -18,10 +19,12 @@ import { useEngine } from '../../stores/engine'
 import { useWorkshop } from '../../stores/workshop'
 import { useUi } from '../../stores/ui'
 import { textKey } from '../../i18n/script'
+import { PACK_STATE_NAME, packState } from '../../lib/designView'
 
 /**
- * 任務設計師的面板（UI 15.2.4；QD-5；dev/adr/0125）：玩家寫需求、選線的種類與區 → 看大綱、任務點、報酬（都可以改）→ 放進編輯器（新增，還沒存）。
- * 需求那幾格、進行中的設計、正在跑的請求都在 editor store：關掉面板照樣跑完，重新整理接著做（SD-2）。
+ * 任務設計師的面板（UI 15.2.4；QD-5；dev/adr/0125）：玩家寫需求 → 看大綱、任務點、報酬（都可以改）→ 放進世界包。
+ * 第一眼只有需求那一格與「寫大綱」，其餘收著；沒選區就照需求裡寫的（引擎的 designerDistrictsOr）。
+ * 需求那幾格、進行中的設計、正在跑的請求都在 editor store：關掉面板照樣跑完，重新整理接著做（SD-2）；放進世界包之後稿留著，再放一次是更新同一筆（v0.1.9 E4）。
  * 只編排：切目錄、組任務線、檢查、回送都是引擎 studio 的；跑 AI 只經過 useEngine().prompts.design。
  * 玩家寫的需求原樣交給 settings.request：不掃、不改寫、不加內容檢查（最高準則）。
  */
@@ -57,9 +60,15 @@ const peopleGroups = computed(() => designerPeopleGroups(ed.view, form.districts
 /** 畫面上列出的人（已點名的在最前面，再來照組） */
 const shownPeople = computed(() => [...pickedPeople.value, ...peopleGroups.value.flatMap(g => g.rows)])
 const hasPeopleShown = computed(() => shownPeople.value.length > 0)
+/** 送出去的區：玩家選的；沒選就照需求裡寫的，再不然是現在這一區 */
+const chosen = computed(() => designerDistrictsOr(ed.view, form.districts, form.request, runState()?.location.district, textKey))
+/** 收著的設定現在是什麼 */
+const settingsNote = computed(() => [
+  PREFIX_NAMES[form.prefix] ?? form.prefix, ...chosen.value.map(id => districts.value.find(d => d.id === id)?.name ?? id), ...pickedPeople.value.map(n => n.name), ...(form.adult ? ['成人'] : []),
+].join('・'))
 /** 沒勾成人時 tags 一定是空陣列（請求裡就沒有成人的字） */
 const settings = computed<DesignerSettings>(() => ({
-  request: form.request, prefix: form.prefix as DesignerSettings['prefix'], districts: [...form.districts], people: [...form.people],
+  request: form.request, prefix: form.prefix as DesignerSettings['prefix'], districts: [...chosen.value], people: [...form.people],
   tags: form.adult ? [...form.tags] : [],
 }))
 const startReason = computed<string | null>(() => {
@@ -86,8 +95,8 @@ const onProgress = (p: { stage: string; batch: number; batches: number; feedback
   const name = STAGES.find(([s]) => s === p.stage)?.[1] ?? p.stage
   progress.value = `正在寫${name}${p.batches > 1 ? `（第 ${p.batch}／${p.batches} 批）` : ''}${p.feedback ? '（回送修正）' : ''}`
 }
-/** 會丟掉整份稿的兩件事先問一次：重寫大綱、清掉重來 */
-const asking = ref<'outline' | 'clear' | null>(null)
+/** 會丟東西的先問一次：重寫大綱、清掉重來；放進去時玩家在編輯器改過（edited）、換了線的種類而上次放的還在（old） */
+const asking = ref<'outline' | 'clear' | 'edited' | 'old' | null>(null)
 const askReason = computed<string | null>(() => (running.value ? '正在跑。' : null))
 /** 重寫時「想怎麼改」：重寫大綱一格、重寫任務點與報酬一格；寫成了就清掉 */
 const wish = ref({ outline: '', rest: '' })
@@ -97,7 +106,8 @@ async function outline(sure = false): Promise<void> {
   if (design.value?.outline && !sure) { asking.value = 'outline'; return }
   asking.value = null
   const was = design.value
-  ed.design = startDesign(ed.view, settings.value, runState())
+  form.districts = [...chosen.value]
+  ed.design = { ...startDesign(ed.view, settings.value, runState()), ...(ed.designPlaced ? { id: ed.designPlaced.id } : {}) }
   await run(o => eng.prompts.design.outline(ed.design!, was?.outline ? { ...o, rewrite: { wish: wish.value.outline, last: was } } : o))
   wrote('outline')
 }
@@ -120,16 +130,24 @@ const cancel = (): void => ed.cancelDesign()
 function check(): void { if (design.value) ed.design = assembleDesign(ed.ctx, ed.packId, design.value) }
 const ready = computed(() => !!design.value && designReady(design.value))
 const errorCount = computed(() => design.value?.problems.filter(p => p.problem.level === 'error').length ?? 0)
-function openIt(): void {
+/** 組好的這一筆和世界包裡的比；還沒組是 null */
+const state = computed(() => { const q = design.value?.quest; return q ? packState(ed.pack.content?.quest?.find(e => e.id === q.id), q, ed.designPlaced) : null })
+/** 放過的那一筆還在世界包裡 */
+const placed = computed(() => { const id = ed.designPlaced?.id; return ed.pack.content?.quest?.find(e => e.id === id) ?? null })
+/** 放進世界包：改過之後第一次會先檢查，有錯先列出來，再按一次照樣放 */
+function place(): void {
   if (!design.value?.quest) {
     check()
     if (!design.value?.quest) return
-    // 改過之後第一次檢查：有錯先讓玩家看到，再按一次照樣放
     if (errorCount.value) { ui.toast(`有 ${errorCount.value} 個錯，列在上面。再按一次照樣放進去。`, 'warn'); return }
   }
-  const notes = design.value.problems.filter(p => p.stage === null).map(p => p.shown)
-  // 編輯器裡還有沒存的新一筆時，先問（確定才換掉）
-  ed.guard(() => { ed.placeDesign(notes) })
+  if (state.value === 'edited') { asking.value = 'edited'; return }
+  if (placed.value && placed.value.id !== design.value.quest.id) { asking.value = 'old'; return }
+  put()
+}
+function put(dropOld = false): void {
+  asking.value = null
+  if (ed.placeDesign(dropOld)) ui.toast(errorCount.value ? `放進世界包了。有 ${errorCount.value} 個錯，遊戲裡不會出現它。` : '放進世界包了。', errorCount.value ? 'warn' : 'info')
 }
 
 /** 任務點與報酬那一顆：寫到一半就接著寫；任務點好了、報酬還沒就只接著寫報酬 */
@@ -142,11 +160,10 @@ const statusText = (s: DesignerStage): string => {
   return s === 'nodes' && d.partial ? `寫到一半（${d.partial.length}／${d.outline?.beats.length ?? 0}）` : STATUS_TEXT[d.status[s]]!
 }
 
-/** 最後一次跑的結果：只給第一句白話（技術細節收在 more，可展開）。正在跑時不顯示（上一輪的取消、錯誤不留在畫面上）。 */
+/** 最後一次跑的結果：只給第一句白話（技術細節收在 more，可展開）。正在跑時不顯示（上一輪的取消、錯誤不留在畫面上）；AI 沒有開、沒有來源是 DesignAiGate 說的。 */
 const outcomeBrief = computed<{ head: string; more: string[] } | null>(() => {
   const d = design.value
   if (!d || running.value) return null
-  if (d.outcome === 'unavailable') return { head: 'AI 沒有開，或這個任務沒有指定來源；到設定或 AI 工坊指定。', more: [] }
   if (d.outcome === 'failed') return designerErrorBrief(d.error)
   // 還沒有任何稿時不說「之前的稿還在」
   if (d.outcome === 'cancelled') return { head: d.outline || d.nodes || d.rewards || d.quest ? '取消了，之前的稿還在。' : '取消了。', more: [] }
@@ -168,14 +185,17 @@ const wholeIssues = computed<string[]>(() => {
   if (!d || running.value) return []
   return [...new Set(d.problems.filter(p => p.problem.level === 'error' && p.stage === null).map(p => p.shown))]
 })
+/** 平常展開的那一段：還沒寫任務點是大綱，寫了是任務點；有問題的一定展開 */
+const stageOpen = (s: DesignerStage): boolean => s === (design.value?.nodes ? 'nodes' : 'outline') || issuesOf(s).length > 0
+const stageNote = (s: DesignerStage): string => [s === 'outline' ? design.value!.outline?.title ?? '' : '', statusText(s)].filter(Boolean).join('・')
 </script>
 
 <template>
   <div class="qd" data-design-panel>
     <div class="edh">
-      <b>請 AI 起草一條任務線</b><Hint data-design-how>寫下想要的任務，AI 先寫大綱，你可以改，再寫任務點與報酬。組好的一筆會放進編輯器，是「新增，還沒存」；按「存下來」才寫進世界包。</Hint>
+      <b>請 AI 起草一條</b><Hint data-design-how>寫下想要的任務，AI 先寫大綱，你可以改，再寫任務點與報酬。寫好的放進世界包之後稿還在，可以再改、再放一次。</Hint>
       <span class="grow" />
-      <ReasonButton v-if="design || form.request" free sm :reason="askReason" data-design-clear @go="clear()">清掉重來</ReasonButton>
+      <ReasonButton v-if="design || form.request" free sm :reason="askReason" data-design-clear @go="clear()">{{ ed.designPlaced ? '另起一條' : '清掉重來' }}</ReasonButton>
       <button type="button" class="btn sm" data-design-close @click="ed.designOpen = false">關起來</button>
     </div>
 
@@ -185,64 +205,53 @@ const wholeIssues = computed<string[]>(() => {
       <button type="button" class="btn sm" @click="ed.dropUnread()">刪掉舊的</button>
     </div>
     <div v-if="asking === 'clear'" class="ask" role="alertdialog" aria-label="丟掉現在的稿" data-design-ask>
-      <span>現在的大綱、任務點與報酬會不見。</span>
+      <span>現在的大綱、任務點與報酬會不見{{ ed.designPlaced ? '；已經放進世界包的不動' : '' }}。</span>
       <button type="button" class="btn sm pri" data-design-ask-yes @click="answer">清掉</button>
       <button type="button" class="btn sm" data-design-ask-no @click="asking = null">留著</button>
     </div>
-    <fieldset class="box" :disabled="running">
-    <label class="fld"><span class="k">需求</span>
-      <textarea v-model="form.request" class="inp" rows="4" data-design-request placeholder="想要什麼樣的任務？" />
-    </label>
 
-    <div class="fld"><span class="k">線的種類</span>
-      <span class="segs" data-design-prefix>
-        <button v-for="p in DESIGNER_PREFIXES" :key="p" type="button" :class="{ on: form.prefix === p }" :data-prefix="p" @click="form.prefix = p">{{ PREFIX_NAMES[p] ?? p }}</button>
-      </span>
-    </div>
+    <component :is="design?.outline ? DesignFold : 'div'" title="需求" :note="form.request.trim().slice(0, 24)">
+      <fieldset class="box" :disabled="running">
+        <label class="fld"><span class="k">需求</span>
+          <textarea v-model="form.request" class="inp" rows="4" data-design-request placeholder="想要什麼樣的任務？" />
+        </label>
+        <DesignFold title="更多設定" :note="settingsNote" data-design-more>
+          <div class="fld"><span class="k">線的種類</span>
+            <span class="segs" data-design-prefix>
+              <button v-for="p in DESIGNER_PREFIXES" :key="p" type="button" :class="{ on: form.prefix === p }" :data-prefix="p" @click="form.prefix = p">{{ PREFIX_NAMES[p] ?? p }}</button>
+            </span>
+          </div>
+          <div class="fld"><span class="k">區（最多 {{ DESIGNER_DISTRICTS_MAX }} 個）</span>
+            <span class="chips" data-design-district>
+              <button v-for="d in districts" :key="d.id" type="button" class="chip" :class="{ on: chosen.includes(d.id) }" :data-id="d.id" @click="toggle(form.districts, d.id, DESIGNER_DISTRICTS_MAX)">{{ d.name }}</button>
+            </span>
+          </div>
+          <div class="fld"><span class="k">點名的人（最多 {{ DESIGNER_PEOPLE_MAX }} 位，已選 {{ form.people.length }} 位）</span>
+            <input v-model="peopleQuery" type="search" class="inp" aria-label="搜尋人" placeholder="搜尋名字或本業" data-design-people-search />
+            <div class="pbox" data-design-people>
+              <span v-if="pickedPeople.length" class="chips" data-design-people-picked>
+                <button v-for="n in pickedPeople" :key="n.id" type="button" class="chip on" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
+              </span>
+              <div v-for="g in peopleGroups" :key="g.district" class="pgrp" data-design-people-group :data-district="g.district">
+                <div class="gh k">{{ g.name }}</div>
+                <span class="chips">
+                  <button v-for="n in g.rows" :key="n.id" type="button" class="chip" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
+                </span>
+              </div>
+              <span v-if="!allNpcs.length" class="k">世界裡沒有人。</span>
+              <span v-else-if="!hasPeopleShown" class="k">沒有符合的人。</span>
+            </div>
+          </div>
+          <div class="fld">
+            <label class="chk"><input v-model="form.adult" type="checkbox" data-design-adult /> 成人</label>
+            <span v-if="form.adult" class="chips" data-design-tags>
+              <button v-for="t in CONTENT_TAGS" :key="t" type="button" class="chip" :class="{ on: form.tags.includes(t) }" :data-tag="t" @click="toggleTag(t)">{{ CONTENT_TAG_INFO[t].name }}</button>
+            </span>
+          </div>
+        </DesignFold>
+      </fieldset>
+    </component>
 
-    <div class="fld"><span class="k">區（最多 {{ DESIGNER_DISTRICTS_MAX }} 個）</span>
-      <span class="chips" data-design-district>
-        <button v-for="d in districts" :key="d.id" type="button" class="chip" :class="{ on: form.districts.includes(d.id) }" :data-id="d.id" @click="toggle(form.districts, d.id, DESIGNER_DISTRICTS_MAX)">{{ d.name }}</button>
-      </span>
-    </div>
-
-    <div class="fld"><span class="k">點名的人（0～{{ DESIGNER_PEOPLE_MAX }} 位；已選 {{ form.people.length }} 位）</span>
-      <input v-model="peopleQuery" type="search" class="inp" aria-label="搜尋人" placeholder="搜尋名字或本業" data-design-people-search />
-      <div class="pbox" data-design-people>
-        <span v-if="pickedPeople.length" class="chips" data-design-people-picked>
-          <button v-for="n in pickedPeople" :key="n.id" type="button" class="chip on" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
-        </span>
-        <div v-for="g in peopleGroups" :key="g.district" class="pgrp" data-design-people-group :data-district="g.district">
-          <div class="gh k">{{ g.name }}</div>
-          <span class="chips">
-            <button v-for="n in g.rows" :key="n.id" type="button" class="chip" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
-          </span>
-        </div>
-        <span v-if="!allNpcs.length" class="k">世界裡沒有人。</span>
-        <span v-else-if="!hasPeopleShown" class="k">沒有符合的人。</span>
-      </div>
-    </div>
-
-    <div class="fld">
-      <label class="chk"><input v-model="form.adult" type="checkbox" data-design-adult /> 成人</label>
-      <span v-if="form.adult" class="chips" data-design-tags>
-        <button v-for="t in CONTENT_TAGS" :key="t" type="button" class="chip" :class="{ on: form.tags.includes(t) }" :data-tag="t" @click="toggleTag(t)">{{ CONTENT_TAG_INFO[t].name }}</button>
-      </span>
-    </div>
-
-    </fieldset>
-
-    <div class="go">
-      <ReasonButton free sm :pri="!design?.outline" :reason="startReason" data-design-outline @go="outline()">{{ design?.outline ? '重寫大綱' : '寫大綱' }}</ReasonButton>
-      <button v-if="running" type="button" class="btn sm" data-design-cancel @click="cancel">取消</button>
-      <span v-if="running" class="k" data-design-progress>{{ progress || '送出中…' }}</span>
-    </div>
-    <div v-if="asking === 'outline'" class="ask" role="alertdialog" aria-label="丟掉現在的稿" data-design-ask>
-      <span>現在的大綱、任務點與報酬會不見。</span>
-      <RewriteWish v-model="wish.outline" />
-      <button type="button" class="btn sm pri" data-design-ask-yes @click="answer">重寫</button>
-      <button type="button" class="btn sm" data-design-ask-no @click="asking = null">留著</button>
-    </div>
     <div v-if="outcomeBrief" class="blocking" data-design-outcome>
       <p class="head">{{ outcomeBrief.head }}</p>
       <details v-if="outcomeBrief.more.length" data-design-error-more>
@@ -251,41 +260,68 @@ const wholeIssues = computed<string[]>(() => {
       </details>
     </div>
 
-    <UnsavedConfirm reveal />
     <fieldset v-if="design" class="box" :disabled="running">
-      <div v-if="design.outline" class="outl" data-design-outline-box>
-        <p class="h">大綱：{{ design.outline.title }}</p>
-        <p class="note">{{ design.outline.summary }}</p>
-        <DesignBeats :outline="design.outline" @change="ed.design = editOutline(design, $event)" />
-      </div>
-
-      <div class="go">
-        <RewriteWish v-if="design.nodes" v-model="wish.rest" data-design-wish />
-        <ReasonButton v-if="rewardsLeft" free sm pri :reason="restReason" data-design-rewards-run @go="rewards">接著寫報酬</ReasonButton>
-        <ReasonButton free sm :pri="!nodesDone" :reason="restReason" data-design-rest @go="rest">{{ restName }}</ReasonButton>
-        <ReasonButton v-if="nodesDone && !rewardsLeft" free sm :reason="restReason" data-design-rewards-run @go="rewards">只重寫報酬</ReasonButton>
-        <ReasonButton v-if="needsFix" free sm :reason="running ? '正在跑。' : null" data-design-fix @go="fix">請 AI 再修一次</ReasonButton>
-      </div>
-
-      <div class="stages">
-        <div v-for="[s, name] in STAGES" :key="s" class="stage" :data-status="design.status[s]" data-design-stage>
-          <b>{{ name }}</b><span class="k">{{ statusText(s) }}</span>
+      <template v-for="[s, name] in STAGES" :key="s">
+        <DesignFold v-if="design[s] || design.partial && s === 'nodes' || issuesOf(s).length" :title="name" :note="stageNote(s)" :open="stageOpen(s)" class="stage" :data-status="design.status[s]" data-design-stage>
           <div v-for="(e, i) in issuesOf(s)" :key="i" class="iss" data-design-issue>{{ e }}</div>
+          <div v-if="s === 'outline' && design.outline" class="outl" data-design-outline-box>
+            <p class="note">{{ design.outline.summary }}</p>
+            <DesignBeats :outline="design.outline" @change="ed.design = editOutline(design, $event)" />
+          </div>
           <DesignNodes v-if="s === 'nodes' && design.outline && design.nodes" :outline="design.outline" :nodes="design.nodes" :catalog="design.catalog" @change="ed.design = editNodes(design, $event)" />
           <DesignRewards v-if="s === 'rewards' && design.outline && design.rewards" :design="design" :catalog="design.catalog" @change="ed.design = editRewards(design, $event)" />
-        </div>
-        <div v-if="wholeIssues.length" class="stage" data-status="failed" data-design-whole>
-          <b>整條任務</b><span class="k">有問題</span>
-          <div v-for="(e, i) in wholeIssues" :key="i" class="iss" data-design-issue>{{ e }}</div>
-        </div>
+        </DesignFold>
+      </template>
+      <div v-if="wholeIssues.length" class="stage whole" data-status="failed" data-design-whole>
+        <b>整條任務</b>
+        <div v-for="(e, i) in wholeIssues" :key="i" class="iss" data-design-issue>{{ e }}</div>
       </div>
 
-      <div v-if="design.quest || ready" class="go">
-        <ReasonButton free sm pri :reason="askReason" data-design-open @go="openIt">放進編輯器</ReasonButton>
-        <ReasonButton v-if="!design.quest" free sm :reason="askReason" data-design-check @go="check">檢查</ReasonButton>
-        <span class="k">放進去之後是「新增，還沒存」。</span>
-      </div>
+      <DesignFold v-if="design.outline" title="請 AI 重寫" :open="asking === 'outline'" data-design-again>
+        <RewriteWish v-if="design.nodes && asking !== 'outline'" v-model="wish.rest" data-design-wish />
+        <div v-if="asking === 'outline'" class="ask" role="alertdialog" aria-label="丟掉現在的稿" data-design-ask>
+          <span>現在的大綱、任務點與報酬會不見。</span>
+          <RewriteWish v-model="wish.outline" />
+          <button type="button" class="btn sm pri" data-design-ask-yes @click="answer">重寫</button>
+          <button type="button" class="btn sm" data-design-ask-no @click="asking = null">留著</button>
+        </div>
+        <div v-else class="go">
+          <ReasonButton v-if="nodesDone" free sm :reason="restReason" data-design-rest @go="rest">{{ restName }}</ReasonButton>
+          <ReasonButton v-if="nodesDone && !rewardsLeft" free sm :reason="restReason" data-design-rewards-run @go="rewards">只重寫報酬</ReasonButton>
+          <ReasonButton free sm :reason="startReason" data-design-outline @go="outline()">重寫大綱</ReasonButton>
+        </div>
+      </DesignFold>
     </fieldset>
+
+    <div class="foot">
+      <DesignAiGate :tasks="[QUEST_DESIGNER_TASK]" :adult="settings.tags.length > 0" />
+      <div v-if="asking === 'edited'" class="ask" role="alertdialog" aria-label="你在編輯器改過這一條" data-design-ask>
+        <span>你在編輯器改過這一條。</span>
+        <button type="button" class="btn sm pri" data-design-take @click="put()">蓋掉</button>
+        <button type="button" class="btn sm" data-design-ask-no @click="asking = null">留著我改的</button>
+      </div>
+      <div v-else-if="asking === 'old'" class="ask" role="alertdialog" aria-label="上次放的還在" data-design-ask>
+        <span>上次放的「{{ placed?.title }}」還在世界包裡。</span>
+        <button type="button" class="btn sm pri" data-design-old-drop @click="put(true)">拿掉它</button>
+        <button type="button" class="btn sm" data-design-old-keep @click="put()">兩條都留</button>
+      </div>
+      <div class="go">
+        <template v-if="running">
+          <span class="k grow" role="status" data-design-progress>{{ progress || '送出中…' }}</span>
+          <button type="button" class="btn sm" data-design-cancel @click="cancel">取消</button>
+        </template>
+        <template v-else>
+          <small v-if="state && state !== 'new'" class="k grow" data-design-state>{{ PACK_STATE_NAME[state] }}</small>
+          <button v-if="placed" type="button" class="btn sm" data-design-see @click="ed.select('quest', placed.id)">打開</button>
+          <ReasonButton v-if="ready && !design?.quest" free sm data-design-check @go="check">檢查</ReasonButton>
+          <ReasonButton v-if="needsFix" free sm data-design-fix @go="fix">請 AI 再修一次</ReasonButton>
+          <ReasonButton v-if="!design?.outline" free sm pri :reason="startReason" data-design-outline @go="outline()">寫大綱</ReasonButton>
+          <ReasonButton v-else-if="rewardsLeft" free sm pri :reason="restReason" data-design-rewards-run @go="rewards">接著寫報酬</ReasonButton>
+          <ReasonButton v-else-if="!nodesDone" free sm pri :reason="restReason" data-design-rest @go="rest">{{ restName }}</ReasonButton>
+          <ReasonButton v-if="design?.quest || ready" free sm pri data-design-place @go="place">放進世界包</ReasonButton>
+        </template>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -310,10 +346,12 @@ const wholeIssues = computed<string[]>(() => {
 .chk { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .outl { display: grid; gap: var(--space-2); }
-.stages { display: grid; gap: var(--space-2); }
-.stage { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-3); background: var(--bg-2); }
+.whole { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-2); }
+/* 下一步一直看得到：黏在編輯區底部 */
+.foot { position: sticky; bottom: 0; z-index: 1; display: grid; gap: var(--space-2); padding: var(--space-3) 0; background: var(--bg-1); }
+.foot .go { justify-content: flex-end; }
 .stage[data-status='done'] { box-shadow: inset 3px 0 0 var(--ok); }
 .stage[data-status='failed'] { box-shadow: inset 3px 0 0 var(--danger); }
 .stage[data-status='stale'] { box-shadow: inset 3px 0 0 var(--warn); }
-.stage .iss { flex-basis: 100%; font-size: var(--fs-sm); color: var(--danger); overflow-wrap: anywhere; }
+.stage .iss { font-size: var(--fs-sm); color: var(--danger); overflow-wrap: anywhere; }
 </style>

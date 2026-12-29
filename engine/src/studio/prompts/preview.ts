@@ -24,7 +24,7 @@ export const PROMPT_BUDGETS = {
 } as const
 
 export const SOURCE_LABEL: Record<BlockSource, string> = {
-  promptset: '你的提示詞組', defaults: '預設資料', code: '程式裡的退路', request: '這一次的覆寫', engine: '引擎固定接的',
+  promptset: '你的提示詞組', defaults: '預設', code: '遊戲內建', request: '只有這一次', engine: '固定附上',
   filter: '內容篩選', lore: '世界書', task: '任務給的資料', imported: '匯入的酒館預設', history: '對話紀錄',
 }
 
@@ -44,7 +44,7 @@ export type PreviewGroup =
 
 export const GROUP_LABEL: Record<PreviewGroup, string> = {
   rules: '任務規則', hard: '硬規則', style: '文風', limits: '內容界線', city: '城市常駐', shared: '共用區塊', scene_note: '場景層的說明', lore: '常駐世界書', instructions: '前段自訂',
-  adult: '成人區塊', engine: '輸出格式與 H5（引擎接的）', scene: '場景層', task_sections: '這一次的資料', notes: '後段自訂',
+  adult: '成人區塊', engine: '輸出格式與 H5（固定附上）', scene: '場景層', task_sections: '這一次的資料', notes: '後段自訂',
   imported: '匯入的酒館預設', history: '對話紀錄',
 }
 

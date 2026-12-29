@@ -6,12 +6,14 @@
 // v0.1.9 E2a：每一格物件附 layout（哪些常用、其餘怎麼分組；layout.ts 的 splitFields 算現在攤開哪些），檢定附 check（三格；checks.ts），
 // 「種類不同欄位就不同」的 oneOf 附 variants（每一種的欄位）；欄位照舊全部都在 fields 裡。純函式。
 
+import { isRecord } from '../../core'
 import type { SchemaRoot } from './check'
 import { childPath, resolveNode, typesOf, valueTypesOf, valueWords, whenList, whenText } from './check'
 import type { CheckModel } from './checks'
 import { TUPLE_CHECK_NODE, dcOptions } from './checks'
+import { condFormOf } from './conds'
 import { layoutOf } from './layout'
-import type { Category, Dialect, EditMode, FieldCond, FieldLayout, FieldMeta, FieldNode, FieldTable, Primitive, Tier, Widget } from './types'
+import type { Category, CondForm, Dialect, EditMode, FieldCond, FieldLayout, FieldMeta, FieldNode, FieldTable, Primitive, Tier, Widget } from './types'
 
 export interface FormOption {
   value: Primitive
@@ -55,6 +57,8 @@ export interface FormField {
   maxItems?: number
   /** widget 是 ref（或一串 ref）時引用的種類 */
   ref?: string[]
+  /** 配 ref：不在內容裡也可以寫的值與名字 */
+  extra?: FormOption[]
   /** enum 的選項 */
   options?: FormOption[]
   dialect?: Dialect
@@ -77,10 +81,14 @@ export interface FormField {
   layout?: FieldLayout
   /** 這一格是檢定（x-cpp.check）：基本功、屬性、難度三格 */
   check?: CheckModel
+  /** 這一格是條件：先選種類再填格子（readConds、condKinds） */
+  cond?: CondForm
   /** oneOf 的每一支都用 kind 分開時：每一種的欄位（選了種類才畫那一種的格子） */
   variants?: FormVariant[]
-  /** 陣列：一筆的模型 */
+  /** 陣列：一筆的模型；widget 是 json 而有 item 的是「一個值，或一串同樣的值」 */
   item?: FormField
+  /** 名字對到一個值的物件（基本功、出口……；widget 照舊是 json）：名字從哪些內容或哪幾個固定的選，每個名字填一格 value */
+  map?: { ref?: string[]; options?: FormOption[]; value: FormField }
 }
 
 export interface FormModel {
@@ -133,7 +141,27 @@ export function widgetOf(root: SchemaRoot, raw: FieldNode): Widget {
   }
 }
 
-const refList = (meta: FieldMeta): string[] | undefined => (meta.ref === undefined ? undefined : Array.isArray(meta.ref) ? [...meta.ref] : [meta.ref])
+/**
+ * 表單真的要用的元件（v0.1.9 E2b）：欄位表寫 json、形狀其實固定的（底下的欄位寫得出來的物件、一筆一筆的清單），照形狀畫成格子，不留 JSON 格。
+ * 認不出形狀的（內容不定的物件、好幾種寫法）照舊是 json。
+ */
+function formWidget(root: SchemaRoot, raw: FieldNode): Widget {
+  const w = widgetOf(root, raw)
+  const { node: n, meta } = resolveNode(root, raw)
+  // 引用一筆或好幾筆（字串或字串的陣列）：照「一個值，或一串」畫
+  if (w === 'list' && meta.widget === undefined && valueTypesOf(n).includes('string')) return 'json'
+  if (w !== 'json' || meta.check !== undefined || n.oneOf !== undefined) return w
+  const types = valueTypesOf(n)
+  if (types.length !== 1) return w
+  if (types[0] === 'object') return n.properties && typeof n.additionalProperties !== 'object' ? 'group' : w
+  if (types[0] !== 'array' || !n.items) return w
+  const item = resolveNode(root, n.items)
+  const one = valueTypesOf(item.node)
+  if (item.node.oneOf !== undefined || one.length !== 1 || one[0] === 'array' || (one[0] === 'object' && !item.node.properties)) return w
+  return one[0] === 'string' && item.node.enum === undefined && item.meta.ref === undefined ? 'tags' : 'list'
+}
+
+const refList = (meta: Pick<FieldMeta, 'ref'>): string[] | undefined => (meta.ref === undefined ? undefined : Array.isArray(meta.ref) ? [...meta.ref] : [meta.ref])
 
 /** requiredWhen、onlyWhen 寫成一句。 */
 function whenSentence(root: SchemaRoot, parent: FieldNode, meta: FieldMeta): string | undefined {
@@ -149,7 +177,8 @@ function whenSentence(root: SchemaRoot, parent: FieldNode, meta: FieldMeta): str
 
 function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, required: boolean, depth: number, parent?: FieldNode): FormField {
   const { node: n, meta } = resolveNode(root, raw)
-  const widget = widgetOf(root, raw)
+  const cond = condFormOf(n, meta)
+  const widget = cond !== undefined ? 'requires' : formWidget(root, raw)
   const f: FormField = {
     key, path, label: meta.label ?? key, widget, required: required || meta.editorRequired === true, readonly: meta.readonly === true,
     order: typeof meta.order === 'number' ? meta.order : Number.POSITIVE_INFINITY, node: n,
@@ -158,6 +187,7 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   else if (n.description !== undefined) f.help = n.description
   const ref = refList(meta)
   if (ref) f.ref = ref
+  if (meta.extra) f.extra = Object.entries(meta.extra).map(([value, label]) => ({ value, label }))
   const values = n.enum ?? (n.const !== undefined ? [n.const] : undefined)
   if (values) f.options = values.map((v) => ({ value: v, label: meta.labels?.[String(v)] ?? valueWords(v) }))
   if (meta.dialect !== undefined) f.dialect = meta.dialect
@@ -180,7 +210,8 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   const maxLength = typeof n.maxLength === 'number' ? n.maxLength : typeof itemNode?.maxLength === 'number' ? itemNode.maxLength : undefined
   if (maxLength !== undefined) f.maxLength = maxLength
   if (typeof n.maxItems === 'number') f.maxItems = n.maxItems
-  if (depth < 8) {
+  if (cond !== undefined) f.cond = cond
+  if (depth < 8 && cond === undefined) {
     if (widget === 'group' && n.properties) {
       f.fields = fieldsOf(root, n, path, depth + 1)
       f.layout = layoutOf(n, meta.layout)
@@ -188,10 +219,22 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
     const variants = variantsOf(root, n, path, depth + 1)
     if (variants) f.variants = variants
     if (meta.check !== undefined) f.check = checkOf(root, meta.check === 'tuple' ? TUPLE_CHECK_NODE : n, meta.check, path, depth + 1)
+    if (widget === 'json' && !variants && !f.check) {
+      const types = valueTypesOf(n)
+      if (n.oneOf === undefined && n.items && types.length === 2 && types.includes('array') && !types.includes('object')) f.item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
+      if (types.length === 1 && types[0] === 'object' && isRecord(n.additionalProperties)) f.map = mapOf(root, n.additionalProperties, meta, path, depth + 1)
+    }
     if (n.items && (widget === 'list' || widget === 'tags')) f.item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
   }
   if (f.readonly) markReadonly(f)
   return f
+}
+
+/** 名字對到一個值的物件：名字的選項與一格的模型。 */
+function mapOf(root: SchemaRoot, value: FieldNode, meta: FieldMeta, path: string, depth: number): NonNullable<FormField['map']> {
+  const ref = meta.keys && refList(meta.keys)
+  const labels = meta.keys?.labels
+  return { ...(ref ? { ref } : {}), ...(labels ? { options: Object.entries(labels).map(([v, label]) => ({ value: v, label })) } : {}), value: fieldOf(root, '{}', `${path}.{}`, value, true, depth) }
 }
 
 /** oneOf 的每一支都是物件、都有 kind 的 const 才算；否則沒有。 */
@@ -217,7 +260,7 @@ function checkOf(root: SchemaRoot, n: FieldNode, form: CheckModel['form'], path:
 /** 唯讀的一格：底下的欄位與陣列的一筆也都唯讀。 */
 function markReadonly(f: FormField): void {
   f.readonly = true
-  for (const c of [...(f.fields ?? []), ...(f.check?.fields ?? []), ...(f.variants ?? []).flatMap((v) => v.fields)]) markReadonly(c)
+  for (const c of [...(f.fields ?? []), ...(f.check?.fields ?? []), ...(f.variants ?? []).flatMap((v) => v.fields), ...(f.map ? [f.map.value] : [])]) markReadonly(c)
   if (f.item) markReadonly(f.item)
 }
 

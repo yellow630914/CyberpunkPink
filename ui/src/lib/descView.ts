@@ -1,22 +1,13 @@
-import type { DescField, FormField, FormModel } from '@engine/src'
+import type { DescField, FormField } from '@engine/src'
 import { descChars, descFieldNotes } from '@engine/src'
 
 /**
- * 世界編輯器的描述欄位（M7-context-ui；DATA 1.4、PROMPTS 3.5）：分組與字數提示。
+ * 世界編輯器的描述欄位（M7-context-ui；DATA 1.4、PROMPTS 3.5）：字數提示（分組照欄位表的分層）。
  * 建議字數、上限、句數都是引擎給的（FormField.suggest／listSuggest／maxLength、描述登錄表的 DescField、descFieldNotes）；這裡只算要顯示的字，不擋、不改寫。
  */
 export const DESC_GROUP_NOTE = '短、清楚、乾淨的事實。程式依情況挑幾欄送給 AI；寫得糟的描述會帶偏 AI 的文字。'
 export const OVER_NOTE = '比建議的長，AI 可能只拿到前面幾欄'
 export const NOTE_NOT_SENT = '不會送給 AI'
-
-/** 表單的欄位拆成「一般的」與「描述」兩組（描述的照 descGroup.keys 的順序）。沒有描述欄位就全部是一般的。 */
-export function splitFields(model: Pick<FormModel, 'fields' | 'descGroup'>): { plain: FormField[]; desc: FormField[]; label: string } {
-  const g = model.descGroup
-  if (!g) return { plain: model.fields, desc: [], label: '' }
-  const keys = new Set(g.keys)
-  const byKey = new Map(model.fields.map((f) => [f.key, f]))
-  return { plain: model.fields.filter((f) => !keys.has(f.key)), desc: g.keys.flatMap((k) => (byKey.has(k) ? [byKey.get(k)!] : [])), label: g.label }
-}
 
 export interface DescCountView {
   /** 「N／建議 S」；list 是「N／建議 K 句」（一筆是物件的寫「筆」） */

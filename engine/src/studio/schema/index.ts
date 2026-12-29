@@ -12,9 +12,12 @@ export { CONDITION_GROUPS, battleEffectKinds, commonFirst, conditionKinds, effec
 export type { KindCatalog, KindInfo, KindSource, ParamTables } from './kinds'
 export type { FormField, FormModel, FormOption, FormVariant } from './form'
 // 表單的分層與檢定的三格（v0.1.9 E2a）
-export { AUTO_GROUP_LABEL, isFilled, layoutOf, splitFields } from './layout'
+export { AUTO_GROUP_LABEL, isFilled, layoutFor, layoutOf, splitFields } from './layout'
 export type { FieldSplit, MoreGroup } from './layout'
 export { dcOptions, readCheck, writeCheck } from './checks'
 export type { CheckModel, CheckValue, DcOption } from './checks'
+// 條件的選單（v0.1.9 E2c）
+export { FLAG_KEYS, addCond, canFlip, condChoices, condKinds, dropCond, flipCond, joinConds, putCond, readConds } from './conds'
+export type { CondKind, CondList, CondRow, CondShape } from './conds'
 export { pathText, pickBranch, valueAt, walkEntry, withValue } from './walk'
 export type { PathKey, WalkStep } from './walk'

@@ -221,7 +221,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "各級的版面",
-        "help": "{ 等級: special_map 的 id }：要涵蓋起始等級到上限的每一級（等級 0 沒有版面）。"
+        "help": "要涵蓋起始等級到上限的每一級（等級 0 沒有版面）。"
       }
     }
   },

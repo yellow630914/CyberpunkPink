@@ -2,7 +2,7 @@
 // 在有沒存的東西時都先問、什麼都不動；沒改過就不問；「存下來」存了再換，「不存」才丟，「留著」不換。
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { ContentEntry, WorldPack } from '@engine/src'
+import type { WorldPack } from '@engine/src'
 import { memoryStorage } from '../../src/lib/packStore'
 import { memoryDesigns } from '../../src/lib/designStore'
 import { useEditor } from '../../src/stores/editor'
@@ -32,7 +32,6 @@ const WAYS: Array<[string, (e: Ed) => unknown]> = [
   ['搜尋跳過去', (e) => e.jump({ kind: 'event', id: e.view.kinds.event![0]!.id })],
   ['新增', (e) => e.add()],
   ['複製一份', (e) => e.copy()],
-  ['放進起草的一筆', (e) => e.openDraft('quest', { id: 'oth_ai', title: 'AI 寫的' } as unknown as ContentEntry)],
   ['換包', (e) => e.open('other')],
   ['建新包', (e) => e.create('新的')],
   ['匯入之後換去編', async (e) => { e.importText('a', JSON.stringify(pack('brought'))); await e.commitImport('replace') }],

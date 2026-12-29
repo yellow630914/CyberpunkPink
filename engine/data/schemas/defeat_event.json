@@ -221,8 +221,7 @@
       ],
       "x-cpp": {
         "label": "條件",
-        "help": "一個條件，或條件的陣列（全部成立才算）。",
-        "widget": "json"
+        "cond": "either"
       }
     },
     "feedPost": {
@@ -458,7 +457,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "狀況",
-            "help": "選填：給對象一個狀況，例：{ name: 外出, hours: 12 }。"
+            "help": "給對象一個狀況（例：外出 12 小時）。"
           }
         },
         "flags": {
@@ -829,7 +828,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "結果",
-            "help": "每一組是效果的陣列：效果 { kind, … }，或指示 { kind: fight | chain | start | move }（一組最多一個指示）。"
+            "help": "每一種結果各寫幾筆效果。開戰、接下一件、開活動、移動這幾種，一種結果最多一筆。"
           }
         },
         "adult_scene": {
@@ -928,7 +927,7 @@
           },
           "x-cpp": {
             "label": "換角色",
-            "help": "只能和 inherit 一起寫：{ 被換的角色: 換成的角色 }，例 { \"a\": \"b\" } 是 $a 換成 $b（{ \"a\": \"b\", \"b\": \"a\" } 是對調）；只換繼承來的正文與選項，這一段自己寫的 text、options、adult_scene 不換。鍵與值都要是 cast 的 role 或 pc。",
+            "help": "要和「繼承」一起寫：把繼承來的正文與選項裡的角色換成另一位（例：a 換成 b；兩項對寫就是對調）。這一段自己寫的不換。角色寫登場角色的代號或 pc。",
             "widget": "json",
             "onlyWhen": {
               "inherit": "present"
@@ -1009,14 +1008,14 @@
           "type": "object",
           "x-cpp": {
             "label": "主角認識的人",
-            "help": "主角認識的人的條件；格式由 npcs 功能解讀。",
-            "widget": "json",
+            "help": "從主角認識的人裡挑一個；都不寫就是任何一個。",
             "onlyWhen": {
               "npc": "absent",
               "gen": "absent",
               "trigger": "absent"
             }
-          }
+          },
+          "properties": {"stage": {"type": "string", "enum": ["foe", "wary", "stranger", "familiar", "close", "dear", "bond"], "x-cpp": {"label": "至少多熟", "labels": {"foe": "仇", "wary": "嫌", "stranger": "生", "familiar": "熟", "close": "交心", "dear": "親近", "bond": "羈絆"}}}, "district": {"type": "string", "x-cpp": {"label": "住在哪一區", "ref": "district"}}, "faction": {"type": "string", "x-cpp": {"label": "勢力", "ref": "faction"}}, "kind": {"type": ["string", "array"], "items": {"type": "string", "enum": ["citizen", "runner", "staff"], "x-cpp": {"labels": {"citizen": "街坊", "runner": "行者", "staff": "職員"}}}, "x-cpp": {"label": "身分類"}}, "requires": {"type": ["object", "array"], "items": {"type": "object"}, "x-cpp": {"label": "其他條件", "help": "對每一個候選人各問一次。", "cond": "either"}}}
         },
         "gen": {
           "type": "object",
@@ -1505,9 +1504,7 @@
         },
         {
           "role": "b",
-          "known": {
-            "name": "老朋友"
-          }
+          "known": {"stage": "familiar", "district": "sakuramachi", "faction": "hizakura", "kind": ["citizen"], "requires": {"kind": "affinity", "key": "$x", "min": 10}}
         }
       ]
     },

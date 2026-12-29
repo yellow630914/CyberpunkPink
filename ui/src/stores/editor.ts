@@ -16,6 +16,7 @@ import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packS
 import type { DesignStorage } from '../lib/designStore'
 import { defaultDesigns } from '../lib/designStore'
 import { pathLabel } from '../lib/fieldPath'
+import { readShownAll, writeShownAll } from '../lib/shownAll'
 import { selectorOptions as selectorOptionsOf, statusTagsOf } from '../lib/statusTags'
 
 /**
@@ -46,6 +47,9 @@ const UNREAD_SAVE_NOTE = '這個瀏覽器讀不了原本存的世界包，為了
 /** 搜尋一次列幾筆 */
 const HITS = 30
 const WRITE_NOTE = '這個瀏覽器存不了世界包（私密視窗或空間不夠），重新整理之後會不見。'
+
+export interface KindRow { kind: string; label: string; errors: number; own: number }
+export interface KindGroup { label: string; kinds: KindRow[] }
 
 export const useEditor = defineStore('editor', () => {
   let storage: PackStorage = defaultStorage()
@@ -320,6 +324,11 @@ export const useEditor = defineStore('editor', () => {
   /** 匯出正在編的包：引擎照整組世界試載入之後列出有錯的筆（有錯照樣匯出） */
   const exported = computed<ExportResult | null>(() => exportPack(ctx.value, packId.value, check.value))
 
+  // ---- 表單顯示多少（v0.1.9 E2b）----
+  /** 「全部顯示」：每一格、代號與小標籤都寫出來；按過就記在這個瀏覽器 */
+  const showAll = ref(readShownAll('editorForm'))
+  function setShowAll(on: boolean): void { showAll.value = on; writeShownAll('editorForm', on) }
+
   // ---- 頁簽 ----
   const top = ref<'content' | 'counters' | 'io'>('content')
   const category = ref<TabCategory>('events')
@@ -343,6 +352,12 @@ export const useEditor = defineStore('editor', () => {
     ...tabs.value.map(t => ({ id: t.category as TabCategory, label: t.label, count: t.count, errors: t.errors, kinds: t.kinds })),
     ...(laterKinds.value.length ? [{ id: LATER as TabCategory, label: '之後', count: laterKinds.value.reduce((n, k) => n + k.count, 0), errors: 0, kinds: laterKinds.value }] : []),
   ])
+  /** 種類的選單（v0.1.9 E2b）：平常列的常用種類，與收進「進階」的（連同沒有欄位表的）；own 是這個包裡有幾筆 */
+  const kindRows = computed<{ common: KindGroup[]; more: KindGroup[] }>(() => {
+    const row = (k: KindTab): KindRow => ({ kind: k.kind, label: k.label, errors: k.errors, own: pack.value.content?.[k.kind]?.length ?? 0 })
+    const pickBy = (want: boolean): KindGroup[] => allTabs.value.map(t => ({ label: t.label, kinds: t.kinds.filter(k => (tables[k.kind]?.['x-cpp'].tier === 'common') === want).map(row) })).filter(g => g.kinds.length > 0)
+    return { common: pickBy(true), more: pickBy(false) }
+  })
   const catTab = computed(() => allTabs.value.find(t => t.id === category.value) ?? allTabs.value[0]!)
   const kindTab = computed(() => catTab.value.kinds.find(k => k.kind === kind.value) ?? null)
   const table = computed<FieldTable | undefined>(() => tables[kind.value])
@@ -397,10 +412,8 @@ export const useEditor = defineStore('editor', () => {
   const designOpen = ref(false)
   /** 中間那一欄顯示「請 AI 起草一個系列」的面板（SD-7；stores/seriesDesign.ts）。選清單的一筆、新增、放進編輯器時讓出來，稿都還在 */
   const seriesOpen = ref(false)
-  /** 草稿附的話（設計師整條檢查留下的、歸到 null 的那幾條）；選別筆、新增、複製、還原、存下來之後清空 */
-  const draftNotes = ref<string[]>([])
   // ---- 任務設計師的草稿（SD-2）：每個世界包一份，每改一格、每寫好一段就存進瀏覽器（lib/designStore.ts）；存什麼、讀不讀得懂是引擎的 packDraft、unpackDraft ----
-  /** 進行中的設計（面板關掉、重新整理都留著；放進編輯器的那一筆存下來之後清掉） */
+  /** 進行中的設計（面板關掉、重新整理、放進世界包之後都留著；v0.1.9 E4） */
   const design = shallowRef<QuestDesign | null>(null)
   /** 面板的那幾格（需求、種類、區、點名的人、成人）。只改裡面的格子，不換掉這個物件 */
   const designForm = reactive<DesignerForm>(emptyDesignerForm())
@@ -417,12 +430,12 @@ export const useEditor = defineStore('editor', () => {
   let designTimer: ReturnType<typeof setTimeout> | null = null
   let designQueue: Promise<unknown> = Promise.resolve()
   let designCtrl: AbortController | null = null
-  /** 放進編輯器的是哪一份設計：那一筆存下來、而且之後沒再改過，草稿才算用完 */
-  let placed: QuestDesign | null = null
+  /** 上次放進世界包的樣子：再放一次是更新同一筆，也比得出玩家有沒有在編輯器改過；和稿存在一起。還沒放過是 null */
+  const designPlaced = shallowRef<ContentEntry | null>(null)
   const plainForm = (): DesignerForm => JSON.parse(JSON.stringify(designForm)) as DesignerForm
-  function writeDesign(id: string, form: DesignerForm, d: QuestDesign | null): void {
+  function writeDesign(id: string, form: DesignerForm, d: QuestDesign | null, placed: ContentEntry | null = designPlaced.value): void {
     const row = packDraft(form, d)
-    designQueue = designQueue.then(() => (row ? designs.put(id, row) : designs.remove(id)))
+    designQueue = designQueue.then(() => (row ? designs.put(id, placed ? { ...row, placed } : row) : designs.remove(id)))
       .then(() => { designNote.value = null }, () => { designNote.value = '這個瀏覽器存不了草稿（私密視窗或空間不夠），重新整理之後會不見。' })
   }
   function saveDesign(): void {
@@ -440,24 +453,31 @@ export const useEditor = defineStore('editor', () => {
       if (pack.value.id !== id) return
       if (raw !== undefined && design.value === null && packDraft(plainForm(), null) === null) {
         const got = unpackDraft(view.value, raw)
-        if (got) { Object.assign(designForm, got.form); design.value = got.design } else designUnread.value = true
+        if (got) {
+          Object.assign(designForm, got.form)
+          const was = (raw as { placed?: ContentEntry }).placed
+          designPlaced.value = typeof was?.id === 'string' ? was : null
+          design.value = got.design && designPlaced.value ? { ...got.design, id: designPlaced.value.id } : got.design
+        } else designUnread.value = true
       }
       designFor = id
     }).catch(() => { designNote.value = '這個瀏覽器讀不了存著的草稿，這一次不會存，免得蓋掉它。' })
     designQueue = job
     return job
   }
-  function blankDesign(): void { Object.assign(designForm, emptyDesignerForm()); design.value = null; placed = null }
+  function blankDesign(): void { Object.assign(designForm, emptyDesignerForm()); designPlaced.value = null; design.value = null }
   /** 換世界包之前：把這一份存好、停掉正在跑的 */
   function leaveDesign(): void {
     if (designTimer) saveDesign()
     parkedForm = plainForm()
+    parkedPlaced = designPlaced.value
     designCtrl?.abort()
     designFor = null
     designUnread.value = false
     blankDesign()
   }
   let parkedForm: DesignerForm = plainForm()
+  let parkedPlaced: ContentEntry | null = null
   function dropDesign(id: string): void {
     if (designFor === id) { designCtrl?.abort(); designFor = null; blankDesign() }
     designQueue = designQueue.then(() => designs.remove(id)).catch(() => undefined)
@@ -480,7 +500,7 @@ export const useEditor = defineStore('editor', () => {
     const note = (d: QuestDesign): void => {
       addUsage(d.records.slice(counted))
       counted = d.records.length
-      if (ctrl.signal.aborted && pack.value.id !== id) { if (packIds().has(id)) writeDesign(id, parkedForm, d) }
+      if (ctrl.signal.aborted && pack.value.id !== id) { if (packIds().has(id)) writeDesign(id, parkedForm, d, parkedPlaced) }
       else design.value = d
     }
     designCtrl = ctrl
@@ -494,11 +514,15 @@ export const useEditor = defineStore('editor', () => {
   }
   const packIds = (): Set<string> => new Set(stored.value.map(r => r.id))
   function cancelDesign(): void { designCtrl?.abort() }
-  /** 放進編輯器：變成「新增，還沒存」；存下來之前草稿都還在 */
-  function placeDesign(notes: readonly string[]): boolean {
+  /** 放進世界包（寫進去、存起來），稿留著；再放一次是更新同一筆。dropOld：換了線的種類、id 跟著換時，把上次放的那一筆拿掉 */
+  function placeDesign(dropOld = false): boolean {
     const d = design.value
     if (!d?.quest) return false
-    return guard(() => { if (openDraft('quest', d.quest!, notes)) placed = d })
+    const old = designPlaced.value?.id
+    applyEntries([{ kind: 'quest', entry: d.quest }], dropOld && old !== undefined && old !== d.quest.id ? [{ kind: 'quest', id: old }] : [])
+    designPlaced.value = d.quest
+    design.value = { ...d, id: d.quest.id }
+    return true
   }
   function useDesignStorage(s: DesignStorage): void { designs = s; designFor = null; designUnread.value = false; designNote.value = null; designQueue = Promise.resolve(); blankDesign() }
   /** 系列的稿存在同一個地方（stores/seriesDesign.ts 用） */
@@ -511,6 +535,15 @@ export const useEditor = defineStore('editor', () => {
   const saved = computed<ContentEntry | null>(() => (worldEntry.value ? winnerOf(worldEntry.value).entry : null))
   const mine = computed(() => worldEntry.value?.layers.find(l => l.pack === packId.value) ?? null)
   const dirty = computed(() => draft.value !== null && (saved.value === null || !sameJson(draft.value, saved.value)))
+  /** 編輯中這一筆的名字：新增的沒打名字寫「未命名」，不寫代號（清單、編輯區的標題） */
+  const draftTitle = computed(() => {
+    const e = draft.value
+    if (!e) return ''
+    const key = isNew.value && sel.value ? nameKeyOf(tables[sel.value.kind]) : undefined
+    return key !== undefined && !String(e[key] ?? '').trim() ? '未命名' : titleOf(tables[sel.value?.kind ?? ''], e)
+  })
+  /** 換一筆就加一：表單照它重來（收合的狀態不帶到下一筆），存下來不變 */
+  const opened = ref(0)
   const selKey = computed(() => (sel.value ? `${sel.value.kind}/${sel.value.id}` : ''))
   const canEdit = computed(() => sel.value !== null && tables[sel.value.kind] !== undefined && ['form', 'json'].includes(tables[sel.value.kind]!['x-cpp'].edit))
 
@@ -523,7 +556,7 @@ export const useEditor = defineStore('editor', () => {
   const asking = computed(() => pendingDrop.value !== null)
   let passing = false
   /**
-   * 會換掉這一筆的事都經過這裡（select、setKind、setCategory、add、copy、openDraft、jump、換包、建包、匯入後換去編，與畫面自己的，例：用這個包開新局）：
+   * 會換掉這一筆的事都經過這裡（select、setKind、setCategory、add、copy、jump、換包、建包、匯入後換去編，與畫面自己的，例：用這個包開新局）：
    * 沒有未存的就直接做、回 true；有就先記下來等玩家回答，什麼都不動、回 false。
    */
   function guard(go: () => void): boolean {
@@ -553,14 +586,13 @@ export const useEditor = defineStore('editor', () => {
   const syncJson = () => { jsonText.value = draft.value ? JSON.stringify(draft.value, null, 2) : ''; jsonError.value = null }
 
   /** 換掉中間那一筆的最後一步（問過了才會到這裡） */
-  function put(s: Sel | null, e: ContentEntry | null, o: { isNew?: boolean; fresh?: boolean; notes?: readonly string[] } = {}): void {
+  function put(s: Sel | null, e: ContentEntry | null, o: { isNew?: boolean; fresh?: boolean } = {}): void {
     pendingDrop.value = null
-    placed = null
+    opened.value++
     sel.value = s
     draft.value = e
     isNew.value = o.isNew === true
     fresh = o.fresh ? e : null
-    draftNotes.value = [...(o.notes ?? [])]
     lastSave.value = null
     badJson.value = {}
     typing.value = false
@@ -625,18 +657,6 @@ export const useEditor = defineStore('editor', () => {
       if (name !== undefined) goField(name)
     })
   }
-  /** 把一筆（AI 起草的）放進編輯器：「新增，還沒存」，玩家按「存下來」才寫進包。不能編時回 false、什麼都不改；有未存的先問，也回 false。 */
-  function openDraft(k: string, entry: ContentEntry, notes?: readonly string[]): boolean {
-    const t = tables[k]
-    if (!t || !['form', 'json'].includes(t['x-cpp'].edit)) return false
-    return guard(() => {
-      if (k !== kind.value) kindNow(k)
-      const e = JSON.parse(JSON.stringify(entry)) as ContentEntry
-      put({ kind: k, id: e.id }, e, { isNew: true, notes: notes ?? [] })
-      designOpen.value = false
-      seriesOpen.value = false
-    })
-  }
   function copy(): boolean {
     if (!draft.value || !sel.value || !canEdit.value) return false
     return guard(() => {
@@ -690,13 +710,10 @@ export const useEditor = defineStore('editor', () => {
     if (typeof e.id !== 'string' || e.id === '') return null
     const k = sel.value.kind
     setPack(putEntry(pack.value, k, e))
-    if (placed !== null && placed === design.value) clearDesign()
-    placed = null
     sel.value = { kind: k, id: e.id }
     isNew.value = false
     fresh = null
     lastSave.value = null
-    draftNotes.value = []
     syncJson()
     return sel.value
   }
@@ -834,6 +851,14 @@ export const useEditor = defineStore('editor', () => {
   function refsOf(kinds: readonly string[]): Array<{ kind: string; id: string; name: string }> {
     return kinds.flatMap(k => (view.value.kinds[k] ?? []).map(e => ({ kind: k, id: e.id, name: titleOf(tables[k], winnerOf(e).entry) })))
   }
+  const winnerAt = (kinds: readonly string[], id: string): { kind: string; entry: ContentEntry } | null => {
+    for (const k of kinds) { const e = view.value.kinds[k]?.find(x => x.id === id); if (e) return { kind: k, entry: winnerOf(e).entry } }
+    return null
+  }
+  /** 引用的那一筆（生效的樣子）；世界裡沒有是 null */
+  const entryOf = (kinds: readonly string[], id: string): ContentEntry | null => winnerAt(kinds, id)?.entry ?? null
+  /** 引用的那一筆叫什麼；世界裡沒有是 null */
+  function nameOf(kinds: readonly string[], id: string): string | null { const e = winnerAt(kinds, id); return e && titleOf(tables[e.kind], e.entry) }
   /** 引用欄位打的字是哪一筆：代號，或剛好一筆同名的（繁簡同一把比對）；查不到、同名不只一筆是 null */
   function refTo(kinds: readonly string[], text: string): { kind: string; id: string; name: string } | null {
     const t = text.trim()
@@ -877,10 +902,10 @@ export const useEditor = defineStore('editor', () => {
 
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
-    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, seriesOpen, draftNotes, unsaved, untouched, pendingDrop, asking, idClash, saveBlock, guard, confirmDrop, keepDraft, saveThenGo, onLeavePage, typing, badJson, noteBadJson, focusAt, goField, labelOf, kindLabel, checking, saveSoon, listQuery, packEntries, design, designForm, designRunning, designProgress, designNote, designUnread, runDesign, cancelDesign, clearDesign, dropUnread, placeDesign, useDesignStorage, designStorage, flushDesign, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, seriesOpen, unsaved, untouched, pendingDrop, asking, idClash, saveBlock, guard, confirmDrop, keepDraft, saveThenGo, onLeavePage, typing, badJson, noteBadJson, focusAt, goField, labelOf, kindLabel, checking, saveSoon, listQuery, packEntries, design, designForm, designRunning, designProgress, designNote, designUnread, runDesign, cancelDesign, clearDesign, dropUnread, designPlaced, placeDesign, useDesignStorage, designStorage, flushDesign, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
-    usageIndex, usage, searchOpen, query, hits, hitKind, hitKinds, moreHits, listingErrors, refsOf, refTo,
+    usageIndex, usage, searchOpen, query, hits, hitKind, hitKinds, moreHits, listingErrors, refsOf, refTo, nameOf, entryOf, kindRows, showAll, setShowAll, draftTitle, opened,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
-    setCategory, setKind, select, add, openDraft, copy, setField, setJson, save, discard, applyEntries, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,
+    setCategory, setKind, select, add, copy, setField, setJson, save, discard, applyEntries, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,
   }
 })

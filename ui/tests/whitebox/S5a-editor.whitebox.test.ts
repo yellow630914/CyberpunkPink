@@ -125,7 +125,7 @@ describe('S5a 編輯器：瀏覽器裡的包讀不到、存不了（UI 15.3 節�
 
 describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的事先問）', () => {
   it('前提：編輯器的畫面每次打開都重新 load；選別筆、按新增時有未存的新一筆會先問，按「留著」草稿還在', async () => {
-    expect(editorScreen).toContain('void ed.load().then(() => ed.init())')
+    expect(editorScreen).toContain('ed.load().then(() => ed.init())')
     const ed = await open(await browser(pack('mine')))
     ed.setKind('item'); ed.add()
     ed.setField(['name'], '寫到一半')
@@ -182,16 +182,6 @@ describe('S5a 編輯器：改到一半離開（QD-8：會丟掉未存草稿的�
     await enter(ed)
     addSaved(ed); await ed.flush()
     expect(await has(st, 'mine', '匯入進來的')).toBe(true)
-  })
-
-  it('S5a-15：換了包之後，上一份草稿附的話要清掉', async () => {
-    const ed = await open(await browser(pack('mine'), pack('other')))
-    expect(ed.openDraft('item', item('it_ai', 'AI 起草的') as never, ['設計師留下的話'])).toBe(true)
-    expect(ed.draftNotes).toHaveLength(1)
-    await ed.open('other')
-    ed.confirmDrop() // 有沒存的新一筆：換包先問（S5a-14），按「丟掉」才換
-    expect(ed.packId).toBe('other')
-    expect(ed.draftNotes).toEqual([])
   })
 })
 
@@ -304,12 +294,10 @@ describe('S5a 編輯器：沒有選東西、只能看的、別種內容（UI 15.
     expect(await has(st, 'mine', '改掉內建的')).toBe(false)
   })
 
-  it('AI 起草的放進來：不認得的種類不收；別種的會切過去；複製出來的是還沒存的新一筆', async () => {
+  it('複製出來的是還沒存的新一筆；丟掉就回到沒有選', async () => {
     const ed = await open(await browser(pack('mine')))
-    expect(ed.openDraft('沒有這種', item('a', 'b') as never)).toBe(false)
-    ed.setKind('npc')
-    expect(ed.openDraft('item', item('it_ai', 'AI 起草的') as never)).toBe(true)
-    expect(ed.kind).toBe('item')
+    ed.setKind('item'); ed.add(); ed.setJson(JSON.stringify(item('it_ai', '寫好的')))
+    expect(ed.isNew).toBe(true)
     ed.save()
     expect(ed.copy()).toBe(true)
     expect(ed.isNew).toBe(true)
@@ -317,10 +305,10 @@ describe('S5a 編輯器：沒有選東西、只能看的、別種內容（UI 15.
     ed.discard()
     expect(ed.sel).toBeNull()
     // 搜尋與跳過去、用在哪
-    ed.openSearch(); ed.query = 'AI 起草的'
+    ed.openSearch(); ed.query = '寫好的'
     ed.jump(ed.hits.find((h) => h.id === 'it_ai')!)
     expect(ed.searchOpen).toBe(false)
-    expect(ed.draft).toMatchObject({ name: 'AI 起草的' })
+    expect(ed.draft).toMatchObject({ name: '寫好的' })
     expect(ed.usage).not.toBeNull()
   })
 })

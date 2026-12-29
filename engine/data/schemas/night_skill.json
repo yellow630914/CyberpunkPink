@@ -119,7 +119,7 @@
           },
           "x-cpp": {
             "label": "橋的條件",
-            "help": "{ 參數_min | 參數_max: 數字 }；參數是 sensitivity、tolerance、craving、docility。",
+            "help": "參數是 sensitivity、tolerance、craving、docility。",
             "widget": "json"
           }
         },
@@ -185,8 +185,7 @@
           },
           "additionalProperties": false,
           "x-cpp": {
-            "label": "經驗",
-            "help": "{ times?, partners?, service_times?, favorite?, bodies?, look_mismatch? }"
+            "label": "經驗"
           }
         },
         "conditions": {
@@ -196,15 +195,13 @@
           },
           "x-cpp": {
             "label": "其他條件",
-            "help": "條件的陣列：{ kind, ... }。",
-            "widget": "json"
+            "cond": "list"
           }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
-        "label": "學習的條件",
-        "help": "{ bridge?, experience?, conditions? }"
+        "label": "學習的條件"
       }
     },
     "deep": {
@@ -515,7 +512,7 @@
                     "x-cpp": {
                       "label": "條件",
                       "help": "對方是 vs。",
-                      "widget": "json"
+                      "cond": "list"
                     }
                   },
                   "fit": {
@@ -544,7 +541,6 @@
           },
           "x-cpp": {
             "label": "用出去的當下",
-            "help": "{ my_load, their_load, fit, initiative }",
             "onlyWhen": [
               {
                 "use": "absent"
@@ -645,8 +641,6 @@
           },
           "x-cpp": {
             "label": "要有的東西",
-            "help": "條件的陣列：{ kind, ... }。",
-            "widget": "json",
             "onlyWhen": [
               {
                 "use": "absent"
@@ -661,7 +655,8 @@
                   "item"
                 ]
               }
-            ]
+            ],
+            "cond": "list"
           }
         },
         "double": {
@@ -1251,12 +1246,12 @@
           "x-cpp": {
             "label": "可以放在對象身上",
             "help": "對象要符合這些條件（vs 是放的人）。",
-            "widget": "json",
             "onlyWhen": {
               "use": [
                 "stance"
               ]
-            }
+            },
+            "cond": "list"
           }
         },
         "rules": {
@@ -1266,7 +1261,7 @@
           },
           "x-cpp": {
             "label": "規則數字",
-            "help": "{ 規則的路徑: 加減 }，只能是這個人自己用的規則數字。",
+            "help": "只能是這個人自己用的規則數字。",
             "widget": "json",
             "onlyWhen": {
               "use": [
@@ -1395,7 +1390,6 @@
           ],
           "x-cpp": {
             "label": "曝露度的加成",
-            "help": "{ per, max }",
             "onlyWhen": {
               "use": [
                 "passive"
@@ -1556,7 +1550,7 @@
                 "x-cpp": {
                   "label": "場景的條件",
                   "help": "對每一個對象各判斷一次（vs 是那個對象）。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               }
             },
@@ -1640,7 +1634,7 @@
                 "x-cpp": {
                   "label": "場景的條件",
                   "help": "建立連接時判斷（vs 是對象）。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               }
             },
@@ -1787,7 +1781,7 @@
                   "x-cpp": {
                     "label": "場景的條件",
                     "help": "開場時判斷（vs 是對方）。",
-                    "widget": "json"
+                    "cond": "list"
                   }
                 }
               },
@@ -1842,7 +1836,7 @@
                     "x-cpp": {
                       "label": "場景的條件",
                       "help": "開場時判斷（vs 是對方）。",
-                      "widget": "json"
+                      "cond": "list"
                     }
                   }
                 },
@@ -1901,7 +1895,7 @@
                 "x-cpp": {
                   "label": "條件",
                   "help": "vs 是觸發的那個人或行動的對象。",
-                  "widget": "json"
+                  "cond": "list"
                 }
               },
               "effect": {

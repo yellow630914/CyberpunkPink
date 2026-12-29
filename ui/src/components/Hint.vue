@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref, nextTick, onBeforeUnmount } from 'vue'
+import { inject, ref, nextTick, onBeforeUnmount } from 'vue'
+import { FORM_HINTS } from '../lib/formHints'
 
 /**
  * 「?」提示（UI 規則 5）：畫面上只放名字、數字與狀態，說明都收在這裡。
  * 桌面滑過就出現，手機點一下打開、再點或點外面關掉。內容用 slot 或 text。
+ * 欄位很多的表單（世界編輯器，lib/formHints）裡，Tab 不停在這裡、移過來也不自己彈；在那一格按 F1 打開。
  * 擋住操作的警告（格式錯誤、「這一步會失去夥伴」）不放這裡，直接顯示。
  */
 const props = defineProps<{ text?: string; title?: string }>()
+const form = inject(FORM_HINTS, false)
 const open = ref(false)
 const pinned = ref(false)
 const btn = ref<HTMLButtonElement | null>(null)
@@ -33,25 +36,33 @@ function enter() { if (fine) show() }
 function leave() { if (fine) hide() }
 function toggle(e: Event) {
   e.stopPropagation()
-  if (pinned.value) { pinned.value = false; open.value = false; return }
+  if (pinned.value) { close(); return }
   pinned.value = true
   show()
   setTimeout(() => document.addEventListener('pointerdown', outside, { once: true }), 0)
+  if (form) { document.addEventListener('focusin', leaveForm); document.addEventListener('keydown', key, true) }
+}
+/** 表單裡用 F1 開的：焦點還在格子上，換到別格或按 Esc 就收 */
+function leaveForm(e: Event) { if (e.target !== btn.value) close() }
+function close() { pinned.value = false; open.value = false; unlisten() }
+function unlisten() {
+  document.removeEventListener('pointerdown', outside)
+  if (form) { document.removeEventListener('focusin', leaveForm); document.removeEventListener('keydown', key, true) }
 }
 function outside(e: Event) {
   if (pop.value?.contains(e.target as Node) || btn.value?.contains(e.target as Node)) {
     document.addEventListener('pointerdown', outside, { once: true }); return
   }
-  pinned.value = false; open.value = false
+  close()
 }
-function key(e: KeyboardEvent) { if (e.key === 'Escape' && open.value) { e.stopPropagation(); pinned.value = false; open.value = false } }
-onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
+function key(e: KeyboardEvent) { if (e.key === 'Escape' && open.value) { e.stopPropagation(); close() } }
+onBeforeUnmount(unlisten)
 void props
 </script>
 
 <template>
   <span class="hint-wrap" @mouseenter="enter" @mouseleave="leave">
-    <button ref="btn" type="button" class="hint" :aria-expanded="open" :aria-describedby="open ? id : undefined" aria-label="說明" @click="toggle" @focus="show" @blur="hide" @keydown="key">?</button>
+    <button ref="btn" type="button" class="hint" :aria-expanded="open" :aria-describedby="open ? id : undefined" :aria-label="form ? '說明（F1）' : '說明'" :tabindex="form ? -1 : undefined" @click="toggle" @focus="!form && show()" @blur="hide" @keydown="key">?</button>
     <Teleport to="body">
       <div v-if="open" :id="id" ref="pop" role="tooltip" class="hint-pop" :style="{ left: pos.left + 'px', top: pos.top + 'px', width: pos.width + 'px' }">
         <b v-if="title">{{ title }}</b>

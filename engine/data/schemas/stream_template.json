@@ -218,7 +218,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "亮點的上限",
-        "help": "{ 事件: 最多幾次 }；事件要是亮點的種類。",
+        "help": "事件要是亮點的種類。",
         "layout": {
           "common": ["crit", "overload_foe", "foe_down", "battle_won", "stage_done", "scene_act"],
           "more": [

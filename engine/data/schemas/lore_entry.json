@@ -179,7 +179,8 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "x-cpp": {"label": "一筆", "ref": "district"}
               },
               "x-cpp": {
                 "label": "區",

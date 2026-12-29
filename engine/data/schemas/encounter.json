@@ -185,7 +185,6 @@
       },
       "x-cpp": {
         "label": "場地的旗標",
-        "help": "{ 名字: 布林、數字或字串 }。",
         "widget": "json",
         "order": 9
       }
@@ -228,7 +227,7 @@
       },
       "x-cpp": {
         "label": "網內的節點",
-        "help": "內海用：[{ kind, name? }]。",
+        "help": "內海用。",
         "widget": "json",
         "order": 11
       }

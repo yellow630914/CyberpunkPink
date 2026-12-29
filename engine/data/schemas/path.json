@@ -259,8 +259,7 @@
             "per_fight"
           ],
           "x-cpp": {
-            "label": "免費換位",
-            "help": "{ per_fight }"
+            "label": "免費換位"
           }
         },
         "mods": {
@@ -281,7 +280,7 @@
           },
           "x-cpp": {
             "label": "資源池",
-            "help": "{ 池: { max?, regen? } }，例：{ ram: { max: 1 } }。",
+            "help": "例：{ ram: { max: 1 } }。",
             "widget": "json"
           }
         },

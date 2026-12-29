@@ -78,7 +78,7 @@ describe('不變式 3815：點名名單固定高度、照區分組、搜尋比�
 describe('不變式 3816：沒存的新一筆要被換掉時先問', () => {
   it('點左邊別筆：先出現確認，按丟掉才換；按留著草稿還在', async () => {
     const { ed, pinia } = await setup()
-    expect(ed.openDraft('quest', QUEST as never)).toBe(true)
+    ed.setKind('quest'); ed.add(); ed.setJson(JSON.stringify(QUEST))
     expect(ed.isNew).toBe(true)
     const m = mountHeadless(EntryList, {}, [pinia, mkRouter()])
     const other = ed.page.items.find(i => i.id !== 'oth_unsaved')
@@ -99,22 +99,16 @@ describe('不變式 3816：沒存的新一筆要被換掉時先問', () => {
     }
     m.unmount()
   })
-  it('起草下一份放進編輯器：有未存的先問；沒有未存的直接放', async () => {
+  it('起草的一條放進世界包：正在寫、還沒存的那一筆不動，稿也留著（v0.1.9 E4）', async () => {
     const { ed, pinia } = await setup()
     const m = mountHeadless(QuestDesignPanel, {}, [pinia, mkRouter()])
     const s = m.setup()
-    const d = startDesign(ed.view, SETTINGS)
-    ed.design = { ...d, quest: { ...QUEST, id: 'oth_second' } as never }
-    expect(ed.openDraft('quest', QUEST as never)).toBe(true)
-    s.openIt()
-    expect(ed.draft?.id).toBe('oth_unsaved')
+    ed.design = { ...startDesign(ed.view, SETTINGS), quest: { ...QUEST, id: 'oth_second' } as never }
+    ed.setKind('quest'); ed.add(); ed.setJson(JSON.stringify(QUEST))
+    s.place()
+    expect([ed.draft?.id, ed.isNew]).toEqual(['oth_unsaved', true])
+    expect(ed.pack.content!.quest!.map(q => q.id)).toEqual(['oth_second'])
     expect(ed.design).not.toBeNull()
-    ed.confirmDrop()
-    expect(ed.draft?.id).toBe('oth_second')
-    // SD-2：放進編輯器還沒存，設計的稿留著；存下來才清掉
-    expect(ed.design).not.toBeNull()
-    ed.save()
-    expect(ed.design).toBeNull()
     m.unmount()
   })
 })

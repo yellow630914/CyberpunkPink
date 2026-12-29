@@ -53,5 +53,6 @@
       "part": "tail",
       "layer": "net"
     }
-  ]
+  ],
+  "layout": {"common": ["part", "layer", "who"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

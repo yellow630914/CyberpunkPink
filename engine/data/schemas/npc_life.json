@@ -136,8 +136,8 @@
       },
       "x-cpp": {
         "label": "條件",
-        "help": "一個條件、一串條件，或 { flags, flags_any, flags_none }；字串 $self 換成那個人的 id。",
-        "widget": "json"
+        "help": "人物那一格寫 $self 是「那個人自己」。",
+        "cond": "flags"
       }
     },
     "tags": {
@@ -260,8 +260,7 @@
             "hours"
           ],
           "x-cpp": {
-            "label": "狀態",
-            "help": "{ name, hours }"
+            "label": "狀態"
           }
         },
         "effects": {
@@ -297,8 +296,7 @@
             "event"
           ],
           "x-cpp": {
-            "label": "長出一件事件",
-            "help": "{ event, p? }"
+            "label": "長出一件事件"
           }
         },
         "flag": {
@@ -332,7 +330,6 @@
           ],
           "x-cpp": {
             "label": "打工",
-            "help": "{ cash }",
             "requiredWhen": {
               "promote": "present"
             }
@@ -419,8 +416,7 @@
             "id"
           ],
           "x-cpp": {
-            "label": "狀況",
-            "help": "{ id, days?, wealth_max? }"
+            "label": "狀況"
           }
         },
         "sink": {
@@ -464,7 +460,6 @@
           ],
           "x-cpp": {
             "label": "沉溺",
-            "help": "{ min, gain, max }",
             "requiredWhen": {
               "near_sink": "present"
             }
@@ -506,8 +501,7 @@
             "attr_max"
           ],
           "x-cpp": {
-            "label": "裝義體",
-            "help": "{ attr_max }"
+            "label": "裝義體"
           }
         },
         "leave": {

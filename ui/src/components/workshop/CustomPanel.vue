@@ -19,7 +19,7 @@ function add(): void {
 
 <template>
   <div data-custom>
-    <p class="setgrp">自訂條目<Hint title="自訂條目">前段放在快取段裡，每次都會變的變數放前段會讓快取失效（檢查會提醒）；後段排在這一次的資料之後。</Hint></p>
+    <p class="setgrp">自訂條目<Hint title="自訂條目">前段適合放不常改的；每次都會變的變數放前段，花的錢會變多（檢查會提醒）；後段排在這一次的資料之後。</Hint></p>
     <p v-if="ws.draft.custom.length === 0" class="empty-note">還沒有自訂條目。</p>
     <div v-for="c in ws.draft.custom" :id="`custom-${c.id}`" :key="c.id" class="sec chg" :data-custom-id="c.id">
       <div class="sech">

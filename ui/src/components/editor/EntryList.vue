@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ListItem } from '@engine/src'
-import { titleOf } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
 import { useEditor } from '../../stores/editor'
 
@@ -23,8 +22,6 @@ const headerFor = (i: number): string | null => {
 /** 同名的才寫代號，不然分不出哪一筆 */
 const twins = computed(() => { const n = new Map<string, number>(); for (const it of ed.page.items) n.set(it.title, (n.get(it.title) ?? 0) + 1); return n })
 const addReason = computed(() => (!ed.table ? '這一種還沒有欄位表（之後）。' : !ed.editable ? '這一種只能看，不能新增。' : null))
-/** 還沒存的那一筆在清單上寫標題（任務是 title、其他種類是 name；沒有才用 id）：照引擎清單同一個規則（titleOf） */
-const newTitle = computed(() => (ed.draft ? titleOf(ed.table, ed.draft) : (ed.sel?.id ?? '')))
 function go(it: ListItem): void { if (ed.select(it.kind, it.id)) emit('pick') }
 </script>
 
@@ -33,7 +30,7 @@ function go(it: ListItem): void { if (ed.select(it.kind, it.id)) emit('pick') }
     <div class="tools">
       <div class="line">
         <input v-model="ed.listQuery" class="inp" type="search" :placeholder="`篩這 ${ed.page.total} 筆`" aria-label="篩這份清單" autocomplete="off" data-list-query>
-        <ReasonButton free sm :reason="addReason" data-add @go="ed.add()">新增</ReasonButton>
+        <ReasonButton free sm pri :reason="addReason" data-add @go="ed.add()">新增</ReasonButton>
       </div>
       <div class="line">
         <select class="sel" :value="ed.scope" aria-label="看哪些" data-scope @change="ed.scope = ($event.target as HTMLSelectElement).value as 'all'; ed.loaded = 1">
@@ -49,12 +46,13 @@ function go(it: ListItem): void { if (ed.select(it.kind, it.id)) emit('pick') }
       </div>
     </div>
     <button v-if="ed.isNew && ed.sel && ed.sel.kind === ed.kind" type="button" class="lrow on" data-row-new :title="ed.sel.id" @click="emit('pick')">
-      <b class="ellipsis" data-row-new-title>{{ newTitle }}</b><small class="k st new">未存</small>
+      <b class="ellipsis" data-row-new-title>{{ ed.draftTitle }}</b><small class="k st new">未存</small>
     </button>
     <template v-for="(it, i) in ed.page.items" :key="it.id">
       <div v-if="headerFor(i) !== null" class="gh k">{{ headerFor(i) }}</div>
       <button type="button" class="lrow" :class="{ on: ed.sel?.id === it.id && !ed.isNew }" :title="it.id" data-row @click="go(it)">
         <b class="ellipsis">{{ it.title }}<small v-if="twins.get(it.title)! > 1" class="mono"> {{ it.id }}</small></b>
+        <small v-if="it.kind === 'quest' && it.id === ed.designPlaced?.id" class="k st" data-row-drafted>起草的</small>
         <i v-if="it.errors" class="rdot" role="img" aria-label="有錯" />
         <small v-if="STATUS[it.status]" class="k st" :class="it.status">{{ STATUS[it.status] }}</small>
       </button>

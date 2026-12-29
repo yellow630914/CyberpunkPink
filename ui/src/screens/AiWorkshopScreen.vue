@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
+import Overlay from '../components/Overlay.vue'
 import RoutePage from '../components/workshop/RoutePage.vue'
 import UsagePane from '../components/workshop/UsagePane.vue'
 import TaskTree from '../components/workshop/TaskTree.vue'
@@ -21,6 +22,7 @@ import LogPane from '../components/workshop/LogPane.vue'
 import { useWorkshop, type Side } from '../stores/workshop'
 import { useUi } from '../stores/ui'
 import { useEngine } from '../stores/engine'
+import { useKeepPlace } from '../lib/keepPlace'
 import { useGuides } from '../lib/useGuides'
 import { CAT_NAMES } from '../lib/workshopView'
 import '../styles/workshop.css'
@@ -45,6 +47,8 @@ const SIDES: Array<{ id: Side; label: string }> = [{ id: 'preview', label: '預�
 const sideTabs = computed(() => SIDES.map((s) => ({ ...s, ...(s.id === 'check' && ws.counts.error ? { dot: true } : {}) })))
 /** 右欄有意義的分頁：和任務與共用的提示詞有關的 */
 const hasSide = computed(() => ws.top === 'shop' && ['task', 'shared', 'chains'].includes(ws.cat))
+
+useKeepPlace('workshop', pane, ['.c-tree', '.c-edit', '.c-side', '.one > .panel'], { ready: ws.load(), keep: () => route.query.cat === undefined })
 
 onMounted(async () => {
   const q = route.query.cat
@@ -88,6 +92,14 @@ async function toSettings(): Promise<void> {
   await nextTick()
   ui.openRoot('settings', { tab: 'ai' })
 }
+/** 去世界編輯器：這一組有沒存的先問（存下來／丟掉／留著），去了再回來還停在這裡 */
+const leaving = ref(false)
+function toEditor(how?: 'save' | 'drop'): void {
+  if (how === 'save') save()
+  if (how === 'drop') ws.revert()
+  leaving.value = ws.dirty
+  if (!leaving.value) void router.push('/editor')
+}
 function revert(): void {
   ws.revert()
   ui.toast('還原成上次存的樣子了。')
@@ -107,9 +119,20 @@ function revert(): void {
         <button type="button" class="btn sm" data-revert @click="revert()">還原</button>
         <button type="button" class="btn sm pri" title="Ctrl+S" data-save @click="save()">存下來</button>
       </template>
-      <button type="button" class="btn sm" data-to-settings @click="toSettings">回到設定</button>
+      <button type="button" class="btn sm" data-to-editor @click="toEditor()">世界編輯器</button>
+      <button type="button" class="btn sm" data-to-settings @click="toSettings">設定</button>
       <Tabs v-model="ws.top" :tabs="[{ id: 'shop', label: '工坊' }, { id: 'compare', label: '和預設比較', dot: ws.compare.counts.open > 0 }, { id: 'sets', label: '提示詞組與匯入' }]" />
     </header>
+    <Overlay v-if="leaving" close-on="click" aria-label="還沒存" data-leave-editor @close="leaving = false">
+      <div class="panel cut pad leave">
+        <p>這一組有還沒存的改動。</p>
+        <div class="go left">
+          <button type="button" class="btn sm pri" data-leave="save" @click="toEditor('save')">存下來再去</button>
+          <button type="button" class="btn sm" data-leave="drop" @click="toEditor('drop')">丟掉</button>
+          <button type="button" class="btn sm" data-leave="keep" @click="leaving = false">留著</button>
+        </div>
+      </div>
+    </Overlay>
 
     <template v-if="ws.top === 'shop'">
       <div class="panes"><Tabs v-model="pane" :tabs="hasSide ? PANES : PANES.slice(0, 2)" /></div>
@@ -139,3 +162,8 @@ function revert(): void {
     <div v-else class="one"><section class="panel cut pad"><SetsPage /></section></div>
   </div>
 </template>
+
+<style scoped>
+.leave { width: min(360px, calc(100vw - var(--space-6))); background: var(--bg-1); }
+.leave p { margin: 0 0 var(--space-4); font-weight: 800; }
+</style>

@@ -104,7 +104,7 @@ export function checkPrompts(ctx: PromptsCtx, set: Promptset): PromptProblem[] {
   // ---- 任務與段落 id
   for (const [k, t] of Object.entries(set.tasks)) {
     if (!hasTarget(ctx, k)) {
-      add({ level: 'warning', code: 'unknown_task', task: k, path: `tasks.${k}`, message: `「${k}」不是已註冊的任務、文字槽或判讀，這一組對它的修改用不到。` })
+      add({ level: 'warning', code: 'unknown_task', task: k, path: `tasks.${k}`, message: `「${k}」不是這一版有的任務、文字槽或判讀，這一組對它的修改用不到。` })
       continue
     }
     const known = ctx.tasks.get(taskIdOf(k))?.sections ?? []
@@ -124,7 +124,7 @@ export function checkPrompts(ctx: PromptsCtx, set: Promptset): PromptProblem[] {
           const fields = known.get(kind)
           const path = `tasks.${k}.recipe.${item}.fields.${kind}`
           if (!fields) {
-            add({ level: 'warning', code: 'scene_fields_unknown', task: k, section: kind, path, message: `${k} 的配方勾了「${kind}」這種描述，但沒有登記（有：${[...known.keys()].join('、') || '沒有'}），這一筆不會送。` })
+            add({ level: 'warning', code: 'scene_fields_unknown', task: k, section: kind, path, message: `${k} 的配方勾了「${kind}」這種描述，這一版沒有（有：${[...known.keys()].join('、') || '沒有'}），這一筆不會送。` })
             continue
           }
           for (const id of ids.filter((x) => !fields.has(x))) {
@@ -152,7 +152,7 @@ export function checkPrompts(ctx: PromptsCtx, set: Promptset): PromptProblem[] {
     }
     ;(s.applies ?? []).forEach((a, j) => {
       if (!STYLE_CATEGORIES.includes(a) && !hasTarget(ctx, a)) {
-        add({ level: 'warning', code: 'unknown_task', task: a, section: s.id, path: `styles[${i}].applies[${j}]`, message: `文風「${s.name ?? s.id}」要套用到的「${a}」不是分類（${STYLE_CATEGORIES.join('、')}）也不是已註冊的任務，不會送出。` })
+        add({ level: 'warning', code: 'unknown_task', task: a, section: s.id, path: `styles[${i}].applies[${j}]`, message: `文風「${s.name ?? s.id}」要套用到的「${a}」不是分類（${STYLE_CATEGORIES.join('、')}）也不是這一版有的任務，不會送出。` })
       }
     })
   })
@@ -195,7 +195,7 @@ export function checkPrompts(ctx: PromptsCtx, set: Promptset): PromptProblem[] {
 
   // ---- 硬規則關掉了哪幾條
   const off = hardOff(set)
-  if (off.length) add({ level: 'info', code: 'hard_off', path: 'hard', message: `關掉了 ${off.join('、')} 這 ${off.length} 條硬規則（只是不送那一句；程式的驗證與夾值照舊）。` })
+  if (off.length) add({ level: 'info', code: 'hard_off', path: 'hard', message: `關掉了 ${off.join('、')} 這 ${off.length} 條硬規則（只是不送那一句，AI 交回來的數字照樣會檢查）。` })
   return out
 }
 

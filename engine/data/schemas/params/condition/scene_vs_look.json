@@ -69,5 +69,6 @@
       "field": "build",
       "value": "豐滿"
     }
-  ]
+  ],
+  "layout": {"common": ["field", "value", "min", "max"], "more": [{"label": "其他", "keys": ["vs", "text"]}]}
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { FieldNode, FormField } from '@engine/src'
+import type { FieldLayout, FieldNode, FormField } from '@engine/src'
 import Hint from '../Hint.vue'
-import FieldRow from './FieldRow.vue'
+import FieldGroup from './FieldGroup.vue'
+import RefInput from './RefInput.vue'
 import { useEditor } from '../../stores/editor'
 
 /**
@@ -26,7 +27,6 @@ function setWhoKind(i: number, k: Kind): void { setWho(whoRows.value.map((w, j) 
 function setWhoId(i: number, id: string): void { setWho(whoRows.value.map((w, j) => (j === i ? id.trim() : w))) }
 const addWho = (): void => setWho([...whoRows.value, ''])
 const removeWho = (i: number): void => setWho(whoRows.value.filter((_, j) => j !== i))
-const npcIds = computed(() => ed.idsOf(['npc']))
 
 // ---- p ----
 type Formula = { base?: number; per?: number; step?: number; of?: string }
@@ -58,6 +58,8 @@ const setFlag = (v: string): void => ed.setField(['result', 'flag'], v.trim() ==
 // ---- 其餘的欄位 ----
 const HANDLED = ['who', 'p', 'intimate']
 const rest = computed<FormField[]>(() => (ed.model?.fields ?? []).filter(f => !HANDLED.includes(f.key)).map(f => (f.key === 'result' && f.fields ? { ...f, fields: f.fields.filter(c => c.key !== 'flag') } : f)))
+/** 收合照欄位表的分層；自己畫的那三格不在裡面 */
+const layout = computed<FieldLayout>(() => { const l = ed.model!.layout, ok = (k: string): boolean => !HANDLED.includes(k); return { common: l.common.filter(ok), more: l.more.map(g => ({ ...g, keys: g.keys.filter(ok) })) } })
 const probs = (path: string) => ed.problemsAt(path)
 </script>
 
@@ -65,14 +67,13 @@ const probs = (path: string) => ed.problemsAt(path)
   <div class="nl" data-npc-life-form>
     <section class="blk" data-nl-who>
       <h4>誰會擲這一列<Hint>沒填就是所有會過自己日子的人。可以指定 NPC 的 id，也可以寫身分類（跑者、市民、工作人員）；填多個時，符合任一個就擲。實際擲得到的人，請看右欄「誰會擲」。</Hint></h4>
-      <datalist id="dl-nl-npc"><option v-for="id in npcIds" :key="id" :value="id" /></datalist>
       <div v-if="!whoRows.length" class="empty-note" data-who-all>沒寫：所有人。</div>
       <div v-for="(w, i) in whoRows" :key="i" class="who" data-who-row>
         <select class="inp" :disabled="ro" :value="kindOf(w)" :aria-label="`第 ${i + 1} 項的類別`" data-who-kind @change="setWhoKind(i, ($event.target as HTMLSelectElement).value as Kind)">
           <option value="npc">指定 NPC</option>
           <option v-for="c in classes" :key="c" :value="c">{{ CLASS_NAMES[c] }}</option>
         </select>
-        <input v-if="kindOf(w) === 'npc'" class="inp mono grow" type="text" list="dl-nl-npc" :readonly="ro" :value="w" placeholder="NPC 的 id" data-who-id @change="setWhoId(i, ($event.target as HTMLInputElement).value)">
+        <RefInput v-if="kindOf(w) === 'npc'" class="grow" :value="w" :kinds="['npc']" label="哪一位" :readonly="ro" data-who-id @commit="setWhoId(i, $event ?? '')" />
         <span v-else class="grow k">身分類：整類都算</span>
         <button v-if="!ro" type="button" class="btn sm ghost" :aria-label="`拿掉第 ${i + 1} 項`" data-who-remove @click="removeWho(i)">拿掉</button>
       </div>
@@ -114,7 +115,7 @@ const probs = (path: string) => ed.problemsAt(path)
       <small v-for="p in [...probs('intimate'), ...probs('result.flag')]" :key="p.msg" class="msg" :class="{ warn: p.level === 'warning' }">{{ p.msg }}</small>
     </section>
 
-    <FieldRow v-for="f in rest" :key="f.key" :field="f" :at="[f.key]" :value="draft[f.key]" :parent="draft" :readonly="ro || (f.key === 'id' && !ed.isNew)" />
+    <FieldGroup v-if="ed.model" :fields="rest" :layout="layout" :at="[]" :value="draft" :also="HANDLED" :readonly="ro" />
   </div>
 </template>
 

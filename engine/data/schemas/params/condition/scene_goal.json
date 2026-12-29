@@ -52,5 +52,6 @@
         "please"
       ]
     }
-  ]
+  ],
+  "layout": {"common": ["is"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

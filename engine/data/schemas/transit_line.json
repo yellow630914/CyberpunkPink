@@ -155,7 +155,7 @@
       ],
       "x-cpp": {
         "label": "車資",
-        "help": "{ base, per_stop }：起跳加每一站。"
+        "help": "起跳加每一站。"
       }
     },
     "pay": {

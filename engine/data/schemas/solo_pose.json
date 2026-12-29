@@ -75,8 +75,8 @@
       },
       "x-cpp": {
         "label": "連接的節奏",
-        "help": "{ 部位: 加多少 }",
-        "widget": "json"
+        "widget": "json",
+        "keys": {"labels": {"mouth": "口", "hand_l": "左手", "hand_r": "右手", "chest": "胸", "front": "私處", "back": "後庭", "legs": "腿足", "addon": "加裝", "toy": "道具", "tail": "尾", "tentacle": "觸手"}}
       }
     },
     "upkeep": {
@@ -103,8 +103,7 @@
         }
       },
       "x-cpp": {
-        "label": "每回合固定的",
-        "help": "{ load?, pace?, link? }"
+        "label": "每回合固定的"
       }
     },
     "faster_cut": {

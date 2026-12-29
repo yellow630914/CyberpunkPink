@@ -287,7 +287,8 @@
       "x-cpp": {
         "label": "系列",
         "help": "選填：這一條屬於哪一條系列線（series 的 id）。有 series 的線索不進隨機池、不佔格子，由系列自己用效果 clue 給。",
-        "order": 10
+        "order": 10,
+        "ref": "series"
       }
     },
     "random": {

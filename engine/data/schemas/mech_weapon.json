@@ -50,9 +50,10 @@
       "type": "string",
       "x-cpp": {
         "label": "牌子",
-        "help": "牌子的 id；引擎收下、不查。",
         "lenient": "validate 收下 brand、不查值。",
-        "order": 3
+        "order": 3,
+        "ref": "faction",
+        "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"}
       }
     },
     "class": {

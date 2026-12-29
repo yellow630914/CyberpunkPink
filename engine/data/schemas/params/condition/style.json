@@ -22,7 +22,8 @@
         "label": "至少幾份",
         "help": "1 以上。"
       }
-    }
+    },
+    "text": {"type": "string", "x-cpp": {"label": "不成立時的一句", "help": "「不能用」的原因；沒寫照預設的一句。"}}
   },
   "required": [
     "tag"
@@ -33,5 +34,6 @@
       "tag": "goth",
       "min": 1
     }
-  ]
+  ],
+  "layout": {"common": ["tag", "min"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

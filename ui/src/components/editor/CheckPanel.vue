@@ -18,10 +18,6 @@ const jumpable = (p: WorldProblem): boolean => !!(p.kind && p.id && ed.view.kind
 
 <template>
   <div class="cp" :aria-busy="ed.checking">
-    <template v-if="ed.draftNotes.length">
-      <p class="h">AI 起草時留下的</p>
-      <div v-for="(n, i) in ed.draftNotes" :key="i" class="iss" data-draft-note style="--c: var(--a)">{{ n }}</div>
-    </template>
     <p class="h">這一件<span v-if="ed.checking" class="k" data-checking>檢查中</span><Hint data-check-scope>只擋格式錯誤與年齡低於 18 的人物；數值多大、物品多強、價格多低都不擋。有錯也可以存，只是那一筆不會在遊戲裡出現。改到一半只查格式與年齡，存下來才整組試載入。</Hint></p>
     <div v-if="!ed.sel" class="empty-note">選一筆內容。</div>
     <div v-else-if="!ed.selfProblems.length" class="empty-note" data-none>沒有問題。</div>

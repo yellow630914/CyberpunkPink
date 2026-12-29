@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import {
-  SERIES_NEW_PERSON, SERIES_PERSON_KEY, assembleSeries, checkSeries, designerErrorBrief, editItem, editPerson as putPerson, editPlan, itemStatus, pendingItems, planProblems, recutSeries, restoreDraft, sameJson,
+  SERIES_NEW_PERSON, SERIES_PERSON_KEY, assembleSeries, checkSeries, designerDistrictsOr, designerErrorBrief, editItem, editPerson as putPerson, editPlan, itemStatus, pendingItems, planProblems, recutSeries, restoreDraft, sameJson,
   seriesCatalog, seriesPersonNotes, seriesPersonProblems, seriesSettingsProblems, startSeries, uniqueId,
 } from '@engine/src'
-import type { ContentEntry, QuestDesign, SeriesDesign, SeriesEventDraft, SeriesItemStatus, SeriesPackEntry, SeriesPerson, SeriesPlanEdit, SeriesPlanItem, SeriesProblem, SeriesRunOpts } from '@engine/src'
-import { blankRow, isBlankRow, packRow, settingsOf, unpackRow } from '../lib/seriesDraft'
+import type { ContentEntry, QuestDesign, SeriesDesign, SeriesEventDraft, SeriesItemStatus, SeriesPackEntry, SeriesPerson, SeriesPlanEdit, SeriesPlanItem, SeriesProblem, SeriesRunOpts, SeriesSettings } from '@engine/src'
+import { blankRow, isBlankRow, packRow, settingsOf as formSettings, unpackRow } from '../lib/seriesDraft'
 import type { SeriesForm, SeriesRow, SeriesStep } from '../lib/seriesDraft'
+import { packState, type PackState } from '../lib/designView'
+import { textKey } from '../i18n/script'
 import { useEditor } from './editor'
 import { useEngine } from './engine'
 import { useWorkshop } from './workshop'
@@ -16,8 +18,8 @@ import { useWorkshop } from './workshop'
  * 只編排：大綱怎麼改、哪些要重寫、接線、檢查、回送全是引擎 studio/designer/series 的純函式；跑 AI 只經過 useEngine().prompts.series。
  * 稿的每一次修改都換上新的一份並存進瀏覽器（lib/designStore.ts）。正在跑的時候切到別的系列、關掉面板都照樣跑完，結果寫回原本那一份；換世界包就停。
  */
-/** 放進世界包的清單的一列。state：new 新的、update 更新上次放的、same 一模一樣、edited 玩家在編輯器改過 */
-export interface SeriesPackRow { kind: string; id: string; key: string | null; title: string; state: 'new' | 'update' | 'same' | 'edited'; entry: ContentEntry }
+/** 放進世界包的清單的一列 */
+export interface SeriesPackRow { kind: string; id: string; key: string | null; title: string; state: PackState; entry: ContentEntry }
 export type SeriesAnswer = 'take' | 'keep'
 const at = (kind: string, id: string): string => `${kind}/${id}`
 const titleOf = (e: ContentEntry): string => String(e.title ?? e.name ?? e.id).trim() || '沒有名字'
@@ -155,6 +157,12 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
 
   // ---- 第一、二步 ----
   const runState = () => (eng.hasCharacter ? eng.state : null)
+  /** 送出去的區：玩家選的；沒選就照需求裡寫的（引擎的 designerDistrictsOr；v0.1.9 E4） */
+  const districtsOf = (f: SeriesForm): string[] => designerDistrictsOr(ed.view, f.districts, f.request, runState()?.location.district, textKey)
+  const settingsOf = (f: SeriesForm): SeriesSettings => formSettings({ ...f, districts: districtsOf(f) })
+  const districts = computed<string[]>(() => districtsOf(form.value))
+  /** 第一次送出去時把區定下來：之後改需求的字不會換區 */
+  function pinDistricts(): void { const r = row.value; if (r && r.form.districts.length === 0) put(r.id, { form: { ...r.form, districts: districtsOf(r.form) } }) }
   const recut = (d: SeriesDesign, f: SeriesForm): SeriesDesign => recutSeries(ed.view, d, settingsOf(f), runState())
   function setForm(patch: Partial<SeriesForm>): void {
     const r = row.value ?? blank()
@@ -250,6 +258,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     if (!row.value || !isNew.value || wishReason.value || running.value) return
     if (person.value && !sure) { asking.value = 'person'; return }
     asking.value = null
+    pinDistricts()
     put(row.value.id, { step: 2 })
     await run(freshOrNew(), (d, o) => eng.prompts.series.person(ed.view, d, runState(), { ...o, wish }))
   }
@@ -257,6 +266,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     if (!row.value || formReason.value || running.value) return
     if (design.value?.plan && !sure) { asking.value = 'plan'; return }
     asking.value = null
+    pinDistricts()
     put(row.value.id, { step: 3 })
     await run(freshOrNew(), (d, o) => eng.prompts.series.plan(d, { ...o, wish }))
   }
@@ -292,10 +302,10 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
     markChecked(await run({ ...fresh(), feedback: without(d.feedback, bad) }, (x, o) => eng.prompts.series.fix(ed.ctx, ed.packId, x, o)))
   }
   /** 最後一次跑的結果：一句白話，其餘收在細節 */
+  /** （AI 沒有開、沒有來源是面板的 DesignAiGate 說的，這裡不重複） */
   const outcome = computed<{ head: string; more: string[] } | null>(() => {
     const d = design.value
     if (!d || runningHere.value) return null
-    if (d.outcome === 'unavailable') return { head: 'AI 沒有開，或這個任務沒有指定來源；到設定或 AI 工坊指定。', more: [] }
     if (d.outcome === 'cancelled') return { head: d.plan || d.person ? '取消了，之前的稿還在。' : '取消了。', more: [] }
     if (d.outcome !== 'failed') return null
     const b = designerErrorBrief(d.error)
@@ -354,8 +364,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   const inPack = (kind: string, id: string): ContentEntry | undefined => ed.pack.content?.[kind]?.find(e => e.id === id)
   const packRows = computed<SeriesPackRow[]>(() => (built.value?.entries ?? []).map(({ kind, key, entry }: SeriesPackEntry) => {
     const now = inPack(kind, entry.id), was = row.value!.placed[at(kind, entry.id)]
-    const state = !now ? 'new' : sameJson(now, entry) ? 'same' : was && sameJson(now, was) ? 'update' : 'edited'
-    return { kind, id: entry.id, key, title: titleOf(entry), state, entry }
+    return { kind, id: entry.id, key, title: titleOf(entry), state: packState(now, entry, was), entry }
   }))
   /** 上次放過、這次沒有，還在包裡的 */
   const gone = computed<Array<{ kind: string; id: string; title: string }>>(() => {
@@ -396,7 +405,7 @@ export const useSeriesDesign = defineStore('seriesDesign', () => {
   if (ed.seriesOpen) void load()
 
   return {
-    rows, row, form, design, step, note, unread, open, flush, add, pick, remove, dropUnread, setForm, wishReason, personReason, formReason, isNew, person, personProblems, personNotes, personText, editPerson, stepReason, go,
+    rows, row, form, design, step, note, unread, open, flush, add, pick, remove, dropUnread, setForm, districts, wishReason, personReason, formReason, isNew, person, personProblems, personNotes, personText, editPerson, stepReason, go,
     running, runningHere, progress, busyReason, writeReason, cancel, asking, writePerson, writePlan, writeItems, rewriteStage, fix, outcome,
     problems, pending, staleKeys, statusOf, edit, addItem, move, restore, editQuest, editEvent,
     check, toggle, packRows, gone, answerOf, answer, placeReason, issuesOf, errorCount, place,

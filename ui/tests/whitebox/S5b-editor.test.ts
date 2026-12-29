@@ -7,7 +7,7 @@ import { PASSIVE_KIND_NAME, amountModeOf, blankPassive, isGrantField, isPassiveF
 import { edgePath, fit, layoutUsage } from '../../src/lib/usageGraph'
 import { cleanRows, idOk, regexRows, sectionText, taskChanged, withBuiltinRegex, withClean, withCustom, withHard, withNewCustom, withNewRegex, withNewStyle, withPrePost, withRecipe, withRegex, withSection, withShared, withTaskLore, withVar, withoutCustom, withoutRegex, withoutStyle, withoutTask } from '../../src/lib/promptEdit'
 import { CELLS, changedCells, hasCell, patchCell, resetCells } from '../../src/lib/imagePromptEdit'
-import { descCountOf, descUnitOf, splitFields } from '../../src/lib/descView'
+import { descCountOf, descUnitOf } from '../../src/lib/descView'
 import { entryName, plainPath, splitReason } from '../../src/lib/packView'
 import { breakMark, layerSections, sceneMark, sectionOf } from '../../src/lib/previewLayers'
 import { countsLine, itemLine, reportCount, samplingLines, sentEntries, stInfo, whatName } from '../../src/lib/stView'
@@ -217,12 +217,6 @@ describe('提示詞組的編輯（PROMPTS 2.5、2.6）', () => {
 
 describe('描述欄位的字數與被剔除的原因（DATA 1.4、UI 14 節）', () => {
   const f = (o: object) => ({ key: 'd', widget: 'text', label: 'x', desc: true, ...o }) as never
-  it('描述組照 keys 的順序、缺的略過；沒有描述組全是一般的', () => {
-    const fields = [{ key: 'a' }, { key: 'b' }, { key: 'c' }] as never
-    expect(splitFields({ fields })).toMatchObject({ plain: fields, desc: [], label: '' })
-    const s = splitFields({ fields, descGroup: { keys: ['c', 'zz', 'a'], label: '描述' } as never })
-    expect([s.plain.map((x) => x.key), s.desc.map((x) => x.key)]).toEqual([['b'], ['c', 'a']])
-  })
   it('字數：沒寫是 0、剛好等於建議不算超過、多一個字就算；陣列逐句算；物件的筆用「筆」', () => {
     expect(descCountOf(f({ desc: false }), 'x', undefined)).toBeNull()
     expect(descCountOf(f({ suggest: 3 }), undefined, undefined)).toMatchObject({ text: '0／建議 3', over: false })

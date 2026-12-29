@@ -15,7 +15,7 @@
     },
     "brand": {
       "type": "string", "pattern": "\\S", "description": "牌子的 id（不能是空的）",
-      "x-cpp": { "label": "牌子", "help": "牌子的 id，例：hizakura。", "order": 3 }
+      "x-cpp": { "label": "牌子", "order": 3, "ref": "faction", "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"} }
     },
     "grade": { "type": "integer", "minimum": 1, "maximum": 3, "x-cpp": { "label": "等級", "order": 4 } },
     "price": { "type": "integer", "minimum": 1, "x-cpp": { "label": "買價", "help": "正整數；賣回價、修理費都從它算。", "order": 5 } },

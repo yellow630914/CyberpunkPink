@@ -2,7 +2,7 @@
 export type { DesignerOutcome, DesignerProblem, DesignerRunOpts, DesignerStageStatus, QuestDesign } from './types'
 export { DESIGNER_ENEMIES_MAX, DESIGNER_FEEDBACK_MAX, DESIGNER_ITEMS_MAX, DESIGNER_ITEM_CATEGORIES } from './types'
 export type { DesignerPeopleGroup } from './catalog'
-export { designerCatalog, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems } from './catalog'
+export { designerCatalog, designerDistrictsOr, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems } from './catalog'
 export type { DesignerErrorBrief } from './errors'
 export { designerErrorBrief, designerNeedsFix, isLineError } from './errors'
 export { assembleQuest, rewardSlots } from './assemble'

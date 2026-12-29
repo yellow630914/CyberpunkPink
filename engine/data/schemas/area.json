@@ -86,8 +86,7 @@
         "facility"
       ],
       "x-cpp": {
-        "label": "街上的入口",
-        "help": "{ block, facility }。"
+        "label": "街上的入口"
       }
     },
     "requires": {
@@ -100,8 +99,8 @@
       },
       "x-cpp": {
         "label": "開啟條件",
-        "help": "條件（{ kind, … }）或條件的陣列；不成立進不去。",
-        "widget": "json"
+        "help": "不成立進不去。",
+        "cond": "either"
       }
     },
     "light": {
@@ -169,7 +168,7 @@
       ],
       "x-cpp": {
         "label": "重擺",
-        "help": "{ mode, days? }：離開之後怎麼處理。"
+        "help": "離開之後怎麼處理。"
       }
     },
     "encounters": {
@@ -213,13 +212,12 @@
           "foes"
         ],
         "x-cpp": {
-          "label": "要先打一場",
-          "help": "{ foes, faction?, cover? }。"
+          "label": "要先打一場"
         }
       },
       "x-cpp": {
         "label": "遭遇",
-        "help": "{ 鍵: { foes, faction?, cover? } }：版面上 M 的 kind 對到這裡的鍵。",
+        "help": "版面上 M 的 kind 對到這裡的鍵。",
         "widget": "json"
       }
     },
@@ -283,7 +281,6 @@
             ],
             "x-cpp": {
               "label": "檢定",
-              "help": "{ attr, skill, dc? }。",
               "check": "object"
             }
           },
@@ -313,7 +310,7 @@
       },
       "x-cpp": {
         "label": "陷阱",
-        "help": "{ 鍵: { name?, check?, fail, fight? } }：版面上 P 的 kind 對到這裡的鍵。",
+        "help": "版面上 P 的 kind 對到這裡的鍵。",
         "widget": "json"
       }
     },
@@ -336,8 +333,7 @@
               "give"
             ],
             "x-cpp": {
-              "label": "固定給",
-              "help": "{ give }。"
+              "label": "固定給"
             }
           },
           {
@@ -384,8 +380,7 @@
               "table"
             ],
             "x-cpp": {
-              "label": "照權重擲一次",
-              "help": "{ table: [{ weight, give }] }。"
+              "label": "照權重擲一次"
             }
           }
         ],
@@ -396,7 +391,7 @@
       },
       "x-cpp": {
         "label": "藏貨",
-        "help": "{ 鍵: { give } 或 { table } }：版面上 L 的 kind 對到這裡的鍵。",
+        "help": "版面上 L 的 kind 對到這裡的鍵。",
         "widget": "json"
       }
     },

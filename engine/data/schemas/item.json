@@ -321,7 +321,7 @@
           "x-cpp": {
             "label": "效果",
             "dialect": "battle",
-            "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+            "help": "至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
             "order": 5,
             "requiredWhen": [
               {
@@ -440,7 +440,7 @@
               "x-cpp": {
                 "label": "效果",
                 "dialect": "battle",
-                "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+                "help": "至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
                 "order": 5
               }
             },
@@ -559,7 +559,7 @@
               "x-cpp": {
                 "label": "效果",
                 "dialect": "battle",
-                "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+                "help": "至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
                 "order": 5
               }
             },
@@ -1015,7 +1015,7 @@
           "x-cpp": {
             "label": "效果",
             "dialect": "battle",
-            "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+            "help": "至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
             "order": 7
           }
         }
@@ -1037,7 +1037,7 @@
       "x-cpp": {
         "label": "制伏時的效果",
         "dialect": "battle",
-        "help": "限制器（標籤 restraint，例：鎖橋器）用在制伏上的戰鬥效果，對被制伏的人做，在他退出戰鬥之前（例：[{ op: status, status: bridge_off }]）。只有帶 restraint 標籤的物品能寫（0km-W12）。",
+        "help": "限制器（例：鎖橋器）用在制伏上的效果，對被制伏的人做，在他退出戰鬥之前。只有帶 restraint 標籤的物品能寫。",
         "order": 42,
         "lenient": "核心的 item 種類的 validate 不查；features/combat 的 checkItems（subdueProblems）在載入時查（0km-W12）。"
       }
@@ -1494,7 +1494,8 @@
       },
       "x-cpp": {
         "label": "條件",
-        "help": "全部成立才算（看的是身上有這筆的那個人）。"
+        "help": "全部成立才算（看的是身上有這筆的那個人）。",
+        "cond": "list"
       }
     },
     "label": {

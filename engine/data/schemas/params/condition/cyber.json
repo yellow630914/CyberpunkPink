@@ -70,7 +70,8 @@
         "label": "勢力",
         "ref": "faction"
       }
-    }
+    },
+    "text": {"type": "string", "x-cpp": {"label": "不成立時的一句", "help": "「不能用」的原因；沒寫照預設的一句。"}}
   },
   "required": [],
   "examples": [
@@ -79,5 +80,6 @@
       "slot": "eye",
       "min": 1
     }
-  ]
+  ],
+  "layout": {"common": ["slot", "bp", "tag", "min", "tattoo", "faction"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

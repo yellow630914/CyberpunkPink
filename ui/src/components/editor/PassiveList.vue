@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PathKey } from '@engine/src'
-import { pathText } from '@engine/src'
+import { pathText, readConds } from '@engine/src'
 import { useEditor } from '../../stores/editor'
+import CondList from './CondList.vue'
 import JsonBox from './JsonBox.vue'
 import {
   AFFINITY_NAME, ATTRS, LAYERS, LAYER_NAME, MODS, PASSIVE_KIND_NAME, TRACKS, TRACK_NAME, amountModeOf, blankPassive, joinList, kindOfPassive, patchRow, splitList, withAmountMode, withKind,
@@ -12,7 +13,7 @@ import { moveAt } from '../../lib/oneOrMany'
 
 /**
  * 被動效果的列表元件（特質、義體、零件、怪癖、狀態的 effects；M7-perk-stats、dev/adr/0041）：一列一筆，先選哪一種（屬性、衍生數值、檢定修正、戰鬥修正、單位標籤），
- * 再填那一種的欄位與數字（固定，或依軌道值：每 N 點加幾）。條件（if）與認不得的鍵原樣留著，條件用 JSON 欄改。
+ * 再填那一種的欄位與數字（固定，或依軌道值：每 N 點加幾）。條件（if）是共用的條件清單；認不得的鍵原樣留著。
  * 格式、種類、被擋的數值（ap_regen 等）都是引擎的檢查（問題貼在欄位下面）；這裡不判斷。
  */
 const props = defineProps<{ at: PathKey[]; value: unknown; readonly?: boolean }>()
@@ -33,6 +34,8 @@ const problems = (i: number) => {
 const commit = (next: Row[]): void => emit('commit', next)
 const patch = (i: number, fn: (r: Row) => Row): void => commit(rows.value.map((r, j) => (j === i ? fn(r) : r)))
 const num = (raw: string): number | undefined => (raw.trim() === '' ? undefined : Number(raw))
+const add = (): void => commit([...rows.value, blankPassive()])
+defineExpose({ add })
 const checkOf = (r: Row): Row => (r.check !== null && typeof r.check === 'object' ? (r.check as Row) : {})
 const perOf = (r: Row): Row => (r.per !== null && typeof r.per === 'object' ? (r.per as Row) : {})
 </script>
@@ -129,15 +132,14 @@ const perOf = (r: Row): Row => (r.per !== null && typeof r.per === 'object' ? (r
           <input class="inp" type="text" :readonly="readonly" :value="typeof r.label === 'string' ? r.label : ''" data-passive-label @change="patch(i, (x) => patchRow(x, 'label', ($event.target as HTMLInputElement).value))">
         </label>
       </div>
-      <details class="cond">
-        <summary>條件（if）{{ Array.isArray(r.if) && r.if.length ? `：${r.if.length} 個` : '：沒有' }}</summary>
-        <JsonBox :value="r.if" :readonly="readonly" :rows="4" @commit="patch(i, (x) => patchRow(x, 'if', $event))" />
-      </details>
-      <small v-if="extras(r).length" class="k">另有 {{ extras(r).join('、') }}（原樣保留；要改請用 JSON 分頁）。</small>
+      <div class="c"><span>什麼時候才有</span>
+        <CondList v-if="readConds('list', r.if)" form="list" :at="[...at, i, 'if']" :value="r.if" :readonly="readonly" @commit="patch(i, (x) => patchRow(x, 'if', $event))" />
+        <JsonBox v-else :path="pathText([...at, i, 'if'])" :value="r.if" :readonly="readonly" :rows="4" @commit="patch(i, (x) => patchRow(x, 'if', $event))" />
+      </div>
+      <small v-if="extras(r).length && ed.showAll" class="k">另有 {{ extras(r).join('、') }}（原樣保留；要改請用 JSON 分頁）。</small>
       <small v-for="p in problems(i)" :key="p.msg" class="msg" :class="{ warn: p.level === 'warning' }">{{ p.msg }}</small>
     </div>
-    <div v-if="!rows.length" class="empty-note">（沒有被動效果）</div>
-    <div v-if="!readonly" class="go left"><button type="button" class="btn sm" data-passive-add @click="commit([...rows, blankPassive()])">加一筆</button></div>
+    <div v-if="!readonly" class="go left"><button type="button" class="btn sm" data-passive-add @click="add">加一筆</button></div>
   </div>
 </template>
 
@@ -153,7 +155,6 @@ const perOf = (r: Row): Row => (r.per !== null && typeof r.per === 'object' ? (r
 .inp { width: 100%; min-width: 0; font: 500 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); }
 .inp.mono { font-family: var(--mono); }
 .inp.k { width: auto; flex: 0 1 12em; }
-.cond summary { cursor: pointer; font-size: var(--fs-fine); font-weight: 800; color: var(--ink-2); }
 .msg { color: var(--danger); font-size: var(--fs-fine); font-weight: 800; }
 .msg.warn { color: var(--warn); }
 </style>

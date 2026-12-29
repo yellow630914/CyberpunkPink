@@ -122,7 +122,6 @@
       },
       "x-cpp": {
         "label": "數值",
-        "help": "{ 數字的名字: 數字 }。",
         "widget": "json",
         "order": 6
       }

@@ -74,8 +74,9 @@
       },
       "x-cpp": {
         "label": "各區的權重",
-        "help": "{ 區 id: 權重 }：委託副本的模板。",
-        "widget": "json"
+        "help": "委託副本的模板。",
+        "widget": "json",
+        "keys": {"ref": "district"}
       }
     },
     "fits": {
@@ -246,7 +247,7 @@
             },
             "x-cpp": {
               "label": "圖例",
-              "help": "{ 字元: 格子的種類 }：蓋掉預設的圖例（COMMISSION_MAPS 1.1）。furniture 不能寫在版面上。",
+              "help": "蓋掉預設的圖例（COMMISSION_MAPS 1.1）。furniture 不能寫在版面上。",
               "widget": "json"
             }
           },
@@ -268,7 +269,6 @@
             },
             "x-cpp": {
               "label": "區塊的名字",
-              "help": "{ 字母: 名字 }。",
               "widget": "json"
             }
           },
@@ -334,7 +334,8 @@
                   "pattern": "\\S",
                   "x-cpp": {
                     "label": "流竄 AI 的門",
-                    "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。"
+                    "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。",
+                    "ref": "rogue_ai"
                   }
                 },
                 "post": {
@@ -637,7 +638,6 @@
             },
             "x-cpp": {
               "label": "偵查",
-              "help": "[{ reveal, at }]。",
               "widget": "json"
             }
           },

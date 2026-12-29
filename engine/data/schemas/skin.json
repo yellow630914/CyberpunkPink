@@ -154,7 +154,6 @@
       },
       "x-cpp": {
         "label": "樣子",
-        "help": "{ id, name } 的陣列。",
         "widget": "json",
         "order": 7
       }

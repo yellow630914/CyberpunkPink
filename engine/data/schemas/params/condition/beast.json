@@ -14,12 +14,14 @@
         "ref": "npc",
         "help": "人的 id。"
       }
-    }
+    },
+    "text": {"type": "string", "x-cpp": {"label": "不成立時的一句", "help": "「不能用」的原因；沒寫照預設的一句。"}}
   },
   "required": [],
   "examples": [
     {
       "kind": "beast"
     }
-  ]
+  ],
+  "layout": {"common": ["who"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

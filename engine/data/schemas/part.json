@@ -66,8 +66,9 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "牌子",
-        "help": "牌子的 id，例：hizakura。",
-        "order": 4
+        "order": 4,
+        "ref": "faction",
+        "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"}
       }
     },
     "no_shelf": {
@@ -136,7 +137,7 @@
       },
       "x-cpp": {
         "label": "數值",
-        "help": "{ 數字的名字: 數字 }；鍵的意思由 gear（武器、護甲）與 cyberware（義體）解讀，這裡只查是數字。沒寫時載入補空物件（沒有數字）（暫定，待平衡；M7-engine-followups-4）。",
+        "help": "鍵的意思由 gear（武器、護甲）與 cyberware（義體）解讀，這裡只查是數字。沒寫時載入補空物件（沒有數字）（暫定，待平衡；M7-engine-followups-4）。",
         "widget": "json",
         "order": 9,
         "editorRequired": true
@@ -247,7 +248,7 @@
       },
       "x-cpp": {
         "label": "代價",
-        "help": "{ 數字的名字: 負的數字 }，算進 stats 的合計；validate 要每一個值都小於 0。",
+        "help": "算進 stats 的合計；validate 要每一個值都小於 0。",
         "widget": "json",
         "order": 15
       }

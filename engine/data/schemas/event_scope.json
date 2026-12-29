@@ -51,7 +51,7 @@
       },
       "x-cpp": {
         "label": "觸發點",
-        "help": "{ 觸發點: 擲中的機率 }：觸發點是字串，機率 0～1。"
+        "help": "觸發點是字串，機率 0～1。"
       }
     },
     "cooldown_hours": {
@@ -133,7 +133,7 @@
       },
       "x-cpp": {
         "label": "觸發點改名",
-        "help": "{ 觸發點: 事件寫的觸發點 }：key 與值都要在 triggers 的表裡（欄位表看不到兄弟欄位的鍵，由載入時的 validate 查）。例：{ pressure: stage }。"
+        "help": "key 與值都要在 triggers 的表裡（欄位表看不到兄弟欄位的鍵，由載入時的 validate 查）。例：{ pressure: stage }。"
       }
     },
     "roller": {

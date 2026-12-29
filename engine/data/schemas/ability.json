@@ -396,7 +396,7 @@
       ],
       "x-cpp": {
         "label": "現實",
-        "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
+        "help": "這個技能在這個戰場的效果；沒有效果就清成空。哪些格用得到看技能的種類。",
         "readonly": true,
         "requiredWhen": [
           {
@@ -426,7 +426,7 @@
       ],
       "x-cpp": {
         "label": "內海",
-        "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
+        "help": "這個技能在這個戰場的效果；沒有效果就清成空。哪些格用得到看技能的種類。",
         "readonly": true,
         "requiredWhen": [
           {
@@ -465,14 +465,14 @@
           },
           "x-cpp": {
             "label": "效果",
-            "help": "輿論戰的效果，每一筆 { kind, amount, … }。"
+            "help": "輿論戰的效果，一筆一個。"
           }
         },
         "need": {
           "type": "object",
           "x-cpp": {
             "label": "條件",
-            "widget": "json"
+            "cond": "one"
           }
         },
         "reacts": {
@@ -485,8 +485,7 @@
             }
           },
           "x-cpp": {
-            "label": "反應",
-            "help": "[{ on, effects, limit?, if_mark? }]。"
+            "label": "反應"
           }
         },
         "when": {
@@ -519,7 +518,7 @@
           },
           "x-cpp": {
             "label": "修正",
-            "help": "輿論戰的修正，每一筆 { kind, amount, … }。"
+            "help": "輿論戰的修正，一筆一個。"
           }
         },
         "stance": {
@@ -613,7 +612,7 @@
       },
       "x-cpp": {
         "label": "輿論",
-        "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
+        "help": "這個技能在這個戰場的效果；沒有效果就清成空。哪些格用得到看技能的種類。",
         "readonly": true,
         "requiredWhen": [
           {
@@ -726,8 +725,7 @@
             }
           },
           "x-cpp": {
-            "label": "當下結算的效果",
-            "help": "每一筆 { kind, … }。"
+            "label": "當下結算的效果"
           }
         },
         "target": {
@@ -1198,7 +1196,7 @@
           },
           "x-cpp": {
             "label": "給衍生數值",
-            "help": "每一項是數字，或 { amount?, per_tier?, min?, max? }。"
+            "help": "每一項寫一個數字就好；要照階加多少時才用 JSON 寫。"
           }
         },
         "on": {
@@ -3664,8 +3662,7 @@
         ]
       },
       "x-cpp": {
-        "label": "修正",
-        "help": "每一筆 { kind, value 或 to, … }。"
+        "label": "修正"
       }
     },
     "outmod": {
@@ -4061,7 +4058,7 @@
               },
               "x-cpp": {
                 "label": "壓制",
-                "help": "壓制：{ dc, skill, area?, dc_bonus? }，或姿態的 { auto: true, per_turn? }。"
+                "help": "把對手壓在原地：寫難度與基本功；姿態的壓制只寫自動。"
               }
             },
             "at": {
@@ -4154,8 +4151,7 @@
             ]
           },
           "x-cpp": {
-            "label": "施加狀態",
-            "help": "[{ status, until? }]。"
+            "label": "施加狀態"
           }
         },
         "free_move": {
@@ -4634,8 +4630,7 @@
             }
           },
           "x-cpp": {
-            "label": "叫人",
-            "help": "{ options, per_fight, ap }。"
+            "label": "叫人"
           }
         },
         "instinct": {
@@ -4834,8 +4829,7 @@
             ]
           },
           "x-cpp": {
-            "label": "選擇",
-            "help": "[{ key, label, kind, required, for_choice? }]。"
+            "label": "選擇"
           }
         },
         "do": {
@@ -4961,15 +4955,14 @@
             ]
           },
           "x-cpp": {
-            "label": "二選一",
-            "help": "[{ key, label, do, when?, needs?, use?, side? }]。"
+            "label": "二選一"
           }
         },
         "mods": {
           "$ref": "#/$defs/mods",
           "x-cpp": {
             "label": "修正",
-            "help": "被動與姿態用；每一筆 { kind, value 或 to, … }。"
+            "help": "被動與姿態用。"
           }
         },
         "do_on": {
@@ -5256,8 +5249,7 @@
             ]
           },
           "x-cpp": {
-            "label": "改別的技能",
-            "help": "[{ ability, set, as_pick? }]。"
+            "label": "改別的技能"
           }
         },
         "ransom": {
@@ -5317,7 +5309,7 @@
           "$ref": "#/$defs/tease",
           "x-cpp": {
             "label": "誘惑攻擊",
-            "help": "基本的誘惑攻擊寫 {}。"
+            "help": "基本的誘惑攻擊不用再填別的。"
           }
         },
         "out": {

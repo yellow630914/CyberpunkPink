@@ -2,6 +2,7 @@
 // 清單與頁簽的筆數（list）、空白與複製（view）、檢查（check）、用在哪（usage）、搜尋（search）、差異與還原（diff）、世界包的匯入與匯出（io）。
 // 全部是純函式；欄位表與功能表由呼叫端放進 WorldContext（studio 不 import 功能、不讀 engine/data）。
 export type { EntryRef, EntryStatus, ProblemSource, WorldContext, WorldEntry, WorldLayer, WorldPackInfo, WorldProblem, WorldView } from './types'
+export { keepEnding } from './questEnd'
 export {
   buildView, copyEntry, copyId, dropEntry, emptyPack, entriesOf, findEntry, kindsOfPack, nameKeyOf, newEntry, putEntry, removeFromPack, renameQuestFlags, replacePack, takenIds, titleKeyOf, titleOf, uniqueId, winnerOf, withEntry,
 } from './view'

@@ -40,5 +40,6 @@
       "kind": "has_outfit",
       "style": "magical_girl"
     }
-  ]
+  ],
+  "layout": {"common": ["style", "min"], "more": [{"label": "其他", "keys": ["text"]}]}
 }

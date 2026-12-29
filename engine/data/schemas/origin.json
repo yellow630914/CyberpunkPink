@@ -89,8 +89,9 @@
           },
           "x-cpp": {
             "label": "傾向的軸",
-            "help": "{ 軸: 級數 }，軸是 relation、sense、body、costume，級數 1 起（上限看傾向規則表 axis_max）。建角時那一軸至少從這一級開始（沒有超過原本的就不變）。",
-            "widget": "json"
+            "help": "軸是 relation、sense、body、costume，級數 1 起（上限看傾向規則表 axis_max）。建角時那一軸至少從這一級開始（沒有超過原本的就不變）。",
+            "widget": "json",
+            "keys": {"labels": {"relation": "關係", "sense": "感官", "body": "身體", "costume": "扮相"}}
           }
         },
         "tags": {
@@ -120,8 +121,9 @@
       },
       "x-cpp": {
         "label": "起始豔名",
-        "help": "選填；{ 區的 id: 豔名 }，值 1～100；建角時主角在那一區的豔名加這個數字（歡場：四十二番街 +10、櫻町：櫻町 +5）。",
-        "widget": "json"
+        "help": "值 1～100；建角時主角在那一區的豔名加這個數字（歡場：四十二番街 +10、櫻町：櫻町 +5）。",
+        "widget": "json",
+        "keys": {"ref": "district"}
       }
     },
     "skill_bonus": {
@@ -132,8 +134,9 @@
       },
       "x-cpp": {
         "label": "基本功加值",
-        "help": "{ 基本功 id: 正整數 }，至少一項。",
-        "widget": "json"
+        "help": "至少一項。",
+        "widget": "json",
+        "keys": {"ref": "skill"}
       }
     },
     "status": {
@@ -178,8 +181,7 @@
         "value"
       ],
       "x-cpp": {
-        "label": "勢力好感",
-        "help": "{ choose_one, value }"
+        "label": "勢力好感"
       }
     },
     "perk": {

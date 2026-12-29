@@ -174,7 +174,7 @@
       },
       "x-cpp": {
         "label": "會員資格",
-        "help": "{ faction?, favor_min?, ref? }：都不寫是人人能進。"
+        "help": "都不寫是人人能進。"
       }
     }
   },

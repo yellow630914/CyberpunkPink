@@ -439,6 +439,7 @@ const GUARDS: Record<string, string> = {
   'features/perks/index.ts:grantLines': CACHE,
   'features/abilities/outside.ts:cache': CACHE,
   'studio/schema/check.ts:REGEX_CACHE': CACHE,
+  'studio/schema/conds.ts:storyRows': CACHE,
   'features/combat/ops.ts:sharedNatural': BATTLE,
   'features/netcombat/marks.ts:pouring': BATTLE,
   'features/netcombat/marks.ts:stacking': BATTLE,

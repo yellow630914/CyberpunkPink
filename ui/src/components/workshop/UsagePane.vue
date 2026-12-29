@@ -40,7 +40,7 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
         <div class="kpi"><small>快取命中率</small><b>{{ fmtPct(sum.total.cacheHitRate) }}</b><em>讀 {{ fmtNum(sum.total.cacheRead) }}・寫 {{ fmtNum(sum.total.cacheWrite) }}</em></div>
         <div class="kpi"><small>失敗率</small><b>{{ fmtPct(sum.total.failureRate) }}</b><em>{{ failText(sum.total) || '沒有失敗' }}</em></div>
         <div class="kpi"><small>延遲（平均／第 90 百分位）</small><b>{{ fmtMs(sum.total.avgMs) }}／{{ fmtMs(sum.total.p90Ms) }}</b></div>
-        <div class="kpi"><small>退路率／夾值率</small><b>{{ fmtPct(sum.total.fallbackRate) }}／{{ fmtPct(sum.total.clampRate) }}</b></div>
+        <div class="kpi"><small>沒用 AI 的結果／修正過數字</small><b>{{ fmtPct(sum.total.fallbackRate) }}／{{ fmtPct(sum.total.clampRate) }}</b></div>
       </div>
 
       <div v-if="sum.hints.length" class="hints" data-usage-hints>
@@ -48,7 +48,7 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
       </div>
 
       <div class="tbl" role="table" :aria-label="`用量：${BYS.find((b) => b.id === by)?.label}`" data-usage-table :data-by="by">
-        <div class="tr th" role="row"><span>{{ by === 'day' ? '日期' : by === 'task' ? '任務' : '來源／模型' }}</span><span>請求</span><span>輸入</span><span>輸出</span><span>快取</span><span data-hit-col="game">每局（估計）</span><span data-hit-col="scene">場景（估計）</span><span data-hit-col="request">每次（估計）</span><span>失敗</span><span>延遲</span><span>退路／夾值</span></div>
+        <div class="tr th" role="row"><span>{{ by === 'day' ? '日期' : by === 'task' ? '任務' : '來源／模型' }}</span><span>請求</span><span>輸入</span><span>輸出</span><span>快取</span><span data-hit-col="game">每局（估計）</span><span data-hit-col="scene">場景（估計）</span><span data-hit-col="request">每次（估計）</span><span>失敗</span><span>延遲</span><span>沒用／修正</span></div>
         <div v-for="r in rows" :key="r.key" class="tr" role="row" :data-row="r.key">
           <span class="k">{{ by === 'task' ? ws.label(r.key).name : r.key }}<small v-if="by === 'task'" class="mono">{{ r.key }}</small></span>
           <span data-label="請求">{{ r.requests }}<small v-if="r.trialRequests">＋試跑 {{ r.trialRequests }}</small></span>
@@ -60,7 +60,7 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
           <span data-label="每次（估計）" data-hit="request">{{ fmtPct(r.hitRequest) }}</span>
           <span data-label="失敗">{{ fmtPct(r.failureRate) }}<small v-if="r.failures">{{ failText(r) }}</small></span>
           <span data-label="延遲">{{ fmtMs(r.avgMs) }}<small>p90 {{ fmtMs(r.p90Ms) }}</small></span>
-          <span data-label="退路／夾值">{{ fmtPct(r.fallbackRate) }}／{{ fmtPct(r.clampRate) }}</span>
+          <span data-label="沒用／修正">{{ fmtPct(r.fallbackRate) }}／{{ fmtPct(r.clampRate) }}</span>
         </div>
       </div>
       <p class="note">沒有設價目，所以不估花費。</p>

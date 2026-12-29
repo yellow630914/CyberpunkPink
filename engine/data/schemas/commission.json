@@ -44,7 +44,8 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "類型",
-        "help": "類型的 id（commission_type 的 id；暗殺、竊密……）。"
+        "help": "類型的 id（commission_type 的 id；暗殺、竊密……）。",
+        "ref": "commission_type"
       }
     },
     "main": {
@@ -117,7 +118,8 @@
       "x-cpp": {
         "label": "目標勢力",
         "help": "勢力的 id（沒有目標寫 none）。",
-        "ref": "faction"
+        "ref": "faction",
+        "extra": {"none": "沒有勢力"}
       }
     },
     "district": {
@@ -151,7 +153,8 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "委託人",
-        "help": "id（字串）。"
+        "help": "id（字串）。",
+        "ref": ["fixer", "npc", "faction"]
       }
     },
     "conditions": {
@@ -178,7 +181,7 @@
       "type": "object",
       "properties": {
         "pct": { "type": "integer", "minimum": 0, "maximum": 100, "x-cpp": { "label": "預付（%）", "help": "任務線內嵌的委託接下時預付的比例（預設 30）。" } },
-        "flags": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 }, "x-cpp": { "label": "旗標的預付", "help": "{ 任務線旗標: 預付 % }：旗標成立時用它（多個取最大）。" } }
+        "flags": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 }, "x-cpp": { "label": "旗標的預付", "help": "旗標成立時用它（多個取最大）。" } }
       },
       "required": ["pct"],
       "additionalProperties": false,
@@ -417,7 +420,7 @@
       },
       "x-cpp": {
         "label": "連動",
-        "help": "{ 連動的 id: { type, name, effect? } }；沒有連動就寫空物件。"
+        "help": "沒有連動就寫空物件。"
       }
     },
     "modifiers": {
@@ -652,7 +655,7 @@
                 },
                 "x-cpp": {
                   "label": "對手行動的花費",
-                  "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                  "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
                 }
               }
             },
@@ -724,7 +727,8 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "勢力",
-            "ref": "faction"
+            "ref": "faction",
+            "extra": {"none": "沒有勢力"}
           }
         }
       },
@@ -1162,7 +1166,7 @@
                 },
                 "x-cpp": {
                   "label": "對手行動的花費",
-                  "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                  "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
                 }
               }
             },
@@ -1516,7 +1520,7 @@
           },
           "x-cpp": {
             "label": "整筆或蓋上去的欄位",
-            "help": "{ id, strength?, named? }；整筆寫要有 actions（原樣帶過去）。"
+            "help": "整筆寫要有 actions（原樣帶過去）。"
           }
         }
       ],

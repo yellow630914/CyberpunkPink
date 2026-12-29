@@ -71,3 +71,15 @@ export function splitFields(fields: readonly FormField[], layout: FieldLayout, v
   return { shown, more: [...more, ...off] }
 }
 
+const ANY_FIRST: FieldLayout = { common: ['any'], more: [{ label: '有檢定時', keys: ['success', 'fail', 'critical', 'fumble'] }] }
+const BY_CHECK: FieldLayout = { common: ['success', 'fail'], more: [{ label: '其他結果', keys: ['critical', 'fumble', 'any'] }] }
+
+/**
+ * 這一格底下的分層；欄位表看不到上一層的，照同伴的值換：選項的結果（success、fail、critical、fumble、any）沒寫檢定時先看「不分成敗」，寫了先看成功與失敗。
+ * sibling 是同一個物件的值。只管顯示，其餘照 FormField.layout；沒有底下的欄位是 undefined。
+ */
+export function layoutFor(field: FormField, sibling: Record<string, unknown>): FieldLayout | undefined {
+  const keys = (field.fields ?? []).map((f) => f.key)
+  const byCheck = field.key === 'outcomes' && BY_CHECK.common.concat(ANY_FIRST.common).every((k) => keys.includes(k)) && keys.length === 5
+  return byCheck ? (sibling.check === undefined ? ANY_FIRST : BY_CHECK) : field.layout
+}

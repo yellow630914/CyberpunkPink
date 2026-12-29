@@ -103,8 +103,9 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "牌子",
-        "help": "牌子的 id。",
-        "order": 6
+        "order": 6,
+        "ref": "faction",
+        "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"}
       }
     },
     "legal": {
@@ -333,7 +334,7 @@
       "$ref": "cpp:effects",
       "x-cpp": {
         "label": "效果",
-        "help": "{ op, … } 的陣列（戰鬥效果）。",
+        "help": "戰鬥效果。",
         "dialect": "battle",
         "order": 20
       }
@@ -345,7 +346,7 @@
       },
       "x-cpp": {
         "label": "修正",
-        "help": "{ 修正的種類: 不為 0 的數字 }：hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
+        "help": "hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
         "widget": "json",
         "lenient": "欄位表收任何鍵；validate 才擋不在 MOD_KINDS 裡的種類。",
         "order": 21
@@ -361,7 +362,7 @@
           "$ref": "cpp:effects",
           "x-cpp": {
             "label": "效果",
-            "help": "{ op, … } 的陣列（戰鬥效果）。",
+            "help": "戰鬥效果。",
             "dialect": "battle",
             "order": 20
           }
@@ -373,7 +374,7 @@
           },
           "x-cpp": {
             "label": "修正",
-            "help": "{ 修正的種類: 不為 0 的數字 }：hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
+            "help": "hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
             "widget": "json",
             "lenient": "欄位表收任何鍵；validate 才擋不在 MOD_KINDS 裡的種類。",
             "order": 21
@@ -411,7 +412,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "依檔位的修正",
-            "help": "{ deep?, full? }：看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
             "widget": "json",
             "order": 41
           }
@@ -534,7 +535,7 @@
           },
           "x-cpp": {
             "label": "範圍",
-            "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
             "widget": "json",
             "order": 51
           }
@@ -616,7 +617,7 @@
           },
           "x-cpp": {
             "label": "打防火牆的遮蔽倍率",
-            "help": "{ kinds?, cover_mult }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
             "widget": "json",
             "order": 55
           }
@@ -625,7 +626,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "進階（II 級以上）",
-        "help": "{ do?, mods?, … }（或 null）：基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
+        "help": "基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
         "widget": "json",
         "order": 22,
         "layout": {
@@ -648,7 +649,7 @@
           "$ref": "cpp:effects",
           "x-cpp": {
             "label": "效果",
-            "help": "{ op, … } 的陣列（戰鬥效果）。",
+            "help": "戰鬥效果。",
             "dialect": "battle",
             "order": 20
           }
@@ -660,7 +661,7 @@
           },
           "x-cpp": {
             "label": "修正",
-            "help": "{ 修正的種類: 不為 0 的數字 }：hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
+            "help": "hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
             "widget": "json",
             "lenient": "欄位表收任何鍵；validate 才擋不在 MOD_KINDS 裡的種類。",
             "order": 21
@@ -698,7 +699,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "依檔位的修正",
-            "help": "{ deep?, full? }：看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
             "widget": "json",
             "order": 41
           }
@@ -821,7 +822,7 @@
           },
           "x-cpp": {
             "label": "範圍",
-            "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
             "widget": "json",
             "order": 51
           }
@@ -903,7 +904,7 @@
           },
           "x-cpp": {
             "label": "打防火牆的遮蔽倍率",
-            "help": "{ kinds?, cover_mult }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
             "widget": "json",
             "order": 55
           }
@@ -912,7 +913,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "終極（IV 級以上）",
-        "help": "{ do?, mods?, … }（或 null）：基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
+        "help": "基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
         "widget": "json",
         "order": 23,
         "layout": {
@@ -1068,7 +1069,7 @@
           },
           "x-cpp": {
             "label": "範圍",
-            "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
             "widget": "json",
             "order": 51
           }
@@ -1190,7 +1191,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "依檔位的修正",
-        "help": "{ deep?, full? }：看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "help": "看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
         "widget": "json",
         "order": 41
       }
@@ -1329,7 +1330,7 @@
       },
       "x-cpp": {
         "label": "範圍",
-        "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
         "widget": "json",
         "order": 51
       }
@@ -1411,7 +1412,7 @@
       },
       "x-cpp": {
         "label": "打防火牆的遮蔽倍率",
-        "help": "{ kinds?, cover_mult }（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "help": "0km-W5；DATA 7.3「構裝的新鍵」。",
         "widget": "json",
         "order": 55
       }

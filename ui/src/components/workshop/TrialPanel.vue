@@ -30,7 +30,7 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
 
 <template>
   <div data-trial-panel>
-    <p class="setgrp">試跑<Hint title="試跑">用現在編輯中的提示詞組（不必先存下來）重跑這個任務一次。結果照樣經過驗證與夾值，但不套用、不進存檔、不進任務鏈；用量另外標「試跑」。</Hint></p>
+    <p class="setgrp">試跑<Hint title="試跑">用現在編輯中的提示詞組（不必先存下來）重跑這個任務一次。結果照樣檢查、把數字修到範圍內，但不套用、不進存檔；用量另外標「試跑」。</Hint></p>
     <p v-if="noAi" class="note" data-trial-noai>AI 關著，試跑不會送請求。到設定的「AI 開關」打開。</p>
     <p v-if="sources.length === 0" class="empty-note" data-trial-empty>最近沒有做過用到它的行動，也沒有樣本，沒有東西可以試跑。</p>
     <div v-else class="trial-pick">
@@ -51,7 +51,7 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
         <span class="tag">{{ result.source.label }}</span>
         <span v-if="result.check.ms" class="tag">{{ fmtMs(result.check.ms) }}</span>
         <span v-if="result.check.attempts.length" class="tag">嘗試 {{ result.check.attempts.length }} 次</span>
-        <span v-if="result.check.usedFallback" class="tag warn">用了退路</span>
+        <span v-if="result.check.usedFallback" class="tag warn">沒用 AI 的結果</span>
       </div>
       <p v-if="result.status === 'invalid' || result.status === 'cancelled'" class="note" data-trial-note>{{ result.check.error?.message }}</p>
 
@@ -68,7 +68,7 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
         <p v-if="result.answer.raw === ''" class="empty-note">沒有回應。</p>
         <pre v-else class="ptext" data-trial-raw>{{ result.answer.raw }}</pre>
         <template v-if="result.answer.value !== undefined">
-          <p class="lab">驗證、夾值之後的結果</p>
+          <p class="lab">檢查、修正之後的結果</p>
           <pre class="ptext" data-trial-value>{{ showValue(result.answer.value) }}</pre>
         </template>
       </details>
@@ -76,7 +76,7 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
       <details v-if="result.status !== 'invalid'" class="blk" open data-trial-check>
         <summary>檢查<small>{{ result.check.ok ? '驗證通過' : '沒有通過' }}</small></summary>
         <p v-if="result.check.error" class="bad" data-trial-error>{{ kindText(result.check.error.kind) }}：{{ result.check.error.message }}</p>
-        <p v-if="result.check.clamps.length" class="lab">夾過的值（{{ result.check.clamps.length }}）</p>
+        <p v-if="result.check.clamps.length" class="lab">修正過的數字（{{ result.check.clamps.length }}）</p>
         <div v-for="(c, i) in result.check.clamps" :key="i" class="rrow" data-trial-clamp><b class="mono">{{ c.path }}</b><small>{{ showValue(c.from) }} → {{ showValue(c.to) }}</small></div>
         <p v-if="result.check.marks.length" class="lab">記號：{{ result.check.marks.join('、') }}</p>
         <div v-for="a in result.check.attempts" :key="a.n" class="rrow" data-trial-attempt>
@@ -89,12 +89,12 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
         <summary>和原本那次的差別<small>{{ result.diff.identical ? '一樣' : '不一樣' }}</small></summary>
         <p v-if="result.diff.statusChanged" class="note">狀態：{{ result.diff.statusChanged.from }} → {{ result.diff.statusChanged.to }}</p>
         <p v-if="result.diff.promptChanged" class="note" data-trial-prompt-changed>送出的 user 那一則不一樣：提示詞或世界書改過了。</p>
-        <p v-if="result.diff.clampsChanged" class="note">夾值的記號不一樣。</p>
+        <p v-if="result.diff.clampsChanged" class="note">修正過的數字不一樣。</p>
         <div v-if="result.diff.text.length" class="difftext" data-trial-difftext><div v-for="(l, i) in result.diff.text" :key="i" class="dl" :class="l.op"><i>{{ l.op === 'add' ? '+' : l.op === 'del' ? '−' : ' ' }}</i><span>{{ l.text }}</span></div></div>
         <template v-else>
           <div v-for="c in result.diff.value" :key="c.path" class="rrow" data-trial-field><b class="mono">{{ c.path || '（整筆）' }}</b><small>{{ c.op === 'added' ? '新增' : c.op === 'removed' ? '拿掉' : '改了' }}：{{ showValue(c.before) }} → {{ showValue(c.after) }}</small></div>
         </template>
-        <p v-if="result.diff.identical" class="empty-note">結果、狀態與夾值都和原本那次一樣。</p>
+        <p v-if="result.diff.identical" class="empty-note">結果、狀態與修正過的數字都和原本那次一樣。</p>
       </details>
       <p v-else-if="result.status !== 'invalid' && result.status !== 'cancelled'" class="empty-note" data-trial-nodiff>沒有原本那次可以比（樣本，或那一次已經清掉了）。</p>
     </div>

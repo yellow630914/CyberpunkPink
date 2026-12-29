@@ -4306,6 +4306,8 @@ export const useEngine = defineStore('engine', () => {
     taskSources: (): Record<string, string> => { void aiTick.value; return { ...game.settings.src } },
     /** 這個任務沒指定來源時實際用哪個（引擎的 defaultNameFor：預設的名字不存在就退回判定用的來源或第一個來源；0kh）：設定頁的「預設（…）」照它寫 */
     defaultSource: (task: string): string => { void aiTick.value; return game.hub.defaultNameFor(game.settings, task) },
+    /** 這個任務現在送得出去嗎：總開關開著、指到的來源能用（引擎的 hub.resolve；v0.1.9 E4）。起草面板一打開就看得到，不用填完才知道 */
+    ready: (task: string, adult = false): boolean => { void aiTick.value; return game.hub.resolve(game.settings, task, { adult }) !== null },
     /** 這個判讀現在會不會問 AI（總開關與該判讀的開關都開；引擎的 intentOn） */
     intentOn: (id: string): boolean => { void aiTick.value; return game.settings.ai && intentOn(game.settings, id) },
     /** 這一槽現在會不會問 AI（總開關、該槽的開關與舊的背景開關都開；引擎的 textOn） */

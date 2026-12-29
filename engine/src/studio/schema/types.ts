@@ -90,6 +90,19 @@ export const AUTO_KEYS: readonly string[] = ['id', 'uid']
 export const CHECK_FORMS = ['tuple', 'object'] as const
 export type CheckForm = (typeof CHECK_FORMS)[number]
 
+/**
+ * 條件那一格收哪幾種寫法（v0.1.9 E2c；conds.ts）：story 任務線的鍵值物件；one 一個條件；list 一串；either 一個或一串；
+ * flags 是 either 再加 `{ flags, flags_any, flags_none }` 的簡寫，gate 是親密度門檻要的東西：一件關係事件（字串 `relation_event`）、一個條件，或那種簡寫。用 cpp:requires 的不用寫（照 dialect）。
+ */
+export const COND_FORMS = ['story', 'one', 'list', 'either', 'flags', 'gate'] as const
+export type CondForm = (typeof COND_FORMS)[number]
+
+/** 名字對到一個值的物件：名字怎麼來。 */
+export interface MapKeys {
+  ref?: string | string[]
+  labels?: Record<string, string>
+}
+
 /** 欄位的 x-cpp。 */
 export interface FieldMeta {
   /** 表單上的名字 */
@@ -99,6 +112,8 @@ export interface FieldMeta {
   widget?: Widget
   /** 引用哪一個或哪幾個內容種類（值是那一種的 id） */
   ref?: string | string[]
+  /** 配 ref：不在內容裡也可以寫的值與名字（例：沒有勢力的 none、沒有自己那筆勢力的牌子）；選單列得出來，不算查不到 */
+  extra?: Record<string, string>
   /** enum 每個值的中文名（鍵是值的字串） */
   labels?: Record<string, string>
   /** 唯讀（Q3 的 (a)：規則表裡的數字欄） */
@@ -133,8 +148,15 @@ export interface FieldMeta {
   onlyWhen?: FieldWhen
   /** 這一格物件底下的欄位哪些常用、其餘怎麼分組（只寫在有 properties 的那一格） */
   layout?: FieldLayout
+  /**
+   * 「名字對到一個值」的物件（additionalProperties 是一格）的名字怎麼來（v0.1.9 E2b）：ref 是哪幾種內容的 id，labels 是固定的幾個名字與中文。
+   * 只給表單選名字、寫中文用，不多擋；不寫就自己打名字。
+   */
+  keys?: MapKeys
   /** 這一格是檢定：表單給基本功、屬性、難度三格（checks.ts） */
   check?: CheckForm
+  /** 這一格是條件：表單先選種類再填格子（conds.ts）；內容的寫法照 validate，這裡只說收哪一種 */
+  cond?: CondForm
   /** 配 lenient：validate 沒擋，但是內容全部載入之後還會查，寫錯那一筆照樣進不了遊戲。表單不標「只提醒」 */
   late?: true
 }

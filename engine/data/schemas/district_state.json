@@ -134,7 +134,7 @@
       "x-cpp": {
         "label": "變數",
         "widget": "json",
-        "help": "{ 變數: [可選的值] }。每週隨機時每個變數擲一個值；效果 district_state 可以指定。trade 的鍵與 shops 的 faction 用 $變數 引用。",
+        "help": "每週隨機時每個變數擲一個值；效果 district_state 可以指定。trade 的鍵與 shops 的 faction 用 $變數 引用。",
         "order": 7
       }
     },
@@ -164,8 +164,9 @@
       "x-cpp": {
         "label": "隨機權重的倍率",
         "widget": "json",
-        "help": "{ 狀態的 id: 倍率 }：這個狀態進行中時，那一區每週隨機抽其他狀態的權重乘上它（城市的大事用）。",
-        "order": 10
+        "help": "這個狀態進行中時，那一區每週隨機抽其他狀態的權重乘上它（城市的大事用）。",
+        "order": 10,
+        "keys": {"ref": "district_state"}
       }
     },
     "hostility_mult": {
@@ -306,8 +307,9 @@
       "x-cpp": {
         "label": "類別的行情",
         "widget": "json",
-        "help": "{ 貿易類別 或 $變數: 倍率 }：買與賣都乘（交易規則的 categories 裡的類別）。",
-        "order": 41
+        "help": "買與賣都乘（交易規則的 categories 裡的類別）。",
+        "order": 41,
+        "keys": {"labels": {"food": "食物", "daily": "日用", "medicine": "藥", "ammo": "彈藥", "weapon": "武器", "apparel": "護甲與服裝", "mech": "機械義體與零件", "bio": "生體件", "electronics": "電子", "fuel": "燃料", "luxury": "奢侈品", "material": "素材與帶子", "furniture": "家具", "adult": "成人道具"}}
       }
     },
     "goods": {

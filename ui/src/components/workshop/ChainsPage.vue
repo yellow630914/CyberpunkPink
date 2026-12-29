@@ -24,21 +24,21 @@ const TAKES = { draft: '功能算好的結果', action: '玩家的行動', none:
 function pick(x: ChainStep): void {
   if (x.task) ws.selectTask(x.task)
 }
-const KIND = { code: '程式', ai: 'AI', wait: '等玩家', apply: '套用' } as const
+const KIND = { code: '遊戲', ai: 'AI', wait: '等玩家', apply: '套用' } as const
 
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 /** Agent 模式、只開查詢、五種掛點與每天的上限還沒有功能讀：不列出來（使用者 2026-12-23）；設定的值留著 */
 const CHAIN_TOGGLES: Array<{ k: BoolKey; name: string; inSettings: boolean; soon?: boolean }> = [
   { k: 'useAi', name: '使用 AI（總開關）', inSettings: true }, { k: 'judgeFree', name: '判定：自由行動', inSettings: true }, { k: 'judgeShift', name: '判定：打工的一班', inSettings: true, soon: true },
   { k: 'judgeEvent', name: '判定：事件的「我要做別的」', inSettings: true }, { k: 'narrate', name: '敘事', inSettings: true }, { k: 'tradeProse', name: '交易要不要寫正文', inSettings: false },
-  { k: 'polish', name: '潤色（一次開關全部）', inSettings: true }, { k: 'clampRequested', name: '玩家要求的結果也夾值', inSettings: true },
+  { k: 'polish', name: '潤色（一次開關全部）', inSettings: true }, { k: 'clampRequested', name: '玩家要求的結果也照上限', inSettings: true },
 ]
 const RECORD_NAMES: Record<string, string> = { sexRecord: '記下性經歷', todayGoods: '今天的貨', newPeople: '新的人的細節', npcNews: 'NPC 的近況', streamGoal: '直播目標的說法', danmaku: '彈幕', footageTitle: '素材的標題' }
 </script>
 
 <template>
   <div data-chains>
-    <h3>任務鏈・總覽<Hint>AI 做一件事要走哪幾步。步驟照先後排，程式、AI、套用三種顏色。可以開關選用的步驟，主幹不能拿掉。</Hint></h3>
+    <h3>任務鏈・總覽<Hint>AI 做一件事要走哪幾步。步驟照先後排，遊戲、AI、套用三種顏色。可以開關選用的步驟，固定的步驟不能拿掉。</Hint></h3>
     <p class="setgrp">{{ templates.length }} 條鏈</p>
     <div class="chips"><button v-for="t in templates" :key="t.chain" type="button" class="tag chainbtn" :class="{ hot: current?.chain === t.chain }" :data-chain="t.chain" @click="ws.chainId = t.chain">{{ chainLabel(t) }}</button></div>
     <template v-if="current">
@@ -60,7 +60,7 @@ const RECORD_NAMES: Record<string, string> = { sexRecord: '記下性經歷', tod
     </template>
     <p v-else class="empty-note">還沒有任務鏈。</p>
 
-    <p class="setgrp">開關<Hint>和設定共用同一組值：這裡改的就是設定裡的那一格。「關掉」的意思是那一步改由程式照規則結算。</Hint></p>
+    <p class="setgrp">開關<Hint>和設定共用同一組值：這裡改的就是設定裡的那一格。關掉的那一步不問 AI，遊戲照規則算。</Hint></p>
     <div class="grid2" style="--col-min: 300px">
       <div v-for="r in CHAIN_TOGGLES" :key="r.k" class="setrow" :class="{ chg: !st.isDefault(r.k), off: r.k !== 'useAi' && !s.useAi }">
         <span class="nm">{{ r.name }}</span>

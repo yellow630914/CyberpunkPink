@@ -111,8 +111,8 @@
             ],
             "x-cpp": {
               "label": "要什麼才能超過",
-              "help": "\"relation_event\"、{ flags, flags_any, flags_none } 或一個條件；每次問都現算。",
-              "widget": "json"
+              "help": "可以是一件關係事件、旗標，或一個條件；每次問都現算。",
+              "cond": "gate"
             }
           },
           "note": {

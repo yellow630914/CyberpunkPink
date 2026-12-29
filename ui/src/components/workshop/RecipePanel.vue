@@ -71,7 +71,7 @@ function toggle(row: RecipeRow, descKind: string, id: string, on: boolean): void
         </label>
       </div>
     </div>
-    <Hint v-if="rows.length" title="欄位">勾的欄位照登記的順序送；一筆超過上限時從最後一欄整欄拿掉。</Hint>
+    <Hint v-if="rows.length" title="欄位">勾的欄位照上面的順序送；一筆超過上限時從最後一欄整欄拿掉。</Hint>
   </div>
 </template>
 

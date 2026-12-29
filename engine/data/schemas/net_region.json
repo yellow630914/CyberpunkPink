@@ -452,8 +452,7 @@
         ],
         "additionalProperties": false,
         "x-cpp": {
-          "label": "一列",
-          "help": "{ max, dc?, load?, sink?, blocked? }"
+          "label": "一列"
         }
       },
       "x-cpp": {
@@ -559,7 +558,7 @@
           ],
           "x-cpp": {
             "label": "逐格",
-            "help": "{ ally, foe } 各四格（0～2）。"
+            "help": "各四格（0～2）。"
           }
         }
       ],
@@ -902,7 +901,6 @@
       },
       "x-cpp": {
         "label": "檔案庫的表",
-        "help": "{ weight, name, give } 的陣列。",
         "widget": "json"
       }
     },
@@ -926,8 +924,9 @@
       },
       "x-cpp": {
         "label": "勢力的調性",
-        "help": "{ 勢力 id: 詞條的效果 }：自己去挖那家企業的子網時一律套用；效果只收詞條 fx 的那一組鍵。",
-        "widget": "json"
+        "help": "自己去挖那家企業的子網時一律套用；效果只收詞條 fx 的那一組鍵。",
+        "widget": "json",
+        "keys": {"ref": "faction"}
       }
     },
     "trap": {
@@ -954,8 +953,7 @@
       },
       "additionalProperties": false,
       "x-cpp": {
-        "label": "陷阱",
-        "help": "{ alarm, loop_load }。"
+        "label": "陷阱"
       }
     },
     "look": {

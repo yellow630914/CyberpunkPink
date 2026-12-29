@@ -27,7 +27,6 @@ vi.setConfig({ testTimeout: 300_000 })
 
 type Rec = Record<string, any>
 type Pinia = ReturnType<typeof createPinia>
-const json = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 const mkRouter = () => createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
 async function render(pinia: Pinia, comp: Component, props: Rec = {}): Promise<string> {
@@ -185,21 +184,21 @@ describe('不變式 3800：點名名單只列已選區的人，有搜尋框', ()
   })
 })
 
-describe('不變式 3801：還沒存的那一筆在清單上顯示標題，不是 id', () => {
-  it('任務：顯示 title；其他種類：顯示 name；都沒有才用 id', async () => {
+describe('不變式 3801：還沒存的那一筆在清單上顯示標題，沒寫標題顯示「未命名」，不寫 id', () => {
+  it('任務：顯示 title；沒寫是「未命名」', async () => {
     const { ed, pinia } = await setup()
     const quest = { id: 'oth_midnight_rare_book', title: '午夜的珍本', summary: '', line: 'other', start: { kind: 'auto' }, nodes: [{ id: '1', title: 'a', kind: 'story' }], endings: [{ id: 'done', title: '完' }] }
-    expect(ed.openDraft('quest', json(quest) as never)).toBe(true)
+    ed.setKind('quest'); ed.add(); ed.setJson(JSON.stringify(quest))
     const h = await render(pinia, EntryList)
     const row = h.slice(h.indexOf('data-row-new'))
     expect(row).toContain('午夜的珍本')
     expect(row.slice(0, row.indexOf('data-row-new-title') + 200)).toContain('午夜的珍本')
     // id 在滑過的提示（v0.1.9 E1：每一列只留名字與狀態）
     expect(row).toContain('oth_midnight_rare_book')
-    ed.openDraft('quest', json({ ...quest, title: '' }) as never)
-    ed.confirmDrop()
+    ed.setField(['title'], '')
     const h2 = await render(pinia, EntryList)
     const t = h2.slice(h2.indexOf('data-row-new-title'))
-    expect(t.slice(0, t.indexOf('</b>'))).toContain('oth_midnight_rare_book')
+    expect(t.slice(0, t.indexOf('</b>'))).toContain('未命名')
+    expect(t.slice(0, t.indexOf('</b>'))).not.toContain('oth_midnight_rare_book')
   })
 })

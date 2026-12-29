@@ -947,7 +947,7 @@
                     },
                     "x-cpp": {
                       "label": "對手行動的花費",
-                      "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                      "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
                     }
                   }
                 },
@@ -1135,7 +1135,7 @@
               },
               "x-cpp": {
                 "label": "對手行動的花費",
-                "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                "help": "對手每一種行動花幾點，蓋掉原本的（例：律師函只花 1 點）。行動有 release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host。"
               }
             }
           },

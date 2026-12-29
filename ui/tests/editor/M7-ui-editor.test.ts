@@ -184,7 +184,11 @@ describe('表單產生', () => {
     expect(whenHolds(f.onlyWhen!, ed.draft!)).toBe(true)
     out = await formHtml()
     expect(out).toContain(`data-path="${f.key}"`)
-    expect(out).toContain(f.whenText!)
+    // 平常收在說明裡（滑過去看得到），全部顯示才寫出來
+    expect(out).not.toContain(f.whenText!)
+    ed.setShowAll(true)
+    expect(await formHtml()).toContain(f.whenText!)
+    ed.setShowAll(false)
     // 必填的標記：條件必填的欄位在條件成立時出現「＊」
     if (f.requiredWhen) expect(out).toMatch(new RegExp(`data-path="${f.key}"[^>]*>\\s*<label[^>]*>\\s*<span>${f.label}<b class="req"`))
   })

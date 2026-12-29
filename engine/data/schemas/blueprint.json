@@ -73,8 +73,9 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "牌子",
-        "help": "牌子的 id，例：hizakura。",
-        "order": 4
+        "order": 4,
+        "ref": "faction",
+        "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"}
       }
     },
     "grade": {
@@ -202,7 +203,7 @@
       },
       "x-cpp": {
         "label": "原廠組合",
-        "help": "{ 零件類型: 零件的 id 或 id 的陣列 }；鍵一定要是 require 或 optional 裡有的槽（validate 會擋）。目錄上的「一件成品」就是設計圖加它的原廠組合。",
+        "help": "鍵一定要是 require 或 optional 裡有的槽（validate 會擋）。目錄上的「一件成品」就是設計圖加它的原廠組合。",
         "widget": "json",
         "order": 14
       }
@@ -487,8 +488,8 @@
           },
           "x-cpp": {
             "label": "敏感度",
-            "help": "{ 部位: 整數 }。",
-            "widget": "json"
+            "widget": "json",
+            "keys": {"labels": {"mouth": "口", "hand_l": "左手", "hand_r": "右手", "chest": "胸", "front": "私處", "back": "後庭", "legs": "腿足", "addon": "加裝", "toy": "道具", "tail": "尾", "tentacle": "觸手"}}
           }
         }
       },

@@ -189,7 +189,7 @@
       "minItems": 1,
       "x-cpp": {
         "label": "效果",
-        "help": "{ op, … } 的陣列，至少一筆。",
+        "help": "至少一筆。",
         "dialect": "battle",
         "order": 9
       }
@@ -244,7 +244,7 @@
       },
       "x-cpp": {
         "label": "各級蓋掉的欄位",
-        "help": "{ \"<級>\": { ram?, ap?, do?, bonus? } }；級要在 grades 裡（validate 會擋）。",
+        "help": "級要在 grades 裡（validate 會擋）。",
         "widget": "json",
         "order": 10
       }
@@ -375,9 +375,10 @@
       "type": "string",
       "x-cpp": {
         "label": "牌子",
-        "help": "引擎收下、不讀。",
         "lenient": "validate 收下 brand、不讀、不查值。",
-        "order": 17
+        "order": 17,
+        "ref": "faction",
+        "extra": {"generic": "無牌", "sanctum": "聖堂", "tokkou": "特攻", "whiteglove": "白手套", "couture": "玻璃岸工坊"}
       }
     }
   },

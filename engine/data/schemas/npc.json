@@ -162,7 +162,8 @@
           "type": "string",
           "pattern": "\\S",
           "x-cpp": {
-            "label": "街區"
+            "label": "街區",
+            "ref": "block"
           }
         }
       },
@@ -171,7 +172,6 @@
       ],
       "x-cpp": {
         "label": "住處",
-        "help": "{ district, block? }",
         "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
         "late": true
       }
@@ -193,7 +193,8 @@
             "type": "string",
             "pattern": "\\S",
             "x-cpp": {
-              "label": "街區"
+              "label": "街區",
+              "ref": "block"
             }
           },
           "facility": {
@@ -217,7 +218,8 @@
                 "afternoon",
                 "prime",
                 "late"
-              ]
+              ],
+              "x-cpp": {"label": "時段", "labels": {"dawn": "清晨", "morning": "上午", "noon": "中午", "afternoon": "下午", "prime": "黃金時段", "late": "深夜"}}
             },
             "x-cpp": {
               "label": "時段",
@@ -234,8 +236,8 @@
             "maximum": 6,
             "items": {
               "type": "integer",
-              "minimum": 0,
-              "maximum": 6
+              "enum": [0, 1, 2, 3, 4, 5, 6],
+              "x-cpp": {"label": "星期", "labels": {"0": "週一", "1": "週二", "2": "週三", "3": "週四", "4": "週五", "5": "週六", "6": "週日"}}
             },
             "x-cpp": {
               "label": "星期",
@@ -258,6 +260,7 @@
             ],
             "x-cpp": {
               "label": "顧店",
+              "labels": { "host": "站在服務點" },
               "help": "寫 host：這個時段他站在這間店的服務點上顧店（SITES 17.4 節）。只對寫了設施的一筆有意義。"
             }
           }
@@ -271,7 +274,6 @@
       },
       "x-cpp": {
         "label": "出沒表",
-        "help": "每筆 { district, block?, facility?, time?, weekday?, weight? }。",
         "widget": "json",
         "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
         "late": true
@@ -321,8 +323,9 @@
           },
           "x-cpp": {
             "label": "軸",
-            "help": "{ relation, sense, body, costume: 0～3 }",
-            "widget": "json"
+            "help": "每一軸 0～3。",
+            "widget": "json",
+            "keys": {"labels": {"relation": "關係", "sense": "感官", "body": "身體", "costume": "扮相"}}
           }
         },
         "tags": {
@@ -333,18 +336,19 @@
               "latent",
               "has",
               "deep"
-            ]
+            ],
+            "x-cpp": {"label": "程度", "labels": {"latent": "潛在", "has": "有", "deep": "深"}}
           },
           "x-cpp": {
             "label": "標籤",
-            "help": "{ 標籤 id: latent、has、deep }",
-            "widget": "json"
+            "help": "潛在是本人還沒察覺。",
+            "widget": "json",
+            "keys": {"ref": "tendency_tag"}
           }
         }
       },
       "x-cpp": {
-        "label": "傾向",
-        "help": "{ axes, tags }",
+        "label": "傾向等級",
         "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。",
         "late": true
       }
@@ -499,8 +503,8 @@
       },
       "x-cpp": {
         "label": "屬性",
-        "help": "{ 屬性 id: 整數 }",
-        "widget": "json"
+        "widget": "json",
+        "keys": {"ref": "attribute"}
       }
     },
     "skills": {
@@ -512,8 +516,9 @@
       },
       "x-cpp": {
         "label": "基本功",
-        "help": "{ 基本功 id: 0～6 }",
-        "widget": "json"
+        "help": "每一項 0～6。",
+        "widget": "json",
+        "keys": {"ref": "skill"}
       }
     },
     "bridge_bp": {
@@ -609,8 +614,8 @@
             ],
             "x-cpp": {
               "label": "要什麼",
-              "help": "\"relation_event\"、{ flags, flags_any, flags_none } 或一個條件。",
-              "widget": "json"
+              "help": "可以是一件關係事件、旗標，或一個條件。",
+              "cond": "gate"
             }
           },
           "note": {
@@ -652,8 +657,7 @@
             "type": "object",
             "x-cpp": {
               "label": "條件",
-              "help": "條件物件。",
-              "widget": "json"
+              "cond": "one"
             }
           },
           "template": {

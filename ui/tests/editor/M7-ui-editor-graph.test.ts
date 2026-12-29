@@ -273,10 +273,11 @@ describe('動態（feed）專用欄位', () => {
     expect(out).toContain('另有 audience')
     expect(out).not.toMatch(/<textarea[^>]*class="inp mono"/)
   })
-  it('一筆物件也收；沒有的時候寫「沒有貼文」；唯讀時沒有按鈕', async () => {
+  it('一筆物件也收；沒有的時候只有「加一則」；唯讀時沒有按鈕', async () => {
     expect(await html(FeedList, { at: ['feed'], value: rows[0] })).toContain('第 1 則')
     const none = await html(FeedList, { at: ['feed'], value: undefined })
-    expect(none).toContain('沒有貼文')
+    expect(none).toContain('data-feed-add')
+    expect(none).not.toContain('data-feed-row')
     expect(none).toContain('data-feed-add')
     const ro = await html(FeedList, { at: ['feed'], value: rows, readonly: true })
     expect(ro).not.toContain('data-feed-add')
@@ -312,7 +313,9 @@ describe('動態（feed）專用欄位', () => {
     m.unmount()
   })
   it('npc_life 裡發文的人可以選 $self', async () => {
-    expect(await html(FeedList, { at: ['result', 'feed'], value: [], self: true })).toContain('$self')
+    const who = (self: boolean) => html(FeedList, { at: ['result', 'feed'], value: [{ who: '$self', as: 'party', text: 'y' }], self })
+    expect(await who(true)).toContain('value="自己"')
+    expect(await who(false)).not.toContain('value="自己"')
   })
 })
 
@@ -321,13 +324,18 @@ describe('延遲的結果（later）專用欄位', () => {
     after_hours: 6, npc: '$a', life: '最近睡得不好。', flags: ['met_late'], event: { id: 'ev_follow', p: 0.5 }, repeat_days: 7,
     requires: { flags: ['x'] }, feed: [{ who: '$a', as: 'party', text: '睡不著。', delay_hours: 1 }], tags: ['lewd'],
   }]
-  it('時間、對象、長出的事件、旗標、近況、條件、每幾天重排、貼文都畫出來；不經過池子的註明', async () => {
+  it('時間、對象、長出的事件、旗標、近況、條件、每幾天重排、貼文都畫出來；少用的沒填時收著', async () => {
     const out = await html(LaterList, { at: ['later'], value: later })
     for (const key of ['data-later-mode', 'data-later-hours', 'data-later-npc', 'data-later-event', 'data-later-p', 'data-later-life', 'data-later-flags', 'data-later-repeat', 'data-feed-list']) expect(out).toContain(key)
-    expect(out).toContain('不經過 NPC 自己的日子的池子')
+    const plain = await html(LaterList, { at: ['later'], value: [{ after_hours: 3, life: 'x' }] })
+    expect(plain).toContain('data-later-more')
+    expect(plain).not.toContain('data-later-flags')
     expect(out).toContain('最近睡得不好。')
     expect(out).toContain('ev_follow')
-    expect(out).toContain('另有 tags')
+    expect(out).not.toContain('另有 tags') // 代號只在「全部顯示」時寫（v0.1.9 E2c）
+    useEditor().setShowAll(true)
+    expect(await html(LaterList, { at: ['later'], value: later })).toContain('另有 tags')
+    useEditor().setShowAll(false)
   })
   it('用「往後幾天的哪個時段」的時候畫天數與時段，時段的中文名來自引擎的欄位表', async () => {
     const out = await html(LaterList, { at: ['later'], value: [{ at: { day_offset: 1, slot: 'noon' }, life: 'x' }] })

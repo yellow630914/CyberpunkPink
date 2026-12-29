@@ -403,7 +403,7 @@
           },
           "x-cpp": {
             "label": "發的衣服",
-            "help": "{ item, slot? } 的陣列，至少一件。",
+            "help": "至少一件。",
             "widget": "json"
           }
         },
@@ -421,8 +421,7 @@
       ],
       "additionalProperties": false,
       "x-cpp": {
-        "label": "制服",
-        "help": "{ mode, require?, items?, text? }。"
+        "label": "制服"
       }
     },
     "days": {
@@ -475,8 +474,7 @@
         }
       },
       "x-cpp": {
-        "label": "營業日",
-        "help": "{ weekday?, time? }。"
+        "label": "營業日"
       }
     },
     "perks": {
@@ -547,8 +545,7 @@
                 },
                 "x-cpp": {
                   "label": "額外條件",
-                  "help": "條件（或條件的陣列）。",
-                  "widget": "json"
+                  "cond": "either"
                 }
               }
             },
@@ -667,7 +664,7 @@
                 ],
                 "x-cpp": {
                   "label": "檢定",
-                  "help": "{ attr, skill?, dc }：沒寫就是不擲（當成功）。",
+                  "help": "沒寫就是不擲（當成功）。",
                   "check": "object"
                 }
               },
@@ -759,7 +756,7 @@
       },
       "x-cpp": {
         "label": "模式",
-        "help": "{ 模式 id: { name, wage, ... } }：有模式的工作上班前要選一種。",
+        "help": "有模式的工作上班前要選一種。",
         "widget": "json"
       }
     },
@@ -787,7 +784,7 @@
       ],
       "x-cpp": {
         "label": "店家分帳",
-        "help": "{ house, rent? }：沒寫 cut 的工作 wage 是自己拿到的。"
+        "help": "沒寫 cut 的工作 wage 是自己拿到的。"
       }
     },
     "wage_formula": {
@@ -849,7 +846,7 @@
       ],
       "x-cpp": {
         "label": "公式型時薪",
-        "help": "{ base, add }：base 加上每一項（衍生數值或量表）÷ div，無條件捨去。"
+        "help": "base 加上每一項（衍生數值或量表）÷ div，無條件捨去。"
       }
     }
   },

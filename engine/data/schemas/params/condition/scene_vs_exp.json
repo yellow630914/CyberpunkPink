@@ -59,5 +59,6 @@
       "kind": "scene_vs_exp",
       "than": "less"
     }
-  ]
+  ],
+  "layout": {"common": ["than"], "more": [{"label": "其他", "keys": ["key", "vs", "text"]}]}
 }
