@@ -106,9 +106,9 @@ export const shots = [
     frames: async (h) => [await box(h, () => { const a = [...document.querySelectorAll('.log article.entry')].find((a) => a.innerText.includes('體悟 +15')); const s = [...a.querySelectorAll('.chg span')].find((x) => x.innerText.includes('體悟')); const b = s.getBoundingClientRect(); return { x: b.x - 4, y: b.y - 3, width: b.width + 8, height: b.height + 6 } })],
   },
   {
-    id: 'g_night-2', save: D30, patch: adultPatch, width: W, layout: 'v', how: '角色（C）→成人→「到技能樹看夜課」：五個分支（共通、關係、感官、身體、扮相）的標題、目前階數與每一階的開放條件，不截技能清單',
+    id: 'g_night-2', save: D30, patch: adultPatch, width: W, layout: 'v', how: '角色（C）→成人→「到技能樹看夜課」：五個分支裡的前兩個（共通看性經歷次數或對象人數、關係看關係軸等級）的標題、目前階數與每一階的開放條件，不截技能清單；感官、身體、扮相同關係的寫法，不截',
     prep: async (h) => { await charTab(h, '成人'); await h.btn('到技能樹看夜課', 1500) },
-    parts: [0, 1, 2, 3, 4].map((i) => ({
+    parts: [0, 1].map((i) => ({ // 只截前兩個分支（共通看次數／人數、關係看軸），寬高比在 1：1.5 內
       target: async (h) => box(h, (i) => {
         const br = document.querySelectorAll('.panel.night.main .br')[i]; br.querySelector('.basis').scrollIntoView({ block: 'center' })
         const els = [br.querySelector('.bh'), br.querySelector('.basis'), br.querySelector('.gates')].filter(Boolean).map((e) => e.getBoundingClientRect())

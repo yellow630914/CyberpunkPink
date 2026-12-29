@@ -285,11 +285,11 @@ shots.push(
   {
     id: 'g_drone-3', save: GYM, width: BW, height: BH, layout: 'v',
     patch: (st) => { st.inventory.push(...['drn_diy_drone_v2', 'drn_guard_feather_300', 'drn_little_bee_300', 'drn_thunderbird_3'].map((id) => ({ id, qty: 1 }))) },
-    how: '鐵拳會館的存檔，背包加四台無人機（攻擊、護盾、偵察、干擾各一；內容包沒有醫療型）；開背包，依序點四台，各截下面的物品說明（名字、一行效果、「無人機：○○型・幾級」），上下拼',
+    how: '鐵拳會館的存檔，背包加四台無人機（攻擊、護盾、偵察、干擾各一；內容包沒有醫療型）；開背包，點護盾型「守羽-300」與偵察型「小蜂-300」，各截下面的物品說明（名字、一行效果、「無人機：○○型・幾級」），上下拼；攻擊、干擾兩台不截',
     prep: async (h) => { await h.key('b', 1500) },
-    parts: ['自組無人機 再版', '守羽-300', '小蜂-300', '雷鳥・參'].map((n) => ({
+    parts: ['守羽-300', '小蜂-300'].map((n) => ({ // 只截兩台支援型（護盾、偵察），寬高比在 1：1.5 內
       prep: async (h) => { await h.p.locator('.overlay button.slot').filter({ hasText: n }).first().click(); await h.wait(800) },
-      target: async (h) => { const d = await box(h, () => [...document.querySelectorAll('.overlay *')].filter((x) => x.getBoundingClientRect().width > 0 && x.innerText && x.innerText.includes('怎麼用') && x.innerText.includes('大小')).sort((a, b) => a.innerText.length - b.innerText.length)[0]); d.y; return h.union([d], 2) },
+      target: async (h) => { const d = await box(h, () => [...document.querySelectorAll('.overlay *')].filter((x) => x.getBoundingClientRect().width > 0 && x.innerText && x.innerText.includes('怎麼用') && x.innerText.includes('大小')).sort((a, b) => a.innerText.length - b.innerText.length)[0]); d.y; const u = h.union([d], 2); return { ...u, width: Math.min(u.width, 580) } }, // 右邊空白不截
     })),
   },
   {

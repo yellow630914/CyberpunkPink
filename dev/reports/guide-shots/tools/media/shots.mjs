@@ -155,9 +155,12 @@ export const shots = [
     parts: [{ target: '[data-status]', pad: 6 }, { target: async (h) => { const p = need(await box(h, '[data-budget]'), '預算'); const sub = need(await textBox(h, '[data-budget]', '補貼'), '補貼'); return { x: p.x - 6, y: p.y - 6, width: p.width + 12, height: sub.y - p.y - 4 } } }],
   },
   {
-    id: 'g_channel-2', save: LIVE, vw: 820, height: 1700, how: '媒體 → 頻道：選「雜談」、放一件料「時段直播的走光」；中欄的節目設定（節目、放料、誰上鏡、編制、設備）與下面的預覽',
+    id: 'g_channel-2', save: LIVE, vw: 820, height: 1700, how: '媒體 → 頻道：選「雜談」、放一件料「時段直播的走光」；中欄的節目設定從「放料」往下（放料、誰上鏡、編制、設備）與預覽的擲骰、四種結果、製作費；節目卡與成人檔不截',
     prep: async (h) => { await openMedia(h, '頻道'); await pickShow(h, '雜談'); await putMaterial(h, '時段直播的走光') },
-    target: ['[data-episode]', '[data-preview]'], pad: 6,
+    target: async (h) => { // 只截「放料」到預覽的「製作費與時間」（節目卡與成人檔不截，寬高比在 1：1.5 內）
+      const a = need(await textBox(h, '[data-episode]', '放料', { scroll: true }), '放料'); const e = need(await box(h, '[data-episode]'), '設定')
+      const b = need(await textBox(h, '[data-preview]', '製作費與時間', { last: true }), '製作費'); return { x: e.x - 2, y: a.y - 14, width: e.width + 4, height: b.y + b.height - a.y + 20 }
+    },
   },
   {
     id: 'g_channel-3', save: LIVE, vw: 820, height: 1700, patch: (st) => { st.rng.cursor = 6 },
@@ -212,12 +215,12 @@ export const shots = [
     target: '[data-home-board]', pad: 4,
   },
   {
-    id: 'g_home-2', save: IDOL, height: 1200, how: '在家，右欄「住處」分頁往下的「租新的住處」前四列（週租、押金、買斷、等級、隱蔽）',
+    id: 'g_home-2', save: IDOL, height: 1200, how: '在家，右欄「住處」分頁往下的「租新的住處」前兩列（四號塔的單位：週租、押金、買斷、等級、隱蔽；屋頂村的鐵皮屋只能租、灰掉）',
     prep: async (h) => { await h.p.locator('.col.right').getByText('住處', { exact: true }).last().click(); await h.wait(700) },
     target: async (h) => {
       return h.p.evaluate(() => {
         const hd = [...document.querySelectorAll('.col.right p.h')].find((x) => x.textContent.trim() === '租新的住處'); hd.scrollIntoView({ block: 'start' })
-        const rows = [...hd.parentElement.querySelectorAll('[data-listing]')].slice(0, 4); const a = hd.getBoundingClientRect(); const b = rows[rows.length - 1].getBoundingClientRect()
+        const rows = [...hd.parentElement.querySelectorAll('[data-listing]')].slice(0, 2); const a = hd.getBoundingClientRect(); const b = rows[rows.length - 1].getBoundingClientRect()
         return { x: a.x - 10, y: a.y - 8, width: Math.max(a.width, b.width) + 20, height: b.bottom - a.y + 16 }
       })
     },
@@ -234,8 +237,11 @@ export const shots = [
   },
   // ── g_shop ──
   {
-    id: 'g_shop-1', save: IDOL, patch: shopHome, height: 1500, how: '存檔的家改成 3 級（上限 3）、帳戶改 40,000；右欄「店面」分頁的五種店（裝潢費、每週基礎營收、經營看什麼、能開在哪）',
-    prep: shopTab, target: { head: '開店', within: '.col.right' }, pad: 4,
+    id: 'g_shop-1', save: IDOL, patch: shopHome, height: 1500, how: '存檔的家改成 3 級（上限 3）、帳戶改 40,000；右欄「店面」分頁五種店裡「診所」那一張（裝潢費、每週基礎營收、經營看醫療、只能開在蜂巢・四十二番街・舊港）',
+    prep: shopTab, target: async (h) => h.p.evaluate(() => { // 只截「診所」那一張（裝潢費、營收、經營看醫療、能開在哪的限制）
+      let e = [...document.querySelectorAll('.col.right *')].find((x) => x.children.length === 0 && x.textContent.trim() === '診所'); while (e && !e.querySelector('button')) e = e.parentElement
+      e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.x - 4, y: b.y - 4, width: b.width + 8, height: b.height + 8 }
+    }),
   },
   {
     id: 'g_shop-2', save: IDOL, patch: shopHome, height: 1500, layout: 'v', how: '同上，開同人工坊、雷當店長（燈在隊上不能當）；上：店長欄，下：「在自己的店工作」（這一週待了幾小時、一起顧店、時數）',

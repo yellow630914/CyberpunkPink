@@ -132,9 +132,14 @@ export const shots = [
     target: el(() => { const c = document.querySelector('[data-stage-card]'); const f = (t) => [...c.querySelectorAll('*')].find((e) => e.getBoundingClientRect().height < 50 && e.innerText && e.innerText.trim().startsWith(t)).getBoundingClientRect(); const a = f('③ 選路'), b = f('這一段的守衛'); const C = c.getBoundingClientRect(); return { x: C.x, y: a.y - 8, width: 600, height: b.y + b.height + 8 - (a.y - 8) } }),
   },
   {
-    id: 'g_run-4', save: D11, patch: PIER, width: 900, height: 860,
-    how: '同 g_run-1，抬頭第二列：警戒、追蹤度兩條，拿到的連動，委託頁／喘口氣／撤退',
-    prep: async (h) => { await depart(h); await pickMeat(h); await hideStage(h) }, target: '[data-run-header] .row2', pad: 8,
+    id: 'g_run-4', save: D11, patch: PIER, width: 740, height: 860,
+    how: '同 g_run-1，再按抬頭的「撤退」：viewport 740 寬讓抬頭換行，截左半邊（上方狀態列、委託名與階段軌、警戒與追蹤度兩條、避開監視網、喘口氣／撤退，與撤退的確認句「時間與錢會回到進副本之前……」）；右邊的開播／委託頁與確認的兩顆按鈕不截',
+    prep: async (h) => { await depart(h); await pickMeat(h); await hideStage(h); await h.p.locator('[data-run-header]').getByRole('button', { name: '撤退', exact: true }).click(); await h.wait(1000) },
+    target: el(() => { // 左上角一塊，寬高比在 1：1.5 內
+      const H = document.querySelector('[data-run-header]').getBoundingClientRect()
+      const leaf = (t) => [...document.querySelectorAll('[data-run-header] *')].filter((e) => e.getBoundingClientRect().width > 0 && e.innerText && e.innerText.includes(t)).sort((a, b) => a.innerText.length - b.innerText.length)[0].getBoundingClientRect()
+      const r = Math.max(leaf('避開監視網').right, leaf('要撤退嗎').right) + 12; return { x: 0, y: 0, width: r, height: H.bottom + 6 }
+    }),
   },
   // ── g_link：輔助面與連動 ──
   {
