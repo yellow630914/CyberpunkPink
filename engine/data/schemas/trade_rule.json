@@ -652,7 +652,7 @@
           "maximum": 1,
           "x-cpp": {
             "label": "收贓的收購比例",
-            "help": "黑市收違禁品、鎖著的戰利品、別人登記過的東西、剛拆下來的義體的收購比例（0.3）",
+            "help": "黑市收違禁品、鎖著的戰利品、別人登記過的東西、剛拆下來的義體的收購比例（0.5）",
             "readonly": true
           }
         },
@@ -1100,7 +1100,7 @@
       },
       "black": {
         "fluctuate": 0.3,
-        "fence_ratio": 0.3,
+        "fence_ratio": 0.5,
         "rep_min": 1,
         "favor_min": 20,
         "named_share": 0.5,
