@@ -11,7 +11,7 @@ import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { FILTERS, markTag, UNOPENED, affinityBar, contractWithYou, descRows, factionOf, favorRows, heOf, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
+import { FILTERS, markTag, affinityBar, contractWithYou, descRows, factionOf, favorRows, heOf, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
@@ -23,7 +23,7 @@ import { usePick } from '../lib/usePick'
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
  * 右邊詳情：親密度與階段、忠誠、已知的事、共同記憶（改寫、釘選、刪除）、近況、關注的開關；下面是人情（欠你的、你欠的）。
- * 階段、忠誠、人情的大小都是引擎的；關係線先灰掉。「傳訊」開遠端傳訊的選單（引擎的 messageOptions：傳訊聊天、問近況、約見面、任務話題）。
+ * 階段、忠誠、人情的大小都是引擎的；「傳訊」開遠端傳訊的選單（引擎的 messageOptions：傳訊聊天、問近況、約見面、任務話題）。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; npcId?: string }>()
 const e = useEngine()
@@ -203,7 +203,6 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <MessagePanel v-if="msgOpen" :key="sel.id" :npc-id="sel.id" />
         <ActionBar class="ract"><template #actions>
           <button type="button" class="btn sm" :aria-pressed="sel.watch" data-watch @click="toggleWatch">{{ sel.watch ? '取消關注' : '關注' }}</button>
-          <ReasonButton sm :reason="UNOPENED">關係線</ReasonButton>
           <button type="button" class="btn sm" :aria-pressed="msgOpen" data-message @click="msgOpen = !msgOpen">傳訊</button>
           <button type="button" class="btn sm pri" @click="ui.open('talk', { npcId: sel.id })">說話</button>
         </template></ActionBar>

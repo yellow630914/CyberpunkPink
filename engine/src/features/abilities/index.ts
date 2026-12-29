@@ -80,7 +80,7 @@ export type { FacilityTeach, LessonOpts, TeachFrom, TeachOption, TeachPay, Teach
 export { CAPACITY_ACTION } from './warn'
 export { holdingOf, statValue } from './stats'
 export { NO_BRIDGE_ABILITY } from './creation'
-export { prep, prepBlock, prepForJob, prepList, prepView } from './prep'
+export { prep, prepBlock, prepForJob, prepList, prepNextJob, prepView } from './prep'
 export type { PrepInput, PrepInto, PrepView } from './prep'
 export { defaultAlloc, fitAlloc, allocOf } from './instinct'
 export { CATEGORIES, CATEGORY_NAME } from './types'

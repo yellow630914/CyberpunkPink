@@ -6615,3 +6615,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5138 | 有錯的一筆點得到那一格，位置寫成表單上的名字 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
 | 5139 | 自己包裡的在清單最前、打字篩得到、跳過去的那一筆一定在清單上 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
 | 5140 | 表單裡有寫壞的 JSON 格就不能存，也算沒存的東西 | v0.1.9 E1 | `ui/tests/editor/fix-v019-e1-shell.test.ts` |
+| 5141 | 技能做不到的原因寫中文名，不寫代號 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5142 | 調校的鑰匙在誰手上寫名字 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5143 | 假身分買得到、用得上 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5144 | 說自己有授權鎖的設計圖，裝上去真的會掛 | v0.1.9 H7 | `engine/tests/features/fix-v019-h7.pack.test.ts` |
+| 5145 | 畫面上的狀態寫給玩家看的話，不寫代號 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5146 | 舒適度的說明只有一個句號 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5147 | 側欄的內容再長也不把欄撐寬 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5148 | 正式包的每一件物品都有自己那一類的圖示 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5149 | 說明和現在的畫面、內容對得上 | v0.1.9 H7 | `ui/tests/fixui/fix-v019-h7.test.ts` |
+| 5150 | 後門的委託選單多一項「下一件委託」：選它時不綁，留給下一件委託的第一段潛入；情報網沒有這一項；一件都沒有時沒有選單 | v0.1.9 H7 | `ui/tests/skills/fix-v018-g11-companion-preps.test.ts` |

@@ -3,7 +3,7 @@
 
 import type { ActorId, GameState, Kernel } from '../../core'
 import type { BridgeParam, TargetKind, TuningFlag, TuningLock } from './model'
-import { BRIDGE_PARAMS, FLAG_NAME, NEGATIVE_FLAGS, PARAM_NAME, SWAP_DC, entryOf, hasBridge, nameOfActor, paramStatId, readExt, requiresText, stableOf, tuningRules } from './model'
+import { BRIDGE_PARAMS, FLAG_NAME, NEGATIVE_FLAGS, PARAM_NAME, SWAP_DC, entryOf, hasBridge, keeperName, nameOfActor, paramStatId, readExt, requiresText, stableOf, tuningRules } from './model'
 import { filteredOut, fuseText, installBlockAnyTarget, keyText, targetChoices } from './install'
 
 export interface ParamSource {
@@ -70,7 +70,7 @@ export function bridgeView(k: Kernel, state: GameState, actor: ActorId): BridgeV
       if (!stable) { view.unstable = true; view.unstable_why = requiresText(k, entry) }
       view.flags = (entry.flags ?? []).filter((f) => stable || NEGATIVE_FLAGS.includes(f)).map((f) => ({ id: f, name: FLAG_NAME[f] }))
     } else view.name = id
-    if (lock) view.lock = { by: lock.by, by_name: nameOfActor(state, lock.by), ...(lock.until !== undefined ? { until: lock.until } : {}), text: keyText(state, lock) }
+    if (lock) view.lock = { by: lock.by, by_name: keeperName(k, state, lock.by), ...(lock.until !== undefined ? { until: lock.until } : {}), text: keyText(k, state, lock) }
     const target = ext.targets[id]
     if (target !== undefined) view.target = { id: target, name: nameOfActor(state, target) }
     const fuse = ext.fused[id]

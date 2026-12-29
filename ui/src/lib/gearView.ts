@@ -147,10 +147,23 @@ export function withoutGradeMark(name: string, grade: number | undefined): strin
   return m && m[2] === roman ? m[1]! : name
 }
 /** 資料的類別不準時（類別是「消耗品」但不是吃用的東西）逐件指定圖標；顯示用，資料修正後可以拿掉（0ao 報告） */
-const ITEM_ICON: Readonly<Record<string, string>> = { it_burner_phone: 'ic-tool' }
+const ITEM_ICON: Readonly<Record<string, string>> = {
+  it_burner_phone: 'ic-tool', it_lifesize_standee: 'ic-tool', it_noise_pack: 'ic-net_tool', it_honey_elixir_can: 'ic-fac_gas',
+  it_scout_drone_paper_crane_1: 'ic-fac_construct', it_scout_drone_paper_crane_2: 'ic-fac_construct',
+  it_smoke_1: 'ic-ammo', it_smoke_2: 'ic-ammo', it_smoke_3: 'ic-ammo',
+  // 證件與文件用寫了字的那張圖，錄下來的紀錄用帶子
+  it_fake_id: 'ic-part_skin', it_quest_service_sheet_copy: 'ic-part_skin', it_quest_admin_credential: 'ic-net_hack', it_quest_oldnet_map: 'ic-bp',
+  it_quest_cockpit_log: 'ic-footage', it_quest_b2_culture_log: 'ic-footage',
+}
+/** 照標籤指定的（類別只寫「消耗品」「工具」「雜物」、但看得出是什麼的東西） */
+const TAG_ICON: ReadonlyArray<readonly [string, string]> = [
+  ['drone', 'ic-fac_construct'], ['key', 'ic-net_hack'], ['throwable', 'ic-ammo'], ['script', 'ic-net_tool'], ['restraint', 'ic-tool'], ['light', 'ic-tool'],
+  ['license', 'ic-part_skin'], ['medkit', 'ic-consumable'], ['food', 'ic-fac_food'],
+]
 
 /** 一件東西的第 2 層圖標（引擎的內容沒有第 3 層圖標，退回第 2 層）。 */
 function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
+  if (item && ITEM_ICON[item.id]) return ITEM_ICON[item.id]!
   if (bp?.kind === 'weapon') return SLOT_META[bp.carry ?? '']?.icon ?? 'ic-carry_side'
   if (bp?.kind === 'armor') return SLOT_META[bp.covers?.[0] ?? '']?.icon ?? 'ic-slot_armor'
   if (bp?.kind === 'cyberware' && bp.slot) return `ic-cw_${bp.slot.replace('_', '')}`   // ear_throat 的圖叫 ic-cw_earthroat
@@ -161,7 +174,14 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
     if (kind === 'clothing') return ACC_ICON[t] ?? SLOT_META[item?.covers?.[0] ?? '']?.icon ?? 'ic-slot_top'
     return ACC_ICON[t] ?? 'ic-acc_ring'
   }
+  if (kind === 'consumable' || kind === 'tool' || kind === 'misc') {
+    const byTag = TAG_ICON.find(([t]) => item?.tags?.includes(t))
+    if (byTag) return byTag[1]
+  }
+  const furniture = (item as { furniture?: { function?: string | string[] } } | undefined)?.furniture
+  if (furniture) return [furniture.function].flat().includes('bed') ? 'ic-fac_hotel' : 'ic-fac_furniture'
   if (kind === 'tool') return 'ic-tool'
+  if (kind === 'ammo') return 'ic-ammo'
   if (kind === 'toy') return 'ic-adult'
   if (kind === 'drug') return 'ic-drug'
   if (kind === 'skin') return 'ic-skin'
@@ -170,7 +190,7 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (kind === 'cargo') return 'ic-cargo'
   // 吃的喝的（汽水、咖啡、便當；貿易類別 food）用餐點圖，不用急救箱的消耗品圖（0hd）
   if (kind === 'consumable' && (item as { trade_category?: unknown } | undefined)?.trade_category === 'food') return 'ic-fac_food'
-  if (kind === 'consumable' || kind === 'ammo') return 'ic-consumable'
+  if (kind === 'consumable') return 'ic-consumable'
   return 'ic-unknown'
 }
 
@@ -179,7 +199,7 @@ export const productIcon = (bp: BlueprintEntry): string => iconOf(bp.kind, bp)
 
 /** 物品的第 2 層圖標（背包與商店同一個來源）；沒有對應的回 undefined */
 export function itemIcon(item: ItemEntry): string | undefined {
-  const icon = ITEM_ICON[item.id] ?? iconOf(item.category, undefined, item)
+  const icon = iconOf(item.category, undefined, item)
   return icon === 'ic-unknown' ? undefined : icon
 }
 
@@ -253,7 +273,7 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
     return {
       key: stack.id, what: wearGroupOf(item) !== null ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? categoryName(item.category),
       name: nm, grade: clampGrade(item.grade), legal, size: item.size, crafted: false, ...quick(look, stack),
-      slotItem: { id: stack.id, name: nm, grade: clampGrade(item.grade), icon: ITEM_ICON[stack.id] ?? iconOf(item.category, undefined, item), legality: legal },
+      slotItem: { id: stack.id, name: nm, grade: clampGrade(item.grade), icon: iconOf(item.category, undefined, item), legality: legal },
     }
   }
   const part = look.stackPart?.(stack) ?? look.part(stack.id)

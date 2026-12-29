@@ -1386,7 +1386,7 @@
 |---|---|---|
 | 蜂巢通用型 | `cyb_hive_generic_100`、`cyb_hive_generic_200` | 二手行裡最常見的橋，各種零件都裝得下，附近隨便一間修理攤都能修。很多人靠它起步，用起來夠用，只是沒有任何特色。 |
 | 織女 標準 | `cyb_orihime_standard_300`、`cyb_orihime_standard_400` | 織女的標準橋，對零件的牌子不挑，想混搭改裝時最適合拿來當基底。 |
-| 緋櫻 奉公 | `cyb_hizakura_service_s3`、`cyb_hizakura_service_s5`、`cyb_hizakura_service_full` | 緋櫻家政課發給員工的橋，出廠就帶著一條「忠犬」調校，授權鎖握在公司手裡。搭配緋櫻的整套裝備時最順手。 |
+| 緋櫻 奉公 | `cyb_hizakura_service_s3`、`cyb_hizakura_service_s5`、`cyb_hizakura_service_full` | 緋櫻家政課發給員工的橋，現實類的容量特別大。搭配緋櫻的整套裝備時最順手。 |
 | 星旗 野戰 | `cyb_starbelle_field_m2`、`cyb_starbelle_field_m3`、`cyb_starbelle_field_m4` | 星旗發給野戰人員的橋，反應偏遲鈍，換來的是挨打時很耐，重傷後技能也還能繼續用。 |
 | 夜鶯 深水 | `cyb_nightingale_deepwater_goodnight`、`cyb_nightingale_deepwater_midnight`、`cyb_nightingale_deepwater_silent_night` | 夜鶯為長時間泡在內海的人做的橋，把內海的操作排在最順手的位置。 |
 | 伊甸園 伶 | `cyb_eden_performer_halfsugar`、`cyb_eden_performer_fullsugar`、`cyb_eden_performer_honey` | 伊甸園為表演者做的橋，社交場合的反應特別快。 |
@@ -1691,7 +1691,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 頭燈 | `it_headlamp` | I | 地下層的光線 | 1 | 自由 | 30 |
 | 拋棄號 | `it_burner_phone` | I | 一次性的耳語號（[LIFE](../world/LIFE.md) 第 7 節） | 0 | 自由 | 15 |
 | 網內許可證 | `it_net_permit` | II | 貞網局辦的網內許可證（SITES 13.6 的許可申請窗口：申請 C$200＋考試 C$300）。背包裡有它，買許可類的構裝時查得到執照（TRADE 第 2 節；帶 `license` 標籤，和 SECURITY 的執照同一個約定：有一張就算所有許可類都有）。不能轉賣（暫定，0ij） | 0 | 自由 | 500 |
-| 假身分 | `it_fake_id` | II | 一次性／淺層／深層（[LIFE](../world/LIFE.md) 2.3 節） | 0 | 違禁 | 300／2,000／10,000 |
+| 假身分 | `it_fake_id` | II | 淺層的假身分（[LIFE](../world/LIFE.md) 2.3 節） | 0 | 違禁 | 2,000 |
 | 蜜醇（一罐） | `it_honey_elixir_can` | I | 車的燃料 | 1 | 自由 | 30 |
 | 汽水 | `it_soda_can` | I | 一罐冰過的汽水。任務與日常的小禮物（QUESTS「中間人的日常」件一）；喝掉算一餐的飲料，沒有數值（暫定，DOC-Q3 補的最小條目） | 0 | 自由 | 5 |
 | 啤酒 | `it_beer_can` | I | 一罐啤酒，成年人喝的。任務與日常的小禮物（QUESTS「中間人的日常」件一、件二）；喝掉算一餐的飲料，沒有數值（暫定，DOC-Q3 補的最小條目） | 0 | 自由 | 10 |

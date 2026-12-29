@@ -29,10 +29,6 @@ export interface PeopleLook {
 export { CATEGORY_NAME, READ_CATEGORIES }
 export type { ReadCategory }
 
-/** 還沒有開放的（先灰掉並寫這一句）：關係線、送禮以外的邀約、採訪（請教已經接 npc_consult；傳訊在關係頁，接 npcs.msg） */
-export const UNOPENED = '還沒有開放。'
-export const UNOPENED_ACTIONS: readonly string[] = ['關係線', '邀約', '採訪']
-
 // ---- 一個人的抬頭 ----
 
 export const kindName = (n: Pick<Npc, 'kind'>): string => KIND_NAME[n.kind]

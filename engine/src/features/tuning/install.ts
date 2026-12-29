@@ -10,7 +10,7 @@
 import type { ActorId, Change, CheckRoll, Condition, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, DEGREE_NAME, clone, contentAllowed, formatAmount, isRecord, rollCheck, sinkFloorLift } from '../../core'
 import type { TargetKind, TuningEntry, TuningExt, TuningFuse, TuningLock } from './model'
-import { AT_FACILITY, EXT, FACILITY_TYPE_KIND, INSTALL_ACTION, NO_BRIDGE_TEXT, REMOVE_ACTION, SWAP_ACTION, SWAP_ATTR, SWAP_DC, SWAP_SKILL, entryOf, hasBridge, nameOfActor, readExt, requiresText, stableOf, tuningRules, writeExt } from './model'
+import { AT_FACILITY, EXT, FACILITY_TYPE_KIND, INSTALL_ACTION, NO_BRIDGE_TEXT, REMOVE_ACTION, SWAP_ACTION, SWAP_ATTR, SWAP_DC, SWAP_SKILL, entryOf, hasBridge, keeperName, nameOfActor, readExt, requiresText, stableOf, tuningRules, writeExt } from './model'
 
 export type Pool = 'cred' | 'cash'
 export const POOL_NAME: Record<Pool, string> = { cred: '帳戶', cash: '現金' }
@@ -50,8 +50,8 @@ export function activityBlock(k: Kernel, state: GameState, action: string): stri
 }
 
 /** 鑰匙在誰手上的一句話。 */
-export function keyText(state: GameState, lock: TuningLock): string {
-  return `這個調校的鑰匙在${nameOfActor(state, lock.by)}手上。`
+export function keyText(k: Pick<Kernel, 'content'>, state: GameState, lock: TuningLock): string {
+  return `這個調校的鑰匙在${keeperName(k, state, lock.by)}手上。`
 }
 
 /** 焊死的那一句：拆不下來，寫了 to 的說能換成什麼。 */
@@ -208,7 +208,7 @@ function planRemove(k: Kernel, state: GameState, o: RemoveOpts): Plan {
   const slot = ext.slots.indexOf(o.id)
   if (slot < 0) problems.push(`${label}沒有裝在身上。`)
   const lock = ext.locked[o.id]
-  if (slot >= 0 && lock) problems.push(keyText(state, lock))
+  if (slot >= 0 && lock) problems.push(keyText(k, state, lock))
   const fuse = ext.fused[o.id]
   if (slot >= 0 && fuse) problems.push(fuseText(k, label, fuse))
   const price = rules.remove.price

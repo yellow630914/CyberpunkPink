@@ -319,7 +319,7 @@ describe('白箱 drones.ts 的共用部分（COMBAT_SYSTEM 9.1）', () => {
     const a = world({ allies: [pilot({ skills: { piloting: 2, sync: 0 } }), one({}, 2)] })
     a.k.battle.modifier('support', (q) => (q.kind === 'overlay_cap' && q.tags.includes('support') ? [{ label: '多工', value: 1 }] : []))
     drone(a, 'attack', 1)
-    expect(capBlock(a.run(), a.ally(1), 'attack')).toBe('同步 0 級連得住 1 台，已經放滿了；多出來的那一台只能是護盾型、偵察型或醫療型。')
+    expect(capBlock(a.run(), a.ally(1), 'attack')).toBe('同步 0 級連得住 1 台，已經放滿了；多出來的那一台只能是護盾型或偵察型。')
     expect(capBlock(a.run(), a.ally(1), 'scout')).toBeNull()
     drone(a, 'scout', 2)
     expect(capBlock(a.run(), a.ally(1), 'scout')).toBe('同步 0 級只連得住 2 台。')

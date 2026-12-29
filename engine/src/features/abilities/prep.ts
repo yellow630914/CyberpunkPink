@@ -88,6 +88,9 @@ const ownOnly = (ab: AbilityEntry): boolean =>
 /** 這個預備要不要先說算在哪一件委託：有每件委託次數的，與改那一趟追蹤度起始值的。 */
 export const prepForJob = (ab: AbilityEntry): boolean => useOf(ab).per_commission !== undefined || (ab.prep?.net?.trace_start !== undefined && ab.prep.scope === 'commission')
 
+/** 可以不指定、留給下一件委託嗎：沒有每件委託次數的後門（沒綁的由下一件委託的第一段潛入帶進去，door.ts）。 */
+export const prepNextJob = (ab: AbilityEntry): boolean => prepForJob(ab) && useOf(ab).per_commission === undefined
+
 /** 隊上別人已經備好同一個、而且用得在同一件委託上：是誰（沒有是 undefined）。 */
 const readyBy = (state: GameState, actor: ActorId, id: string, commission: string | undefined): ActorId | undefined =>
   teamOf(state).find((who) => who !== actor && (abilitiesOf(state, who).prepared ?? []).some((p) => p.id === id && (p.key === undefined || p.key === commission)))

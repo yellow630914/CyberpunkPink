@@ -111,7 +111,7 @@ const managerText = computed(() => {
 </template>
 
 <style scoped>
-.shop { display: grid; gap: var(--space-3); }
+.shop { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .h { margin: var(--space-3) 0 0; display: flex; gap: var(--space-3); align-items: center; font-weight: 800; }
 .kind { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-2); }
 .kind.off { opacity: .75; }

@@ -389,7 +389,7 @@ describe('條件：needs、when、range 每一種各一句灰掉的原因（完�
     ['needs.rank', { needs: { rank: ['elite', 'boss'] } }, [idle({ name: '雜兵甲' }), idle()], ['只能對精英或首領用（雜兵甲是雜兵）。']],
     ['needs.wounded', { needs: { wounded: true } }, [idle({ name: '雜兵甲' }), idle()], ['雜兵甲要是重傷（生命低於一半）才能用。']],
     ['needs.afterglow', { needs: { afterglow: 2 } }, [idle({ name: '雜兵甲' }), idle()], ['雜兵甲要疊著 2 層以上的餘韻才能用（現在 0 層）。']],
-    ['needs.tag', { needs: { tag: 'drone' } }, [idle({ name: '雜兵甲' }), idle()], ['雜兵甲要帶著「drone」標籤才能用。']],
+    ['needs.tag', { needs: { tag: 'drone' } }, [idle({ name: '雜兵甲' }), idle()], ['只能對帶著「drone」標籤的對象用。']],
   ] as Array<[string, Rec, unknown[], string[]]>)('%s：目標不符時的那一句；符合的目標沒有原因', (_n, meat, foes, expected) => {
     const r = conds(meat, { foes }, (g) => {
       // 讓第二個目標符合每一種條件
@@ -424,7 +424,7 @@ describe('條件：needs、when、range 每一種各一句灰掉的原因（完�
     ['when.stance', { when: { stance: 'sk_root' } }, ['要先開著「根」姿態才能用。']],
     ['when.slot', { when: { slot: [3, 4] } }, ['要站在第 3、4 格才能用。']],
     ['when.node_taken', { when: { node_taken: true } }, ['要先接管一個控制節點才能用。']],
-    ['when.node_taken（指定種類）', { when: { node_taken: 'door' } }, ['要先接管door類的控制節點才能用。']],
+    ['when.node_taken（指定種類）', { when: { node_taken: 'door' } }, ['要先接管一個控制節點（防爆門）才能用。']],
   ] as Array<[string, Rec, string[]]>)('%s：自己的條件不符時，整個行動灰掉、寫那一句', (_n, meat, expected) => {
     const r = conds(meat)
     expect(r.action).toEqual(expected)

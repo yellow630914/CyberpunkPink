@@ -2,7 +2,7 @@
 import { computed, reactive } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { NEXT_JOB, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { richText } from '../../lib/skillView'
 
@@ -28,7 +28,7 @@ const nowText = computed(() => [
 ].join('、') || '沒有')
 /** 每個要選人的預備各自選的人 */
 const who = reactive<Record<string, string>>({})
-/** 要說算在哪一件委託的預備，手上不只一件時各自選的那一件（沒選是最近接的） */
+/** 要說算在哪一件委託的預備，手上不只一件時各自選的那一件（沒選是最近接的）；後門另外可以選「下一件委託」，只有一件在手上也要選 */
 const jobs = computed(() => e.abilities.prep.jobs())
 const job = reactive<Record<string, string>>({})
 const blockOf = (ab: { id: string; who?: string }): string | null => e.abilities.prep.block(ab.id, who[keyOf(ab)], ab.who, job[keyOf(ab)])
@@ -65,10 +65,11 @@ function toggleStance(ab: { id: string; who?: string }): void {
                 <option v-for="p in people" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
             </label>
-            <label v-if="ab.forJob && jobs.length > 1" class="pick">
+            <label v-if="ab.forJob && jobs.length > (ab.forNext ? 0 : 1)" class="pick">
               <span class="k">委託</span>
               <select class="inp" :value="job[keyOf(ab)] ?? jobs[0]!.id" :data-prep-job="keyOf(ab)" @change="job[keyOf(ab)] = ($event.target as HTMLSelectElement).value">
                 <option v-for="j in jobs" :key="j.id" :value="j.id">{{ j.title }}</option>
+                <option v-if="ab.forNext" :value="NEXT_JOB">下一件委託</option>
               </select>
             </label>
             <ReasonButton sm pri :reason="blockOf(ab)" :data-act="`prep:${keyOf(ab)}`" @go="doPrep(ab)">準備</ReasonButton>

@@ -52,7 +52,7 @@ async function shift(hours: number) {
 </template>
 
 <style scoped>
-.shift { display: grid; gap: var(--space-3); }
+.shift { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .h { margin: 0; display: flex; gap: var(--space-3); align-items: center; font-weight: 800; }
 .kv { display: flex; gap: var(--space-3); font-size: var(--fs-sm); }
 .kv span { color: var(--ink-3); }

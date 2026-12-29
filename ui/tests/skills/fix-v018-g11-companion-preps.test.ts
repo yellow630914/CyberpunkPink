@@ -6,7 +6,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { ContentPack } from '@engine/src'
 import { makeActor } from '@engine/src/testkit'
-import { useEngine } from '../../src/stores/engine'
+import { NEXT_JOB, useEngine } from '../../src/stores/engine'
 import OutOfFight from '../../src/components/abilities/OutOfFight.vue'
 import ClinicDialog from '../../src/dialogs/ClinicDialog.vue'
 import clinicSrc from '../../src/dialogs/ClinicDialog.vue?raw'
@@ -141,7 +141,10 @@ describe('不變式 5067：出發前的預備算在手上的那件委託：副�
     expect(e.abilities.prep.block('tg_intel', undefined, 'r_ann')).toContain('要先指定是哪一件委託')
     expect((await e.fixer.accept({ id: 'of_meat3', fixer: 'fx_ui' }, 'cash')).status).toBe('applied')
     expect(e.abilities.prep.block('tg_intel', undefined, 'r_ann')).toBeNull()
-    expect(await html(pinia, OutOfFight)).not.toContain('data-prep-job')
+    // 只有一件在手上：後門那一列還是要選（這一件，或下一件委託）；情報網那一列只有這一件可以算，不出現選單（v0.1.9 H7）
+    const one = await html(pinia, OutOfFight)
+    expect(one).toMatch(/data-prep-job="tg_door@r_ann"/)
+    expect(one).not.toContain('data-prep-job="tg_intel@r_ann"')
     expect((await e.fixer.accept({ id: 'of_net4', fixer: 'fx_ui' }, 'cash')).status).toBe('applied')
     const [last, first] = e.abilities.prep.jobs()
     expect([last!.title, first!.title]).toEqual(['內海的四階段', '純現實'])
@@ -155,5 +158,30 @@ describe('不變式 5067：出發前的預備算在手上的那件委託：副�
     expect((await e.commission.chooseFace('net')).status).toBe('applied')
     expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
     expect(e.net.view()!.trace.value).toBe(-15)
+  })
+
+  it('不變式 5150：後門的委託選單多一項「下一件委託」：選它時不綁，留給下一件委託的第一段潛入；情報網沒有這一項；一件都沒有時沒有選單', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    expect(e.newGame({ seed: 7, testContent: [FIXER_PACK, NETPACK, JOB_PACK], testFeatures: [OFFERS_FEATURE, GEAR] })).toEqual([])
+    expect(e.createCharacter(DRAFT as never)).toEqual([])
+    const ann = makeActor({ id: 'r_ann', name: '安', role: 'npc', ext: { paths: [{ path: 'tg', slot: 'main', tier: 1 }] } } as never)
+    expect(e.commit({ summary: '開場', changes: [{ op: 'actor.add', actor: ann }, { op: 'party', id: 'r_ann' }] as never })).toBeNull()
+    const row = (id: string) => e.abilities.prep.list().find((r) => r.id === id)!
+    expect([row('tg_door').forNext, row('tg_intel').forNext]).toEqual([true, false])
+    expect(await html(pinia, OutOfFight)).not.toContain('data-prep-job')
+    expect((await e.fixer.accept({ id: 'of_meat3', fixer: 'fx_ui' }, 'cash')).status).toBe('applied')
+    const menu = (h: string, id: string): string => h.match(new RegExp(`<select[^>]*data-prep-job="${id}@r_ann"[\\s\\S]*?</select>`))?.[0] ?? ''
+    const opts = (s: string): string[] => [...s.matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]!)
+    expect(opts(menu(await html(pinia, OutOfFight), 'tg_door'))).toEqual(['純現實', '下一件委託'])
+    expect((await e.fixer.accept({ id: 'of_net4', fixer: 'fx_ui' }, 'cash')).status).toBe('applied')
+    const two = await html(pinia, OutOfFight)
+    expect(opts(menu(two, 'tg_door'))).toEqual(['內海的四階段', '純現實', '下一件委託'])
+    expect(opts(menu(two, 'tg_intel'))).toEqual(['內海的四階段', '純現實'])
+    expect(e.abilities.prep.block('tg_door', undefined, 'r_ann', NEXT_JOB)).toBeNull()
+    expect(e.abilities.prep.do('tg_door', undefined, 'r_ann', NEXT_JOB).why).toBeNull()
+    const got = e.abilities.prep.prepared().find((p) => p.id === 'tg_door')!
+    expect([got.key, got.keyLabel, got.left]).toEqual([null, null, '下一件委託的第一段潛入帶進去。'])
   })
 })

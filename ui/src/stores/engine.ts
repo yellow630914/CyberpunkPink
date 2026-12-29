@@ -40,7 +40,7 @@ import type { GearLookup } from '../lib/gearView'
 import { itemInfoOf, type InfoNames, type ItemInfo } from '../lib/itemInfo'
 import { brandName as infoBrandName } from '../lib/displayName'
 import { STEP_BROKEN, playerReason } from '../lib/refusal'
-import { abilitiesOf, abilityView, learnCost, pathRows, pathSlot, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, prepForJob, prepList as abilityPrepList, stanceList as abilityStanceList, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
+import { abilitiesOf, abilityView, learnCost, pathRows, pathSlot, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, prepForJob, prepNextJob, prepList as abilityPrepList, stanceList as abilityStanceList, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
@@ -249,6 +249,9 @@ export interface HomeView { id: string; name: string; rent: number; level: Level
 export interface ResidenceView { id: string; name: string; rent: number; level: Level; deposit: number; pools: Array<'cred' | 'cash'>; block: string | null; block_reason: string | null; /** 這一處就是現在的家（引擎 listings 的 current） */ current: boolean }
 
 const EFFECT_PARAMS = paramIndex(PARAM_TABLE_LIST)
+/** 預備時的委託選「下一件委託」：不指定（引擎的 prepNextJob 為真的才列得出來） */
+export const NEXT_JOB = '*next'
+
 export const useEngine = defineStore('engine', () => {
   // 正式世界不用介面接：建角提交時引擎的 home 照出身的 residence 換家、放人（M7-small-16）。
   // 成人場景的模式（設定 scene_mode，預設精簡；下一場生效）：每個新建的引擎都套上現在的設定
@@ -3714,7 +3717,7 @@ export const useEngine = defineStore('engine', () => {
   const abilities = {
     prep: {
       /** 會的預備技能（引擎的 prepList；裝上了沒有由引擎的 prepBlock 說） */
-      list: (): Array<AbilityEntry & { who?: string; whoName?: string; forJob: boolean }> => { void state.value; return abilityPrepList(game.k, game.state).map((r) => ({ ...r.ability, ...mateOf(r.who), forJob: prepForJob(r.ability) })) },
+      list: (): Array<AbilityEntry & { who?: string; whoName?: string; forJob: boolean; forNext: boolean }> => { void state.value; return abilityPrepList(game.k, game.state).map((r) => ({ ...r.ability, ...mateOf(r.who), forJob: prepForJob(r.ability), forNext: prepNextJob(r.ability) })) },
       /** 現在預備好、等著帶進戰鬥的（引擎的 prepView：名字、剩多久 left、提示 hint、綁哪件委託、選了誰；畫面照抄） */
       prepared: (): Array<PrepView & { who?: string; whoName?: string }> => { void state.value; return repairTeam(game.state).flatMap((id) => prepView(game.k, game.state, id).map((p) => ({ ...p, keyLabel: p.keyLabel ?? activeJobs(game.state).find((j) => j.commission.id === p.key)?.title ?? null, ...mateOf(id) }))) },
       /** 預備時要選的人（prep.target 是 person 的）：附近的人（引擎的 nearbyPeople 的 near） */
@@ -3747,7 +3750,7 @@ export const useEngine = defineStore('engine', () => {
     },
   }
   const prepInput = (target?: string, job?: string): PrepInput => {
-    const commission = abilities.prep.commission(job)
+    const commission = job === NEXT_JOB ? undefined : abilities.prep.commission(job)
     return { ...(target !== undefined && target !== '' ? { target } : {}), ...(commission !== undefined ? { commission } : {}) }
   }
 

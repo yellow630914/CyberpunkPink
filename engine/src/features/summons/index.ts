@@ -121,8 +121,8 @@ function droneActions(layer: Layer): BattleActionDef[] {
   const command: BattleActionDef = {
     ...COMMON, id: id('command'), name: '指揮', icon: 'drone_command', order: 2, target: 'overlay', modes,
     desc: net
-      ? '讓一個守衛程式做一次它的動作，命中用你的操縱：攻擊與干擾型開火（神經傷害，型號寫了 RAM 就花 RAM）、偵察型標記、醫療型替同一格的人排掉感載、護盾型替同一格的人擋下一次攻擊（到你的下一回合開始）。每個每回合一次。'
-      : '讓一台無人機做一次它的動作，命中用你的操縱：攻擊與干擾型開火、偵察型標記、醫療型急救、護盾型替同一格的人擋下一次攻擊（到你的下一回合開始）。每台每回合一次。',
+      ? '讓一個守衛程式做一次它的動作，命中用你的操縱：攻擊與干擾型開火（神經傷害，型號寫了 RAM 就花 RAM）、偵察型標記、護盾型替同一格的人擋下一次攻擊（到你的下一回合開始）。每個每回合一次。'
+      : '讓一台無人機做一次它的動作，命中用你的操縱：攻擊與干擾型開火、偵察型標記、護盾型替同一格的人擋下一次攻擊（到你的下一回合開始）。每台每回合一次。',
     has: hasModels,
     cost: commandCost,
     targets: (view, u) => fielded(view, u).map((o) => {

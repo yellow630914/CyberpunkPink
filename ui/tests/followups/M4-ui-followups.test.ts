@@ -31,7 +31,7 @@ import homeBoardSrc from '../../src/lib/useHomeBoard.ts?raw'
 import homeMapSrc from '../../src/components/home/HomeMapPane.vue?raw'
 import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
 const homeSrc = homeBoardSrc + homeMapSrc + homeSideSrc
-import { UNOPENED_ACTIONS, interactRows } from '../../src/lib/peopleView'
+import { interactRows } from '../../src/lib/peopleView'
 import { lifeDialogOf } from '../../src/lib/lifeView'
 import { COMBAT_ICONS } from '../../src/data/combatIcons'
 
@@ -352,8 +352,7 @@ describe('組裝的動手人（引擎的 by）', () => {
 // ---- 9. 請教接 npc_consult ----
 
 describe('請教（npc_consult）：拿掉灰掉的假項目，改接引擎', () => {
-  it('UNOPENED_ACTIONS 不再有「請教」；interactions 帶 handoff 的那一項照常列', async () => {
-    expect(UNOPENED_ACTIONS).not.toContain('請教')
+  it('interactions 帶 handoff 的那一項照常列', async () => {
     const { e } = await setup()
     expect((await e.people.meet('npc_teacher')).status).toBe('applied')
     const rows = interactRows(e.people.interactions('npc_teacher'))

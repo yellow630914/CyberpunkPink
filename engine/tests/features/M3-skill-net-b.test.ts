@@ -297,7 +297,7 @@ describe('名媛：誘惑在內海、面具', () => {
     turnTo(b, 'a1')
     expect(opt(b, TEASE)!.targets.find((t) => 'unit' in t.target && t.target.unit === 'f3')!.blocks).toEqual([])
     doAct(b, 'a1', { action: TEASE, target: { unit: 'f3' } }, [20])
-    expect(opt(b, TEASE)!.blocks.join('')).toMatch(/tease.*用了 1 次/)
+    expect(opt(b, TEASE)!.blocks.join('')).toMatch(/「誘惑攻擊」這一組.*用了 1 次/)
   })
 
   it('現實的名媛不受影響：現實欄的誘惑攻擊仍然距離 2、不加魅力的調整值（同一個技能兩欄各自照戰場）', () => {
@@ -315,7 +315,7 @@ describe('名媛：誘惑在內海、面具', () => {
     doAct(a, 'a1', { action: S('stay'), target: { unit: 'f1' } }, [20])
     expect(statusIds(a.f(1))).toContain('suppressed')
     // 同一組每回合 1 次：留下來之後暈乎乎也灰掉
-    expect(opt(a, S('dizzy'))!.blocks.join('')).toMatch(/tease/)
+    expect(opt(a, S('dizzy'))!.blocks.join('')).toMatch(/「誘惑攻擊」這一組/)
     // 下一回合：暈乎乎 2d6 ＋ 2 ＋ 1d6（全 3：9 ＋ 2，感載上限 8 → 過載）；命中的目標掛昏沉
     a.a(1).uses['turn:group:tease'] = 0
     a.f(1).statuses = []
@@ -418,7 +418,7 @@ describe('名媛：其餘的幾條', () => {
     const o = opt(a, S('persuade_lace'))!
     expect(o.cost).toEqual({ ap: 2 })
     expect(o.picks.map((p) => p.key)).toEqual(['how'])
-    expect(o.targets.find((t) => 'unit' in t.target && t.target.unit === 'f2')!.blocks.join('')).toMatch(/persona/)
+    expect(o.targets.find((t) => 'unit' in t.target && t.target.unit === 'f2')!.blocks.join('')).toMatch(/有人格的蕾絲/)
     doAct(a, 'a1', { action: S('persuade_lace'), target: { unit: 'f1' }, pick: { how: 'seduce' } }, [20])
     expect(statusIds(a.f(1))).toContain('lose_turn')
     expect(opt(a, S('persuade_lace'))!.blocks.join('')).toMatch(/用過了/)
@@ -1061,7 +1061,7 @@ describe('偶像：應援（共鳴）', () => {
     const why = (id: string) => o.targets.find((t) => 'unit' in t.target && t.target.unit === id)!.blocks.join('')
     expect(why('f1')).toBe('')
     expect(why('f2')).toMatch(/persona|program/)
-    expect(why('f3')).toMatch(/lace:black/)
+    expect(why('f3')).toMatch(/黑蕾絲/)
     expect(why('f4')).toMatch(/首領/)
     // 遺魂（程式）打得到
     const c = arena(setup([idol(3, ids), mate(2)], [lace({ tags: ['program'], name: '遺魂' })]))
@@ -1090,7 +1090,7 @@ describe('偶像：應援（共鳴）', () => {
     turnTo(a, 'a1')
     doAct(a, 'a1', { action: LINK, pick: { 'link:a2': true } })
     const o = opt(a, I('rest_a_bit'))!
-    expect(o.targets.find((t) => 'unit' in t.target && t.target.unit === 'a3')!.blocks.join('')).toMatch(/linked/)
+    expect(o.targets.find((t) => 'unit' in t.target && t.target.unit === 'a3')!.blocks.join('')).toMatch(/同步中的隊友/)
     expect(o.targets.find((t) => 'unit' in t.target && t.target.unit === 'a2')!.blocks).toEqual([])
     const before = a.a(2).load!.now
     doAct(a, 'a1', { action: I('rest_a_bit'), target: { unit: 'a2' } })

@@ -11,7 +11,7 @@ import type { Layer } from './column'
 import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column'
 import { companionAbilities, pathRows } from './companion'
 import { endChanges, favorLines } from './end'
-import { needsBlocks, rangeBlock, whenBlocks, heldGun } from './conditions'
+import { needsBlocks, rangeBlock, weaponKindName, whenBlocks, heldGun } from './conditions'
 import { applySet, withStop } from './format'
 import { instinctAction, registerInstinct, setupInstinct } from './instinct'
 import { treeTierOf } from './learn'
@@ -77,12 +77,12 @@ function discountFor(view: Pick<BattleView, 'k' | 'mode'>, u: BattleUnit, tags: 
 // ---- 條件 ----
 
 /** attack 的條件：要拿著槍、彈匣夠。有 min_mag 時「彈匣空了」併進「彈匣裡要有幾格」那一條。 */
-function attackBlocks(u: BattleUnit, atk: NonNullable<MeatDef['attack']>, layer: Layer = 'meat'): string[] {
+function attackBlocks(view: Pick<BattleView, 'k'>, u: BattleUnit, atk: NonNullable<MeatDef['attack']>, layer: Layer = 'meat'): string[] {
   // 內海：用裝著的攻擊構裝（沒有彈匣，近戰的構裝也行）；彈匣的條件是現實的（格式擋了 spend、min_mag）
   if (layer === 'net') return wielded(u) ? [] : ['手上沒有攻擊構裝。']
   // 機甲的近戰武器、拳頭也行（any_weapon）；每一件各打一次（each_weapon）要有一件還能用的
   if (atk.each_weapon) return liveWeapons(u).length ? [] : ['沒有還能用的武器。']
-  if (typeof atk.any_weapon === 'string') return typedWeapon(u, atk.any_weapon) ? [] : [`沒有還能用的${atk.any_weapon}類武器。`]
+  if (typeof atk.any_weapon === 'string') return typedWeapon(u, atk.any_weapon) ? [] : [`沒有還能用的${weaponKindName(view, atk.any_weapon)}武器。`]
   if (atk.any_weapon) return wielded(u) ? [] : ['手上沒有武器。']
   const w = heldGun(u)
   if (!w) return ['要拿著槍才能用。']
@@ -506,7 +506,7 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
   const blocksOf = (v: BattleView, u: BattleUnit): string[] => {
     const m = colNow(v) ? effectiveMeat(v, u, ab) : undefined
     if (!m) return ['這個技能在這個戰場沒有效果。']
-    return [...usageBlocks(v, u, ab), ...gearBlocks(u, m), ...whenBlocks(v, u, m.when), ...(m.attack ? attackBlocks(u, m.attack, layerOf(v)) : []), ...netWeaponBlocks(v, u, m), ...benchBlocks(v, u, m)]
+    return [...usageBlocks(v, u, ab), ...gearBlocks(u, m), ...whenBlocks(v, u, m.when), ...(m.attack ? attackBlocks(v, u, m.attack, layerOf(v)) : []), ...netWeaponBlocks(v, u, m), ...benchBlocks(v, u, m)]
   }
   const actionTags = [...new Set(layers.flatMap((l) => [...(colOf(ab, l)?.action_tags ?? []), ...(colOf(ab, l)?.tags?.includes(OVERCLOCK) ? [OVERCLOCK] : [])]))]
   return {

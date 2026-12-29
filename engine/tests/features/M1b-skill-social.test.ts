@@ -679,7 +679,7 @@ describe('誘惑攻擊：檢定的明細是魅力與誘惑、DC 是 10＋意志�
 
   it('一回合只有一次：第二次灰掉；看這邊♡、留下來、銷魂、暈乎乎與基本的誘惑攻擊共用這一次；戳戳你不算在裡面；下個回合又可以', () => {
     const ids = [ID('in_character'), T, ID('stay'), ID('swoon'), ID('dizzy'), ID('poke')]
-    const reason = ['這一回合「tease」這一組的技能已經用了 1 次，不能再用。']
+    const reason = ['這一回合「誘惑攻擊」這一組的技能已經用了 1 次，不能再用。']
     for (const first of [T, BASE_TEASE, ID('stay'), ID('swoon'), ID('dizzy')]) {
       const a = world(ids)
       cast(a, first, u('f1'))

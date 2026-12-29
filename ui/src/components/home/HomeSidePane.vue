@@ -41,5 +41,5 @@ defineProps<{ b: ReturnType<typeof useHomeBoard> }>()
 </template>
 
 <style scoped>
-.homeside { display: grid; gap: var(--space-4); min-width: 0; }
+.homeside { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 </style>

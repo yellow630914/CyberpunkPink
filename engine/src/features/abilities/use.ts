@@ -72,6 +72,8 @@ export function costOf(view: BattleView, u: BattleUnit, ab: AbilityEntry, over?:
 }
 
 const groupKey = (g: string): string => `turn:group:${g}`
+/** 共用次數的組給玩家看的名字；不認得的照原字。 */
+const GROUP_NAME: Record<string, string> = { tease: '誘惑攻擊' }
 export const commissionUse = (id: string): string => `commission:${id}`
 /** 冷卻（M7-DD5）：還要結束幾次自己的回合；在自己的回合裡用的另記 cd_skip（這一回合的結束不算）。 */
 export const cooldownKey = (id: string): string => `cd:${id}`
@@ -122,7 +124,7 @@ export function usageBlocks(view: Pick<BattleView, 'battle' | 'mode' | 'mods'>, 
     const turnCap = use.per_turn + featureTotal(view as BattleView, u, 'turn_extra', [use.group ?? ab.id])
     if (use.group !== undefined) {
       const n = u.uses[groupKey(use.group)] ?? 0
-      if (n >= turnCap) out.push(`這一回合「${use.group}」這一組的技能已經用了 ${n} 次，不能再用。`)
+      if (n >= turnCap) out.push(`這一回合「${GROUP_NAME[use.group] ?? use.group}」這一組的技能已經用了 ${n} 次，不能再用。`)
     } else if ((u.uses[`turn:${ab.id}`] ?? 0) >= turnCap) out.push('這一回合已經用過了。')
   }
   if (use.ram_all_min !== undefined) {
