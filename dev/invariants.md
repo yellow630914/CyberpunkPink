@@ -6590,3 +6590,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5113 | 人就在這一塊時說得出他在哪 | v0.1.8 F3；ADR 0149 | `engine/tests/shell/fix-v018-f3.test.ts` |
 | 5114 | 委託條點哪一格就開委託頁的哪一頁 | v0.1.8 | `ui/tests/commission/fix-v018-strip.test.ts` |
 | 5115 | 照名字找人只有一份比對：英文名前後不能接英文數字，一個字的名字是別的詞的一部分不算 | v0.1.8 | `engine/tests/shell/fix-v018-g8-requests.test.ts` |
+| 5116 | 沒綁的後門由下一件委託的第一段潛入帶進去、綁上，做完就清掉；一個後門不給兩段用 | v0.1.9 H1 | `engine/tests/features/fix-v019-h1.test.ts` |
+| 5117 | 照線索走到的事件還沒答過（先不要、做別的），線索不算做完，隔一天再遇到；找到時的效果只給一次 | v0.1.9 H1 | `engine/tests/features/fix-v019-h1.test.ts` |
+| 5118 | 指南頁自己寫的圖優先，內建的圖只配描述沒改過的那一頁，沒有圖就不畫框 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
+| 5119 | 指南的圖點一下放大，關掉只關放大的圖 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |
+| 5120 | 指南示意圖的檔名、寬度、大小有檢查，清單和資料夾一致 | v0.1.9 H3 | `ui/tests/guide/v019-h3-guide-images.test.ts` |

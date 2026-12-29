@@ -115,7 +115,7 @@ describe('0ll-C 17：指南空框、勢力牌子、計程車現在這一站', ()
     expect(guideImageSrc('https://example.com/a.webp')).toBe('https://example.com/a.webp')
     expect(guideImageSrc('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA')
     const t = src('dialogs/GuideDialog.vue')
-    expect(t).toContain('v-if="imageSrc"')
+    expect(t).toContain('<figure v-if="pic"')
     expect(t).not.toContain('{{ pages[i].image }}')
   })
   it('勢力窗口的牌子：沒有自己牌子的勢力（牌子是勢力 id）寫勢力名，不寫「未命名」', () => {

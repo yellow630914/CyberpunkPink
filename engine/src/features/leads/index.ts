@@ -4,25 +4,26 @@
 //
 // 接上核心的地方：
 //   內容  lead（owner leads，不可蓋；model.ts 的 leadProblems；引用的事件、區、街區在載入時查，效果、條件、事件的觸發點在 ready 查）、lead_rule（可蓋）
-//   狀態  state.ext.leads：{ known, done, gone, asked? }，只經由 lead.know、lead.done、lead.gone、lead.ask 四種變更寫（know.ts）
+//   狀態  state.ext.leads：{ known, done, gone, asked?, again? }，只經由 lead.know、lead.done、lead.again、lead.gone、lead.ask 五種變更寫（know.ts）
 //   效果  clue { from?, district?, lead? }（effects.ts）：事件結果、店面、外出、偶像、生命軌跡、打聽都用它
 //   條件  lead { id, status }
 //   得知  牆報（leadBoard、readLeadDraft）、中間人（k.grid.usesOf：設施種類 functions 有 info → lead.buy）、打聽（自由行動 rumor 成功 → clue from ask）、
 //         線人（report.after 看 channel.weekly 裡 tag 是 channel.source 的那一拍）、讀橋（k.battle.onEnd：現實戰贏、對手有橋）、
 //         director.rumor（rumor 沒寫 text 時先問，這裡回答）
 //   走到  k.grid.onEnter：走到線索那一格（路過不算）：event 種類 event_seed 加觸發點 lead，stash 套效果，記 done；event 的 when、where、requires 現在不合就只回一句「這裡現在沒什麼動靜，換個時間再來。」（不記 done，線索留著）
+//   還沒答過  activity.end（event）：導演說那件事件還沒答過（result.later）、又是照線索開的：拿掉 done、記 again，隔一天走到那一格再遇到（v0.1.9 H1）
 //   過期  time.passed：隨機池的到下一個週一 06:00、寫了 expires 的照天數，已知而沒做的變 gone
 //   掛點  social.feed（回答：這一區公開的線索各一則城市傳聞，不算得知）；quest.board_more（回答：牆報上有這一區公開、還沒讀的線索貼文）
 // 對外：poolOf、leadBoard、readLeadDraft、buyLeadDraft、leadLog、leadMarkers、readLeads。
 // 不碰別的功能：事件只經登錄表的效果 event_seed 與觸發點；rumor 的退路只問登錄表；director.rumor 是 director 宣告的掛點。
 
 import type { Change, Condition, ContentEntry, Feature, GameState, GridUse, Kernel, ReportDraft, ReportTrigger } from '../../core'
-import { ContentError, addMinutes, districtMods, formatAmount, formatCtx, hash32, inFacilityRoom, isRecord, modeOf, toMinutes } from '../../core'
+import { ContentError, addMinutes, districtMods, formatAmount, formatCtx, hash32, inFacilityRoom, isRecord, modeOf, segmentDayOf, toMinutes } from '../../core'
 import { buyBlock, informantDraft, sellsInfo } from './drafts'
 import { registerClue, registerCondition } from './effects'
-import { DONE_OP, expireDrafts, knowPlan, pickUnknown, registerOps, runEffects } from './know'
+import { AGAIN_OP, DONE_OP, expireDrafts, knowPlan, pickUnknown, registerOps, runEffects } from './know'
 import type { LeadEntry } from './model'
-import { BUY_USE, KIND, OWNER, POINT, RULE_KIND, allLeads, isText, leadProblems, leadRules, ruleProblems } from './model'
+import { BUY_USE, KIND, OWNER, POINT, RULE_KIND, allLeads, isText, leadProblems, leadRules, readLeads, ruleProblems } from './model'
 import { leadBoard, leadsOnBlock } from './views'
 import { nowWeek, poolLeads, sourceOf } from './pool'
 
@@ -80,10 +81,15 @@ function arrived(k: Kernel, state: GameState, block: { id: string; district?: st
   return { ...state, time: addMinutes(state.time, minutes * step) }
 }
 
+/** 這一條今天走到過、那件事件還沒答過：今天不再開（日子照作息算，和導演的保底同一個算法）。 */
+const restsToday = (k: Kernel, state: GameState, id: string): boolean => readLeads(state).again?.[id] === segmentDayOf(state.time, k.timeRules)
+
 /** 走到線索那一格找到的：記 done、stash 套效果、event 讓那件事件長出來（event_seed）並帶觸發點 lead。 */
 function found(k: Kernel, state: GameState, lead: LeadEntry, block: { id: string; district?: string }) {
   const trigger = { lead: lead.id, district: block.district ?? '', block: block.id }
-  if (lead.kind === 'event' && !eventOpens(k, state, lead.event as string, trigger)) return { line: NOT_NOW }
+  if (lead.kind === 'event' && (restsToday(k, state, lead.id) || !eventOpens(k, state, lead.event as string, trigger))) return { line: NOT_NOW }
+  // 找到時的效果只給第一次
+  const onFound = readLeads(state).again?.[lead.id] === undefined ? lead.on_found ?? [] : []
   const changes: Change[] = [{ op: DONE_OP, id: lead.id, at: toMinutes(state.time) }]
   const triggers: ReportTrigger[] = []
   const lines: string[] = []
@@ -92,7 +98,7 @@ function found(k: Kernel, state: GameState, lead: LeadEntry, block: { id: string
     changes.push(...fx.changes)
     lines.push(...fx.lines.map(plain))
   } else {
-    const seed = runEffects(k, state, [{ kind: 'event_seed', id: lead.event }, ...(lead.on_found ?? [])])
+    const seed = runEffects(k, state, [{ kind: 'event_seed', id: lead.event }, ...onFound])
     changes.push(...seed.changes)
     lines.push(...seed.lines.map(plain))
     triggers.push({ point: POINT, where: trigger })
@@ -140,12 +146,21 @@ export const leadsFeature: Feature = {
       if (!block || block.map !== inst!.def) return
       // 沒得知的（池裡的）可能和已知的（地圖上有標記的）放在同一格：先開看得到的那一條，另一條留著，下次走到再開（v0.1.8 SD-9 重驗 D 組）
       const here = leadsOnBlock(k, ctx.state, blockId).filter((x) => x.cell[0] === ctx.at.x && x.cell[1] === ctx.at.y)
-      const hit = here.find((x) => x.known) ?? here[0]
-      return hit ? found(k, arrived(k, ctx.state, block, ctx.step), hit.lead, block) : undefined
+      const now = arrived(k, ctx.state, block, ctx.step)
+      const ready = here.filter((x) => !restsToday(k, now, x.lead.id))
+      const hit = ready.find((x) => x.known) ?? ready[0] ?? here[0]
+      return hit ? found(k, now, hit.lead, block) : undefined
     })
 
     // 牆報板：這一區這一批有公開、還沒讀的線索貼文時，quest 的「看牆報」不灰掉（0jr）
     k.hooks.on('quest.board_more', OWNER, ({ state, place }) => (place.district && leadBoard(k, state, { district: place.district }).length > 0 ? true : undefined))
+
+    // 照線索開的事件還沒答過就收掉（選了「先不要」「做別的」；導演的 result.later 帶著當初的觸發點）：線索不算做完
+    k.hooks.on('activity.end', OWNER, ({ state, kind, result }) => {
+      const id = kind === 'event' && isRecord(result.later) ? result.later.lead : undefined
+      if (!isText(id) || readLeads(state).done[id] === undefined) return
+      return { changes: [{ op: AGAIN_OP, id, day: segmentDayOf(state.time, k.timeRules) } as Change] }
+    })
 
     // 過期：時間走過之後，已知而沒做的線索該過期的變 gone
     k.hooks.on('time.passed', OWNER, ({ state }) => {

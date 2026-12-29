@@ -1,6 +1,7 @@
-// L6 功能 leads 的得知、做完、過期：四種變更（照現況合併，不整份覆蓋；同一輪好幾個功能各自算草稿也不會互相蓋掉）、得知的計畫、挑一條可揭的、過期的時刻。
+// L6 功能 leads 的得知、做完、過期：五種變更（照現況合併，不整份覆蓋；同一輪好幾個功能各自算草稿也不會互相蓋掉）、得知的計畫、挑一條可揭的、過期的時刻。
 //   lead.know { id, at, from }   得知（已經在 known、done、gone 的什麼都不做）
 //   lead.done { id, at }         做完（走到那一格；known 留著，記得是從哪裡得知的）
+//   lead.again { id, day }       事件還沒答過：拿掉做完的記號，記下是哪一天（那一天走到沒動靜，隔天再遇到；v0.1.9 H1）
 //   lead.gone { id, at }         過期（從 known 拿掉）
 //   lead.ask  { day }            今天打聽過了（asked）
 
@@ -12,6 +13,7 @@ import { nowWeek, poolLeads, sourceOf } from './pool'
 
 export const KNOW_OP = 'lead.know'
 export const DONE_OP = 'lead.done'
+export const AGAIN_OP = 'lead.again'
 export const GONE_OP = 'lead.gone'
 export const ASK_OP = 'lead.ask'
 
@@ -22,6 +24,7 @@ function write(s: GameState, f: (cur: ReturnType<typeof readLeads>) => void): vo
   f(cur)
   const out: Record<string, unknown> = { known: cur.known, done: cur.done, gone: cur.gone }
   if (cur.asked !== null) out.asked = cur.asked
+  if (cur.again !== undefined) out.again = cur.again
   s.ext[EXT] = clone(out)
 }
 
@@ -42,6 +45,15 @@ export function registerOps(k: Kernel): void {
     validate: (_s, c) => [...idProblem(c), ...(isSafeInt(c.at) ? [] : ['at 要是總分鐘（整數）'])],
     apply: (s, c) => write(s, (cur) => {
       if (cur.done[c.id] === undefined) cur.done[c.id] = c.at
+    }),
+    describe: () => null,
+  })
+  k.changes.register<Change & { id: string; day: number }>({
+    op: AGAIN_OP, owner: OWNER,
+    validate: (_s, c) => [...idProblem(c), ...(isSafeInt(c.day) ? [] : ['day 要是日子（整數）'])],
+    apply: (s, c) => write(s, (cur) => {
+      delete cur.done[c.id]
+      cur.again = { ...cur.again, [c.id]: c.day }
     }),
     describe: () => null,
   })

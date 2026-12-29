@@ -35,6 +35,7 @@ import { registerActions, registerBattle } from './battle'
 import { registerCreation } from './creation'
 import { registerCondition } from './daily'
 import { registerDailyStats } from './dailystat'
+import { registerDoor } from './door'
 import { checkAbilities, registerKinds } from './kinds'
 import { registerHull } from './hull'
 import { hideAnswer, registerLoadout } from './loadout'
@@ -110,6 +111,7 @@ export const abilitiesFeature: Feature = {
     registerOpinion(k)
     registerXp(k)
     registerStats(k)
+    registerDoor(k)
     registerCondition(k)
     // 場景結束的觸發（daily.on: 'scene_end'；M7-DD7，GNS-1）
     registerSceneEnd(k)

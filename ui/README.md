@@ -15,6 +15,8 @@ npm run test:push # 每次推送那一層：和上游比，只跑改到的檔直
 npm run test:nightly  # 每晚那一層＝npm test；test:manual 是手動那一層（tests/pending）
 npm run build     # 從文件產生內容＋抽圖標＋型別檢查＋建置到 ui/dist/
 npm run content   # 只重新產生 src/data/content.generated.ts
+npm run guide-images        # 只重新產生指南示意圖的清單 src/data/guideImages.generated.ts（dev、build 會先跑；開著 dev 時加了圖要自己跑一次）
+npm run guide-images:check  # 檢查 public/guide/ 的圖：檔名、寬度、大小、清單有沒有過期，列出還缺哪幾頁（-- --dir <資料夾> 檢查別的資料夾）
 npm run preview   # 在本機看建置結果
 ```
 

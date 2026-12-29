@@ -260,7 +260,7 @@ const EVENT_RULES = [
   '事件的寫法：',
   '1. events 只寫 <batch> 列的事件，一件一筆，key 照 <batch> 寫。發生什麼事照 <plan> 那一件的說明，和前後的事、<quests> 的結局接得上。',
   '2. text 是玩家遇到時讀到的兩三句，只寫發生什麼事，不替玩家做決定。',
-  '3. options 寫 2～4 個，每一個的 text 是玩家要做的事，彼此的方法或代價要不同。至少一個選項不花錢。事件裡沒有戰鬥。later 寫 true 的是「先不要」：沒有檢定與效果，選了之後還會再遇到；最多一個，要寫 hint 的那一件不能有。',
+  '3. options 寫 2～4 個，每一個的 text 是玩家要做的事，彼此的方法或代價要不同。至少一個選項不花錢。事件裡沒有戰鬥。later 寫 true 的是「先不要」：沒有檢定與效果，選了之後還會再遇到；最多一個。',
   '4. check 是這個選項的檢定：skill 填基本功，dc 是整數。標準的 dc 照這個系列所在區的等級：I 級 10、II 級 13、III 級 16、IV 級 19、V 級 22；難一檔加 3、易一檔減 3。沒有檢定時 skill 寫空字串、dc 寫 0、fail 寫空陣列，選了就算成功。',
   '5. success、fail 列成功與失敗的效果，只用 <catalog> 效果速查的種類（kind）。who 照速查填人或勢力的 id；amount 是數字，扣的寫負數；item 填候選物品，qty 是件數；用不到的寫空字串或 0。沒有效果就寫空陣列。拿不準就給少一點，玩家會自己調。',
   '6. hint 只有 <batch> 註明的那一件要寫：玩家聽來的一句話，60 字以內，要說得出去哪裡找；其他寫空字串。',
@@ -695,7 +695,6 @@ export function checkSeriesEvents(raw: unknown, input: SeriesEventsInput): TaskC
       if (!checked && fail && fail.length > 0) p.add(g('fail'), '沒有檢定，fail 要寫空陣列')
       const scene = cat.adult && Object.hasOwn(r, 'scene') && sceneOf(p, cat, r.scene, g('scene'))
       if (later && (checked || scene || (success?.length ?? 0) > 0)) p.add(g('later'), '「先不要」什麼都不會發生，不帶檢定、效果與場景；有的話 later 要寫 false')
-      if (later && key !== null && moments.get(key) === 'lead') p.add(g('later'), '照線索遇到的只有一次機會，不能有「先不要」，要寫 false')
     })
     const good = rowsOf<SeriesOption>(options)
     const later = good.filter((y) => y.later === true).length

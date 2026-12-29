@@ -72,10 +72,10 @@ describe('不變式 4908：系列設計師的規則說得清楚每一格要寫�
 })
 
 describe('版本、出處與文件', () => {
-  it('版本 0.3.33；PROMPT_SOURCES 寫了這一版；出處不再是最小版', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.33')
+  it('版本 0.3.34；PROMPT_SOURCES 寫了這一版；出處不再是最小版', () => {
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.34')
     const sources = (PROMPTS as unknown as { PROMPT_SOURCES: Record<string, string> }).PROMPT_SOURCES
-    expect(sources.version).toContain('0.3.33')
+    expect(sources.version).toContain('0.3.34')
     expect(sources.version).toContain('series_designer')
     const data = JSON.parse(read('../../data/prompts/tasks/series_designer.json')) as Rec
     expect(data.source).not.toContain('最小版')

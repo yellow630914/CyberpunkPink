@@ -3643,7 +3643,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 ### 19.2 狀態、池與條件
 
-- **狀態** `state.ext.leads`：`{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked: 日 }`。
+- **狀態** `state.ext.leads`：`{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked: 日, again?: { [id]: 日 } }`。`again` 是走到過、那件事件還沒答過的（下一節「還沒答過」），記上一次是哪一天。
 - **線索池不存**：`poolOf(k, state, district, week)` 是純函式（`hash32(種子, 'lead_pool', 區, 週序)`），同一個狀態同一份池；長度是 `lead_rule.cells`，空格是 `{ lead: null, place: null }`。「第一次進那一區時擲」對玩家的效果相同。系列的線索（有 `series`、沒寫 `random`）不佔格，由系列的效果揭開。`done`、`gone` 的線索不再進池。
 - **過期**：隨機池的線索在下一個週一 06:00（換批）已知、沒做的變 `gone`（從 `known` 拿掉）；寫了 `expires` 的照天數。
 - **條件** `lead { id, status }`：`status` 是 `known`、`done`、`gone`、`active`（已知、還沒做、沒過期）。
@@ -3653,6 +3653,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 - **效果** `clue { from?, district?, lead? }`（EVENTS 2.4 節）：寫了 `lead` 就揭那一條（查不到是錯誤）；沒寫就從那一區（預設所在的區）這一批還沒得知的挑一條（固定亂數）；沒有可揭的退回一則傳聞（效果 `rumor`），再沒有就一句「沒什麼新消息。」。店面、外出、偶像的「打聽」、事件結果與生命軌跡的 `result.clue.lead` 都走它。
 - **管道**：牆報（`lead.read`）、中間人與設施 `functions` 有 `info` 的種類（用途 `lead.buy`，花 `fixer_price`）、打聽（自由行動 `rumor` 成功，`from: 'ask'` 每天一次）、線人（`channel.weekly` 報告裡 tag 是 `channel.source` 的那一拍）、讀橋（`k.battle.onEnd`，贏一場有橋的現實戰）、事件結果（`clue`）。委託的踩點揭的是委託自己的情報，不是線索池。動態牆（`social.feed`）列這一區公開的線索但**不算得知**。
 - **走進那一格**（`k.grid.onEnter`）：`event` 種類發觸發點 `{ point: 'lead', where: { lead, district, block } }`（`event_seed`），`stash` 套 `effects`；記 `done`。街頭範圍（`event_scopes.json` 的 `street`）的 `triggers` 要有 `lead: 0`。
+- **還沒答過**（v0.1.9）：`event` 種類指的事件自己記得「答過了沒有」（EVENTS 的 `guarantee_once` 那一列的同一個條件），玩家選了什麼都不做的選項（「先不要」）或「做別的」時，線索不算做完：拿掉 `done`、記 `again`，標記留著；同一天走到沒動靜，隔 1 天走到再遇到，直到答過為止。`on_found` 只給第一次；期限照舊從得知那天算。選別的選項、或事件沒有這種旗標的，照舊走到就是做完。
 - **視圖**：`leadLog(k, state)`（備忘錄「線索」頁）、`leadMarkers(k, state, block)`（地圖標記）、`leadBoard(k, state, { district })`（牆報）。
 - **生命軌跡**：`result.clue` 可以多寫 `lead`（線索 id；LIFEPATH 1 節）。
 
@@ -3778,7 +3779,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 | `category` | 是 | `basic`、`character`、`commission`、`combat`、`net`、`media`、`daily`、`adult`、`system`（UI 3.6 的九類；備忘錄「指南」分頁照這個順序分組） |
 | `title`、`summary` | 是 | 指南的名字（跳出時與備忘錄列表上的字）、備忘錄列表上的一句說明 |
 | `trigger` | 是 | 見 21.2 |
-| `pages` | 是 | 1～4 頁，每頁 `{ image, text }`：`image` 是「圖：」那一行（示意圖的說明，連「圖：」兩個字一起存），`text` 是兩三句 |
+| `pages` | 是 | 1～4 頁，每頁 `{ image, text }`：`image` 是「圖：」那一行（示意圖的說明，連「圖：」兩個字一起存；世界包也可以寫圖檔位址，圖檔的規則見 [UI](../art/UI.md) 3.6 節），`text` 是兩三句 |
 | `tags` | | 內容篩選的標籤（成人的指南寫成人的細項標籤，例：`contract_dom`）；玩家關掉其中一個，這張不觸發、不列 |
 | `order` | | 同一類裡的順序；沒寫的排最後，再照 id |
 

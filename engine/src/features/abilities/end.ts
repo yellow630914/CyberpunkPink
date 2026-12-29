@@ -6,6 +6,7 @@ import { clone, effectCtx, modeOf } from '../../core'
 import { FAVORS } from './format'
 import { abilitiesOf } from './learn'
 import type { AbilityEntry, AbilityState } from './types'
+import { isDoor } from './door'
 import { commissionKeyOf, favorCountOf, favorPool } from './use'
 import { broughtPrep } from './unitdata'
 import { walletActor, walletOf } from './wallet'
@@ -67,9 +68,11 @@ export function endChanges(state: GameState, battle: BattleState, k?: Pick<Battl
     if (used.some(([id, n]) => old[id] !== n)) next = { ...next, commission: { ...mine.commission, [key]: { ...old, ...Object.fromEntries(used) } } }
     const brought = layer === 'meat' ? broughtPrep(u) : layer === 'net' && k?.content ? broughtPrep(u).filter((id) => k.content!.get<AbilityEntry>('ability', id)?.prep?.net) : []
     if (brought.length && mine.prepared?.length) {
+      // 後門只給委託的內海段：不在委託裡的內海戰鬥（自己去挖、任務線的單場）不把它綁走（v0.1.9 H1）
+      const alone = battle.origin.ext?.commission === undefined
       const prepared = mine.prepared
         .filter((p) => !(p.scope === 'next_battle' && brought.includes(p.id)))
-        .map((p) => (p.scope === 'commission' && p.key === undefined && brought.includes(p.id) ? { ...p, key } : p))
+        .map((p) => (p.scope === 'commission' && p.key === undefined && brought.includes(p.id) && !(alone && k?.content && isDoor(k as BattleKernel, p)) ? { ...p, key } : p))
       next = { ...next, prepared }
     }
     if (next !== mine) changes.push({ op: 'actor.ext', id: u.actor, key: 'abilities', value: next })
