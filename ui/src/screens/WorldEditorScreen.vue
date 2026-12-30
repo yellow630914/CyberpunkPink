@@ -9,6 +9,7 @@ import FormHints from '../components/editor/FormHints.vue'
 import KindPicker from '../components/editor/KindPicker.vue'
 import EntryActions from '../components/editor/EntryActions.vue'
 import EntryList from '../components/editor/EntryList.vue'
+import GroupConfirm from '../components/editor/GroupConfirm.vue'
 import UnsavedConfirm from '../components/editor/UnsavedConfirm.vue'
 import CheckPanel from '../components/editor/CheckPanel.vue'
 import UsagePanel from '../components/editor/UsagePanel.vue'
@@ -170,6 +171,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey, true); wind
       <Tabs v-if="ed.top === 'content'" v-model="pane" class="only-m" :tabs="panes" data-panes />
     </header>
     <UnsavedConfirm host />
+    <GroupConfirm />
 
     <template v-if="ed.top === 'content'">
         <div class="cols" :class="{ noside: !sideOn }" :data-pane="pane">

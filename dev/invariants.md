@@ -6646,3 +6646,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5169 | 線索指的委託接下了、做完了，或系列收掉了，線索不算過期 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
 | 5170 | 直播目標只挑這一件委託給得出來的 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
 | 5171 | 委託的內海面說甲板與武器構裝哪裡買得到 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
+| 5172 | 在編輯器裡加、複製任務點，新的一步預設等上一步做完（上一步每一種做完的結果都立同一個旗標）；拿掉、換順序時先後跟著改；分岔與玩家自己寫的條件一字不動。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5173 | 編輯器裡從新的一條加到三步的任務，不用填任何條件就能進遊戲，一步一步開放、走到完成；中間那一步失敗也走得完。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5174 | 編輯器裡改任務的分組，代號的前綴跟著換；這條任務自動取的旗標、包裡用到它的地方一起換，玩家自己取的名字不動。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5175 | 自動取名的接續旗標沒人讀時不提醒；玩家自己取的照舊提醒。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5176 | 表單上接續用的條件寫「做完『哪一步』」，不露旗標名；存的照舊是旗標 | v0.1.9 H9 | `ui/tests/editor/fix-v019-h9-steps.test.ts` |

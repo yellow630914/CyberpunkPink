@@ -1,4 +1,5 @@
 import type { ContentEntry, FormField } from '@engine/src'
+import { stepFlagNames } from '@engine/src'
 import { recOf } from './formShow'
 
 /** 一格寫的是「別處自己取的編號」時，那裡有哪些、叫什麼（v0.1.9 E2d；原本只有街區的設施）。不是這種格子回 null。只整理名字，不判斷寫得對不對。 */
@@ -24,6 +25,8 @@ export function withLocalNames(fields: readonly FormField[], v: unknown, kind: s
 export function localRefs(f: FormField, parent: Record<string, unknown>, kind: string, draft: unknown, entryOf: EntryOf): LocalRef[] | null {
   // 系列：分段裡列的是這個系列的成員
   if (kind === 'series' && f.key === 'members' && f.widget === 'tags') return (Array.isArray(recOf(draft).members) ? (recOf(draft).members as unknown[]) : []).map(recOf).filter((m) => m.id).map((m) => { const id = String(m.id); return { id, name: entryName(entryOf([String(m.type)], id)) || id } })
+  // 任務：接續用的旗標寫「做完『哪一步』」（v0.1.9 H9）
+  if (kind === 'quest' && ['flags', 'flags_any', 'flags_none', 'set_flags'].includes(f.key)) { const steps = stepFlagNames(recOf(draft).nodes); return steps.length ? steps : null }
   const text = f.widget === 'text' || f.widget === 'ref'
   if (!text) return null
   // 設施寫的是那個街區裡的編號（F1）

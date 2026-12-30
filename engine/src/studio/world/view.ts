@@ -130,7 +130,7 @@ export function takenIds(view: WorldView, kind: string): Set<string> {
 
 /** 編輯器按「新增」（v0.1.9 E1）。 */
 export interface NewEntryOptions {
-  /** 給了就照它取代號：`<前綴><tag>`，不用 `<prefix>new` 或範例的代號。前綴是欄位表的 prefix，沒有就試 `<種類>_`、範例代號的前綴；已經有了就接 `_2` */
+  /** 給了就照它取代號：`<前綴><tag>`，不用 `<prefix>new` 或範例的代號。前綴是欄位表的 prefix，沒有就試 `<種類>_`、範例代號的前綴（任務線只用範例的）；已經有了就接 `_2` */
   tag?: string
 }
 
@@ -152,13 +152,16 @@ export function newEntry(table: FieldTable, taken: ReadonlySet<string> = new Set
   const blank = blankEntry(table)
   const base = typeof blank.id === 'string' ? blank.id : 'new'
   if (o.tag !== undefined) {
-    const example = /^[a-z0-9]+_/.exec(base)?.[0] ?? ''
-    const heads = table['x-cpp']?.prefix !== undefined ? [table['x-cpp'].prefix] : [`${table.kind}_`, example]
+    const example = /^[a-z0-9]+_/.exec(table.kind === 'quest' ? String(table.examples?.[0]?.id) : base)?.[0] ?? ''
+    // 任務線的前綴要登記過才進得了遊戲（story_rule.prefixes），用範例那一個
+    const heads = table['x-cpp']?.prefix !== undefined ? [table['x-cpp'].prefix] : table.kind === 'quest' ? [example] : [`${table.kind}_`, example]
     const head = heads.find((h) => idFits(table, `${h}${o.tag}`))
     const nameKey = nameKeyOf(table)
     const out: Record<string, unknown> = { ...blank, id: uniqueId(head === undefined ? base : `${head}${o.tag}`, taken, (x) => idFits(table, x)) }
     for (const [key, v] of Object.entries(out)) if (typeof v === 'string' && ownWords(table, key, nameKey)) out[key] = ''
     if (nameKey !== undefined && out[nameKey] === undefined) out[nameKey] = ''
+    // 線的種類要和前綴對得上
+    if (table.kind === 'quest') out.line = table.examples?.[0]?.line
     return out
   }
   const id = uniqueId(base, taken, (x) => idFits(table, x))

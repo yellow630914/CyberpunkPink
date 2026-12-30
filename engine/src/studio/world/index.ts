@@ -3,6 +3,9 @@
 // 全部是純函式；欄位表與功能表由呼叫端放進 WorldContext（studio 不 import 功能、不讀 engine/data）。
 export type { EntryRef, EntryStatus, ProblemSource, WorldContext, WorldEntry, WorldLayer, WorldPackInfo, WorldProblem, WorldView } from './types'
 export { keepEnding } from './questEnd'
+export { questPrefixes, regroupInPack, regroupQuest, renameQuest, replaceQuest } from './questGroup'
+export type { QuestPrefix } from './questGroup'
+export { changeSteps, editStep, stepFlag, stepFlagNames } from './questSteps'
 export {
   buildView, copyEntry, copyId, dropEntry, emptyPack, entriesOf, findEntry, kindsOfPack, nameKeyOf, newEntry, putEntry, removeFromPack, renameQuestFlags, replacePack, takenIds, titleKeyOf, titleOf, uniqueId, winnerOf, withEntry,
 } from './view'
