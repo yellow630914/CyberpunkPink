@@ -13,7 +13,7 @@ import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
 import { segmentOf, toMinutes } from '../../core/util/time'
 import { LOG_CONTEXT_KEEP } from '../../core/state/archive'
-import { battlePlaceOf, runPlaceOf, runProgressOf } from '../../features/commission'
+import { battlePlaceOf, runEscortOf, runPlaceOf, runProgressOf } from '../../features/commission'
 import { cyberLive, viewPiece } from '../../features/cyberware'
 import type { Base } from '../../features/home'
 import { basesHere, furnDef, insideOf, readHome } from '../../features/home'
@@ -278,6 +278,20 @@ export function hereRunProgressRow(k: Kernel, s: GameState): string | undefined 
   }
 }
 
+/**
+ * `here` 的同行那一行（v0.1.9 H12）：護送委託裡，要護送的人（貨）跟著隊伍一起走的時候寫「同行：…」，守在原地的最後一段寫「在場：…」。
+ * 他不是隊友也不是格子上的人，「隊伍」「身邊」都列不到。那個人本來就在隊上時不重複；沒有護送、還沒出發、已經交出去沒有這一行。
+ */
+export function hereEscortRow(s: GameState): string | undefined {
+  try {
+    const e = runEscortOf(s)
+    if (!e || s.party.some((id) => s.actors[id]?.name === e.who)) return undefined
+    return e.how === 'with' ? `同行：${e.who}（要護送的，跟著你一起走）` : `在場：${e.who}（要護送的）`
+  } catch {
+    return undefined
+  }
+}
+
 /** 一個人的一行：id：名字（關係；現在的狀況）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
 function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly ActorId[], how?: string): string | null {
   const a = state.actors[id]
@@ -296,6 +310,7 @@ function personLine(k: Kernel, state: GameState, id: ActorId, outside?: readonly
  *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
  *               人在現實面的副本裡時「在：」與物價換成「委託現場：」一行（人在哪一張圖）
  *               在自己的住處時多屋裡的家具、站在住處那一格還沒進門時多一行；有車時多「你的車：」一行（種類）；都不在網內與副本裡才有（車只看網內）
+ *               護送委託出發之後，要護送的人一行「同行：」（守在原地的最後一段是「在場：」；H12）
  *               副本進行中時另有「委託進度：」一行（0la-B）：共幾段與段名、現在第幾段與目標、做完與後面還剩的段名
  *   continuity  上一段正文的結尾（最多 300 字，從完整的句子開始）、之後沒寫成正文的紀錄（一份一行，連著相同的併成「（×N）」，不帶每週結算）；
  *               截筆數與字數時留最近的，寫出來照發生的順序（arrange）。寫一份已經提交的報告時只到它之前（TaskPrompt.at）
@@ -353,8 +368,10 @@ export function registerBuiltinData(k: Kernel): void {
       const price = net.places.length > 0 || run ? undefined : herePriceRow(k, s)
       // 委託進度（0la-B）：哪個面都有（在網內也列）
       const progress = hereRunProgressRow(k, s)
+      // 要護送的人（H12）：主角在網內時不列（他的身體在現實）
+      const escort = net.places.length > 0 ? undefined : hereEscortRow(s)
       const msg = msgRow(k, s, q.line?.msg)
-      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(car ? [car] : []), ...(msg ? [msg] : []), ...(past?.crowd === false ? [] : nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q), who: q.who, arranged: arrangedFor(k, s, q), ...(q.line?.msg ? { msg: q.line.msg } : {}) })).map((n) => `${NEAR_HEAD}${n}`)]
+      return [...(time ? [time] : []), ...home, ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where && !run ? [`在：${where}${names ? `（${names}）` : ''}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...(escort ? [escort] : []), ...(car ? [car] : []), ...(msg ? [msg] : []), ...(past?.crowd === false ? [] : nearbyRows(k, s, { adult: q.adult, listed: genderWho(k, s, q), who: q.who, arranged: arrangedFor(k, s, q), ...(q.line?.msg ? { msg: q.line.msg } : {}) })).map((n) => `${NEAR_HEAD}${n}`)]
     },
     // 身邊的人不佔上面那幾行的名額（v0.1.7 B4：固定的行一多，身邊就被截掉）；自己最多 BYSTANDERS_MAX 位，這一次涉及的人在前
     free: (row) => row.startsWith(NEAR_HEAD) || row.startsWith(MSG_HEAD),

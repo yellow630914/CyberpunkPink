@@ -146,6 +146,8 @@ class Run {
   noXp = false
   /** 這一步不另外給任務點寫的、這些勢力增加的敵對值（內嵌的委託自己加的比較多；同一件事只算一份、取大的，v0.1.8 G2） */
   noHostility: ReadonlySet<string> = new Set()
+  /** 正在結算的任務點約在這裡的人（targetIds）：歷練點那一行不寫他們「沒有同行」（效果 xp 的 here；v0.1.9 H12） */
+  here: string[] = []
   constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
@@ -187,7 +189,7 @@ class Run {
     if (Object.keys(o.counters).length > 0) this.apply(counterChanges(k, this.work, o.counters, source))
     // 任務點結果裡的 dress：沒寫 until 是這個任務點結束，並帶 quest、node（DATA 14.4）
     const list: Effect[] = clone(o.effects).map((e) => (at ? dressAt(e, at) : e))
-    if (o.xp > 0 && !this.noXp && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
+    if (o.xp > 0 && !this.noXp && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp, ...(this.here.length > 0 ? { here: [...this.here] } : {}) })
     for (const kind of ['feed', 'later'] as const) if (k.effects.has(kind)) list.push(...o[kind].map((x) => ({ kind, ...clone(x) }) as Effect))
     this.effects(list)
   }
@@ -430,6 +432,8 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   // always 的場景、檢定失敗又沒寫 fail（0bs）：這一步只寫了一份結果（success），失敗照樣結算它（旗標、extra、complete 一樣給，線才走得下去）；失敗的程度在 quest.roll 那一拍
   if (branch === 'fail' && !out && failSettles(k, run.work, l, opt)) out = holder.success
   const qid = l.entry.id
+  // 委託交回的結算不算：人在委託那一趟，不在約的地方（同 questHere）
+  run.here = windowOf(run.start)?.launched === 'commission' ? [] : targetIds(k, run.work, l, opt)
   // 傳奇終幕（M6-legend）：做完的那一版（進入時記的 picked）的 ending 就是結局；節點自己寫的 success 照樣先結算
   const variant = branch === 'success' && !opt && l.c.variants ? settledVariant(k, run.work, l) : null
   if (variant?.ending) out = { ...(out ?? emptyOutcome()), complete: variant.ending }

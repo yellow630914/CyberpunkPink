@@ -297,14 +297,50 @@ export function askedQty(text: string | undefined, name: string): number | undef
   return n !== undefined && n >= 1 ? n : undefined
 }
 
+/** 判定寫的字（理由與轉折）與成功程度（reconcileSpend 對件數與總額用）。 */
+export interface JudgedText { text: string; degree: string }
+
+const NUM = '\\d[\\d,]*|[零〇一二兩两三四五六七八九十百千萬万]+'
+/** 一段字裡寫出來的數字，後面接著 unit 的（「一瓶五塊，共十五塊」的錢是 5、15，件數是 1）。 */
+const numbersBefore = (text: string, unit: string): number[] =>
+  [...text.matchAll(new RegExp(`(${NUM})\\s*(?:${unit})`, 'g'))].flatMap((m) => numberOf(m[1]!.replace(/,/g, '')) ?? [])
+const MONEY_UNIT = '塊|块|元|圓|C\\$'
+/** 不收「個」：多半是在講人（「三個人」）。 */
+const COUNT_UNIT = '罐|瓶|杯|份|碗|盒|包|支|根|顆|颗|粒|串|片|張|张|件|條|条|本|袋'
+
+/**
+ * 付得比拿到的多，字裡對不對得上（reconcileSpend；H12）。對得上的只有：
+ *   - 玩家的話寫了要買幾個，照標價加起來正好是這個數字（沒買成的時候不看玩家要幾個）；
+ *   - 只有一種東西、付款是標價的整數倍，判定寫了那個件數（玩家自己寫了別的件數時不算：多出來的是白撿的）；
+ *   - 只有一種東西，字裡寫了這個總額，也寫了單價或件數。只寫總額不算：同一杯咖啡判定每次寫的價錢都不一樣。
+ */
+function paidMatches(paid: number, gained: ReadonlyArray<{ id: string; qty: number }>, goods: readonly RewardGood[], playerText: string | undefined, judged: JudgedText | undefined): boolean {
+  const said = judged && (judged.degree === 'fail' || judged.degree === 'fumble') ? undefined : playerText
+  const priced = goods.filter((g) => g.price !== undefined)
+  const got = (id: string): number => gained.reduce((n, e) => (e.id === id ? n + e.qty : n), 0)
+  const sum = (list: readonly RewardGood[]): number => list.reduce((n, g) => n + (askedQty(said, g.name) ?? got(g.id)) * g.price!, 0)
+  if (said !== undefined && (sum(priced) === paid || sum(priced.filter((g) => got(g.id) > 0)) === paid)) return true
+  const only = priced.filter((g) => got(g.id) > 0)
+  if (only.length !== 1 || paid % only[0]!.price! !== 0) return false
+  const { name, price } = only[0]!
+  const n = paid / price!
+  const asked = askedQty(playerText, name)
+  if ((asked === undefined || asked === n) && askedQty(judged?.text, name) === n) return true
+  const text = `${judged?.text ?? ''}\n${said ?? ''}`
+  const money = numbersBefore(text, MONEY_UNIT)
+  return money.includes(paid) && (money.includes(price!) || numbersBefore(text, COUNT_UNIT).includes(n))
+}
+
 /**
  * 付的錢照標價（0gk；0fp 重驗：同一件東西扣 2、15、3 不一）：AI 交的結果裡，拿到的東西（item 正的 qty）每一件都在 <goods> 裡有標價、而且只有一筆付款
  * （cash 或 cred 的負數）時，付款的金額換成標價 × 件數。其他情況（有東西沒標價、有好幾筆付款、沒有付款、沒有東西）原樣不動：
  * 不替沒付錢的東西加付款（拿到不一定是買的），也不猜多筆付款的分法。回傳新的陣列（不改 items）。
  * 件數（待修 0hn；汽水大成功多掉一罐，判定寫白撿、卻收兩罐的錢）：給了 playerText 時，玩家的話寫了要買幾個（askedQty）的東西，
  * 付錢的件數最多算到那個數字；多拿到的是白撿的，結果寫「付 5、拿到 2 罐」，正文照寫。
+ * 付得比拿到的多（v0.1.9 H12；三瓶汽水請小麥和雷喝，背包只多攤販請的那一瓶，15 卻改成 5）：買來當場分掉、吃掉的不會進背包。
+ * 付款是標價的整數倍，而且玩家的話或判定裡對得上件數或總額（paidMatches）時，照 AI 交的，不換。
  */
-export function reconcileSpend(items: readonly unknown[], goods: readonly RewardGood[], playerText?: string): unknown[] {
+export function reconcileSpend(items: readonly unknown[], goods: readonly RewardGood[], playerText?: string, judged?: JudgedText): unknown[] {
   const price = new Map(goods.filter((g) => g.price !== undefined).map((g) => [g.id, g.price as number]))
   const nameOf = new Map(goods.map((g) => [g.id, g.name]))
   if (price.size === 0) return [...items]
@@ -318,6 +354,8 @@ export function reconcileSpend(items: readonly unknown[], goods: readonly Reward
     return n + price.get(e.id as string)! * qty
   }, 0)
   if (!Number.isSafeInteger(total) || total <= 0 || pays[0]!.amount === -total) return [...items]
+  const paid = -(pays[0]!.amount as number)
+  if (paid > total && paidMatches(paid, gained as Array<{ id: string; qty: number }>, goods, playerText, judged)) return [...items]
   return items.map((e) => (e === pays[0] ? { ...pays[0], amount: -total } : e))
 }
 

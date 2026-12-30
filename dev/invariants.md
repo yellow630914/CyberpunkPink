@@ -6657,3 +6657,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5180 | 預備的紀錄和「現在準備好的」是同一句 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.test.ts` |
 | 5181 | 平常只有冠冕區的站會掃（強度 2）；有臨檢時別區的站是 1、四十二番街照樣不掃 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.pack.test.ts` |
 | 5182 | 帶傷走路倒下的事件，開場不寫醒來、過了一晚 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.pack.test.ts` |
+| 5183 | 付的錢對得上件數或總額時照 AI 交的 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5184 | 護送委託出發之後，<here> 寫要護送的人同行 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5185 | 約在這裡的人不寫「沒有同行」 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5186 | 判定卡的數字、難度與成敗是同一次 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5187 | 右欄收著時按鈕寫「檢查」，按了打開右欄、停在檢查那一頁；右欄開著時按鈕寫「收起右欄」，不會再有一顆寫「檢查」、按了卻把檢查收掉的按鈕。 | v0.1.9 H12 | `ui/tests/editor/fix-v019-h12-side.test.ts` |

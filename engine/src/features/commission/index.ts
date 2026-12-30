@@ -73,7 +73,7 @@ export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, T
 export type { PreviewView } from './preview'
 export { advanceOf, balanceOf, previewPayOf, questBonusOf, questNoteOf, questPayOf, questRepOf } from './pay'
 export type { QuestPay } from './pay'
-export { battlePlaceOf, runPlaceOf, runProgressOf, reportWhere as commissionWhere } from './place'
+export { battlePlaceOf, runPlaceOf, runEscortOf, runProgressOf, reportWhere as commissionWhere } from './place'
 export type { RunProgress } from './place'
 export type { RunPlace } from './place'
 export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'

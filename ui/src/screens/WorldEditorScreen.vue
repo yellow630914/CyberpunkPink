@@ -67,7 +67,12 @@ watch(() => ed.designOpen || ed.seriesOpen, o => { if (o) pane.value = 'edit' })
 const side = ref(readShownAll('editorSide'))
 const drafting = computed(() => ed.designOpen || ed.seriesOpen)
 const sideOn = computed(() => side.value && !drafting.value)
-function flipSide(): void { side.value = !side.value; writeShownAll('editorSide', side.value) }
+/** 收著時按「檢查」：打開、停在檢查那一頁；開著時按「收起右欄」（v0.1.9 H12：兩種都寫「檢查」時，右欄本來就開著的按下去反而把檢查收掉） */
+function flipSide(): void {
+  side.value = !side.value
+  if (side.value) ed.rightTab = 'check'
+  writeShownAll('editorSide', side.value)
+}
 watch(() => ed.opened, () => { side.value = readShownAll('editorSide') || ed.selfCounts.errors > 0 || ed.sel?.kind === 'series' }, { immediate: true })
 
 const formBox = ref<HTMLElement | null>(null)
@@ -188,7 +193,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey, true); wind
                 <button v-if="ed.sel.kind === 'quest' && ed.sel.id === ed.designPlaced?.id" type="button" class="btn sm" data-to-design @click="ed.designOpen = true">起草的稿</button>
                 <Tabs :model-value="ed.mode" :tabs="modeTabs" @update:model-value="ed.mode = $event as 'form' | 'json'" @blocked="onBlocked" />
                 <button v-if="ed.showAll && showForm" type="button" class="btn sm" title="收起少用的欄位、代號與小標籤" data-show-common @click="ed.setShowAll(false)">只看常用</button>
-                <button type="button" class="btn sm hide-m" :class="{ pri: sideOn }" :aria-expanded="sideOn" title="檢查、用在哪、差異" data-side-toggle @click="flipSide">檢查<i v-if="!sideOn && ed.selfCounts.errors" class="rdot" role="img" aria-label="有錯" /></button>
+                <button type="button" class="btn sm hide-m" :aria-expanded="sideOn" title="檢查、用在哪、差異" data-side-toggle @click="flipSide">{{ sideOn ? '收起右欄' : '檢查' }}<i v-if="!sideOn && ed.selfCounts.errors" class="rdot" role="img" aria-label="有錯" /></button>
               </div>
               <p v-if="!ed.canEdit" class="note" data-readonly>{{ ed.table ? '這一種只能看，不能改。' : '這一種還沒有欄位表（之後），只給 JSON 檢視。' }}</p>
               <div ref="formBox" class="body" @input="ed.typing = true" @change="ed.typing = false">

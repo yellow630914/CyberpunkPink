@@ -8,7 +8,7 @@
 // 這裡只放形狀與純函式；Game 管登錄表（liveTexts、judging）。
 
 import { stripThinking } from './ai/think'
-import type { GameState } from '../core/types'
+import type { CheckRoll, GameState } from '../core/types'
 import type { Kernel } from '../core/kernel'
 import type { ActionPending, DegreeOutcome } from '../core/action/action'
 import { degreeOutcomes } from '../core/action/action'
@@ -68,7 +68,7 @@ export interface JudgingCheck {
   /** 參考 DC（判定可以在 ±3 之內調；判定完之前看的是它） */
   refDc: number
   parts: Array<{ label: string; value: number }>
-  /** 照骰子算的成功程度（白話）；判定完之後是判定給的 */
+  /** 照骰子算的成功程度（白話）；判定完之後數字、DC、加值與它都是判定定案的那一擲 */
   degree: string
   rerolls: number
   /** 每一種成功程度大概會怎樣（degreeOutcomes；只是參考） */
@@ -105,12 +105,15 @@ function pendingOf(run: ChainRun): ActionPending | undefined {
   return isRecord(p) && isRecord(p.roll) && isRecord(p.input) && typeof p.refDc === 'number' ? (p as unknown as ActionPending) : undefined
 }
 
-/** 判定交的成功程度（judge、judge_by_rules 的結果；沒有就是 undefined）。 */
-function judgedDegree(run: ChainRun): string | undefined {
+/**
+ * 判定定案的那一擲（judge、judge_by_rules 的結果；還沒判定就沒有）：判定可以換屬性、基本功與難度，程式用同一顆骰重算（sanitizeJudgment）。
+ * 判定卡的數字、難度與成功程度都要出自同一份（v0.1.9 H12：數字是先擲的智識 12 對 DC 13，成敗卻是判定的「成功」）。
+ */
+function judgedRoll(run: ChainRun): CheckRoll | undefined {
   for (const id of ['judge', 'judge_by_rules']) {
-    const j = run.draft[id] as { judgment?: { degree?: string } } | undefined
-    const d = j?.judgment?.degree
-    if (typeof d === 'string' && Object.hasOwn(DEGREE_NAME, d)) return DEGREE_NAME[d as keyof typeof DEGREE_NAME]
+    const j = run.draft[id] as { judgment?: { roll?: CheckRoll } } | undefined
+    const r = j?.judgment?.roll
+    if (isRecord(r) && Object.hasOwn(DEGREE_NAME, String(r.degree))) return r as unknown as CheckRoll
   }
   return undefined
 }
@@ -142,10 +145,11 @@ export function judgingOf(k: Kernel, state: GameState, run: ChainRun, label: str
       outcomes = degreeOutcomes(k, state, pending)
       cache?.set(key, outcomes)
     }
+    const roll = judgedRoll(run) ?? pending.roll
     view.check = {
-      natural: pending.roll.natural, total: pending.roll.total, dc: pending.roll.dc, refDc: pending.refDc,
-      parts: pending.roll.parts.map((p) => ({ label: p.label, value: p.value })),
-      degree: judgedDegree(run) ?? DEGREE_NAME[pending.roll.degree], rerolls: pending.reroll, outcomes,
+      natural: roll.natural, total: roll.total, dc: roll.dc, refDc: pending.refDc,
+      parts: roll.parts.map((p) => ({ label: p.label, value: p.value })),
+      degree: DEGREE_NAME[roll.degree], rerolls: pending.reroll, outcomes,
     }
   }
   if (run.status === 'running' && running) {
