@@ -6651,3 +6651,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5174 | 編輯器裡改任務的分組，代號的前綴跟著換；這條任務自動取的旗標、包裡用到它的地方一起換，玩家自己取的名字不動。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
 | 5175 | 自動取名的接續旗標沒人讀時不提醒；玩家自己取的照舊提醒。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
 | 5176 | 表單上接續用的條件寫「做完『哪一步』」，不露旗標名；存的照舊是旗標 | v0.1.9 H9 | `ui/tests/editor/fix-v019-h9-steps.test.ts` |
+| 5177 | 內海的自動戰鬥看追蹤度（COMBAT_SYSTEM 第 10 節「自動戰鬥」）。 | v0.1.9 H10 | `engine/tests/features/fix-v019-h10.test.ts` |
+| 5178 | 自動戰鬥中畫面重建（按「← 主畫面」被帶回戰鬥頁、現實與內海兩個網址互換），還是同一場就接著自動； | v0.1.9 H10 | `ui/tests/battle/fix-v019-h10-auto-page.test.ts` |
+| 5179 | 掃橋的「用假身分」寫出蓋不掉的代價 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.test.ts` |
+| 5180 | 預備的紀錄和「現在準備好的」是同一句 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.test.ts` |
+| 5181 | 平常只有冠冕區的站會掃（強度 2）；有臨檢時別區的站是 1、四十二番街照樣不掃 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.pack.test.ts` |
+| 5182 | 帶傷走路倒下的事件，開場不寫醒來、過了一晚 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.pack.test.ts` |

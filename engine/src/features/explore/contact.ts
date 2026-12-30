@@ -32,8 +32,8 @@ export interface ContactView {
   zone: string | null
   /** 怎麼發現的一句 */
   found: string
-  /** 誰先手 */
-  first: 'foe' | 'ally'
+  /** 誰佔先機（開戰時先攻擲兩顆取高的那一方）；沒有人佔是 null */
+  first: 'foe' | 'ally' | null
   /** 增援會多幾個（警戒 ≥ 60 而且還沒加過；沒有是 0） */
   reinforce: number
   choices: ContactChoice[]
@@ -121,7 +121,7 @@ export function contactView(k: GridKernel, state: GameState): ContactView | null
     by: contact.by,
     zone,
     found: foundText(contact.how, asked, name, zone),
-    first: firstOf(contact.how),
+    first: firstOf(contact.how, ext.edge),
     reinforce: reinforceOf(k, state, here.at.map, ext).length,
     choices: choiceIds(contact.how, asked).map((id) => ({
       id, label: choiceLabel(id, contact.how),
@@ -144,7 +144,7 @@ const draftOf = (state: GameState, action: string, changes: Change[], result: st
 type Edge = 'ally' | 'foe' | undefined
 
 /**
- * 開這一組的一場戰鬥（foes 全部；遭遇點照觸發的那個成員所在區塊的）。seen 帶 pre.spotted（ext.edge 照舊）；near、ask、direct 是我方先機；slip 沒過是對方先手。
+ * 開這一組的一場戰鬥（foes 全部；遭遇點照觸發的那個成員所在區塊的）。seen 帶 pre.spotted（ext.edge 照舊）；near、ask、direct 是我方先機；slip 沒過是對方先機。
  * 回傳要提交的 launch 與用掉增援之後的 ext（這一步已經去掉遭遇卡）。
  */
 function battleLaunch(k: GridKernel, state: GameState, f: Found, group: Group, unit: Unit, ext: Ext, edge: Edge, spotted: boolean): { launch: NonNullable<ReportDraft['launch']>; ext: Ext } {
@@ -213,9 +213,9 @@ export function contactAct(k: GridKernel, state: GameState, choice: string): Rep
 
   switch (id) {
     case 'engage': {
-      const edge: Edge = contact.how === 'seen' ? (ext.edge === 'ally' || ext.edge === 'foe' ? ext.edge : undefined) : 'ally'
+      const edge: Edge = firstOf(contact.how, ext.edge) ?? undefined
       const b = battleLaunch(k, state, f, group, unit, clean, edge, contact.how === 'seen')
-      return draftOf(state, 'grid.contact', [extChange(map, b.ext)], 'engaged', contact.how === 'seen' ? `${name}發現了你，開戰。` : `你先對${name}動手，開戰。`, [], b.launch)
+      return draftOf(state, 'grid.contact', [extChange(map, b.ext)], 'engaged', contact.how === 'seen' ? `${name}發現了你，開戰。` : `你對${name}動手，開戰。`, [], b.launch)
     }
     case 'slip': {
       const dc = dcBase(ext)
@@ -226,7 +226,7 @@ export function contactAct(k: GridKernel, state: GameState, choice: string): Rep
         return draftOf(state, 'grid.contact', [rng, extChange(map, { ...clean, slipped })], 'slipped', `全隊潛行，從${name}旁邊溜過去了。`, t.beats)
       }
       const b = battleLaunch(k, state, f, group, unit, clean, 'foe', false)
-      return draftOf(state, 'grid.contact', [rng, extChange(map, b.ext)], 'engaged', `潛行沒過，${name}先動手了。`, t.beats, b.launch)
+      return draftOf(state, 'grid.contact', [rng, extChange(map, b.ext)], 'engaged', `潛行沒過，${name}佔了先機。`, t.beats, b.launch)
     }
     case 'pass': {
       const waved = [...strList(clean.waved).filter((x) => x !== contact.by), contact.by]

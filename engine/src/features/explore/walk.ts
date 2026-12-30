@@ -179,7 +179,7 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
   const stealth = w.ext.stealth === true
   const cover = w.ext.cover === 'talk' ? 'talk' : 'stealth'
 
-  /** 跳遭遇卡：寫 ext.contact、停下，日誌寫標題、怎麼發現的、誰先手。 */
+  /** 跳遭遇卡：寫 ext.contact、停下，日誌寫標題、怎麼發現的、誰佔先機。 */
   const card = (u: Unit, how: Contact['how'], seen = false): GridEffect => {
     flushCam()
     const prev = w.prev
@@ -187,7 +187,7 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
     const contact: Contact = { group: u.group.id, by: u.marker.id, how, at: [u.at[0], u.at[1]], ...(back ? { back: [back[0], back[1]] as [number, number] } : {}), ...(seen ? { seen: true as const } : {}) }
     w.ext = { ...w.ext, contact }
     extDirty = true
-    lines.push(cardLine(how, false, groupName(u.group, u.marker), zoneName(sheet, sheet.zoneAt(u.at[0], u.at[1]))))
+    lines.push(cardLine(how, false, groupName(u.group, u.marker), zoneName(sheet, sheet.zoneAt(u.at[0], u.at[1])), w.ext.edge))
     return { changes: flush(), stop: true, line: lines.join('') }
   }
 

@@ -282,6 +282,12 @@ function eventText(k: Kernel, p: ScanPlan): string {
  * 事件的選項與 scanView 的選項共用這一句。各項依序：沒收違禁品、義體鎖住、義體罰金、沉溺記一筆、敵對值上升；沒有就不寫。
  */
 function proceedText(p: ScanPlan): string {
+  const parts = costsOf(p)
+  return parts.length === 0 ? '照常過' : `照常過（${parts.join('、')}）`
+}
+
+/** 照常過與用假身分都躲不掉的代價（itemsStep 的規則）：假身分只蓋身分，蓋不掉身上的東西、義體與沉溺。 */
+function costsOf(p: ScanPlan): string[] {
   const parts: string[] = []
   if (p.found.some((c) => c.seized)) parts.push('沒收違禁品')
   const person = p.person
@@ -292,13 +298,34 @@ function proceedText(p: ScanPlan): string {
   }
   const up = p.found.some((c) => c.seized) || (person?.hostility ?? 0) > 0
   if (p.setup.faction && up) parts.push('敵對值上升')
-  return parts.length === 0 ? '照常過' : `照常過（${parts.join('、')}）`
+  return parts
 }
+
+/**
+ * 「用假身分」的選項字（v0.1.9 H11）：有躲不掉的代價就照寫（和「照常過」同一份），一次性的寫用一次就沒了。
+ * 事件的選項與 scanView 的選項共用這一句。走不通的只寫名字，原因在鎖住的那一句。
+ */
+function fakeText(p: ScanPlan, locked: boolean, canRoll: boolean): string {
+  const f = p.fake
+  if (f.kind === 'none') return ''
+  const parts: string[] = []
+  if (!locked && f.kind !== 'low' && (f.kind === 'auto' || canRoll)) {
+    const costs = costsOf(p)
+    if (f.kind === 'roll') parts.push(`要擲表演，難度 ${f.dc}`)
+    if (costs.length > 0) parts.push(`蓋得過身分，照樣${costs.join('、')}`)
+    else if (f.kind === 'auto') parts.push('等級夠，直接過')
+    if (f.id.grade === 1) parts.push('用一次就沒了')
+  }
+  return `用假身分（${f.id.name}）${parts.length > 0 ? `：${parts.join('；')}` : ''}。`
+}
+
+/** 擲得了表演嗎（內容沒有登記基本功時當成可以）。 */
+const canRollFake = (k: Pick<Kernel, 'content'>): boolean => k.content.list('skill').length === 0 || k.content.has('skill', FAKE_SKILL)
 
 /** 內嵌的事件：照常過、用假身分（身上有才列）、掉頭。能不能選照 scan_option 條件（讀 state.ext.security_scan），原因寫在 show_locked。 */
 function buildEvent(k: Kernel, p: ScanPlan): Record<string, unknown> {
   const lock = lockOf(k, p)
-  const canRoll = k.content.list('skill').length === 0 || k.content.has('skill', FAKE_SKILL)
+  const canRoll = canRollFake(k)
   const options: Array<Record<string, unknown>> = [{
     id: OPTION_PROCEED, need: { kind: 'scan_option', option: OPTION_PROCEED }, show_locked: lock.proceed ?? '現在不能這樣過。',
     text: proceedText(p),
@@ -310,7 +337,7 @@ function buildEvent(k: Kernel, p: ScanPlan): Record<string, unknown> {
     const usable = f.kind === 'auto' || (f.kind === 'roll' && canRoll)
     options.push({
       id: OPTION_FAKE, need: { kind: 'scan_option', option: OPTION_FAKE }, show_locked: lock.fake ?? (usable ? '現在不能這樣過。' : `你擲不了${FAKE_SKILL}，這個假身分用不上。`),
-      text: `用假身分（${f.id.name}）${rolls ? `，要擲表演，難度 ${f.dc}` : f.kind === 'auto' ? '，等級夠，直接過' : ''}。`,
+      text: fakeText(p, lock.fake !== null, canRoll),
       ...(rolls ? { check: [FAKE_SKILL, k.content.get<ContentEntry & { attr?: string }>('skill', FAKE_SKILL)?.attr ?? FAKE_ATTR, f.dc], outcomes: { success: [], fail: [] } } : { outcomes: { any: [] } }),
     })
   }
@@ -479,11 +506,16 @@ export function scanView(k: Kernel, state: GameState): ScanView | null {
     : p.wanted ? { id: 'hostility', name: '敵對值', state: 'attention', note: `${fname}通緝著你（${p.hostility}），它的檢查哨一律攔你。` }
     : p.recorded ? { id: 'hostility', name: '敵對值', state: 'attention', note: `${fname}對你的敵對值是 ${p.hostility}（${p.tier!.name}）：它的人認得你，用假身分的檢定難度 +${p.rules.fake_recorded_bonus}。` }
     : { id: 'hostility', name: '敵對值', state: 'pass', note: `${fname}對你的敵對值是 ${p.hostility}，沒有認出你。` }
+  // 有躲不掉的代價時不標「過」：這一步過了，身上的東西照樣算（v0.1.9 H11）
+  const costly = costsOf(p).length > 0
+  const uncovered = '蓋不掉身上的東西與義體'
   const fake: ScanStepView = p.fake.kind === 'none'
     ? { id: 'fake', name: '假身分', state: 'na', note: '你身上沒有假身分，用的是自己的橋 ID。' }
-    : p.fake.kind === 'auto' ? { id: 'fake', name: '假身分', state: 'pass', note: `${p.fake.id.name}的等級夠，過得了這一級的掃描。` }
-    : p.fake.kind === 'roll' ? { id: 'fake', name: '假身分', state: 'attention', note: `${p.fake.id.name}低一級，要擲表演，難度 ${p.fake.dc}。` }
-    : { id: 'fake', name: '假身分', state: 'attention', note: `${p.fake.id.name}的等級太低，用不上。` }
+    : p.fake.kind === 'low' ? { id: 'fake', name: '假身分', state: 'attention', note: `${p.fake.id.name}的等級太低，用不上。` }
+    : lock.fake !== null ? { id: 'fake', name: '假身分', state: 'attention', note: `${p.fake.id.name}在這裡用不上。` }
+    : p.fake.kind === 'roll' ? { id: 'fake', name: '假身分', state: 'attention', note: `${p.fake.id.name}低一級，要擲表演，難度 ${p.fake.dc}${costly ? `；只蓋得過身分，${uncovered}` : ''}。` }
+    : costly ? { id: 'fake', name: '假身分', state: 'attention', note: `${p.fake.id.name}的等級夠，只蓋得過身分，${uncovered}。` }
+    : { id: 'fake', name: '假身分', state: 'pass', note: `${p.fake.id.name}的等級夠，過得了這一級的掃描。` }
   const bridge = bridgeStep(p)
 
   const options: ScanOptionView[] = [{
@@ -493,10 +525,10 @@ export function scanView(k: Kernel, state: GameState): ScanView | null {
   if (p.fake.kind !== 'none') {
     const f = p.fake
     const attr = k.content.get<ContentEntry & { attr?: string }>('skill', FAKE_SKILL)?.attr ?? FAKE_ATTR
-    const hasRoll = f.kind === 'roll' && f.dc !== undefined && !!p.actor && (k.content.list('skill').length === 0 || k.content.has('skill', FAKE_SKILL))
+    const hasRoll = f.kind === 'roll' && f.dc !== undefined && !!p.actor && canRollFake(k)
     options.push({
       id: OPTION_FAKE, locked: lock.fake,
-      text: `用假身分（${f.id.name}）${f.kind === 'roll' ? `：要擲表演，難度 ${f.dc}` : f.kind === 'auto' ? '：等級夠，直接過' : ''}。`,
+      text: fakeText(p, lock.fake !== null, canRollFake(k)),
       ...(hasRoll ? { check: { skill: FAKE_SKILL, dc: dcFor(f.dc!, state.rules), chance: chanceOf(k, state, p.actor!, attr, f.dc!) } } : {}),
     })
   }

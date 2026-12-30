@@ -20,13 +20,13 @@ export interface TransitLine {
 }
 
 export const LINES: TransitLine[] = [
-  { id: 'red', name: '地鐵紅線', icon: 'ic-fac_metro', perStop: 5, wait: 4, fare: { base: 2, perStop: 1 }, pay: '帳戶刷卡（留紀錄）或現金單程票', note: '進站掃橋；深夜停駛',
+  { id: 'red', name: '地鐵紅線', icon: 'ic-fac_metro', perStop: 5, wait: 4, fare: { base: 2, perStop: 1 }, pay: '帳戶刷卡（留紀錄）或現金單程票', note: '平常不掃橋，深夜照開',
     stops: [
       { name: '冠冕中央', district: 'crown', block: '中央廣場' }, { name: '番街上城', district: 'kabuki42', block: '上城段' },
       { name: '番街中城', district: 'kabuki42', block: '中城段・北' }, { name: '番街下城', district: 'kabuki42', block: '下城段' },
       { name: '蜂巢天井', district: 'hive', block: '天井市場' }, { name: '東門', district: 'rustbelt', block: '東門外' },
     ] },
-  { id: 'sakura', name: '地鐵櫻線', icon: 'ic-fac_metro', perStop: 5, wait: 4, fare: { base: 2, perStop: 1 }, pay: '帳戶刷卡（留紀錄）或現金單程票', note: '進站掃橋；舊港碼頭站入夜後沒有站務員',
+  { id: 'sakura', name: '地鐵櫻線', icon: 'ic-fac_metro', perStop: 5, wait: 4, fare: { base: 2, perStop: 1 }, pay: '帳戶刷卡（留紀錄）或現金單程票', note: '平常不掃橋；舊港碼頭站入夜後沒有站務員',
     stops: [
       { name: '冠冕中央', district: 'crown', block: '中央廣場' }, { name: '櫻町劇場前', district: 'sakuramachi', block: '劇場通' },
       { name: '千本通', district: 'sakuramachi', block: '千本通' }, { name: '舊港碼頭', district: 'oldport', block: '碼頭' },

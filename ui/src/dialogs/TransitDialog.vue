@@ -60,7 +60,7 @@ async function board(andRide: boolean) {
         <p v-if="line.reason" class="why">{{ line.reason }}</p>
         <!-- 這條線在這一站的閘門（DOWNTIME 6.2 節）：總強度 scanTotal 與清查門檻 sinkCheck 都是引擎的（和上車同一個函式）；比線本身的 scan 多或少就是區域狀態 -->
         <p v-if="line.scanTotal !== line.scan || line.sinkCheck !== null" class="tag warn scanx" data-station-scan>
-          <template v-if="line.scanTotal !== line.scan">這站{{ line.scanTotal > line.scan ? '加掃' : '減掃' }}（區域狀態）</template><template v-if="line.sinkCheck !== null">{{ line.scanTotal !== line.scan ? '・' : '' }}鎮溺隊清查</template>
+          <template v-if="line.scanTotal !== line.scan">這站{{ line.scanTotal > line.scan ? '加掃' : '減掃' }}</template><template v-if="line.sinkCheck !== null">{{ line.scanTotal !== line.scan ? '・' : '' }}鎮溺隊清查</template>
         </p>
         <div v-if="line.directions.length > 1" class="filters" role="group" aria-label="方向"><button v-for="d in line.directions" :key="d.dir" type="button" :class="{ on: d.dir === direction?.dir }" @click="dir = d.dir">往{{ d.toward ?? '下一站' }}</button></div>
         <p v-else-if="direction?.reason" class="why">{{ direction.reason }}</p>

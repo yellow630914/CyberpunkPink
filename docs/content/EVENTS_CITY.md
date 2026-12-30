@@ -4122,7 +4122,7 @@
 - **開場**：擂台的看台已經坐滿了人，持約人的名字寫在賭盤的板子上，賠率是一賠三。你的對手正在坑底熱身，他的後頸也亮著光紋。
 - **選項**：
   - 上場（不擲）：`move { block: b_kabuki42_mid_south }`、滿意 +5；擂台由玩家在井報名，贏輸與獎金照擂台本身（`arena_result` 觸發點之後的事照擂台的規則；原本「贏：獎金拿一成、豔名 +3；輸：滿意 −5」近似，AUDIT-events E26）。
-  - 先在場邊讀對手的橋（介面 13）：成功：`flag { key: ct:ring_first_ap, value: 1 }`（擂台的第一回合你多一點行動點的先手）；失敗：被裁判警告，感載 +10。
+  - 先在場邊讀對手的橋（介面 13）：成功：`flag { key: ct:ring_first_ap, value: 1 }`（擂台那一場你佔先機）；失敗：被裁判警告，感載 +10。
   - 跟對手私下說好打假的（交涉 16）：成功：照持約人押的那邊結算，滿意 +5，`memory { text: '跟井的對手說好打一場假的' }`；失敗：對手告訴裁判，滿意 −10。
 - **篩選**：輸的後續 `adult_scene`（when：fail，gate：ai，nature：forced，role：bound，goal：none，circles：[[$pc, $a]]），標 `pc_unwilling`；關掉時改成「被扶下場、昏睡到天亮」，滿意 −5。
 
@@ -4998,7 +4998,7 @@
 - **開場**：一個戴著井的徽章的人在吧台等你，說擂台上有人看了你的主秀，指名要和你接同一條線。賭盤已經開了，你押自己贏的話抽成另算。
 - **選項**：
   - 答應（不擲）：`move { block: b_kabuki42_mid_south }`；擂台由玩家在井報名，獎金照擂台規則（近似原本的 C$360、豔名 +3，AUDIT-events E26）。
-  - 先去看對手的錄影（調查 13）：成功：`flag { key: wk:ring_first_strike, value: true }`（擂台的第一回合你先手），`move { block: b_kabuki42_mid_south }`；失敗：`move { block: b_kabuki42_mid_south }`。
+  - 先去看對手的錄影（調查 13）：成功：`flag { key: wk:ring_first_strike, value: true }`（擂台那一場你佔先機），`move { block: b_kabuki42_mid_south }`；失敗：`move { block: b_kabuki42_mid_south }`。
   - 拒絕（不擲）：沒事。
 - **篩選**：輸的後續 `adult_scene`（when：fail，gate：ai，nature：forced，role：none，goal：none，circles：[[$pc, $a]]），標 `pc_unwilling`；關掉時改成輸的人被抬下場、昏睡到天亮，豔名照加。
 
@@ -5331,7 +5331,7 @@
 - **開場**：教頭說井那邊排了你。井的坑底，你和蜜糖會派來的代表接上同一條線，看台上一邊是無宿眾的人，一邊是蜜糖會的姐妹。裁判把兩條線的感載歸零，舉起手。
 - **選項**：
   - 過去打（不擲）：`move { block: b_kabuki42_mid_south }`、`favor chrome +1`、`insight +2`（答應就給，近似輸贏平均）；擂台由玩家在井報名，獎金照擂台規則（近似原本的 C$600，AUDIT-events E26）。
-  - 先在場邊讀她的橋（介面 16）：成功：`flag { key: wk:ring_first_strike, value: true }`（擂台的第一回合你先手），`move { block: b_kabuki42_mid_south }`、`favor chrome +1`、`insight +2`；失敗：裁判警告，感載 +10，`move { block: b_kabuki42_mid_south }`、`favor chrome +1`、`insight +2`。
+  - 先在場邊讀她的橋（介面 16）：成功：`flag { key: wk:ring_first_strike, value: true }`（擂台那一場你佔先機），`move { block: b_kabuki42_mid_south }`、`favor chrome +1`、`insight +2`；失敗：裁判警告，感載 +10，`move { block: b_kabuki42_mid_south }`、`favor chrome +1`、`insight +2`。
 - **篩選**：輸的後續 `adult_scene`（when：fail，gate：ai，nature：forced，role：none，goal：none，circles：[[$pc, $a]]），標 `pc_unwilling`；關掉時改成輸的人被抬下場、昏睡到天亮。贏的一方可以選擇讓對方的後續變成兩情相悅的（nature：mutual），由 `scene_gate` 看雙方的親密度判定。
 
 ### 葛蕾塔的私下訓練（`wk_forge_s3_greta`）

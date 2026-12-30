@@ -121,7 +121,7 @@ describe('第 1 項 prepView', () => {
     const none = world([{ id: 'sk_plan', scope: 'commission' }])
     expect(prepView(none.k, none.state, 'pc')[0]).toMatchObject({ hint: 'sk_plan 的說明。', key: null, keyNow: null, left: '下一場現實戰鬥帶進去，之後同一件委託的每一場都有效。' })
     const now = world([{ id: 'sk_trace', scope: 'commission', key: 'c1' }], { id: 'c1', label: '送貨到港口' })
-    expect(prepView(now.k, now.state, 'pc')[0]).toMatchObject({ into: ['net'], key: 'c1', keyNow: true, keyLabel: '送貨到港口', left: '這件委託結束之前的每一場內海戰鬥都有效。' })
+    expect(prepView(now.k, now.state, 'pc')[0]).toMatchObject({ into: ['net'], key: 'c1', keyNow: true, keyLabel: '送貨到港口', left: '這件委託的第一段潛入帶進去。' })
     const other = world([{ id: 'sk_trace', scope: 'commission', key: 'c9' }], { id: 'c1', label: '送貨到港口' })
     expect(prepView(other.k, other.state, 'pc')[0]).toMatchObject({ keyNow: false, keyLabel: null, left: '綁在另一件委託上，現在用不上。' })
   })

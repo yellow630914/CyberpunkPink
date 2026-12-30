@@ -26,7 +26,7 @@ import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
 import { watchRun } from './lib/watchRun'
 import { latestSettle } from './lib/commissionFlow'
-import { OUT_OF_GAME, activityOf, activityPage, landingPage } from './lib/landingPage'
+import { BATTLE_ELSEWHERE, OUT_OF_GAME, activityOf, activityPage, landingPage } from './lib/landingPage'
 import { anyOpen, type BackGuard, type BackView } from './lib/backGuard'
 import { GUIDE_PAGES, useGuides } from './lib/useGuides'
 
@@ -87,7 +87,6 @@ watch([() => (eng.hasCharacter ? eng.pending.list() : []), waiting] as const, ([
 }, { immediate: true })
 
 // ---- 引擎開了戰鬥（事件選項的 fight、戰敗劫囚、副本走到敵人那一格……）或有等著選的戰敗：全域換到戰鬥畫面（M2-ui-world 的 S1） ----
-const BATTLE_ELSEWHERE = new Set(['/combat', '/netcombat', '/opinion', '/scene', '/title', '/newgame', '/editor', '/workshop'])
 const battleRouter = useRouter()
 // 也看網址：從標題「繼續」讀到打到一半的局（0fv），讀檔時人還在標題、之後才換到主畫面，戰鬥的開關沒變，單看開關不會換頁
 watch(() => [eng.inBattle || !!eng.pendingDefeat, route.path] as const, ([on, path]) => {

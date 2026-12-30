@@ -43,6 +43,8 @@ export const useUi = defineStore('ui', () => {
   const homeKick = ref(0)
   /** 剛做完的一步的結果（打工）：做完馬上跳出事件時，事件視窗最上面先寫它，結果不被事件蓋住（0ht W13）；事件關掉就清掉 */
   const recap = ref<{ title: string; lines: string[] } | null>(null)
+  /** 開著自動戰鬥的是哪一場（lib/useBattle 寫的記號；v0.1.9 H10）：戰鬥頁被重建時照它接著自動；不寫存檔 */
+  const autoBattle = ref<string | null>(null)
   const mover = shallowRef<Mover | null>(null)
   /** 待處理按了「稍後」的 id：只記在介面這一側（不寫存檔），同一件不再自己跳出對話框；那件事從清單裡消失之後忘掉 */
   const pendingLater = ref<string[]>([])
@@ -117,5 +119,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, systemOpen, fronts, setFront, frontOpen, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
+  return { stack, top, systemOpen, fronts, setFront, frontOpen, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, autoBattle, mover, setMover, pendingLater, eventResult }
 })

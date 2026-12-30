@@ -26,8 +26,11 @@ export function cardTitle(how: How): string {
   return how === 'seen' ? '被發現了' : how === 'near' ? '你們摸到他們旁邊' : '要先動手嗎'
 }
 
-/** 誰先手：被發現了是對方，其餘是我方。 */
-export const firstOf = (how: How): 'foe' | 'ally' => (how === 'seen' ? 'foe' : 'ally')
+/**
+ * 誰佔先機（那一方開戰時先攻擲兩顆取高，不一定先動；和 contact.ts 開戰時給的 edge 同一個值）：
+ * 被發現了照地圖給的 edge（守備沒踩過點是對方；踩過了誰都沒有），其餘是我方。
+ */
+export const firstOf = (how: How, edge?: unknown): 'foe' | 'ally' | null => (how !== 'seen' ? 'ally' : edge === 'foe' || edge === 'ally' ? edge : null)
 
 /** 怎麼發現的一句。name 是這一組的名字，zone 是成員所在區塊的名字。 */
 export function foundText(how: How, asked: boolean, name: string, zone: string | null): string {
@@ -38,9 +41,9 @@ export function foundText(how: How, asked: boolean, name: string, zone: string |
   return asked ? `你找上了${name}。` : `你走到${name}旁邊。`
 }
 
-/** 寫進日誌與報告摘要的一句：標題、怎麼發現的、誰先手。 */
-export const cardLine = (how: How, asked: boolean, name: string, zone: string | null): string =>
-  `${cardTitle(how)}：${foundText(how, asked, name, zone)}${firstOf(how) === 'foe' ? '對方先手。' : '我方先手。'}`
+/** 寫進日誌與報告摘要的一句：標題、怎麼發現的、誰佔先機（沒有人佔就不寫）。 */
+export const cardLine = (how: How, asked: boolean, name: string, zone: string | null, edge?: unknown): string =>
+  `${cardTitle(how)}：${foundText(how, asked, name, zone)}${{ foe: '對方佔先機。', ally: '我方佔先機。', none: '' }[firstOf(how, edge) ?? 'none']}`
 
 /** 這種卡有哪些選項（SITES 12.5 節「什麼時候開戰」；dev/adr/0111 第四節）與標籤。 */
 export function choiceIds(how: How, asked: boolean): ChoiceId[] {

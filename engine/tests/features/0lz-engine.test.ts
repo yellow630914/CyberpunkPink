@@ -271,7 +271,7 @@ describe('0lz-6 文字寫了的好處', () => {
     expect(g.state.flags['ct:buyout_rate']).toBeFalsy()
   })
 
-  it('不變式 4494：先看過錄影（wk:ring_first_strike、ct:ring_first_ap）擂台開打時我方先手，用過就清掉（C2-096）', () => {
+  it('不變式 4494：先看過錄影（wk:ring_first_strike、ct:ring_first_ap）擂台開打時我方佔先機，用過就清掉（C2-096）', () => {
     for (const key of ['wk:ring_first_strike', 'ct:ring_first_ap']) {
       const g = packGame(116)
       commitChanges(g, [{ op: 'location', to: { district: 'kabuki42', block: 'b_kabuki42_mid_south', facility: 'F3' } } as Change])

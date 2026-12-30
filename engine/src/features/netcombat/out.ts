@@ -233,6 +233,21 @@ function crossings(run: BattleRun): void {
 }
 
 /**
+ * 追蹤度加 amount 點實際會動多少（還沒夾上下限）；addTrace 與代打的估算共用。
+ * 連動（origin.ext.net.trace_half）或構裝（最後一班的 trace_half：我方有人用得上、這一場的區對得上；0km-FU3）讓上升減半，兩個一起也只減半一次。
+ * 詞條的 trace_rise（M7-engine-followups-5 GP10；開戰的人在 origin.ext.net.trace_rise 給）：減半之後再加減，最少 0。減少的不動。
+ */
+export function traceStep(view: Pick<BattleView, 'k' | 'battle'>, amount: number): { add: number; halved: boolean; byLink: boolean } {
+  const n = Math.round(amount)
+  if (n <= 0) return { add: n, halved: false, byLink: false }
+  const net = originNet(view.battle)
+  const byLink = net.trace_half === true
+  const halved = byLink || traceHalfByConstruct(view.k, view.battle)
+  const rise = typeof net.trace_rise === 'number' && Number.isFinite(net.trace_rise) ? net.trace_rise : 0
+  return { add: Math.max(0, (halved ? Math.ceil(n / 2) : n) + rise), halved, byLink }
+}
+
+/**
  * 追蹤度加減 amount 點（戰鬥每輪、管理行動、檢定失敗、效果 net.trace 共用），夾在 −30～100；沒有追蹤度的場地不做。
  * 連動讓這一段的上升減半（開戰的人在 origin.ext.net.trace_half 給 true；M3 審查應修 2；構裝 trace_half 也一樣，0km-FU3）：正的量減半（進位），減少的不動。
  * 每次變動記一拍 trace（data 帶新的值 value 與實際加了多少 amount）；跨過門檻的事照上面做。回傳實際加了多少（沒有變動是 0）。
@@ -241,13 +256,7 @@ export function addTrace(run: BattleRun, amount: number, o: { by?: BattleUnit; t
   const b = run.battle
   const from = traceOf(b)
   if (from === undefined || run.over || !Number.isFinite(amount)) return 0
-  // 連動（origin.ext.net.trace_half）或構裝（最後一班的 trace_half：我方有人用得上、這一場的區對得上；0km-FU3）讓上升減半，兩個一起也只減半一次
-  const byLink = Math.round(amount) > 0 && originNet(b).trace_half === true
-  const halved = byLink || (Math.round(amount) > 0 && traceHalfByConstruct(run.k, b))
-  // 詞條的 trace_rise（M7-engine-followups-5 GP10；開戰的人在 origin.ext.net.trace_rise 給）：減半之後再加減，最少 0
-  const riseRaw = originNet(b).trace_rise
-  const rise = Math.round(amount) > 0 && typeof riseRaw === 'number' && Number.isFinite(riseRaw) ? riseRaw : 0
-  const add = Math.round(amount) > 0 ? Math.max(0, (halved ? Math.ceil(Math.round(amount) / 2) : Math.round(amount)) + rise) : Math.round(amount)
+  const { add, halved, byLink } = traceStep(run, amount)
   const to = Math.max(TRACE_MIN, Math.min(TRACE_MAX, from + add))
   if (to === from) return 0
   b.field.trace = to

@@ -13,7 +13,7 @@ import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
 import { battleReturn } from './battleReturn'
-import { activityOf, activityPage } from './landingPage'
+import { BATTLE_ELSEWHERE, activityOf, activityPage } from './landingPage'
 import { MECH_PANEL_ACTIONS, hullBeat, mechPanel } from './mechPanel'
 import { logLines, TOKEN_BEAT_NAME, type TokenBeatKind } from './battleLog'
 import { NET_SHIFT, adminPanel, gearPanel, isAdminAction, netUnitOf, shiftInput, traceBar, traceDelta } from './netView'
@@ -87,8 +87,13 @@ export function useBattle(opts: BattleOpts) {
   const view = computed(() => (battle.value && options.value && mode.value ? battleView(battle.value, options.value, mode.value, nameOf, (id) => engine.mechOf(id), engine.statusRule, engine.tokensOf) : null))
   const net = computed(() => (isNet.value ? engine.netBattle() : null))
   const netUnit = computed(() => netUnitOf(net.value, options.value))
-  /** 自動戰鬥（v0.1.9 H2）：玩家這一方也由引擎走（battleNext 的 anyone），和敵人的回合同一條路。只活在這一頁、這一場，不存 */
-  const auto = ref(false)
+  /**
+   * 自動戰鬥（v0.1.9 H2）：玩家這一方也由引擎走（battleNext 的 anyone），和敵人的回合同一條路。只管這一場，不存。
+   * 記號放在 ui 的 autoBattle（哪一次讀檔的哪一場）：戰鬥沒離開、只是這一頁被重建（按「← 主畫面」被帶回來、換到內海的網址）時接著自動（v0.1.9 H10）
+   */
+  const autoKey = (): string | null => { const id = engine.battle?.steps[0]; return id ? `${engine.newGameSeq}|${engine.loadSeq}|${id}` : null }
+  const auto = computed(() => ui.autoBattle !== null && ui.autoBattle === autoKey())
+  const autoOff = (): void => { ui.autoBattle = null }
   /** 輪到玩家自己下指令；自動戰鬥開著時不算（圓環、按鍵、結束回合都停用） */
   const myTurn = computed(() => options.value?.waiting === 'player' && !auto.value)
   const over = computed(() => options.value?.waiting === 'over')
@@ -183,15 +188,15 @@ export function useBattle(opts: BattleOpts) {
       const mine = options.value?.waiting !== 'ai'
       if (mine && !autoStep()) return
       let r: BattleStepResult
-      try { r = engine.battleNext(mine ? { anyone: true } : undefined) } catch (e) { auto.value = false; throw e }
+      try { r = engine.battleNext(mine ? { anyone: true } : undefined) } catch (e) { autoOff(); throw e }
       // 代打的這一步不成立：停下來，照原因還給玩家
-      if (r.status === 'refused') { auto.value = false; hint.value = (r.reasons ?? []).join('\n'); return }
+      if (r.status === 'refused') { autoOff(); hint.value = (r.reasons ?? []).join('\n'); return }
       after(r)
     }, opts.fast() ? 0 : 650)
   }
   function setAuto(on: boolean): void {
     if (on === auto.value || (on && (!engine.inBattle || over.value))) return
-    auto.value = on
+    ui.autoBattle = on ? autoKey() : null
     hint.value = ''
     if (!on) return
     resetSel()
@@ -201,11 +206,11 @@ export function useBattle(opts: BattleOpts) {
     scheduleAi()
   }
   watch(autoHeld, (held) => { if (!held) scheduleAi() })
-  watch(over, (o) => { if (o) auto.value = false })
+  watch(over, (o) => { if (o) autoOff() })
   // 不是從這一頁換的局（讀檔、存檔視窗的重來與回到階段開始）：換了一場就重建紀錄；讀進來的局沒有戰鬥就離開，不停在空的戰鬥頁
   watch(() => [engine.battle?.steps[0] ?? null, engine.loadSeq] as const, ([id, load], [, was]) => {
     // 換了一場、讀了檔：自動戰鬥停下來，要玩家自己再按（這個 watch 每一步都會進來，要自己比）
-    if (id !== shownBattle || load !== was) auto.value = false
+    if (id !== shownBattle || load !== was) autoOff()
     // 讀檔之後戰鬥的 id 可能和原本那一場一樣（讀回同一場的前面）：照讀進來的重建，不留讀檔前的紀錄（v0.1.7 E-12c）
     if (id && (id !== shownBattle || load !== was)) { resetSel(); lines.value = []; hint.value = ''; restoreLines(); scheduleAi() }
     else if (!id && load !== was && !engine.pendingDefeat) leave()
@@ -436,7 +441,7 @@ export function useBattle(opts: BattleOpts) {
     if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
     const err = engine.retryBattle()
     if (err) { hint.value = err; return }
-    auto.value = false
+    autoOff()
     hint.value = ''
     // 不從戰鬥來的戰敗（輿論戰被帶走）：回去之後沒有戰鬥，輿論面由 store 再開一次，畫面會自己換過去
     if (!engine.inBattle) return
@@ -462,6 +467,8 @@ export function useBattle(opts: BattleOpts) {
   })
   onBeforeUnmount(() => {
     if (timer) clearTimeout(timer)
+    // 真的走到別頁（標題、編輯器、場景……）：停下來；其餘的頁 App 會馬上帶回戰鬥頁，接著自動
+    if (route.path !== '/combat' && route.path !== '/netcombat' && BATTLE_ELSEWHERE.has(route.path)) autoOff()
     stay()
     window.removeEventListener('pointerdown', stay, true)
     mq?.removeEventListener('change', onMq)

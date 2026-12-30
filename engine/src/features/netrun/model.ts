@@ -168,7 +168,7 @@ export interface AffixFx {
   all_pink?: true
   /** 介面的檢定加減（訊號不穩 −1） */
   check_mod?: number
-  /** 第一場遭遇我方先手 */
+  /** 第一場遭遇我方佔先機 */
   first_ambush?: true
   /** 一場遭遇的敵人等級 +1，那一場後面的檔案庫多擲一次 */
   hot_spot?: true
@@ -384,7 +384,7 @@ export interface NetRun {
   entered: string[]
   /** setup.stealth 的第一次自動成功用掉了 */
   stealth_used?: boolean
-  /** 寂靜（first_ambush）：第一場遭遇的先手已經用掉了 */
+  /** 寂靜（first_ambush）：第一場遭遇的先機已經用掉了 */
   ambush_used?: true
   /** 沉溺區（pressure: sink）的這一趟的帳：沒有是沒有這個欄位 */
   sink?: SinkRun

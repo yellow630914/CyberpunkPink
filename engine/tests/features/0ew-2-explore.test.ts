@@ -29,7 +29,7 @@ interface ContactView {
   by: string
   zone: string | null
   found: string
-  first: 'foe' | 'ally'
+  first: 'foe' | 'ally' | null
   reinforce: number
   choices: Array<{ id: 'engage' | 'slip' | 'pass' | 'back' | 'cancel'; label: string; block: string | null }>
 }
@@ -240,7 +240,7 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
     expect(JSON.stringify(moversOf(p))).toBe(movers)
   })
 
-  it('走到旁邊、他沒看到你：near，back 是走進來之前那一格；卡片寫是誰、為什麼、誰先手、三個選項', () => {
+  it('走到旁邊、他沒看到你：near，back 是走進來之前那一格；卡片寫是誰、為什麼、誰佔先機、三個選項', () => {
     const g = setup({ ext: { guards: { main: group([['G1', 1]]) } } })
     expect(actions(sneakUp(g))).toEqual(['grid.move'])
     expect(at(g)).toEqual([5, 1])
@@ -253,12 +253,21 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
     expect(v.choices.every((c) => c.block === null)).toBe(true)
   })
 
-  it('被發現了：只有開戰、對方先手', () => {
-    const g = setup({ sheet: 'hall', ext: { guards: { main: group([['G1', 1]]) } } })
+  it('被發現了：只有開戰；這一場真的給了對方先機才寫「對方佔先機」（守備踩過點的沒有；v0.1.9 H10）', () => {
+    const line = (g: G): string => g.state.reports.filter((r) => r.action === 'grid.move').at(-1)!.outcome.summary
+    const g = setup({ sheet: 'hall', ext: { edge: 'foe', guards: { main: group([['G1', 1]]) } } })
     g.gridMove([9, 2])
     const v = contactView(g)!
     expect(v).toMatchObject({ how: 'seen', title: '被發現了', first: 'foe' })
     expect(v.choices.map((c) => [c.id, c.label])).toEqual([['engage', '開戰']])
+    expect(line(g)).toContain('對方佔先機。')
+    expect(edges(g.commit(contactAct(g, 'engage'))).every((x) => x === 'foe')).toBe(true)
+    const even = setup({ sheet: 'hall', ext: { guards: { main: group([['G1', 1]]) } } })
+    even.gridMove([9, 2])
+    expect(contactView(even)).toMatchObject({ how: 'seen', first: null })
+    expect(line(even)).toContain('被發現了')
+    expect(line(even)).not.toMatch(/先機|先手/)
+    expect(edges(even.commit(contactAct(even, 'engage')))).toEqual([])
   })
 
   it('開戰：seen 帶 pre.spotted；near 帶我方先機（edge ally）、不帶 pre.spotted；origin 帶 group、members 與 foe', () => {
@@ -324,7 +333,7 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
     expect(at(g)).toEqual([5, 1])
   })
 
-  it('代勞：ext.direct 而且進圖那一格就在守衛旁邊——進圖那一步跳「要先動手嗎」，只有先動手，我方先手', () => {
+  it('代勞：ext.direct 而且進圖那一格就在守衛旁邊——進圖那一步跳「要先動手嗎」，只有先動手，我方佔先機', () => {
     const g = setup({ at: [5, 1], ext: { direct: true, guards: { main: group([['G1', 1]]) } } })
     const d = explore.arrive(g.k, g.state)
     expect(d).not.toBeNull()
@@ -354,7 +363,7 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
     expect(g.battle).toBeNull()
   })
 
-  it('潛行繞過：全隊每個人擲一次，都過才過；過了擦身而過（看得到、在旁邊都不跳卡），走遠了才拿掉；沒過開戰、對方先手', () => {
+  it('潛行繞過：全隊每個人擲一次，都過才過；過了擦身而過（看得到、在旁邊都不跳卡），走遠了才拿掉；沒過開戰、對方佔先機', () => {
     const opts = { actors: [ALLY], ext: { dc_base: 12, guards: { main: group([['G1', 1]]) } } }
     const outcome = (g: G): 'both' | 'ally_fail' | 'other' => {
       sneakUp(g)
@@ -384,7 +393,7 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
     pass.gridMove('west')
     pass.gridMove('west') // 回到 (6,2)：又被看到
     expect(contactOf(pass)).toMatchObject({ how: 'seen', by: 'G1' })
-    // 夥伴沒過：開戰，對方先手
+    // 夥伴沒過：開戰，對方佔先機
     const fail = setup({ ...opts, seed: seedFor('ally_fail') })
     sneakUp(fail)
     const r2 = fail.commit(contactAct(fail, 'slip'))

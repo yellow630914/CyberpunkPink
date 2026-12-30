@@ -581,7 +581,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
     ...(controlled.length > 0 ? { controlled } : {}),
     ...(Object.keys(by).length > 0 ? { controlled_by: by } : {}),
     reinforce: Array.from({ length: reinforceN }, (_, i) => foeRef(def, n, grade, 'minion', `r${i + 1}`, undefined, reinforceFaction)),
-    // 守備沒有踩到：敵人多一次先攻的機會（G7）；踩到了就沒有
+    // 守備沒有踩到：敵人佔先機（G7；先攻擲兩顆取高）；踩到了就沒有
     ...(scoutedGuards ? {} : { edge: 'foe' }),
     ...(stealth ? { stealth: true, ...(run.route.at(-1)?.kind === 'talk' ? { cover: 'talk' } : {}) } : {}),
     ...(direct && Object.keys(guards).length > 0 ? { direct: true } : {}),
