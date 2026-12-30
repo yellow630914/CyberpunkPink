@@ -84,8 +84,8 @@ const meat = (ids: string[], tiers: Rec, foeRank: 'minion' | 'elite' = 'elite', 
 describe('不變式 5193：說明寫「某某檢定 +N」的技能與共鳴，戰鬥外擲那一項基本功時加得到', () => {
   it('名媛 1 階共鳴：誘惑與表演 +2，交涉不加；沒裝招牌不加', () => {
     const g = rig([SOC], { socialite: 1 })
-    expect(outside(g, 'seduce')).toEqual([['名媛：入戲', 2]])
-    expect(outside(g, 'perform')).toEqual([['名媛：入戲', 2]])
+    expect(outside(g, 'seduce')).toEqual([['名媛共鳴', 2]])
+    expect(outside(g, 'perform')).toEqual([['名媛共鳴', 2]])
     expect(outside(g, 'negotiate')).toEqual([])
     expect(outside(rig([], { socialite: 5 }), 'seduce')).toEqual([])
   })
@@ -95,16 +95,16 @@ describe('不變式 5193：說明寫「某某檢定 +N」的技能與共鳴，�
     expect(outside(g, 'seduce')).toEqual([])
   })
   it('改造師 3 階共鳴：醫療 +2；只開到 2 階不加', () => {
-    expect(outside(rig([MED], { medic: 3 }), 'medicine')).toEqual([['改造師：手術刀', 2]])
+    expect(outside(rig([MED], { medic: 3 }), 'medicine')).toEqual([['改造師共鳴', 2]])
     expect(outside(rig([MED], { medic: 2 }), 'medicine')).toEqual([])
   })
   it('潛網者 1 階共鳴：介面 +2', () => {
-    expect(outside(rig([NET], { netrunner: 1 }), 'interface')).toEqual([['主控', 2]])
+    expect(outside(rig([NET], { netrunner: 1 }), 'interface')).toEqual([['潛網者共鳴', 2]])
   })
   it('夥伴照自己的路數與階數算，主角的不算到他身上', () => {
     const mate = (tier: number) => rig([SOC, ACTOR], { socialite: 1 }, {}, [makeActor({ id: 'npc_mate', role: 'companion', name: '阿渡', attrs: { tech: 12 }, skills: SKILLS, ext: { paths: [{ path: 'medic', slot: 'main', tier }] } } as never)])
     const g = mate(3)
-    expect(outside(g, 'medicine', 'npc_mate')).toEqual([['改造師：手術刀', 2]])
+    expect(outside(g, 'medicine', 'npc_mate')).toEqual([['改造師共鳴', 2]])
     expect(outside(g, 'perform', 'npc_mate')).toEqual([])
     expect(outside(g, 'medicine')).toEqual([])
     expect(outside(mate(2), 'medicine', 'npc_mate')).toEqual([])
@@ -112,11 +112,11 @@ describe('不變式 5193：說明寫「某某檢定 +N」的技能與共鳴，�
   it('預覽、檢定卡與真的擲是同一份加值：自由行動（街頭表演）與急救', () => {
     const g = rig([SOC, ACTOR, MED], { socialite: 1, medic: 3 })
     const busk = prepareAction(g.k, g.state, { kind: 'busk', text: '唱一首歌。' } as never)
-    expect(busk.roll.parts.filter((p) => ['名媛：入戲', '演技派'].includes(p.label)).map((p) => p.value)).toEqual([2, 2])
+    expect(busk.roll.parts.filter((p) => ['名媛共鳴', '演技派'].includes(p.label)).map((p) => p.value)).toEqual([2, 2])
     g.state.actors.pc!.hp = 1
     const o = { by: 'pc', target: 'pc' } as never
     const quote = aidQuote(g.k, g.state, o) as Rec
-    const line = (x: unknown): number => [...JSON.stringify(x).matchAll(/"label":"改造師：手術刀","value":2/g)].length
+    const line = (x: unknown): number => [...JSON.stringify(x).matchAll(/"label":"改造師共鳴","value":2/g)].length
     expect(quote).toBeTruthy()
     expect(line(quote.parts)).toBe(1)
     const draft = aidDraft(g.k, g.state, o)
@@ -128,7 +128,7 @@ describe('不變式 5194：同一次檢定同一個來源只加一次；戰鬥�
   it('戰鬥中，戰鬥外的那一份不算', () => {
     const w = meat([SOC, ACTOR], { socialite: 1 })
     w.state.actors.pc!.ext = equipped([SOC, ACTOR], { socialite: 1 }) as never
-    expect(checkParts(w.k.stats, w.state, 'pc', { attr: 'charm', skill: 'perform', tags: [] }).filter((p) => ['名媛：入戲', '演技派'].includes(p.label))).toEqual([])
+    expect(checkParts(w.k.stats, w.state, 'pc', { attr: 'charm', skill: 'perform', tags: [] }).filter((p) => ['名媛共鳴', '演技派'].includes(p.label))).toEqual([])
   })
   it('現實：誘惑攻擊照舊 +2，只有一筆', () => {
     expect(rolled(meat([SOC], { socialite: 1 }), { action: `${SOC}.tease`, target: { unit: 'f1' } } as never)).toEqual([['名媛：入戲', 2]])

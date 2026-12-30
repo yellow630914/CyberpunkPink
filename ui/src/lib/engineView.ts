@@ -360,8 +360,13 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     // 戰鬥的命中擲骰沒有基本功那一項（加值是武器、距離、瞄準）：拍的標籤是命中／落空／要害的就寫「命中」，不讓結果行只剩「1d20(16) + 5」（0ik⑩）
     const hitBeat = ['hit', 'miss', 'crit'].includes(beat.tag ?? '') && r.parts.some((p) => p.source === 'weapon' || p.source === 'range')
     // 都沒有時照檢定自己記的基本功（0 級的加值被濾掉；例：派去內海的人擲的那一顆，只剩路數與人手）
-    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '') || (hitBeat ? '命中' : '') || skillName(r.skill)
-    const hurt = r.parts.filter((p) => p.source === 'condition' && p.value < 0).map((p) => `${p.label} −${Math.abs(p.value)}`)
+    // 技能與共鳴的加值（演技派 +2）來源也是 skill：要名字就是那一項基本功的才算，不然基本功 0 級時卡片會寫成加值的名字（hotfix 重驗）
+    const own = skillName(r.skill)
+    const base = r.parts.find((p) => p.source === 'skill' && (!own || p.label === own))
+    const label = (base?.label ?? named) || (hitBeat ? '' : own) || (r.parts.find((p) => p.source === 'attr')?.label ?? '') || (hitBeat ? '命中' : '') || skillName(r.skill)
+    // 屬性與基本功之外的加減一項一項寫出來（技能、共鳴、超重、重傷……）；戰鬥的命中加值項目多，照舊只寫身體狀況扣的
+    const hurt = r.parts.filter((p) => p.value !== 0 && (hitBeat ? p.source === 'condition' && p.value < 0 : p.source !== 'attr' && p !== base))
+      .map((p) => `${p.label} ${p.value < 0 ? '−' : '+'}${Math.abs(p.value)}`)
     entry.roll = {
       skill: label, die: r.natural, mod: r.parts.reduce((s, p) => s + p.value, 0), dc: r.dc,
       result: DEGREE_NAME[r.degree] as '大成功' | '成功' | '失敗' | '大失敗',

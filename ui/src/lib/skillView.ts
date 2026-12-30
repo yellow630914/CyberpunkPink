@@ -134,6 +134,8 @@ export function statusNeedLine(v: Record<string, unknown>, phrase?: (sels: reado
 export interface LaneView { key: string; label: string; level: string; dim: boolean; pending: boolean; line: string; /** 觸發與條件的句子（反應的觸發、要帶著某類狀態） */ conds: string[] }
 /** 三個戰場各一列：值是 null 的變淡；標 pending 的寫「還沒有做成機制」，有說明就接在後面。 */
 export function lanesOf(ab: AbilityEntry, path: PathEntry | undefined, phrase?: (sels: readonly string[]) => string): LaneView[] {
+  // 準備類的效果寫在 prep，三個戰場都沒有自己的一欄：不列，免得每一列都寫「沒有效果」（hotfix 重驗）
+  if (ab.prep && LANES.every((l) => ab[l.key] === null || ab[l.key] === undefined)) return []
   return LANES.map((l) => {
     const v = ab[l.key] as Record<string, unknown> | null
     const level = DOMAIN_NAME[path?.domains[l.domain] ?? 'none'] ?? '—'
