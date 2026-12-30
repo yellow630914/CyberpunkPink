@@ -14,6 +14,8 @@ import type { EntryProblem } from '../schema'
 import { checkEntry, pathText, resolveNode, valueAt } from '../schema'
 import type { PathKey } from '../schema'
 import { deadFailWarnings } from './endings'
+import { neverHereWarnings } from './eventPlace'
+import { plainKindMsg, unreadWarnings } from './questKind'
 import { prefixFor, questPrefixes } from './questGroup'
 import { isAutoFlag } from './questSteps'
 import type { WorldContext, WorldEntry, WorldProblem, WorldView } from './types'
@@ -107,7 +109,7 @@ const errorOf = (p: Omit<WorldProblem, 'level'> & { level?: WorldProblem['level'
 /**
  * 只照欄位表與年齡檢查一筆（不建 kernel；打字時即時提醒用）。沒有欄位表的種類只查年齡。
  * 另外兩種提醒（level 是 warning、source 是 schema；M7-names）：名稱那一格（nameKeyOf）沒寫或是空白，與沒寫的 editorRequired 欄位；
- * 同一格已經有問題就不再提醒。任務線另外提醒走不到的失敗結局（endings.ts；v0.1.8 S5）。
+ * 同一格已經有問題就不再提醒。任務線另外提醒走不到的失敗結局（endings.ts；v0.1.8 S5）與不會發生的結果（questKind.ts）。
  */
 export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): WorldProblem[] {
   const out: WorldProblem[] = []
@@ -127,7 +129,7 @@ export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): 
     warn(nameKey, `這一筆沒有名稱${label ? `（「${label}」）` : ''}：清單、搜尋與引用的地方只能顯示 id。這是提醒，存得進去，遊戲照樣收。`)
   }
   for (const p of soft) warn(p.path, p.msg)
-  if (table?.kind === 'quest') out.push(...deadFailWarnings(entry as ContentEntry))
+  if (table?.kind === 'quest') out.push(...deadFailWarnings(entry as ContentEntry), ...unreadWarnings(entry as ContentEntry))
   return out
 }
 
@@ -185,7 +187,8 @@ export function problemAt(table: FieldTable | undefined, entry: ContentEntry, ms
 
 /** 任務的代號和分組對不上：寫成編輯器上看得到的分組名字（v0.1.9 H9）。別的訊息原樣。 */
 function groupMsg(view: WorldView, tables: WorldContext['tables'], entry: ContentEntry, msg: string): string {
-  if (!/：(?:line：前綴 |id：前綴要登記)/.test(msg)) return msg
+  const kinds = tables.quest?.$defs?.node?.properties?.kind
+  if (!/：(?:line：前綴 |id：前綴要登記)/.test(msg)) return plainKindMsg(entry, msg, (kinds && 'x-cpp' in kinds ? (kinds['x-cpp'] as { labels?: Record<string, string> }).labels : undefined) ?? {})
   const node = tables.quest?.properties?.line
   const labels = (node && 'x-cpp' in node ? (node['x-cpp'] as { labels?: Record<string, string> }).labels : undefined) ?? {}
   const prefixes = questPrefixes(view, tables)
@@ -249,6 +252,7 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
         for (const p of mine) pushTo(byEntry, problems, { ...p, kind: 'origin', id: e.id, pack: pack.id, op: 'set' })
         if (mine.length > 0) errors++
       }
+      for (const e of entriesOf(pack, 'event')) for (const p of neverHereWarnings(view, e)) pushTo(byEntry, problems, { ...p, kind: 'event', id: e.id, pack: pack.id, op: 'set' })
     }
     const info = view.packs.find((x) => x.id === pack.id)
     rows.push({ id: pack.id, name: info?.name ?? pack.id, builtin, status: builtin ? 'builtin' : 'unknown', entries: count, errors, problems: [] })

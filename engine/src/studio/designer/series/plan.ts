@@ -122,7 +122,7 @@ function plainPlanLine(line: string, items: readonly SeriesPlanItem[]): string {
   }).replace(/ 的 |(?<=」)的 /g, '的')
 }
 
-/** 時機是街上、卻放在內海的那幾件：內海的街區不發街頭的觸發點，永遠遇不到（系列的事件只在街頭那一組抽）。 */
+/** 時機是街上、卻放在內海的那幾件（手寫的事件由 studio/world/eventPlace.ts 提醒）：內海的街區不發街頭的觸發點，永遠遇不到（系列的事件只在街頭那一組抽）。 */
 export function streetInNet(plan: SeriesPlan, catalog: SeriesDesign['catalog']): SeriesPlanItem[] {
   const net = new Set((catalog.blocks as SeriesBlockRow[]).filter((b) => b.net).map((b) => b.id))
   return plan.items.filter((x) => x.kind === 'event' && x.moment === 'street' && net.has(x.block))

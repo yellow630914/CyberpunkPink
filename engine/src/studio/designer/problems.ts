@@ -139,8 +139,8 @@ export function deadFailEndings(packId: string, quest: ContentEntry, design: Pic
 /** 整條檢查：checkEntryInPack 的 self 交給 designerErrorLines（錯誤與警告都在），加上走不到的失敗結局。 */
 export function designerProblems(ctx: WorldContext, packId: string, quest: ContentEntry, design: Design & Pick<QuestDesign, 'needsFail'>): DesignerProblem[] {
   return [
-    // 走不到的失敗結局由下一行寫成改得動的地方，編輯器的那一條不重複列
-    ...designerErrorLines(checkEntryInPack(ctx, packId, 'quest', quest).self.filter((p) => p.code !== 'dead_fail'), design, String(quest.id)),
+    // 走不到的失敗結局由下一行寫成改得動的地方，編輯器自己的提醒不重複列
+    ...designerErrorLines(checkEntryInPack(ctx, packId, 'quest', quest).self.filter((p) => p.code === undefined), design, String(quest.id)),
     ...deadFailEndings(packId, quest, design, design.needsFail === true),
   ]
 }

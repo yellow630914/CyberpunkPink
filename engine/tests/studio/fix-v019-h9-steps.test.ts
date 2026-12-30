@@ -63,9 +63,10 @@ describe('任務點的先後：加、複製、拿掉、換順序', () => {
     expect(waits(copy(2))).toEqual(['1<', '2<1', '3<2', '4<3'])
     expect(copy(2).map((x) => x.success.complete)).toEqual([undefined, undefined, undefined, true])
   })
-  it('上一步有好幾種做完的結果：每一種都立；可以再試的、走到結局的不立', () => {
+  it('上一步有好幾種做完的結果：每一種都立；可以再試的、選了就失敗結束的不立', () => {
     const opts = [{ label: 'a', success: { text: '好' }, fail: { text: '糟' } }, { label: 'b' }, { label: 'c', success: { complete: 'bad' } }, { label: 'd', goes: 'alt', alt: {}, fail: { retry: true } }]
-    const l = add([n('1', { kind: 'choice', options: opts, success: undefined }), n('2', { success: end })].slice(0, 1), n('2'))
+    const one = [n('1', { kind: 'choice', options: opts, success: undefined })]
+    const l = changeSteps(Q, one, [...one, n('2')], [{ id: 'good' }, { id: 'bad', failed: true }]) as Rec[]
     const f = [stepFlag(Q, '1')]
     expect(l[0]!.options).toEqual([
       { label: 'a', success: { text: '好', set_flags: f }, fail: { text: '糟', set_flags: f } }, { label: 'b', success: { set_flags: f } }, opts[2],
@@ -98,9 +99,6 @@ describe('任務點的先後：加、複製、拿掉、換順序', () => {
     expect(waits(five)[3]).toBe('4<3')
     const free = chain(3).map((x) => (x.id === '2' ? n('2', { success: x.success }) : x))
     expect(waits(order(free, '213'))).toEqual(['2<', '1<', '3<2'])
-    // 上一步做完線就結束（指定結局）：沒有東西可以接
-    const last = [n('1', { success: { complete: 'good' } })]
-    expect(add(last, n('2'))).toEqual([last[0], n('2')])
   })
   it('正式包的任務：加一步只動最後一步與新的一步，換回來原樣', () => {
     for (const q of packContent().quest as unknown as Rec[]) {

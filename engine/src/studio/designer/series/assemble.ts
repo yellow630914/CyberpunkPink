@@ -9,6 +9,7 @@ import { isAdultDesign } from '../../../shell/ai/questDesigner'
 import type { DesignerEffect, DesignerScene } from '../../../shell/ai/questDesigner'
 import type { SeriesEventDraft, SeriesOption, SeriesPlanItem } from '../../../shell/ai/seriesDesigner'
 import { SERIES_NEW_PERSON, optionCost } from '../../../shell/ai/seriesDesigner'
+import { STREET_TRIGGERS } from '../../world/eventPlace'
 import type { WorldView } from '../../world/types'
 import { findEntry, takenIds, uniqueId, winnerOf } from '../../world/view'
 import { assembleQuest, effectOf, someTimes } from '../assemble'
@@ -66,7 +67,7 @@ function momentOf(x: SeriesPlanItem): Rec {
     case 'facility': return { scope: 'street', triggers: ['enter_facility'], where: { block: x.block, marker: x.facility } }
     case 'home': return { scope: 'home', triggers: ['home', 'rest'] }
     case 'lead': return { scope: 'street', triggers: ['lead'], where: { block: x.block } }
-    default: return { scope: 'street', triggers: ['enter_block', 'enter_bridge', 'walk'], where: { block: x.block } }
+    default: return { scope: 'street', triggers: [...STREET_TRIGGERS], where: { block: x.block } }
   }
 }
 

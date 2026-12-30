@@ -6629,7 +6629,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5152 | 表單收起來的欄位一個都沒有少：攤開的加上「更多欄位」找得到的，等於欄位表裡現在能寫的每一格 | v0.1.9 E2b | `ui/tests/editor/fix-v019-e2b-form.test.ts` |
 | 5153 | 打開任何一筆、什麼都沒改，內容一個字也不變；讀不懂的留 JSON 格 | v0.1.9 E2b | `ui/tests/editor/fix-v019-e2b-form.test.ts` |
 | 5154 | 正式包與規則包每一格條件（欄位表標成條件的）都讀得成一條一列；每一條讀寫的位置拿到的就是原本的值，整格原樣組回去一字不變 | v0.1.9 E2c | `engine/tests/studio/fix-v019-e2c.test.ts` |
-| 5155 | 任務線只有最後一步寫「結束」（success.complete 是 true）時，加、拿掉、換順序、複製任務點之後照舊只有最後一步寫；別的寫法一概不動 | v0.1.9 E2c | `engine/tests/studio/fix-v019-e2c.test.ts` |
+| 5155 | 最後一步做成了走到結局（寫 true 或指定結局）時，加、換順序、複製任務點之後改由新的最後一步走到同一個結局，拿掉最後一步時交給原本通往它的那幾步；失敗直接結束的留在原地；選項各走不同結局的，移第一個不是失敗的結局，別的選項照舊在那裡結束。最後一步沒有走到結局的不動 | v0.1.9 E2c、hotfix I1 | `engine/tests/studio/fix-v019-e2c.test.ts` |
 | 5156 | 編輯器的表單裡「?」不在 Tab 的順序裡、移過去不自己彈；其他畫面的「?」照舊 | v0.1.9 E2c | `ui/tests/editor/fix-v019-e2c-cond.test.ts` |
 | 5157 | 起草的一條再放一次，還是同一筆 | v0.1.9 E4 | `engine/tests/studio/fix-v019-e4-designer.test.ts` |
 | 5158 | 沒選區也送得出去 | v0.1.9 E4 | `engine/tests/studio/fix-v019-e4-designer.test.ts` |
@@ -6662,3 +6662,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5185 | 約在這裡的人不寫「沒有同行」 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
 | 5186 | 判定卡的數字、難度與成敗是同一次 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
 | 5187 | 右欄收著時按鈕寫「檢查」，按了打開右欄、停在檢查那一頁；右欄開著時按鈕寫「收起右欄」，不會再有一顆寫「檢查」、按了卻把檢查收掉的按鈕。 | v0.1.9 H12 | `ui/tests/editor/fix-v019-h12-side.test.ts` |
+| 5188 | 最後一步走到指定結局（AI 起草的都是）的任務，在編輯器加一步，新的一步等原本的最後一步，做完才走到同一個結局；失敗與別的選項寫的結局一個都不少 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-endings.test.ts` |
+| 5189 | 事後替一步補寫失敗，照現在的寫法會讓任務走不完時，失敗照同一格的成功接下去；走得完的、玩家自己寫了去處的一字不動 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-endings.test.ts` |
+| 5190 | 事件寫的時機在寫的街區都不會發時，編輯器提醒，不算錯；正式包沒有這種事件 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-endings.test.ts` |
+| 5191 | 編輯器換任務點的種類時，寫過的東西一樣都不少；引擎會讀的那一邊接得到原本的結果（旗標、結局、報酬），還沒有選項的等加了第一個選項再接上 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-kinds.test.ts` |
+| 5192 | 任務點與選項裡寫了、引擎不會讀、載入檢查又不說的結果，編輯器提醒一句，不露代號；換錯種類留下來的動作與選項，錯誤寫成編輯器上的名字 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-kinds.test.ts` |
