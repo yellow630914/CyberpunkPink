@@ -37,10 +37,10 @@ export function outParts(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
     if (ab.kind === 'stance' && mine.stance === id && m.out) push(ab.name, m.out.check)
     if (ab.kind === 'passive') for (const mod of m.out_mods ?? []) push(ab.name, mod)
   }
-  // 共鳴（名字用樹名，和戰鬥裡的共鳴一樣）；沒有對得上的修正就不用問階數
+  // 共鳴（檢定卡上寫「名媛共鳴 +2」；用樹名會被看成那一招招牌給的）；沒有對得上的修正就不用問階數
   for (const p of k.content.list<PathEntry>('path')) for (const r of p.resonance) {
     const hits = (r.effect?.out_mods ?? []).filter((m) => matches(m, ctx))
-    if (hits.length && resonanceOn(k, state, actor, p.id, r.tier)) for (const m of hits) push(p.tree, m)
+    if (hits.length && resonanceOn(k, state, actor, p.id, r.tier)) for (const m of hits) push(`${p.name}共鳴`, m)
   }
   for (const p of mine.prepared ?? []) {
     if (p.target === undefined || ctx.target !== p.target) continue

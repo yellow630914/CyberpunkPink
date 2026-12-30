@@ -86,7 +86,14 @@ describe('T7 37：重傷', () => {
     const roll = (parts: object[]) => ({ natural: 10, total: 9, dc: 12, degree: 'fail', parts })
     const r = (parts: object[]) => logEntryOf(rep({ action: 'x', timeline: [{ layer: 'meat', text: '', roll: roll(parts) }] })).roll!
     expect(r([part('潛行', 1, 'skill'), part('重傷', -2, 'condition')])).toMatchObject({ mod: -1, hurt: ['重傷 −2'] })
-    expect(r([part('潛行', 1, 'skill'), part('睡得好', 1, 'condition')])).not.toHaveProperty('hurt')
+    expect(r([part('潛行', 1, 'skill'), part('睡得好', 1, 'condition')])).toMatchObject({ hurt: ['睡得好 +1'] })
+  })
+  it('不變式 5205：檢定卡寫檢定的那一項基本功（0 級也是），不寫成加值的名字；其他加減一項一項寫出來，屬性與基本功不重複', () => {
+    const roll = { natural: 4, total: 8, dc: 13, degree: 'fail', skill: 'perform', attr: 'charm', parts: [part('魅力', 2, 'attr'), part('演技派', 2, 'skill'), part('名媛共鳴', 2, 'skill'), part('超重', -2, 'gear')] }
+    const card = (r: object) => logEntryOf(rep({ action: 'x', timeline: [{ layer: 'meat', text: '', roll: r }] })).roll!
+    expect(card(roll)).toMatchObject({ skill: '表演', mod: 4, hurt: ['演技派 +2', '名媛共鳴 +2', '超重 −2'] })
+    expect(card({ ...roll, parts: [part('表演', 3, 'skill'), part('演技派', 2, 'skill')] })).toMatchObject({ skill: '表演', mod: 5, hurt: ['演技派 +2'] })
+    expect(card({ ...roll, parts: [part('魅力', 2, 'attr'), part('表演', 3, 'skill')] })).not.toHaveProperty('hurt')
   })
   it('角色頁的暫時狀態：生命低於一半才多一列', async () => {
     const s = await setup({ begin: false })

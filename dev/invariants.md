@@ -6679,3 +6679,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5202 | 地圖預覽畫的門和進去時看到的一樣 | v0.1.9-hotfix I2 | `ui/tests/commission/fix-v019h-i2-preview-doors.test.ts` |
 | 5203 | 目標小窗只有真的算進去的目標寫「已加」 | v0.1.9-hotfix I2 | `ui/tests/live/fix-v019h-i2-goal-pending.test.ts` |
 | 5204 | 用量帳的每一筆對得上一次真的送出去的請求，不漏、不重複 | v0.1.9-hotfix I2 | `ui/tests/workshop/fix-v019h-i2-usage.test.ts` |
+| 5205 | 檢定卡寫檢定的那一項基本功（0 級也是），不寫成加值的名字；其他加減一項一項寫出來，屬性與基本功不重複 | v0.1.9-hotfix 重驗 | `ui/tests/fix/fix-long-T7.test.ts` |
