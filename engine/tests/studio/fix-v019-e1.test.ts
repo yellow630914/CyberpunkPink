@@ -68,7 +68,7 @@ describe('搜尋與新增', () => {
     expect(newEntry(FIELD_TABLES.npc!, new Set(), { tag: 'k3' })).toMatchObject({ id: 'npc_k3', name: '' })
     expect(newEntry(FIELD_TABLES.npc!, new Set(['npc_k3']), { tag: 'k3' }).id).toBe('npc_k3_2')
     expect(newEntry(FIELD_TABLES.event!, new Set(), { tag: 'k3' })).toMatchObject({ id: 'event_k3', name: '', text: '' })
-    expect(newEntry(FIELD_TABLES.quest!, new Set(), { tag: 'k3' })).toMatchObject({ id: 'quest_k3', title: '' })
+    expect(newEntry(FIELD_TABLES.quest!, new Set(), { tag: 'k3' })).toMatchObject({ id: 'oth_k3', title: '' })
     for (const t of Object.values(FIELD_TABLES)) {
       if (t.properties.id?.enum) continue // 代號是固定清單的種類（屬性）
       const e = newEntry(t, new Set(), { tag: 'k3' })

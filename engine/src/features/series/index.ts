@@ -9,6 +9,7 @@
 //   效果  series_start { series, who }（內建專用）、條件 series { id, status?, bound? }（effects.ts）
 //   發出  fixer.offers（issuer.fixer；Offer.id 是 series:<系列>:<成員>）、npcs.topics（issuer.npc；takeSeriesDraft）（issue.ts）
 //   結束  activity.end（kind commission，做完或失敗）：套成員的 on_done／on_fail，記 done；撤退不算結束。kind event 收尾與 report.before 的 event.notice：記 seen
+//   線索  leads.follow：成員線索指的委託接下了（active）、做完或系列收掉了（done），線索不算過期
 //   綁人  director.bind：成員事件、系列有 bind、已經綁了人 → 回 { [role]: who }；沒綁的不答（事件的 requires 寫 series { id, bound: true }）
 // 對外：seriesDefs、seriesLog、takeSeriesDraft、readSeries。
 // 不碰別的功能：fixer.offers、npcs.topics、director.bind 是別的功能宣告的掛點，只認名字與格式；任務線、線索只經登錄表的條件；
@@ -21,6 +22,7 @@ import { offersOf, topicsFor } from './issue'
 import type { Member, SeriesEntry } from './model'
 import { KIND, OWNER, dataSeries, isText, parseOfferId, readSeries, seriesDefs, seriesProblems } from './model'
 import { DONE_OP, SEEN_OP, registerOps } from './state'
+import { followOfLead } from './status'
 
 export { rewardOf, takeSeriesDraft } from './issue'
 export { BIND_OP, DONE_OP, SEEN_OP } from './state'
@@ -139,6 +141,9 @@ export const seriesFeature: Feature = {
       }
       return undefined
     }) as never)
+
+    // 線索指的事辦得怎樣了（leads 宣告的 leads.follow）：系列收掉了、指的委託接下了或做完了，線索就不算過期
+    onHook('leads.follow', OWNER, (({ state, lead }: { state: GameState; lead: string }) => followOfLead(k, state, lead)) as never)
 
     // 委託做完或失敗：套成員的 on_done／on_fail、記 done（只記一次）；撤退不算結束（委託還在手上，或回到進去之前）。
     // 事件收尾：記 seen

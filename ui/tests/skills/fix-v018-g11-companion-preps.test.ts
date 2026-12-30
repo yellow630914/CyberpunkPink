@@ -152,7 +152,7 @@ describe('不變式 5067：出發前的預備算在手上的那件委託：副�
     expect(e.abilities.prep.do('tg_intel', undefined, 'r_ann', first!.id).why).toBeNull()
     expect(e.abilities.prep.block('tg_intel', undefined, 'r_ann', first!.id)).toBe('這件委託的次數用完了（每件委託 1 次）。')
     expect(e.abilities.prep.do('tg_door', undefined, 'r_ann').why).toBeNull()
-    expect(e.abilities.prep.prepared().find((p) => p.id === 'tg_door')).toMatchObject({ keyLabel: '內海的四階段', left: '綁的那件委託裡，每一場內海戰鬥都有效。' })
+    expect(e.abilities.prep.prepared().find((p) => p.id === 'tg_door')).toMatchObject({ keyLabel: '內海的四階段', left: '綁的那件委託的第一段潛入帶進去。' })
     expect((await e.fixer.go('of_net4')).reason).toBeUndefined()
     expect(e.abilities.prep.prepared().find((p) => p.id === 'tg_door')?.keyNow).toBe(true)
     expect((await e.commission.chooseFace('net')).status).toBe('applied')

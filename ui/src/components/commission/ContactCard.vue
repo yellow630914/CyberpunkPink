@@ -7,7 +7,7 @@ import { useUi } from '../../stores/ui'
 
 /**
  * 遭遇卡（UI 7.4.4 節）：被看到或走到守衛旁邊時引擎寫下一張待選的卡，地圖暫停（引擎做的）；這裡只顯示它。
- * 標題、是誰、為什麼、怎麼發現的、誰先手、增援，與每個選擇（按鈕叫引擎的 contactAct；不能選的原因是引擎的 block）。
+ * 標題、是誰、為什麼、怎麼發現的、誰佔先機、增援，與每個選擇（按鈕叫引擎的 contactAct；不能選的原因是引擎的 block）。
  */
 const e = useEngine()
 const ui = useUi()
@@ -27,7 +27,7 @@ const gradeText = (g: number | null): string => (g === null ? '' : `（${g} 級�
       <p v-if="c.why" class="t-fine" data-contact-why>{{ c.why }}</p>
       <p class="t-fine" data-contact-found>{{ c.found }}</p>
       <ul class="foes" data-contact-foes><li v-for="f in c.foes" :key="f.name + f.grade">{{ f.name }}{{ gradeText(f.grade) }}<template v-if="f.count > 1"> ×{{ f.count }}</template></li></ul>
-      <p class="t-fine" data-contact-first>{{ c.first === 'ally' ? '我方先手。' : '對方先手。' }}</p>
+      <p v-if="c.first" class="t-fine" data-contact-first>{{ c.first === 'ally' ? '我方佔先機。' : '對方佔先機。' }}</p>
       <p v-if="c.reinforce" class="t-fine warn-t" data-contact-reinforce>警戒夠高，開戰會多 {{ c.reinforce }} 個增援。</p>
     </div>
     <template #footer>

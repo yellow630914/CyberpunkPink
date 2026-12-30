@@ -93,7 +93,7 @@
 <text x="700" y="921" font-size="13" fill="#efe9f7">5 分</text>
 <text x="790" y="921" font-size="13" fill="#efe9f7">2～6 分</text>
 <text x="880" y="921" font-size="13" fill="#efe9f7">刷卡留紀錄／現金單程票</text>
-<text x="1130" y="921" font-size="13" fill="#efe9f7">進站掃橋（敵對值高時有風險）；深夜停駛</text>
+<text x="1130" y="921" font-size="13" fill="#efe9f7">平常進站不掃橋（冠冕中央站照掃）；深夜照開</text>
 <rect x="56" y="937" width="10" height="18" rx="2" fill="#ff8fc0"/><text x="76" y="951" font-size="14" font-weight="800" fill="#ff8fc0">地鐵櫻線</text>
 <text x="220" y="951" font-size="13" fill="#efe9f7">冠冕中央 — 櫻町劇場前 — 千本通 — 舊港碼頭</text>
 <text x="700" y="951" font-size="13" fill="#efe9f7">5 分</text>

@@ -104,6 +104,12 @@ const netWhyText = (w: NetWhy): string => {
   }
 }
 
+/** 甲板、武器構裝在哪裡買得到（任務線宣告的掛點 quest.net_tip，和任務的內海戰同一句；只認名字與格式）；沒有人回答是空字串。 */
+function netTip(k: Kernel, state: GameState, what: 'deck' | 'weapon'): string {
+  const out = (k.hooks.run.bind(k.hooks) as unknown as (name: string, payload: unknown) => Array<{ result: unknown }>)('quest.net_tip', { state, what })
+  return out.map((h) => h.result).find((r): r is string => typeof r === 'string') ?? ''
+}
+
 /** 隊上沒有人進得了內海時的原因：照每個人實際的原因說（還在休養、被鎖、壞了、重創、只有背包甲板、租的收回），都是「沒有橋」「沒有甲板」才用總括的那一句（0ke-C）。 */
 function netBlockText(k: Kernel, state: GameState): string {
   const rows = state.party.flatMap((id) => {
@@ -116,7 +122,7 @@ function netBlockText(k: Kernel, state: GameState): string {
     // 缺哪一樣照實寫（v0.1.7 重驗 F25）：有橋的人只差甲板時，不說成連橋都沒有
     const bridged = rows.filter((r) => r.why.kind === 'none')
     const lack = bridged.length === 0 ? '隊上沒有人有橋與甲板' : `隊上沒有人有甲板（${bridged.map((r) => r.who).join('、')}有橋）`
-    return `${lack}，進不了內海：先備齊再來，或選別的面。`
+    return `${lack}，進不了內海：先備齊再來，或選別的面。${bridged.length === 0 ? '' : netTip(k, state, 'deck')}`
   }
   // 甲板剛裝上還在休養：那一副算沒有（deck_grade 是 0），可是人是有的；照實說還要等多久，不要說成「沒有」（0kd-B）
   if (specific.every((r) => r.why.kind === 'recovering')) {
@@ -160,7 +166,7 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
     if (team.length === 0) return netBlockText(k, state)
     // 有甲板、可是手上沒有武器構裝也沒有腳本（0ik⑨）：進去之後攻擊、打牆、監視全是灰的，只能乾等被定位。選面時就說，不讓人白走一趟
     // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
-    if (!team.some((id) => armedInNet(k, state, id))) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
+    if (!team.some((id) => armedInNet(k, state, id))) return `隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。${netTip(k, state, 'weapon')}`
     return burnBlock(k, state)
   }
   return null
@@ -575,7 +581,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
     ...(controlled.length > 0 ? { controlled } : {}),
     ...(Object.keys(by).length > 0 ? { controlled_by: by } : {}),
     reinforce: Array.from({ length: reinforceN }, (_, i) => foeRef(def, n, grade, 'minion', `r${i + 1}`, undefined, reinforceFaction)),
-    // 守備沒有踩到：敵人多一次先攻的機會（G7）；踩到了就沒有
+    // 守備沒有踩到：敵人佔先機（G7；先攻擲兩顆取高）；踩到了就沒有
     ...(scoutedGuards ? {} : { edge: 'foe' }),
     ...(stealth ? { stealth: true, ...(run.route.at(-1)?.kind === 'talk' ? { cover: 'talk' } : {}) } : {}),
     ...(direct && Object.keys(guards).length > 0 ? { direct: true } : {}),

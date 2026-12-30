@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { FieldLayout, FormField, PathKey } from '@engine/src'
-import { blankField, blankItem, isFilled, keepEnding, layoutFor, pathText, readCheck, readConds, triggerName, whenHolds } from '@engine/src'
+import { blankField, blankItem, isFilled, layoutFor, pathText, readCheck, readConds, stepFlagNames, triggerName, whenHolds } from '@engine/src'
 import Hint from '../Hint.vue'
 import CheckRow from './CheckRow.vue'
 import CondList from './CondList.vue'
@@ -57,13 +57,13 @@ const isNull = computed(() => props.value === null)
 const tagText = computed(() => arr.value.map((x) => word(String(x))).join('、'))
 function setNumber(raw: string): void { set(raw === '' ? undefined : Number(raw)) }
 function setTags(raw: string): void { set(raw.split(/[,，、\n]/).map(x => wordOut(words.value, x.trim())).filter(Boolean)) }
+/** 選了之後草稿不一定跟著變（改分組要先問）：格子照草稿的值顯示 */
+function pickEnum(el: HTMLSelectElement): void { setEnum(el.value); void nextTick(() => { el.value = String(props.value ?? '') }) }
 function setEnum(raw: string): void { const o = f.value.options?.find(x => String(x.value) === raw); set(raw === '' ? undefined : o ? o.value : raw) }
 /** 空白值是引擎的 blankField（欄位表的 default、下限、必填的子欄位、條件必填；M7-engine-followups 第 4 項）；沒有欄位表（不該發生）就不動 */
 function blank(field: FormField, notNull = false): unknown { return ed.table ? blankField(ed.table, field, notNull ? { notNull } : {}) : undefined }
 /** 加一筆：引擎的 blankItem（編號接著編） */
-function addItem(): void { if (f.value.item && ed.table) setList([...arr.value, blankItem(ed.table, f.value.item, arr.value)]) }
-/** 任務點的清單變了：「結束這條線」跟著最後一步（引擎的 keepEnding；別的寫法不動） */
-function setList(next: unknown[]): void { set(ed.kind === 'quest' && props.at.length === 1 && f.value.key === 'nodes' ? keepEnding(arr.value, next) : next) }
+function addItem(): void { if (f.value.item && ed.table) set([...arr.value, blankItem(ed.table, f.value.item, arr.value)]) }
 /** 狀態選擇子的欄位（status_kind、other_status_kind、kinds）：下拉列種類與「這個世界的狀態裡出現過的記號」（GDD1-2 (a)）；寫別的字照樣收，只是下拉不列 */
 const isSelector = computed(() => SELECTOR_KEYS.includes(f.value.key) && (f.value.widget === 'tags' || f.value.widget === 'text'))
 const selListId = computed(() => `sl-${pathStr.value}`)
@@ -120,7 +120,7 @@ if (filled.value && (!props.extra || effectUse.value)) pressed.value = true
 watch(filled, (on) => { if (on) pressed.value = true })
 watch(() => ed.focusAt, (at) => { if (at && isUnder(props.at, at.path)) pressed.value = true }, { immediate: true })
 const folded = computed(() => big.value && !props.bare && !pressed.value && !(ed.showAll && (f.value.widget === 'group' || filled.value)))
-const gist = computed(() => (folded.value && filled.value ? (isCond.value ? condsText(f.value.cond!, props.value, ed.nameOf) || '已經寫了內容' : summaryOf(f.value, props.value, ed.nameOf)) : ''))
+const gist = computed(() => (folded.value && filled.value ? (isCond.value ? condsText(f.value.cond!, props.value, ed.nameOf, ed.kind === 'quest' ? stepFlagNames(ed.draft?.nodes) : []) || '已經寫了內容' : summaryOf(f.value, props.value, ed.nameOf)) : ''))
 const isRows = computed(() => f.value.widget === 'list' || isCond.value || effectUse.value !== null || isFeed.value || isLater.value || isPassive.value)
 const inner = ref<{ add?: () => void } | null>(null)
 const box = ref<HTMLElement | null>(null)
@@ -172,7 +172,7 @@ const near = computed(() => (typeof props.parent.district === 'string' && f.valu
       <CondList v-if="isCond" ref="inner" :form="f.cond!" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
       <CheckRow v-else-if="isCheck" :id="id" :field="f" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
       <JsonBox v-else-if="f.check" :id="id" :path="pathStr" :value="value" :readonly="ro" :rows="3" @commit="set($event)" />
-      <select v-else-if="f.widget === 'enum'" :id="id" class="inp" :disabled="ro" :value="String(value ?? '')" @change="setEnum(($event.target as HTMLSelectElement).value)">
+      <select v-else-if="f.widget === 'enum'" :id="id" class="inp" :disabled="ro" :value="String(value ?? '')" @change="pickEnum($event.target as HTMLSelectElement)">
         <option v-if="value === undefined || !required" value="">—</option>
         <option v-for="o in f.options" :key="String(o.value)" :value="String(o.value)">{{ o.label }}</option>
       </select>
@@ -215,7 +215,7 @@ const near = computed(() => (typeof props.parent.district === 'string' && f.valu
         <JsonBox v-else-if="isFilled(f, value)" :id="id" :path="pathStr" :value="value" :readonly="ro" :rows="4" @commit="set($event)" />
       </template>
       <FieldGroup v-else-if="f.widget === 'group' && !Array.isArray(value)" :class="{ nest: !bare }" :fields="f.fields ?? []" :layout="layout" :at="at" :value="obj" :idle="!f.required && !filled" :also="ed.kind === 'npc_life' && f.key === 'result' ? ['flag'] : undefined" :readonly="ro" />
-      <ItemList v-else-if="f.widget === 'list' && f.item && (value === undefined || Array.isArray(value))" :field="f" :at="at" :value="arr" :readonly="ro" :open-last="fresh" @commit="setList($event as unknown[])" @add="addItem" />
+      <ItemList v-else-if="f.widget === 'list' && f.item && (value === undefined || Array.isArray(value))" :field="f" :at="at" :value="arr" :readonly="ro" :open-last="fresh" @commit="set($event)" @add="addItem" />
       <input v-else-if="f.widget === 'text' && (value === undefined || typeof value !== 'object')" :id="id" class="inp" type="text" :list="isSelector ? selListId : undefined" :readonly="ro" :value="value === undefined ? '' : word(String(value))" @change="set(wordOut(words, ($event.target as HTMLInputElement).value))">
       <PlainInput v-else-if="wordy" :id="id" :field="f" :value="value" :readonly="ro" @commit="set($event)" />
       <JsonBox v-else :id="id" :path="pathStr" :value="value" :readonly="ro" :rows="4" @commit="set($event)" />

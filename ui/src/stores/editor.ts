@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { SeriesListRow, SeriesMembers, SeriesFlags, ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult, QuestDesign, DesignerForm, UsageRecord } from '@engine/src'
 import {
-  buildView, buildUsage, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, entryCheckOf, exportPack, findEntry, formModel, listEntries, nameKeyOf, newEntry, parsePackJson, pathText, problemsOf, putEntry,
+  buildView, buildUsage, changeSteps, questPrefixes, regroupInPack, regroupQuest, renameQuest, replaceQuest, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, editStep, emptyPack, entryCheckOf, exportPack, findEntry, formModel, listEntries, nameKeyOf, newEntry, parsePackJson, pathText, problemsOf, putEntry,
   revertField, sameJson, emptyDesignerForm, packDraft, unpackDraft, searchWorld, listSeries, seriesMembers, seriesFlags, exportSeries, tabCounts, takenIds, textIndexOf, titleOf, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
 } from '@engine/src'
 import type { GroupBy } from '@engine/src'
@@ -518,8 +518,10 @@ export const useEditor = defineStore('editor', () => {
   function placeDesign(dropOld = false): boolean {
     const d = design.value
     if (!d?.quest) return false
-    const old = designPlaced.value?.id
-    applyEntries([{ kind: 'quest', entry: d.quest }], dropOld && old !== undefined && old !== d.quest.id ? [{ kind: 'quest', id: old }] : [])
+    const old = designPlaced.value && pack.value.content?.quest?.find(e => e.id === designPlaced.value!.id)
+    // 換了線的種類：別筆用到舊的那一條的，一起換成新的
+    if (dropOld && old && old.id !== d.quest.id) usePack(replaceQuest(pack.value, old, d.quest).pack)
+    else applyEntries([{ kind: 'quest', entry: d.quest }])
     designPlaced.value = d.quest
     design.value = { ...d, id: d.quest.id }
     return true
@@ -553,6 +555,10 @@ export const useEditor = defineStore('editor', () => {
   const unsaved = computed(() => canEdit.value && draft.value !== null && ((dirty.value && !untouched.value) || jsonError.value !== null || Object.keys(badJson.value).length > 0))
   /** 等玩家回答的「換掉這一筆」（QD-8）：null 是沒有在問 */
   const pendingDrop = ref<(() => void) | null>(null)
+  /** 新增、複製時自動取的代號；玩家打過別的就對不上，不再替他換 */
+  let autoId: string | null = null
+  /** 等玩家回答的「改分組要換代號」：id 是換好的代號，others 是包裡一起換的別筆，builtin 是改寫別人的（代號不能換） */
+  const regroup = shallowRef<{ line: unknown; id: string; others: number; builtin: boolean } | null>(null)
   const asking = computed(() => pendingDrop.value !== null)
   let passing = false
   /**
@@ -593,6 +599,8 @@ export const useEditor = defineStore('editor', () => {
     draft.value = e
     isNew.value = o.isNew === true
     fresh = o.fresh ? e : null
+    autoId = o.fresh ? e?.id ?? null : null
+    regroup.value = null
     lastSave.value = null
     badJson.value = {}
     typing.value = false
@@ -667,8 +675,51 @@ export const useEditor = defineStore('editor', () => {
   }
   function setField(at: readonly PathKey[], value: unknown): void {
     if (!draft.value || !canEdit.value) return
-    draft.value = withValue(draft.value, at, value)
+    const e = draft.value
+    if (kind.value === 'quest' && at.length === 1 && at[0] === 'line' && typeof value === 'string' && setGroup(e, value)) return
+    // 還沒存的任務打了別的代號：自己的旗標與引用自己的地方跟著換
+    if (kind.value === 'quest' && at.length === 1 && at[0] === 'id' && isNew.value && typeof value === 'string' && value !== '') { draft.value = renameQuest(e, value); syncJson(); return }
+    // 任務點：結束跟著最後一步，先後跟著改接（引擎的 changeSteps、editStep）
+    const steps = kind.value === 'quest' && at[0] === 'nodes' && Array.isArray(e.nodes) ? e.nodes : null
+    let next = withValue(e, at, steps && at.length === 1 && Array.isArray(value) ? changeSteps(e.id, steps, value) : value)
+    if (steps && typeof at[1] === 'number') next = { ...next, nodes: editStep(steps, next.nodes as unknown[], at[1]) }
+    draft.value = next
     syncJson()
+  }
+  /** 改任務的分組：代號的前綴跟著換。只要改那一格的（前綴本來就對、代號是玩家自己打的）回 false */
+  function setGroup(e: ContentEntry, line: string): boolean {
+    const taken = takenIds(view.value, 'quest')
+    const next = regroupQuest(e, line, questPrefixes(view.value, tables), taken)
+    if (next.id === e.id || (isNew.value && e.id !== autoId)) return false
+    if (isNew.value) {
+      draft.value = next
+      autoId = next.id
+      sel.value = { kind: 'quest', id: next.id }
+      syncJson()
+    } else regroup.value = { line, id: next.id, others: replaceQuest(pack.value, e, next).others, builtin: base.value !== null }
+    return true
+  }
+  function keepGroup(): void { regroup.value = null }
+  /** 換分組與代號，整個包一起換、存下來。存不了回原因、不換 */
+  function changeGroup(): string | null {
+    const ask = regroup.value, e = draft.value
+    if (!ask || !e || ask.builtin) return null
+    if (dirty.value && saveBlock.value) return saveBlock.value
+    const got = regroupInPack(pack.value, e, ask.line, questPrefixes(view.value, tables), takenIds(view.value, 'quest'))
+    if (designPlaced.value?.id === e.id) {
+      designPlaced.value = { ...renameQuest(designPlaced.value, got.entry.id), line: ask.line }
+      if (design.value) design.value = { ...design.value, id: got.entry.id }
+      saveDesign()
+    }
+    setPack(got.pack)
+    pick({ kind: 'quest', id: got.entry.id })
+    return null
+  }
+  /** 內建的任務代號不能換：複製一份，放在要的那一組 */
+  function copyToGroup(): void {
+    const line = regroup.value?.line
+    regroup.value = null
+    guard(() => { pass(copy); setField(['line'], line) })
   }
   /** JSON 分頁打字：能解析就換掉草稿；解析不了或 id 被改了就記下原因（草稿不動） */
   function setJson(text: string): void {
@@ -746,9 +797,13 @@ export const useEditor = defineStore('editor', () => {
   }
   /** 一次放好幾筆、拿掉好幾筆（系列設計；SD-7）。編輯器裡有還沒存的草稿就不動它 */
   function applyEntries(put: ReadonlyArray<{ kind: string; entry: ContentEntry }>, drop: ReadonlyArray<{ kind: string; id: string }> = []): void {
-    const keep = unsaved.value || dirty.value
     let next = put.reduce((p, e) => putEntry(p, e.kind, e.entry), pack.value)
     next = drop.reduce((p, e) => dropEntry(p, e.kind, e.id), next)
+    usePack(next)
+  }
+  /** 換掉包的內容，選著的那一筆跟著重讀；有還沒存的草稿就不動它 */
+  function usePack(next: WorldPack): void {
+    const keep = unsaved.value || dirty.value
     setPack(next)
     if (!keep && sel.value) pick(findEntry(view.value, sel.value.kind, sel.value.id) ? sel.value : null)
   }
@@ -902,7 +957,7 @@ export const useEditor = defineStore('editor', () => {
 
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
-    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, seriesOpen, unsaved, untouched, pendingDrop, asking, idClash, saveBlock, guard, confirmDrop, keepDraft, saveThenGo, onLeavePage, typing, badJson, noteBadJson, focusAt, goField, labelOf, kindLabel, checking, saveSoon, listQuery, packEntries, design, designForm, designRunning, designProgress, designNote, designUnread, runDesign, cancelDesign, clearDesign, dropUnread, designPlaced, placeDesign, useDesignStorage, designStorage, flushDesign, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, seriesOpen, unsaved, untouched, pendingDrop, asking, idClash, saveBlock, regroup, keepGroup, changeGroup, copyToGroup, guard, confirmDrop, keepDraft, saveThenGo, onLeavePage, typing, badJson, noteBadJson, focusAt, goField, labelOf, kindLabel, checking, saveSoon, listQuery, packEntries, design, designForm, designRunning, designProgress, designNote, designUnread, runDesign, cancelDesign, clearDesign, dropUnread, designPlaced, placeDesign, useDesignStorage, designStorage, flushDesign, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
     usageIndex, usage, searchOpen, query, hits, hitKind, hitKinds, moreHits, listingErrors, refsOf, refTo, nameOf, entryOf, kindRows, showAll, setShowAll, draftTitle, opened,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,

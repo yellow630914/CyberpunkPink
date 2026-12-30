@@ -219,7 +219,7 @@ describe('0ll-D-6 代勞、交涉過了而守衛在旁邊：「擺擺手」與�
     const g = enterByRoll('talk')
     const before = mapAlert(g)
     const out = g.commit(contactAct(kx(g), g.state, 'engage'))
-    expect(out[0]!.outcome.summary).toContain('你先對')
+    expect(out[0]!.outcome.summary).toContain('你對')
     expect(mapAlert(g)).toBe(before)
     expect(alertLog(g).filter((e) => e.why === 'seen')).toEqual([])
     expect(JSON.stringify(g.state.reports)).not.toContain('擺擺手讓你過去')

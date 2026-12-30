@@ -7,6 +7,7 @@ import type {
   DesignerCatalog, DesignerEffect, DesignerNode, DesignerOption, DesignerOutline, DesignerPlace, DesignerScene, DesignerSettings, DesignerSlot, DesignerSlotReward,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_EFFECTS, canRetry, resolvePlaces } from '../../shell/ai/questDesigner'
+import { stepFlag } from '../world/questSteps'
 import { uniqueId } from '../world/view'
 
 type Rec = Record<string, unknown>
@@ -132,7 +133,7 @@ export function assembleQuest(
   const adult = Array.isArray(settings.tags) && settings.tags.length > 0
   const id = keep?.startsWith(`${settings.prefix}_`) ? keep : uniqueId(`${settings.prefix}_${outline.slug}`, taken)
   const nodeIdOf = new Map(outline.beats.map((b, i) => [b.key, String(i + 1)]))
-  const flagOf = (key: string): string => `${id}_${nodeIdOf.get(key) ?? key}`
+  const flagOf = (key: string): string => stepFlag(id, nodeIdOf.get(key) ?? key)
   // 有別的點在 after 指到它的點才立旗標；沒有的是葉子
   const referenced = new Set(outline.beats.flatMap((b) => b.after.filter((k) => nodeIdOf.has(k))))
   const okEnding = outline.endings.find((e) => !e.failed) ?? outline.endings[0]

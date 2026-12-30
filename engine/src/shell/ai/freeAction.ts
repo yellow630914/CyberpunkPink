@@ -730,8 +730,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const playerText = input.pending.input.text ?? ''
       const norm = normalizeReward(k, raw, { form: 'general', judgment: judgmentText, player: playerText, people: rewardPeopleOf(k, input) })
       if (!isRecord(norm) || !Array.isArray(norm.items)) return { ok: false, errors: ['reward.items：要是一個陣列，交 { "items": [ … ] }'] }
-      // 付的錢照標價（0gk）：交了標價的東西又交了一筆付款時，付款的金額換成標價 × 件數
-      const spent = reconcileSpend(norm.items, goodsOfReward(k, input), playerText)
+      // 付的錢照標價（0gk）：交了標價的東西又交了一筆付款時，付款的金額換成標價 × 件數；買了當場分掉的，件數或總額對得上就照交的（H12）
+      const spent = reconcileSpend(norm.items, goodsOfReward(k, input), playerText, { text: judgmentText, degree: input.judgment.degree })
       // 買東西失敗就是沒買成：AI 交的付款拿掉，錢不動（0i8；使用者 2026-12-11）
       const { items, dropped } = dropFailedPayments(spent, input.judgment.degree, playerText)
       const errors: string[] = []

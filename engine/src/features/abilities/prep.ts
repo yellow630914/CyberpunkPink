@@ -151,7 +151,7 @@ export function prep(k: PrepKernel, state: GameState, actor: ActorId, id: string
     kind: 'action', action: 'ability.prep', location: clone(state.location), actor, party: [],
     timeline: [{ layer: 'meat', actor, text: `${entryWho(state, actor)}做了預備：${ab.name}（${slots ? `花 ${slots} 個時段` : '不花時段'}）。`, tag: 'prep' }],
     changes: [...(slots ? [{ op: 'time' as const, minutes: slots * SEGMENT_HOURS * 60 }] : []), ...changes, { op: 'actor.ext', id: actor, key: 'abilities', value: next }],
-    outcome: { result: 'prepared', summary: `${actor === state.pc ? '' : entryWho(state, actor)}預備了${ab.name}，${slots ? `花了 ${slots} 個時段` : '不花時段'}。${lines.length ? `${lines.join('；')}。` : ''}下一場${def.scope === 'commission' ? '委託裡的戰鬥' : '現實戰鬥'}帶進去。` },
+    outcome: { result: 'prepared', summary: `${actor === state.pc ? '' : entryWho(state, actor)}預備了${ab.name}，${slots ? `花了 ${slots} 個時段` : '不花時段'}。${lines.length ? `${lines.join('；')}。` : ''}${leftText(k, state, entry)}` },
     ...(lines.length ? { narration: { results: lines } } : {}),
   }
 }
@@ -256,10 +256,24 @@ const nextOf = (into: PrepInto[]): string => {
   return fights.every((x) => x === 'meat' || x === 'net') ? '戰鬥' : fights.map((x) => INTO_NAME[x]).join('或')
 }
 
+/** 一筆預備剩多久：給玩家看的一句話（「現在準備好的」與做預備那一刻的紀錄用同一句）。規則寫在 prepView 上面。 */
+function leftText(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, p: PreparedEntry): string {
+  const now = k.activity.active(state).find((a) => a.kind === 'commission')
+  const ab = abilityEntry(k, p.id)
+  const into = intoOf(ab)
+  const next = nextOf(into)
+  const out = into.includes('out') && p.target !== undefined ? '；戰鬥外的加值用掉之前一直有效' : ''
+  if (p.scope === 'next_battle') return `下一場${next}用掉${out}。`
+  if (p.key !== undefined && now && p.key !== now.id) return `綁在另一件委託上，現在用不上${out}。`
+  if (isDoor(k, p)) return `${p.key === undefined ? '下一件委託' : now ? '這件委託' : '綁的那件委託'}的第一段潛入帶進去。`
+  if (p.key === undefined) return `下一場${next}帶進去，之後同一件委託的每一場都有效${out}。`
+  return now ? `這件委託結束之前的每一場${next}都有效${out}。` : `綁的那件委託裡，每一場${next}都有效${out}。`
+}
+
 /**
  * 這個人現在準備好的預備（照記下的順序）：名字、提示、會用在哪裡、綁的委託、選的人、剩多久。純函式。
  * 剩多久照用掉的規則（prep.ts 的 bringPrep、end.ts、opinion.ts 的 usedPrep）：
- *   next_battle：下一場用掉；commission 還沒綁：下一場帶進去並綁在那件委託上（後門是下一件委託的第一段潛入，door.ts）；綁在現在這件：這件委託的每一場都有效；綁在別件：現在用不上。
+ *   next_battle：下一場用掉；commission 還沒綁：下一場帶進去並綁在那件委託上（後門是下一件委託的第一段潛入，door.ts）；綁在現在這件：這件委託的每一場都有效（後門只算那一段）；綁在別件：現在用不上。
  *   現在沒有進行中的委託時，綁的是還沒出發的那一件：寫它那一件裡都有效。
  *   選了人的戰鬥外修正（out_mods）在用掉之前一直有效。
  */
@@ -269,19 +283,9 @@ export function prepView(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
   return (abilitiesOf(state, actor).prepared ?? []).map((p): PrepView => {
     const ab = abilityEntry(k, p.id)
     const into = intoOf(ab)
-    const next = nextOf(into)
     const key = p.key ?? null
     const keyNow = key === null ? null : key === now?.id
-    const out = into.includes('out') && p.target !== undefined ? '；戰鬥外的加值用掉之前一直有效' : ''
-    const left = p.scope === 'next_battle'
-      ? `下一場${next}用掉${out}。`
-      : key === null
-        ? isDoor(k, p) ? '下一件委託的第一段潛入帶進去。' : `下一場${next}帶進去，之後同一件委託的每一場都有效${out}。`
-        : keyNow
-          ? `這件委託結束之前的每一場${next}都有效${out}。`
-          : now
-            ? `綁在另一件委託上，現在用不上${out}。`
-            : `綁的那件委託裡，每一場${next}都有效${out}。`
+    const left = leftText(k, state, p)
     return {
       id: p.id, name: ab?.name ?? p.id, hint: ab ? (ab.prep?.text ?? ab.text ?? '') : '', scope: p.scope, into,
       key, keyNow, keyLabel: keyNow ? now!.label : null,

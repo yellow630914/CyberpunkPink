@@ -798,7 +798,7 @@ describe('連動', () => {
     commit(game, [{ op: 'ext', key: 'commission', value: { ...runOf(game), stage: 2, links: [{ id: 'badge', from: 1, face: 'meat' }] } }])
     face(game)
     const reports = pick(game, 'assault')
-    // 0ew-3：隊伍站在守衛旁邊（不是守衛那一格），跳遭遇卡（direct：我方先手），選「開戰」才開打
+    // 0ew-3：隊伍站在守衛旁邊（不是守衛那一格），跳遭遇卡（direct：我方佔先機），選「開戰」才開打
     expect(game.state.maps.at).not.toMatchObject({ x: 5, y: 2 })
     expect(Math.abs(game.state.maps.at!.x - 5) + Math.abs(game.state.maps.at!.y - 2)).toBe(1)
     expect(reports.map((r) => r.action)).toEqual(['commission.branch', 'grid.arrive'])

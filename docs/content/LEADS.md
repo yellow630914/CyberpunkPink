@@ -109,7 +109,7 @@
 | `l_under_flood` | 水位標變紅 | event | 排水大廳的水位標跳到紅色時，流民會抱著東西往高處跑。 | `ev_st_under_flood` | — | `b_under_drain_hall` | — | — | — | — | — | `{"kind": "district_state", "state": "flood"}` | — | — | — | — |
 | `l_under_relay_cash` | 電纜槽裡的現金 | stash | 轉播站外的電纜槽裡，塞著一張現金晶片。 | — | `[{"kind": "cash", "amount": 40}]` | `b_under_relay` | — | — | — | — | — | — | — | — | — | — |
 | `l_under_backbone_lamp` | 維修梯下的頭燈 | stash | 骨幹的維修梯下，有人留了一盞頭燈。 | — | `[{"kind": "item", "id": "it_headlamp", "qty": 1}]` | `b_under_backbone` | — | — | — | — | — | — | — | — | — | — |
-| `l_under_radio_names` | 轉播站的深夜節目 | info | 轉播站的深夜節目每晚一個一個唸著失散者的名字。 | — | `[{"kind": "memory", "text": "轉播站的深夜節目每晚一個一個唸著名字，你家人的名字唸過一次。"}]` | — | — | 轉播站的深夜節目唸名字（DISTRICTS 地下層豎井那一列）。 | — | — | — | — | — | — | — | — |
+| `l_under_radio_names` | 轉播站的深夜節目 | info | 轉播站的深夜節目每晚一個一個唸著失散者的名字。 | — | `[{"kind": "memory", "text": "轉播站的深夜節目每晚一個一個唸著名字，裡面有一個名字你好像聽過。"}]` | — | — | 轉播站的深夜節目唸名字（DISTRICTS 地下層豎井那一列）。 | — | — | — | — | — | — | — | — |
 
 ## 3. 系列的線索
 

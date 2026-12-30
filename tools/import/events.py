@@ -181,6 +181,9 @@ def _level_of(groups: dict, level: str):
     return None
 
 
+_WE_FIRST = re.compile(r'(?:你們|你|我方)先手')
+
+
 def _groups(item: Item, segs: list, names: Names, rules, ctx, probs: list, siblings: list, depth: int = 0):
     """split_levels 的結果 → ({ 層級: 效果 }, 敘述小句數)。"""
     groups: dict = {}
@@ -228,6 +231,9 @@ def _groups(item: Item, segs: list, names: Names, rules, ctx, probs: list, sibli
                     probs.append({'class': 'unread', 'text': c, 'reason': f'「{c}」找不到可以抄的選項或那個結果沒有效果', 'hold': False})
                 else:
                     effs.extend(json.loads(json.dumps(src)))
+                continue
+            if _WE_FIRST.fullmatch(c) and effs and effs[-1].get('kind') == 'fight':   # v0.1.9 H8：「戰鬥（…），你們先手」＝引擎戰鬥指示的 ambush
+                effs[-1]['ambush'] = 'ally'
                 continue
             r = parse_clause(cl, names, ctx, rules)
             for e in r.effects:

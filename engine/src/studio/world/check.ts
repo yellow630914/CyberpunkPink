@@ -14,6 +14,8 @@ import type { EntryProblem } from '../schema'
 import { checkEntry, pathText, resolveNode, valueAt } from '../schema'
 import type { PathKey } from '../schema'
 import { deadFailWarnings } from './endings'
+import { prefixFor, questPrefixes } from './questGroup'
+import { isAutoFlag } from './questSteps'
 import type { WorldContext, WorldEntry, WorldProblem, WorldView } from './types'
 import { buildView, entriesOf, findEntry, kindsOfPack, nameKeyOf, winnerOf, withEntry } from './view'
 
@@ -181,6 +183,19 @@ export function problemAt(table: FieldTable | undefined, entry: ContentEntry, ms
   return pathText(keys.slice(0, n))
 }
 
+/** 任務的代號和分組對不上：寫成編輯器上看得到的分組名字（v0.1.9 H9）。別的訊息原樣。 */
+function groupMsg(view: WorldView, tables: WorldContext['tables'], entry: ContentEntry, msg: string): string {
+  if (!/：(?:line：前綴 |id：前綴要登記)/.test(msg)) return msg
+  const node = tables.quest?.properties?.line
+  const labels = (node && 'x-cpp' in node ? (node['x-cpp'] as { labels?: Record<string, string> }).labels : undefined) ?? {}
+  const prefixes = questPrefixes(view, tables)
+  const name = (line: unknown): string => `「${labels[String(line)] ?? String(line)}」`
+  const is = /：line：前綴 (\S+) 對的是 (\S+)（/.exec(msg)
+  const want = prefixFor(prefixes, entry.line)
+  if (is) return `quest/${entry.id}：代號是 ${is[1]} 開頭的任務，分組是${name(is[2])}${entry.line === undefined ? '' : `，不能是${name(entry.line)}`}。`
+  return want === undefined ? msg : `quest/${entry.id}：分組是${name(entry.line)}的任務，代號要用 ${want} 開頭。`
+}
+
 /**
  * 沒有寫明是哪一筆的提醒（「quirk/x（名字）：…」「要地 x（名字）…」）是在說誰：訊息裡第一個對得上世界內容的 id，同名的先看玩家的包寫的（v0.1.9 E1）。
  * 歸得到，編輯器才分得出是玩家的包的還是內建的。
@@ -258,7 +273,7 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
             if (x.op === 'set' && wanted(row.id) && alreadyReported(byEntry[entryKey(row.id, x.kind, x.id)], msg)) continue
             const e = x.op === 'set' ? findEntry(view, x.kind, x.id)?.layers.find((l) => l.pack === row.id)?.entry : undefined
             const at = e ? problemAt(ctx.tables[x.kind], e, msg) : undefined
-            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', ...(at !== undefined ? { at } : {}), msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
+            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', ...(at !== undefined ? { at } : {}), msg: e && x.kind === 'quest' ? groupMsg(view, ctx.tables, e, msg) : msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
           }
         }
         if (row.status === 'rejected') {
@@ -278,6 +293,11 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
       for (const list of Object.values(view.kinds)) for (const e of list) byId.set(e.id, [...(byId.get(e.id) ?? []), e])
       for (const w2 of packWarnings(w.k)) {
         const own = w2.pack !== undefined && w2.kind !== undefined && w2.id !== undefined ? { kind: w2.kind, id: w2.id, pack: w2.pack } : warningOwner(byId, w2.msg) ?? {}
+        // 編輯器自動取名的「做完這一步」沒有人讀，不是玩家漏寫（v0.1.9 H9）；玩家自己取的照舊提醒
+        const unread = /寫了旗標 (\S+?)，但沒有任何條件讀它/.exec(w2.msg)?.[1]
+        const { kind, id, pack: from }: Partial<Record<'kind' | 'id' | 'pack', string>> = own
+        const layer = unread !== undefined && kind === 'quest' && id !== undefined ? findEntry(view, kind, id)?.layers.find((l) => l.pack === from) : undefined
+        if (layer && !layer.builtin && isAutoFlag(layer.entry, unread!)) continue
         pushTo(byEntry, problems, { level: 'warning', source: 'warning', path: '', msg: w2.msg, ...(w2.kind !== undefined ? { kind: w2.kind } : {}), ...own })
       }
     } catch (e) {

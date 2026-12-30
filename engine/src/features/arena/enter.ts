@@ -335,11 +335,11 @@ export function enterDraft(k: Kernel, state: GameState, o: EnterOpts): ReportDra
   const pc = state.pc!
   const changes: ReportDraft['changes'] = []
   if (q.pay && q.fee > 0) changes.push({ op: q.pay, delta: -q.fee })
-  // 先看過對手（事件立的旗標）：這一場我方先手（先攻擲兩次取高），用掉就清（0lz）
+  // 先看過對手（事件立的旗標）：這一場我方佔先機（先攻擲兩次取高），用掉就清（0lz）
   const studied = FIRST_STRIKE_FLAGS.filter((key) => !!state.flags[key])
   for (const key of studied) changes.push({ op: 'flag', key, value: false })
   const setup = studied.length > 0 ? { ...p.setup, edge: 'ally' as const } : p.setup
-  const text = `你在${here.name}報了名，對手是${q.foe.name}${q.stake > 0 ? `，押了 ${formatAmount(q.stake)}` : ''}。${studied.length > 0 ? '你事先看過他的打法，先手在你這邊。' : ''}`
+  const text = `你在${here.name}報了名，對手是${q.foe.name}${q.stake > 0 ? `，押了 ${formatAmount(q.stake)}` : ''}。${studied.length > 0 ? '你事先看過他的打法，先機在你這邊。' : ''}`
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: pc, text, tag: ENTER_ACTION, data: { foe: q.foe.id, stake: q.stake, odds: q.odds, grade: q.grade, fee: q.fee } }]
   return {
     kind: 'action', action: ENTER_ACTION, location: clone(state.location), actor: pc, party: [], timeline: beats, changes,

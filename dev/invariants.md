@@ -6640,3 +6640,25 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5163 | 欄位表與參數表的固定選項，每一個值都有中文名 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts` |
 | 5164 | 內建事件範圍的每一個觸發點都有名字；沒寫名字的顯示原字 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts` |
 | 5165 | 表單上的名字只是顯示：存的仍是代號；不認得的字照收，不標「找不到」 | v0.1.9 E2d | `engine/tests/data/fix-v019-e2d.test.ts`、`ui/tests/editor/fix-v019-e2d-names.test.ts` |
+| 5166 | 在目標那一場破解脫身，人留在原地：那一格不清掉、走得開、再打一次照樣完成；不是目標的照舊清掉 | v0.1.9 H8 | `engine/tests/features/M3-netrun-nodes.test.ts` |
+| 5167 | 事件的戰鬥指示寫了 ambush，開戰就是那一方先手 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
+| 5168 | 正文、選項和結果對得上 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
+| 5169 | 線索指的委託接下了、做完了，或系列收掉了，線索不算過期 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
+| 5170 | 直播目標只挑這一件委託給得出來的 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
+| 5171 | 委託的內海面說甲板與武器構裝哪裡買得到 | v0.1.9 H8 | `engine/tests/features/fix-v019-h8.pack.test.ts` |
+| 5172 | 在編輯器裡加、複製任務點，新的一步預設等上一步做完（上一步每一種做完的結果都立同一個旗標）；拿掉、換順序時先後跟著改；分岔與玩家自己寫的條件一字不動。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5173 | 編輯器裡從新的一條加到三步的任務，不用填任何條件就能進遊戲，一步一步開放、走到完成；中間那一步失敗也走得完。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5174 | 編輯器裡改任務的分組，代號的前綴跟著換；這條任務自動取的旗標、包裡用到它的地方一起換，玩家自己取的名字不動。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5175 | 自動取名的接續旗標沒人讀時不提醒；玩家自己取的照舊提醒。 | v0.1.9 H9 | `engine/tests/studio/fix-v019-h9-steps.test.ts` |
+| 5176 | 表單上接續用的條件寫「做完『哪一步』」，不露旗標名；存的照舊是旗標 | v0.1.9 H9 | `ui/tests/editor/fix-v019-h9-steps.test.ts` |
+| 5177 | 內海的自動戰鬥看追蹤度（COMBAT_SYSTEM 第 10 節「自動戰鬥」）。 | v0.1.9 H10 | `engine/tests/features/fix-v019-h10.test.ts` |
+| 5178 | 自動戰鬥中畫面重建（按「← 主畫面」被帶回戰鬥頁、現實與內海兩個網址互換），還是同一場就接著自動； | v0.1.9 H10 | `ui/tests/battle/fix-v019-h10-auto-page.test.ts` |
+| 5179 | 掃橋的「用假身分」寫出蓋不掉的代價 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.test.ts` |
+| 5180 | 預備的紀錄和「現在準備好的」是同一句 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.test.ts` |
+| 5181 | 平常只有冠冕區的站會掃（強度 2）；有臨檢時別區的站是 1、四十二番街照樣不掃 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.pack.test.ts` |
+| 5182 | 帶傷走路倒下的事件，開場不寫醒來、過了一晚 | v0.1.9 H11 | `engine/tests/features/fix-v019-h11.pack.test.ts` |
+| 5183 | 付的錢對得上件數或總額時照 AI 交的 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5184 | 護送委託出發之後，<here> 寫要護送的人同行 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5185 | 約在這裡的人不寫「沒有同行」 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5186 | 判定卡的數字、難度與成敗是同一次 | v0.1.9 H12 | `engine/tests/shell/fix-v019-h12.test.ts` |
+| 5187 | 右欄收著時按鈕寫「檢查」，按了打開右欄、停在檢查那一頁；右欄開著時按鈕寫「收起右欄」，不會再有一顆寫「檢查」、按了卻把檢查收掉的按鈕。 | v0.1.9 H12 | `ui/tests/editor/fix-v019-h12-side.test.ts` |

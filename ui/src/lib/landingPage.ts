@@ -7,6 +7,9 @@
  */
 export const OUT_OF_GAME = new Set(['/title', '/newgame', '/editor', '/workshop'])
 
+/** 戰鬥開著時留在原地的頁（戰鬥自己的兩頁、輿論戰、場景與不在局裡的頁）；走到這裡以外的頁，App 會馬上帶回戰鬥頁 */
+export const BATTLE_ELSEWHERE = new Set(['/combat', '/netcombat', '/opinion', '/scene', ...OUT_OF_GAME])
+
 export interface Activity { net: boolean; outside: boolean; site: boolean; /** 一場輿論戰還沒收掉 */ opinion?: boolean }
 type ActivityPath = '/opinion' | '/subnet' | '/outside' | '/site'
 

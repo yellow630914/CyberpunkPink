@@ -29,6 +29,7 @@ import type { Orphan } from './model'
 import { installLegend } from './legend'
 import { installLostWindow, lostWindow } from './lost'
 import { LEAVE_ACTION, SEEN_ACTION, installRun } from './run'
+import { deckTip, weaponTip } from './sources'
 import { installStart } from './start'
 import { installTips } from './tips'
 import { SKIP_ACTION, installTriggers } from './triggers'
@@ -141,6 +142,8 @@ export const questFeature: Feature = {
     // 這間店因為區域狀態（火拼……）關門時，現在做得了的任務點在裡面就照樣進得去（world 的掛點，照名字掛）：第一天就可能火拼，開場任務不能等它兩到五天
     ;(k.hooks.on as unknown as (name: string, owner: string, fn: (p: { state: GameState; block: string; facility: string }) => boolean | undefined) => void).call(
       k.hooks, 'world.enter_facility.allow', OWNER, ({ state, block, facility }) => questMarkers(k, state, { block, facility }).length > 0 || undefined)
+    // 甲板、武器構裝在哪裡買得到：委託的內海面也問這一句（v0.1.9 H8）
+    k.hooks.on('quest.net_tip', OWNER, ({ state, what }) => (what === 'deck' ? deckTip(k, state) : weaponTip(k, state)))
     // 任務的報告這一次的對象（0cn；dev/adr/0091）：外殼寫正文的 people 與 <bystanders> 的排除、草稿鏈的算關係都問 relate.cast
     k.hooks.on('relate.cast', OWNER, (q) => {
       const ids = questRelateCast(k, q)

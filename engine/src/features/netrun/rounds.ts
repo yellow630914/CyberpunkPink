@@ -104,7 +104,7 @@ export function teamStealth(k: Kernel, state: GameState, dc: number, purpose: st
 
 /**
  * 隊伍站在節點 nodeId 上：同一個節點或相鄰的節點有巡邏，就先擲一次全隊的潛行（setup.stealth 的那一趟自動過，N24）；
- * 過了擦身而過（那一隊記 calm，拉開之前不再擲）；沒過就開戰（先攻在對方）。離得遠的把 calm 清掉。回傳要打的那一隊。
+ * 過了擦身而過（那一隊記 calm，拉開之前不再擲）；沒過就開戰（先機在對方）。離得遠的把 calm 清掉。回傳要打的那一隊。
  */
 export function meetPatrols(k: Kernel, state: GameState, w: Work, out: Out, nodeId: string): Patrol | null {
   const sheet = w.run.layers[w.run.layer]!
@@ -131,7 +131,7 @@ export function meetPatrols(k: Kernel, state: GameState, w: Work, out: Out, node
       out.lines.push(`巡邏的蕾絲擦身而過，沒有發現你們${detail}。`)
       continue
     }
-    out.lines.push(`巡邏的蕾絲發現了你們，先動手了${detail}。`)
+    out.lines.push(`巡邏的蕾絲發現了你們，佔了先機${detail}。`)
     return p
   }
   return null

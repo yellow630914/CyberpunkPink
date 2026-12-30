@@ -874,6 +874,46 @@ describe('打倒：那一場打贏而且指定的敵人在場', () => {
     expect(ends('netrun')[0]).toMatchObject({ outcome: 'done', result: { goal: true } })
   })
 
+  it('不變式 5166：在目標那一場破解脫身，人留在原地：那一格不清掉、走得開、再打一次照樣完成；不是目標的照舊清掉', async () => {
+    ENDS.length = 0
+    const { game: g } = setup()
+    open(g, DEFEAT)
+    const foe = marks(g, 'f')[0]!
+    const reach = reachable(g)
+    const from: [number, number] = [g.state.maps.at!.x, g.state.maps.at!.y]
+    const spot = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [foe.at[0] + dx, foe.at[1] + dy] as [number, number]).find((p) => reach.has(key(p)))!
+    go(g, spot)
+    g.commit(make(g, 'fight', foe.id))
+    g.battle!.result = { outcome: 'fled', text: 'x' }
+    await g.finishBattle()
+    const line = JSON.stringify(g.state.reports.at(-1))
+    expect(line).toMatch(/還在原地/)
+    expect(line).not.toMatch(/溜過去/)
+    const net = ext(g)
+    expect(net.foes[g.state.maps.at!.sheet]![foe.id]!.done).toBeFalsy()
+    expect(run(g).goal.done).not.toBe(true)
+    expect(g.battle).toBeNull()
+    // 走得開，不會一動就又開打；走回來能再開戰，打贏就完成
+    go(g, from)
+    expect(g.battle).toBeNull()
+    go(g, spot)
+    expect(g.battle).toBeNull()
+    g.commit(make(g, 'fight', foe.id))
+    expect(playOut(g).outcome).toBe('win')
+    await g.finishBattle()
+    expect(ends('netrun')[0]).toMatchObject({ outcome: 'done', result: { goal: true } })
+
+    const h = setup().game
+    open(h, { region: NX({ foe: [1, 1] }), encounter: ['minion'] })
+    const other = marks(h, 'f')[0]!
+    const near = reachable(h)
+    go(h, ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [other.at[0] + dx, other.at[1] + dy] as [number, number]).find((p) => near.has(key(p)))!)
+    h.commit(make(h, 'fight', other.id))
+    h.battle!.result = { outcome: 'fled', text: 'x' }
+    await h.finishBattle()
+    expect(ext(h).foes[h.state.maps.at!.sheet]![other.id]!.done).toBe(true)
+  })
+
   it('0jf 不變式 3634：目標遭遇不給潛行繞過（繞過去目標就做不到、出口一直灰）；開戰照常，原因寫在按鈕上', () => {
     const { game: g } = setup()
     open(g, { ...DEFEAT, stealth: true })

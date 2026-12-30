@@ -3,7 +3,7 @@
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
 import { toMinutes, weekNumberOf } from '../../core'
-import { expiryOf } from './know'
+import { expiryOf, followOf } from './know'
 import type { LeadEntry } from './model'
 import { districtOf, isText, leadOf, readLeads, retiredAt } from './model'
 import type { PoolPlace } from './pool'
@@ -29,7 +29,7 @@ export interface LeadRow {
   id: string
   hint: string
   district: string | null
-  /** 離過期還有幾天（進位）；不過期的、已經做完或過期的是 null */
+  /** 離過期還有幾天（進位）；不過期的、指的委託已經接下的、已經做完或過期的是 null */
   days_left: number | null
   series: string | null
   /** 從哪個管道得知的（board、fixer、ask……）；沒有記錄是 null */
@@ -57,7 +57,7 @@ export function leadLog(k: Kernel, state: GameState): LeadLog {
     })
   return {
     known: rows(Object.entries(s.known).filter(([id]) => s.done[id] === undefined).map(([id, v]): [string, number] => [id, v.at]), (lead, id) => {
-      const exp = expiryOf(k, id, s.known[id]!.at)
+      const exp = followOf(k, state, id) === undefined ? expiryOf(k, id, s.known[id]!.at) : null
       return row(lead, exp === null ? null : Math.max(0, Math.ceil((exp - now) / MINUTES_PER_DAY)), s.known[id]!.from)
     }),
     done: rows(Object.entries(s.done), (lead, id) => row(lead, null, s.known[id]?.from ?? null)),

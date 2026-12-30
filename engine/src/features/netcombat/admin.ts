@@ -14,13 +14,14 @@
 //   駭入程式 裝著的構裝的 admin 欄位（{ <名字>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }）改對應行動的數字；
 //          數字也可以寫成陣列，照構裝的等級挑（第 1 級用第 1 個）；ram 取最低、bonus 加總、其他取最大；淺檔與破損的構裝不算（ITEMS 11.7）。
 //   敵方潛網者 aiScore：自己那一格沒有遮蔽時造牆、目標站在遮蔽後面時拆牆、其餘標記一個敵人；次數照 admin 基數。
+//   我方代打（自動戰鬥；v0.1.9 H10）：同一套分數，另外看追蹤度——第一個門檻以下才做會加追蹤度的，過了第二個門檻就擦痕跡（quietScore、wipeScore）。
 // 不 import 別的功能；接管用快駭功能註冊的 hack.takeover（k.battle.getEffect 查不到就灰掉）。
 
 import type { BattleActionDef, BattleInput, BattlePick, BattleRun, BattleSide, BattleTarget, BattleTargetOption, BattleTokenSource, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, coverHpFor, isCut, isRecord, otherSide, unitAt, unitTag, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, attrMod, coverHpFor, isCut, isRecord, otherSide, unitAt, unitTag, unitsOf } from '../../core'
 import type { AdminName, AdminNumbers, ConstructInfo } from './model'
 import { MODES, OWNER, brokenOf, constructEntry, constructsOf, ensureNet, gearOf, netcombatRules } from './model'
-import { addTrace, traceOf } from './out'
+import { addTrace, traceOf, traceStep } from './out'
 
 /** 用掉幾次管理行動記在這裡（turn: 開頭的，每個自己的回合開始時核心清掉）。 */
 export const ADMIN_USED = 'turn:admin'
@@ -259,6 +260,55 @@ export const markTokens: BattleTokenSource = {
   take: () => false,
 }
 
+// ---- 我方代打的追蹤度（自動戰鬥；v0.1.9 H10）：敵人與傀儡不看這一段 ----
+
+/** 這一步是不是我方自己打的、而且這一場有追蹤度。是的話回現在的追蹤度；敵方、被操控的人、沒有追蹤度的場地是 undefined（照原本的分數）。 */
+const ownTrace = (view: BattleView, u: BattleUnit): number | undefined => (u.side === 'ally' && !u.puppet ? traceOf(view.battle) : undefined)
+
+/** 做一次這個管理行動，追蹤度加多少：成功的時候、檢定沒過的時候（減半與詞條都算進去）。 */
+function traceCost(view: BattleView, u: BattleUnit, n: AdminCalc): { ok: number; fail: number } {
+  const ok = traceStep(view, Math.max(0, netcombatRules(view.k).admin.trace + sumOf(view.mods('trace_admin', u)))).add
+  return { ok, fail: ok + traceStep(view, n.failTrace).add }
+}
+
+/** 不擲檢定的管理行動（一定成功）。 */
+const NO_CHECK: readonly AdminName[] = ['rewrite', 'scramble']
+
+/** 對地圖 DC 的檢定過的機會（rollDc 的估算：自然 20 一定過、自然 1 一定不過）。 */
+function dcChance(view: BattleView, u: BattleUnit, name: AdminName, n: AdminCalc): number {
+  const plus = attrMod(u.attrs.intellect ?? 10) + (u.skills.interface ?? 0) + sumOf(view.mods('save', u, undefined, undefined, tagsOf(name))) + sumOf(n.bonus)
+  return Math.max(0.05, Math.min(0.95, (21 + plus - adminDc(view)) / 20))
+}
+
+/** 我方代打擦痕跡的分數：抽的時候照分數平方，20 分等於一定先擦（0 行動點，擦完照樣打）。 */
+const WIPE_SCORE = 20
+
+/**
+ * 我方代打做會加追蹤度的管理行動（造牆、拆牆、標記、改寫地形、重排）：檢定沒過也還在第一個門檻（t1：第一批增援）底下才做，過了就不做；
+ * 不加追蹤度的照做。敵方、被操控的人、沒有追蹤度的場地照原本的分數。
+ */
+function quietScore(view: BattleView, u: BattleUnit, name: AdminName, score: number | null): number | null {
+  const now = ownTrace(view, u)
+  if (now === undefined || score === null) return score
+  const { ok, fail } = traceCost(view, u, adminCalc(view, u, name))
+  const worst = NO_CHECK.includes(name) ? ok : fail
+  return worst === 0 || now + worst < netcombatRules(view.k).trace.t1 ? score : null
+}
+
+/**
+ * 我方代打擦痕跡：過了第二個門檻（t2）、擦一次平均划算（檢定的機會夠高）就擦；到了定位的門檻（t3）反正要被斷線，機會再低也擦。
+ */
+function wipeScore(view: BattleView, u: BattleUnit): number | null {
+  const now = ownTrace(view, u)
+  const { t2, t3 } = netcombatRules(view.k).trace
+  if (now === undefined || now < t2) return null
+  if (now >= t3) return WIPE_SCORE
+  const n = adminCalc(view, u, 'wipe')
+  const { ok, fail } = traceCost(view, u, n)
+  const p = dcChance(view, u, 'wipe', n)
+  return p * (n.amount - ok) > (1 - p) * fail ? WIPE_SCORE : null
+}
+
 // ---- 七個行動 ----
 
 interface AdminDef {
@@ -318,7 +368,7 @@ const wall = adminAction({
   },
   // 自己那一格沒有遮蔽時造牆
   aiTarget: (_v, u) => cell(u.side, u.slot),
-  aiScore: (view, u) => (view.coverOf(u) === 0 ? 3 : null),
+  aiScore: (view, u) => quietScore(view, u, 'wall', view.coverOf(u) === 0 ? 3 : null),
 })
 
 /** 拆牆：敵方一格（slots 格）的遮蔽降 levels 級，不必過耐久。 */
@@ -352,7 +402,7 @@ const breach = adminAction({
   },
   // 目標站在遮蔽後面時拆牆
   aiTarget: (_v, _u, t) => (t ? cell(t.side, t.slot) : null),
-  aiScore: (view, _u, t) => (t && view.coverOf(t) > 0 ? 2.5 : null),
+  aiScore: (view, u, t) => quietScore(view, u, 'breach', t && view.coverOf(t) > 0 ? 2.5 : null),
 })
 
 /** 斷路：敵方一格（slots 格）這一輪結束前（turns 輪）不能換位進出、補位跳過。 */
@@ -416,6 +466,7 @@ const wipe = adminAction({
     if (ok) addTrace(run, -n.amount, { by: u, text: `${unitTag(u)} 擦掉了痕跡：追蹤度 −${n.amount}。` })
     report(run, u, 'wipe', ok, `${unitTag(u)} 擦痕跡：追蹤度 −${n.amount}。`, { amount: -n.amount })
   },
+  aiScore: (view, u) => wipeScore(view, u),
 })
 
 /** 標記：一個敵人（targets 個）被全隊攻擊時命中 +amount，直到他下次過載。對主要那個目標的防火牆擲一次。 */
@@ -462,7 +513,7 @@ const markAction = adminAction({
     const pick = hurt && loss(hurt) > 0 ? hurt : t && foes.some((x) => x.id === t.id) ? t : foes[0]
     return pick ? { unit: pick.id } : null
   },
-  aiScore: (view, u) => (unitsOf(view.battle, otherSide(u.side)).some((x) => markOf(x)?.side !== u.side) ? 1.5 : null),
+  aiScore: (view, u) => quietScore(view, u, 'mark', unitsOf(view.battle, otherSide(u.side)).some((x) => markOf(x)?.side !== u.side) ? 1.5 : null),
 })
 
 /** 站在這一格、能被改寫的人（場上的單位；掛著的守衛程式、替身不算）。 */
@@ -502,7 +553,7 @@ const rewrite = adminAction({
   },
   // 還沒陷進泥沼的敵人
   aiTarget: (_v, _u, t) => (t ? cell(t.side, t.slot) : null),
-  aiScore: (_view, _u, t) => (t && !t.statuses.some((s) => s.id === BOG_STATUS) ? 2 : null),
+  aiScore: (view, u, t) => quietScore(view, u, 'rewrite', t && !t.statuses.some((s) => s.id === BOG_STATUS) ? 2 : null),
 })
 
 /** 重排可以換的對象：和目標同一邊、場上的另一個人，兩格都沒被斷路、也沒有人被定住。回傳按格子排好的名單與不能的原因。 */
@@ -546,7 +597,7 @@ const scramble = adminAction({
   },
   aiTarget: (_v, _u, t) => (t ? { unit: t.id } : null),
   // 站在遮蔽後面的人：換掉他的位置可能讓他曝光
-  aiScore: (view, _u, t) => (t && view.coverOf(t) > 0 ? 2 : null),
+  aiScore: (view, u, t) => quietScore(view, u, 'scramble', t && view.coverOf(t) > 0 ? 2 : null),
 })
 
 export const ADMIN_ACTIONS: BattleActionDef[] = [wall, breach, cut, seize, crack, wipe, markAction, rewrite, scramble]

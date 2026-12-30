@@ -48,7 +48,20 @@ export function xpShares(k: XpKernel, state: GameState, who: ActorId, base: numb
   return out
 }
 
-interface XpEffect extends Effect { amount: number }
+interface XpEffect extends Effect {
+  amount: number
+  /** 這一步約在這裡的人（quest 結算任務點時帶）：給 AI 的請求把他們當成在場，那一行不寫「沒有同行」。只影響寫法，不改拿多少 */
+  here?: ActorId[]
+}
+
+/**
+ * 任務點的視窗開著時約在這裡的人（quest 回答的掛點 relate.cast；v0.1.9 H12）：自由行動的歷練點也不寫他「沒有同行」。
+ * 只看 quest 的回答：別的功能回的（事件登場的人）可能在電話的另一頭。
+ */
+function arrangedNow(k: Kernel, state: GameState): ActorId[] {
+  if (!k.hooks.owners('relate.cast').includes('quest')) return []
+  return k.hooks.run('relate.cast', { state, action: 'free', input: { kind: 'free' } }).flatMap((a) => (a.owner === 'quest' && Array.isArray(a.result) ? a.result : []))
+}
 
 export function registerXp(k: Kernel): void {
   k.effects.register<XpEffect>({
@@ -68,7 +81,8 @@ export function registerXp(k: Kernel): void {
     describe(e, ctx) {
       const name = (id: ActorId): string => ctx.state.actors[id]?.name ?? id
       const rest = xpShares(k, ctx.state, ctx.actor, e.amount).filter((s) => s.who !== 'self' && s.share > 0 && ctx.state.actors[s.id])
-      const tail = rest.map((s) => `${name(s.id)}${s.who !== 'home' ? '' : leftOutside(k, ctx.state, ctx.actor, s.id) && ctx.state.party.includes(s.id) ? '（留在艙外）' : '（沒有同行）'} +${s.share}`)
+      const here = rest.some((s) => s.who === 'home') ? [...(Array.isArray(e.here) ? e.here : []), ...arrangedNow(k, ctx.state)] : []
+      const tail = rest.map((s) => `${name(s.id)}${s.who !== 'home' ? '' : leftOutside(k, ctx.state, ctx.actor, s.id) && ctx.state.party.includes(s.id) ? '（留在艙外）' : here.includes(s.id) ? '' : '（沒有同行）'} +${s.share}`)
       return `歷練點 +${scaledXp(ctx.state.rules, e.amount)}${tail.length ? `；${tail.join('、')}` : ''}`
     },
   })

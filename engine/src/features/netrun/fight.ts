@@ -6,7 +6,7 @@ import type { BattleSetup, BattleState, Change, GameState, GridCtx, Kernel, Laun
 import { ActionBlocked, clone, isRecord, meterOf, pointKey } from '../../core'
 import { beatOf, decayChanges, draft, roundHook, runRegion } from './common'
 import type { FoeNode, NetExt, NetRun } from './model'
-import { ACT_FACE, NET_MODE, OWNER, TRACE, netExtChange, readRun, runChange, netExt } from './model'
+import { ACT_FACE, NET_MODE, OWNER, TRACE, isDefeatTarget, netExtChange, readRun, runChange, netExt } from './model'
 import { moverChanges } from './patrol'
 import { roundTime, teamStealth } from './rounds'
 import { netrunRules } from './rules'
@@ -79,7 +79,7 @@ export function sureAttacker(foes: UnitRef[]): UnitRef[] {
 /**
  * 開戰：回傳一份要接著開的戰鬥（Launch）。我方是隊上的人、敵方是這個節點放的人、遮蔽照區的規則；
  * origin.ext 帶發起這一趟的人給的 commission、stage、face、defeat_event、employer，加 net（這個功能與戰鬥約定的鍵：netcombat 讀 dc、reinforce、locate_rounds）。
- * edge 是 'foe'：潛行沒過，對方有先攻的優勢。
+ * edge 是 'foe'：潛行沒過，對方佔先機。
  */
 export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, target: FightTarget, edge?: 'foe'): Launch {
   if (!target.foes.length) throw new ActionBlocked('這個節點上沒有東西守著。')
@@ -93,7 +93,7 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
   }
   // 委託副本決定性的一步（setup.decisive）：直播目標的 stage: 'decisive' 與 decisive_clear 看它（M7-engine-G BL1；只寫 true）
   if ((given.decisive ?? run.setup.decisive) === true) ext.decisive = true
-  // 寂靜（詞條 first_ambush）：第一場遭遇我方先手（潛行沒過的先攻在對方，優先；巡邏不算）
+  // 寂靜（詞條 first_ambush）：第一場遭遇我方佔先機（潛行沒過的先機在對方，優先；巡邏不算）
   const ambush = edge === undefined && !target.patrol && net.dig?.fx.first_ambush === true && run.ambush_used !== true
   // 沒有人在追的區（pursuit: false，沉船帶）：戰鬥裡追蹤度到門檻也不叫增援（不寫 reinforce）、記 pursuit: false 給戰鬥的功能讀
   const noPursuit = region.pressure === 'trace' && region.pursuit === false
@@ -165,7 +165,7 @@ export function fightDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt
 
 /**
  * 潛行繞過：全隊各擲一次潛行對地圖的 DC，都過才過；setup.stealth 是 true 時第一次自動成功（N24）。
- * 過了：節點變地板、這一場記成處理過。沒過：開戰，而且對方有先攻的優勢（edge: 'foe'）。
+ * 過了：節點變地板、這一場記成處理過。沒過：開戰，而且對方佔先機（edge: 'foe'）。
  */
 export function sneakDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): ReportDraft {
   const node = foeNodeOf(net, sheetId, marker.id)
@@ -187,7 +187,7 @@ export function sneakDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt
     return draft(state, run, 'netrun.use', 'sneak', `你們悄悄繞過了「${marker.name}」。`, changes, { timeline: beats })
   }
   const launch = battleLaunch(k, state, run, net, sheetId, targetOf(node, marker), 'foe')
-  return draft(state, run, 'netrun.use', 'sneak_fail', `潛行沒過，「${marker.name}」發現了你們，先動手了。`, changes, { timeline: beats, launch: [launch] })
+  return draft(state, run, 'netrun.use', 'sneak_fail', `潛行沒過，「${marker.name}」發現了你們，佔了先機。`, changes, { timeline: beats, launch: [launch] })
 }
 
 /** 站在這一格旁邊的遭遇節點（還沒處理的）。 */
@@ -245,8 +245,11 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
       lines.push(outcome === 'win' ? `巡邏的蕾絲${fleeNote(battle)}` : '從巡邏的蕾絲身邊溜走了。')
     }
   }
-  // 贏了（或破解成功全隊脫身：N31，算過了，只是拿不到掉落）：節點變地板
-  if ((outcome === 'win' || outcome === 'fled') && marker) {
+  // 破解脫身、而這一場就是這一趟要打倒的目標：節點留著（變成地板的話目標再也做不到、出口一直灰；v0.1.9 H8）。人本來就站在旁邊，走得開，也可以再開戰
+  if (outcome === 'fled' && marker && isDefeatTarget(run, sheetId, marker.id)) {
+    lines.push(`你們從「${marker.name}」身邊退開了，它還在原地：這一趟的目標是打倒它，準備好可以再打。`)
+  } else if ((outcome === 'win' || outcome === 'fled') && marker) {
+    // 贏了（或破解成功全隊脫身：N31，算過了，只是拿不到掉落）：節點變地板
     changes.push(...handledChanges(state, run, net, sheetId, marker))
     lines.push(outcome === 'fled' ? `從「${marker.name}」身邊溜過去了。` : `「${marker.name}」${fleeNote(battle)}`)
     // 打倒：那一場打贏、指定的敵人在場

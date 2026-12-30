@@ -12,7 +12,8 @@
 //         director.rumor（rumor 沒寫 text 時先問，這裡回答）
 //   走到  k.grid.onEnter：走到線索那一格（路過不算）：event 種類 event_seed 加觸發點 lead，stash 套效果，記 done；event 的 when、where、requires 現在不合就只回一句「這裡現在沒什麼動靜，換個時間再來。」（不記 done，線索留著）
 //   還沒答過  activity.end（event）：導演說那件事件還沒答過（result.later）、又是照線索開的：拿掉 done、記 again，隔一天走到那一格再遇到（v0.1.9 H1）
-//   過期  time.passed：隨機池的到下一個週一 06:00、寫了 expires 的照天數，已知而沒做的變 gone
+//   過期  time.passed：隨機池的到下一個週一 06:00、寫了 expires 的照天數，已知而沒做的變 gone；系列的線索先問掛點 leads.follow（系列回答）：
+//         指的委託在手上就先不過期，做完、失敗了或系列收掉了就記 done（report.before），不寫過期、不套 on_expire（v0.1.9 H8）
 //   掛點  social.feed（回答：這一區公開的線索各一則城市傳聞，不算得知）；quest.board_more（回答：牆報上有這一區公開、還沒讀的線索貼文）
 // 對外：poolOf、leadBoard、readLeadDraft、buyLeadDraft、leadLog、leadMarkers、readLeads。
 // 不碰別的功能：事件只經登錄表的效果 event_seed 與觸發點；rumor 的退路只問登錄表；director.rumor 是 director 宣告的掛點。
@@ -21,7 +22,7 @@ import type { Change, Condition, ContentEntry, Feature, GameState, GridUse, Kern
 import { ContentError, addMinutes, districtMods, formatAmount, formatCtx, hash32, inFacilityRoom, isRecord, modeOf, segmentDayOf, toMinutes } from '../../core'
 import { buyBlock, informantDraft, sellsInfo } from './drafts'
 import { registerClue, registerCondition } from './effects'
-import { AGAIN_OP, DONE_OP, expireDrafts, knowPlan, pickUnknown, registerOps, runEffects } from './know'
+import { AGAIN_OP, DONE_OP, expireDrafts, followChanges, knowPlan, pickUnknown, registerOps, runEffects } from './know'
 import type { LeadEntry } from './model'
 import { BUY_USE, KIND, OWNER, POINT, RULE_KIND, allLeads, isText, leadProblems, leadRules, readLeads, ruleProblems } from './model'
 import { leadBoard, leadsOnBlock } from './views'
@@ -167,6 +168,12 @@ export const leadsFeature: Feature = {
       const drafts = expireDrafts(k, state)
       return drafts.length > 0 ? drafts : undefined
     }, 9)
+
+    // 系列的線索：指的委託做完了、系列收掉了，就記做完（接在下一份報告上，不另外寫一句）
+    k.hooks.on('report.before', OWNER, ({ state }) => {
+      const changes = followChanges(k, state)
+      return changes.length > 0 ? changes : undefined
+    })
 
     // 線人：每週帶素材（channel.weekly 裡 tag 是 channel.source 的那一拍）時，照 informant_pct 順便給一條（不改 channel）
     k.hooks.on('report.after', OWNER, ({ state, report }): ReportDraft[] | void => {

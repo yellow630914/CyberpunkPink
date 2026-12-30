@@ -95,7 +95,7 @@ describe('任務的最後一步', () => {
     m.setup().addItem()
     m.unmount()
     expect(nodes()).toHaveLength(2)
-    expect(nodes()[0]!.success).toBeUndefined()
+    expect(nodes()[0]!.success).toEqual({ set_flags: ['q_x_1'] })
     expect(nodes()[1]!.success).toEqual({ complete: true })
     expect(nodes()[0]!.requires).toEqual(REQ)
   })

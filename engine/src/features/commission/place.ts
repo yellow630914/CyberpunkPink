@@ -119,3 +119,19 @@ export function runProgressOf(k: Kernel, state: GameState): RunProgress | undefi
   const who = typeof run.def.who === 'string' ? (run.def.kind === KIND_ESCORT ? `要護送的是${run.def.who}` : run.def.kind === KIND_ASSASSINATE ? `目標是${run.def.who}` : undefined) : undefined
   return { commission: run.def.name ?? run.def.id, ...(who !== undefined ? { who } : {}), total, step: run.step, stage: cur, stageName: names[cur - 1] ?? '', names, finished, ahead, ...(goal ? { goal } : {}) }
 }
+
+/**
+ * 護送委託裡要護送的人（貨）這時候在哪（v0.1.9 H12：委託進度只寫要護送誰，正文十幾段都沒寫到他）：
+ * with 是跟著隊伍一起走——終點是把他送到的那一種（最後一段的目標是 reach），第一段是出發前的安排，從第二段選了面開始算；
+ * here 是人（貨）就在這裡——守在原地的那一種（最後一段不是送到哪），只算最後一段。
+ * 還沒出發、全部做完（已經交出去）、不是護送、沒寫 who 是 undefined。純讀。
+ */
+export function runEscortOf(state: GameState): { who: string; how: 'with' | 'here' } | undefined {
+  const run = readRun(state)
+  if (!run || run.def.kind !== KIND_ESCORT || typeof run.def.who !== 'string') return undefined
+  const total = run.def.stages.length
+  if (run.step === 'done' || run.stage > total) return undefined
+  if (faceOf(run, total, 'meat')?.goal?.kind !== 'reach') return run.stage === total && run.step !== 'face' ? { who: run.def.who, how: 'here' } : undefined
+  // 第一段剛做完、還沒選第二段的面：人還在出發前的地方
+  return run.stage > 2 || (run.stage === 2 && run.step !== 'face') ? { who: run.def.who, how: 'with' } : undefined
+}
