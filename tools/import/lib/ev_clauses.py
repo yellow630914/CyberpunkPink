@@ -772,7 +772,7 @@ def is_directive(e) -> bool:
 
 def directive_problems(opt: dict) -> list:
     """一個選項的 outcomes／adult_scene 在引擎載入時會被擋下的指示寫法 → 原因的字串（空的是沒問題）。
-    一組結果最多一個指示；chain 以外的指示不能和 adult_scene 同寫；簡寫的戰鬥（沒寫 foes）只收 faction、grade（1～5）、ranks（1～6 個 minion／elite／boss）、cover、on_win。"""
+    一組結果最多一個指示；chain 以外的指示不能和 adult_scene 同寫；簡寫的戰鬥（沒寫 foes）只收 faction、grade（1～5）、ranks（1～6 個 minion／elite／boss）、cover、ambush（ally、foe）、on_win。"""
     out: list = []
     n = 0
     for key, lst in (opt.get('outcomes') or {}).items():
@@ -783,9 +783,11 @@ def directive_problems(opt: dict) -> list:
         for e in ds:
             if e.get('kind') != 'fight' or 'foes' in e:
                 continue
-            bad = [k for k in e if k not in ('kind', 'faction', 'grade', 'ranks', 'cover', 'on_win')]
+            bad = [k for k in e if k not in ('kind', 'faction', 'grade', 'ranks', 'cover', 'ambush', 'on_win')]
             if bad:
-                out.append(f'簡寫的戰鬥不收「{"、".join(bad)}」（收 faction、grade、ranks、cover、on_win）')
+                out.append(f'簡寫的戰鬥不收「{"、".join(bad)}」（收 faction、grade、ranks、cover、ambush、on_win）')
+            if e.get('ambush') not in (None, 'ally', 'foe'):
+                out.append(f'戰鬥的 ambush 要是 ally（我方先手）或 foe（對方先手）（拿到 {e.get("ambush")!r}）')
             g = e.get('grade')
             if g is not None and not (isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= 5):
                 out.append(f'戰鬥的 grade 要是 1～5 的整數（拿到 {g!r}）')

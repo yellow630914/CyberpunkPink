@@ -8,7 +8,7 @@ import { draft, onRoute, runRegion } from './common'
 import { backdoorDraft, backdoorUse } from './dig'
 import { fightDraft, foeNeighbours, foeNodeOf, sneakDraft } from './fight'
 import type { NetExt, NetRun } from './model'
-import { ACT_FACE, TRACE, isInt, netExt, nodeAt, readRun, runChange } from './model'
+import { ACT_FACE, TRACE, isDefeatTarget, isInt, netExt, nodeAt, readRun, runChange } from './model'
 import { exitWithoutGate } from './fixed'
 import { blindDraft, blindUses, doNodeUse, gateDraft, gateExtras, isBlind, nodeUsesOf, personUses, traceItemDraft, traceItemUses, wipeDraft, wipeUse } from './nodes'
 import { advanceRound, newOut, patrolFight, workChanges, workOf } from './rounds'
@@ -97,8 +97,7 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
       if (!node || node.done) return []
       const block = state.battle ? BUSY : null
       // 0jf：這一趟的目標就是打倒這個遭遇：繞過去它就變地板、目標再也做不到（出口一直灰、只能撤退）。不給繞過，原因寫在按鈕上
-      const g = run.goal
-      const isTarget = g.kind === 'defeat' && g.done !== true && g.at?.sheet === sheetId && g.at.id === marker.id
+      const isTarget = isDefeatTarget(run, sheetId, marker.id)
       return [{ id: 'fight', name: '開戰', block }, { id: 'sneak', name: '潛行繞過', block: block ?? (isTarget ? '這一場是這一趟的目標：要打倒它，繞過去就做不到了。' : null) }]
     }
     default:

@@ -1385,7 +1385,13 @@ function build(c: Ctx): Offer | string {
   const opinionNote = opinionBuilt
 
   // 副本直播的目標（COMMISSIONS 第 11 節）：模板有候選、而且世界裡有人定義 stream_goal 才寫；一到三個，照種子挑
-  const goalPool = Array.isArray(type.stream_goals) && k.content.hasKind(STREAM_GOAL_KIND) ? type.stream_goals.filter((id) => isText(id) && k.content.has(STREAM_GOAL_KIND, id)) : []
+  // 要拿到某個連動的目標（link_held）：這一件沒有一個階段給得出那個連動就不列，不然播一整場也做不到（v0.1.9 H8）
+  const given = new Set(stages.flatMap((s) => Object.values(s.built).map((f) => (f as { gives?: unknown } | undefined)?.gives)))
+  const reachable = (id: string): boolean => {
+    const check = k.content.get<ContentEntry & { check?: { event?: unknown; key?: unknown; count_max?: unknown } }>(STREAM_GOAL_KIND, id)?.check
+    return check?.event !== 'link_held' || check.key === undefined || check.count_max === 0 || given.has(check.key)
+  }
+  const goalPool = Array.isArray(type.stream_goals) && k.content.hasKind(STREAM_GOAL_KIND) ? type.stream_goals.filter((id) => isText(id) && k.content.has(STREAM_GOAL_KIND, id) && reachable(id)) : []
   let streamGoals: string[] = []
   if (goalPool.length > 0 && opR.stream_goals.max > 0) {
     const grng = deriveRng(state.rng, `commission_gen/${c.label}/stream`)

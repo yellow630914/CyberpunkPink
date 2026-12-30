@@ -707,6 +707,7 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
         allies: state.party.map((id) => ({ from: 'actor', id })),
         foes: d.foes === undefined ? [] : (clone(d.foes) as BattleSetup['foes']),
         ...(d.cover !== undefined ? { cover: clone(d.cover) as BattleSetup['cover'] } : {}),
+        ...(d.ambush === 'ally' || d.ambush === 'foe' ? { ambush: d.ambush } : {}),
         origin: {
           escapable: true, ...(typeof d.faction === 'string' ? { faction: d.faction } : {}),
           ext: { event: l.open.event, ...(Array.isArray(d[ON_WIN_KEY]) && d[ON_WIN_KEY].length > 0 ? { [ON_WIN_KEY]: clone(d[ON_WIN_KEY]) } : {}) },

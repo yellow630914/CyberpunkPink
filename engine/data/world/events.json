@@ -533,7 +533,7 @@
                   "seed": "runner"
                 }
               ],
-              "first": true
+              "ambush": "ally"
             }
           ]
         }

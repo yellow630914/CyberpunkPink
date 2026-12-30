@@ -10,7 +10,7 @@
 import type { Condition, GameState, Kernel } from '../../core'
 import { isRecord } from '../../core'
 import type { Member, MemberStatus, SeriesEntry } from './model'
-import { isText, offerIdOf, readSeries } from './model'
+import { dataSeries, isText, offerIdOf, readSeries } from './model'
 
 /** 問登錄表一個條件；沒這種條件、或丟錯當作不成立。 */
 export function testCond(k: Kernel, state: GameState, cond: Condition | undefined): boolean {
@@ -88,6 +88,34 @@ export function seriesDone(k: Kernel, state: GameState, def: SeriesEntry): boole
     }
   }
   return false
+}
+
+/** 一個條件裡（all、any 一層層往下，not 裡面的不算）有沒有要這條線索、或要它立的旗標。 */
+function needsLead(cond: unknown, lead: string, flags: ReadonlySet<string>, depth = 0): boolean {
+  if (depth > 12) return false
+  if (Array.isArray(cond)) return cond.some((c) => needsLead(c, lead, flags, depth + 1))
+  if (!isRecord(cond) || cond.kind === 'not') return false
+  if (cond.kind === 'flag') return isText(cond.key) && flags.has(cond.key)
+  if (cond.kind === 'lead') return cond.id === lead
+  return cond.of !== undefined && needsLead(cond.of, lead, flags, depth + 1)
+}
+
+/**
+ * 這條線索指的事辦得怎樣了（掛點 leads.follow 的回答；v0.1.9 H8）：
+ * 系列收掉了，或同系列裡靠這條線索才接得到的委託（requires 要這條線索、或要它得知時立的旗標）全部做完或失敗 → done；
+ * 那幾件有一件在手上 → active；其餘不回答。
+ */
+export function followOfLead(k: Kernel, state: GameState, lead: string): 'done' | 'active' | undefined {
+  const def = dataSeries(k).find((s) => s.members.some((m) => m.type === 'lead' && m.id === lead))
+  if (!def) return undefined
+  if (seriesDone(k, state, def)) return 'done'
+  const e = k.content.hasKind('lead') ? k.content.get<{ id: string; effects?: unknown; on_known?: unknown }>('lead', lead) : undefined
+  const flags = new Set([e?.effects, e?.on_known].flatMap((v) => (Array.isArray(v) ? v : [])).flatMap((x) => (isRecord(x) && x.kind === 'flag' && isText(x.key) ? [x.key] : [])))
+  const jobs = def.members.filter((m) => m.type === 'commission' && needsLead(m.requires, lead, flags))
+  if (jobs.length === 0) return undefined
+  if (jobs.some((m) => commissionActive(k, state, def.id, m.id))) return 'active'
+  const done = readSeries(state).done
+  return jobs.every((m) => done[m.id] !== undefined) ? 'done' : undefined
 }
 
 export const memberName = (k: Kernel, m: Member): string => {

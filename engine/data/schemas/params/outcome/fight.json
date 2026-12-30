@@ -16,7 +16,8 @@
         "keys": [
           "foes",
           "grade",
-          "cover"
+          "cover",
+          "ambush"
         ]
       }
     ]
@@ -114,6 +115,21 @@
       "x-cpp": {
         "label": "遮蔽",
         "help": "遮蔽配置的名字，或逐格的寫法。"
+      }
+    },
+    "ambush": {
+      "type": "string",
+      "enum": [
+        "ally",
+        "foe"
+      ],
+      "x-cpp": {
+        "label": "誰先手",
+        "labels": {
+          "ally": "我方先手",
+          "foe": "對方先手"
+        },
+        "help": "埋伏的那一方占上風：另一方遮蔽降一級、第一回合行動點少 2。不寫就是正常開打。"
       }
     }
   },

@@ -527,6 +527,10 @@ export function netExt(state: GameState, map: string): NetExt | null {
   return { traps: {}, patrols: [], controls: {}, keys: [], wiped: {}, used: {}, opened: [], backdoors: [], ...v } as unknown as NetExt
 }
 
+/** 這個遭遇節點就是這一趟還沒達成的「打倒」目標：不能繞過，破解脫身也不清掉（清掉了目標就再也做不到）。 */
+export const isDefeatTarget = (run: Pick<NetRun, 'goal'>, sheetId: string, id: string): boolean =>
+  run.goal.kind === 'defeat' && run.goal.done !== true && run.goal.at?.sheet === sheetId && run.goal.at.id === id
+
 /** 換掉實例的 ext.net（其餘的鍵不動）。 */
 export function netExtChange(state: GameState, map: string, net: NetExt): Change {
   return { op: 'map.ext', map, value: { ...clone(state.maps.instances[map]?.ext ?? {}), net: clone(net) } }

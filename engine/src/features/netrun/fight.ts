@@ -6,7 +6,7 @@ import type { BattleSetup, BattleState, Change, GameState, GridCtx, Kernel, Laun
 import { ActionBlocked, clone, isRecord, meterOf, pointKey } from '../../core'
 import { beatOf, decayChanges, draft, roundHook, runRegion } from './common'
 import type { FoeNode, NetExt, NetRun } from './model'
-import { ACT_FACE, NET_MODE, OWNER, TRACE, netExtChange, readRun, runChange, netExt } from './model'
+import { ACT_FACE, NET_MODE, OWNER, TRACE, isDefeatTarget, netExtChange, readRun, runChange, netExt } from './model'
 import { moverChanges } from './patrol'
 import { roundTime, teamStealth } from './rounds'
 import { netrunRules } from './rules'
@@ -245,8 +245,11 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
       lines.push(outcome === 'win' ? `巡邏的蕾絲${fleeNote(battle)}` : '從巡邏的蕾絲身邊溜走了。')
     }
   }
-  // 贏了（或破解成功全隊脫身：N31，算過了，只是拿不到掉落）：節點變地板
-  if ((outcome === 'win' || outcome === 'fled') && marker) {
+  // 破解脫身、而這一場就是這一趟要打倒的目標：節點留著（變成地板的話目標再也做不到、出口一直灰；v0.1.9 H8）。人本來就站在旁邊，走得開，也可以再開戰
+  if (outcome === 'fled' && marker && isDefeatTarget(run, sheetId, marker.id)) {
+    lines.push(`你們從「${marker.name}」身邊退開了，它還在原地：這一趟的目標是打倒它，準備好可以再打。`)
+  } else if ((outcome === 'win' || outcome === 'fled') && marker) {
+    // 贏了（或破解成功全隊脫身：N31，算過了，只是拿不到掉落）：節點變地板
     changes.push(...handledChanges(state, run, net, sheetId, marker))
     lines.push(outcome === 'fled' ? `從「${marker.name}」身邊溜過去了。` : `「${marker.name}」${fleeNote(battle)}`)
     // 打倒：那一場打贏、指定的敵人在場

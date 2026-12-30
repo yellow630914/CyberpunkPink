@@ -999,7 +999,7 @@
 
 - **`chain_only`**（布林，選填）：`true` 的事件只由指示 `chain` 與效果 `event_seed` 帶出，範圍的機率擲不到；`triggers` 照寫。
 - **`guarantee_once`**（布林，選填；0it）：`true` 的事件在條件（`requires`、`where`、`when`、`repeat_days`、內容篩選）第一次全部成立的那個觸發點一定放行，只保一次，放行過記在 `state.ext.director.guaranteed`；之後照原本的機率與 `repeat_days`；`requires` 寫了「自己的旗標還沒立」的，還沒答過時隔 1 天再保底。不能和 `chain_only` 同寫。規則在 [EVENTS](EVENTS.md) 2.1 節。
-- **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`；`foes` 裡的 `enemy_pick` 沒寫 `grade` 時，用這一場的等級（總指揮冒煙修正，2026-12-06）。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
+- **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"?, "ambush"? }`（沒寫 `foes`）。`ambush` 是 `ally`（我方先手）或 `foe`（對方先手），完整的寫法也能寫。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`；`foes` 裡的 `enemy_pick` 沒寫 `grade` 時，用這一場的等級（總指揮冒煙修正，2026-12-06）。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
 - **多段的 `stage.swap`**：見第 5 節（事件與戰敗事件都收）。
 - **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。 網內的前台（`net_zone: atoll`）另寫 `faction`（勢力的 id，要同時寫 `net_zone`）：`enter_floor` 的 `where` 多帶 `faction`，事件的 `$faction` 換成那一家（`nt_atoll_frontdesk`；0ct 後續）。
 - **家園**（13 節）：效果 `home_seize` 多 `n_max`（寫了是沒收 `n`～`n_max` 種，固定亂數擲；討債的「物品 −1～3 種」寫 `{ legal: [free, register, permit, banned], n: 1, n_max: 3 }`）；條件 `home_mod { mod, base? }`（人所在的那一處裝了這個改裝，例 `camera`；`home_has_item` 只看箱子裡的東西，不看改裝）；`home_rule.rent_creditor`（房租的債權人，沒寫是 `hizakura`），討債的 `weekly` 的 `where` 多帶 `creditor`（事件用 `$creditor` 指那個勢力；勢力查不到不帶）。
@@ -3648,7 +3648,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 - **狀態** `state.ext.leads`：`{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked: 日, again?: { [id]: 日 } }`。`again` 是走到過、那件事件還沒答過的（下一節「還沒答過」），記上一次是哪一天。
 - **線索池不存**：`poolOf(k, state, district, week)` 是純函式（`hash32(種子, 'lead_pool', 區, 週序)`），同一個狀態同一份池；長度是 `lead_rule.cells`，空格是 `{ lead: null, place: null }`。「第一次進那一區時擲」對玩家的效果相同。系列的線索（有 `series`、沒寫 `random`）不佔格，由系列的效果揭開。`done`、`gone` 的線索不再進池。
-- **過期**：隨機池的線索在下一個週一 06:00（換批）已知、沒做的變 `gone`（從 `known` 拿掉）；寫了 `expires` 的照天數。
+- **過期**：隨機池的線索在下一個週一 06:00（換批）已知、沒做的變 `gone`（從 `known` 拿掉）；寫了 `expires` 的照天數。系列的線索（v0.1.9 H8）：靠它才接得到的那幾件委託（同系列、`requires` 要這條線索或它得知時立的旗標）有一件在手上時先不過期、不顯示剩幾天；全部做完或失敗、或系列收掉了，記 `done`，不寫過期、不套 `on_expire`（掛點 `leads.follow`，系列回答）。
 - **條件** `lead { id, status }`：`status` 是 `known`、`done`、`gone`、`active`（已知、還沒做、沒過期）。
 
 ### 19.3 怎麼得知、效果與觸發點

@@ -138,7 +138,30 @@ export function expiryOf(k: Kernel, id: string, knownAt: number): number | null 
   return null
 }
 
-/** 時間到了該過期的已知線索：變 gone、套 on_expire；回一份報告（沒有就是空的）。time.passed 用。 */
+/**
+ * 系列的線索指的事辦得怎樣了（掛點 leads.follow，系列回答）：done 是辦完了（系列收掉了，或它指的委託都做完、失敗了），active 是它指的委託在手上；
+ * 沒有系列的、沒有人回答的是 undefined（照過期的時刻算）。
+ */
+export function followOf(k: Kernel, state: GameState, id: string): 'done' | 'active' | undefined {
+  if (!isText(leadOf(k, id)?.series)) return undefined
+  const out = k.hooks.run('leads.follow', { state, lead: id }).map((h) => h.result)
+  return out.includes('done') ? 'done' : out.includes('active') ? 'active' : undefined
+}
+
+/** 已知、還沒做完、指的事已經辦完的系列線索：記 done（備忘錄收進做完的那一頁，不再等它過期；v0.1.9 H8）。 */
+export function followChanges(k: Kernel, state: GameState): Change[] {
+  const s = readLeads(state)
+  return Object.keys(s.known).filter((id) => s.done[id] === undefined && followOf(k, state, id) === 'done').map((id) => ({ op: DONE_OP, id, at: toMinutes(state.time) }))
+}
+
+declare module '../../core' {
+  interface HookMap {
+    /** 這一條系列線索指的事辦得怎樣了：done 辦完了、active 正在辦；沒開始或不知道就不回答。 */
+    'leads.follow': [{ state: GameState; lead: string }, 'done' | 'active' | void]
+  }
+}
+
+/** 時間到了該過期的已知線索（指的委託接下了、做完了的不算）：變 gone、套 on_expire；回一份報告（沒有就是空的）。time.passed 用。 */
 export function expireDrafts(k: Kernel, state: GameState): ReportDraft[] {
   const s = readLeads(state)
   const now = toMinutes(state.time)
@@ -146,7 +169,7 @@ export function expireDrafts(k: Kernel, state: GameState): ReportDraft[] {
   for (const [id, row] of Object.entries(s.known)) {
     if (s.done[id] !== undefined) continue
     const at = expiryOf(k, id, row.at)
-    if (at !== null && at <= now) due.push({ id, at })
+    if (at !== null && at <= now && followOf(k, state, id) === undefined) due.push({ id, at })
   }
   if (due.length === 0) return []
   due.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))

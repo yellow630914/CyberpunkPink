@@ -1021,6 +1021,8 @@ declare module '../../core' {
      * 副本的功能回答（報酬是它的公式）；沒有人回答（沒裝委託功能、算不出來）就不顯示。terms 是 launch 時會帶的條件（預付比例）。
      */
     'quest.pay_preview': [{ state: GameState; commission: string; terms?: Record<string, unknown> }, QuestPayPreview | void]
+    /** 甲板（deck）、武器構裝（weapon）在哪裡買得到：任務線自己回答一句（「甲板在……買得到。」），背包裡已經有、沒有店賣就是空字串。委託的內海面也問它（v0.1.9 H8）。 */
+    'quest.net_tip': [{ state: GameState; what: 'deck' | 'weapon' }, string | void]
   }
 }
 

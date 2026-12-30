@@ -19,6 +19,7 @@
 //                   沒寫 foes，敵人照預設組；M7-engine-G BL7，dev/adr/0052 第五節、run.ts 的 defaultFoes）、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
 //                   { kind: 'move', site | area | net, floor?, at? }（M6-sites；沒有 block 的 move 是指示，問掛點 director.move 變成開活動；寫 block 的 move 照舊是 world 的效果）
 //                   start 開一種登記過、而且列在 event_rule 的 startable 的活動（預設只有輿論戰 opinion；M5-opinion-desk）
+//                   fight 的兩種寫法都可以多寫 ambush: 'ally'｜'foe'（誰先手；直接交給核心開戰的 ambush。v0.1.9 H8）
 //                   fight 的兩種寫法都可以多寫 on_win: [效果]（打贏了才給；M7-engine-H BO8、dev/adr/0054 第六節）：只收效果，代號在選的那一刻換好，
 //                   帶在戰鬥的 origin.ext.on_win，戰鬥以 win 結束時導演（k.battle.onEnd）結算；輸、逃、投降都不給
 
@@ -425,6 +426,7 @@ function directiveProblems(k: Cx, e: Record<string, unknown>, path: string, phas
     }
     if (e.cover !== undefined && !isText(e.cover) && !isRecord(e.cover)) p.push(`${path}.cover 要是遮蔽配置的名字或逐格的寫法`)
     if (e.faction !== undefined && !isText(e.faction)) p.push(`${path}.faction 要是勢力的 id`)
+    if (e.ambush !== undefined && e.ambush !== 'ally' && e.ambush !== 'foe') p.push(`${path}.ambush 要是 ally（我方先手）或 foe（對方先手）`)
     if (e.on_win !== undefined) p.push(...onWinProblems(k, e.on_win, `${path}.on_win`, phase, state))
     return p
   }

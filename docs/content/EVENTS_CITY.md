@@ -1316,7 +1316,7 @@
 - **開場**：一道手電筒的光照在你臉上，有人蹲在你旁邊，用捲尺量你的手臂。另一個人在旁邊打開一個工具箱，金屬碰撞的聲音很輕。
 - **選項**：
   - 跳起來（運動 13）：成功，他們跑了；失敗，`fight { faction: strippers }`；大失敗，`fight { faction: strippers }`（你的一件義體被插了授權鎖），`cyber_lock { slot: arm, on: true, hours: 2 }`。
-  - 繼續裝睡，等他們靠近（定力 16）：成功，他們要動手時你先動，`fight { faction: strippers }`，你先手；失敗，`cyber_lock { slot: arm, on: true, hours: 4 }`、`gear_take { group: carry, one: true }`（拿走背包裡的一件；AUDIT-events E34），他們拿了東西就走。
+  - 繼續裝睡，等他們靠近（定力 16）：成功，他們要動手時你先動，`fight { faction: strippers, ambush: ally }`（你先手）；失敗，`cyber_lock { slot: arm, on: true, hours: 4 }`、`gear_take { group: carry, one: true }`（拿走背包裡的一件；AUDIT-events E34），他們拿了東西就走。
   - 大喊（表演 13）：成功，附近的人醒了，他們跑掉；失敗，沒人理你，`fight { faction: strippers }`。
 
 ### 清晨的掃街（`ev_st_sleep_sweep`）
@@ -1364,7 +1364,7 @@
 
 ### 對方找你幫忙（`ev_st_rel_favor`）
 
-- **在哪、條件**：街頭；`enter_block`；`enter_facility`；`requires: time { segment: [dawn, morning, noon, afternoon, prime] }`（`$a` 在場、停在門檻上；白天或黃金時段）。
+- **在哪、條件**：街頭；`enter_block`；`requires: time { segment: [dawn, morning, noon, afternoon, prime] }`（`$a` 在場、停在門檻上；白天或黃金時段）。
 - **類型**：人情；權重 2（共用的倍率另算）。
 - **登場**：$a: { known: { requires: { kind: npc_here } }, pick: { gate_waiting: true } }（在場、停在門檻上的認識的人）。
 - **開場**：`$a` 站在你常經過的路口，像是等了一會兒才開口。{他}有一箱貨要從攤位搬到三條街外的倉庫，今天幫手都不在，{他}一個人搬不動。{他}說得很輕，好像只是順便問一句。
@@ -2558,7 +2558,7 @@
   - 不聽她（定力 DC 16）：成功：沒事；失敗：餘韻 +1、`hostility { key: $faction, amount: 2 }`。
   - 冒充管理員騙她開門（表演 DC 16）：成功：`net_descend {}`（往下一層）；失敗：戰鬥（粉蕾絲）。
   - 開打：戰鬥（粉蕾絲），你們先手。
-- **資料**：已有 where（只在網內固定子網）；「不聽她」失敗已有餘韻 +1；「冒充管理員」成功是 `net_descend`，往下一層。⚠ 資料缺：「開打」沒寫先手。
+- **資料**：已有 where（只在網內固定子網）；「不聽她」失敗已有餘韻 +1；「冒充管理員」成功是 `net_descend`，往下一層。「開打」是我方先手（`ambush: ally`）。
 
 ### 檔案庫裡多一個資料夾（`nt_atoll_archive`）⚠ 部分（見下）
 - **在哪、條件**：`enter_floor`（原本是 open，AUDIT-events E31）；`where: { face: net, fixed: true }`（企業環礁的固定子網，管理區以下）。
@@ -2941,7 +2941,7 @@
 - **開場**：何伯用指節敲了你的門框兩下，汗衫濕了一半，工具腰帶上的鑰匙叮噹響。他說電梯又停了，二十八樓的老太太要去縫縫那裡拿藥，問你有沒有空。
 - **選項**：
   - 幫他修電梯（機械 DC 13）：成功：何伯的親密度 +3、鄰里 +2；失敗：何伯的親密度 +1，電梯還是壞的。
-  - 揹老太太下樓（運動 DC 13）：成功：鄰里 +3；失敗：生命 −2（閃到腰），鄰里 +1。
+  - 揹老太太下樓（運動 DC 13）：成功：鄰里 +3、`memory { text: '你把老太太揹到樓下，送到之後你回到家裡。' }`；失敗：生命 −2（閃到腰），鄰里 +1、`memory { text: '你閃到腰，還是把老太太揹到樓下，送到之後你回到家裡。' }`。
   - 說你沒空：何伯的親密度 −1。
 
 ### 佐伯遙凌晨兩點敲錯門（`hm_nb_haruka`）
@@ -3218,7 +3218,7 @@
 - **選項**：
   - 談好怎麼分（交涉 16）：大成功：連動「減壓」（下一個階段的遭遇少一半），人情：$a欠你（小）；成功：連動「減壓」，`flag { key: cm:owe_loot_share, value: true }`（收尾時交給對方一件這一趟拿到的戰利品）；失敗：對方不肯，`commission_mod { extra_elite: 1 }`（對頭在場：最後一個階段多一個精英）；大失敗：雙方當場起衝突，警戒 +20，`fight { ranks: [minion, minion, elite] }`（對方那一隊）。
   - 嚇走他們（威嚇 16）：成功：沒事，對方撤出副本；大成功：另外撿到他們丟下的一件裝備（`item { id: part_standard_actuator_200, qty: 1 }`，近似成 II 級標準件）；失敗：`commission_mod { extra_elite: 1 }`；大失敗：`fight { ranks: [minion, minion, elite] }`、狀態「被壓住」（對方先手）。
-  - 先動手（不擲）：`fight { ranks: [minion, minion, elite] }`（兩個雜兵加一個精英，等級照副本），警戒 +15。
+  - 先動手（不擲）：`fight { ranks: [minion, minion, elite], ambush: ally }`（兩個雜兵加一個精英，等級照副本），警戒 +15。
 
 ### 目標不在預定的位置（`cm_target_moved`）
 - **在哪、條件**：委託副本內；`where: { face: meat, kind: [assassinate, poach, rescue, collect, hunt_drowned, honeypot] }`（現實面；類型同詞條 `target_moved` 的適用：有一個人要找的那六種；原本「未知『目標的位置』沒揭開」才出現，AUDIT-events E17 近似成權重 ×0.5，寫在類型一行）。
@@ -3524,9 +3524,9 @@
 - **選項**：
   - 跟他談條件（交涉 DC 16）：成功：他放你走，追蹤度 −20；失敗：`fight { faction: $faction, ranks: [elite] }`（企業潛網者）。
   - 塞錢給他（`need: money { wallet: cred, min: 500 }`）：帳戶 −C$500、追蹤度 −10（他走了）。
-  - 先動手：`fight { faction: $faction, ranks: [elite] }`（企業潛網者；你們先手）。
+  - 先動手：`fight { faction: $faction, ranks: [elite], ambush: ally }`（企業潛網者；你們先手）。
   - 拔線：`net_logout {}`、`hostility { key: $faction, amount: 3 }`。
-- **資料**：「塞錢」改寫成帳戶 −500 與 need（DOC-EV2）。拔線已有 `net_logout`；「先動手」的先手引擎的戰鬥指示沒有欄位（BN8）。
+- **資料**：「塞錢」改寫成帳戶 −500 與 need（DOC-EV2）。拔線已有 `net_logout`；「先動手」是我方先手（`ambush: ally`）。
 
 ### 定位倒數（`cm_net_trace90`）
 - **在哪、條件**：委託副本內（委託的子網）；`trace`（追蹤度往上跨過 90 的那一刻）；`where: { face: net, trace: 90 }`；`requires: trace { min: 90 }`（跨過之後同一步又被壓下去就不發）。
@@ -4360,7 +4360,7 @@
 - **選項**：
   - 替他上藥，這週不再派（醫療 10）：成功：他的傷處理好了，$a 的親密度 +5；失敗：$a 的親密度 +2。
   - 去找那位客人（街頭直覺 13）：成功：找到客人，`flag { key: ct:rough_client_found, value: true }`（之後一件街頭事件的條件），$a 的忠誠 +8；失敗：沒找到。
-  - 收下錢，下週照派（不擲）：$a 的忠誠 −3（現金晶片照收）。
+  - 收下錢，下週照派（不擲）：`cash { amount: 14 }`（上一班分到的一成，和「出門上班」同一個數）、$a 的忠誠 −3。
 
 ### 他問能不能解約（`ct_h_release`）
 - **在哪、條件**：契約（他的親密度 60 以上，或剩下的債已經還完）；`daily`、`home`；`requires: all [ contract { side: holder }, affinity { key: $a, min: 60 } ]`。
@@ -5260,7 +5260,7 @@
 - **開場**：貨車開到倉庫區的轉角，前面停著一輛橫在路中間的廂型車，車門開著，裡面沒有人。你聽到貨櫃上面有人在走動。
 - **選項**：
   - 倒車換路（操縱 13）：成功：貨準時送到，`$a` 的親密度 +3（`$a` 是工頭）；失敗：撞上路邊的柱子，貨壞了一箱，`bill { amount: 80, name: '撞壞的那一箱貨', weeks: 1, pay: either }`。
-  - 下車看看（街頭直覺 13）：成功：發現是拆體客的埋伏，你們先開打，`fight { faction: strippers, ranks: [minion, minion] }`（你們先手）；失敗：`fight { faction: strippers, ranks: [minion, minion] }`（兩個拆體客的雜兵）、狀態「被壓住」（對方先手）。
+  - 下車看看（街頭直覺 13）：成功：發現是拆體客的埋伏，你們先開打，`fight { faction: strippers, ranks: [minion, minion], ambush: ally }`（你們先手）；失敗：`fight { faction: strippers, ranks: [minion, minion] }`（兩個拆體客的雜兵）、狀態「被壓住」（對方先手）。
   - 鳴喇叭叫無宿眾的人來（交涉 13）：成功：無宿眾的人出來，拆體客退走，無宿眾好感 +1；失敗：沒人理，`fight { faction: strippers, ranks: [minion, minion] }`、狀態「被壓住」。
 - **篩選**：選項二標 `combat`，戰鬥照現實的規則。
 
