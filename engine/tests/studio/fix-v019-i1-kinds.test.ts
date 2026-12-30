@@ -72,6 +72,13 @@ describe('換種類', () => {
     const w = [n('1', { wait_for: { flags: ['x'], text: '等' }, success: { complete: 'good' } })]
     expect(get(edit(w, '1', { kind: 'choice', options: [{ label: 'a' }] }), '1').success).toEqual({ complete: 'good' })
   })
+  it('不是選擇的，留下來的選項拿光之後連「選項」那一格都不留（空的也算錯，表單上沒有鈕清得掉）；選擇的照舊留著', () => {
+    const l = [n('1', { options: [{ label: 'a', success: { text: '甲' } }, { label: 'b' }] })]
+    const one = edit(l, '1', { options: [{ label: 'b' }] })
+    expect(get(one, '1').options).toHaveLength(1)
+    expect(get(edit(one, '1', { options: [] }), '1')).toEqual(n('1'))
+    expect(get(edit([n('1', { kind: 'choice', options: [{ label: 'a' }] })], '1', { options: [] }), '1').options).toEqual([])
+  })
   it('正式包每一個任務點換成每一種再換回來：寫過的東西一樣都不少', () => {
     const kinds = ['story', 'check', 'choice', 'combat', 'netfight', 'opinion', 'commission']
     for (const q of packContent().quest as unknown as Rec[]) q.nodes.forEach((x: Rec, i: number) => {

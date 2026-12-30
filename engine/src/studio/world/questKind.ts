@@ -32,7 +32,10 @@ function mainOption(options: readonly unknown[], flags: readonly string[], faile
  * - 選項全部拿掉：接續的旗標與結局留在任務點上，等下一個選項。
  */
 export function carryResults(was: unknown, now: unknown, flags: readonly string[], failed: ReadonlySet<unknown>): unknown {
-  if (!isRecord(was) || !isRecord(now) || now.wait_for !== undefined) return now
+  if (!isRecord(was) || !isRecord(now)) return now
+  // 不是選擇的，留下來的選項拿光了：空的那一格也拿掉（載入檢查連空的都算錯，表單上沒有鈕清得掉）
+  if (now.kind !== 'choice' && Array.isArray(now.options) && now.options.length === 0) { const { options: _none, ...rest } = now; return carryResults(was, rest, flags, failed) }
+  if (now.wait_for !== undefined) return now
   const had = list(was.options), options = list(now.options), switched = was.kind !== now.kind
   if (now.kind === 'choice' && options.length > 0 && (switched || had.length === 0)) {
     // 剛搬走成功的那一個（還留著失敗、動作或條件）優先，再來是第一個還沒寫的
