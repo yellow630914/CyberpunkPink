@@ -1,6 +1,7 @@
 // v0.1.9 E2c：條件的選單、任務的最後一步、沒有內容也能寫的引用值。
 // 不變式 5154：正式包與規則包每一格條件（欄位表標成條件的）都讀得成一條一列；每一條讀寫的位置拿到的就是原本的值，整格原樣組回去一字不變。
-// 不變式 5155：任務線只有最後一步寫「結束」（success.complete 是 true）時，加、拿掉、換順序、複製任務點之後照舊只有最後一步寫；別的寫法一概不動。
+// 不變式 5155：最後一步做成了走到結局（寫 true 或指定結局）時，加、換順序、複製任務點之後改由新的最後一步走到同一個結局，拿掉最後一步時交給原本通往它的那幾步；
+// 失敗直接結束的留在原地；選項各走不同結局的，移第一個不是失敗的結局，別的選項照舊在那裡結束。最後一步沒有走到結局的不動。
 import { describe, expect, it } from 'vitest'
 import base from '../../packs/base/pack.json'
 import { RULES_PACK } from '../../data'
@@ -163,17 +164,16 @@ describe('E2c 任務的最後一步', () => {
     const copy = keepEnding(two, [...two, n('3', { success: { ...end } })])
     expect(copy.map((x) => (x as Rec).success)).toEqual([{ text: '好' }, undefined, end])
   })
-  it('別的寫法不動：好幾處結束、指定結局、最後一步是選擇、本來就沒寫', () => {
-    const cases: Array<[Rec[], Rec[]]> = [
-      [[n('1', { success: end, fail: end })], []],
-      [[n('1', { success: { complete: 'good' } })], []],
-      [[n('1', { success: end }), n('2')], []],
-      [[n('1')], []],
-    ]
-    for (const [before] of cases) { const after = [...before, n('9')]; expect(keepEnding(before, after)).toBe(after) }
+  it('指定的結局一樣移；失敗直接結束的留在原地', () => {
+    const add = (x: Rec) => keepEnding([x], [x, n('9')])
+    expect(add(n('1', { success: { complete: 'good' } }))).toEqual([n('1'), n('9', { success: { complete: 'good' } })])
+    expect(add(n('1', { success: end, fail: end }))).toEqual([n('1', { fail: end }), n('9', { success: end })])
+  })
+  it('別的寫法不動：最後一步沒有走到結局', () => {
+    for (const before of [[n('1', { success: end }), n('2')], [n('1')], [n('1', { fail: end })]]) { const after = [...before, n('9')]; expect(keepEnding(before, after)).toBe(after) }
     const before = [n('1'), n('2', { success: end })]
-    const after = [before[1]!, n('c', { kind: 'choice', options: [] })]
-    expect(keepEnding(before, after)).toBe(after)
+    // 新的最後一步是還沒有選項的選擇：結局先留在任務點自己那一格，加了第一個選項再搬過去（editStep）
+    expect(keepEnding(before, [before[1]!, n('c', { kind: 'choice', options: [] })])[1]).toEqual(n('c', { kind: 'choice', options: [], success: end }))
   })
 })
 

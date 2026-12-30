@@ -3,15 +3,16 @@
 //   （偽裝：infiltrate 的表演檢定 +2）。開打時還開著就帶進戰鬥：單位的姿態就是它，meat.out.on_start 開打做一次（第一回合第一次攻擊命中 +2 照姿態的 mods；
 //   這一場開打前被識破了就不生效，見 whenBlocks 的 not_spotted）。
 // - 被動的 meat.out_mods：裝著的時候，戰鬥外帶那些標籤的檢定加多少（演技派、入骨：infiltrate +2、+4；豔名的「被認出來」是 lewd 的檢定修正，這裡是它的對照）。
+// - 共鳴的 effect.out_mods：裝著那棵樹的招牌、樹階到了（resonanceOn，和戰鬥裡的共鳴同一條），戰鬥外的檢定加多少（名媛 1 階：誘惑與表演 +2）。
 // - 預備的 prep.out_mods：選了人的預備（讀人）預備好之後，戰鬥外對那個人（檢定的對象）的誘惑與交涉檢定加多少，預備用掉之前一直有效。
 // 都是檢定修正（k.stats.addCheckModifier）：只在戰鬥外問；戰鬥裡的檢定由戰鬥的修正管。
 
 import type { ActorId, BattleRun, BattleUnit, CheckCtx, GameState, Kernel, ReportDraft, RollPart } from '../../core'
 import { clone, entryWho } from '../../core'
-import { abilitiesOf, reportOf } from './learn'
+import { abilitiesOf, reportOf, resonanceOn } from './learn'
 import { holdingOf } from './stats'
 import { teamAbilities } from './prep'
-import type { AbilityEntry, OutMod } from './types'
+import type { AbilityEntry, OutMod, PathEntry } from './types'
 import { OWNER } from './types'
 import { dataOf, isRec, tierIn, unitAbilities } from './unitdata'
 import { abilityEntry } from './outside'
@@ -20,7 +21,7 @@ import { abilityEntry } from './outside'
 const matches = (m: OutMod, ctx: Pick<CheckCtx, 'tags' | 'skill'>): boolean =>
   (!m.tags || m.tags.every((t) => ctx.tags.includes(t))) && (m.skill === undefined || ctx.skill === m.skill)
 
-/** 戰鬥外的檢定修正：開著的戰鬥外姿態、裝著的被動、預備好的（選了人的只對他）。 */
+/** 戰鬥外的檢定修正：開著的戰鬥外姿態、裝著的被動、生效中的共鳴、預備好的（選了人的只對他）。 */
 export function outParts(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId, ctx: CheckCtx): RollPart[] {
   if (state.battle || !state.actors[actor]) return []
   const mine = abilitiesOf(state, actor)
@@ -35,6 +36,11 @@ export function outParts(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
     if (!ab || !m || m.pending) continue
     if (ab.kind === 'stance' && mine.stance === id && m.out) push(ab.name, m.out.check)
     if (ab.kind === 'passive') for (const mod of m.out_mods ?? []) push(ab.name, mod)
+  }
+  // 共鳴（名字用樹名，和戰鬥裡的共鳴一樣）；沒有對得上的修正就不用問階數
+  for (const p of k.content.list<PathEntry>('path')) for (const r of p.resonance) {
+    const hits = (r.effect?.out_mods ?? []).filter((m) => matches(m, ctx))
+    if (hits.length && resonanceOn(k, state, actor, p.id, r.tier)) for (const m of hits) push(p.tree, m)
   }
   for (const p of mine.prepared ?? []) {
     if (p.target === undefined || ctx.target !== p.target) continue

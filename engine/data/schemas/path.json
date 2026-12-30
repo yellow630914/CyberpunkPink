@@ -298,6 +298,55 @@
             "help": "加減幾點，不能是 0。"
           }
         },
+        "out_mods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "x-cpp": {
+                  "label": "標籤",
+                  "requiredWhen": {
+                    "skill": "absent"
+                  }
+                }
+              },
+              "skill": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "基本功",
+                  "help": "基本功的 id；標籤與基本功至少寫一個。",
+                  "requiredWhen": {
+                    "tags": "absent"
+                  },
+                  "ref": "skill"
+                }
+              },
+              "value": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "加多少",
+                  "help": "不能是 0。"
+                }
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "x-cpp": {
+              "label": "一筆修正"
+            }
+          },
+          "x-cpp": {
+            "label": "戰鬥外的檢定修正",
+            "help": "戰鬥外擲那一項基本功（或帶那些標籤）的檢定時加多少；只寫在現實這一份，內海那一份不收。"
+          }
+        },
         "stats": {
           "type": "array",
           "items": {
@@ -448,6 +497,25 @@
             },
             "load_max": 2,
             "hp_max": 3,
+            "out_mods": [
+              {
+                "tags": [
+                  "social"
+                ],
+                "skill": "negotiate",
+                "value": 1
+              },
+              {
+                "skill": "negotiate",
+                "value": 1
+              },
+              {
+                "tags": [
+                  "social"
+                ],
+                "value": 1
+              }
+            ],
             "stats": [
               {
                 "stat": "mech_hull_bonus",

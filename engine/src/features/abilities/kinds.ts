@@ -2,7 +2,7 @@
 // 規格：dev/work/M1-abilities.md 第二節；SKILLS 1.1、1.2 節；DATA 第 2 節。
 
 import type { Kernel } from '../../core'
-import { aiProblems, applySet, meatProblems, modsProblems, onlyKeys, poolProblems, prepProblems, statsListProblems, useProblems } from './format'
+import { aiProblems, applySet, meatProblems, modsProblems, onlyKeys, outModListProblems, poolProblems, prepProblems, statsListProblems, useProblems } from './format'
 import { allAbilities, NIGHT_KIND, outsideProblems } from './outside'
 import { dailyStatProblems } from './dailystat'
 import { dailyTriggerProblems, sceneEndReadyProblems } from './sceneend'
@@ -17,7 +17,7 @@ const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInt
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-const RESONANCE_KEYS = ['initiative', 'free_move', 'mods', 'pool', 'load_max', 'hp_max', 'stats', 'pending'] as const
+const RESONANCE_KEYS = ['initiative', 'free_move', 'mods', 'pool', 'load_max', 'hp_max', 'stats', 'out_mods', 'pending'] as const
 
 function pathProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -54,6 +54,7 @@ function pathProblems(e: Record<string, unknown>): string[] {
         if (f.load_max !== undefined && !(isInt(f.load_max) && f.load_max !== 0)) p.push(`${where}.load_max 要是整數（感載上限加減幾點，不能是 0）`)
         if (f.hp_max !== undefined && !(isInt(f.hp_max) && f.hp_max !== 0)) p.push(`${where}.hp_max 要是整數（生命上限加減幾點，不能是 0）`)
         if (f.stats !== undefined) p.push(...statsListProblems(`${where}.stats`, f.stats))
+        if (f.out_mods !== undefined) p.push(...(key === 'net' ? [`${where}.out_mods 在內海沒有意義（戰鬥外的檢定修正寫在 effect）`] : outModListProblems(`${where}.out_mods`, f.out_mods)))
         if (f.pending !== undefined && f.pending !== true) p.push(`${where}.pending 只能是 true`)
       }
     })

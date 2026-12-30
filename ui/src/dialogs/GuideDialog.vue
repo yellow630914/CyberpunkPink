@@ -79,6 +79,16 @@ const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guideP
 .txt { margin: 0; font-size: var(--fs-md); line-height: var(--lh-prose); }
 .chk { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); color: var(--ink-2); cursor: pointer; }
 .grow { flex: 1; }
-/* 手機：整張縮進畫面和視窗裡一樣小，改成原尺寸、用手指推著看 */
-@media (--bp-phone) { .gd-pan img { min-width: 100%; max-width: none; max-height: none; } }
+@media (--bp-phone) {
+  /* 視窗照內容的高度貼著底邊：不留空白，換頁時按鈕不跳位置 */
+  .guide-top { align-items: end; }
+  .guide-top :deep(.dlg.md) { height: auto; max-height: 100dvh; }
+  /* 圖滿版：吃掉視窗正文的內距，不畫框。先放得下字，直的圖用剩下的高度（一層一層都縮得下去，不用算高度） */
+  .guide-top :deep(.body), .gd, .fig, .zoom { display: flex; flex-direction: column; min-height: 0; }
+  .txt { flex: none; }
+  .fig { margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0; padding: 0; clip-path: none; box-shadow: none; }
+  .fig .pic { width: 100%; max-height: none; min-height: 0; object-fit: contain; }
+  /* 放大看：整張縮進畫面和視窗裡一樣小，改成原尺寸、用手指推著看 */
+  .gd-pan img { min-width: 100%; max-width: none; max-height: none; }
+}
 </style>

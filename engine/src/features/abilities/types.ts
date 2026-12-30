@@ -57,6 +57,8 @@ export interface ResonanceEffect {
   hp_max?: number
   /** 給衍生數值的加減（照這棵樹的階數；機師樹階 3 的「機體耐久 +5」寫成 { stat: 'mech_hull_bonus', amount: 5 }；M6-mech-skills） */
   stats?: StatMod[]
+  /** 戰鬥外的檢定修正，格式同 meat.out_mods（說明寫「某某檢定 +N」的共鳴：戰鬥裡的那一份另外寫在 mods 的 save）；只寫在 effect，net 不收 */
+  out_mods?: OutMod[]
   pending?: true
 }
 export interface Resonance {

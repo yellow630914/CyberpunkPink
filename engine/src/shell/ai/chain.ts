@@ -16,9 +16,10 @@ import { clone } from '../../core/util/clone'
 import type { AiErrorKind } from './provider'
 import { aiErrorText } from './provider'
 import type { AiSettings } from './settings'
-import type { AttemptLog, TaskEnv, TaskRegistry, TaskStreamEvent } from './tasks'
+import type { AttemptLog, TaskEnv, TaskOutcome, TaskRegistry, TaskStreamEvent } from './tasks'
 import { UNCHECKED_CUT, runTask, usageOfAttempts } from './tasks'
 import type { ComposeEnv } from './compose'
+import { runOf } from '../image/versions'
 
 export interface StepTemplate {
   id: string
@@ -179,6 +180,10 @@ export interface ChainEnv {
    * 已經跑完的步驟在換掉時交一次、還在跑的那一步回來時交一次；打開重來（reopen：那一份報告回退掉了）不交。
    */
   textSpent?(run: ChainRun, usage: TokenTally): void
+  /**
+   * 寫正文那一段被換掉（重寫、打開重來）之後才回來的那一步：結果不寫進步驟，送出去過的請求交給外面記帳（工坊的用量；run 是這一局的 id）。
+   */
+  stepLost?(run: string, task: string, outcome: TaskOutcome<unknown>): void
 }
 
 /**
@@ -760,6 +765,7 @@ export class ChainRun {
       if (!current()) {
         const spent = usageOfAttempts(outcome.attempts)
         if (spent) stale?.(spent)
+        try { this.env.stepLost?.(runOf(this.ctx.state), def.id, outcome) } catch { /* 記帳的錯不影響鏈 */ }
         return
       }
       delete this.retryNotes[s.id]

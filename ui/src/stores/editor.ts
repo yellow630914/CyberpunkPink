@@ -681,8 +681,8 @@ export const useEditor = defineStore('editor', () => {
     if (kind.value === 'quest' && at.length === 1 && at[0] === 'id' && isNew.value && typeof value === 'string' && value !== '') { draft.value = renameQuest(e, value); syncJson(); return }
     // 任務點：結束跟著最後一步，先後跟著改接（引擎的 changeSteps、editStep）
     const steps = kind.value === 'quest' && at[0] === 'nodes' && Array.isArray(e.nodes) ? e.nodes : null
-    let next = withValue(e, at, steps && at.length === 1 && Array.isArray(value) ? changeSteps(e.id, steps, value) : value)
-    if (steps && typeof at[1] === 'number') next = { ...next, nodes: editStep(steps, next.nodes as unknown[], at[1]) }
+    let next = withValue(e, at, steps && at.length === 1 && Array.isArray(value) ? changeSteps(e.id, steps, value, e.endings) : value)
+    if (steps && typeof at[1] === 'number') next = { ...next, nodes: editStep(steps, next.nodes as unknown[], at[1], e.endings) }
     draft.value = next
     syncJson()
   }

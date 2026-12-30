@@ -155,9 +155,9 @@ describe('0km-CV 三：讀人在現實戰鬥', () => {
     expect([hit(on), negotiate(on)]).toEqual([0, 0])
   })
   it('沒裝（只學不裝）沒有；別的檢定（表演）不加', () => {
-    const on = world([READ])
-    const r = on.run()
-    expect(r.mods('save', r.unit('a1'), r.unit('f1'), undefined, ['perform']).reduce((s, p) => s + p.value, 0)).toBe(0)
+    // 招牌的 1 階共鳴本來就給表演 +2，所以看的是「讀人」有沒有多加一筆
+    const r = world([READ]).run()
+    expect(r.mods('save', r.unit('a1'), r.unit('f1'), undefined, ['perform']).filter((p) => p.label === '讀人')).toEqual([])
     expect(hit(world([]))).toBe(0)
   })
 })

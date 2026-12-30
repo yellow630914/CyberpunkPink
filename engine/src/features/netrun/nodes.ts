@@ -38,8 +38,12 @@ export function traceChanges(k: Kernel, state: GameState, run: NetRun, delta: nu
   return d !== 0 && runRegion(k, run).pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: run.map, delta: d }] : []
 }
 
-/** 追蹤度的一句話：這一趟沒有追蹤度（自己去挖的子網、非委託的固定子網）就是空字串（report 會把空的濾掉）。 */
-const traceLine = (k: Kernel, run: NetRun, text: string): string => (runRegion(k, run).pressure === 'trace' ? text : '')
+/**
+ * 追蹤度的一句話，寫實際加減的數字（算過 traceRise，和 traceChanges、按鈕上的同一個；v0.1.9 補驗：紀錄寫 +6、實際 +4）。
+ * 這一趟沒有追蹤度（自己去挖的子網、非委託的固定子網）就是空字串（report 會把空的濾掉）。
+ */
+const traceLine = (k: Kernel, state: GameState, run: NetRun, delta: number, lead = ''): string =>
+  runRegion(k, run).pressure === 'trace' ? `${lead}追蹤度 ${signed(traceRise(k, state, run, delta))}。` : ''
 
 const usedHere = (net: NetExt, sheetId: string, id: string): boolean => (net.used[sheetId] ?? []).includes(id)
 
@@ -121,7 +125,7 @@ function progressDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sh
   }
   const verb = kind === 'download' ? '下載' : '上傳'
   const summary = done ? `${verb}完成了（${progress}／${turns}）。` : `繼續${verb}（${progress}／${turns}）。離開這一格的話進度會歸零。`
-  return report(state, w, out, kind, `${summary}${extra.length ? `追蹤度 +${rules.download_trace}。` : ''}`, extra)
+  return report(state, w, out, kind, `${summary}${extra.length ? traceLine(k, state, w.run, rules.download_trace) : ''}`, extra)
 }
 
 /** 開檔案庫：目標的（帶出來）給目標；其餘的擲一次表。 */
@@ -219,7 +223,7 @@ function seizeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '接管'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
-    out.lines.push(traceLine(k, w.run, ok ? `追蹤度 +${rules.admin_trace}。` : `接管失敗：追蹤度 +${rules.admin_trace + rules.fail_trace}。`))
+    out.lines.push(traceLine(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace), ok ? '' : '接管失敗：'))
   }
   if (!ok) return report(state, w, out, 'seize_fail', `你們沒能接管「${marker.name}」。`, base)
   w.net.controls[sheetId] = { ...(w.net.controls[sheetId] ?? {}), [marker.id]: { ...(w.net.controls[sheetId]?.[marker.id] ?? {}), taken: true } }
@@ -267,7 +271,7 @@ function personDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, shee
   // 快駭不論成敗 +1；交涉失敗 +失敗的數字
   const trace = hack ? rules.admin_trace : ok ? 0 : rules.fail_trace
   const base: Change[] = [rngStep, ...traceChanges(k, state, w.run, trace)]
-  if (trace > 0) out.lines.push(traceLine(k, w.run, `追蹤度 +${trace}。`))
+  if (trace > 0) out.lines.push(traceLine(k, state, w.run, trace))
   if (!ok) return report(state, w, out, hack ? 'hack_fail' : 'talk_fail', hack ? `快駭「${marker.name}」沒成功。` : `「${marker.name}」不理你們。`, base)
   w.net.keys = [...w.net.keys, `${sheetId}/${marker.id}`]
   w.netDirty = true
@@ -310,7 +314,7 @@ export function gateDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt,
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '破解閘門'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
-    out.lines.push(traceLine(k, w.run, ok ? `追蹤度 +${rules.admin_trace}。` : `追蹤度 +${rules.admin_trace + rules.fail_trace}。`))
+    out.lines.push(traceLine(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
     summary = ok ? '閘門破開了。守著它的遭遇還在，可以不打直接通過。' : '閘門沒破開。'
   } else if (how === 'cred') {
     if (!w.net.keys.length) throw new ActionBlocked('手上沒有憑證。')
@@ -361,7 +365,7 @@ export function wipeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt)
   w.net.wiped[sheetId] = (w.net.wiped[sheetId] ?? 0) + 1
   w.netDirty = true
   const delta = (ok ? -rules.wipe : 0) + rules.admin_trace + (ok ? 0 : rules.fail_trace)
-  out.lines.push(ok ? `追蹤度 ${delta >= 0 ? '+' : ''}${delta}（擦掉 ${rules.wipe}，管理行動 +${rules.admin_trace}）。` : `追蹤度 +${delta}。`)
+  out.lines.push(traceLine(k, state, w.run, delta))
   return report(state, w, out, ok ? 'wipe' : 'wipe_fail', ok ? '擦掉了一部分痕跡。' : '痕跡沒擦掉，反而留了更多。', [rngStep, ...traceChanges(k, state, w.run, delta)])
 }
 
@@ -438,7 +442,7 @@ export function traceItemDraft(k: Kernel, state: GameState, run: NetRun, net: Ne
   const w = workOf(run, net)
   const out = newOut()
   const base: Change[] = [...(it.consume ? [{ op: 'item', id: it.id, qty: -1 } as Change] : []), ...traceChanges(k, state, w.run, it.amount)]
-  out.lines.push(`追蹤度 ${it.amount >= 0 ? '+' : ''}${it.amount}。`)
+  out.lines.push(traceLine(k, state, w.run, it.amount))
   return report(state, w, out, 'item', `用了${it.name}。`, base)
 }
 

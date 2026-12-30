@@ -50,7 +50,7 @@ describe('0kq-XB 一：偽裝與入骨（戰鬥前的滲透）', () => {
     expect(AB.get(DEEP)!.meat.out_mods).toEqual([{ tags: ['infiltrate'], value: 4 }])
     expect(AB.get(DISGUISE)!.text).toBe('戰鬥之前的滲透：冒充一個身分過門禁與盤問，潛行與交涉的檢定 +2。開打時還開著的話，你在第一回合的第一次攻擊命中 +2。')
     expect(AB.get(DEEP)!.text).toBe('開打前潛行與交涉的檢定 +4（委託、街區與內海的潛行都算）；第一回合迴避 +2。')
-    expect(AB.get(DEEP)!.net.mods).toEqual([{ kind: 'save', value: 2, tags_any: ['perform', 'negotiate', 'tease'] }])   // 內海的戰鬥欄照舊
+    expect(AB.get(DEEP)!.net.mods).toEqual([{ kind: 'save', value: 2, tags_any: ['perform', 'negotiate', 'seduce', 'tease'] }])   // 內海的戰鬥欄（seduce：說服蕾絲用誘惑的那一支）
   })
   it('偽裝：沒開沒有；開了之後委託的潛行與交涉、街區的潛行、內海的潛行都 +2（標籤上有 infiltrate 才算）；關掉就沒了', () => {
     const g = rig([DISGUISE])

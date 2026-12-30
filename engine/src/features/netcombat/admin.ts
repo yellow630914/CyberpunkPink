@@ -463,8 +463,9 @@ const wipe = adminAction({
   run: (run, u, _t, _i, n) => {
     const ok = rollDc(run, u, 'wipe', n)
     charge(run, u, n, ok)
-    if (ok) addTrace(run, -n.amount, { by: u, text: `${unitTag(u)} 擦掉了痕跡：追蹤度 −${n.amount}。` })
-    report(run, u, 'wipe', ok, `${unitTag(u)} 擦痕跡：追蹤度 −${n.amount}。`, { amount: -n.amount })
+    // 數字由 addTrace 那一句寫（實際降多少、現在多少），這一句只寫做了什麼，不重複（v0.1.9 補驗）
+    if (ok) addTrace(run, -n.amount, { by: u })
+    report(run, u, 'wipe', ok, `${unitTag(u)} 擦掉了痕跡。`, { amount: -n.amount })
   },
   aiScore: (view, u) => wipeScore(view, u),
 })

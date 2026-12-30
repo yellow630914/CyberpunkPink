@@ -2,7 +2,7 @@
 //   carry_load  身上的總重量：穿著的每一件、攜帶格的武器（被機甲佔掉的格那一把留在背包，不算）、戴著的飾品、快取格（物品的 weight；成品是核心 productOf 的 weight）。
 //   carry_cap   負重的上限 ＝ gear_rule 的 carry_base ＋ 體格 × carry_per_body ＋ 負重的級數 × carry_per_level；別的加減照樣用被動效果 { stat: 'carry_cap' }。
 //   carry_level 負重的級數（0em；dev/adr/0114）：基礎 0，零件的 carry（ITEMS 2.13 節「負重 +1 級」，致動器）經核心的 partStatEffects 給 { stat: 'carry_level' }。
-//   超重        carry_load 大於 carry_cap：經 k.passives（來源 gear）給迴避 over_evade、帶 stealth 標籤的檢定 over_stealth、換位 move_ap +over_move_ap
+//   超重        carry_load 大於 carry_cap：經 k.passives（來源 gear）給迴避 over_evade、隱匿的檢定 over_stealth、換位 move_ap +over_move_ap
 //               （只在現實的戰場算：內海的化身不背重量）。超重不影響行動點的回復。
 
 import type { ActorId, GameState, ItemEntry, Kernel, PassiveEffect } from '../../core'
@@ -69,7 +69,7 @@ export function weightPassives(k: Kernel, state: GameState, actor: ActorId): Pas
   const label = '超重'
   const out: PassiveEffect[] = []
   if (rules.over_evade !== 0) out.push({ mod: 'evade', amount: rules.over_evade, layer: 'meat', label })
-  if (rules.over_stealth !== 0) out.push({ check: { tags: ['stealth'] }, amount: rules.over_stealth, label })
+  if (rules.over_stealth !== 0) out.push({ check: { skills: ['stealth'], tags: ['stealth'] }, amount: rules.over_stealth, label }) // 隱匿的檢定（潛行路線、街區與內海的潛行都用這項基本功）
   if (rules.over_move_ap !== 0) out.push({ mod: 'move_ap', amount: rules.over_move_ap, layer: 'meat', label })
   return out
 }

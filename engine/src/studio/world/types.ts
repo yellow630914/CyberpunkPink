@@ -66,8 +66,8 @@ export interface WorldProblem {
   id?: string
   pack?: string
   op?: PackOp
-  /** 要認得出是哪一種的才有：dead_fail 是走不到的失敗結局（endings.ts） */
-  code?: 'dead_fail'
+  /** 要認得出是哪一種的才有：dead_fail 是走不到的失敗結局（endings.ts）、never 是觸發時機和地點對不上的事件（eventPlace.ts）、unread 是寫了卻不會發生的結果（questKind.ts） */
+  code?: 'dead_fail' | 'never' | 'unread'
 }
 
 /** 清單與搜尋給 UI 的一筆。 */

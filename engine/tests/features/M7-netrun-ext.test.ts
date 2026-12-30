@@ -155,6 +155,14 @@ describe('二、戰鬥外對裝置快駭（不變式 1733～1735）', () => {
     stand(none, 5, 6)
     expect(() => unlock(none.k, none.state, [4, 6], 'hack' as never)).toThrow('沒有人會快駭（要有「主控」）。')
 
+    // 破解器認 crack、特質「記得住密碼」認 unlock：駭開門的檢定兩個都帶（v0.1.9-hotfix I2）
+    const tagged = mapGame({ dc: 5 })
+    stand(tagged, 5, 6)
+    const seen: string[][] = []
+    tagged.k.stats.addCheckModifier('test', (_s, _a, ctx) => { seen.push([...ctx.tags]); return [] })
+    unlock(tagged.k, tagged.state, [4, 6], 'hack' as never)
+    expect(seen.some((t) => t.includes('crack') && t.includes('unlock'))).toBe(true)
+
     const win = seedWhere({ dc: 5 }, 'unlocked', (g) => unlock(g.k, g.state, [4, 6], 'hack' as never), [5, 6])
     const ok = mapGame({ dc: 5, seed: win })
     stand(ok, 5, 6)

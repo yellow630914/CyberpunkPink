@@ -3,81 +3,22 @@
 // 加、複製一步預設接在上一步後面；拿掉、換順序時跟著改接。只認「一步接一步」的寫法（linkOf），分岔與別的寫法一概不動。純函式。
 
 import { isRecord } from '../../core'
-import { keepEnding } from './questEnd'
+import { failedEnds, keepEnding } from './questEnd'
+import { followNew } from './questFail'
+import { carryResults } from './questKind'
+import type { Gate, Path, Rec } from './questPaths'
+import { GATE, waitedFlags, at, flagsIn, gateOf, lower, needs, outlets, put, raise, without, words, written } from './questPaths'
 import { uniqueId } from './view'
-
-type Rec = Record<string, unknown>
-type Path = Array<string | number>
-const GATE = ['flags', 'flags_any'] as const
 
 /** 「做完這一步」的旗標名（任務設計師組任務時用同一個）。 */
 export const stepFlag = (quest: string, node: string): string => `${quest}_${node}`.toLowerCase().replace(/[^a-z0-9_]+/g, '_')
 
-const flagsIn = (v: unknown): string[] => (isRecord(v) && Array.isArray(v.set_flags) ? v.set_flags.filter((f): f is string => typeof f === 'string') : [])
-function written(v: unknown, out = new Set<string>()): Set<string> {
-  if (Array.isArray(v)) v.forEach((x) => written(x, out))
-  else if (isRecord(v)) { for (const f of flagsIn(v)) out.add(f); for (const x of Object.values(v)) written(x, out) }
-  return out
-}
-/** 裡面寫了哪些字；skip 那個鍵底下的不算 */
-function words(v: unknown, skip = '', out = new Set<string>()): Set<string> {
-  if (typeof v === 'string') out.add(v)
-  else if (Array.isArray(v)) v.forEach((x) => words(x, skip, out))
-  else if (isRecord(v)) for (const [k, x] of Object.entries(v)) if (k !== skip) words(x, skip, out)
-  return out
-}
-const at = (v: unknown, path: Path): unknown => path.reduce<unknown>((x, k) => (Array.isArray(x) || isRecord(x) ? (x as Rec)[k as string] : undefined), v)
-function put(v: unknown, path: Path, x: unknown): unknown {
-  if (path.length === 0) return x
-  const [k, ...rest] = path as [string | number, ...Path]
-  if (Array.isArray(v)) return v.map((y, i) => (i === k ? put(y, rest, x) : y))
-  const next = { ...(isRecord(v) ? v : {}) }
-  const inner = put(next[k], rest, x)
-  if (inner === undefined) delete next[k]; else next[k] = inner
-  return next
-}
-
-/**
- * 這一步做完、線還沒結束的每一種結果寫在哪裡。沒寫失敗、或失敗寫了可以再試的，失敗時這一步還開著，不算；寫了別的失敗就是做完了（quest/run.ts 的 settleNode），要算，不然失敗之後沒有下一步。
- */
-function outlets(n: unknown): Path[] {
-  if (!isRecord(n)) return []
-  const out: Path[] = []
-  const sides = (o: unknown, path: Path): void => {
-    if (!isRecord(o)) return
-    if (o.goes !== 'alt') out.push([...path, 'success'])
-    for (const side of ['fail', 'alt']) if (isRecord(o[side]) && !(side === 'fail' && (o.fail as Rec).retry === true)) out.push([...path, side])
-  }
-  if (n.kind === 'choice') (Array.isArray(n.options) ? n.options : []).forEach((o, i) => sides(o, ['options', i]))
-  else sides(n, [])
-  const expire = at(n, ['deadline', 'on_expire'])
-  if (isRecord(expire) && expire.close === true) out.push(['deadline', 'on_expire'])
-  return out.filter((p) => !(at(n, p) as Rec | undefined)?.complete)
-}
-const raise = (n: unknown, path: Path, f: string): unknown => (flagsIn(at(n, path)).includes(f) ? n : put(n, [...path, 'set_flags'], [...flagsIn(at(n, path)), f]))
-function lower(n: unknown, path: Path, f: string): unknown {
-  const left = flagsIn(at(n, path)).filter((x) => x !== f)
-  return flagsIn(at(n, path)).includes(f) ? put(n, [...path, 'set_flags'], left.length > 0 ? left : undefined) : n
-}
-/** 整步裡面都不立這個旗標 */
-function without(v: unknown, f: string): unknown {
-  if (Array.isArray(v)) return v.map((x) => without(x, f))
-  if (!isRecord(v)) return v
-  return Object.fromEntries(Object.entries(v).flatMap(([k, x]) => {
-    if (k !== 'set_flags' || !Array.isArray(x)) return [[k, without(x, f)]]
-    const left = x.filter((y) => y !== f)
-    return left.length > 0 ? [[k, left]] : []
-  }))
-}
 /** 不論怎麼做完都立的旗標，而且只有這一步立 */
 function doneFlags(nodes: readonly unknown[], i: number): string[] {
   const others = written(nodes.filter((_, j) => j !== i)), ways = outlets(nodes[i])
   return [...written(nodes[i])].filter((f) => !others.has(f) && ways.every((p) => flagsIn(at(nodes[i], p)).includes(f)))
 }
 
-type Gate = Partial<Record<(typeof GATE)[number], unknown>>
-const needs = (n: unknown): Rec => (isRecord(n) && isRecord(n.requires) ? n.requires : {})
-const gateOf = (n: unknown): Gate => Object.fromEntries(GATE.filter((k) => needs(n)[k] !== undefined).map((k) => [k, needs(n)[k]]))
 /** 換掉「前面做完了什麼」那一格，別的條件原樣 */
 function gated(n: unknown, gate: Gate): unknown {
   if (!isRecord(n)) return n
@@ -117,7 +58,7 @@ function linkNew(quest: string, before: readonly unknown[], after: unknown[], i:
   const forked = !link && before.some((n, j) => j !== i - 1 && [...words(needs(n))].some((w) => mine.has(w)))
   if (forked && [...written(after[i])].some((f) => mine.has(f))) return after
   const next = [...after]
-  next[i] = doneFlags(before, i - 1).reduce(without, next[i])
+  if (outlets(before[i - 1]).length > 0) next[i] = doneFlags(before, i - 1).reduce(without, next[i])
   const flag = finishFlag(quest, next, i - 1, link?.flag)
   if (flag === null) return after
   next[i] = gated(next[i], { flags: [flag] })
@@ -163,18 +104,23 @@ function tidy(quest: string, before: readonly unknown[], after: unknown[]): unkn
   }, after)
 }
 
-/** 任務點的清單變了（加、複製、拿掉、換順序一次一步）：結束跟著最後一步（keepEnding），先後跟著改接。看不出是哪一種的只管結束。 */
-export function changeSteps(quest: string, before: readonly unknown[], after: unknown[]): unknown[] {
-  return tidy(quest, before, rewire(quest, before, after))
+/** 任務點的清單變了（加、複製、拿掉、換順序一次一步）：走到結局跟著最後一步（keepEnding），先後跟著改接。看不出是哪一種的只管結局。endings：這條任務的結局（選項各走各的時，先挑不是失敗的那個接下去）。 */
+export function changeSteps(quest: string, before: readonly unknown[], after: unknown[], endings?: unknown): unknown[] {
+  return tidy(quest, before, rewire(quest, before, after, endings))
 }
-function rewire(quest: string, before: readonly unknown[], after: unknown[]): unknown[] {
+function rewire(quest: string, before: readonly unknown[], after: unknown[], endings: unknown): unknown[] {
   const order = after.map((n) => before.indexOf(n))
-  const ended = keepEnding(before, after)
+  const ended = keepEnding(before, after, endings)
   const added = order.flatMap((was, j) => (was < 0 ? [j] : []))
   const inOrder = order.filter((was) => was >= 0).every((was, j, l) => j === 0 || was > l[j - 1]!)
   if (after.length === before.length + 1 && added.length === 1 && inOrder) return linkNew(quest, before, ended, added[0]!)
   if (added.length > 0) return ended
-  if (after.length === before.length) return relink(quest, before, ended, order)
+  if (after.length === before.length) {
+    // 換了順序：新的最後一步還有別的步驟等著它（分岔、不照清單順序的），走到結局就不搬，不然它一做完就結束了
+    const next = relink(quest, before, ended, order), last = next.length - 1, mine = written(next[last])
+    const awaited = ended !== after && next.some((n, j) => j !== last && [...words(needs(n))].some((w) => mine.has(w)))
+    return awaited ? relink(quest, before, after, order) : next
+  }
   if (after.length !== before.length - 1 || !inOrder) return ended
   const gone = before.findIndex((n) => !after.includes(n)), link = linkOf(before, gone)
   if (!link) return ended
@@ -185,10 +131,16 @@ function rewire(quest: string, before: readonly unknown[], after: unknown[]): un
 /**
  * 改了第 i 步裡面的東西：後面接著一步時，新長出來的做完的結果（多一個選項、寫了失敗）也立接續的旗標，不然走到那裡就沒有下一步；
  * 失敗改成可以再試的拿掉它，失敗又清空的整份拿掉（回到可以再試）。原本就在的結果不補。
+ * 換了種類的，結果先跟著搬（questKind.ts）。後面不是單純接一步的（分岔、最後一步）只管新寫的失敗、新的選項會不會讓任務卡死（questFail.ts）。
  */
-export function editStep(before: readonly unknown[], after: unknown[], i: number): unknown[] {
+export function editStep(before: readonly unknown[], edited: unknown[], i: number, endings?: unknown): unknown[] {
+  if (before.length !== edited.length) return edited
   const link = linkOf(before, i)
-  if (!link || before.length !== after.length) return after
+  // 換了種類：寫過的結果先搬到引擎會讀的那一格
+  const waited = link ? [link.flag] : [...waitedFlags(edited, i)]
+  const moved = carryResults(before[i], edited[i], waited, failedEnds(endings))
+  const after = moved === edited[i] ? edited : edited.map((x, j) => (j === i ? moved : x))
+  if (!link) return followNew(before, after, i)
   const old = new Set(outlets(before[i]).map((p) => p.join('.')))
   const holders = (n: unknown): Path[] => [[], ...(isRecord(n) && Array.isArray(n.options) ? n.options.map((_, j): Path => ['options', j]) : [])]
   let n = after[i]

@@ -30,6 +30,8 @@ export interface FillHost {
   readonly hub: ProviderHub
   readonly tasks: TaskRegistry
   readonly taskEnv: TaskEnv
+  /** 送出一個任務（Game.ask：和 runTask 一樣，多把送出去的請求告訴記帳的人）；沒給就直接 runTask */
+  ask?: typeof runTask
   settings(): AiSettings
   /** 現在能不能提交一份 <action>：擋住的原因（活動）；null 是可以 */
   blockOf(doing: string): string | null
@@ -264,7 +266,7 @@ export class Filler<D extends { id: string }> {
     const onStream = track ? (ev: TaskStreamEvent) => tell(() => track!.stream(ev)) : undefined
     const run: Promise<void> = (async () => {
       try {
-        const out = await runTask(this.host.taskEnv, task, job.input, { settings, ...(job.adult ? { adult: true } : {}) }, { signal: ac.signal, softFail: true, ...(onStream ? { onStream } : {}) })
+        const out = await (this.host.ask ?? runTask)(this.host.taskEnv, task, job.input, { settings, ...(job.adult ? { adult: true } : {}) }, { signal: ac.signal, softFail: true, ...(onStream ? { onStream } : {}) })
         const thinking = this.kind.live?.(def) ? out.thinking : undefined
         const th = thinking !== undefined ? { thinking } : {}
         const usage = usageOfAttempts(out.attempts) ?? undefined

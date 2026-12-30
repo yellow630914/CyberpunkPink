@@ -14,7 +14,7 @@ import { EXT as COMMISSION, chooseBranch, chooseFace, readRun } from '../../src/
 import { QUEST_ACTIVITY, actNode } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { hereEscortRow } from '../../src/shell/ai/promptData'
-import { reconcileSpend } from '../../src/shell/ai/rewardFormat'
+import { netItems, reconcileSpend } from '../../src/shell/ai/rewardFormat'
 import { judgingOf } from '../../src/shell/live'
 import { makeActor } from '../../src/testkit'
 
@@ -41,6 +41,13 @@ describe('H12-1 不變式 5183：付的錢對得上件數或總額時照 AI 交�
     const noodle = { id: 'noodle', name: '街邊的麵', price: 4 }
     expect(paid(18, 2, '買兩瓶汽水和兩碗街邊的麵', '', 'success', [soda, noodle])).toBe(-18)
     expect(paid(17, 2, '買兩瓶汽水和兩碗街邊的麵', '', 'success', [soda, noodle])).toBe(-10)
+  })
+  it('買三瓶又當場分掉兩瓶（+3、−2）：合成一筆 +1，不拿原本的背包去查那 −2；沒有拿到的交出照舊', () => {
+    const it3 = (id: string, qty: number): Rec => ({ kind: 'item', id, qty })
+    expect(netItems([{ kind: 'cash', amount: -15 }, it3('soda', 3), it3('soda', -2)])).toEqual([{ kind: 'cash', amount: -15 }, it3('soda', 1)])
+    expect(netItems([it3('soda', 2), it3('soda', -2)])).toEqual([])
+    expect(netItems([it3('soda', 1), it3('soda', -3)])).toEqual([it3('soda', -2)])
+    expect(netItems([it3('soda', -1), it3('tea', 2)])).toEqual([it3('soda', -1), it3('tea', 2)])
   })
   it('照舊擋：金額亂寫、不是整數倍、沒有對得上的字、一杯收兩杯的錢、白撿的不收', () => {
     expect(paid(14, 1, three)).toBe(-5)

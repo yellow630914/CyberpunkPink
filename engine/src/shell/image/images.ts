@@ -1119,6 +1119,7 @@ export class GameImages {
       time: `第 ${t.day} 天・${timeName(t.hour)}`, ...(r.outcome.summary ? { summary: r.outcome.summary } : {}), ...(r.input ? { intent: r.input } : {}),
       adult, ...(o.segments ? { segments: o.segments } : {}), ...(o.revise ? { revise: o.revise } : {}),
       writing: this.writingFor(pick).writing, multi: pick.caps.multiChar, prompts: this._prompts,
+      ...(this.host.k.textFold ? { fold: this.host.k.textFold } : {}),
     }
     const run = runOf(state), stamp = reportStamp(r)
     const out = await runTask(this.host.taskEnv, def, input, { settings: this.host.aiSettings(), ...(adult ? { adult: true } : {}) }, { signal })

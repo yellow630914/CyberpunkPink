@@ -324,8 +324,11 @@ describe('七種管理行動（釘死骰面成功）', () => {
   it('擦痕跡：追蹤度是原本 +1 −5；沒有追蹤度的場地灰掉（寫原因）、其餘的行動也不加', () => {
     const a = arena(setup([runner(1)], [lace()]))
     turnTo(a, 'a1')
-    doAct(a, 'a1', { action: 'adm_wipe' })
+    const beats = doAct(a, 'a1', { action: 'adm_wipe' })
     expect(trace(a)).toBe(20 + 1 - 5)
+    // 做了什麼一句、追蹤度的數字一句，不把同一件事寫兩次（v0.1.9 補驗）
+    expect(beats.filter((x) => /擦掉了痕跡/.test(x.text ?? '')).map((x) => x.tag)).toEqual(['admin'])
+    expect(beats.filter((x) => /追蹤度 −5/.test(x.text ?? '')).map((x) => x.tag)).toEqual(['trace'])
     const b = arena(setup([runner(1)], [lace()], { field: {} }))
     turnTo(b, 'a1')
     expect(opt(b, 'adm_wipe')!.blocks).toEqual(['這個地方沒有追蹤度，沒有痕跡可以擦。'])

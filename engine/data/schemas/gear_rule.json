@@ -83,7 +83,7 @@
       "maximum": 0,
       "x-cpp": {
         "label": "over_stealth",
-        "help": "超重時帶 stealth 標籤的檢定加減（EQUIPMENT 第 7 節：迴避與隱匿下降，−2）",
+        "help": "超重時隱匿檢定的加減（EQUIPMENT 第 7 節：迴避與隱匿下降，−2）",
         "readonly": true
       }
     },
