@@ -463,8 +463,9 @@ const wipe = adminAction({
   run: (run, u, _t, _i, n) => {
     const ok = rollDc(run, u, 'wipe', n)
     charge(run, u, n, ok)
-    if (ok) addTrace(run, -n.amount, { by: u, text: `${unitTag(u)} 擦掉了痕跡：追蹤度 −${n.amount}。` })
-    report(run, u, 'wipe', ok, `${unitTag(u)} 擦痕跡：追蹤度 −${n.amount}。`, { amount: -n.amount })
+    // 追蹤度真的動了就只寫 addTrace 那一句，不重複（v0.1.9 補驗）
+    if (ok && addTrace(run, -n.amount, { by: u, text: `${unitTag(u)} 擦掉了痕跡：追蹤度 −${n.amount}。` }) !== 0) return
+    report(run, u, 'wipe', ok, `${unitTag(u)} 擦痕跡：追蹤度沒有再降。`, { amount: 0 })
   },
   aiScore: (view, u) => wipeScore(view, u),
 })

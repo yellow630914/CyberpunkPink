@@ -326,6 +326,8 @@ describe('七種管理行動（釘死骰面成功）', () => {
     turnTo(a, 'a1')
     doAct(a, 'a1', { action: 'adm_wipe' })
     expect(trace(a)).toBe(20 + 1 - 5)
+    // 同一件事只寫一句（v0.1.9 補驗）
+    expect(a.run().beats.filter((x) => /擦痕跡：|擦掉了痕跡/.test(x.text ?? '')).length).toBeLessThanOrEqual(1)
     const b = arena(setup([runner(1)], [lace()], { field: {} }))
     turnTo(b, 'a1')
     expect(opt(b, 'adm_wipe')!.blocks).toEqual(['這個地方沒有追蹤度，沒有痕跡可以擦。'])

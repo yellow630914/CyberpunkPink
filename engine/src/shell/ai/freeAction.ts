@@ -35,7 +35,7 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
-import { EXCHANGE_LINE, dropExchange, dropFailedPayments, goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
+import { EXCHANGE_LINE, dropExchange, dropFailedPayments, goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, netItems, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
 import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags, cleanStrayTail } from './proseTags'
@@ -750,7 +750,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       })
       if (errors.length) return { ok: false, errors }
       // 現金與帳戶直接互換不算數：要去洗錢（長局 L7-⑲）
-      const { items: settled, blocked: exchange } = dropExchange(effects)
+      const { items: settled, blocked: exchange } = dropExchange(netItems(effects))
       // 去不了的移動（街區在，但現在進不去：內海要從潛入進、只有自己的甲板進得去……）不整批退回重試：那一筆拿掉，換成一行「沒去成」的結果（0ds）
       const { kept, stuck, unreached } = splitStuckMoves(k, withoutRefusedMeters(k, input.state, settled), effectCtx(input, ctx.settings.clamp_asked, 'player'))
       // 前往被擋下時，判定與這一批都是照「到得了」寫的（轉折「抵達鯨落時……」）：交的記憶不收，這一步的記憶改由報告的摘要記（摘要不帶轉折；0ed）

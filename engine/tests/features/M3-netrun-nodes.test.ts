@@ -791,9 +791,17 @@ describe('閘門：破解（到 30 之後 +2）、後門鑰匙', () => {
     const f = setup({ seed: lose }).game
     open(f, GUARDED)
     teleport(f, marks(f, 'g')[0]!.at)
+    expect(make(f, 'crack').outcome.summary).toContain('追蹤度 +6。')
     apply(f, 'crack')
     expect(trace(f)).toBe(6)
     expect(ext(f).opened).toEqual([])
+    // 上升減半的時候，紀錄寫實際加的那個數字（v0.1.9 補驗：寫 +6、實際 +3）
+    const half = setup({ seed: lose }).game
+    open(half, { ...GUARDED, fx: { trace_half: true } })
+    teleport(half, marks(half, 'g')[0]!.at)
+    expect(make(half, 'crack').outcome.summary).toContain('追蹤度 +3。')
+    apply(half, 'crack')
+    expect(trace(half)).toBe(3)
     // 到 30 之後 DC +2
     const h = setup({ seed: win }).game
     open(h, GUARDED)

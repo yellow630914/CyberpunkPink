@@ -332,6 +332,26 @@ function paidMatches(paid: number, gained: ReadonlyArray<{ id: string; qty: numb
 }
 
 /**
+ * 同一種物品這一批又拿到又交出去（買三瓶汽水、分掉兩瓶：+3、−2）：合成一筆淨的（v0.1.9 補驗：交出去的那一筆拿原本的背包查，說不夠、整份重問）。
+ * 淨的還是正的留在拿到的那一筆上，剛好抵掉就都不留；沒有拿到、只有交出去的照舊（要看背包夠不夠）。
+ */
+export function netItems(effects: readonly unknown[]): unknown[] {
+  const isItem = (e: unknown): e is Record<string, unknown> & { id: string; qty: number } => isRecord(e) && e.kind === 'item' && typeof e.id === 'string' && Number.isSafeInteger(e.qty)
+  const out: unknown[] = [...effects]
+  for (const id of new Set(effects.filter(isItem).map((e) => e.id))) {
+    const mine = out.filter((e): e is Record<string, unknown> & { id: string; qty: number } => isItem(e) && e.id === id)
+    const first = mine.find((e) => e.qty > 0)
+    if (!first || !mine.some((e) => e.qty < 0)) continue
+    const net = mine.reduce((n, e) => n + e.qty, 0)
+    const at = out.indexOf(first)
+    if (net !== 0) out[at] = { ...first, qty: net }
+    const drop = new Set<unknown>(net !== 0 ? mine.filter((e) => e !== first) : mine)
+    for (let i = out.length - 1; i >= 0; i--) if (drop.has(out[i])) out.splice(i, 1)
+  }
+  return out
+}
+
+/**
  * 付的錢照標價（0gk；0fp 重驗：同一件東西扣 2、15、3 不一）：AI 交的結果裡，拿到的東西（item 正的 qty）每一件都在 <goods> 裡有標價、而且只有一筆付款
  * （cash 或 cred 的負數）時，付款的金額換成標價 × 件數。其他情況（有東西沒標價、有好幾筆付款、沒有付款、沒有東西）原樣不動：
  * 不替沒付錢的東西加付款（拿到不一定是買的），也不猜多筆付款的分法。回傳新的陣列（不改 items）。
