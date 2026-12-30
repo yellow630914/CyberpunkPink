@@ -215,13 +215,10 @@
         "cells": 1,
         "text": "醫療檢定 +2。",
         "effect": {
-          "mods": [
+          "out_mods": [
             {
-              "kind": "save",
-              "value": 2,
-              "tags": [
-                "medicine"
-              ]
+              "skill": "medicine",
+              "value": 2
             }
           ]
         }
@@ -269,6 +266,12 @@
                 "admin",
                 "hack"
               ]
+            }
+          ],
+          "out_mods": [
+            {
+              "skill": "interface",
+              "value": 2
             }
           ]
         }
@@ -424,9 +427,21 @@
             {
               "kind": "save",
               "value": 2,
-              "tags": [
-                "tease"
+              "tags_any": [
+                "tease",
+                "seduce",
+                "perform"
               ]
+            }
+          ],
+          "out_mods": [
+            {
+              "skill": "seduce",
+              "value": 2
+            },
+            {
+              "skill": "perform",
+              "value": 2
             }
           ]
         }

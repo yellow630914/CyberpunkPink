@@ -6667,3 +6667,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 5190 | 事件寫的時機在寫的街區都不會發時，編輯器提醒，不算錯；正式包沒有這種事件 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-endings.test.ts` |
 | 5191 | 編輯器換任務點的種類時，寫過的東西一樣都不少；引擎會讀的那一邊接得到原本的結果（旗標、結局、報酬），還沒有選項的等加了第一個選項再接上 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-kinds.test.ts` |
 | 5192 | 任務點與選項裡寫了、引擎不會讀、載入檢查又不說的結果，編輯器提醒一句，不露代號；換錯種類留下來的動作與選項，錯誤寫成編輯器上的名字 | v0.1.9-hotfix I1 | `engine/tests/studio/fix-v019-i1-kinds.test.ts` |
+| 5193 | 說明寫「某某檢定 +N」的技能與共鳴，戰鬥外擲那一項基本功時加得到 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-check-bonus.test.ts` |
+| 5194 | 同一次檢定同一個來源只加一次；戰鬥裡由戰鬥的修正管 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-check-bonus.test.ts` |
+| 5195 | 共鳴的 out_mods 載入時查格式 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-check-bonus.test.ts` |
+| 5196 | 只對某一類檢定加減的修正，那一類檢定真的有地方會擲 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-check-sources.test.ts` |
+| 5197 | 派工回來選「收下錢，下週照派」，現金多 14（帳戶不動）、那個人的忠誠少 3 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-formal.test.ts` |
+| 5198 | 帶直播目標的委託做完，達成的目標加熱度與打賞、沒達成的不加，收播那一筆與變更對得上 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-formal.test.ts` |
+| 5199 | 選路的地圖預覽列出前面的段在這一張圖開過的門 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-preview-doors.test.ts` |
+| 5200 | 技能的說明寫到哪個戰場，資料裡那個戰場就有效果 | v0.1.9-hotfix I2 | `engine/tests/features/fix-v019h-i2-skill-text.test.ts` |
+| 5201 | 分鏡裡寫名字的人，繁簡寫法不同也認得 | v0.1.9-hotfix I2 | `engine/tests/shell/fix-v019h-i2-storyboard-name.test.ts` |
+| 5202 | 地圖預覽畫的門和進去時看到的一樣 | v0.1.9-hotfix I2 | `ui/tests/commission/fix-v019h-i2-preview-doors.test.ts` |
+| 5203 | 目標小窗只有真的算進去的目標寫「已加」 | v0.1.9-hotfix I2 | `ui/tests/live/fix-v019h-i2-goal-pending.test.ts` |
+| 5204 | 用量帳的每一筆對得上一次真的送出去的請求，不漏、不重複 | v0.1.9-hotfix I2 | `ui/tests/workshop/fix-v019h-i2-usage.test.ts` |

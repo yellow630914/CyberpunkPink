@@ -73,7 +73,7 @@ const style = computed(() => ({
         <span class="mk" aria-hidden="true">{{ g.met ? '✓' : '○' }}</span>
         <span class="tx">{{ g.text }}</span>
         <small v-if="g.met && !g.settled" class="mono" data-goal-pending>要打完才算</small>
-        <small class="mono" data-goal-heat>{{ g.met ? `已加 +${g.heat}` : `+${g.heat}` }}</small>
+        <small class="mono" data-goal-heat>{{ g.settled ? `已加 +${g.heat}` : `+${g.heat}` }}</small>
       </div>
       <div class="proj mono" data-projection>現在收播：熱度 {{ s.projection.heat }}・訂閱 {{ signed(s.projection.subs) }}・打賞 {{ s.projection.tips.toLocaleString('en-US') }}</div>
     </div>

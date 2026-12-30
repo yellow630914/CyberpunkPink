@@ -83,13 +83,14 @@ import { registerBuiltinData, registerBuiltinDescribers } from './ai/promptData'
 import { GameImages } from './image/images'
 import { registerImageTasks } from './image/tasks'
 import { textParagraphs } from './image/report'
+import { runOf } from './image/versions'
 import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
 import { deliverBlock, deliverDraft } from '../features/unreg'
 import type { Provider, ProviderFactory, ProviderId, ProviderSource } from './ai/provider'
 import { Limiter, aiFailReasons } from './ai/provider'
 import type { AiSettings } from './ai/settings'
 import { ProviderHub, formOn, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
-import type { TaskEnv, TaskStreamEvent } from './ai/tasks'
+import type { TaskEnv, TaskOutcome, TaskStreamEvent } from './ai/tasks'
 import { IDLE_TIMEOUT_MS, TaskRegistry, UNCHECKED_CUT, runTask, usageOfAttempts } from './ai/tasks'
 import { GamePrompts, RECENT_FLOORS, RECENT_RUNS_MAX } from './ai/promptRuntime'
 import { registerBuiltinVars } from './ai/vars'
@@ -268,6 +269,14 @@ export interface StepActions {
   retry: string | null
   useRules: string | null
   reroll: string | null
+}
+
+/** 不寫在任務鏈步驟上的一個任務跑完了（Game.onAsked）：送出時是哪一局、哪個任務、每一次請求的紀錄。 */
+export interface AskedTask {
+  /** 送出時那一局的 id（GameState.run；舊存檔沒有就是種子） */
+  run: string
+  task: string
+  outcome: Pick<TaskOutcome<unknown>, 'status' | 'attempts' | 'clamps'>
 }
 
 /** Game.readIntent 的結果：picks 一定過得了判讀的清單（AI 交的經過 k.intents.check；退路是功能宣告的 fallback）。 */
@@ -559,6 +568,7 @@ export class Game {
       textBegin: (run, phase) => this.textBegin(run, phase),
       textEnd: (run, end, phase) => this.textEnd(run, end, phase),
       textSpent: (run, usage) => this.textSpent(run, usage),
+      stepLost: (run, task, outcome) => this.tellAsked(run, task, outcome),
       // 0eb：寫正文那一段這一輪的工作登記給 textsIdle
       textJob: (_run, job) => { this.textWork.track(job) },
     }
@@ -566,7 +576,7 @@ export class Game {
       get k() { return game.k },
       hub: this.hub,
       get tasks() { return game.tasks },
-      taskEnv: this.taskEnv,
+      taskEnv: this.taskEnv, ask: this.ask,
       // state 在建構的最後才放進來（blankState）：用 getter 讀現在的
       get state() { return game.state },
       settings: () => this.settings, blockOf: (doing: string) => this.blockOf(doing), busy: () => this.last?.run.status === 'running',
@@ -1195,6 +1205,41 @@ export class Game {
     return this.last?.run ?? null
   }
 
+  /** 還留著的鏈裡，正在背景寫正文的（重寫較早的一則時不是最新一條；工坊的用量要盯著它）。 */
+  get writingRuns(): ChainRun[] {
+    return this.runs.filter((r) => r.textStatus === 'writing')
+  }
+
+  private askedFns = new Set<(u: AskedTask) => void>()
+
+  /**
+   * 不寫在任務鏈步驟上的請求（重寫與續寫正文、開場白、文字槽、填表、判讀、寫到一半被重寫換掉的那一輪）每跑完一次叫一次，給工坊的用量帳記一筆一筆。
+   * 任務鏈的步驟自己帶著 attempts（lastRun、writingRuns），生圖的走 images.onUsage，都不經這裡，不會重複。只讀；回傳取消的函式。
+   */
+  onAsked(fn: (u: AskedTask) => void): () => void {
+    this.askedFns.add(fn)
+    return () => { this.askedFns.delete(fn) }
+  }
+
+  /** 直接送出一個任務：和 runTask 一樣，回來之後告訴 onAsked。局的 id 是送出時的（等的時候可能換了一局）。 */
+  private ask: typeof runTask = async (env, def, input, ctx, opts) => {
+    const run = runOf(this.state)
+    const out = await runTask(env, def, input, ctx, opts)
+    this.tellAsked(run, def.id, out)
+    return out
+  }
+
+  private tellAsked(run: string, task: string, out: TaskOutcome<unknown>): void {
+    if (out.attempts.length === 0) return
+    for (const fn of [...this.askedFns]) {
+      try {
+        fn({ run, task, outcome: clone({ status: out.status, attempts: out.attempts, clamps: out.clamps }) })
+      } catch {
+        // 聽眾的錯不影響遊戲
+      }
+    }
+  }
+
   /** 對最新一條鏈的一步提出請求（重試、用規則代替、重擲）現在成不成立；不成立回傳原因。什麼都不改。 */
   private requestBlock(kind: StepRequest, stepId: string): string | null {
     const last = this.last
@@ -1344,7 +1389,7 @@ export class Game {
     const live = settings.ai && intentOn(settings, id) && (text.trim() !== '' || def.askWithoutText === true) && this.hub.resolve(settings, INTENT_TASK, { adult }) !== null
     if (!live) return { picks: fallback, source: 'fallback' }
     const task = this.tasks.get(INTENT_TASK)!
-    const out = await runTask(this.taskEnv, task, { id, describe: def.describe, fields, text, fallback }, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    const out = await this.ask(this.taskEnv, task, { id, describe: def.describe, fields, text, fallback }, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
     if (out.status === 'done' && out.value) return { picks: out.value as Record<string, string[]>, source: 'ai' }
     const problems = out.error ? aiFailReasons(out.error) : []
     return { picks: fallback, source: 'fallback', ...(problems.length > 0 ? { problems } : {}) }
@@ -1396,7 +1441,7 @@ export class Game {
     if (!live) return { value: fallback, source: 'fallback' }
     const task = this.tasks.get(id)
     if (!task) throw new Error(`填表 ${id} 沒有註冊成 AI 任務（表要在功能的 install 登記）`)
-    const out = await runTask(this.taskEnv, task, input, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    const out = await this.ask(this.taskEnv, task, input, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
     if (out.status === 'done' && out.value) return { value: out.value as FormOut, source: 'ai' }
     const problems = out.error ? aiFailReasons(out.error) : []
     return { value: fallback, source: 'fallback', ...(problems.length > 0 ? { problems } : {}) }
@@ -1459,7 +1504,7 @@ export class Game {
     const asked = identity(report)
     let out: Awaited<ReturnType<typeof runTask>>
     try {
-      out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
+      out = await this.ask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
     } finally {
       this.moreBusy.delete(reportId)
     }
@@ -1771,7 +1816,7 @@ export class Game {
     }
     const gen = this.gen
     entry.done = (async () => {
-      const out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain, step: 'text', ...(adult ? { adult: true } : {}) }, { signal: ac.signal, onStream })
+      const out = await this.ask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain, step: 'text', ...(adult ? { adult: true } : {}) }, { signal: ac.signal, onStream })
       const e = this.live.get(key)
       // 被換掉、停掉、換過局：正文不寫；用掉的 token 照樣記（dev/adr/0088；換過局的不記）
       const spent = (): void => { const u = usageOfAttempts(out.attempts); if (u) this.spendUsage(key, report.chain, u, gen) }

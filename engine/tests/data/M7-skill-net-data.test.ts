@@ -36,9 +36,19 @@ const ONCE_BLOCKED = ['sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_pi
 const KEYS_WRITTEN = ['sk_fixer_black_market', 'sk_medic_pull_back', 'sk_medic_extreme_overclock']
 // 0kq-XB（使用者 2026-12-18）：單純刪效果的改補現有能實現的替代效果，內海欄比夾具多這幾筆（夾具是更早的手工翻譯，不改）：
 // 頂替＝追蹤度 −10 之外，到戰鬥結束每回合追蹤度再少 1（buff trace_round −1）；說服蕾絲＝成功時追蹤度 −5（兩個分支各一筆 net.trace）
+const withSkillTag = (list: Rec[]): Rec[] => list.map((e) => (e.op === 'check' ? { ...e, tags: [...(e.tags as string[]), e.skill] } : e))
 const NET_EXTENDED: Record<string, (net: Rec) => Rec> = {
   sk_socialite_stand_in_for: (net) => ({ ...net, do: [...(net.do as Rec[]), { op: 'buff', who: 'self', id: 'stand_in_admin', name: '管理員的身分', turns: 1, until: 'battle_end', mods: [{ kind: 'trace_round', value: -1 }] }] }),
-  sk_socialite_persuade_lace: (net) => ({ ...net, choose: (net.choose as Rec[]).map((c) => ({ ...c, do: [...(c.do as Rec[]), { op: 'net.trace', amount: -5, if: 'ok' }] })) }),
+  // 檢定多帶基本功的標籤（v0.1.9-hotfix I2：名媛 1 階共鳴、演技派、入骨寫了加值卻加不到），安撫與入骨同
+  sk_socialite_persuade_lace: (net) => ({ ...net, choose: (net.choose as Rec[]).map((c) => ({ ...c, do: [...withSkillTag(c.do as Rec[]), { op: 'net.trace', amount: -5, if: 'ok' }] })) }),
+  sk_idol_soothe: (net) => ({ ...net, do: withSkillTag(net.do as Rec[]) }),
+  sk_socialite_deep_in_role: (net) => ({ ...net, mods: (net.mods as Rec[]).map((m) => ({ ...m, tags_any: ['perform', 'negotiate', 'seduce', 'tease'] })) }),
+}
+// 共鳴（v0.1.9-hotfix I2）：說明寫「某某檢定 +2」的三格，戰鬥外的檢定補 out_mods；名媛的戰鬥修正多認表演與誘惑；戰鬥裡沒有醫療檢定，改造師只留戰鬥外的
+const RESONANCE_EXTENDED: Record<string, Rec> = {
+  'medic 3': { out_mods: [{ skill: 'medicine', value: 2 }] },
+  'netrunner 1': { mods: [{ kind: 'save', value: 2, tags_any: ['admin', 'hack'] }], out_mods: [{ skill: 'interface', value: 2 }] },
+  'socialite 1': { mods: [{ kind: 'save', value: 2, tags_any: ['tease', 'seduce', 'perform'] }], out_mods: [{ skill: 'seduce', value: 2 }, { skill: 'perform', value: 2 }] },
 }
 const OPINION_PENDING: string[] = []   // 0km-CV：讀人寫上了（輿論戰第一回合多 1 個編輯點，寫在技能的 stats），不再是 pending
 // 現實欄的 pending：名媛兩筆（M1b 測試標的寫不出來）。潛網者的 24 筆現實欄由 M7-skill-netrunner-meat 翻完（dev/work/M7-skill-netrunner-meat.md），
@@ -180,7 +190,7 @@ describe('M7-skill-net-data：共鳴', () => {
       for (let tier = 1; tier <= 5; tier++) {
         const r = res(t, tier)
         const f = fxRes(t, tier)
-        expect(r.effect, `${t} ${tier}.effect`).toEqual(f.effect)
+        expect(r.effect, `${t} ${tier}.effect`).toEqual(RESONANCE_EXTENDED[`${t} ${tier}`] ?? f.effect)
         expect(r.net, `${t} ${tier}.net`).toEqual(f.net)
       }
     }

@@ -5,6 +5,7 @@
 
 import type { GameState, Kernel } from '../../core'
 import { Sheet, mapDef } from '../../core'
+import { reopenDoors } from './doors'
 import { skipStand, starOf } from './goal'
 import { patrolsAt, planGuards } from './guards'
 import type { Run } from './model'
@@ -34,6 +35,8 @@ export interface PreviewView {
   entries: PreviewEntry[]
   /** 踩點看過這一段的守衛才列（setup.scouted.guards 含這一段）：照分站，一個 G 一列；沒踩到是空的 */
   guards: PreviewGuard[]
+  /** 前面的段在這一張圖頁上開過的門（'x,y'；doors.ts）：版面上是上鎖的門，進去時是開著的，畫面照開著的門畫。沒有開過的沒有這一欄 */
+  doors?: string[]
   /** ★（地圖還沒開也照同一個算法算） */
   goal: { at: [number, number]; marker?: string } | null
   /**
@@ -70,9 +73,11 @@ export function previewOf(k: Kernel, state: GameState, run: Run): PreviewView | 
       }
     }
   }
+  // 進圖時寫回的是同一份（run.ts 的 planMeat）：這裡只取這一張圖頁的
+  const doors = reopenDoors(k, run, face.map, '').changes.flatMap((c) => (c.op === 'map.sheet' && c.sheet === def.id ? Object.keys(c.cells ?? {}) : []))
   const star = starOf(k, run, { taken: false })
   // 代勞（連動 skip_explore）直接站到遭遇（沒有守衛時 ★）旁邊時不接著走（和 planMeat 一樣；goal.ts 的 skipStand）
   const skip = effectsFor(run, run.stage).skip ? skipStand(k, run, sheet, planGuards(k, state, run, face, sheet, gradeOf(run.def.grade) ?? 1)) : undefined
   const from = skip ? undefined : resumePlace(k, run, face, map)
-  return { map: face.map, sheet: def.id, entries, guards, goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null, ...(from ? { from } : {}), ...(skip ? { skip: skip.to } : {}) }
+  return { map: face.map, sheet: def.id, entries, guards, ...(doors.length ? { doors } : {}), goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null, ...(from ? { from } : {}), ...(skip ? { skip: skip.to } : {}) }
 }

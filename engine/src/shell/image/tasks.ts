@@ -16,6 +16,8 @@
 
 import type { ClampNote } from '../../core/types'
 import { isRecord } from '../../core/util/sanitize'
+import type { TextFold } from '../../core/util/script'
+import { matchByName } from '../../core/util/script'
 import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from '../ai/tasks'
 import type { PromptSlot, TaskPromptSpec } from '../ai/compose'
 import { HARD_SLOT } from '../ai/compose'
@@ -92,6 +94,8 @@ export interface StoryboardInput {
   writing?: ImageWriting | null
   /** 服務能分開描述每個人（NovelAI V4 這類；caps.multiChar） */
   multi?: boolean
+  /** 繁簡不分的比對鍵（k.textFold）：AI 用簡體寫的名字照樣認得人；沒有時只比原文 */
+  fold?: TextFold
   prompts: ImagePrompts
 }
 
@@ -265,7 +269,16 @@ function spanOf(v: unknown): [number, number] | undefined {
 }
 
 /** 分鏡的讀法要看的輸入：段數、候選人物、上限、評級上限；手動只收勾的位置（allowed）；重新分鏡固定在原本那一段（fixed）。 */
-export type StoryboardReadInput = Pick<StoryboardInput, 'paragraphs' | 'cast' | 'count' | 'cap'> & Partial<Pick<StoryboardInput, 'segments' | 'revise'>>
+export type StoryboardReadInput = Pick<StoryboardInput, 'paragraphs' | 'cast' | 'count' | 'cap'> & Partial<Pick<StoryboardInput, 'segments' | 'revise' | 'fold'>>
+
+/** 分鏡寫的 id 是哪一位：先比 ref、再比名字（寫法一樣的優先；繁簡寫法不同的只有一位對得上才算，撞在一起的不猜）。 */
+function castMember(input: StoryboardReadInput, said: unknown): StoryboardReadInput['cast'][number] | undefined {
+  if (typeof said !== 'string') return undefined
+  const byRef = input.cast.find((m) => m.ref === said)
+  if (byRef) return byRef
+  const named = matchByName(input.cast, said, (m) => m.name, input.fold)
+  return named.length === 1 || named[0]?.name === said ? named[0] : undefined
+}
 
 /**
  * 讀分鏡（純函式；照 ElondiaRPG sceneInfo.ts 的 parseScenePlans 與 parseScenePlan，寬鬆）：
@@ -296,7 +309,7 @@ export function checkStoryboard(raw: unknown, input: StoryboardReadInput): TaskC
     for (const c of Array.isArray(img.characters) ? img.characters : []) {
       if (characters.length >= SCENE_CHARS_MAX || !isRecord(c)) continue
       const ref = typeof c.id === 'string' ? c.id : c.ref
-      const who = input.cast.find((m) => m.ref === ref || (m.name !== undefined && m.name === ref))
+      const who = castMember(input, ref)
       if (!who || characters.some((x) => x.ref === who.ref) || typeof c.prompt !== 'string' || !c.prompt.trim()) continue
       const x = spanOf(c.x), y = spanOf(c.y)
       characters.push({ ref: who.ref, position: positionWord(c.position), prompt: c.prompt.trim(), ...(x && y ? { x, y } : {}) })

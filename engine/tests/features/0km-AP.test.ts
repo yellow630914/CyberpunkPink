@@ -375,7 +375,8 @@ describe('0km-AP 能力：資料', () => {
   })
   it('好演員：表演相關的檢定 +2（meat）', () => {
     const d = FORMAL.get(S('good_actor'))!
-    expect(d.meat).toEqual({ mods: [{ kind: 'save', value: 2, tags: ['perform'] }] })
+    // 戰鬥外的表演檢定走 out_mods（v0.1.9-hotfix I2）
+    expect(d.meat).toEqual({ mods: [{ kind: 'save', value: 2, tags: ['perform'] }], out_mods: [{ skill: 'perform', value: 2 }] })
     expect(d.text).toBe('表演相關的檢定 +2。')
   })
   it('千面：內海第一回合、有橋的敵人失去回合，每場一次、不花行動點', () => {

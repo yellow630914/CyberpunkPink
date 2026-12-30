@@ -226,7 +226,8 @@ export function doorRoll(k: GridKernel, state: GameState, at: [number, number], 
     if (!hacker) throw new ActionBlocked(NO_MASTER)
     // 駭開（M7-netrun-ext 第二節）：隊上要有人會「主控」，那一位擲智識＋介面；不加追蹤度，被發現就是失敗，加警戒
     // 帶 crack 標籤：背包裡的破解器（電子鎖的介面 +N；tool_cracker 的被動效果認這個標籤）才加得上（0ih：以前沒帶，擲出來 1d20 ＋ 0）
-    return { r: rollFor(k, state, ['interface'], dc, `explore/unlock/${map}/${x},${y}/hack`, ['explore', 'hack', 'crack'], hacker), dc }
+    // unlock：破解鎖與密碼（特質「記得住密碼」認它，和內海過閘門的破解同一個標籤）
+    return { r: rollFor(k, state, ['interface'], dc, `explore/unlock/${map}/${x},${y}/hack`, ['explore', 'hack', 'crack', 'unlock'], hacker), dc }
   }
   return { r: rollFor(k, state, [how === 'pick' ? 'mechanics' : 'athletics'], dc, `explore/unlock/${map}/${x},${y}/${how}`, ['explore', how, ...(how === 'pick' ? [MECH_LOCK_TAG] : [])]), dc }
 }

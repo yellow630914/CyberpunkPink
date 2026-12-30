@@ -490,8 +490,8 @@ export const useWorkshop = defineStore('workshop', () => {
   /** 盯著的任務鏈：背景寫的正文在套用之後才寫完、取消的判定會從 lastRun 拿掉，所以看到一條就留著它 */
   const tracked: Array<{ run: ChainRun; save: string }> = []
   function track(): void {
-    const run = eng.prompts.lastRun()
-    if (run && !tracked.some((t) => t.run === run)) tracked.push({ run, save: eng.prompts.saveId() })
+    const last = eng.prompts.lastRun()
+    for (const run of [...(last ? [last] : []), ...eng.prompts.writingRuns()]) if (!tracked.some((t) => t.run === run)) tracked.push({ run, save: eng.prompts.saveId() })
   }
   /** 盯著的任務鏈裡還沒記過的請求，轉成紀錄（引擎的 usageRecordsOf）：每一次請求一筆，取消的也照實記 */
   function collectRun(): void {
@@ -525,6 +525,8 @@ export const useWorkshop = defineStore('workshop', () => {
     if (!u.outcome || u.outcome.attempts.length === 0) return
     addUsage(usageRecordsOf(u.task, u.outcome, { save: eng.prompts.saveId(), source: sourceNameOf, at: Date.now() }))
   })
+  // 重寫與續寫正文、開場白、文字槽、判讀、填表也不走任務鏈的步驟：引擎每跑完一次交一份（和上面收的不重疊）
+  eng.prompts.onAsked((u) => addUsage(usageRecordsOf(u.task, u.outcome, { save: u.run, source: sourceNameOf, at: Date.now() })))
   // 任務鏈開始、判定中、跑完（busy）、背景正文有進展或寫完（liveTexts、state）都收一次；這個 store 在 App 啟動時就建好，工坊沒打開也在收
   watch([() => eng.busy, () => eng.judging, () => eng.liveTexts, () => eng.state], () => collectRun())
   const usageSummary = computed(() => summarizeUsage(usage.value, {

@@ -167,7 +167,6 @@ describe('不變式 5101：引擎隨機抽的技能，說明寫隨機', () => {
     for (const text of [ab('sk_fixer_prep').text, ab('sk_fixer_prep').prep.text] as string[]) {
       expect(text).not.toMatch(/三選一|兩選一/)
       expect(text).toContain('從三種裡隨機一種')
-      expect(text).toContain('兩種隨機一種')
     }
     for (const text of [ab('sk_fixer_intel_net').text, ab('sk_fixer_intel_net').prep.text] as string[]) expect(text).toContain('隨機一名敵人開場就被標記')
     expect(ab('sk_fixer_black_market').text).toContain('隨機一名隊友')

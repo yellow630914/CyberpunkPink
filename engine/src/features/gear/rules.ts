@@ -15,7 +15,7 @@ export interface GearRules {
   carry_per_level: number
   /** 超重時的迴避加減（EQUIPMENT 第 7 節：−2） */
   over_evade: number
-  /** 超重時帶 stealth 標籤的檢定加減（EQUIPMENT 第 7 節：迴避與隱匿下降，−2） */
+  /** 超重時隱匿檢定的加減（EQUIPMENT 第 7 節：迴避與隱匿下降，−2） */
   over_stealth: number
   /** 超重時換位多花幾點行動點（+1） */
   over_move_ap: number

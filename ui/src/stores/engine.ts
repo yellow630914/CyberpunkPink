@@ -5,7 +5,7 @@ import { useUi } from './ui'
 import { RULES_ACTION, REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, mapDef, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
-import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult, QuestDesign, DesignerRunOpts, SeriesDesign, SeriesRunOpts, WorldContext, WorldView as StudioView } from '@engine/src'
+import type { ActStatus, AskedTask, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult, QuestDesign, DesignerRunOpts, SeriesDesign, SeriesRunOpts, WorldContext, WorldView as StudioView } from '@engine/src'
 import { effectKinds as studioEffectKinds, paramIndex, type KindInfo } from '@engine/src'
 import { PARAM_TABLE_LIST } from '../lib/paramTables'
 import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview, runOutline, runRest, runFix, runSeriesPerson, runSeriesPlan, runItems, runSeriesFix } from '@engine/src'
@@ -306,6 +306,8 @@ export const useEngine = defineStore('engine', () => {
   /** 立繪的預處理用掉的 token（沒有紀錄可記，照 ElondiaRPG 記到「其他」；這一次開啟之後的合計，不進存檔） */
   /** 預處理、分鏡每跑一次任務就叫一次（AI 工坊的用量帳聽這個） */
   const imageUsageFns = new Set<(u: ImageUsage) => void>()
+  /** 聽「不寫在任務鏈上的請求」的人（工坊的用量帳）；重建 Game 之後照樣接著聽 */
+  const askedFns = new Set<(u: AskedTask) => void>()
   const imageOther = ref({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 })
   const imageTick = ref(0)
   const imageUrlMap = new Map<string, string>()
@@ -408,6 +410,8 @@ export const useEngine = defineStore('engine', () => {
       if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) }
     })
     // 預處理、分鏡用掉的 token：有紀錄的引擎已經記進那一則（narration.usage）；立繪的預處理沒有紀錄，記到「其他」
+    // 重寫、續寫正文、文字槽、判讀、填表這些不寫在任務鏈上的請求：換過局的也記（它送出去過，u.run 是送出時的那一局）
+    g.onAsked((u) => { for (const fn of [...askedFns]) fn(u) })
     g.images.onUsage((u: ImageUsage) => {
       if (g !== game) return
       for (const fn of [...imageUsageFns]) { try { fn(u) } catch { /* 聽的人出錯不影響生圖 */ } }
@@ -2615,7 +2619,8 @@ export const useEngine = defineStore('engine', () => {
       if (!p) return null
       const def = mapDef(game.k as unknown as GridKernel, p.map).sheets.find((x) => x.id === p.sheet)
       if (!def) return null
-      const sheet = new Sheet(def)
+      // 前面的段開過的門照開著的畫（進去時就是那樣）
+      const sheet = new Sheet(def, Object.fromEntries((p.doors ?? []).map((at) => [at, { kind: 'door' as const }])))
       return { w: sheet.w, h: sheet.h, kinds: Array.from({ length: sheet.h }, (_, y) => Array.from({ length: sheet.w }, (_, x) => sheet.kindAt(x, y) as string)) }
     }, null),
   }
@@ -4293,6 +4298,10 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 最新一條任務鏈（用量收集用；只讀） */
     lastRun: (): ChainRun | null => game.lastRun,
+    /** 正在背景寫正文的鏈（重寫較早的一則時不是最新一條；用量收集用；只讀） */
+    writingRuns: (): ChainRun[] => game.writingRuns,
+    /** 不寫在任務鏈上的請求每跑完一次叫一次（用量收集用）；回取消的函式 */
+    onAsked: (fn: (u: AskedTask) => void): (() => void) => { askedFns.add(fn); return () => { askedFns.delete(fn) } },
     /** 世界裡的世界書條目（內建與世界包；內容登錄表的 lore_entry，原樣） */
     loreEntries: (): Array<Record<string, unknown>> => { void state.value; return game.k.content.list('lore_entry') as unknown as Array<Record<string, unknown>> },
     /** 這一局的 id（用量的「這個存檔」靠它篩；舊存檔沒有就退回種子） */

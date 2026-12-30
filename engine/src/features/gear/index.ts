@@ -14,7 +14,7 @@
 //   數值  exposure（0～3）、style_value、carry_load、carry_cap、carry_level（look.ts、weight.ts；零件的 carry 經核心的 partStatEffects 給 carry_level，0em）
 //   條件  exposure { min?, max? }、style { tag, min? }（看得到的那幾件裡這個標籤的風格值合計，沒寫 min 是至少 1）；用到別人登記的：at_facility、at_home
 //         has_outfit { style?, min? }（M7-skill-mech-a，IMP-28 IP2、DOC-NL-1 NL1-6）：背包裡有服裝（穿著的也算），寫了 style 要是那個風格的（outfit.ts）
-//   被動  k.passives.register 來源 gear：超重時迴避 −2、stealth 檢定 −2、換位 +1 點（現實的戰場）；身上穿著的護甲與服裝、攜帶格的武器（設計圖與零件的 effects，
+//   被動  k.passives.register 來源 gear：超重時迴避 −2、隱匿檢定 −2、換位 +1 點（現實的戰場）；身上穿著的護甲與服裝、攜帶格的武器（設計圖與零件的 effects，
 //         零件的數值鍵照核心的 partStatEffects，0em）和戴著的飾品（物品的 effects）一直生效（passive.ts）
 //   掛點  creation.step（features/creation 宣告）：建角第 9 步的物品與武器、護甲（點數、等級、類別、出身）與出身白給的 kit_free（creation.ts）
 //   起始  夥伴進名冊（roster.join）時給 npc.kit 寫的東西（report.after；kit.ts；報告 gear.kit，每位一次、旗標 kit_given:<npc>）

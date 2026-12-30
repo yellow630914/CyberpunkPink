@@ -447,6 +447,8 @@ describe('重量（EQUIPMENT 第 7 節）', () => {
     expect(mod(g, 'ap_regen')).toBe(0)
     const parts = g.k.passives.checkParts(g.state, 'pc', { skill: 'stealth', tags: ['stealth'] })
     expect(parts).toEqual([{ label: '超重', value: -2, source: 'gear' }])
+    // 遊戲裡真的擲的潛行檢定（街區、委託、內海）用隱匿這項基本功，不帶 stealth 標籤，也要扣（v0.1.9-hotfix I2）
+    expect(g.k.passives.checkParts(g.state, 'pc', { skill: 'stealth', tags: ['explore', 'sneak', 'infiltrate'] })).toEqual([{ label: '超重', value: -2, source: 'gear' }])
     expect(g.k.passives.checkParts(g.state, 'pc', { skill: 'firearms', tags: [] })).toEqual([])
     expect(g.k.passives.modParts(g.state, 'pc', 'evade', { layer: 'meat' })[0]).toMatchObject({ source: 'gear', label: '超重' })
     off(g, 'heavy')

@@ -465,7 +465,7 @@
 | `category` | `meat`、`net`、`social`、`media` |
 | `signature` | 招牌技能的 id |
 | `domains` | `{ meat, net, opinion }`，各是 `strong`、`strong_support`、`mid`、`weak`、`none` |
-| `resonance` | 五筆 `{ tier, cells, text, effect?, net?, opinion? }`。`effect` 與 `net`（只在內海生效的那一份）能寫 `initiative`、`free_move { per_fight }`、`mods`、`pool`、`load_max`、`hp_max`、`stats`、`pending`；`opinion` 是輿論的修正。裝著這棵樹的招牌、樹階到了才生效 |
+| `resonance` | 五筆 `{ tier, cells, text, effect?, net?, opinion? }`。`effect` 與 `net`（只在內海生效的那一份）能寫 `initiative`、`free_move { per_fight }`、`mods`、`pool`、`load_max`、`hp_max`、`stats`、`out_mods`（戰鬥外的檢定修正 `{ tags?, skill?, value }`，只寫在 `effect`；戰鬥裡的檢定照舊寫在 `mods` 的 `save`）、`pending`；`opinion` 是輿論的修正。裝著這棵樹的招牌、樹階到了才生效 |
 
 共鳴的 `effect.stats` 是衍生數值的加減（寫法同技能的 `stats`）。掮客用它接別的系統：共鳴 1 `{ stat: 'roster_cap', amount: 1 }`（名冊容量）、共鳴 5 `aux_roll`、`away_roll` 各 +2（輔助面與派工的擲骰）。
 
